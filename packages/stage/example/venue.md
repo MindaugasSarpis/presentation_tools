@@ -8,6 +8,8 @@ aspectRatio: 16/9
 # numbers are fixed (the suite's scenarios name them): 1 cover, 2 world, 3 clip
 # and the music's keys, 4 world with a plate, 5 music and a clip, 6 end.
 # The clips, the music and the plates are made by the suite, not committed.
+# `./` is the stage addon; `../..` is the videos addon (the repository root), which the
+# deck needs for <VideoPlayer>: the stage example alone does not register it.
 addons:
   - ./
   - ../..

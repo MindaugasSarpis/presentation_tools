@@ -112,6 +112,8 @@ export function pickTier(gl = {}, dev = {}) {
 //                       `stage.motion: floor`); context-lost boots the world and
 //                       then loses its live context past its last restore, so the
 //                       real handler takes it down. Shown as `forced` in the panel
+//   stage-frame-delay=MS  1..1000: every frame of the world busy-waits that many ms (a real slow
+//                       frame on any backend, for rehearsing the watchdog)
 //   stage-plates=off    no plates this session: the living still where one would play
 //   stage-motion=floor|respect   `stage.motion` for this session
 // A value the stage does not know is dropped, never guessed at.
@@ -126,6 +128,8 @@ export function stageOverrides(loc = globalThis.location) {
   const f = (q.get('stage-force') || '').trim().toLowerCase();
   if (FALLBACK_REASONS.includes(f)) out.force = f;
   if (/^(off|0|false|no)$/i.test(q.get('stage-plates') || '')) out.plates = false;
+  const fd = q.get('stage-frame-delay');
+  if (fd != null && /^\d+$/.test(fd) && Number(fd) >= 1 && Number(fd) <= 1000) out.frameDelay = Number(fd);
   const m = (q.get('stage-motion') || '').trim().toLowerCase();
   if (m === 'floor' || m === 'respect') out.motion = m;
   return out;

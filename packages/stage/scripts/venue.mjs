@@ -11,6 +11,7 @@
 //
 // The deck's six slides are fixed, the scenarios name them: 1 cover, 2 world,
 // 3 clip + the music's keys, 4 world with a plate, 5 music + clip, 6 end.
+// Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
 import { mkdtemp, mkdir, rm, cp, access } from 'node:fs/promises'
@@ -19,7 +20,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { serve } from '../bin/shots.mjs'
 import { launch } from '../bin/lib/chromium.mjs'
-import { WATCHDOG } from '../stage/watchdog.js'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
 const VIEWPORT = { width: 1280, height: 720 }
@@ -130,23 +130,28 @@ scenario('no-webgl2-plays-plate', {}, async () => {
   } finally { await ctx.close() }
 })
 
+// CPU throttling does not slow GPU or llvmpipe frames, so the frames are made slow in the page:
+// ?stage-frame-delay=120 busy-waits 120 ms per frame (stage/diagnose.js, space.js). The watchdog needs
+// the frame guard's two steps first, then its window; the stage emits `slidev-stage:slow` and the plate
+// stands within 3 s of that. The engine switches the watchdog off in an automated browser
+// (navigator.webdriver), a venue's browser is not automated, so this page says it is not.
 scenario('slow-hands-to-plate', {}, async () => {
-  // the engine switches the watchdog off in an automated browser (navigator.webdriver: the smokes
-  // run on software GL, slow by design); a venue's browser is not automated, so this one says it is not
   const ctx = await context()
-  await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }))
-  const page = await open(ctx, '/4')
+  await ctx.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })
+    window.__slowAt = null
+    window.addEventListener('slidev-stage:slow', () => { window.__slowAt = performance.now() })
+  })
+  const t0 = Date.now()
+  const page = await open(ctx, '/4', 'stage-frame-delay=120')
   try {
-    need(await waitLayer(page, 'world', 20000), `the world never stood (layer ${await layer(page)})`)
-    const budget = WATCHDOG.graceS + WATCHDOG.windowS + 3
-    const cdp = await ctx.newCDPSession(page)
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 20 })
-    const t0 = Date.now()
-    const got = await waitLayer(page, 'plate', 60000)
-    const took = (Date.now() - t0) / 1000
-    console.log(`     slow-hands-to-plate: plate after ${took.toFixed(1)} s of x20 throttle (budget ${budget} s)`)
-    need(got, `layer ${await layer(page)} after 60 s of x20 throttle`)
-    need(took <= budget, `the plate stood after ${took.toFixed(1)} s, over graceS + windowS + 3 = ${budget} s`)
+    const slowAt = await until(() => page.evaluate(() => window.__slowAt), 20000, 100)
+    const tSlow = (Date.now() - t0) / 1000
+    need(slowAt, `no slidev-stage:slow within 20 s of entering the slide (layer ${await layer(page)})`)
+    const got = await waitLayer(page, 'plate', 3000)
+    const tPlate = (Date.now() - t0) / 1000
+    console.log(`     slow-hands-to-plate: slow signal at ${tSlow.toFixed(1)} s, plate at ${tPlate.toFixed(1)} s (from entering the slide)`)
+    need(got, `layer ${await layer(page)} 3 s after the slow signal`)
   } finally { await ctx.close() }
 })
 

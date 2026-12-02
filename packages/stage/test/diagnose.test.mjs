@@ -77,6 +77,13 @@ test('?stage-force names a fallback to rehearse; stage-plates and stage-motion s
   assert.deepEqual(stageOverrides({ search: '?stage-force=NO-WEBGL2', hash: '' }), { force: 'no-webgl2' });
 });
 
+test('?stage-frame-delay takes whole milliseconds from 1 to 1000 and drops the rest', () => {
+  assert.deepEqual(stageOverrides({ search: '?stage-frame-delay=120', hash: '#/4' }), { frameDelay: 120 });
+  assert.deepEqual(stageOverrides({ search: '', hash: '#/4?stage-frame-delay=1000' }), { frameDelay: 1000 });
+  assert.deepEqual(stageOverrides({ search: '?stage-frame-delay=1', hash: '' }), { frameDelay: 1 });
+  for (const v of ['0', '1001', '-5', '12.5', 'abc', '']) assert.deepEqual(stageOverrides({ search: `?stage-frame-delay=${v}`, hash: '' }), {}, v);
+});
+
 test('the debug panel says a fallback was forced, and by what', () => {
   const forced = debugLines({ status: 'fallback', reason: 'no-webgl2', detail: 'forced', forced: 'no-webgl2', gl: {}, overrides: { force: 'no-webgl2' } });
   assert.equal(forced[0], 'stage: fallback — no-webgl2 (forced)');

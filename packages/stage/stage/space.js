@@ -545,6 +545,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       saidSlow = true;
       onEvent?.('slow', { tier, fps: +fpsEma.toFixed(1), guard: guardStage });
     }
+    if (opt.frameDelay > 0) { const until = performance.now() + opt.frameDelay; while (performance.now() < until); }   // ?stage-frame-delay: a real slow frame (stage/diagnose.js)
     realT += rd;
     worldRate = rampAt(rateKeys, realT - rateT0);
     camRate = camKeys ? rampAt(camKeys, realT - camT0) : worldRate;
