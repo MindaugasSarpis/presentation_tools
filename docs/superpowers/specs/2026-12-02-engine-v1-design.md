@@ -252,8 +252,65 @@ Written before any code moves, red on the current engine where it has the bug:
 `feat/tokyo-toolkit`'s StageSoundtrack fixes and `--cold` are merged in step 2; its phase-2 plan
 items are covered by 6.8 and 6.6.
 
+## 6.13 Decisions settled after the builder check (2 Dec)
+
+Marked "call" where the Home session decided; the owner can overrule any.
+
+- **Timeline.** No talk is planned soon (owner, 2 Dec: "no more talks in the near future"), so the
+  order in 6.12 holds. Call: after step 3 a pre-release `v1.0.0-rc.1` is tagged, so a talk that
+  turns up early can pin the sound path, the check and the stall fallback.
+- **What v1.0.0 waits for.** Call: a MasterTalk skeleton at full 90 min length that uses every
+  element, mode and transition (placeholders where the content isn't decided) passes the soak and
+  the owner's hardware acceptance. The finished talk follows its own brainstorm. `scale-zoom` is
+  built in step 5 as a live log-scale camera with per-scale layers (photos and grains as textures);
+  the owner's SpaceEngine clips are used where a fixed path is wanted, and in `recorded` mode.
+- **Authoring surface.** Call: no promise that a 0.x deck upgrades by changing its pin (no old talk
+  moves). Keep what costs nothing: `space:` frontmatter and stations, `stage:` options, the
+  `<VideoPlayer src="…">` syntax (`videos:check` greps it). The 0.x suites are ported, not dropped.
+- **Versions and the old packages.** Call: the repo tag moves every remaining package to 1.0.0, as
+  `test_versions.py` requires. The root `slidev-addon-videos` components and `packages/explain3d`
+  are removed from the v1 tree once the engine holds them; the lectures stay on v0.12.1, and any
+  fix they need comes from a `maint/0.12` branch. The version test is updated for the packages
+  that remain.
+- **One context.** Call: the target is one WebGL2 context per page; elements in a slide's layout
+  draw into it by rect (scissor views), clips become video textures for the dust transition, and
+  labels stay HTML positioned by projection. Hard cap: two contexts per page; a check fails a deck
+  that creates a third. This drops the `feat/tokyo-toolkit` README's "a slide's own renderer"
+  policy.
+- **An element's recording and its sound.** Call: the toolkit ships each element's picture and a
+  cue sheet (music cues, effects, levels) and a silent preview on the `videos-shared` release.
+  Each talk records its own take with `record --element` (its language, its words), and the
+  recorder mixes music and effects from the cue sheet to −16 LUFS, so a mix like Licėjus
+  `close6` is reproducible instead of hand-made.
+- **Releases and the talks repo.** Call: pre-release tags are fine. Pushes, tags and release
+  uploads are tried directly; if the classifier refuses, the commands go to the owner as a script,
+  as before. `scripts/talk.py` in outreach_talks gains a v1 path (`talk new` from the v1
+  template, `talk record` calling `slidev-videos record`), behind a version check so talks pinned
+  to 0.x keep their current behaviour; a CI job builds two old talks to prove it.
+- **The lineages.** The 2 Dec survey of the talks' code is in Appendix A.
+
 ## 7. Left to the builder
 
 Module names and file layout inside `packages/stage`; exact thresholds (stall, heat, budget per
 tier) tuned by measurement; how explain3d's motion/sync fold into the engine's; the template's
 contents; whether `light` mode skips post-processing entirely or keeps a minimal pass.
+
+## Appendix A. Where the reusable pieces live today (survey, 2 Dec 2026)
+
+Paths in outreach_talks at origin/main 3135e98 unless noted.
+
+| Piece | Best current version | Other copies / lineage | Notes |
+|---|---|---|---|
+| LHCb → FCC finale | Karjera `setup/accel.js` (live) + `public/data/accel_map.json`; recorded as Licėjus `close.mp4` → `close6.mp4` (mix: Starfire, `riser.py`, `lowbang.py`) | LDFK `lhcb_to_fcc2.mp4` = `close2.mp4` 17.0–45.3 s, silent; Innoday `close_home.mp4` (muted, rate-slaved to the music) | live version went white on the M2 |
+| Data taking + 2019 Pc spectrum | Tokyo `setup/takes/histogram.js` + `takes/data/jpsip-2019-fit.json` (`bake/fit_2019.py`, HEPData ins1728691 T3); `data2019d.mp4` + `data_loopb.mp4` | Licėjus `data2019e.mp4`; Karjera `grains.js` histogram (Ωc⁰); MasterTalk `grains.js` `histogram` + `focus` | axis/names were HTML over the frame (`.spec-axis`) |
+| Dalitz3D | Tokyo `setup/Dalitz3D.vue` + `public/data/dalitz-2019.json` (`bake/dalitz_digitise.py`) | identical in Licėjus, LDFK | own WebGLRenderer; `dalitz_end.jpg` stale |
+| grains | four lineages: OpenData (1488 lines), Karjera (1100), MasterTalk (285 + `kgrains.js`), Tokyo/Licėjus/LDFK (127) | | |
+| globe | Tokyo `globe.js` (+`tour`, `pq`, `link`) + `CollabGlobe.vue`, `public/data/globe.json` | Innoday `globe.js` | recorded as `globeb.mp4` + `globe_loop.mp4` |
+| pentaquark, interiors | Tokyo `pentaquark.js`, `interiors.js` | Karjera `pentaquark.js`; identical `interiors.js` in Licėjus, LDFK | |
+| collision cover | Tokyo `CoverCollision.vue` + `coverCollision.js`; root `components/lhc-opening/` | Karjera | |
+| QuarkRecipes, QcdStorm | Licėjus `QuarkRecipes.vue` (`skip`, `nopenta`); Tokyo `QcdStorm.vue` | Tokyo | own three.js scene |
+| takeover, funnel | Innoday `WebTakeover` + `takeover.js`, `funnel.js` | MasterTalk copies | |
+| LisFlag | Karjera `LisFlag.vue` + `lisGrains.js`, `setup/data/lis.json` | Innoday `LisTakeover` | |
+| transitions | Tokyo/Licėjus `AtClipEnd`, `ClipLoop`, `EndDrift`, `ZoomOn`, `AtLoopRest`, `PanCanvas` | Licėjus `ClipSteps` (failed on the owner's browser) | |
+| sound | Licėjus `setup/main.ts`: `musicFollowsTheOutput()`, `masterSound` | Tokyo `holdOnOverlap()`; toolkit `feat/tokyo-toolkit` StageSoundtrack fixes | Chromium-tested only |
+| scale zooms | Licėjus `licejus_web.mp4` (`videos/clips/licejus_zoom.py`); Karjera `vilnius_zoom.mp4`, `scripts/remap_zoom.py`; Innoday `nftmc_zoom_web.mp4` | | `docs/spectacle.md`: "Powers of ten, heard" |
