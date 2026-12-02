@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A deck on the toolkit survives an unknown venue machine: sound follows the output and answers `+`/`-`/`0` on every slide, a white or stalled world and an overheating laptop fall to the slide's recording, the presenter can force the recorded mode, and a `C` check tests the machine before the talk.
+**Goal:** A deck on the toolkit survives an unknown venue machine: sound follows the output and answers `+`/`-`/`0` on every slide, a white or stalled world and an overheating laptop fall to the slide's recording, the presenter can force the recorded mode, and a `Shift+C` check tests the machine before the talk.
 
 **Architecture:** Small pure modules in `packages/stage/stage/` (unit-tested with `node --test`), wired into `components/Stage.vue` and the root `components/VideoPlayer.vue`, proven end to end by a new Playwright venue suite (`packages/stage/scripts/venue.mjs`) that holds one scenario per past failure. Cross-window state goes over BroadcastChannel with localStorage as fallback, as `sound-level.js` already does.
 
@@ -30,7 +30,7 @@
 
 1. HDMI plugged in after the deck opened, in a browser without `AudioContext.setSinkId` → the effects context is closed and made again on the next press, and the music (a plain `<audio>`) keeps playing on the new output. Test in Task 4.
 2. Focus inside a clip's native controls or on a `<video>` when `+`/`-`/`0` is pressed → the master control still acts once, and the clip's own volume handler does not act a second time. Test in Task 3.
-3. Keys pressed in the presenter window (`+`, `0`, `R`, `L`, `C`) → they act in the audience window too; the mode and level read the same in both. Tests in Tasks 3, 7, 8.
+3. Keys pressed in the presenter window (`+`, `0`, `R`, `L`, `Shift+C`) → they act in the audience window too; the mode and level read the same in both. Tests in Tasks 3, 7, 8.
 4. A deck with no recorded plates → the check never recommends `recorded`; it recommends `light`, and `R` shows a badge "no recordings" instead of switching. Tests in Tasks 7, 8.
 5. A hidden tab, a laptop waking from sleep, or a world paused under a covering clip → none of them is a stall; only a visible, running world that stops drawing is. Test in Task 5.
 
