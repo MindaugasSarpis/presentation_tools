@@ -113,7 +113,8 @@ const media = (page) => page.evaluate(() => {
   const all = [...(window.__media ?? [])].filter((e) => e.isConnected || e.tagName === 'AUDIO')
   const clip = all.find((e) => e.tagName === 'VIDEO' && !e.muted && e.isConnected)
   const music = all.find((e) => e.tagName === 'AUDIO')
-  const pick = (e) => (e ? { volume: e.volume, paused: e.paused, muted: e.muted, t: e.currentTime } : null)
+  // (music routed through a gain node sounds at the gain: the element's own volume stays 1; Task 4 drops that path)
+  const pick = (e) => (e ? { volume: e.__stageGain ? e.__stageGain.gain.value : (e.__nativeVolume ?? e.volume), paused: e.paused, muted: e.muted, t: e.currentTime } : null)
   return { clip: pick(clip), music: pick(music) }
 })
 const badge = (page) => page.evaluate(() => document.querySelector('.stage-sound-badge')?.textContent?.trim() ?? null)
@@ -175,29 +176,61 @@ scenario('no-advance-without-press', {}, async () => {
   } finally { await ctx.close() }
 })
 
-const bothMoved = (before, after) => (!before.clip || after.clip.volume !== before.clip.volume) && (!before.music || after.music.volume !== before.music.volume)
-scenario('master-keys-every-slide', { todo: 'Task 3' }, async () => {
+// What the venue hears, as the master control (stage/master-sound.js) sets it: a volume is what the page wrote
+// times the level; a clip stops at what was written (above 100 % only the music is louder). `__nativeVolume` is
+// what the element sounds at; `volume` reads what the page wrote.
+const near = (a, b) => Math.abs(a - b) < 0.011
+const hear = (m) => JSON.stringify({ clip: m.clip && m.clip.volume, music: m.music && m.music.volume })
+scenario('master-keys-every-slide', {}, async () => {
   for (const n of [2, 3, 5]) {
     const ctx = await context(), page = await open(ctx, `/${n}`)
     try {
       need(await playing(page, 'music'), `slide ${n}: the music is not playing`)
       if (n !== 2) need(await playing(page, 'clip'), `slide ${n}: the clip is not playing`)
-      const before = await media(page)
+      await sleep(2500)   // the entry fades are over
+      const full = await media(page)
+      await page.keyboard.press('-')
+      await sleep(600)
+      const down = await media(page)
+      need(await badge(page) === 'Sound 90 %', `slide ${n}: badge "${await badge(page)}", not "Sound 90 %" after -`)
+      need(near(down.music.volume, full.music.volume * 0.9), `slide ${n}: music ${hear(full)} → ${hear(down)} on -, not 90 %`)
+      if (n !== 2) need(near(down.clip.volume, full.clip.volume * 0.9), `slide ${n}: clip ${hear(full)} → ${hear(down)} on -, not 90 %`)
+      await page.keyboard.press('+')
       await page.keyboard.press('+')
       await sleep(600)
       const up = await media(page)
-      need(await badge(page) === 'Sound 110 %', `slide ${n}: badge "${await badge(page)}", not "Sound 110 %"`)
-      need(bothMoved(before, up), `slide ${n}: a volume did not change on + (${JSON.stringify(before)} → ${JSON.stringify(up)})`)
+      need(await badge(page) === 'Sound 110 %', `slide ${n}: badge "${await badge(page)}", not "Sound 110 %" after + +`)
+      need(near(up.music.volume, Math.min(1, full.music.volume * 1.1)), `slide ${n}: music ${hear(full)} → ${hear(up)} at 110 %`)
+      if (n !== 2) need(near(up.clip.volume, full.clip.volume), `slide ${n}: the clip is past what was written at 110 % (${hear(full)} → ${hear(up)})`)
       await page.keyboard.press('0')
       await sleep(600)
       const off = await media(page)
       need(await badge(page) === 'Sound off', `slide ${n}: badge "${await badge(page)}", not "Sound off"`)
-      need((!off.clip || off.clip.volume === 0) && off.music.volume === 0, `slide ${n}: not silent on 0 (${JSON.stringify(off)})`)
+      need((!off.clip || off.clip.volume === 0) && off.music.volume === 0, `slide ${n}: not silent on 0 (${hear(off)})`)
+      await page.keyboard.press('+')
+      await sleep(600)
+      const back = await media(page)
+      need(back.music.volume > 0 && (!back.clip || back.clip.volume > 0), `slide ${n}: + after 0 did not unmute (${hear(back)})`)
     } finally { await ctx.close() }
   }
 })
 
-scenario('presenter-keys-reach-audience', { todo: 'Task 3' }, async () => {
+// Slide 3 gives the keys to the music (`keys`) and its clip's own player is focused: one press, one step.
+scenario('master-keys-reach-a-focused-clip', {}, async () => {
+  const ctx = await context(), page = await open(ctx, '/3')
+  try {
+    need(await playing(page, 'clip'), 'the clip is not playing')
+    await sleep(2500)
+    const full = await media(page)
+    await page.evaluate(() => { const v = document.querySelector('.slidev-page video'); v.setAttribute('tabindex', '0'); v.focus() })
+    await page.keyboard.press('-')
+    await sleep(600)
+    const down = await media(page)
+    need(near(down.clip.volume, full.clip.volume * 0.9), `the focused clip: ${hear(full)} → ${hear(down)} after one -, not exactly one step`)
+  } finally { await ctx.close() }
+})
+
+scenario('presenter-keys-reach-audience', {}, async () => {
   const ctx = await context()
   try {
     const audience = await open(ctx, '/2'), presenter = await open(ctx, '/presenter/2')

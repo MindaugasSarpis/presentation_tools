@@ -7,6 +7,8 @@ its own). A deck pins the addons it uses and the CLI to the same tag.
 
 ## Unreleased
 
+- **One master sound control** (stage). `+` / `-` / `0` act on every slide and in every window (capture phase, before a slide's `keys`), with a badge in each window; a clip stays at its written volume, the music goes to 2×; `stage.sound.labels` words the badge. The videos player leaves `+` / `-` to it. `musicKeys` is kept and does nothing. From Licėjus (2 Dec 2026).
+
 From the Tokyo talk (2026-11-18), what it built or worked round, taken into
 the stage (slidev-addon-stage):
 

@@ -23,6 +23,7 @@
 import { shared } from './shared.js';
 import { warmAudio, stageOut } from './sound.js';
 import { soundLevel } from './sound-level.js';
+import { masterInstalled, masterMuted } from './master-sound.js';
 
 const FADE_POINTS = 32;
 // s the context-time clock may stray from the element's before it is taken again: more than the
@@ -70,15 +71,21 @@ const frame = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnim
 // moved when a seek or a restart moves that time; the track's level becomes the accent's
 // when it lands. A fade drops a pending accent (the slide asked for something else); the
 // presenter's `+` / `-` (relevel) keeps it, and a fade under way goes on to the new level.
-export function createMusic({ context, out = () => null, audio, level = () => 1, url = (s) => s }) {
+//
+// `elementLevel()`: the multiplier on a track played by its element's volume (no Web Audio),
+// by default `level`. With the master sound control installed (stage/master-sound.js) that is 1:
+// the control multiplies every element's volume itself, and the music's (`data-stage-music`) by
+// the level, so a second factor here would square it.
+export function createMusic({ context, out = () => null, audio, level = () => 1, elementLevel = level, url = (s) => s }) {
   const tracks = new Map();
   const m = { current: null, pending: null };
   const ctxOf = () => { const c = context?.(); return c && c.state !== 'closed' ? c : null; };
   const amp = (v) => v * level();
+  const ampEl = (v) => v * elementLevel();
   const nowOf = (c) => (c ? c.currentTime : Date.now() / 1000);
   // the level sounding now, as written
   const levelNow = (t) => {
-    const k = level(), c = ctxOf();
+    const c = ctxOf(), k = t.gain && c ? level() : elementLevel();
     if (!(k > 0)) return t.level;
     return t.gain && c ? t.gain.gain.value / k : t.e.volume / k;
   };
@@ -116,6 +123,7 @@ export function createMusic({ context, out = () => null, audio, level = () => 1,
     let t = tracks.get(src);
     if (!t) {
       const e = audio(url(src)); e.preload = 'auto'; e.load?.();
+      if (e.dataset) e.dataset.stageMusic = '1';   // the master sound control lets the music past 100 %
       t = { src, e, gain: null, level: 1, anchor: null, started: false, timer: 0, then: null, fadeEnd: 0, accent: null, waits: new Set() };
       e.addEventListener?.('playing', () => sounding(t));
       e.addEventListener?.('seeked', () => { t.anchor = null; aim(t); });
@@ -126,7 +134,8 @@ export function createMusic({ context, out = () => null, audio, level = () => 1,
     if (!t.gain && c) {
       try {
         const g = c.createGain(); c.createMediaElementSource(t.e).connect(g); g.connect(out() || c.destination);
-        t.gain = g; t.e.volume = 1;
+        t.gain = g; t.e.__stageRouted = true; t.e.__stageGain = g;   // (the venue suite reads the gain)
+        t.e.volume = 1;   // the gain carries the level; the master control only mutes the element
       } catch { /* a second source for one element, or no audio device: the element's volume */ }
     }
     return t;
@@ -143,7 +152,7 @@ export function createMusic({ context, out = () => null, audio, level = () => 1,
       const g = t.gain.gain;
       release(g, c.currentTime); g.setValueAtTime(amp(v), c.currentTime);
       if (t.accent && t.accent.when > c.currentTime) { try { g.setValueAtTime(amp(t.accent.lvl), t.accent.when); } catch { /* gone */ } }
-    } else t.e.volume = Math.max(0, Math.min(1, amp(v)));
+    } else t.e.volume = Math.max(0, Math.min(1, ampEl(v)));
   };
   // to `to` over ms, equal power, from what sounds now; then() once there. keep: the pending accent stays
   m.fade = (t, to, ms, then, { keep = false } = {}) => {
@@ -164,7 +173,7 @@ export function createMusic({ context, out = () => null, audio, level = () => 1,
       t.fadeEnd = t0 / 1000 + ms / 1000;
       const step = () => {
         const k = Math.min(1, (Date.now() - t0) / ms), x = k * Math.PI / 2;
-        t.e.volume = Math.max(0, Math.min(1, amp(to >= from ? from + (to - from) * Math.sin(x) : to + (from - to) * Math.cos(x))));
+        t.e.volume = Math.max(0, Math.min(1, ampEl(to >= from ? from + (to - from) * Math.sin(x) : to + (from - to) * Math.cos(x))));
         if (k < 1 && t.level === to) frame(step);
       };
       frame(step);
@@ -259,7 +268,9 @@ export const music = new Proxy({}, {
   get(_, k) {
     page.m ||= createMusic({
       context: () => warmAudio(), out: () => stageOut(),
-      audio: (u) => new Audio(u), level: soundLevel,
+      audio: (u) => new Audio(u),
+      level: () => (masterMuted() ? 0 : soundLevel()),   // a gain node's level; the element's is the master control's
+      elementLevel: () => (masterInstalled() ? 1 : soundLevel()),
       url: (p) => (p.startsWith('/') || /^https?:/.test(p) ? p : (import.meta.env?.BASE_URL || '/') + p),
     });
     const v = page.m[k];

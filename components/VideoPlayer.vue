@@ -542,6 +542,8 @@ function onKey(e) {
   const isDown = key === '-' || key === '_'
   if (!isPlay && !isUp && !isDown) return
   if (e.metaKey || e.ctrlKey || e.altKey) return
+  // the stage's master sound control owns `+` / `-` (and `0`) in every window when it is installed
+  if ((isUp || isDown) && globalThis[Symbol.for('slidev-stage/master-sound')]) return
   const t = e.target
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
   const video = videoRef.value
