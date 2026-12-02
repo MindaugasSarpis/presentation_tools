@@ -146,7 +146,7 @@ Automatic switching during the talk (extends today's `fallback.js` + `watchdog.j
 
 ### 6.5 The check screen
 
-- Opens on a key: `C` on any slide (owner, 2 Dec: "a key maybe sounds good"); `?check` in the
+- Opens on a key: `Shift+C` on any slide (owner, 2 Dec: "a key maybe sounds good"; plain `c` is already the stage's rebuild key); `?check` in the
   address does the same. Nothing opens by itself, so a visitor to the public link never meets it;
   without the check the deck starts on the automatic choice. `Esc` or any slide key closes it.
 - It runs in the window the press came from. If that is the presenter window, it measures and

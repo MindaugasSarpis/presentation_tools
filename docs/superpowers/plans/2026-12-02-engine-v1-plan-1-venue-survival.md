@@ -20,7 +20,7 @@
 - No fallback is a bare still where a plate exists: plate first, then the living still (v0.8.2 rule).
 - Every browser storage access is in try/catch; the deck works with storage blocked.
 - Master sound: `+`/`=` up, `-`/`_` down, 10 % steps, range 0–200 %, above 100 % only the music gets louder (a `<video>` caps at 1); `0` toggles mute. Badge shows for 1.4 s, bottom-right, in every window.
-- Mode keys: `R` toggles `recorded` for the rest of the talk, `L` returns to `live`; `C` (or `?check`) opens the check; `Esc` or any slide key closes it.
+- Mode keys: `R` toggles `recorded` for the rest of the talk, `L` returns to `live`; `Shift+C` (or `?check`) opens the check (plain `c` stays the stage's rebuild key); `Esc` or any slide key closes it.
 - Stall: rAF gap > 1000 ms while visible and the world not paused, or a blank canvas read-back → reason `stall`.
 - Slow plate hand-over: the slide's plate within 3 s of the slow condition (spec §6.11.2).
 - Versions: every package and pyproject move together (`tests/test_versions.py`); this plan ends at `1.0.0-rc.1`.
@@ -77,7 +77,7 @@ Scenarios (exact names; later tasks refer to them):
 | `pause-holds-music` | on slide 5, `P` pauses the clip → the music element is `paused` too; `P` again → both play | Task 4 |
 | `next-clips-preloaded` | on slide 2, requests for slide 3's and slide 5's clips have started (range or full) within 5 s | Task 9 |
 | `recorded-key` | `R` → `html[data-stage-mode=recorded]` and slide 4 on its plate; `L` → `live` | Task 7 |
-| `check-opens-on-key` | `C` → `.stage-check` visible with 5 result lines and a recommended mode; `Esc` closes | Task 8 |
+| `check-opens-on-key` | `Shift+C` → `.stage-check` visible with 5 result lines and a recommended mode; `Esc` closes | Task 8 |
 | `zip-parity` | the `slidev-videos venue` build opened over `file://` passes `master-keys-every-slide`, `recorded-key`, `check-opens-on-key` | Task 9 |
 
 - [ ] **Step 1:** Write `example/venue.md` and `scripts/venue.mjs` with the table's scenarios; synthetic plates made with ffmpeg as `smoke.mjs` does.
@@ -279,11 +279,11 @@ test('the store survives blocked storage and crosses windows', async () => {
 - [ ] **Step 4:** Tests pass; remove `todo` from `recorded-key`, and extend it: `R` pressed in the presenter page → the audience page reads `recorded` (Review Focus 3); a copy of the venue deck with its plates removed → `R` leaves `live` and shows the badge. Run → PASS. `pnpm stage:test && pnpm test` pass.
 - [ ] **Step 5:** Commit.
 
-### Task 8: The check (C)
+### Task 8: The check (Shift+C)
 
 **Files:**
 - Create: `packages/stage/stage/check-run.js` (pure scoring and the strings), `packages/stage/components/StageCheck.vue` (the overlay and the measurements)
-- Modify: `components/Stage.vue` (mount StageCheck; key `C`, `?check`), `packages/stage/stage/types.js` (`OPTION_KEYS` gains `check`)
+- Modify: `components/Stage.vue` (mount StageCheck; key `Shift+C` (`e.key === 'C'` with shiftKey), `?check`), `packages/stage/stage/types.js` (`OPTION_KEYS` gains `check`)
 - Test: `packages/stage/test/check-run.test.mjs`; venue `check-opens-on-key`
 
 **Interfaces:**
@@ -321,23 +321,23 @@ test('every string exists in both languages', () => { assert.deepEqual(Object.ke
 
 - [ ] **Step 2:** `node --test test/check-run.test.mjs` → FAIL.
 - [ ] **Step 3:** Implement `check-run.js`, then `StageCheck.vue` (the overlay: dark panel, one line per check with ok/weak/failed, the recommendation, the keys; no text on the projector beyond that).
-- [ ] **Step 4:** Unit tests pass; remove `todo` from `check-opens-on-key` and extend it: with `?stage-force=no-webgl2` the recommendation is `recorded`; `C` in the presenter page → the overlay in both pages and the tone in the audience page (spy on `OscillatorNode.start`). Run → PASS.
+- [ ] **Step 4:** Unit tests pass; remove `todo` from `check-opens-on-key` and extend it: with `?stage-force=no-webgl2` the recommendation is `recorded`; `Shift+C` in the presenter page → the overlay in both pages and the tone in the audience page (spy on `OscillatorNode.start`). Run → PASS.
 - [ ] **Step 5:** Commit.
 
 ### Task 9: The zip, WebKit, and the presenter's card
 
 **Files:**
 - Modify: `packages/stage/scripts/venue.mjs` (`zip-parity`: build the venue deck with `slidev-videos venue`, unzip to a temp dir, run the listed scenarios over `file://`), `.github/workflows/ci.yml` (new job `webkit`: installs Playwright WebKit and runs `pnpm stage:venue --browser webkit --only master-keys-every-slide --only check-opens-on-key --only recorded-key`; `continue-on-error: false`)
-- Modify: `packages/stage/README.md` (a "At the venue" section: the keys card below, and the order: connect HDMI and set the output first, open the deck in Chrome or Edge, press `C`)
+- Modify: `packages/stage/README.md` (a "At the venue" section: the keys card below, and the order: connect HDMI and set the output first, open the deck in Chrome or Edge, press `Shift+C`)
 
 The card (exact text):
 
 ```
 At the venue
-C   check this machine (3D speed, a test tone, the clips) and pick a mode
-R   recorded mode for the rest of the talk (L: back to live)
-+ - volume of music and clips together · 0 silence / sound back
-F   fullscreen
+Shift+C  check this machine (3D speed, a test tone, the clips) and pick a mode
+R        recorded mode for the rest of the talk (L: back to live)
++ -      volume of music and clips together · 0 silence / sound back
+F        fullscreen
 ```
 
 - [ ] **Step 1:** Add `zip-parity` and the WebKit job. In root `components/VideoPlayer.vue`, preload the clips of the next two slides once the current slide's clip has loaded (`<link rel=preload as=video>` for the web, nothing for `file://`); remove `todo` from `next-clips-preloaded`.
@@ -353,4 +353,4 @@ F   fullscreen
 - [ ] **Step 2:** `pnpm test:all` and `flock … pnpm stage:venue` → all pass, no TODO left except those owned by plans 2–3 (none in this suite).
 - [ ] **Step 3:** Commit; push `feat/engine-v1`; CI green.
 - [ ] **Step 4:** Tag `v1.0.0-rc.1` on the branch head and push the tag. If the classifier refuses the push or the tag, write the exact commands to `$OUTREACH_STATE/owner-commands.md` and tell the owner; do not route around it.
-- [ ] **Step 5:** Tell the owner: rc.1 exists, what it gives a talk, and the one hardware check to do on the Mac (HDMI in after opening, `C`, `+`/`-`/`0`, `R`).
+- [ ] **Step 5:** Tell the owner: rc.1 exists, what it gives a talk, and the one hardware check to do on the Mac (HDMI in after opening, `Shift+C`, `+`/`-`/`0`, `R`).
