@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, reactive, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { plateUrls, plateEntry, plateStep } from '../stage/fallback.js'
+import { plateUrls, plateEntry, plateStep, plateHeld } from '../stage/fallback.js'
 
 // The recorded plate (stage/fallback.js): where the world cannot run and the
 // deck has its plates (slidev-stage-record --plate: NN-plate.mp4 beside the
@@ -83,7 +83,7 @@ function stateOf() {
   if (dead[no] || !slots.value.includes(no)) return 'none'
   const el = els.get(no)
   if (!el) return 'loading'
-  if (el.ended) return 'held'
+  if (plateHeld({ ended: el.ended, hold: hold.has(no), sought: sought.has(no), seeking: el.seeking, currentTime: el.currentTime, duration: el.duration })) return 'held'
   if (el.paused) return (props.covered || document.hidden) && el.readyState >= 2 ? 'paused' : 'loading'
   return el.readyState >= 3 ? 'playing' : 'loading'
 }

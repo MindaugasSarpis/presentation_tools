@@ -57,6 +57,16 @@ export function plateStep({ current, hold, sought, covered, hidden, ended }) {
   return { seek, run };
 }
 
+// Whether a plate rests on its last frame: it `ended`, or it was entered to hold
+// (plateEntry), its seek to the end was issued (`sought`) and has landed (not
+// `seeking`, the position at the end). `ended` alone is not enough: after a seek
+// to the end on a slow machine the element can say `seeked` before `ended` reads
+// true, and the plate then stayed `loading` for good (no event follows).
+export function plateHeld({ ended, hold, sought, seeking, currentTime, duration }) {
+  if (ended) return true;
+  return !!(hold && sought && !seeking && Number.isFinite(duration) && duration > 0 && currentTime >= duration - 0.05);
+}
+
 // `stage.plates` → the folder under public/ ('' when off), as stills.js reads `stage.stills`
 export function platesDir(cfg) {
   if (cfg === false || cfg === 'false' || cfg === null) return '';

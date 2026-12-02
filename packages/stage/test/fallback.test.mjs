@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fallbackLayer, plateName, plateUrls, plateRelease, platesDir, plateLocalFirst, plateEntry, plateStep, handOverWithout, capShowsWord, LAYERS, PLATE_REASONS } from '../stage/fallback.js';
+import { fallbackLayer, plateName, plateUrls, plateRelease, platesDir, plateLocalFirst, plateEntry, plateStep, plateHeld, handOverWithout, capShowsWord, LAYERS, PLATE_REASONS } from '../stage/fallback.js';
 import { STAGE_OVER_WORLD, PLATE_HIDDEN, recorderHooks } from '../bin/lib/record-page.mjs';
 import { FALLBACK_REASONS } from '../stage/diagnose.js';
 import { STAGE_KEYS } from '../stage/types.js';
@@ -383,4 +383,22 @@ test('StagePlate says whose state data-stage-plate is: data-stage-plate-slide, s
   const smoke = read('../scripts/smoke.mjs');
   assert.match(smoke, /attributeFilter: \['data-stage-plate', 'data-stage-plate-slide'\]/);
   assert.doesNotMatch(smoke, /await untilPlate\(\[[^\]]*\]\)\n/);    // every wait names its slide
+});
+
+test('plateHeld: a held plate whose seek landed rests even when `ended` has not read true (slow machine: seeked before ended, nothing follows)', () => {
+  const landed = { ended: false, hold: true, sought: true, seeking: false, currentTime: 2, duration: 2 };
+  assert.equal(plateHeld(landed), true);
+  assert.equal(plateHeld({ ...landed, ended: true, hold: false, sought: false, currentTime: 0 }), true);   // ended is held
+  assert.equal(plateHeld({ ...landed, seeking: true }), false);                 // the seek still in flight
+  assert.equal(plateHeld({ ...landed, sought: false }), false);                 // the seek not issued yet
+  assert.equal(plateHeld({ ...landed, hold: false }), false);                   // a plate that replays is not held at its end
+  assert.equal(plateHeld({ ...landed, currentTime: 1 }), false);                // not at the end
+  assert.equal(plateHeld({ ...landed, duration: NaN }), false);                 // no metadata
+});
+
+test('StagePlate states `held` through plateHeld, not `ended` alone', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../components/StagePlate.vue', import.meta.url), 'utf8');
+  assert.match(src, /plateHeld\(\{[^}]*seeking: el\.seeking/);
+  assert.doesNotMatch(src, /if \(el\.ended\) return 'held'/);
 });
