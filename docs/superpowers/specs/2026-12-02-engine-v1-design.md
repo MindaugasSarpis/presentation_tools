@@ -249,8 +249,9 @@ Written before any code moves, red on the current engine where it has the bug:
 ### 6.12 Order of work
 
 1. CI green on main; the failure tests written (red where expected).
-2. Engine core: one renderer, the show clock, sound path and master control.
-3. Modes, automatic switching, the check screen.
+2. Sound path and master control; modes, automatic switching (stall, heat, output), the check
+   screen → `v1.0.0-rc.1` (plan 1: the venue core first, since it carries the fallbacks).
+3. Engine core: one renderer and the show clock (plan 2, with the elements).
 4. Elements: the owner's three first, then the rest.
 5. Transitions and the scale axis.
 6. MasterTalk built on it (after its own brainstorm); soak; hardware acceptance; tag v1.0.0.
