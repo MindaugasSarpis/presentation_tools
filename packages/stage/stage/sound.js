@@ -24,7 +24,55 @@ function getContext() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   try { ctx = new AC(); } catch { return null; }
+  watchOutput();
   return ctx;
+}
+
+// The one context the effects (the collision, the hum, the whoosh, the rise, a deck's ctx.audio())
+// play on, or null before there is one. The music is not on it: a plain <audio> element
+// (stage/soundtrack.js) plays to whatever output the machine uses now.
+export const effectsContext = () => (ctx && ctx.state !== 'closed' ? ctx : null);
+
+// Licėjus, 2 Dec 2026 (MacBook, HDMI plugged in after the page): a context keeps the output it
+// opened on, and in Safari runs only once resumed inside a key or pointer handler. So the effects'
+// context is resumed on every press (capture phase, before a slide's own handler), and on a change
+// of the machine's outputs moved to the new default (setSinkId('')), or, where the browser has no
+// setSinkId, closed and dropped so the next press makes a new one on the current default.
+//
+// followOutput({ mediaDevices, contexts, recreate }): on `devicechange`, each context's
+// setSinkId('') when it is a function, else recreate(context); then every context resumed.
+// Returns the function that stops it.
+export function followOutput({ mediaDevices, contexts, recreate }) {
+  if (!mediaDevices?.addEventListener) return () => {};
+  const on = () => {
+    for (const c of contexts()) {
+      if (!c || c.state === 'closed') continue;
+      if (typeof c.setSinkId === 'function') { try { Promise.resolve(c.setSinkId('')).catch(() => {}); } catch { /* gone */ } }
+      else { try { recreate(c); } catch { /* gone */ } }
+    }
+    resumeAll(contexts());
+  };
+  mediaDevices.addEventListener('devicechange', on);
+  return () => mediaDevices.removeEventListener?.('devicechange', on);
+}
+function resumeAll(list) {
+  for (const c of list) {
+    if (c && c.state !== 'running' && c.state !== 'closed') { try { c.resume()?.catch?.(() => {}); } catch { /* noop */ } }
+  }
+}
+// close the context and drop it (and what was made on it), so the next warmAudio() makes a new one
+function recreateContext(c) {
+  if (c !== ctx) return;
+  ctx = null; out = null;
+  try { c.close()?.catch?.(() => {}); } catch { /* noop */ }
+}
+let watching = false;
+function watchOutput() {
+  if (watching || typeof window === 'undefined') return;
+  watching = true;
+  const kick = () => { const c = effectsContext(); if (c) resumeAll([c]); };
+  for (const ev of ['keydown', 'pointerdown', 'touchend']) window.addEventListener?.(ev, kick, true);
+  followOutput({ mediaDevices: window.navigator?.mediaDevices, contexts: () => (effectsContext() ? [effectsContext()] : []), recreate: recreateContext });
 }
 
 // Create the context (if needed) and ask it to run. Idempotent; call from a

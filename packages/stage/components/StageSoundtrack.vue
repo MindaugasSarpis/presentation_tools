@@ -149,10 +149,26 @@ whenEntered(useIsSlideActive(), () => {
   else arrive()
   if (props.drop) startDrop()
 })
+// the presenter's pause of this slide's clip (P, a click on it) holds the music; its play lets it
+// go on. The clip's own end is not a pause of the presenter's (the music plays over a clip's
+// ending), nor is the clip stopping because the slide went (the page is no longer the current one)
+// (media events do not bubble, but a capture listener on the slide's page sees them, whenever the
+// clip's element is made)
+let offHold = null
+function holdWithClip() {
+  offHold?.(); offHold = null
+  const host = root.value?.closest('.slidev-page'), me = page()
+  if (!host) return
+  const mine = (e) => e.target?.matches?.('.video-player video') && nav.currentSlideNo?.value === me
+  const onPause = (e) => { if (mine(e) && !e.target.ended && !document.hidden) music.hold() }
+  const onPlay = (e) => { if (mine(e)) music.unhold() }
+  host.addEventListener('pause', onPause, true); host.addEventListener('play', onPlay, true)
+  offHold = () => { host.removeEventListener('pause', onPause, true); host.removeEventListener('play', onPlay, true) }
+}
 onSlideLeave(() => { endDrop(); cancelAnimationFrame(cueRaf) })
 // a drop's or a click's file loads while the slide is mounted ahead of its press
-onMounted(() => { if (!live()) return; if (props.drop) music.track(props.drop.file); if (props.onClick) music.track(props.onClick.file) })
-onUnmounted(() => { endDrop(); cancelAnimationFrame(cueRaf) })
+onMounted(() => { if (!live()) return; holdWithClip(); if (props.drop) music.track(props.drop.file); if (props.onClick) music.track(props.onClick.file) })
+onUnmounted(() => { endDrop(); cancelAnimationFrame(cueRaf); offHold?.() })
 // a `+` / `-` (here or in the presenter's window): every track at its level times the new one
 if (!G.level) G.level = onSoundLevel(() => music.relevel())
 

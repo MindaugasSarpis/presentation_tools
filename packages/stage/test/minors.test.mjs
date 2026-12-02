@@ -44,14 +44,14 @@ test('#11: without Web Audio an accent’s level change is cancelled with it', a
   assert.equal(t.level, 0.4);
 });
 
-test('#12: where the engine has cancelAndHoldAtTime, a fade holds the level in force instead of dropping an active curve', () => {
-  const calls = [];
-  const gain = { value: 0.5, setValueAtTime: (v, at) => calls.push(['set', v, at]), cancelScheduledValues: () => calls.push(['cancel']),
-    cancelAndHoldAtTime: (at) => calls.push(['hold', at]), setValueCurveAtTime: (c, at, d) => calls.push(['curve', at, d]) };
-  const ctx = { currentTime: 10, state: 'running', destination: {}, createGain: () => ({ gain, connect() {} }), createMediaElementSource: () => ({ connect() {} }) };
-  const m = createMusic({ context: () => ctx, audio: () => fakeAudio(), level: () => 1 });
-  const t = m.track('a.m4a'); m.fade(t, 0.2, 500);
-  assert.deepEqual(calls.filter((c) => c[0] === 'hold' || c[0] === 'cancel').map((c) => c[0]), ['hold']);
+test('#12: a fade cut short starts from the element’s volume in force, not the last target', async () => {
+  const e = fakeAudio(); e.volume = 0.5;
+  const m = createMusic({ context: () => null, audio: () => e, level: () => 1 });
+  const t = m.track('a.m4a'); m.fade(t, 0.2, 200);
+  await new Promise((r) => setTimeout(r, 90));
+  const mid = e.volume; assert.ok(mid < 0.5 && mid > 0.2);
+  m.fade(t, 0.9, 200); assert.ok(Math.abs(e.volume - mid) < 0.05, `restarted from ${e.volume}, not ${mid}`);
+  m.set(t, 0.9);
 });
 
 test('#13: under an external clock the dust simulation still steps at most MAX_DT (world time runs on)', () => {

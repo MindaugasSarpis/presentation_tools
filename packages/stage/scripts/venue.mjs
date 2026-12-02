@@ -95,7 +95,10 @@ const SPIES = () => {
   }
 }
 const opened = []   // every context a scenario made: the runner closes them all, however the scenario ended
-const context = async () => { const c = await browser.newContext({ viewport: VIEWPORT }); opened.push(c); await c.addInitScript(SPIES); return c }
+const context = async () => { const c = await browser.newContext({ viewport: VIEWPORT }); opened.push(c); await c.addInitScript(SPIES)
+  // VENUE_NO_SINKID=1: a browser without AudioContext.setSinkId (Safari), to see the context made again instead
+  if (process.env.VENUE_NO_SINKID) await c.addInitScript(() => { delete AudioContext.prototype.setSinkId })
+  return c }
 const url = (hash, query = '') => `http://localhost:${port}/${query ? `?${query}` : ''}#${hash}`
 async function open(ctx, hash, query = '') {
   const page = await ctx.newPage()
@@ -113,8 +116,7 @@ const media = (page) => page.evaluate(() => {
   const all = [...(window.__media ?? [])].filter((e) => e.isConnected || e.tagName === 'AUDIO')
   const clip = all.find((e) => e.tagName === 'VIDEO' && !e.muted && e.isConnected)
   const music = all.find((e) => e.tagName === 'AUDIO')
-  // (music routed through a gain node sounds at the gain: the element's own volume stays 1; Task 4 drops that path)
-  const pick = (e) => (e ? { volume: e.__stageGain ? e.__stageGain.gain.value : (e.__nativeVolume ?? e.volume), paused: e.paused, muted: e.muted, t: e.currentTime } : null)
+  const pick = (e) => (e ? { volume: e.__nativeVolume ?? e.volume, paused: e.paused, muted: e.muted, t: e.currentTime } : null)
   return { clip: pick(clip), music: pick(music) }
 })
 const badge = (page) => page.evaluate(() => document.querySelector('.stage-sound-badge')?.textContent?.trim() ?? null)
@@ -247,7 +249,7 @@ scenario('presenter-keys-reach-audience', {}, async () => {
   } finally { await ctx.close() }
 })
 
-scenario('music-follows-output', { todo: 'Task 4' }, async () => {
+scenario('music-follows-output', {}, async () => {
   const ctx = await context(), page = await open(ctx, '/5')
   try {
     need(await playing(page, 'music'), 'the music is not playing')
@@ -304,7 +306,7 @@ scenario('hidden-is-not-stall', { todo: 'Task 5' }, async () => {
   } finally { await ctx.close() }
 })
 
-scenario('pause-holds-music', { todo: 'Task 4' }, async () => {
+scenario('pause-holds-music', {}, async () => {
   const ctx = await context(), page = await open(ctx, '/5')
   try {
     need(await playing(page, 'clip') && await playing(page, 'music'), 'the clip and the music are not both playing')

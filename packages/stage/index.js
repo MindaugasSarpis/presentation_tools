@@ -18,7 +18,7 @@ import { setLabelSegmenter, setLabelFont, makeLabel, makeText } from './stage/la
 import { orb, marble, shell, ball, setOrb } from './stage/materials.js';
 import { PALETTES, DEFAULT_PALETTE, LOOKS, definePalette, resolvePalette, resolveLook, liftGround, paletteVars } from './stage/palette.js';
 import { createSpace } from './stage/space.js';
-import { warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut } from './stage/sound.js';
+import { warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut, effectsContext, followOutput } from './stage/sound.js';
 import { shared } from './stage/shared.js';
 import { formatCount, countLang } from './stage/count.js';
 import { setStep, setSteps, stepOf, hasStep, onStep, setStepLater, tickSteps, stepWaiting, stepper, worldTime } from './stage/steps.js';
@@ -69,7 +69,7 @@ export {
   setLabelSegmenter, setLabelFont, makeLabel, makeText,
   orb, marble, shell, ball, setOrb,
   PALETTES, DEFAULT_PALETTE, LOOKS, definePalette, resolvePalette, resolveLook, liftGround, paletteVars,
-  warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut,
+  warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut, effectsContext, followOutput,
   formatCount, countLang,
   setStep, setSteps, stepOf, hasStep, onStep, setStepLater, tickSteps, stepWaiting, stepper, worldTime,
   twinkleUniform, twinkleAt, OFF, eventLatch, whenEntered,
