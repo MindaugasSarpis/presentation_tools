@@ -50,13 +50,14 @@ export function installMasterSound({ labels = {} } = {}) {
   // ---- the volumes ----
   const seen = new Set();   // WeakRefs of every element that played or had its volume set
   const refs = new WeakMap();
-  const track = (el) => { if (!refs.has(el)) { const r = new WeakRef(el); refs.set(el, r); seen.add(r); } };
+  // the first sight of an element fixes its base (what the page left it at), before any apply attenuates it
+  const track = (el) => { if (!refs.has(el)) { const r = new WeakRef(el); refs.set(el, r); seen.add(r); el.__base ??= native.get.call(el); } };
   const native = M && Object.getOwnPropertyDescriptor(M, 'volume');
   const kindOf = (el) => (el.dataset && el.dataset.stageMusic !== undefined ? 'music' : 'clip');
   // an element a Web Audio gain already carries the level for: only the mute is applied to it
   const levelFor = (el) => (el.__stageRouted ? 1 : soundLevel());
   const sounding = (el, base) => mediaVolume(base, levelFor(el), muted, kindOf(el));
-  const apply = (el) => { try { native.set.call(el, sounding(el, el.__base ?? native.get.call(el))); } catch { /* an element not ready */ } };
+  const apply = (el) => { try { track(el); native.set.call(el, sounding(el, el.__base ?? native.get.call(el))); } catch { /* an element not ready */ } };
   const reapply = () => {
     for (const r of [...seen]) { const el = r.deref(); if (!el) seen.delete(r); else apply(el); }
     for (const el of w.document?.querySelectorAll?.('video,audio') || []) { track(el); apply(el); }
@@ -119,7 +120,11 @@ export function installMasterSound({ labels = {} } = {}) {
     w.removeEventListener?.('keydown', onKey, true);
     off(); try { channel?.close(); } catch { /* closed */ }
     clearTimeout(timer); badge?.remove();
-    if (M && native) { Object.defineProperty(M, 'volume', native); M.play = oldPlay; delete M.__nativeVolume; }
+    if (M && native) {
+      const els = [...seen].map((r) => r.deref()).filter(Boolean);
+      Object.defineProperty(M, 'volume', native);
+      for (const el of els) { try { native.set.call(el, el.__base); } catch { /* gone */ } delete el.__base; }
+      M.play = oldPlay; delete M.__nativeVolume; }
     delete w[SLOT];
   };
   w[SLOT] = { muted: () => muted, uninstall };

@@ -3,11 +3,15 @@
 // the route's own query (after the #), which is empty, so every slide was
 // printed (and the stage's thirty print pages outran the browser). Once the
 // router is ready, set the print range from the address.
-import { useNav } from '@slidev/client'
+import { useNav, configs } from '@slidev/client'
+import { installMasterSound } from '../stage/master-sound.js'
 import { rangeList } from '../stage/stills.js'
 
 export default function setup({ app, router }: { app: any, router: any }) {
   if (typeof location === 'undefined') return
+  // the master sound keys and badge, in every window of every deck with this addon (`stage.sound.labels` words the badge)
+  const sound = (configs as any)?.stage?.sound
+  installMasterSound({ labels: sound && typeof sound === 'object' ? sound.labels : undefined })
   const range = new URLSearchParams(location.search).get('range')
   if (!range) return
   router.isReady().then(() => app.runWithContext(() => {

@@ -13,7 +13,6 @@ import { probeGL, stageDebugOn, debugLines, deviceInfo, pickTier, MAX_TIER, stag
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
 import { fallbackLayer, platesDir, plateRelease, plateLocalFirst } from '../stage/fallback.js'
 import { musicClock } from '../stage/soundtrack.js'
-import { installMasterSound } from '../stage/master-sound.js'
 import { recordedOf, layerNow, slaveRate, plateStart } from '../stage/recorded.js'
 import { setSteps, stepsAt, allSteps } from '../stage/steps.js'
 
@@ -100,8 +99,6 @@ const recordsSrc = computed(() => props.records || (CFG.records === false ? '' :
 const LOOK = typeof CFG.look === 'string' ? CFG.look : ''
 const OPTIONS = { ...resolveLook(props.palette ?? CFG.palette, LOOK), ...(CFG.options || {}) }
 const palette = liftGround(resolvePalette(props.palette ?? CFG.palette), OPTIONS.lift)
-// the master sound keys and badge, in every window (stage/master-sound.js); `sound.labels` words the badge
-if (typeof window !== 'undefined') installMasterSound({ labels: CFG.sound && typeof CFG.sound === 'object' ? CFG.sound.labels : undefined })
 const soundOn = computed(() => (props.sound ?? CFG.sound ?? true) !== false)
 // which voices: the hum at a station, the whoosh of a flight, the rise of a clip condensing
 const VOICES = { hum: true, flight: true, clip: true, level: 1, ...(CFG.sound && typeof CFG.sound === 'object' ? CFG.sound : {}) }
