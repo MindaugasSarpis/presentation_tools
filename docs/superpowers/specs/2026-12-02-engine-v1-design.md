@@ -146,14 +146,19 @@ Automatic switching during the talk (extends today's `fallback.js` + `watchdog.j
 
 ### 6.5 The check screen
 
-- Opens before slide 1 when the deck loads (also `?check`, and a key from anywhere). Any slide key
-  skips it and starts on the automatic choice.
+- Opens on a key: `C` on any slide (owner, 2 Dec: "a key maybe sounds good"); `?check` in the
+  address does the same. Nothing opens by itself, so a visitor to the public link never meets it;
+  without the check the deck starts on the automatic choice. `Esc` or any slide key closes it.
+- It runs in the window the press came from. If that is the presenter window, it measures and
+  plays the tone in the audience window (the one on the projector) and shows the results in both.
+  The chosen mode is shared between the two windows (BroadcastChannel, with localStorage as a
+  fallback, both in try/catch) and lasts until the tab closes.
 - Runs, in about 20 s: WebGL2/feature probe; a 5 s render of the deck's heaviest scene with frame
   times; a test tone through the current output, with the device name where the browser gives
   it and a "heard it?" key; a timed fetch of the next clips (web) or a file read (zip); screen
   size and refresh.
 - Shows a result per line (ok / weak / failed) and a recommended mode. The presenter accepts or
-  picks another; the choice lasts for the session (sessionStorage, with try/catch).
+  picks another; the choice lasts for the session (see above).
 - Text is short and in the talk's language.
 
 ### 6.6 Elements
