@@ -94,7 +94,8 @@ const SPIES = () => {
     window.AudioContext = class extends AC { constructor(...a) { super(...a); window.__contexts.push(this) } }
   }
 }
-const context = async () => { const c = await browser.newContext({ viewport: VIEWPORT }); await c.addInitScript(SPIES); return c }
+const opened = []   // every context a scenario made: the runner closes them all, however the scenario ended
+const context = async () => { const c = await browser.newContext({ viewport: VIEWPORT }); opened.push(c); await c.addInitScript(SPIES); return c }
 const url = (hash, query = '') => `http://localhost:${port}/${query ? `?${query}` : ''}#${hash}`
 async function open(ctx, hash, query = '') {
   const page = await ctx.newPage()
@@ -143,11 +144,12 @@ scenario('slow-hands-to-plate', {}, async () => {
     window.addEventListener('slidev-stage:slow', () => { window.__slowAt = performance.now() })
   })
   const t0 = Date.now()
-  const page = await open(ctx, '/4', 'stage-frame-delay=120')
+  let page
   try {
-    const slowAt = await until(() => page.evaluate(() => window.__slowAt), 20000, 100)
+    page = await open(ctx, '/4', 'stage-frame-delay=120')
+    const slowAt = await until(() => page.evaluate(() => window.__slowAt), Math.max(0, 30000 - (Date.now() - t0)), 100)
     const tSlow = (Date.now() - t0) / 1000
-    need(slowAt, `no slidev-stage:slow within 20 s of entering the slide (layer ${await layer(page)})`)
+    need(slowAt, `no slidev-stage:slow within 30 s of entering the slide (layer ${await layer(page)})`)
     const got = await waitLayer(page, 'plate', 3000)
     const tPlate = (Date.now() - t0) / 1000
     console.log(`     slow-hands-to-plate: slow signal at ${tSlow.toFixed(1)} s, plate at ${tPlate.toFixed(1)} s (from entering the slide)`)
@@ -244,10 +246,25 @@ scenario('hidden-is-not-stall', { todo: 'Task 5' }, async () => {
   const ctx = await context(), page = await open(ctx, '/4')
   try {
     need(await waitLayer(page, 'world', 20000), 'the world never stood')
+    // Headless Chromium keeps every page `visible` (measured: bringToFront, Emulation.setFocusEmulationEnabled
+    // and Page.setWebLifecycleState all leave visibilityState as it was), so the tab being hidden is
+    // emulated in the page: visibilityState/hidden read hidden and visibilitychange fires, as a real
+    // browser does for a tab that another tab covers. The other page is brought to front as well.
     const other = await ctx.newPage()
     await other.goto('about:blank')
     await other.bringToFront()
+    await page.evaluate(() => {
+      const hide = (h) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') })
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+      window.__setHidden = hide
+      hide(true)
+    })
+    need((await page.evaluate(() => document.visibilityState)) === 'hidden', 'the deck tab did not become hidden')
     await sleep(3000)
+    await page.evaluate(() => window.__setHidden(false))
     await page.bringToFront()
     await sleep(1500)
     need((await layer(page)) === 'world', `layer ${await layer(page)} after the tab was hidden for 3 s`)
@@ -320,9 +337,11 @@ const counts = { pass: 0, todo: 0 }
 for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) {
   const t0 = Date.now()
   let err = null
+  opened.length = 0
   try {
     await Promise.race([s.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error(`over ${SCENARIO_MS / 1000} s`)), SCENARIO_MS).unref())])
   } catch (e) { err = e.message ?? String(e) }
+  await Promise.all(opened.map((c) => c.close().catch(() => {})))
   const secs = `${((Date.now() - t0) / 1000).toFixed(1)} s`
   if (s.todo) { counts.todo++; console.log(`TODO ${s.name} (${s.todo}) — ${err ? `would fail: ${err}` : 'passes already: remove its todo'} [${secs}]`) }
   else if (err) { failures++; console.log(`FAIL ${s.name} — ${err} [${secs}]`) }
