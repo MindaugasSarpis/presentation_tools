@@ -17,6 +17,8 @@
     "smoke:file": "node scripts/smoke-file.mjs",
     "stage:test": "pnpm --filter slidev-addon-stage test",
     "stage:build": "pnpm --filter slidev-addon-stage build:example",
+    "stage:build:venue": "pnpm --filter slidev-addon-stage build:venue",
+    "stage:venue": "pnpm --filter slidev-addon-stage venue",
     "stage:smoke": "pnpm --filter slidev-addon-stage smoke",
     "stage:smoke:dev": "pnpm --filter slidev-addon-stage smoke:dev",
     "explain3d:test": "pnpm --filter slidev-addon-explain3d test",

@@ -1,0 +1,74 @@
+---
+theme: default
+colorSchema: dark
+routerMode: hash
+transition: fade
+aspectRatio: 16/9
+# The venue deck: six slides the venue suite (scripts/venue.mjs) drives. Slide
+# numbers are fixed (the suite's scenarios name them): 1 cover, 2 world, 3 clip
+# and the music's keys, 4 world with a plate, 5 music and a clip, 6 end.
+# The clips, the music and the plates are made by the suite, not committed.
+addons:
+  - ./
+  - ../..
+stage:
+  space: data/space.json
+  records: data/records.json
+  palette: blue
+  sound: true
+title: slidev-addon-stage venue deck
+layout: cover
+space:
+  at: wide
+---
+
+# Venue
+
+# Six slides
+
+## The suite drives these on the machines venues have
+
+---
+layout: section
+space: { at: far }
+---
+
+# A world slide
+
+<StageSoundtrack src="audio/venue.ogg" :level="0.5" start />
+
+---
+layout: default
+space: { at: far }
+---
+
+# A clip, with the music's keys
+
+<StageSoundtrack src="audio/venue.ogg" :level="0.5" keys start />
+
+<VideoPlayer src="clip_venue.webm" />
+
+---
+layout: section
+space: { at: marks }
+---
+
+# A world slide with a plate
+
+---
+layout: default
+space: { at: far }
+---
+
+# The music and a clip
+
+<StageSoundtrack src="audio/venue.ogg" :level="0.5" start />
+
+<VideoPlayer src="clip_venue_b.webm" />
+
+---
+layout: statement
+space: { at: wide }
+---
+
+# The end

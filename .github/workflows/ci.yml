@@ -42,7 +42,9 @@ jobs:
       - run: node packages/stage/bin/check.mjs packages/stage/example
       - run: pnpm stage:build
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg xvfb libgl1-mesa-dri libegl1   # ffmpeg: the smoke makes synthetic plates; xvfb + Mesa: llvmpipe, not SwiftShader
+      - run: pnpm stage:build:venue
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:smoke
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:venue   # one scenario per past failure; later tasks turn the todo ones green
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:smoke:dev   # the example under `slidev dev`: a deck's own builder, one engine, no WebGL in export
   explain3d:
     runs-on: ubuntu-24.04

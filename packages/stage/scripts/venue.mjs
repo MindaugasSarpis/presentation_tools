@@ -1,0 +1,330 @@
+// The venue suite: one scenario per failure a talk met on a venue's machine, run
+// headless against the built venue deck (example/venue.md, `pnpm stage:build:venue`)
+// on the browser and WebGL backend the tools get (bin/lib/chromium.mjs).
+//
+//   node scripts/venue.mjs [--only NAME]...     (--only is repeatable)
+//
+// scenario(name, { todo }, fn): a scenario marked `todo` is reported as TODO and
+// never fails the run (it says whether it would fail, and why, or that it already
+// passes: then the task that was to fix it removes `todo`). Exit 1 on any failure
+// of a scenario that is not todo, 2 on a bad argument or a missing build.
+//
+// The deck's six slides are fixed, the scenarios name them: 1 cover, 2 world,
+// 3 clip + the music's keys, 4 world with a plate, 5 music + clip, 6 end.
+// The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
+// test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
+import { mkdtemp, mkdir, rm, cp, access } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { serve } from '../bin/shots.mjs'
+import { launch } from '../bin/lib/chromium.mjs'
+import { WATCHDOG } from '../stage/watchdog.js'
+
+const DIST = new URL('../example/dist/venue', import.meta.url).pathname
+const VIEWPORT = { width: 1280, height: 720 }
+const SCENARIO_MS = 180000
+
+// ---- arguments ---------------------------------------------------------------------------
+const only = []
+const argv = process.argv.slice(2)
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--only' && argv[i + 1]) only.push(argv[++i])
+  else if (argv[i].startsWith('--only=')) only.push(argv[i].slice(7))
+  else { console.error(`unknown argument ${argv[i]}\nusage: node scripts/venue.mjs [--only NAME]...`); process.exit(2) }
+}
+
+// ---- the scenarios, registered below, run after the setup ---------------------------------
+const scenarios = []
+const scenario = (name, opts, fn) => scenarios.push({ name, todo: opts?.todo ?? null, fn })
+
+// ---- the served copy of the build: clips, music and plates ---------------------------------
+try { await access(join(DIST, 'index.html')) } catch {
+  console.error('no venue build: run `pnpm stage:build:venue` first'); process.exit(2)
+}
+const served = await mkdtemp(join(tmpdir(), 'stage-venue-'))
+await cp(DIST, served, { recursive: true })
+await mkdir(join(served, 'videos'), { recursive: true })
+await mkdir(join(served, 'audio'), { recursive: true })
+const ffmpeg = (args) => spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', ...args]).status
+const CLIP_S = 6
+const made = [
+  // the clips on slides 3 and 5, with sound; one file each, so a request names its slide
+  ...['clip_venue.webm', 'clip_venue_b.webm'].map((f, k) => ffmpeg(['-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=25:duration=${CLIP_S}`,
+    '-f', 'lavfi', '-i', `sine=frequency=${220 * (k + 1)}:duration=${CLIP_S}`, '-c:v', 'libvpx-vp9', '-b:v', '300k', '-deadline', 'realtime', '-cpu-used', '8',
+    '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '32k', join(served, 'videos', f)])),
+  // the music: a minute of a tone
+  ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=330:duration=60', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue.ogg')]),
+  // plates for the world slides (slides 3 and 5 have clips: the clip is their picture)
+  ...[1, 2, 4, 6].map((n) => ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
+    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(served, 'videos', `0${n}-plate.mp4`)])),
+]
+if (!made.every((c) => c === 0)) {
+  console.error(`ffmpeg (with libvpx-vp9 and libopus) failed: ${made.join(',')}`)
+  await rm(served, { recursive: true, force: true }); process.exit(2)
+}
+const { server, port } = await serve(served)
+const launched = await launch({ tool: 'the venue suite' })
+const { browser } = launched
+console.log(`     renderer: ${launched.renderer} (${launched.backend}, Chromium ${launched.version})`)
+
+// ---- helpers the scenarios share ------------------------------------------------------------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+async function until(fn, timeoutMs, stepMs = 50) {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const v = await fn()
+    if (v) return v
+    if (Date.now() >= deadline) return null
+    await sleep(stepMs)
+  }
+}
+// Every media element that plays, every AudioContext and every setSinkId call, in the page:
+// the music is an <audio> made by script, so the page cannot be asked for it in the DOM.
+const SPIES = () => {
+  window.__media = new Set()
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function (...a) { window.__media.add(this); return play.apply(this, a) }
+  window.__sinks = []
+  window.__contexts = []
+  const AC = window.AudioContext
+  if (AC) {
+    const sink = AC.prototype.setSinkId
+    if (sink) AC.prototype.setSinkId = function (id, ...r) { window.__sinks.push(id); return sink.call(this, id, ...r) }
+    window.AudioContext = class extends AC { constructor(...a) { super(...a); window.__contexts.push(this) } }
+  }
+}
+const context = async () => { const c = await browser.newContext({ viewport: VIEWPORT }); await c.addInitScript(SPIES); return c }
+const url = (hash, query = '') => `http://localhost:${port}/${query ? `?${query}` : ''}#${hash}`
+async function open(ctx, hash, query = '') {
+  const page = await ctx.newPage()
+  page.errors = []
+  page.on('pageerror', (e) => { if (!/Wake Lock/i.test(e.message)) page.errors.push(e.message.slice(0, 200)) })
+  await page.goto(url(hash, query), { waitUntil: 'load' })
+  await page.waitForFunction(() => window.__stage?.state?.().slide > 0, null, { timeout: 60000 })
+  return page
+}
+const slideNo = (page) => page.evaluate(() => Number((location.hash.match(/(\d+)(?:\?.*)?$/) || [])[1] || 0))
+const layer = (page) => page.evaluate(() => document.documentElement.dataset.stageLayer ?? null)
+const waitLayer = (page, want, ms) => until(async () => (await layer(page)) === want, ms)
+// what the venue hears: the clip (a video with sound), the music (an <audio>), as the page set them
+const media = (page) => page.evaluate(() => {
+  const all = [...(window.__media ?? [])].filter((e) => e.isConnected || e.tagName === 'AUDIO')
+  const clip = all.find((e) => e.tagName === 'VIDEO' && !e.muted && e.isConnected)
+  const music = all.find((e) => e.tagName === 'AUDIO')
+  const pick = (e) => (e ? { volume: e.volume, paused: e.paused, muted: e.muted, t: e.currentTime } : null)
+  return { clip: pick(clip), music: pick(music) }
+})
+const badge = (page) => page.evaluate(() => document.querySelector('.stage-sound-badge')?.textContent?.trim() ?? null)
+const playing = async (page, what) => !!(await until(async () => { const m = (await media(page))[what]; return m && !m.paused && m.t > 0 }, 15000))
+const need = (ok, msg) => { if (!ok) throw new Error(msg) }
+
+// ---- the scenarios, in the table's order ----------------------------------------------------
+
+scenario('no-webgl2-plays-plate', {}, async () => {
+  const ctx = await context(), page = await open(ctx, '/4', 'stage-force=no-webgl2')
+  try {
+    need(await waitLayer(page, 'plate', 10000), `data-stage-layer is ${await layer(page)}, not plate`)
+    const t = await until(() => page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.stage .plate video')].map((v) => v.currentTime))), 3000)
+    need(t > 0, 'no plate video has currentTime > 0 within 3 s')
+  } finally { await ctx.close() }
+})
+
+scenario('slow-hands-to-plate', {}, async () => {
+  // the engine switches the watchdog off in an automated browser (navigator.webdriver: the smokes
+  // run on software GL, slow by design); a venue's browser is not automated, so this one says it is not
+  const ctx = await context()
+  await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }))
+  const page = await open(ctx, '/4')
+  try {
+    need(await waitLayer(page, 'world', 20000), `the world never stood (layer ${await layer(page)})`)
+    const budget = WATCHDOG.graceS + WATCHDOG.windowS + 3
+    const cdp = await ctx.newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 20 })
+    const t0 = Date.now()
+    const got = await waitLayer(page, 'plate', 60000)
+    const took = (Date.now() - t0) / 1000
+    console.log(`     slow-hands-to-plate: plate after ${took.toFixed(1)} s of x20 throttle (budget ${budget} s)`)
+    need(got, `layer ${await layer(page)} after 60 s of x20 throttle`)
+    need(took <= budget, `the plate stood after ${took.toFixed(1)} s, over graceS + windowS + 3 = ${budget} s`)
+  } finally { await ctx.close() }
+})
+
+// Live mode only for now (modes arrive with the recorded key, which extends this).
+// 40 s of idle on every slide is too slow for six slides in CI: 40 s once, on slide 5
+// (the clip and the music, where an advance-on-end would have been), 8 s on the others
+// (slide 3's clip is 6 s long, so its end falls inside).
+scenario('no-advance-without-press', {}, async () => {
+  const ctx = await context()
+  try {
+    for (let n = 1; n <= 6; n++) {
+      const page = await open(ctx, `/${n}`)
+      const idle = n === 5 ? 40000 : 8000
+      await sleep(idle)
+      const now = await slideNo(page)
+      await page.close()
+      need(now === n, `slide ${n} became ${now} after ${idle / 1000} s idle`)
+    }
+  } finally { await ctx.close() }
+})
+
+const bothMoved = (before, after) => (!before.clip || after.clip.volume !== before.clip.volume) && (!before.music || after.music.volume !== before.music.volume)
+scenario('master-keys-every-slide', { todo: 'Task 3' }, async () => {
+  for (const n of [2, 3, 5]) {
+    const ctx = await context(), page = await open(ctx, `/${n}`)
+    try {
+      need(await playing(page, 'music'), `slide ${n}: the music is not playing`)
+      if (n !== 2) need(await playing(page, 'clip'), `slide ${n}: the clip is not playing`)
+      const before = await media(page)
+      await page.keyboard.press('+')
+      await sleep(600)
+      const up = await media(page)
+      need(await badge(page) === 'Sound 110 %', `slide ${n}: badge "${await badge(page)}", not "Sound 110 %"`)
+      need(bothMoved(before, up), `slide ${n}: a volume did not change on + (${JSON.stringify(before)} → ${JSON.stringify(up)})`)
+      await page.keyboard.press('0')
+      await sleep(600)
+      const off = await media(page)
+      need(await badge(page) === 'Sound off', `slide ${n}: badge "${await badge(page)}", not "Sound off"`)
+      need((!off.clip || off.clip.volume === 0) && off.music.volume === 0, `slide ${n}: not silent on 0 (${JSON.stringify(off)})`)
+    } finally { await ctx.close() }
+  }
+})
+
+scenario('presenter-keys-reach-audience', { todo: 'Task 3' }, async () => {
+  const ctx = await context()
+  try {
+    const audience = await open(ctx, '/2'), presenter = await open(ctx, '/presenter/2')
+    need(await playing(audience, 'music'), 'the audience music is not playing')
+    const before = await media(audience)
+    await presenter.keyboard.press('+')
+    await sleep(800)
+    const up = await media(audience)
+    need(up.music.volume !== before.music.volume, `the audience music volume stayed ${before.music.volume} after + in the presenter`)
+    await presenter.keyboard.press('0')
+    await sleep(800)
+    const off = await media(audience)
+    need(off.music.volume === 0, `the audience music volume is ${off.music.volume} after 0 in the presenter`)
+  } finally { await ctx.close() }
+})
+
+scenario('music-follows-output', { todo: 'Task 4' }, async () => {
+  const ctx = await context(), page = await open(ctx, '/5')
+  try {
+    need(await playing(page, 'music'), 'the music is not playing')
+    const before = await page.evaluate(() => ({ sinks: window.__sinks.length, contexts: window.__contexts.length, hasSink: !!AudioContext.prototype.setSinkId }))
+    await page.evaluate(() => navigator.mediaDevices.dispatchEvent(new Event('devicechange')))
+    const after = await until(async () => {
+      const s = await page.evaluate(() => ({ sinks: [...window.__sinks], contexts: window.__contexts.length }))
+      return (before.hasSink ? s.sinks.slice(before.sinks).includes('') : s.contexts > before.contexts) ? s : null
+    }, 3000)
+    need(after, before.hasSink ? 'setSinkId("") was not called after devicechange' : 'no new AudioContext after devicechange (no setSinkId)')
+    need(!(await media(page)).music.paused, 'the music element paused')
+  } finally { await ctx.close() }
+})
+
+scenario('stall-hands-to-plate', { todo: 'Task 5' }, async () => {
+  const ctx = await context()
+  try {
+    const control = await open(ctx, '/4')
+    need(await waitLayer(control, 'world', 20000), 'the control world never stood')
+    const tier = await control.evaluate(() => window.__stage?.tier ?? null)
+    const forced = await open(ctx, '/4', 'stage-force=stall')
+    need(await waitLayer(forced, 'plate', 3000), `layer ${await layer(forced)}, not plate, within 3 s of stage-force=stall`)
+    const lower = await until(() => forced.evaluate((t) => (window.__stage?.tier === t + 1 ? true : null), tier), 10000)
+    need(tier != null && lower, `the world was not rebuilt one tier lower (control tier ${tier}, forced ${await forced.evaluate(() => window.__stage?.tier ?? null)})`)
+  } finally { await ctx.close() }
+})
+
+scenario('hidden-is-not-stall', { todo: 'Task 5' }, async () => {
+  const ctx = await context(), page = await open(ctx, '/4')
+  try {
+    need(await waitLayer(page, 'world', 20000), 'the world never stood')
+    const other = await ctx.newPage()
+    await other.goto('about:blank')
+    await other.bringToFront()
+    await sleep(3000)
+    await page.bringToFront()
+    await sleep(1500)
+    need((await layer(page)) === 'world', `layer ${await layer(page)} after the tab was hidden for 3 s`)
+  } finally { await ctx.close() }
+})
+
+scenario('pause-holds-music', { todo: 'Task 4' }, async () => {
+  const ctx = await context(), page = await open(ctx, '/5')
+  try {
+    need(await playing(page, 'clip') && await playing(page, 'music'), 'the clip and the music are not both playing')
+    await page.keyboard.press('p')
+    await sleep(600)
+    let m = await media(page)
+    need(m.clip.paused && m.music.paused, `after P: clip paused ${m.clip.paused}, music paused ${m.music.paused}`)
+    await page.keyboard.press('p')
+    await sleep(600)
+    m = await media(page)
+    need(!m.clip.paused && !m.music.paused, `after P again: clip paused ${m.clip.paused}, music paused ${m.music.paused}`)
+  } finally { await ctx.close() }
+})
+
+scenario('next-clips-preloaded', { todo: 'Task 9' }, async () => {
+  const ctx = await context(), page = await ctx.newPage()
+  try {
+    const seen = new Set()
+    page.on('request', (r) => { const m = /(clip_venue_b?\.webm)/.exec(r.url()); if (m) seen.add(m[1]) })
+    await page.goto(url('/2'), { waitUntil: 'load' })
+    await page.waitForLoadState('load')
+    const got = await until(() => seen.has('clip_venue.webm') && seen.has('clip_venue_b.webm'), 5000)
+    need(got, `within 5 s of slide 2, requested: ${[...seen].join(', ') || 'none'}`)
+  } finally { await ctx.close() }
+})
+
+scenario('recorded-key', { todo: 'Task 7' }, async () => {
+  const ctx = await context(), page = await open(ctx, '/4')
+  try {
+    await page.keyboard.press('r')
+    const rec = await until(async () => page.evaluate(() => document.documentElement.dataset.stageMode === 'recorded'), 3000)
+    need(rec, 'html[data-stage-mode=recorded] did not appear on R')
+    need(await waitLayer(page, 'plate', 3000), `slide 4 layer ${await layer(page)}, not plate, in recorded mode`)
+    await page.keyboard.press('l')
+    need(await until(async () => page.evaluate(() => document.documentElement.dataset.stageMode === 'live'), 3000), 'html[data-stage-mode=live] did not appear on L')
+  } finally { await ctx.close() }
+})
+
+scenario('check-opens-on-key', { todo: 'Task 8' }, async () => {
+  const ctx = await context(), page = await open(ctx, '/2')
+  try {
+    await page.keyboard.press('Shift+C')
+    need(await page.waitForSelector('.stage-check', { state: 'visible', timeout: 5000 }).catch(() => null), '.stage-check did not open on Shift+C')
+    const lines = await page.locator('.stage-check [data-check-line], .stage-check li').count()
+    need(lines === 5, `${lines} result lines, not 5`)
+    need(await page.locator('.stage-check [data-recommended]').count() > 0, 'no recommended mode shown')
+    await page.keyboard.press('Escape')
+    need(await page.locator('.stage-check').isHidden(), '.stage-check stayed open on Esc')
+  } finally { await ctx.close() }
+})
+
+scenario('zip-parity', { todo: 'Task 9' }, async () => {
+  throw new Error('the `slidev-videos venue` build does not exist yet')
+})
+
+// ---- run ---------------------------------------------------------------------------------
+for (const n of only) if (!scenarios.some((s) => s.name === n)) {
+  console.error(`no scenario ${n}; they are: ${scenarios.map((s) => s.name).join(', ')}`)
+  await browser.close(); server.close(); await rm(served, { recursive: true, force: true }); process.exit(2)
+}
+let failures = 0
+const counts = { pass: 0, todo: 0 }
+for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) {
+  const t0 = Date.now()
+  let err = null
+  try {
+    await Promise.race([s.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error(`over ${SCENARIO_MS / 1000} s`)), SCENARIO_MS).unref())])
+  } catch (e) { err = e.message ?? String(e) }
+  const secs = `${((Date.now() - t0) / 1000).toFixed(1)} s`
+  if (s.todo) { counts.todo++; console.log(`TODO ${s.name} (${s.todo}) — ${err ? `would fail: ${err}` : 'passes already: remove its todo'} [${secs}]`) }
+  else if (err) { failures++; console.log(`FAIL ${s.name} — ${err} [${secs}]`) }
+  else { counts.pass++; console.log(`PASS ${s.name} [${secs}]`) }
+}
+console.log(`${counts.pass} passed, ${counts.todo} todo, ${failures} failed`)
+await browser.close()
+server.close()
+await rm(served, { recursive: true, force: true })
+process.exit(failures ? 1 : 0)
