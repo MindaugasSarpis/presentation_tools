@@ -318,6 +318,15 @@ scenario('pause-holds-music', {}, async () => {
     await sleep(600)
     m = await media(page)
     need(!m.clip.paused && !m.music.paused, `after P again: clip paused ${m.clip.paused}, music paused ${m.music.paused}`)
+    // paused, then on to the next slide: the hold is let go, the music plays
+    await page.keyboard.press('p')
+    await sleep(600)
+    m = await media(page)
+    need(m.clip.paused && m.music.paused, `after P (again): clip paused ${m.clip.paused}, music paused ${m.music.paused}`)
+    await page.keyboard.press('ArrowRight')
+    await sleep(700)
+    m = await media(page)
+    need(!m.music.paused, 'the music stayed paused after leaving the slide with the clip paused')
   } finally { await ctx.close() }
 })
 

@@ -93,7 +93,9 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     clearTimeout(a.land);
     const land = () => {
       if (t.accent !== a) return;
-      const left = a.at - (m.musicClock(t.src) ?? a.at);
+      const now = m.musicClock(t.src);
+      if (now == null) return;   // the track is held (paused): `playing` → sounding → aim arms it again
+      const left = a.at - now;
       if (left > 0.005) { a.land = later(land, left * 1000); return; }
       t.accent = null; m.set(t, a.lvl);
     };

@@ -54,9 +54,7 @@ export function installMasterSound({ labels = {} } = {}) {
   const track = (el) => { if (!refs.has(el)) { const r = new WeakRef(el); refs.set(el, r); seen.add(r); el.__base ??= native.get.call(el); } };
   const native = M && Object.getOwnPropertyDescriptor(M, 'volume');
   const kindOf = (el) => (el.dataset && el.dataset.stageMusic !== undefined ? 'music' : 'clip');
-  // an element a Web Audio gain already carries the level for: only the mute is applied to it
-  const levelFor = (el) => (el.__stageRouted ? 1 : soundLevel());
-  const sounding = (el, base) => mediaVolume(base, levelFor(el), muted, kindOf(el));
+  const sounding = (el, base) => mediaVolume(base, soundLevel(), muted, kindOf(el));
   const apply = (el) => { try { track(el); native.set.call(el, sounding(el, el.__base ?? native.get.call(el))); } catch { /* an element not ready */ } };
   const reapply = () => {
     for (const r of [...seen]) { const el = r.deref(); if (!el) seen.delete(r); else apply(el); }

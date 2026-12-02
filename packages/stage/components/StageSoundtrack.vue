@@ -64,6 +64,7 @@ const unlock = () => { const c = warmAudio(); c?.state === 'suspended' && c.resu
 
 function arrive() {
   unlock()
+  music.unhold()   // a pause held on the slide before does not carry on to this one
   const prev = G.hist?.prev ?? null
   const forward = prev == null || prev < page()
   if (props.start && !music.playing() && forward) return music.begin(props.src, props.level)
@@ -165,7 +166,7 @@ function holdWithClip() {
   host.addEventListener('pause', onPause, true); host.addEventListener('play', onPlay, true)
   offHold = () => { host.removeEventListener('pause', onPause, true); host.removeEventListener('play', onPlay, true) }
 }
-onSlideLeave(() => { endDrop(); cancelAnimationFrame(cueRaf) })
+onSlideLeave(() => { endDrop(); cancelAnimationFrame(cueRaf); music.unhold() })
 // a drop's or a click's file loads while the slide is mounted ahead of its press
 onMounted(() => { if (!live()) return; holdWithClip(); if (props.drop) music.track(props.drop.file); if (props.onClick) music.track(props.onClick.file) })
 onUnmounted(() => { endDrop(); cancelAnimationFrame(cueRaf); offHold?.() })

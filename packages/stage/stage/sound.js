@@ -44,11 +44,27 @@ export const effectsContext = () => (ctx && ctx.state !== 'closed' ? ctx : null)
 // Returns the function that stops it.
 export function followOutput({ mediaDevices, contexts, recreate }) {
   if (!mediaDevices?.addEventListener) return () => {};
-  const on = () => {
-    for (const c of contexts()) {
-      if (!c || c.state === 'closed') continue;
+  // `devicechange` comes for any device (a camera, a Bluetooth pairing): a context without
+  // setSinkId is made again only when the set of audio outputs changed
+  let known = null;
+  const outputs = async () => {
+    try { return (await mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput').map((d) => d.deviceId).sort().join('|'); } catch { return null; }
+  };
+  if (typeof mediaDevices.enumerateDevices === 'function') outputs().then((k) => { known ??= k; });
+  const on = async () => {
+    const list = contexts().filter((c) => c && c.state !== 'closed');
+    const bare = list.filter((c) => typeof c.setSinkId !== 'function');
+    for (const c of list) {
       if (typeof c.setSinkId === 'function') { try { Promise.resolve(c.setSinkId('')).catch(() => {}); } catch { /* gone */ } }
-      else { try { recreate(c); } catch { /* gone */ } }
+    }
+    if (bare.length) {
+      let changed = true;
+      if (typeof mediaDevices.enumerateDevices === 'function') {
+        const k = await outputs();
+        changed = k == null || known == null || k !== known;
+        if (k != null) known = k;
+      }
+      if (changed) for (const c of bare) { try { recreate(c); } catch { /* gone */ } }
     }
     resumeAll(contexts());
   };
@@ -61,8 +77,12 @@ function resumeAll(list) {
   }
 }
 // close the context and drop it (and what was made on it), so the next warmAudio() makes a new one
+// A hum that was running is started again on the next press (a context is made inside a gesture).
+let humAgain = false;
 function recreateContext(c) {
   if (c !== ctx) return;
+  if (hum && !hum.stopTimer) humAgain = true;
+  if (hum) { clearTimeout(hum.stopTimer); hum = null; }
   ctx = null; out = null;
   try { c.close()?.catch?.(() => {}); } catch { /* noop */ }
 }
@@ -70,7 +90,13 @@ let watching = false;
 function watchOutput() {
   if (watching || typeof window === 'undefined') return;
   watching = true;
-  const kick = () => { const c = effectsContext(); if (c) resumeAll([c]); };
+  const kick = () => {
+    if (!ctx && humAgain) warmAudio();   // the context lost to an output change, made again inside this gesture
+    const c = effectsContext();
+    if (!c) return;
+    resumeAll([c]);
+    if (humAgain) { humAgain = false; startHum(); }
+  };
   for (const ev of ['keydown', 'pointerdown', 'touchend']) window.addEventListener?.(ev, kick, true);
   followOutput({ mediaDevices: window.navigator?.mediaDevices, contexts: () => (effectsContext() ? [effectsContext()] : []), recreate: recreateContext });
 }

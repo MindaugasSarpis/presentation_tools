@@ -27,3 +27,42 @@ test('stopped, a device change does nothing; closed contexts are left alone', ()
 test('no mediaDevices: nothing to follow, no throw', () => {
   assert.doesNotThrow(() => followOutput({ mediaDevices: undefined, contexts: () => [], recreate() {} })());
 });
+
+test('a camera or Bluetooth change (same audio outputs) does not re-create; an output change does', async () => {
+  const md = new EventTarget(); let devs = [{ kind: 'audiooutput', deviceId: 'a' }, { kind: 'videoinput', deviceId: 'v' }];
+  md.enumerateDevices = async () => devs;
+  const b = fakeContext({ sink: false }), made = [];
+  followOutput({ mediaDevices: md, contexts: () => [b], recreate: (c) => made.push(c) });
+  await new Promise((r) => setTimeout(r, 5));           // the first listing
+  devs = [...devs, { kind: 'videoinput', deviceId: 'v2' }];
+  md.dispatchEvent(new Event('devicechange')); await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(made, []);
+  devs = [...devs, { kind: 'audiooutput', deviceId: 'hdmi' }];
+  md.dispatchEvent(new Event('devicechange')); await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(made, [b]);
+});
+
+test('after a re-creation the next press makes a new context and starts the hum again', async () => {
+  const deep = new Proxy(function () {}, { get: () => deep, apply: () => deep, set: () => true });
+  const made = [];
+  class AC {
+    constructor() {
+      const base = { state: 'running', currentTime: 0, sampleRate: 48000, destination: {}, resume: async () => {}, close: async () => { base.state = 'closed'; } };
+      made.push(base);
+      return new Proxy(base, { get: (t, k) => (k in t ? t[k] : k === 'setSinkId' || k === 'then' ? undefined : deep) });
+    }
+  }
+  const md = new EventTarget(); let devs = [{ kind: 'audiooutput', deviceId: 'a' }]; md.enumerateDevices = async () => devs;
+  const win = new EventTarget(); Object.assign(win, { AudioContext: AC, navigator: { mediaDevices: md } });
+  globalThis.window = win;
+  const snd = await import('../stage/sound.js?hum');
+  snd.startHum(); await new Promise((r) => setTimeout(r, 5)); assert.equal(made.length, 1); assert.equal(snd.humProbe().playing !== false, true);
+  devs = [...devs, { kind: 'audiooutput', deviceId: 'hdmi' }];
+  md.dispatchEvent(new Event('devicechange')); await new Promise((r) => setTimeout(r, 5));
+  assert.equal(made[0].state, 'closed'); assert.equal(snd.effectsContext(), null);
+  assert.equal(snd.humProbe().playing, false);
+  win.dispatchEvent(new Event('keydown'));              // a press: a new context, the hum again
+  assert.equal(made.length, 2); assert.ok(snd.effectsContext());
+  assert.notEqual(snd.humProbe().playing, false);
+  delete globalThis.window;
+});

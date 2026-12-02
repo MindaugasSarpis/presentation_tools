@@ -316,7 +316,7 @@ cameraRate(), on('rate', fn), audio() }`:
 | `tier` · `budget` | the quality tier (0 full … 3) and the grains a builder may draw there: 300k, 160k, 60k, 30k. A lost context rebuilds a tier lower, with the lower budget |
 | `rate()` · `cameraRate()` | the rates now. `t` follows the world's already; these are for what runs on real time (sound, streaks drawn from the rate) |
 | `on('rate', fn)` | `fn({ rate, cameraRate, keys, cameraKeys })` as a ramp is set (a slide opening, `setRate`); returns `off()` |
-| `audio()` | `{ context, out }`: the stage's AudioContext and its output (at `stage.sound.level`), once a gesture has unlocked audio; `null` before, in the presenter window, and with `sound: false`. Connect a deck's own voices to `out` |
+| `audio()` | `{ context, out }`: the stage's AudioContext and its output (at `stage.sound.level`: the voices' level; the music is not on it, it plays on its own element and follows the master `+` / `-`), once a gesture has unlocked audio; `null` before, in the presenter window, and with `sound: false`. Connect a deck's own voices to `out` |
 
 | part | |
 | --- | --- |

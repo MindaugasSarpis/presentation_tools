@@ -186,6 +186,23 @@ test('review #16: a drop counts on the slide’s clip when it has one, else on t
   assert.match(read('../components/StageSoundtrack.vue'), /const mode = d\.clock \|\| \(clipOf\(\) \? 'clip' : 'music'\)/);
 });
 
+test('an accent does not land while its track is held; it is armed again on playing', async () => {
+  const { m, ctx } = rig();
+  const t = playing(m, 'audio/a.m4a', 0.4); m.set(t, 0.4); t.e.currentTime = 12;
+  m.accent('audio/a.m4a', 12.05, { level: 1 });
+  m.hold(); t.e.fire('pause');                          // paused: no clock
+  await sleep(120);
+  assert.equal(t.level, 0.4); assert.ok(t.accent, 'still pending');
+  m.unhold(); t.e.fire('playing'); ctx.currentTime = 100.2; await sleep(100);
+  assert.equal(t.level, 1);
+});
+
+test('a hold is let go when the slide is left, and on arriving', () => {
+  const src = read('../components/StageSoundtrack.vue');
+  assert.match(src, /onSlideLeave\(\(\) => \{[^}]*music\.unhold\(\)/);
+  assert.match(src, /function arrive\(\) \{\n  unlock\(\)\n  music\.unhold\(\)/);
+});
+
 test('StageSoundtrack holds the music with the presenter’s pause, not the clip’s end', () => {
   const src = read('../components/StageSoundtrack.vue');
   assert.match(src, /!e\.target\.ended/); assert.match(src, /music\.hold\(\)/); assert.match(src, /music\.unhold\(\)/);

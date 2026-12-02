@@ -7,6 +7,7 @@ its own). A deck pins the addons it uses and the CLI to the same tag.
 
 ## Unreleased
 
+- **The music plays on its own `<audio>` element** (stage). No `createMediaElementSource`: the level is the element's volume (fades step it on a 30 ms timer), the presenter's level reaches it through the master control only, so it no longer goes through `stageOut` / `stage.sound.level` (that is the voices' level). The effects' context resumes on every key, pointer or touch press and follows a change of audio outputs (`setSinkId('')`, else a new context and the hum started again); the presenter's pause of a clip holds the music. `effectsContext()` and `followOutput()` are exported. From Licėjus (2 Dec 2026).
 - **One master sound control** (stage). `+` / `-` / `0` act on every slide and in every window (capture phase, before a slide's `keys`), with a badge in each window; a clip stays at its written volume, the music goes to 2×; `stage.sound.labels` words the badge. The videos player leaves `+` / `-` to it. `musicKeys` is kept and does nothing. From Licėjus (2 Dec 2026).
 
 From the Tokyo talk (2026-11-18), what it built or worked round, taken into
