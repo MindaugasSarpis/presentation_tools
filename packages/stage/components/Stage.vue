@@ -10,6 +10,7 @@ import StageLiving from './StageLiving.vue'
 import StagePlate from './StagePlate.vue'
 import { placeGroupsAt } from '../stage/place-groups.js'
 import { probeGL, stageDebugOn, debugLines, deviceInfo, pickTier, MAX_TIER, stageOverrides } from '../stage/diagnose.js'
+import { createStallGuard, isBlank, STALL } from '../stage/stall.js'
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
 import { fallbackLayer, platesDir, plateRelease, plateLocalFirst } from '../stage/fallback.js'
 import { musicClock } from '../stage/soundtrack.js'
@@ -247,15 +248,17 @@ const onContextLost = (e) => {
 // to its plate from where it is (when the deck has plates), and the world is built again a tier
 // lower behind it, as after a lost context; at the last tier the plates stand in for the rest of
 // the talk (fallback 'slow'). The audience's window only.
+// A stall (stage/stall.js: the world stopped drawing, or drew blank) takes the same road, as reason 'stall'.
 function onSlow(d = {}) {
   if (printing.value || nav.isPresenter?.value) return
   if (status.status !== 'running') return
-  events.slow = (events.slow || 0) + 1
-  console.warn(`stage: slow — ${d.fps ?? '?'} fps at tier ${tier}${tier < MAX_TIER ? `, rebuilding at tier ${tier + 1}` : ''}`)
-  try { window.dispatchEvent(new CustomEvent('slidev-stage:slow', { detail: { ...d, tier } })) } catch {}
+  const why = d.reason === 'stall' ? 'stall' : 'slow'
+  events[why] = (events[why] || 0) + 1
+  console.warn(`stage: ${why} — ${why === 'stall' ? (d.detail || 'no frame') : `${d.fps ?? '?'} fps`} at tier ${tier}${tier < MAX_TIER ? `, rebuilding at tier ${tier + 1}` : ''}`)
+  try { window.dispatchEvent(new CustomEvent(why === 'stall' ? 'slidev-stage:stall' : 'slidev-stage:slow', { detail: { ...d, tier } })) } catch {}
   if (PLATES) { slowSlide.value = nav.currentSlideNo.value; plateFrom.value = Math.max(0, (space?.realTime ?? 0) - entryReal) }
-  if (tier >= MAX_TIER) { space?.setPaused(true); return fallback('slow', `tier ${tier}`) }   // the plates for the rest: the world rests behind them
-  Object.assign(status, { status: 'restoring', reason: 'slow', detail: `rebuilding at tier ${tier + 1}` })
+  if (tier >= MAX_TIER) { space?.setPaused(true); return fallback(why, `tier ${tier}`) }   // the plates for the rest: the world rests behind them
+  Object.assign(status, { status: 'restoring', reason: why, detail: `rebuilding at tier ${tier + 1}` })
   renderDebug()
   clearTimeout(restoreTimer)
   // the world stays up until the plate stands over it (or is known missing: plates default to
@@ -265,10 +268,30 @@ function onSlow(d = {}) {
   restoreTimer = setTimeout(slowRebuild, 3000)
 }
 let slowWaiting = false
+// The stall guard (stage/stall.js): from a timer, since it is rAF that stops. It follows the
+// watchdog's gate (the engine's: `options.watchdog: false` or an automated browser turns both off).
+// Not expected to draw: a clip covers the slide, a recorded rest, a fallback or a rebuild, the
+// recorder, print, the presenter's window; a hidden tab is the guard's own `visible`.
+const stall = createStallGuard()
+let stallTimer = 0, stallHeld = false
+function stallTick() {
+  if (!space || status.status !== 'running') { stall.reset(performance.now()); return }
+  if (!space.stallGuardOn) return
+  const paused = !!(space.paused || covered.value || recordedRest.value || globalThis.__stageMaxDt || printing.value || nav.isPresenter?.value)
+  const now = performance.now()
+  const visible = document.visibilityState !== 'hidden' && !document.hidden
+  const px = !paused && visible ? space.readBlank?.() : null
+  if (stall.tick(now, { lastFrameMs: space.lastFrameAt(), visible, paused }) === 'stall') {
+    stall.reset(now)
+    onSlow({ reason: 'stall', detail: `no frame for ${Math.round(now - space.lastFrameAt())} ms` })
+  } else if (px && isBlank(px, true)) {
+    onSlow({ reason: 'stall', detail: 'the frame is blank' })
+  }
+}
 function slowRebuild() {
   slowWaiting = false
   clearTimeout(restoreTimer)
-  if (status.status !== 'restoring' || status.reason !== 'slow') return
+  if (status.status !== 'restoring' || (status.reason !== 'slow' && status.reason !== 'stall')) return
   space?.setPaused(true)
   ready.value = false
   staticBg.value = true                      // the canvas goes; the plate (or the still) stands
@@ -435,7 +458,7 @@ async function boot() {
   const reduced = forced === 'reduced-motion' || matchMedia('(prefers-reduced-motion: reduce)').matches
   const worldLayer = reduced ? fallbackLayer('reduced-motion', LAYER_OPTS) : 'world'
   if (worldLayer !== 'world' && worldLayer !== 'world-floor') return fallback('reduced-motion', forced === 'reduced-motion' ? 'forced' : '')
-  if (forced && forced !== 'reduced-motion' && forced !== 'context-lost') return fallback(forced, 'forced')
+  if (forced && forced !== 'reduced-motion' && forced !== 'context-lost' && forced !== 'stall') return fallback(forced, 'forced')
   glInfo = probeGL(document)
   if (glInfo.reason) return fallback(glInfo.reason, glInfo.gpu)
   if (tier == null && OVERRIDES.tier != null) tier = OVERRIDES.tier
@@ -456,7 +479,7 @@ async function boot() {
       space: spaceDef,
       records: records?.records || records?.states || [],
       palette,
-      options: { ...OPTIONS, hero: CFG.hero, tier, ...(OVERRIDES.post === false ? { post: false } : {}), ...(OVERRIDES.targets ? { targets: OVERRIDES.targets } : {}), ...(OVERRIDES.frameDelay ? { frameDelay: OVERRIDES.frameDelay } : {}) },
+      options: { ...OPTIONS, hero: CFG.hero, tier, ...(OVERRIDES.post === false ? { post: false } : {}), ...(OVERRIDES.targets ? { targets: OVERRIDES.targets } : {}), ...(OVERRIDES.frameDelay ? { frameDelay: OVERRIDES.frameDelay } : {}), ...(forced === 'stall' && !stallHeld ? { stallHold: 1500 } : {}) },
       asset,
       // a builder's ctx.audio(): the stage's context and output once a gesture has unlocked it
       audio: () => (soundOn.value && audioUnlocked && !nav.isPresenter?.value ? { context: warmAudio(), out: stageOut(VOICES.level) } : null),
@@ -484,6 +507,8 @@ async function boot() {
   }
   if (!space) return fallback(failed?.reason || stage, failed?.detail || '')
   canvas.value.addEventListener('webglcontextlost', onContextLost)
+  if (forced === 'stall') stallHeld = true   // the hold is for the first world only: the rebuilt one runs
+  stall.reset(performance.now())
   status.status = 'running'
   layerBase.value = worldLayer
   if (debug) console.info('stage: running —', debugLines({ ...status, gl: glInfo, device: deviceInfo(), events }).slice(1, 3).join(' · '))
@@ -694,6 +719,7 @@ const stageProbe = {
   get space() { return space },
   get probe() { return canvas.value?.__space ?? null },
   hum: humProbe,
+  get tier() { return tier },   // the quality tier now (the venue scenarios read it)
 }
 
 onMounted(() => {
@@ -720,6 +746,7 @@ onMounted(() => {
   }
   if (root.value) root.value.__hum = humProbe   // for the headless probes
   if (debug) { renderDebug(); debugTimer = setInterval(renderDebug, 1000) }
+  stallTimer = setInterval(stallTick, STALL.everyMs)
   boot()
 })
 onUnmounted(() => {
@@ -732,6 +759,7 @@ onUnmounted(() => {
   window.removeEventListener('slidev-videos:cover', onVideoCover)
   clearTimeout(coverTimer)
   clearInterval(debugTimer)
+  clearInterval(stallTimer)
   clearTimeout(restoreTimer)
   cancelAnimationFrame(slaveRaf)
   canvas.value?.removeEventListener('webglcontextlost', onContextLost)

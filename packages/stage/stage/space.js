@@ -22,6 +22,7 @@ import { resolvePalette, hexToRgb } from './palette.js';
 import { rampKeys, rampAt, rampLeft, pathAt, readPath, BUDGETS, stepReal } from './clock.js';
 import { twinkleUniform, twinkleAt } from './twinkle.js';
 import { createWatchdog } from './watchdog.js';
+import { STALL } from './stall.js';
 
 // The stage: one persistent 3D world under a whole deck. A path of built
 // scenes (stations) stands in an ambient field of dust; slides steer the
@@ -65,7 +66,7 @@ export const DEFAULTS = {   // the keys of `stage.options` (types.js OPTION_KEYS
   flight: [1.4, 4.5],    // shortest and longest flight, seconds
   twinkle: 1,            // how far a form's grains swell and fade as they shine, 0 (steady) … 1
   guard: true,           // false: no frame-rate guard (the pixel ratio and the dust stay as they are on a slow machine)
-  watchdog: true,        // false: no frame-time watchdog (a machine still slow after the guard keeps its world; stage/watchdog.js)
+  watchdog: true,        // false: no frame-time watchdog and no stall guard (a machine still slow after the guard keeps its world; stage/watchdog.js, stage/stall.js)
 };
 
 // The page gradient, drawn by the renderer itself (post-processing wants a
@@ -529,8 +530,31 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     return false;
   };
 
+  // the stall guard's eyes (stage/stall.js, read from Stage.vue's timer): when the loop last ran, and a
+  // frame's five sample pixels, taken right after the composer renders at most every STALL.blankEveryS
+  let lastFrameAt = performance.now(), blankAt = 0, blankPx = null, holdUntil = 0, holdDone = false;
+  const sample = new Uint8Array(20);
+  function sampleFrame() {
+    const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    if (!(w > 0 && h > 0)) return;
+    const at = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]], px = new Uint8Array(4);
+    for (let i = 0; i < at.length; i++) {
+      gl.readPixels(Math.min(w - 1, Math.floor(w * at[i][0])), Math.min(h - 1, Math.floor(h * at[i][1])), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      sample.set(px, i * 4);
+    }
+    blankPx = sample.slice();
+  }
+
   function frame() {
+    // ?stage-force=stall (opt.stallHold, ms): once the world is up, the loop is held that long without
+    // scheduling a frame, as a failed GPU process holds it; the real guard has to catch it
+    if (opt.stallHold > 0 && !holdDone && frames >= 5) {
+      if (!holdUntil) { holdUntil = performance.now() + opt.stallHold; raf = 0; setTimeout(() => { if (!disposed && !paused) frame(); }, opt.stallHold); return; }
+      holdDone = true;
+      getDelta(); srcPrev = null;
+    }
     raf = requestAnimationFrame(frame);
+    lastFrameAt = performance.now();
     // the recorder sets __stageMaxDt to its frame time: at under 12 fps a frame is
     // still one frame of the world, not 1/12 s of it (the take ran slow)
     // …and on a slide that keeps another clock's pace (setClockSource), that clock's step, unclamped up to
@@ -657,6 +681,10 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     // bloom or finish, to tell a post-processing fault from a scene one
     if (opt.post === false) renderer.render(scene, camera);
     else composer.render(dt);
+    if (performance.now() - blankAt >= STALL.blankEveryS * 1000) {
+      blankAt = performance.now();
+      try { sampleFrame(); } catch { blankPx = null; }
+    }
   }
   frame();
 
@@ -693,6 +721,11 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     get busy() { return formsBusy(); },
     get flightProgress() { return flightT0 >= 0 ? flightU : 1; },   // 0..1 in time through the flight, 1 when parked
     get paused() { return paused; },
+    // when the frame loop last ran (performance.now() ms), and whether the stall guard is on (as the watchdog is)
+    lastFrameAt() { return lastFrameAt; },
+    get stallGuardOn() { return dogOn; },
+    // the five sample pixels (RGBA ×5) of the latest frame sampled, once; null when none is new
+    readBlank() { const p = blankPx; blankPx = null; return p; },
     get stationIds() { return [...stations.keys()]; },
     has(at) { return Array.isArray(at) || stations.has(at) || places.has(String(at)) || anchors.has(String(at)) || !!NAMED[at]; },
     get camera() { return camera; },
@@ -812,6 +845,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       paused = p;
       container.dataset.spacePaused = p ? '1' : '0';
       havePrev = false;   // no streak across the gap
+      blankPx = null; blankAt = performance.now();
       if (p) cancelAnimationFrame(raf); else { getDelta(); srcPrev = null; dog.reset(performance.now() / 1000); frame(); }
     },
     dispose() {

@@ -1,0 +1,44 @@
+// The stall guard: a world that is expected to draw and does not. From Užsikrauk
+// karjerai's slide 16 (26 Oct 2026, MacBook M2): the GPU process failed, no
+// `webglcontextlost` fired, the page went white, and the watchdog (stage/watchdog.js),
+// which reads frame times, had no frames to read. Two signs, both read from a timer
+// (a setInterval in components/Stage.vue, never from rAF, which is what has stopped):
+//
+//   no frame for over `gapMs` while the tab is visible and the world is running
+//   the frame read back blank (all samples transparent or all white; space.readBlank)
+//
+// Either way the stage does what it does for `slow`: the slide to its plate, the world
+// built again a tier lower behind it, at the last tier the `stall` fallback.
+//
+//   const g = createStallGuard();  g.reset(nowMs)
+//   every everyMs: g.tick(nowMs, { lastFrameMs, visible, paused }) → 'ok' | 'stall'
+//
+// `paused`: the world is not expected to draw (a clip covers it, a recorded rest, a
+// fallback, the recorder, print). Any tick that is hidden or paused restarts the clock, so
+// neither the first tick after it nor a wake from sleep counts a gap that was not one.
+export const STALL = { gapMs: 1000, everyMs: 500, blankEveryS: 2 };
+
+export function createStallGuard(opts = {}) {
+  const o = { ...STALL, ...opts };
+  let start = 0;
+  return {
+    tick(nowMs, { lastFrameMs = 0, visible = true, paused = false } = {}) {
+      if (!visible || paused) { start = nowMs; return 'ok'; }
+      return nowMs - Math.max(start, lastFrameMs) > o.gapMs ? 'stall' : 'ok';
+    },
+    reset(nowMs) { start = nowMs; },
+  };
+}
+
+// pixels: RGBA samples (4 bytes each) read from the drawing buffer. Blank is all
+// transparent or all exactly white, while the world is expected to draw; a dark frame
+// is a frame. No samples is no verdict.
+export function isBlank(pixels, expectDrawn) {
+  if (!expectDrawn || !pixels || pixels.length < 4) return false;
+  let clear = true, white = true;
+  for (let i = 0; i + 3 < pixels.length; i += 4) {
+    if (pixels[i + 3] !== 0) clear = false;
+    if (pixels[i] !== 255 || pixels[i + 1] !== 255 || pixels[i + 2] !== 255) white = false;
+  }
+  return clear || white;
+}

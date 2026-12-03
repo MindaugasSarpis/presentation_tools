@@ -264,21 +264,42 @@ scenario('music-follows-output', {}, async () => {
   } finally { await ctx.close() }
 })
 
-scenario('stall-hands-to-plate', { todo: 'Task 5' }, async () => {
+// ?stage-force=stall boots the world and holds its frame loop for 1.5 s; the guard (a timer, stage/stall.js)
+// has to see it. Like the watchdog it is off under navigator.webdriver, which this page says it is not.
+scenario('stall-hands-to-plate', {}, async () => {
   const ctx = await context()
+  await ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }) })
   try {
     const control = await open(ctx, '/4')
     need(await waitLayer(control, 'world', 20000), 'the control world never stood')
     const tier = await control.evaluate(() => window.__stage?.tier ?? null)
     const forced = await open(ctx, '/4', 'stage-force=stall')
+    const t0 = Date.now()
     need(await waitLayer(forced, 'plate', 3000), `layer ${await layer(forced)}, not plate, within 3 s of stage-force=stall`)
+    console.log(`     stall-hands-to-plate: plate ${((Date.now() - t0) / 1000).toFixed(1)} s after the page opened on the held world`)
     const lower = await until(() => forced.evaluate((t) => (window.__stage?.tier === t + 1 ? true : null), tier), 10000)
     need(tier != null && lower, `the world was not rebuilt one tier lower (control tier ${tier}, forced ${await forced.evaluate(() => window.__stage?.tier ?? null)})`)
   } finally { await ctx.close() }
 })
 
-scenario('hidden-is-not-stall', { todo: 'Task 5' }, async () => {
+// The blank check's samples (space.readBlank) on a drawn frame: five pixels, not all white, not all transparent.
+scenario('blank-sample-is-a-drawn-frame', {}, async () => {
   const ctx = await context(), page = await open(ctx, '/4')
+  try {
+    need(await waitLayer(page, 'world', 20000), 'the world never stood')
+    const px = await until(() => page.evaluate(() => { const p = window.__stage?.space?.readBlank?.(); return p ? [...p] : null }), 6000, 200)
+    need(px && px.length === 20, `no five-pixel sample within 6 s (${JSON.stringify(px)})`)
+    console.log(`     blank-sample-is-a-drawn-frame: samples ${JSON.stringify(px)}`)
+    need(!px.every((v, i) => i % 4 === 3 ? v === 0 : false) && !(px.every((v, i) => (i % 4 === 3 ? true : v === 255))), `the sample reads blank: ${JSON.stringify(px)}`)
+  } finally { await ctx.close() }
+})
+
+// The guard must read the tab's visibility: the loop is also held (rAF queued) while the tab is "hidden",
+// so a guard that did not look would see a world without a frame for 3 s and stall it.
+scenario('hidden-is-not-stall', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }) })
+  const page = await open(ctx, '/4')
   try {
     need(await waitLayer(page, 'world', 20000), 'the world never stood')
     // Headless Chromium keeps every page `visible` (measured: bringToFront, Emulation.setFocusEmulationEnabled
@@ -294,8 +315,11 @@ scenario('hidden-is-not-stall', { todo: 'Task 5' }, async () => {
         Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
         document.dispatchEvent(new Event('visibilitychange'))
       }
-      window.__setHidden = hide
-      hide(true)
+      const raf = window.requestAnimationFrame.bind(window), held = []
+      let holding = false
+      window.requestAnimationFrame = (cb) => (holding ? (held.push(cb), 0) : raf(cb))
+      window.__setHidden = (h) => { holding = h; hide(h); if (!h) held.splice(0).forEach((cb) => raf(cb)) }
+      window.__setHidden(true)
     })
     need((await page.evaluate(() => document.visibilityState)) === 'hidden', 'the deck tab did not become hidden')
     await sleep(3000)

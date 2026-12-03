@@ -15,7 +15,8 @@
 //   init             the engine threw while building the world
 //   context-lost     the GPU dropped the WebGL context (iOS does under memory pressure)
 // slow: the watchdog (stage/watchdog.js) at the last tier — the world ran too slow to keep
-export const FALLBACK_REASONS = ['reduced-motion', 'no-webgl2', 'no-float-target', 'plugin', 'data', 'init', 'context-lost', 'slow'];
+// stall: the stall guard (stage/stall.js) at the last tier — the world stopped drawing, or drew blank
+export const FALLBACK_REASONS = ['reduced-motion', 'no-webgl2', 'no-float-target', 'plugin', 'data', 'init', 'context-lost', 'slow', 'stall'];
 
 // `?stage-debug`, `?stage-debug=1`, or the same in the hash's query (`#/3?stage-debug`)
 export function stageDebugOn(loc = globalThis.location) {
@@ -111,7 +112,8 @@ export function pickTier(gl = {}, dev = {}) {
 //                       goes the media query's way (the world at its floor with
 //                       `stage.motion: floor`); context-lost boots the world and
 //                       then loses its live context past its last restore, so the
-//                       real handler takes it down. Shown as `forced` in the panel
+//                       real handler takes it down; stall boots the world and then holds
+//                       its frame loop for 1.5 s, so the real guard catches it. Shown as `forced` in the panel
 //   stage-frame-delay=MS  1..1000: every frame of the world busy-waits that many ms (a real slow
 //                       frame on any backend, for rehearsing the watchdog)
 //   stage-plates=off    no plates this session: the living still where one would play
