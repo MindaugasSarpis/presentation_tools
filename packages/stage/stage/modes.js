@@ -14,6 +14,7 @@
 //   `slidev-stage:heat` with count 2 sets `recorded` (why `heat`);
 // - `frameSkip` is the frame cap's rule (space.setMaxFps), pure so node can hold it to account.
 // `R` in a deck with no plates at all does not switch: the badge says so (`noPlates`).
+// A mode left less than 30 minutes before (a rehearsal) starts the talk in that mode; the presenter's corner label says which.
 // Words: `stage.sound.labels` (shared with the sound badge): live, recorded, light, noPlates.
 // Pure where it can be (test/modes.test.mjs); the page's behaviour is the venue suite's `recorded-key`.
 import { plateUrls } from './fallback.js';
@@ -23,14 +24,14 @@ const KEY = 'slidev-stage:mode';
 const SLOT = Symbol.for('slidev-stage/modes');
 const FRESH_MS = 30 * 60 * 1000;
 
-export const MODE_LABELS = { live: 'Live', recorded: 'Recorded', light: 'Light', print: 'Print', noPlates: 'Šioje prezentacijoje įrašų nėra' };
+export const MODE_LABELS = { live: 'Live', recorded: 'Recorded', light: 'Light', print: 'Print', noPlates: 'No recordings in this deck' };
 export const modeLabel = (key, labels = {}) => ({ ...MODE_LABELS, ...(labels && typeof labels === 'object' ? labels : {}) })[key] ?? String(key);
 
 // What stands under a slide in a mode. base: the stage's own layer (a fallback's wins over live and
 // recorded); hasPlate: this slide's plate can play.
 export function modeLayer({ mode = 'live', base = 'world', hasPlate = false } = {}) {
   if (mode === 'print') return 'still';
-  if (base !== 'world') return base;
+  if (base !== 'world' && base !== 'world-floor') return base;   // a fallback stands (world-floor, reduced motion's, is a running world)
   if (mode === 'recorded') return hasPlate ? 'plate' : 'world-floor';
   if (mode === 'light') return hasPlate ? 'plate' : 'living';
   return base;
@@ -90,7 +91,7 @@ export function modeStore() {
 
 // the key's meaning: 'r' (recorded, and back), 'l' (live), or null (a modified press, typing in a field)
 export function modeKey(e) {
-  if (e.metaKey || e.ctrlKey || e.altKey) return null;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return null;
   const t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return null;
   const k = String(e.key || '').toLowerCase();
@@ -99,13 +100,26 @@ export function modeKey(e) {
 
 // a key's effect → { mode, noPlates }: R in `recorded` goes back to live; R elsewhere goes to recorded
 // unless the deck has no plates at all (hasPlates() false: no switch)
+// The probe runs once (its answer is kept, a promise shared by presses made meanwhile), and R is applied
+// to the mode the store is in when it answers, not the one it was in when pressed.
+const probes = new WeakMap(), presses = new WeakMap();
 export async function pressMode(k, { store, hasPlates }) {
-  if (k === 'l') { store.set('live', 'key'); return { mode: store.get(), noPlates: false }; }
-  if (store.get() === 'recorded') { store.set('live', 'key'); return { mode: store.get(), noPlates: false }; }
-  const has = hasPlates ? await safe(() => hasPlates(), true) : true;
+  const seq = (presses.get(store) || 0) + 1;
+  presses.set(store, seq);
+  const done = () => ({ mode: store.get(), noPlates: false });
+  if (k === 'l') { store.set('live', 'key'); return done(); }
+  if (store.get() === 'recorded') { store.set('live', 'key'); return done(); }
+  let has = true;
+  if (hasPlates) {
+    if (!probes.has(hasPlates)) probes.set(hasPlates, Promise.resolve().then(() => hasPlates()).catch(() => true));
+    has = await probes.get(hasPlates);
+  }
+  if (has === false) probes.delete(hasPlates);   // a no is asked again next time (files may arrive)
+  if (presses.get(store) !== seq) return done();   // a later press (a second R, an L) was made while the probe ran: it is the one that counts
   if (has === false) return { mode: store.get(), noPlates: true };
+  if (store.get() === 'recorded') return done();
   store.set('recorded', 'key');
-  return { mode: store.get(), noPlates: false };
+  return done();
 }
 
 // Does the deck have any plate? Off in config: no. A release holds them (not knowable without
@@ -128,6 +142,9 @@ export async function probePlates({ dir, total = 0, base = '/', remote = '', fet
 
 // The frame cap's rule: skip this rAF when less than a frame of the cap has passed since the last
 // rendered one (sinceMs), within `slack` ms of a vsync that lands early. null or 0: no cap.
+// The frame-rate guard's verdict (space.js: fewer than 40 fps over its window): under a cap the cap's
+// own rate is not slow, so the line is 80 % of it where that is lower.
+export const guardSlow = (fps, maxFps) => fps < (Number.isFinite(maxFps) && maxFps > 0 ? Math.min(40, 0.8 * maxFps) : 40);
 export const frameSkip = (sinceMs, fps, slack = 2) => Number.isFinite(fps) && fps > 0 && sinceMs < 1000 / fps - slack;
 
 // ---- the page: keys, the badge, the corner label, html[data-stage-mode], the heat's word ----------------
@@ -151,7 +168,7 @@ export function installModes({ labels = {}, hasPlates, isPresenter = () => false
     badge.textContent = text;
     badge.style.opacity = '1';
     clearTimeout(timer);
-    timer = setTimeout(() => { badge.style.opacity = '0'; }, 1800);
+    timer = setTimeout(() => { badge.style.opacity = '0'; }, 1400);
   };
   // the presenter window always shows what the audience's window is in
   const refresh = () => {

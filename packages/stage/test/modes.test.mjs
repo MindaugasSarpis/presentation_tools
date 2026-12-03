@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MODES, modeLayer, createModeStore, modeKey, frameSkip, probePlates, modeLabel } from '../stage/modes.js';
+import { MODES, modeLayer, createModeStore, modeKey, frameSkip, guardSlow, pressMode, probePlates, modeLabel } from '../stage/modes.js';
 import { layerNow } from '../stage/recorded.js';
 import { createWatchdog } from '../stage/watchdog.js';
 import { createHeatMeter } from '../stage/heat.js';
@@ -101,8 +101,9 @@ test('labels: the defaults, and the deck’s own over them', () => {
   assert.equal(modeLabel('live'), 'Live');
   assert.equal(modeLabel('recorded'), 'Recorded');
   assert.equal(modeLabel('light'), 'Light');
-  assert.equal(modeLabel('noPlates'), 'Šioje prezentacijoje įrašų nėra');
+  assert.equal(modeLabel('noPlates'), 'No recordings in this deck');
   assert.equal(modeLabel('recorded', { recorded: 'Įrašas' }), 'Įrašas');
+  assert.equal(modeLabel('noPlates', { noPlates: 'Šioje prezentacijoje įrašų nėra' }), 'Šioje prezentacijoje įrašų nėra');
 });
 
 test('plates probe: off is none; a release is taken as there; local files answer for themselves', async () => {
@@ -172,4 +173,52 @@ test('the pieces are wired: setup installs the keys, the stage reads the mode, l
   assert.match(stage, /mode: mode\.value/);
   assert.match(stage, /setMaxFps/);
   assert.match(read('../../../components/VideoDust.vue'), /stageMode/);
+});
+
+test('the frame guard does not read the cap as slow; the guards start afresh when the cap changes', () => {
+  assert.equal(guardSlow(30, null), true);          // uncapped, 30 fps is slow
+  assert.equal(guardSlow(30, 30), false);           // capped at 30, 30 fps is the cap
+  assert.equal(guardSlow(29, 30), false);
+  assert.equal(guardSlow(20, 30), true);            // …but 20 under a 30 cap is slow
+  assert.equal(guardSlow(50, 60), false); assert.equal(guardSlow(39, 60), true);
+  // heat: 130 s live at 60 fps, then capped at 30: without a reset at the change the capped frames read as hot
+  const run = (resetAtCap) => {
+    const heat = createHeatMeter(); let t = 0, verdict = 'ok';
+    for (; t < 130; t += 1 / 60) heat.feed(1000 / 60, t);
+    if (resetAtCap) heat.reset(t);
+    for (const end = t + 70; t < end; t += 1 / 30) if (heat.feed(1000 / 30, t) === 'hot') verdict = 'hot';
+    return verdict;
+  };
+  assert.equal(run(false), 'hot');
+  assert.equal(run(true), 'ok');
+  const src = read('../stage/space.js');
+  assert.match(src, /setMaxFps\(fps\) \{[\s\S]*?heat\.reset\([\s\S]*?winFrames = 0; winTime = 0; dog\.reset\(/);
+  assert.match(src, /guardSlow\(winFrames \/ winTime, maxFps\)/);
+});
+
+test('a reduced-motion world-floor base is a running world: the mode reads it', () => {
+  assert.equal(modeLayer({ mode: 'recorded', base: 'world-floor', hasPlate: true }), 'plate');
+  assert.equal(modeLayer({ mode: 'light', base: 'world-floor', hasPlate: false }), 'living');
+  assert.equal(modeLayer({ mode: 'live', base: 'world-floor', hasPlate: true }), 'world-floor');
+  assert.equal(layerNow({ base: 'world-floor', slide: 4, mode: 'recorded', plateMissing: none }), 'plate');
+});
+
+test('R: the probe runs once; a later press wins over one made while it ran; repeats are ignored', async () => {
+  const store = createModeStore({ channel: null, storage: null });
+  let asked = 0, release;
+  const gate = new Promise((r) => { release = r; });
+  const hasPlates = async () => { asked++; await gate; return true; };
+  const a = pressMode('r', { store, hasPlates }), b = pressMode('r', { store, hasPlates });
+  release(); await Promise.all([a, b]);
+  assert.equal(asked, 1); assert.equal(store.get(), 'recorded');
+  // an L pressed while R's probe ran is not overwritten
+  const s2 = createModeStore({ channel: null, storage: null });
+  let go; const g2 = new Promise((r) => { go = r; });
+  const slow = async () => { await g2; return true; };
+  const r1 = pressMode('r', { store: s2, hasPlates: slow }), l1 = pressMode('l', { store: s2, hasPlates: slow });
+  go(); await Promise.all([r1, l1]);
+  assert.equal(s2.get(), 'live');
+  assert.equal(modeKey({ key: 'r', repeat: true }), null);
+  const none = await pressMode('r', { store: createModeStore({ channel: null, storage: null }), hasPlates: async () => false });
+  assert.deepEqual(none, { mode: 'live', noPlates: true });
 });

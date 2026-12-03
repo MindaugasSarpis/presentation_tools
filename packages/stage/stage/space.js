@@ -24,7 +24,7 @@ import { twinkleUniform, twinkleAt } from './twinkle.js';
 import { createWatchdog } from './watchdog.js';
 import { createHeatMeter } from './heat.js';
 import { STALL } from './stall.js';
-import { frameSkip } from './modes.js';
+import { frameSkip, guardSlow } from './modes.js';
 
 // The stage: one persistent 3D world under a whole deck. A path of built
 // scenes (stations) stands in an ambient field of dust; slides steer the
@@ -676,7 +676,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     if (opt.guard !== false && realT > 4 && guardStage < 2) {
       winFrames++; winTime += rd;
       if (winTime >= 2) {
-        if (winFrames / winTime < 40) {
+        if (guardSlow(winFrames / winTime, maxFps)) {   // under a cap, the cap's own rate is not slowness
           guardScale = guardStage === 0 ? 0.7 : 0.5;
           applyDpr();
           if (guardStage === 1) fieldGeo.setDrawRange(0, Math.floor(count / 2));
@@ -853,7 +853,13 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     // light mode (stage/modes.js): a ceiling on the frame rate (fps, or null for none) — frames are
     // skipped in the loop, the clock still steps by wall time — and the scene straight to the screen
     // (no bloom or finish), as ?stage-post=off does
-    setMaxFps(fps) { maxFps = Number.isFinite(fps) && fps > 0 ? fps : null; },
+    setMaxFps(fps) {
+      const next = Number.isFinite(fps) && fps > 0 ? fps : null;
+      if (next === maxFps) return;
+      maxFps = next;
+      // what the guards measured was another rate: they start afresh (a cap is not a slow frame, nor its lifting a fast one)
+      heat.reset(performance.now() / 1000); winFrames = 0; winTime = 0; dog.reset(performance.now() / 1000);
+    },
     setPost(on) { opt.post = on === false ? false : post0; },
     get maxFps() { return maxFps; },
     setPaused(p) {

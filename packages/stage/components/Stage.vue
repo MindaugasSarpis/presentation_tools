@@ -172,7 +172,9 @@ const mode = ref(modes.get())
 const offMode = modes.on((m) => { mode.value = m })
 const layer = computed(() => layerNow({ base: layerBase.value, slide: nav.currentSlideNo.value, recorded: recordedNow(), slowSlide: slowSlide.value, plateMissing: plateMissing.value, plates: !!PLATES, mode: mode.value }))
 // the living still / the still alone over a running world (light, print): the canvas goes and the world rests behind it
-const modeStatic = computed(() => layerBase.value === 'world' && (layer.value === 'living' || layer.value === 'still'))
+// the base is a running world: `world`, or reduced motion's `world-floor`
+const worldBase = computed(() => layerBase.value === 'world' || layerBase.value === 'world-floor')
+const modeStatic = computed(() => worldBase.value && (layer.value === 'living' || layer.value === 'still'))
 // over a running world the plate plays from its top (a recorded slide) or from where the slide is (the watchdog's)
 const plateFrom = ref(null)
 const onPlateExhausted = (no) => { plateMissing.value = new Set(plateMissing.value).add(no) }
@@ -184,7 +186,7 @@ const livingOn = computed(() => !printing.value && (layerBase.value === 'plate' 
 // … and rests under a plate that is on screen, playing or holding its last frame: nothing of it shows
 const livingRest = computed(() => covered.value || plateState.value === 'playing' || plateState.value === 'held')
 // … and the world rests under a plate that stands for it on screen (a recorded slide, the watchdog's)
-const recordedRest = computed(() => layerBase.value === 'world' && ((layer.value === 'plate' && (plateState.value === 'playing' || plateState.value === 'held')) || modeStatic.value))
+const recordedRest = computed(() => worldBase.value && ((layer.value === 'plate' && (plateState.value === 'playing' || plateState.value === 'held')) || modeStatic.value))
 
 // ---- why it runs as it does ---------------------------------------------------
 const debug = typeof location !== 'undefined' && stageDebugOn(location)
@@ -332,7 +334,7 @@ function stallTick() {
 function slowRebuild() {
   slowWaiting = false
   clearTimeout(restoreTimer)
-  if (status.status !== 'restoring' || (status.reason !== 'slow' && status.reason !== 'stall' && status.reason !== 'heat')) return
+  if (status.status !== 'restoring' || (status.reason !== 'slow' && status.reason !== 'stall' && status.reason !== 'heat' && status.reason !== 'mode')) return
   space?.setPaused(true)
   ready.value = false
   staticBg.value = true                      // the canvas goes; the plate (or the still) stands
@@ -344,7 +346,7 @@ async function rebuild() {
   if (status.status !== 'restoring') return
   try { space?.dispose() } catch { /* the context is gone */ }
   space = null
-  const heatStep = status.reason === 'heat'
+  const heatStep = status.reason === 'heat' || status.reason === 'mode'   // trends and the mode's: the world takes the slide back
   tier = Math.min(MAX_TIER, tier + 1)
   canvasKey.value++                  // a fresh canvas, a fresh context
   await nextTick()
@@ -507,6 +509,7 @@ async function boot() {
   if (tier == null && OVERRIDES.tier != null) tier = OVERRIDES.tier
   if (tier == null) tier = Number.isFinite(Number(CFG.tier)) && CFG.tier !== null && CFG.tier !== ''
     ? Math.max(0, Math.min(MAX_TIER, Math.round(Number(CFG.tier)))) : pickTier(glInfo, deviceInfo())
+  if (mode.value === 'recorded' && tier < MAX_TIER) tier = MAX_TIER   // a deck that opens in recorded builds its world at the floor
   let stage = 'plugin', failed = null
   try {
     for (const p of [].concat(CFG.plugins || [])) await usePlugin(p)
@@ -651,7 +654,21 @@ function applyMode() {
   space.setMaxFps?.(light ? 30 : null)
   space.setPost?.(!light && OVERRIDES.post !== false)
 }
-watch(mode, () => { applyMode(); rest() })
+watch(mode, (m) => { applyMode(); rest(); if (m === 'recorded') floorForRecorded() })
+// Recorded mode: the slides that have a plate stand on it, the others run the world at its floor (the last tier: the
+// cheapest world, which the plate-less slides of a recorded talk must not strain). Once, on entering it, the world is built
+// again at the last tier by the heat step's road (covered by its plate, or the living still, for the moment of it); L keeps that tier.
+function floorForRecorded() {
+  if (!space || printing.value || nav.isPresenter?.value || status.status !== 'running' || tier >= MAX_TIER) return
+  tier = MAX_TIER - 1      // rebuild() takes it one step on
+  Object.assign(status, { status: 'restoring', reason: 'mode', detail: `rebuilding at tier ${MAX_TIER}` })
+  clearTimeout(restoreTimer)
+  if (PLATES) { slowSlide.value = nav.currentSlideNo.value; plateFrom.value = Math.max(0, (space?.realTime ?? 0) - entryReal) }
+  if (!PLATES) return slowRebuild()
+  slowWaiting = true
+  restoreTimer = setTimeout(slowRebuild, 3000)
+  renderDebug()
+}
 
 // slidev-addon-videos announces its transitions on window. A clip arriving
 // as particles draws the world's dust toward the screen with it, one leaving
@@ -852,7 +869,7 @@ onUnmounted(() => {
     <img v-if="stillShown && !livingOn" class="still" :src="stillSrc" alt="" aria-hidden="true" decoding="async" @error="onStillError" />
     <!-- where the world cannot run: the still breathing, and over it the slide's recorded plate (stage/fallback.js); the scrim and the text over both, as over the world -->
     <StageLiving v-if="livingOn" :src="stillShown ? stillSrc : ''" :seed="nav.currentSlideNo.value" :covered="livingRest" :motion="MOTION" @error="onStillError" />
-    <StagePlate v-if="!printing && (layerBase === 'plate' || layer === 'plate')" :from="layerBase === 'world' ? plateFrom : null" :slide="nav.currentSlideNo.value" :total="nav.total.value" :dir="PLATES" :base="base()" :remote="PLATE_REMOTE" :local-first="PLATE_LOCAL_FIRST" :covered="covered" @state="onPlateState" @exhausted="onPlateExhausted" />
+    <StagePlate v-if="!printing && (layerBase === 'plate' || layer === 'plate')" :from="worldBase ? plateFrom : null" :slide="nav.currentSlideNo.value" :total="nav.total.value" :dir="PLATES" :base="base()" :remote="PLATE_REMOTE" :local-first="PLATE_LOCAL_FIRST" :covered="covered" @state="onPlateState" @exhausted="onPlateExhausted" />
     <div class="scrim" aria-hidden="true" :style="{ opacity: dim }"></div>
     <!-- not in print: an SVG noise filter prints as a page-sized raster on every page -->
     <div v-if="!printing" class="grain" aria-hidden="true"></div>

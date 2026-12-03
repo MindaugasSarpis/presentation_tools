@@ -417,6 +417,22 @@ scenario('recorded-key-presenter-to-audience', {}, async () => {
   } finally { await ctx.close() }
 })
 
+// Recorded mode runs the world at the last tier on the slides that have no plate (slide 3 is a clip: none), so the
+// world is built again once on entering it (the heat step's road); L keeps the lowered tier. The layer says what stands.
+scenario('recorded-floors-the-world', {}, async () => {
+  const ctx = await context(), page = await open(ctx, '/3')
+  const tier = () => page.evaluate(() => window.__stage?.tier ?? null)
+  try {
+    need(await waitLayer(page, 'world', 20000), `slide 3 layer ${await layer(page)}, not world`)
+    const before = await tier()
+    await page.keyboard.press('r')
+    need(await until(async () => (await tier()) === 3 && (await page.evaluate(() => window.__stage?.state?.().layer)) === 'world-floor', 20000), `in recorded the tier is ${await tier()} (was ${before}), layer ${await layer(page)}; not 3 and world-floor`)
+    await page.keyboard.press('l')
+    need(await waitLayer(page, 'world', 5000), `back in live the layer is ${await layer(page)}`)
+    need(await tier() === 3, `L gave the tier back (${await tier()})`)
+  } finally { await ctx.close() }
+})
+
 // a copy of the venue deck with no plates: R does not switch, the badge says so
 scenario('recorded-key-no-plates', {}, async () => {
   const bare = await mkdtemp(join(tmpdir(), 'stage-venue-bare-'))
@@ -429,12 +445,12 @@ scenario('recorded-key-no-plates', {}, async () => {
     await page.goto(`http://localhost:${second.port}/#/4`, { waitUntil: 'load' })
     await page.waitForFunction(() => window.__stage?.state?.().slide > 0, null, { timeout: 60000 })
     await page.keyboard.press('r')
-    need(await until(async () => (await modeBadge(page)) === 'Šioje prezentacijoje įrašų nėra', 5000), `badge "${await modeBadge(page)}", not the no-recordings word`)
+    need(await until(async () => (await modeBadge(page)) === 'No recordings in this deck', 5000), `badge "${await modeBadge(page)}", not the no-recordings word`)
     need(await modeOf(page) === 'live', `R left live for ${await modeOf(page)} in a deck with no plates`)
     // plates off in the address is the same
     const off = await open(ctx, '/4', 'stage-plates=off')
     await off.keyboard.press('r')
-    need(await until(async () => (await modeBadge(off)) === 'Šioje prezentacijoje įrašų nėra', 5000), 'stage-plates=off: no badge')
+    need(await until(async () => (await modeBadge(off)) === 'No recordings in this deck', 5000), 'stage-plates=off: no badge')
     need(await modeOf(off) === 'live', 'stage-plates=off: R switched')
   } finally { await ctx.close(); await new Promise((r) => second.server.close(r)); await rm(bare, { recursive: true, force: true }) }
 })

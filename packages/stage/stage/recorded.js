@@ -38,7 +38,7 @@ export function recordedOf(space) {
 export function layerNow({ base, slide, recorded = null, slowSlide = null, plateMissing = new Set(), plates = true, mode = 'live' }) {
   const missing = plateMissing.has(slide);
   if (base === 'plate') return missing ? 'living' : 'plate';
-  if (base !== 'world') return base;
+  if (base !== 'world' && base !== 'world-floor') return base;
   const hasPlate = plates !== false && !missing;
   const wants = recorded?.kind === 'plate' || (slowSlide != null && slowSlide === slide);
   if (wants && hasPlate) return 'plate';
