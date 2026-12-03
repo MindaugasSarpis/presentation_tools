@@ -282,6 +282,9 @@ scenario('stall-hands-to-plate', {}, async () => {
     const control = await open(ctx, '/4')
     need(await waitLayer(control, 'world', 20000), 'the control world never stood')
     const tier = await control.evaluate(() => window.__stage?.tier ?? null)
+    // the control world goes before the forced one boots: two worlds at 1920 × 1080 on CI's llvmpipe slowed the
+    // forced boot past the 3 s (run 47092721737)
+    await control.close()
     const forced = await open(ctx, '/4', 'stage-force=stall')
     const t0 = Date.now()
     need(await waitLayer(forced, 'plate', 3000), `layer ${await layer(forced)}, not plate, within 3 s of stage-force=stall`)
