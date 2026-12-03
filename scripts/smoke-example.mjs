@@ -127,8 +127,10 @@ check('remote failure falls back to the local tier', !!local, mediaRequests.join
 const errText = await page.evaluate(() => document.querySelector('.slidev-page[data-slidev-no="2"] .video-error').textContent.trim())
 check('exhausted chain shows "Video not available"', /Video not available: ?clip_example\.mp4/.test(errText), errText)
 // shared: false must keep the shared release out of the chain entirely.
-const links = await page.evaluate(() => document.querySelectorAll('link[rel="preload"][as="video"]').length)
-check('no <link rel=preload as=video> (Chrome rejects it)', links === 0, `links=${links}`)
+// The slides one and two ahead hint their clips (<link rel=preload as=video>, the chain's first URL) once the
+// current slide's clip has loaded or failed; no other slide does (slide 2 is up: slides 3 and 4 only).
+const links = await page.evaluate(() => [...document.querySelectorAll('link[rel="preload"][as="video"]')].map((l) => l.href))
+check('only the next two slides\' clips are hinted with <link rel=preload as=video>', links.length <= 2 && links.every((h) => /clip_(second|dust)\./.test(h)), `links=${links.join(',')}`)
 
 // --- volume: config default, keys, clamps, badge, persistence -------------
 let s = await until(2, (s) => near(s.volume, 0.4))
