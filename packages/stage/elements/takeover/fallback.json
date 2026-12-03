@@ -1,0 +1,9 @@
+{
+  "plate": true,
+  "pose": "the slide's own (its space: frontmatter, path included)",
+  "duration": "the arrival, the dissolve (hold + ms) and the path, then hold",
+  "hold": 8,
+  "fps": 50,
+  "sound": null,
+  "record": "slidev-stage-record <dist> <out> --plate --slides N (a talk: pnpm talk record <talk> --plates): the text-free pass hides the slide's still, so the plate begins on the world with no grains and films them coming in; without a world the still fades onto it as it does live"
+}

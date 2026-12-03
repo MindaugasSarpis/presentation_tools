@@ -13,8 +13,8 @@
 // passes: then the task that was to fix it removes `todo`). Exit 1 on any failure
 // of a scenario that is not todo, 2 on a bad argument or a missing build.
 //
-// The deck's first six slides are fixed (slides 7 and 8 are for clip-controls-on-demand), the scenarios name them: 1 cover, 2 world,
-// 3 clip + the music's keys, 4 world with a plate, 5 music + clip, 6 end.
+// The deck's nine slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
+// plate, 5 music + clip, 6 end, 7 and 8 for clip-controls-on-demand, 9 the takeover element (takeover-grains-and-plate).
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
@@ -56,6 +56,7 @@ const served = await mkdtemp(join(tmpdir(), 'stage-venue-'))
 await cp(DIST, served, { recursive: true })
 await mkdir(join(served, 'videos'), { recursive: true })
 await mkdir(join(served, 'audio'), { recursive: true })
+await mkdir(join(served, 'figures'), { recursive: true })
 const ffmpeg = (args) => spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', ...args]).status
 const CLIP_S = 6
 const LONG_S = 40   // slide 7's clip: long enough for clip-controls-on-demand to seek 5 s each way
@@ -68,8 +69,10 @@ const made = [
     '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '32k', join(served, 'videos', 'clip_venue_long.webm')]),
   // the music: a minute of a tone
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=330:duration=60', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue.ogg')]),
-  // plates for the world slides (slides 3 and 5 have clips: the clip is their picture)
-  ...[1, 2, 4, 6].map((n) => ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
+  // slide 9's frame (the takeover's still): dark ground, bright structure, as a clip's last frame is
+  ffmpeg(['-f', 'lavfi', '-i', 'mandelbrot=size=960x540', '-frames:v', '1', join(served, 'figures', 'venue_last.png')]),
+  // plates for the world slides (slides 3 and 5 have clips: the clip is their picture) and the takeover's (9)
+  ...[1, 2, 4, 6, 9].map((n) => ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(served, 'videos', `0${n}-plate.mp4`)])),
 ]
 if (!made.every((c) => c === 0)) {
@@ -846,9 +849,53 @@ scenario('clip-seek-at-end-does-not-advance', {}, async () => {
   } finally { await ctx.close() }
 })
 
+// The takeover element (elements/takeover, slide 9): live, the clip's last frame becomes grains in the stage's own
+// scene, drawn by its renderer (no WebGL context besides the stage's), and the still lets go of them; with no WebGL2
+// the slide's plate plays and the still fades onto it (plates first, never a bare still).
+const TAKEOVER_GRAINS = () => {
+  const p = window.__stage?.probe?.scene?.getObjectByName('takeover:9')
+  return p && p.visible ? { n: p.geometry.getAttribute('position').count, reveal: p.material.uniforms.uReveal.value } : null
+}
+scenario('takeover-grains-and-plate', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(() => {
+    window.__glCanvases = []
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...a) {
+      const c = get.call(this, type, ...a)
+      if (c && /webgl/i.test(type) && !window.__glCanvases.includes(this)) window.__glCanvases.push(this)
+      return c
+    }
+  })
+  try {
+    const page = await open(ctx, '/8')
+    need(await waitLayer(page, 'world', 30000), `slide 8: layer ${await layer(page)}, not world`)
+    const before = await page.evaluate(() => window.__glCanvases.length)
+    await page.keyboard.press('ArrowRight')
+    need(await until(async () => (await slideNo(page)) === 9, 5000), `→ from slide 8 went to ${await slideNo(page)}`)
+    const t0 = Date.now()
+    const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS); return g && g.reveal >= 1 ? g : null }, 30000, 100)
+    need(got, `no takeover grains revealed in the stage's scene within 30 s (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS))})`)
+    need(got.n > 50000, `${got.n} grains: fewer than the tier's share of 140 000`)
+    need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 10000), 'the still stays over the grains')
+    console.log(`     takeover-grains-and-plate: ${got.n} grains revealed ${((Date.now() - t0) / 1000).toFixed(1)} s after the step, tier ${await page.evaluate(() => window.__stage?.tier)}`)
+    const extra = await page.evaluate((n) => window.__glCanvases.slice(n).filter((c) => !c.closest('.stage')).length, before)
+    need(extra === 0, `${extra} WebGL context(s) besides the stage's made on the takeover slide`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+    await page.close()
+    const plate = await open(ctx, '/9', 'stage-force=no-webgl2')
+    need(await waitLayer(plate, 'plate', 10000), `no-webgl2: layer ${await layer(plate)}, not plate`)
+    const t = await until(() => plate.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.stage .plate video')].map((v) => v.currentTime))), 5000)
+    need(t > 0, 'no-webgl2: the plate is not playing')
+    need(await until(() => plate.evaluate(() => { const s = document.querySelector('.slidev-page-9 .st-still'); return !s || s.classList.contains('fading') }), 8000),
+      'no-webgl2: the still does not fade onto the plate')
+    need(!(await plate.evaluate(TAKEOVER_GRAINS)), 'no-webgl2: takeover grains with no world')
+  } finally { await ctx.close() }
+})
+
 // The zip a venue opens from a double-click on a Mac: `slidev-videos venue` builds the deck (VIDEOS_VENUE_FILE: the
 // code inlined, public/ in venue-assets.js), zips it; here the zip is unzipped, the clips the manifest would bring
-// are put beside the deck, and three scenarios run over file:// as they do over http. The CLI is this checkout's
+// are put beside the deck, and four scenarios run over file:// as they do over http (the takeover's frame rides in the sidecar). The CLI is this checkout's
 // ($SLIDEV_VIDEOS_PYTHON or python3, with src/ on PYTHONPATH).
 const REPO = fileURLToPath(new URL('../../../', import.meta.url))
 const STAGE = fileURLToPath(new URL('../', import.meta.url))
@@ -886,12 +933,13 @@ scenario('zip-parity', { ms: 900000 }, async () => {
     const side = await readFile(join(bundle, 'venue-assets.js'), 'utf8')
     const assets = JSON.parse(side.slice(side.indexOf('{'), side.lastIndexOf('}') + 1))
     assets['audio/venue.ogg'] = ['audio/ogg', (await readFile(join(served, 'audio', 'venue.ogg'))).toString('base64')]
+    assets['figures/venue_last.png'] = ['image/png', (await readFile(join(served, 'figures', 'venue_last.png'))).toString('base64')]
     await writeFile(join(bundle, 'venue-assets.js'), `window.__venueAssets = ${JSON.stringify(assets)}\n`)
     // `root` is the suite's one global the scenarios read; this scenario is the last registered and sets it back, so nothing after it sees file://
     const was = root
     root = pathToFileURL(join(bundle, 'index.html')).href
     try {
-      for (const name of ['master-keys-every-slide', 'recorded-key', 'check-opens-on-key']) {
+      for (const name of ['master-keys-every-slide', 'recorded-key', 'check-opens-on-key', 'takeover-grains-and-plate']) {
         const s = scenarios.find((x) => x.name === name)
         const t0 = Date.now()
         try { await s.fn() } catch (e) { throw new Error(`over file://, ${name}: ${e.message}`) }

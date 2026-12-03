@@ -7,6 +7,7 @@ import { setSteps } from '../stage/steps.js'
 import { whenGateOpen } from '../stage/gate.js'
 import { whenEntered } from '../stage/slide-hooks.js'
 import { handOverWithout, capShowsWord } from '../stage/fallback.js'
+import { stageHandles, fellBack, waitForStage } from '../stage/hand-over.js'
 
 // <StageDepthGrains src="figures/lis_last.jpg" depth="figures/lis_last.depth.png"
 //   camera="data/lis.json" :anchor="[x, y, z]" :cues="[…]"><h1>Ačiū</h1></StageDepthGrains>
@@ -80,25 +81,10 @@ const load = () => (loading ||= new Promise((resolve) => whenGateOpen(resolve)).
   } catch (e) { console.warn('StageDepthGrains:', e); return null }
 }))
 
-function stage() {
-  const rootEl = document.querySelector('.stage')
-  if (rootEl?.dataset.stageFallback) return null
-  const canvas = rootEl?.querySelector('canvas')
-  const api = rootEl?.__space, h = canvas?.__space
-  const camera = h?.composer?.passes?.[0]?.camera
-  if (!api || !h?.scene || !camera) return null
-  return { api, h, camera }
-}
+// the world's handles and the wait for a booting one (stage/hand-over.js, shared with <StageTakeover>)
+const stage = () => stageHandles()
 let run = 0, timers = [], watcher = 0, marks = null
-const fellBack = () => !!document.documentElement.dataset.stageFallback
-async function waitStage(id) {
-  for (let i = 0; i < 80; i++) {
-    const s = stage()
-    if (s || id !== run || fellBack()) return s
-    await new Promise((r) => setTimeout(r, 100))
-  }
-  return null
-}
+const waitStage = (id) => waitForStage(() => id === run)
 const later = (ms, fn) => timers.push(setTimeout(fn, ms))
 const clear = () => { timers.forEach(clearTimeout); timers = []; clearInterval(watcher); watcher = 0; marks?.disconnect(); marks = null }
 

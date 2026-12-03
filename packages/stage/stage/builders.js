@@ -56,6 +56,9 @@ export const builderEnterable = (type) => enterable.has(type);
 export const hasBuilder = (type) => registry.has(type);
 export const builderTypes = () => [...registry.keys()];
 export const builderFields = (type) => required.get(type) || ['pos'];
+// the builder registered for a type (a component that builds one itself, as <StageTakeover>
+// does, takes the registered one: a talk's own, registered first, wins), or null
+export const builderOf = (type) => registry.get(type) ?? null;
 
 const loader = new TextureLoader();
 export const v3 = (a) => new Vector3(a?.[0] || 0, a?.[1] || 0, a?.[2] || 0);

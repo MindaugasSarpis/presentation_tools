@@ -12,7 +12,7 @@
 // Everything registered before the Stage component boots is available to the
 // deck's space.json.
 
-import { registerBuilder, hasBuilder, builderTypes, builderFields, buildStation, buildConstellation, helpers } from './stage/builders.js';
+import { registerBuilder, hasBuilder, builderTypes, builderFields, builderOf, buildStation, buildConstellation, helpers } from './stage/builders.js';
 import { buildGalaxy, buildCollider } from './stage/forms.js';
 import { setLabelSegmenter, setLabelFont, makeLabel, makeText } from './stage/labels.js';
 import { orb, marble, shell, ball, setOrb } from './stage/materials.js';
@@ -34,6 +34,8 @@ import { GRAIN_BUDGET, grainsOf, litGrains, slideSteps } from './stage/budget.js
 import { GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry } from './stage/grains.js';
 import { setStageGate, whenGateOpen } from './stage/gate.js';
 import { samplePixels, sampleFrame, decodeDepth, loadDepth, placeInDepth, makeDepthGrains, scaleLaw, poseOf, poseCamera, viewScale, POINT_GLSL } from './stage/depth-grains.js';
+// the elements (spec 6.6): importing one registers its builder
+import { TAKEOVER, isClip, placeAlongRays, buildTakeover, loadFrame } from './elements/takeover/index.js';
 
 // Plugins shipped with the package, loaded on demand by name
 // (`stage.plugins: [hadron]`), so a deck that does not want one never
@@ -65,7 +67,7 @@ export const shippedPlugins = () => Object.keys(SHIPPED);
 
 export {
   createSpace,
-  registerBuilder, hasBuilder, builderTypes, builderFields, buildStation, buildConstellation, buildGalaxy, buildCollider, helpers,
+  registerBuilder, hasBuilder, builderTypes, builderFields, builderOf, buildStation, buildConstellation, buildGalaxy, buildCollider, helpers,
   setLabelSegmenter, setLabelFont, makeLabel, makeText,
   orb, marble, shell, ball, setOrb,
   PALETTES, DEFAULT_PALETTE, LOOKS, definePalette, resolvePalette, resolveLook, liftGround, paletteVars,
@@ -78,4 +80,5 @@ export {
   GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry,
   setStageGate, whenGateOpen,
   samplePixels, sampleFrame, decodeDepth, loadDepth, placeInDepth, makeDepthGrains, scaleLaw, poseOf, poseCamera, viewScale, POINT_GLSL,
+  TAKEOVER, isClip, placeAlongRays, buildTakeover, loadFrame,
 };

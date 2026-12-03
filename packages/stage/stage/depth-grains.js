@@ -68,13 +68,16 @@ export function samplePixels(px, w, h, { n = 140000, gamma = 1.7, floor = 0.035,
   }
   return { n, uv, col, lum };
 }
-// an image (decoded), drawn to cover w×h as the player shows it, then sampled
+// an image (decoded) or a video at its frame, drawn to cover w×h as the player shows it,
+// then sampled; pixels already read ({ data, width, height }, as ImageData) are sampled as they are
 export function sampleFrame(img, { w = 960, h = 540, ...o } = {}) {
+  if (img && img.data && img.width > 0 && img.height > 0) return samplePixels(img.data, img.width, img.height, o);
+  const iw = img.naturalWidth || img.videoWidth || img.width, ih = img.naturalHeight || img.videoHeight || img.height;
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true });
-  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+  const s = Math.max(w / iw, h / ih);
+  const dw = iw * s, dh = ih * s;
   g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
   return samplePixels(g.getImageData(0, 0, w, h).data, w, h, o);
 }
@@ -177,7 +180,10 @@ export function makeDepthGrains(s, placed, { size = 0.07, gain = 1.25, s0 = 18, 
   const sz = new Float32Array(s.n), sd = new Float32Array(s.n);
   let a = 7;
   const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
-  for (let k = 0; k < s.n; k++) { sd[k] = rnd(); sz[k] = size * (0.6 + 0.8 * rnd()) * (0.8 + 0.6 * s.lum[k]); }
+  // placed.size (optional): each grain's own factor (the takeover's: its depth over the reference,
+  // so every grain is the same size on screen from where it was made)
+  const own = placed.size;
+  for (let k = 0; k < s.n; k++) { sd[k] = rnd(); sz[k] = size * (0.6 + 0.8 * rnd()) * (0.8 + 0.6 * s.lum[k]) * (own ? own[k] : 1); }
   geo.setAttribute('aSize', new BufferAttribute(sz, 1));
   geo.setAttribute('aSeed', new BufferAttribute(sd, 1));
   const mat = new ShaderMaterial({

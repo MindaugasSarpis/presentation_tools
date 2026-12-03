@@ -4,11 +4,12 @@ colorSchema: dark
 routerMode: hash
 transition: fade
 aspectRatio: 16/9
-# The venue deck: eight slides the venue suite (scripts/venue.mjs) drives. Slide
+# The venue deck: nine slides the venue suite (scripts/venue.mjs) drives. Slide
 # numbers are fixed (the suite's scenarios name them): 1 cover, 2 world, 3 clip
 # and the music's keys, 4 world with a plate, 5 music and a clip, 6 end, 7 a long clip that
-# advances on its end (clip-controls-on-demand), 8 where it goes on to.
-# The clips, the music and the plates are made by the suite, not committed.
+# advances on its end (clip-controls-on-demand), 8 where it goes on to, 9 the takeover
+# element (a frame into grains, with a plate). New slides go after 9.
+# The clips, the music, the plates and slide 9's frame are made by the suite, not committed.
 # `./` is the stage addon; `../..` is the videos addon (the repository root), which the
 # deck needs for <VideoPlayer>: the stage example alone does not register it.
 addons:
@@ -27,7 +28,7 @@ space:
 
 # Venue
 
-# Eight slides
+# Nine slides
 
 ## The suite drives these on the machines venues have
 
@@ -91,3 +92,10 @@ space: { at: wide }
 ---
 
 # After the long clip
+
+---
+layout: default
+space: { at: far }
+---
+
+<StageTakeover src="figures/venue_last.png" :n="140000" />

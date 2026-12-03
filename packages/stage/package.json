@@ -1,6 +1,6 @@
 {
   "name": "slidev-addon-stage",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "type": "module",
   "description": "Slidev addon: one persistent 3D world under a whole deck — stations in a field of dust, a camera that flies from slide to slide, a cinematic render chain, palettes and a builder registry",
   "repository": {
@@ -15,6 +15,7 @@
     ".": "./index.js",
     "./plugins/hadron": "./stage/plugins/hadron.js",
     "./plugins/lhcb": "./stage/plugins/lhcb.js",
+    "./elements/takeover": "./elements/takeover/index.js",
     "./check": "./bin/check.mjs",
     "./package.json": "./package.json"
   },
@@ -24,7 +25,7 @@
     "slidev-stage-record": "bin/record.mjs",
     "slidev-stage-safe": "bin/safe.mjs"
   },
-  "files": ["components", "stage", "styles", "bin", "setup", "index.js", "global-top.vue", "global-bottom.vue", "vite.config.js", "README.md"],
+  "files": ["components", "elements", "stage", "styles", "bin", "setup", "index.js", "global-top.vue", "global-bottom.vue", "vite.config.js", "README.md"],
   "scripts": {
     "build:example": "slidev build example/slides.md --out dist --base /",
     "build:venue": "slidev build example/venue.md --out dist/venue --base /",
