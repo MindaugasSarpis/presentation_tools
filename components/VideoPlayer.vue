@@ -501,7 +501,8 @@ watch(isActive, (on) => { if (!on) keysShown.value = false })
 const clipPlayer = {
   video: () => videoRef.value,
   active: () => isActive.value,
-  toggle: () => { keysShown.value = !keysShown.value },
+  shown: () => keysShown.value,
+  toggle: (on) => { keysShown.value = on },
   seek: (t) => { lastNavMs = performance.now(); return seekTo(videoRef.value, t) },
 }
 let hideTimer = null

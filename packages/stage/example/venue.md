@@ -6,7 +6,8 @@ transition: fade
 aspectRatio: 16/9
 # The venue deck: six slides the venue suite (scripts/venue.mjs) drives. Slide
 # numbers are fixed (the suite's scenarios name them): 1 cover, 2 world, 3 clip
-# and the music's keys, 4 world with a plate, 5 music and a clip, 6 end.
+# and the music's keys, 4 world with a plate, 5 music and a clip, 6 end, 7 a long clip that
+# advances on its end (clip-controls-on-demand), 8 where it goes on to.
 # The clips, the music and the plates are made by the suite, not committed.
 # `./` is the stage addon; `../..` is the videos addon (the repository root), which the
 # deck needs for <VideoPlayer>: the stage example alone does not register it.
@@ -74,3 +75,19 @@ space: { at: wide }
 ---
 
 # The end
+
+---
+layout: default
+space: { at: far }
+---
+
+# A long clip, advancing on its end
+
+<VideoPlayer src="clip_venue_long.webm" advance-on-end />
+
+---
+layout: statement
+space: { at: wide }
+---
+
+# After the long clip

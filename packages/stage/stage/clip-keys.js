@@ -9,10 +9,13 @@
 // - the press is taken in the capture phase, ahead of a slide's own listener; a press in one window
 //   reaches the others over a BroadcastChannel `slidev-stage:clip`;
 // - the players (root components/VideoPlayer.vue) register themselves in a slot on `globalThis`:
-//   `{ video(), active(), toggle(), seek(t) }`. `V` allows no repeat, `[` and `]` do (scrubbing back).
+//   `{ video(), active(), shown(), toggle(on), seek(t) }` (the slot name is CLIP_PLAYERS_SLOT; test/clip-keys.test.mjs
+//   reads VideoPlayer.vue for the same name and shape). `V` allows no repeat, `[` and `]` do (scrubbing back);
+// - a clip with `controls` off has no bar to show: `V` does nothing there (`[` and `]` still seek).
 export const CLIP_STEP_S = 5;
 const SLOT = Symbol.for('slidev-stage/clip-keys');
-const PLAYERS = Symbol.for('slidev-stage/clip-players');
+export const CLIP_PLAYERS_SLOT = 'slidev-stage/clip-players';
+const PLAYERS = Symbol.for(CLIP_PLAYERS_SLOT);
 
 export function clipKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return null;
@@ -30,15 +33,8 @@ export function seekBy(current, duration, delta) {
   return Math.max(0, Math.min(end, current + delta));
 }
 
-// the players of this page; a player adds itself and takes itself away
-export function registerClip(player, w = globalThis) {
-  const set = (w[PLAYERS] ??= new Set());
-  set.add(player);
-  return () => set.delete(player);
-}
-
 // the current slide's clip: the one playing, else the first
-function target(w) {
+export function pickClip(w = globalThis) {
   const on = [...(w[PLAYERS] || [])].filter((p) => { try { return p.active() && p.video(); } catch { return false; } });
   return on.find((p) => !p.video().paused) || on[0] || null;
 }
@@ -48,9 +44,9 @@ export function installClipKeys() {
   if (w[SLOT]) return w[SLOT];
   let channel = null;
   const act = (msg) => {
-    const p = target(w);
+    const p = pickClip(w);
     if (!p) return;
-    if (msg.type === 'toggle') return p.toggle();
+    if (msg.type === 'toggle') return p.toggle(typeof msg.shown === 'boolean' ? msg.shown : !p.shown());
     const v = p.video();
     p.seek(seekBy(v.currentTime || 0, v.duration, msg.delta));
   };
@@ -63,8 +59,10 @@ export function installClipKeys() {
     if (!k) return;
     if (e.repeat && k === 'toggle') return;
     // a clip is here: the press is taken, the slide's own listeners do not see it; none: it still goes to the other windows
-    if (target(w)) { e.preventDefault(); e.stopImmediatePropagation(); }
-    const msg = k === 'toggle' ? { type: 'toggle' } : { type: 'seek', delta: k === 'back' ? -CLIP_STEP_S : CLIP_STEP_S };
+    if (pickClip(w)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    // a toggle goes to the other windows as the state it makes, not as a flip (their clips may stand otherwise)
+    const mine = pickClip(w);
+    const msg = k === 'toggle' ? (mine ? { type: 'toggle', shown: !mine.shown() } : { type: 'toggle' }) : { type: 'seek', delta: k === 'back' ? -CLIP_STEP_S : CLIP_STEP_S };
     act(msg);
     try { channel?.postMessage(msg); } catch { /* closed */ }
   };

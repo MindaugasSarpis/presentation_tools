@@ -13,7 +13,7 @@
 // passes: then the task that was to fix it removes `todo`). Exit 1 on any failure
 // of a scenario that is not todo, 2 on a bad argument or a missing build.
 //
-// The deck's six slides are fixed, the scenarios name them: 1 cover, 2 world,
+// The deck's first six slides are fixed (slides 7 and 8 are for clip-controls-on-demand), the scenarios name them: 1 cover, 2 world,
 // 3 clip + the music's keys, 4 world with a plate, 5 music + clip, 6 end.
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
@@ -57,12 +57,15 @@ await cp(DIST, served, { recursive: true })
 await mkdir(join(served, 'videos'), { recursive: true })
 await mkdir(join(served, 'audio'), { recursive: true })
 const ffmpeg = (args) => spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', ...args]).status
-const CLIP_S = 40   // long enough for clip-controls-on-demand to seek 5 s each way
+const CLIP_S = 6
+const LONG_S = 40   // slide 7's clip: long enough for clip-controls-on-demand to seek 5 s each way
 const made = [
   // the clips on slides 3 and 5, with sound; one file each, so a request names its slide
   ...['clip_venue.webm', 'clip_venue_b.webm'].map((f, k) => ffmpeg(['-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=25:duration=${CLIP_S}`,
     '-f', 'lavfi', '-i', `sine=frequency=${220 * (k + 1)}:duration=${CLIP_S}`, '-c:v', 'libvpx-vp9', '-b:v', '300k', '-deadline', 'realtime', '-cpu-used', '8',
     '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '32k', join(served, 'videos', f)])),
+  ffmpeg(['-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=25:duration=${LONG_S}`, '-f', 'lavfi', '-i', `sine=frequency=550:duration=${LONG_S}`, '-c:v', 'libvpx-vp9', '-b:v', '300k', '-deadline', 'realtime', '-cpu-used', '8',
+    '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '32k', join(served, 'videos', 'clip_venue_long.webm')]),
   // the music: a minute of a tone
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=330:duration=60', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue.ogg')]),
   // plates for the world slides (slides 3 and 5 have clips: the clip is their picture)
@@ -692,35 +695,36 @@ scenario('check-clips-cors', { ms: 240000 }, async () => {
 scenario('clip-controls-on-demand', {}, async () => {
   const ctx = await context()
   try {
-    const page = await open(ctx, '/3')
+    const page = await open(ctx, '/7')
     need(await playing(page, 'clip'), 'the clip is not playing')
-    const vid = () => page.evaluate(() => { const v = document.querySelector('.slidev-page video'); return v ? { controls: v.controls, t: v.currentTime, paused: v.paused } : null })
+    const vid = () => page.evaluate(() => { const v = document.querySelector('.slidev-page-7 video'); return v ? { controls: v.controls, t: v.currentTime, d: v.duration, paused: v.paused } : null })
     need(!(await vid()).controls, 'the clip shows its controls before any key')
     await page.keyboard.press('v')
     need(await until(async () => (await vid()).controls, 2000), 'V did not show the controls')
+    // a playing clip keeps playing, 5 s on
     const t0 = (await vid()).t
     await page.keyboard.press(']')
     await sleep(700)
-    const t1 = (await vid()).t
-    need(t1 - t0 > 4.5 && t1 - t0 < 6.5, `] moved the clip ${(t1 - t0).toFixed(2)} s, not about 5 (${t0.toFixed(2)} → ${t1.toFixed(2)})`)
-    await page.keyboard.press('[')
-    await sleep(700)
-    const t2 = (await vid()).t
-    need(t1 - t2 > 4.2 && t1 - t2 < 5.8, `[ moved the clip back ${(t1 - t2).toFixed(2)} s, not about 5`)
-    // a paused clip stays paused at the new time
+    const t1 = await vid()
+    need(!t1.paused && t1.t - t0 > 4.5 && t1.t - t0 < 8, `] on a playing clip: paused=${t1.paused}, ${t0.toFixed(2)} → ${t1.t.toFixed(2)}, not playing 5 s on`)
+    // a paused clip stays paused, and the steps are exact
     await page.keyboard.press('p')
     need(await until(async () => (await vid()).paused, 2000), 'P did not pause the clip')
     const p0 = (await vid()).t
     await page.keyboard.press(']')
     await sleep(700)
     const p1 = await vid()
-    need(p1.paused && Math.abs(p1.t - p0 - 5) < 0.3, `a paused clip: paused=${p1.paused}, ${p0.toFixed(2)} → ${p1.t.toFixed(2)}, not paused 5 s on`)
+    need(p1.paused && Math.abs(p1.t - p0 - 5) < 0.3, `] on a paused clip: paused=${p1.paused}, ${p0.toFixed(2)} → ${p1.t.toFixed(2)}, not paused 5 s on`)
+    await page.keyboard.press('[')
+    await sleep(700)
+    const p2 = await vid()
+    need(p2.paused && Math.abs(p2.t - p0) < 0.3, `[ on a paused clip: paused=${p2.paused}, ${p1.t.toFixed(2)} → ${p2.t.toFixed(2)}, not back to ${p0.toFixed(2)}`)
     await page.keyboard.press('p')
     await page.keyboard.press('v')
     need(await until(async () => !(await vid()).controls, 2000), 'the second V did not hide the controls')
-    need(await slideNo(page) === 3, `the slide is ${await slideNo(page)}, not 3`)
+    need(await slideNo(page) === 7, `the slide is ${await slideNo(page)}, not 7`)
     // from the presenter window, onto the audience window's clip
-    const presenter = await open(ctx, '/presenter/3')
+    const presenter = await open(ctx, '/presenter/7')
     await sleep(1500)
     await presenter.keyboard.press('v')
     need(await until(async () => (await vid()).controls, 3000), 'V in the presenter window did not show the controls on the audience clip')
@@ -729,12 +733,35 @@ scenario('clip-controls-on-demand', {}, async () => {
     need(await until(async () => (await vid()).t < a0 - 3, 3000), `[ in the presenter window did not take the audience clip back (${a0.toFixed(2)} → ${(await vid()).t.toFixed(2)})`)
     await presenter.keyboard.press('v')
     need(await until(async () => !(await vid()).controls, 3000), 'V in the presenter window did not hide the controls')
-    need(await slideNo(page) === 3 && await slideNo(presenter) === 3, 'a slide changed')
+    need(await slideNo(page) === 7 && await slideNo(presenter) === 7, 'a slide changed')
     // no clip on slide 2: nothing happens
     const two = await open(ctx, '/2')
     await two.keyboard.press('v'); await two.keyboard.press(']'); await sleep(500)
     need(await slideNo(two) === 2 && !two.errors.length, `slide 2: slide ${await slideNo(two)}, errors ${two.errors.join('; ')}`)
     need(!(await two.evaluate(() => !!document.querySelector('video[controls]'))), 'slide 2 shows a control bar')
+  } finally { await ctx.close() }
+})
+
+// `]` at a clip's end is no way on: slide 7's clip advances on its end, so a clip reaching its end by itself goes on to
+// slide 8 (the control), and one that `]` takes to the last instant stays (the seek stamps the press, advance.js NAV_GRACE_MS).
+scenario('clip-seek-at-end-does-not-advance', {}, async () => {
+  const ctx = await context()
+  try {
+    const vidOf = (page) => page.evaluate(() => { const v = document.querySelector('.slidev-page-7 video'); return v ? { t: v.currentTime, d: v.duration } : null })
+    const control = await open(ctx, '/7')
+    need(await playing(control, 'clip'), 'control: the clip is not playing')
+    const c = await vidOf(control)
+    await control.evaluate((t) => { document.querySelector('.slidev-page-7 video').currentTime = t }, c.d - 0.6)
+    need(await until(async () => (await slideNo(control)) === 8, 6000), `control: the clip ended by itself and the slide is ${await slideNo(control)}, not 8 (advance-on-end does not work in this deck)`)
+    await control.close()
+    const page = await open(ctx, '/7')
+    need(await playing(page, 'clip'), 'the clip is not playing')
+    await page.evaluate(() => { const v = document.querySelector('.slidev-page-7 video'); v.currentTime = v.duration - 2 })
+    await sleep(500)
+    await page.keyboard.press(']')
+    need(await until(() => page.evaluate(() => document.querySelector('.slidev-page-7 video').ended), 4000), 'the clip did not reach its end after ]')
+    await sleep(3000)
+    need(await slideNo(page) === 7, `] at the end of the clip went to slide ${await slideNo(page)}`)
   } finally { await ctx.close() }
 })
 

@@ -1165,6 +1165,8 @@ F        fullscreen
 V        clip controls (rewind); [ ] back / forward 5 s
 ```
 
+`V` shows the native control bar of the current slide's clip until the next `V` or a slide change; on a clip with `controls` off it does nothing (`[` and `]` still seek).
+
 ## Develop
 
 The `webkit` CI job runs the venue suite's keys, modes and check scenarios in Playwright's WebKit (`--browser webkit`), for a Mac where Safari is opened by accident.
