@@ -66,3 +66,45 @@ test('after a re-creation the next press makes a new context and starts the hum 
   assert.notEqual(snd.humProbe().playing, false);
   delete globalThis.window;
 });
+
+// The effects' output follows the master control (stage/master-sound.js, stage/sound-level.js): `+` / `-` scale
+// it (capped at what was written), `0` silences it and back; a context made again after an output change starts there.
+test('the effects follow the master level and the mute, after a re-creation too', async () => {
+  const made = [];
+  class AC {
+    constructor() {
+      const c = { state: 'running', currentTime: 0, destination: {}, gains: [], resume: async () => {}, close: async () => { c.state = 'closed'; } };
+      c.createGain = () => { const g = { gain: { value: 1 }, connect() {} }; c.gains.push(g); return g; };
+      made.push(c);
+      return c;
+    }
+  }
+  const md = new EventTarget(); let devs = [{ kind: 'audiooutput', deviceId: 'a' }]; md.enumerateDevices = async () => devs;
+  const win = new EventTarget(); Object.assign(win, { AudioContext: AC, navigator: { mediaDevices: md } });
+  globalThis.window = win;
+  const SLOT = Symbol.for('slidev-stage/master-sound');
+  let muted = false;
+  globalThis[SLOT] = { muted: () => muted, uninstall() {} };
+  try {
+    const lvl = await import('../stage/sound-level.js');
+    const snd = await import('../stage/sound.js?level');
+    lvl.setSoundLevel(1);
+    const out = snd.stageOut(0.8);
+    assert.equal(out.gain.value, 0.8);
+    lvl.setSoundLevel(0.5); assert.equal(out.gain.value, 0.4);           // `-` five times
+    lvl.setSoundLevel(1.5); assert.equal(out.gain.value, 0.8);           // past 100 %: not past what was written
+    muted = true; lvl.refreshSound(); assert.equal(out.gain.value, 0);   // `0`
+    muted = false; lvl.refreshSound(); assert.equal(out.gain.value, 0.8);
+    lvl.setSoundLevel(0.5); muted = true; lvl.refreshSound();
+    // an output change on a browser without setSinkId: the context made again; its gain starts muted, then follows
+    await new Promise((r) => setTimeout(r, 5));
+    devs = [...devs, { kind: 'audiooutput', deviceId: 'hdmi' }];
+    md.dispatchEvent(new Event('devicechange')); await new Promise((r) => setTimeout(r, 5));
+    assert.equal(made[0].state, 'closed');
+    const again = snd.stageOut();
+    assert.notEqual(again, out); assert.equal(again.gain.value, 0);
+    muted = false; lvl.refreshSound(); assert.equal(again.gain.value, 0.4);
+    assert.equal(snd.outGain(1, 2, false), 1); assert.equal(snd.outGain(0.5, 0.3, false), 0.15); assert.equal(snd.outGain(1, 1, true), 0);
+    lvl.setSoundLevel(1);
+  } finally { delete globalThis.window; delete globalThis[SLOT]; }
+});

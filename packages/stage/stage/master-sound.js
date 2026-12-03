@@ -6,6 +6,8 @@
 // - what a media element sounds at is what the page wrote to its `volume` (the base, kept as
 //   `el.__base`) times the level: a clip is capped at what was written (above 100 % only the music
 //   gets louder), the music (an element with `data-stage-music`) goes to 2×, never past full;
+// - the effects (the collision, the hum, the whoosh, the rise, a deck's ctx.audio()) go out through
+//   stage/sound.js stageOut, whose gain follows the level (capped at what was written, as a clip) and the mute;
 // - a clip's player (root components/VideoPlayer.vue) leaves `+` / `-` alone while this is installed;
 // - the level crosses windows through sound-level.js, the mute through a BroadcastChannel
 //   `slidev-stage:master`; a badge shows every change in every window.

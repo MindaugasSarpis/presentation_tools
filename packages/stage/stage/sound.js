@@ -16,6 +16,9 @@
 // tail. Output peaks near -12 dBFS; laptop speakers still hear the crack when
 // they lose the thump.
 
+import { soundLevel, onSoundLevel } from './sound-level.js';
+import { masterMuted } from './master-sound.js';
+
 let ctx = null;
 let noise = null;
 
@@ -110,15 +113,23 @@ export function warmAudio() {
 }
 
 // The stage's output: every voice, and a deck's own (ctx.audio().out), goes
-// through one gain at `stage.sound.level`.
+// through one gain at `stage.sound.level` times the presenter's master level
+// (stage/sound-level.js: `+` / `-`, capped at 1 like a clip's: the effects never
+// past what was written) and 0 while the master control is muted (`0`,
+// stage/master-sound.js). A change of either, in any window, reaches the gain;
+// a context made again after an output change starts at it.
 let out = null;
 let outLevel = 1;
+let following = false;
+export const outGain = (written = outLevel, level = soundLevel(), muted = masterMuted()) => (muted ? 0 : Math.max(0, written) * Math.max(0, Math.min(1, level)));
 export function stageOut(level) {
   if (level != null && Number.isFinite(Number(level))) outLevel = Math.max(0, Number(level));
+  // the master level and mute, once per page (refreshSound tells the listeners on a mute)
+  if (!following) { following = true; onSoundLevel(() => { if (out) { try { out.gain.value = outGain(); } catch { /* gone */ } } }); }
   const ac = getContext();
   if (!ac) return null;
   if (!out) { try { out = ac.createGain(); out.connect(ac.destination); } catch { out = null; return null; } }
-  out.gain.value = outLevel;
+  out.gain.value = outGain();
   return out;
 }
 const dest = (ac) => stageOut() || ac.destination;
