@@ -337,12 +337,48 @@ At the venue
 Shift+C  check this machine (3D speed, a test tone, the clips) and pick a mode
 R        recorded mode for the rest of the talk (L: back to live)
 + -      volume of music and clips together · 0 silence / sound back
+V        clip controls on demand · [ ] back / forward 5 s
 F        fullscreen
 ```
 
 - [ ] **Step 1:** Add `zip-parity` and the WebKit job. In root `components/VideoPlayer.vue`, preload the clips of the next two slides once the current slide's clip has loaded (`<link rel=preload as=video>` for the web, nothing for `file://`); remove `todo` from `next-clips-preloaded`.
 - [ ] **Step 2:** Run `flock … pnpm stage:venue --only zip-parity` → PASS (remove its `todo`); run the WebKit subset locally if WebKit is installed, else note it for CI.
 - [ ] **Step 3:** README section. Commit, push, `gh run watch` → all jobs green, including `webkit`.
+
+### Task 9b: Clip controls on demand (owner, 3 Dec 2026)
+
+The owner: "I need a feature to call up video controls (in case I need to rewind, but only on demand)". The native bar today shows only while the pointer is over the clip's bottom edge, which doesn't work from the presenter window or a clicker.
+
+**Files:**
+- Create: `packages/stage/stage/clip-keys.js`
+- Modify: root `components/VideoPlayer.vue` (expose the current slide's clip to clip-keys; `showControls` also true while `clipKeysShown()`), `packages/stage/setup/main.ts` (install), `packages/stage/README.md` (keys card)
+- Test: `packages/stage/test/clip-keys.test.mjs`; venue scenario `clip-controls-on-demand` (new)
+
+**Interfaces:**
+- Produces:
+  - `clipKey(e: KeyboardEvent) → 'toggle' | 'back' | 'forward' | null`: `v`/`V` toggle, `[` back, `]` forward; null with meta/ctrl/alt or a text-input target
+  - `CLIP_STEP_S = 5`
+  - `seekBy(current: number, duration: number, delta: number) → number` clamped to `[0, duration - 0.05]`
+  - `installClipKeys() → () => void`: capture-phase window keydown (like master-sound); acts on the current slide's playing or paused clip only; `toggle` shows/hides the native control bar until the next toggle or a slide change; `back`/`forward` seek by `CLIP_STEP_S` and keep the play state; presses in the presenter window reach the audience window over BroadcastChannel `slidev-stage:clip` (`{ type: 'toggle' | 'seek', delta }`); a slide without a clip ignores the keys (no badge, no error)
+  - Arrow keys and space keep navigating; nothing here advances or goes back a slide
+
+- [ ] **Step 1: Write the failing tests**
+
+```js
+test('keys', () => {
+  assert.equal(clipKey({ key: 'v' }), 'toggle'); assert.equal(clipKey({ key: 'V' }), 'toggle');
+  assert.equal(clipKey({ key: '[' }), 'back'); assert.equal(clipKey({ key: ']' }), 'forward');
+  assert.equal(clipKey({ key: 'v', ctrlKey: true }), null); assert.equal(clipKey({ key: 'ArrowLeft' }), null);
+});
+test('seeks clamp to the clip', () => {
+  assert.equal(seekBy(3, 20, -5), 0); assert.equal(seekBy(10, 20, 5), 15); assert.equal(seekBy(18, 20, 5), 19.95);
+});
+```
+
+- [ ] **Step 2:** `node --test test/clip-keys.test.mjs` → FAIL.
+- [ ] **Step 3:** Implement and wire.
+- [ ] **Step 4:** Venue scenario `clip-controls-on-demand` on slide 3: `V` → the `<video>` has `controls`; `]` → `currentTime` +5 s (±0.3); `[` → back; `V` → no `controls`; the slide number never changed; the same `V` and `[` from the presenter page act on the audience page's clip; on slide 2 (no clip) `V` does nothing. Run → PASS. `pnpm stage:test && pnpm test` pass.
+- [ ] **Step 5:** Add to the README keys card: `V        clip controls (rewind); [ ] back / forward 5 s`. Commit, push, CI green.
 
 ### Task 10: rc.1
 

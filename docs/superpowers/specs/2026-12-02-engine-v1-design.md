@@ -121,6 +121,8 @@ Picked: C, as a merge (owner, 2 Dec). The data-series kit joins later.
   music), `0` mute; a short badge on the presenting screen. The engine's key handler runs before
   slide `keys`, so no slide can swallow it (the Licejus `+`/`-` bug). `P`/pause pauses clip and
   music together (Innoday's open issue).
+- Clip controls on demand (owner, 3 Dec): `V` shows or hides the current clip's control bar (from
+  the presenter window too); `[` / `]` jump 5 s back / forward; the arrows keep navigating.
 
 ### 6.4 Modes and the fallback chain
 
