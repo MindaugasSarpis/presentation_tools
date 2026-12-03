@@ -32,11 +32,23 @@ it with `ffmpeg -sseof -0.1 -i clip.mp4 -frames:v 1 public/figures/clip_last.jpg
 layout: default
 space:
   at: wide
+  dim: 0
   path: [[0, { at: [0, 0, 0], dist: 30, yaw: 0, pitch: 0 }], [3, { at: [0, 0, 0], dist: 30, yaw: 0, pitch: 0 }], [12, { at: [0, 0, -20], dist: 40, yaw: 35, pitch: 12 }]]
 ---
 
-<StageTakeover src="figures/clip_last.jpg" :n="140000" />
+<StageTakeover src="figures/clip_last.jpg" :n="500000" />
 ```
+
+`n` here is 500 000: a full-frame picture as detailed as MasterTalk's cosmic web wants
+about that many for the hand-over not to show (SSIM 0.978 against the still at 500 000;
+0.935 at the default 140 000, with the same light). The default suits a simpler frame and
+a smaller grain budget.
+
+`dim: 0`: the stage's scrim lies between the world and the slide, so it darkens the grains
+and not the still (a content slide's default is 0.6). A slide without a `path` also wants
+`sway: 0`: the idle sway (2.5°) moves the camera off the pose the grains were made from, and
+the picture's border feathers and its twinkle come in (`space: { at: wide, dim: 0, sway: 0 }`).
+The component warns in the console about either.
 
 The path's first two keys hold the camera while the still dissolves (`hold` + `ms`,
 about 3 s); then it turns through the grains. Without a `path` the camera stays at the
@@ -50,9 +62,10 @@ still: the zip carries it in `venue-assets.js`, where the canvas can read it.
 | prop | default | |
 |---|---|---|
 | `src` | | the still (or the clip) |
-| `n` | 140000 | grains at tier 0; 70 %, 40 %, 25 % of it at tiers 1–3, on a coarser grid |
+| `n` | 140000 | grains at tier 0; 70 %, 40 %, 25 % of it at tiers 1–3, on a coarser grid (500 000 for a detailed full frame, above) |
 | `size` | 3 | a grain's width on screen from the pose, in the grains' spacing (under 2.5 the grains leave gaps; above, the picture blurs) |
-| `gain` | 1 | the grains' light: 1 is the still's |
+| `gain` | 1 | the grains' light: 1 is the still's (under 0.8 with the `'even'` layout the console warns: rc.2's tuning) |
+| `turned` | `'sheet'` | the look once the camera has left the pose: `'sheet'` every grain as at the pose (rc.3); `'cloud'` the dimmer grains darken and the world's vignette comes onto them, as much as the camera has turned (from 3°): the brighter structure stands as a cloud. At the pose both are the still |
 | `layout` | `'even'` | `'even'`: one grain a pixel (the still); `'density'`: grains where the frame is bright, as `<StageDepthGrains>` (the hand-over shows: counting noise) |
 | `jitter` | 0.6 | `'even'`: a grain's offset from its cell's centre, a share of the cell |
 | `gamma`, `floor` | 1.7, 0 | `'density'`: grains ~ (luminance − floor)^gamma; `floor` drops grains under that luminance in both layouts |
@@ -72,7 +85,12 @@ Recorded mode takes the live path: the world runs at the floor under the slide's
 and the still fades onto the plate. A world still booting 8 s after the slide opened is
 waited for, and the slide's plate plays meanwhile (the still follows it); once the world
 runs it takes the slide back. A world rebuilt on the slide (a watchdog's tier step) gets
-the grains again, revealed, and a still that has gone does not come back.
+the grains again, revealed, and a still that has gone does not dissolve again. In both,
+when the world takes the slide back before its grains stand (loading, sampling and placing
+500 000 grains takes a moment on a slow machine, and a booted world's canvas fades in over
+1.2 s), the still is back at once, with no transition, and goes at once once the grains are
+drawn and the canvas is all there: from the pose they are the still, so nothing changes on
+screen and the slide never shows the world without its picture.
 `fallback.json` is the plate's recipe: the slide's own pose and path, 8 s held, 50 fps,
 silent. Record it like any slide's plate:
 
@@ -80,8 +98,10 @@ silent. Record it like any slide's plate:
 pnpm talk record <talk> --plates
 ```
 
-The recorder's text-free pass hides the still, so the plate begins on the world with no
-grains and films them coming in.
+The recorder's text-free pass hides the still. Since 1.0.0-rc.3 the grains are revealed
+whole as they are placed (`b.reveal(1)`), so the plate shows the picture from its first
+frame, and the camera's path through it. Plates recorded on rc.2 filmed the grains coming
+in, in rc.2's look: record them again.
 
 ## The builder
 
@@ -106,8 +126,10 @@ before the slide loads, and the component builds that one.
 
 `packages/stage/test/takeover.test.mjs` and `takeover-fidelity.test.mjs`; the venue
 suite's `takeover-grains-and-plate` scenario runs slide 9 of `example/venue.md` live and
-under `?stage-force=no-webgl2`, and `takeover-rebuild-keeps-still-gone` rebuilds the world
-once the still has gone. The fidelity gate (`pnpm stage:build:fidelity`, then
+under `?stage-force=no-webgl2`, `takeover-rebuild-keeps-still-gone` rebuilds the world
+once the still has gone and `takeover-late-boot-plate` holds the world's boot back 12 s;
+both check every frame of the hand-back for the picture (the still or the grains) and take
+pictures of it. The fidelity gate (`pnpm stage:build:fidelity`, then
 `pnpm stage:fidelity`) takes slide 2 of `example/fidelity.md`, MasterTalk's cosmic web,
 as the still alone and as the grains alone, and wants SSIM ≥ 0.95 on luma and the mean
 luma within 3.

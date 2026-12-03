@@ -25,6 +25,7 @@ import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { serve } from '../bin/shots.mjs'
 import { launch, loadPlaywright } from '../bin/lib/chromium.mjs'
+import { pngLuma } from './takeover-fidelity.mjs'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
 const VIEWPORT = { width: 1920, height: 1080 }   // what the decks are made for (owner, 3 Dec)
@@ -898,41 +899,158 @@ scenario('takeover-grains-and-plate', {}, async () => {
   } finally { await ctx.close() }
 })
 
+// Without WebGL2 the plates stand in for the world, but a slide a clip fills has none to ask for: the clip is its picture
+// (MasterTalk, Dec 2026: a stale 17 MB plate of a clip slide downloaded and played hidden under the clip). Through
+// slides 2 → 6 under ?stage-force=no-webgl2: no request for slide 3's or 5's plate (clips), slide 4's asked for and played.
+scenario('plates-skip-clip-slides', {}, async () => {
+  const ctx = await context()
+  const asked = []
+  ctx.on('request', (r) => { const m = r.url().match(/\/0(\d)-plate\.mp4/); if (m) asked.push(Number(m[1])) })
+  try {
+    const page = await open(ctx, '/2', 'stage-force=no-webgl2')
+    need(await waitLayer(page, 'plate', 10000), `no-webgl2, slide 2: layer ${await layer(page)}, not plate`)
+    for (const n of [3, 4, 5, 6]) {
+      await page.evaluate((k) => { location.hash = `#/${k}` }, n)
+      need(await until(async () => (await slideNo(page)) === n, 5000), `#/${n} went to slide ${await slideNo(page)}`)
+      await sleep(2500)
+    }
+    const seen = [...new Set(asked)].sort()
+    console.log(`     plates-skip-clip-slides: plates asked for ${seen.join(', ')}`)
+    need(!asked.includes(3) && !asked.includes(5), `a clip slide's plate was asked for (slides ${seen.join(', ')})`)
+    need(asked.includes(4), `slide 4's plate was not asked for (slides ${seen.join(', ')})`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
+})
+
+// The world taking slide 9 back (a rebuilt world, a late one) before its grains stand must not show the
+// world without the picture (rc.3 did, for the time it took to load, sample and place them: black, then a
+// pop). In the page, every frame from `on`: the layer, whether the still is up (opacity > 0.9) and whether
+// the grains are revealed in the world; a frame with the world as the layer and neither is a missing
+// picture. `back` counts the layer turning to the world from the plate or the still, `fadingAfter` the
+// frames the still dissolves once it has (a still that came back to cover must go at once, not dissolve).
+const MISSING_MONITOR = () => {
+  const m = window.__missing = { on: false, frames: 0, worldFrames: 0, back: 0, fadingAfter: 0, prev: null, log: [] }
+  const tick = () => {
+    const l = document.documentElement.dataset.stageLayer
+    if (m.on) {
+      const world = l === 'world' || l === 'world-floor'
+      if (world && m.prev !== null && m.prev !== 'world' && m.prev !== 'world-floor') m.back++
+      const s = document.querySelector('.slidev-page-9 .st-still')
+      if (m.back && s && s.classList.contains('fading')) m.fadingAfter++
+      if (world) {
+        m.worldFrames++
+        const up = !!s && s.complete !== false && Number(getComputedStyle(s).opacity) > 0.9
+        const h = window.__stage?.probe, p = h?.overlay?.getObjectByName('takeover:9') || h?.scene?.getObjectByName('takeover:9')
+        // the grains count where they are drawn and the canvas they are drawn in is there (a booted world fades in)
+        const c = document.querySelector('.stage canvas'), seen = c ? Number(getComputedStyle(document.querySelector('.stage canvas')).opacity) : 0
+        const grains = !!p && p.visible && p.material.uniforms.uReveal.value >= 1 && seen > 0.9
+        if (!up && !grains) { m.frames++; if (m.log.length < 6) m.log.push(`${Math.round(performance.now())} ms: still ${s ? getComputedStyle(s).opacity : 'none'}, grains ${p ? (p.visible ? p.material.uniforms.uReveal.value : 'hidden') : 'none'}, canvas ${seen.toFixed(2)}`) }
+      }
+      m.prev = l
+    }
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+// A few pictures of the hand-back (as soon as the world has the slide again, one after another): their mean
+// luma against the settled slide's. The monitor above is the frame-by-frame check; these are what was seen.
+// (VENUE_SHOTS=dir keeps them, with the layer and the still's state at each)
+async function handBackLuma(page, n = 3) {
+  const out = []
+  for (let i = 0; i < n; i++) {
+    const png = await page.screenshot({ type: 'png' })
+    if (process.env.VENUE_SHOTS) {
+      const how = await page.evaluate(() => { const s = document.querySelector('.slidev-page-9 .st-still'); return `${document.documentElement.dataset.stageLayer}-${s ? (s.complete ? 'still' : 'still-loading') + getComputedStyle(s).opacity : 'nostill'}` })
+      await mkdir(process.env.VENUE_SHOTS, { recursive: true })
+      await writeFile(join(process.env.VENUE_SHOTS, `${Date.now()}-${i}-${how}.png`), png)
+    }
+    const { l } = pngLuma(png); let t = 0; for (const v of l) t += v; out.push(t / l.length)
+  }
+  return out
+}
+const meanLuma = async (page) => { const { l } = pngLuma(await page.screenshot({ type: 'png' })); let t = 0; for (const v of l) t += v; return t / l.length }
+
 // A world rebuilt on the takeover's slide once its still has gone (a watchdog's tier step; here the check's choice of
 // another tier, which takes the same road: the slide's plate over the rebuild, the world given the slide back,
-// `slidev-stage:rebuilt`): the grains come back in the new world, revealed, and the still does not (rc.2 brought it
-// back at full opacity and dissolved it again).
+// `slidev-stage:rebuilt`): the grains come back in the new world, revealed, and the still does not dissolve again
+// (rc.2 brought it back at full opacity and dissolved it again). rc.4: while the new world places its grains, the
+// still covers the hand-back (back at once, gone at once two frames after the grains): no frame without the picture.
 scenario('takeover-rebuild-keeps-still-gone', {}, async () => {
   const ctx = await context()
   await ctx.addInitScript(() => { window.__rebuilt = []; window.addEventListener('slidev-stage:rebuilt', (e) => window.__rebuilt.push(e.detail?.tier)) })
+  await ctx.addInitScript(MISSING_MONITOR)
   try {
     const page = await open(ctx, '/8')
     need(await waitLayer(page, 'world', 30000), `slide 8: layer ${await layer(page)}, not world`)
     await page.keyboard.press('ArrowRight')
     need(await until(async () => (await slideNo(page)) === 9, 5000), `→ from slide 8 went to ${await slideNo(page)}`)
     need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 40000), 'the still did not let go of the grains')
-    // from here on, the still must not come back
-    await page.evaluate(() => {
-      window.__stillBack = 0
-      new MutationObserver(() => { if (document.querySelector('.slidev-page-9 .st-still')) window.__stillBack++ }).observe(document.body, { childList: true, subtree: true })
-    })
+    await sleep(500)
+    const settled = await meanLuma(page)
+    // from here on: no frame without the picture, and the still never dissolves again
+    await page.evaluate(() => { window.__missing.on = true })
     const was = await page.evaluate(() => window.__stage.tier)
     const want = was === 2 ? 1 : 2
     await page.evaluate((t) => window.dispatchEvent(new CustomEvent('slidev-stage:check-choice', { detail: { mode: 'live', tier: t } })), want)
     need(await until(() => page.evaluate(() => window.__rebuilt.length > 0), 30000), `the world was not rebuilt at tier ${want} (tier ${await page.evaluate(() => window.__stage.tier)})`)
+    need(await until(() => page.evaluate(() => window.__missing.back > 0), 10000, 10), `the world did not take the slide back (layer ${await layer(page)})`)
+    const lumas = await handBackLuma(page)
     const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS); return g && g.reveal >= 1 && g.tier === want ? g : null }, 30000, 100)
     need(got, `no takeover grains revealed in the rebuilt world (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS))})`)
+    need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 2000, 20), 'the still that covered the hand-back stays over the grains')
     await sleep(1500)
-    const back = await page.evaluate(() => window.__stillBack)
-    console.log(`     takeover-rebuild-keeps-still-gone: tier ${was} → ${want}, ${got.n} grains revealed, the still back ${back} times`)
-    need(back === 0, 'the still came back after the rebuild')
+    const m = await page.evaluate(() => window.__missing)
+    console.log(`     takeover-rebuild-keeps-still-gone: tier ${was} → ${want}, ${got.n} grains revealed; ${m.worldFrames} frames of the world, ${m.frames} without the picture, ${m.fadingAfter} of the still dissolving again; mean luma settled ${settled.toFixed(1)}, at the hand-back ${lumas.map((v) => v.toFixed(1)).join(', ')}`)
+    need(m.frames === 0, `${m.frames} frame(s) of the world without the picture at the hand-back: ${m.log.join('; ')}`)
+    need(m.fadingAfter === 0, `the still dissolved again after the rebuild (${m.fadingAfter} frames)`)
+    need(lumas.every((v) => v >= 0.6 * settled), `the hand-back went dark: mean luma ${lumas.map((v) => v.toFixed(1)).join(', ')} against ${settled.toFixed(1)} settled`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
+})
+
+// A world that boots late (a slow machine's first load; here its data held back 12 s in the page): at 8 s the
+// takeover asks for the slide's plate, which plays under the still while the world boots, and the still fades onto
+// it; once the world runs it takes the slide back, the still covering it until the grains stand, and then it goes
+// at once (no second dissolve), with no frame without the picture.
+scenario('takeover-late-boot-plate', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(MISSING_MONITOR)
+  await ctx.addInitScript((ms) => {
+    const f = window.fetch
+    window.fetch = function (u, ...a) { return /space\.json/.test(String(u?.url ?? u)) ? new Promise((r) => setTimeout(r, ms)).then(() => f.call(this, u, ...a)) : f.call(this, u, ...a) }
+  }, 12000)
+  try {
+    const page = await open(ctx, '/9')
+    const t0 = Date.now()
+    await page.evaluate(() => { window.__missing.on = true })
+    need(await waitLayer(page, 'plate', 12000), `no plate while the world boots: layer ${await layer(page)} ${((Date.now() - t0) / 1000).toFixed(1)} s after the slide opened`)
+    const plateAt = (Date.now() - t0) / 1000
+    need(await page.evaluate(() => !window.__stage.probe), 'the world was up before the plate: the boot was not held back')
+    const t = await until(() => page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.stage .plate video')].map((v) => v.currentTime))), 5000)
+    need(t > 0, 'the plate is not playing')
+    need(await until(() => page.evaluate(() => { const s = document.querySelector('.slidev-page-9 .st-still'); return !s || s.classList.contains('fading') }), 5000),
+      'the still does not fade onto the plate')
+    need(await until(() => page.evaluate(() => window.__missing.back > 0), 30000, 10), `the world did not take the slide back from the plate (layer ${await layer(page)})`)
+    const backAt = (Date.now() - t0) / 1000
+    const lumas = await handBackLuma(page)
+    const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS); return g && g.reveal >= 1 ? g : null }, 30000, 100)
+    need(got, `no takeover grains revealed once the world ran (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS))})`)
+    need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 2000, 20), 'the still that covered the hand-back stays over the grains')
+    await sleep(1000)
+    const settled = await meanLuma(page)
+    const m = await page.evaluate(() => window.__missing)
+    console.log(`     takeover-late-boot-plate: the plate at ${plateAt.toFixed(1)} s, the world back at ${backAt.toFixed(1)} s, ${got.n} grains at tier ${got.tier}; ${m.worldFrames} frames of the world, ${m.frames} without the picture, ${m.fadingAfter} of the still dissolving again; mean luma at the hand-back ${lumas.map((v) => v.toFixed(1)).join(', ')}, settled ${settled.toFixed(1)}`)
+    need(m.frames === 0, `${m.frames} frame(s) of the world without the picture at the hand-back: ${m.log.join('; ')}`)
+    need(m.fadingAfter === 0, `the still dissolved again once the world ran (${m.fadingAfter} frames)`)
+    need(lumas.every((v) => v >= 0.6 * settled), `the hand-back went dark: mean luma ${lumas.map((v) => v.toFixed(1)).join(', ')} against ${settled.toFixed(1)} settled`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
 })
 
 // The zip a venue opens from a double-click on a Mac: `slidev-videos venue` builds the deck (VIDEOS_VENUE_FILE: the
 // code inlined, public/ in venue-assets.js), zips it; here the zip is unzipped, the clips the manifest would bring
-// are put beside the deck, and four scenarios run over file:// as they do over http (the takeover's frame rides in the sidecar). The CLI is this checkout's
+// are put beside the deck, and four scenarios run over file:// as they do over http (the takeover's frame rides in the sidecar);
+// slide 8's image, written from the root (/figures/…), loads from the folder. The CLI is this checkout's
 // ($SLIDEV_VIDEOS_PYTHON or python3, with src/ on PYTHONPATH).
 const REPO = fileURLToPath(new URL('../../../', import.meta.url))
 const STAGE = fileURLToPath(new URL('../', import.meta.url))
@@ -982,6 +1100,15 @@ scenario('zip-parity', { ms: 900000 }, async () => {
         try { await s.fn() } catch (e) { throw new Error(`over file://, ${name}: ${e.message}`) }
         console.log(`     zip-parity: ${name} over file:// [${((Date.now() - t0) / 1000).toFixed(1)} s]`)
       }
+      // a public file written from the root (slide 8: <img src="/figures/venue_mark.png">, as decks write them) loads from
+      // the deck's folder (rc.3's zip pointed it at the folder above: black over file://)
+      const ctx = await context()
+      try {
+        const page = await open(ctx, '/8')
+        const img = await until(() => page.evaluate(() => { const i = document.querySelector('.slidev-page-8 .venue-root-path'); return i && i.complete ? { w: i.naturalWidth, src: i.currentSrc || i.src } : null }), 10000)
+        need(img && img.w > 0, `over file://, slide 8's /figures/venue_mark.png did not load (${JSON.stringify(img)})`)
+        console.log(`     zip-parity: /figures/venue_mark.png over file:// loads (${img.w} px wide, from ${img.src.slice(0, 40)}…)`)
+      } finally { await ctx.close() }
     } finally { root = was }
   } finally {
     // VENUE_KEEP_ZIP=1: keep the unzipped bundle to open by hand

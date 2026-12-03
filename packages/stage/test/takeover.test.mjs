@@ -134,7 +134,9 @@ test('the element\'s folder: index.js, fallback.json, README.md with a working s
   assert.equal(fb.plate, true);
   assert.ok(fb.hold > 0 && fb.fps > 0);
   const readme = read('../elements/takeover/README.md');
-  assert.match(readme, /<StageTakeover src="[^"]+" :n="140000" \/>/);
+  // (rc.4: the example asks for 500 000, what a detailed full frame wants; the default stays 140 000)
+  assert.match(readme, /<StageTakeover src="[^"]+" :n="500000" \/>/);
+  assert.match(readme, /dim: 0/);
   assert.match(read('../index.js'), /from '\.\/elements\/takeover\/index\.js'/);
   const pkg = JSON.parse(read('../package.json'));
   assert.ok(pkg.files.includes('elements'));

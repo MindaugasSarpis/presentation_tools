@@ -16,7 +16,7 @@
 // its colours from the frame strips), as on the deployed site. Served over http
 // (the RUN_ME.bat backup, a dev server) the shim does nothing.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve, extname } from 'node:path';
+import { join, relative, resolve, extname, posix } from 'node:path';
 
 export const SIDECAR = 'venue-assets.js';
 
@@ -70,7 +70,13 @@ export function venueShim(w) {
   const here = new URL('.', w.location.href);
   const key = (u) => {
     try {
-      const h = new URL(String(u), w.location.href);
+      // a public file written from the root (`/figures/x.png`, as decks write them) is the deck folder's
+      const raw = String(u);
+      if (raw.startsWith('/') && !raw.startsWith('//')) {
+        const k = decodeURIComponent(raw.split(/[?#]/)[0].slice(1));
+        if (Object.prototype.hasOwnProperty.call(A, k)) return k;
+      }
+      const h = new URL(raw, w.location.href);
       if (h.protocol !== 'file:' || !h.pathname.startsWith(here.pathname)) return null;
       const k = decodeURIComponent(h.pathname.slice(here.pathname.length));
       return Object.prototype.hasOwnProperty.call(A, k) ? k : null;
@@ -111,6 +117,21 @@ export function venueShim(w) {
   w.__venueFile = { files: Object.keys(A).length };
 }
 
+// A chunk refers to a public file from where it was to be written: with the venue build's
+// relative base, assets/index-abc.js says `new URL('../figures/x.png', import.meta.url)` for a
+// slide's `<img src="/figures/x.png">`. Inlined into index.html, import.meta.url is the page's,
+// and '../figures' would be the folder above the unzipped deck: each such path is made the
+// page's (`./figures/x.png`). A full URL, a root path and one above the build stay as they are.
+export function relocate(code, from) {
+  const dir = posix.dirname(from);
+  return code.replace(/new URL\((['"`])([^'"`$]+)\1(\s*),(\s*)import\.meta\.url\)/g, (m, q, p, s1, s2) => {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(p) || p.startsWith('/')) return m;
+    const at = posix.normalize(posix.join(dir, p));
+    if (at === '..' || at.startsWith('../')) return m;
+    return `new URL(${q}./${at}${q}${s1},${s2}import.meta.url)`;
+  });
+}
+
 // Slidev's index.html with the entry chunk and the stylesheet inlined; the
 // sidecar and the shim go first in <head>. → { html, used: Set of inlined files }
 export function inlineHtml(html, bundle) {
@@ -121,7 +142,7 @@ export function inlineHtml(html, bundle) {
     used.add(f);
     // __VITE_PRELOAD__: the dynamic-import preload list, filled in per chunk; with
     // one chunk there is none, and the bare marker would throw
-    const code = c.code.replace(/__VITE_PRELOAD__/g, 'void 0').replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+    const code = relocate(c.code, f).replace(/__VITE_PRELOAD__/g, 'void 0').replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
     return `<script type="module">${code}</script>`;
   });
   out = out.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="(?:\.?\/)?([^"]+\.css)"[^>]*>/g, (m, f) => {

@@ -13,6 +13,14 @@
 //                     meanwhile (wantPlate), never a bare still where a plate exists
 //   wantPlate(slide)  → asks the stage for this slide's plate while its world boots
 //                     ('slidev-stage:plate-wanted'; Stage.vue plays it until the world runs)
+//   whenWorldShows(fn, { now }) → fn() each time html[data-stage-layer] turns to the world (from
+//                     the plate or the still: a rebuilt world or a late one taking the slide back),
+//                     and at once with `now` when it is the world already; → stop(). A
+//                     MutationObserver: fn runs in the task that set the mark, before that frame is
+//                     painted, so what it shows (the component's still) is there in that frame.
+//   canvasShown(canvas, { timeout }) → resolves once the world's canvas is all there: a world
+//                     that has just booted (or been rebuilt) fades in (Stage.vue .field, 1.2 s), and a
+//                     still that covered its hand-back goes only then (at the latest after `timeout`)
 
 export function stageHandles(doc = document) {
   const rootEl = doc.querySelector('.stage');
@@ -40,4 +48,34 @@ export async function waitForStage(wanted = () => true, { onLate = null, lateMs 
 
 export function wantPlate(slide) {
   try { window.dispatchEvent(new CustomEvent('slidev-stage:plate-wanted', { detail: { slide } })); } catch { /* no window */ }
+}
+
+// the layers in which the world draws the slide (stage/fallback.js, layerNow)
+export const worldLayer = (l) => l === 'world' || l === 'world-floor';
+
+export function whenWorldShows(fn, { now = false, doc = globalThis.document, Observer = globalThis.MutationObserver } = {}) {
+  const html = doc.documentElement;
+  let was = worldLayer(html.dataset.stageLayer);
+  const check = () => {
+    const on = worldLayer(html.dataset.stageLayer);
+    if (on && !was) { try { fn(); } catch (e) { console.warn('stage: hand-over —', e); } }
+    was = on;
+  };
+  const mo = new Observer(check);
+  mo.observe(html, { attributes: true, attributeFilter: ['data-stage-layer'] });
+  if (now && was) { try { fn(); } catch (e) { console.warn('stage: hand-over —', e); } }
+  return () => mo.disconnect();
+}
+
+export function canvasShown(el, { timeout = 3000, raf = globalThis.requestAnimationFrame, style = globalThis.getComputedStyle } = {}) {
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const look = () => {
+      let o = 1;
+      try { o = Number(style(el).opacity); } catch { /* gone: nothing to wait for */ }
+      if (!(o < 0.99) || Date.now() - t0 >= timeout) resolve();
+      else raf(look);
+    };
+    look();
+  });
 }

@@ -203,3 +203,32 @@ test('the addon turns the plugin on only for a venue build', () => {
   const pkg = JSON.parse(read('../package.json'));
   for (const f of ['vite.config.js', 'venue']) assert.ok(pkg.files.includes(f), `package.json files: ${f}`);
 });
+
+// A deck writes a public file from the root (`<img src="/figures/x.png">`); Slidev imports it, and with the venue
+// build's relative base Vite refers to it from where the chunk was to be written: assets/index-abc.js says
+// `new URL('../figures/x.png', import.meta.url)`. Inlined into index.html, import.meta.url is the page's, and
+// '../figures' is the folder above the unzipped deck (MasterTalk, Dec 2026: its figures went black over file://).
+test('inlined, a chunk\'s public paths are the page\'s: /figures/x.png in a slide loads from the deck\'s folder', () => {
+  const code = 'const a=``+new URL(`../figures/x.png`,import.meta.url).href;'
+    + 'const b=new URL("../data/space.json", import.meta.url);'
+    + 'const c=new URL(\'./deep/y.png\',import.meta.url);'
+    + 'const d=new URL(`https://example.org/z.png`,import.meta.url);'
+    + 'const e=new URL(`../../above.png`,import.meta.url);';
+  const bundle = { 'assets/index-abc.js': { type: 'chunk', code } };
+  const { html } = inlineHtml(HTML, bundle);
+  const mod = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+  assert.match(mod, /new URL\(`\.\/figures\/x\.png`,import\.meta\.url\)/);
+  assert.match(mod, /new URL\("\.\/data\/space\.json", import\.meta\.url\)/);
+  assert.match(mod, /new URL\('\.\/assets\/deep\/y\.png',import\.meta\.url\)/);
+  assert.match(mod, /new URL\(`https:\/\/example\.org\/z\.png`,import\.meta\.url\)/);   // a full URL: as it is
+  assert.match(mod, /new URL\(`\.\.\/\.\.\/above\.png`,import\.meta\.url\)/);           // above the build: not ours, as it is
+  assert.doesNotMatch(mod, /new URL\(`\.\.\/figures/);
+});
+
+test('on file://, an <img> of a root-absolute public path (as innerHTML or a setter would give it) is the deck folder\'s', () => {
+  const { w } = fakeWindow(DECK, ASSETS);
+  venueShim(w);
+  const img = new w.HTMLImageElement();
+  img.src = '/stills/01.jpg';
+  assert.match(img.src, /^blob:/);
+});

@@ -743,7 +743,7 @@ watch(cutCovering, (covered) => {
 </script>
 
 <template>
-  <div ref="wrapRef" class="video-player" :class="[`video-${effTransition}`, { 'video-instant': instant }]" :data-video-phase="revealed ? 'shown' : 'held'" @mouseleave="onPointerGone">
+  <div ref="wrapRef" class="video-player" :data-video-fit="effFit" :class="[`video-${effTransition}`, { 'video-instant': instant }]" :data-video-phase="revealed ? 'shown' : 'held'" @mouseleave="onPointerGone">
     <img v-if="!isLive && posterSrc" class="video-poster" :src="posterSrc" :style="{ objectFit: effFit }" alt="" />
     <div v-else-if="!isLive" class="video-placeholder">
       <svg class="video-placeholder-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>

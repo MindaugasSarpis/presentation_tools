@@ -1,12 +1,12 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useIsSlideActive, useSlideContext, useNav } from '@slidev/client'
-import { sampleFrame, buildTakeover, loadFrame, isClip, TAKEOVER } from '../elements/takeover/index.js'
+import { sampleFrame, buildTakeover, loadFrame, isClip, TAKEOVER, TURNED, slideWarnings } from '../elements/takeover/index.js'
 import { builderOf } from '../stage/builders.js'
 import { whenGateOpen } from '../stage/gate.js'
 import { whenEntered } from '../stage/slide-hooks.js'
 import { handOverWithout } from '../stage/fallback.js'
-import { stageHandles, fellBack, waitForStage, wantPlate } from '../stage/hand-over.js'
+import { stageHandles, fellBack, waitForStage, wantPlate, whenWorldShows, canvasShown } from '../stage/hand-over.js'
 
 // <StageTakeover src="figures/opener_last.jpg" :n="140000" />, on the slide after a clip.
 // The element `takeover` (elements/takeover/: what it does, its builder, its plate); this is
@@ -28,12 +28,18 @@ import { stageHandles, fellBack, waitForStage, wantPlate } from '../stage/hand-o
 // which the stage plays over the world; the still fades onto the plate as it would onto
 // the grains. A world rebuilt on this slide (a watchdog's tier step) gets the grains again; a
 // still that had gone stays gone. A world that boots late (8 s) is waited for, the plate
-// playing meanwhile. Printed, in the overview and the presenter's previews it is the still.
+// playing meanwhile. In both, when the world takes the slide back (from the plate, or the
+// living still) before its grains stand, the still is back at once, with no transition, and
+// goes at once two frames after they are revealed: from the pose they are the still, so
+// nothing changes on screen, and the slide is never the world without its picture (rc.4).
+// Printed, in the overview and the presenter's previews it is the still.
 const props = defineProps({
   src: { type: String, required: true },
   n: { type: Number, default: TAKEOVER.grains },     // grains at tier 0; fewer on a lower tier
   size: { type: Number, default: TAKEOVER.size },    // a grain's width on screen, in the grains' spacing, from where it was made
   gain: { type: Number, default: TAKEOVER.gain },    // its light: 1 the still's
+  // off the pose: 'sheet' every grain as at the pose; 'cloud' the dimmer ones go and the world's vignette comes on, with the turn
+  turned: { type: String, default: TAKEOVER.turned, validator: (v) => TURNED.includes(v) },
   // the sampler (stage/depth-grains.js samplePixels): 'even' one grain a pixel (the still, exactly),
   // 'density' grains where the frame is bright (probability ~ (l - floor)^gamma); sat and norm a grain's colour
   layout: { type: String, default: TAKEOVER.layout },
@@ -60,10 +66,14 @@ const clip = isClip(props.src)
 const root = ref(null)
 const still = ref(true)
 const fading = ref(false)
+const instant = ref(false)   // the still as the hand-back's cover: back at once, gone at once (no dissolve)
 
-let run = 0, timers = [], marks = null, raf = 0
+let run = 0, timers = [], marks = null, holdTimer = 0, raf = 0, cover = null, warned = false
 const later = (ms, fn) => timers.push(setTimeout(fn, ms))
-const clear = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); raf = 0; marks?.disconnect(); marks = null }
+// the plate's follower (without()) and its hold; the cover's watch on the layer (whenWorldShows)
+const unfollow = () => { marks?.disconnect(); marks = null; clearTimeout(holdTimer); holdTimer = 0 }
+const uncover = () => { cover?.(); cover = null }
+const clear = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); raf = 0; unfollow(); uncover() }
 const frames = (k) => new Promise((r) => { const f = () => (--k <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) })
 
 let loading = null
@@ -89,7 +99,7 @@ function grains(s, frame, rect) {
     const h = Math.max(1, Math.round(w / ar))
     const sample = sampleFrame(frame, { n, w, h, layout: props.layout, jitter: props.jitter, gamma: props.gamma, sat: props.sat, norm: props.norm, floor: props.floor })
     const build = builderOf('takeover') || buildTakeover
-    const b = build({ sample, size: props.size, gain: props.gain, near: props.near, far: props.far, relief: props.relief, name: 'takeover:' + page() }, {})
+    const b = build({ sample, size: props.size, gain: props.gain, turned: props.turned, near: props.near, far: props.far, relief: props.relief, name: 'takeover:' + page() }, {})
     // the overlay (drawn after the post chain) for a builder that asks for it; a talk's own from rc.2 in the scene
     const into = b.layer === 'overlay' && s.h.overlay ? s.h.overlay : s.h.scene
     into.add(b.group)
@@ -103,7 +113,9 @@ function grains(s, frame, rect) {
 // the living still), until the slide is left
 function without(id) {
   const html = document.documentElement
-  let played = false, holdTimer = 0
+  let played = false
+  unfollow()
+  instant.value = false   // onto the plate: the still fades as live
   made?.b.stop()
   const follow = () => {
     if (id !== run) return
@@ -120,23 +132,28 @@ function without(id) {
 }
 
 // rebuilt: a new world on this slide (a watchdog's tier step, the check's tier); a still that has
-// gone, or is going, is not brought back: the grains are placed again and stand revealed
+// gone, or is going, does not dissolve again: the grains are placed again and stand revealed
 async function takeOver({ rebuilt = false } = {}) {
   const id = ++run
   clear()
   const keep = rebuilt && (!still.value || fading.value)
-  if (!keep) { still.value = true; fading.value = false }
+  if (!keep) { still.value = true; fading.value = false; instant.value = false }
+  // the world takes the slide back (from the plate over the rebuild, or over a late boot) before the
+  // grains stand: the still covers it, at once, so the slide is never the world without its picture
+  const coverUp = () => { if (id !== run) return; unfollow(); instant.value = true; still.value = true; fading.value = false }
+  if (keep) cover = whenWorldShows(coverUp, { now: true })
   if (fellBack()) return without(id)
   // a world still booting after 8 s: the slide's plate meanwhile (the still follows it), and the world waited for
   let waited = false
-  const s = await waitForStage(() => id === run, { onLate: () => { waited = true; wantPlate(page()); without(id) } })
+  const s = await waitForStage(() => id === run, { onLate: () => { waited = true; wantPlate(page()); without(id); cover ||= whenWorldShows(coverUp) } })
   if (id !== run || !live.value) return
   if (!s) { if (fellBack() && !waited) without(id); return }
-  if (waited) { marks?.disconnect(); marks = null }   // the world runs: it takes the slide back from the plate
+  if (waited) unfollow()   // the world runs: it takes the slide back from the plate (and the follower's hold goes with it)
   const frame = await load()
   if (id !== run || !live.value || !frame) return
   // the camera stands where this slide's pose puts it, under the still (a path starts at its first key)
   const sp = $frontmatter?.value?.space ?? $frontmatter?.space
+  if (!warned) { warned = true; for (const w of slideWarnings(sp)) console.warn(`StageTakeover (slide ${page()}): ${w}`) }
   if (sp && !sp.path) s.api.setPose(sp, { immediate: true, key: nav.currentSlideNo?.value })
   await frames(2)
   if (id !== run || !live.value || !stageHandles()) return
@@ -152,6 +169,16 @@ async function takeOver({ rebuilt = false } = {}) {
   b.place(s.camera, rect, s.canvas.getBoundingClientRect())
   // the grains are the picture: revealed whole under the opaque still, which then fades onto them
   b.reveal(1)
+  if (instant.value && still.value) {
+    // the still covered the hand-back: the grains drawn (two frames) and the world's canvas faded in, it goes at once
+    await frames(2)
+    await canvasShown(s.canvas)
+    if (id !== run) return
+    uncover()
+    still.value = false
+    return
+  }
+  uncover()
   if (!still.value || fading.value) {
     // the still had gone, or was going (a world rebuilt mid-dissolve; onto the plate while the world booted): it goes on going
     if (still.value) later(props.ms, () => { if (id === run) still.value = false })
@@ -192,7 +219,7 @@ const onFallback = () => {
   if (!live.value || nav.currentSlideNo?.value !== page()) return
   const id = ++run
   clear()
-  still.value = true; fading.value = false
+  still.value = true; fading.value = false; instant.value = false
   without(id)
 }
 // a new world has none of the grains: on this slide, take over again (a still that has gone stays gone)
@@ -220,8 +247,8 @@ const toEnd = (e) => { const v = e.target; if (Number.isFinite(v.duration)) v.cu
   <div ref="root" class="stage-takeover">
     <template v-if="still">
       <video v-if="clip" class="st-still" :class="{ fading }" :src="url(src)" muted playsinline preload="auto" :aria-label="alt"
-        :style="{ transitionDuration: ms + 'ms' }" @loadedmetadata="toEnd"></video>
-      <img v-else class="st-still" :class="{ fading }" :src="url(src)" :alt="alt" :style="{ transitionDuration: ms + 'ms' }" />
+        :style="{ transitionDuration: (instant ? 0 : ms) + 'ms' }" @loadedmetadata="toEnd"></video>
+      <img v-else class="st-still" :class="{ fading }" :src="url(src)" :alt="alt" decoding="sync" :style="{ transitionDuration: (instant ? 0 : ms) + 'ms' }" />
     </template>
   </div>
 </template>

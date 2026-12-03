@@ -27,7 +27,7 @@
 // that needs a variant registers its own `takeover` first (its setup/main.ts) and
 // <StageTakeover> builds that one. The builder's contract:
 //
-//   buildTakeover({ sample, size?, gain?, near?, far?, relief?, jitter?, lift?, seed?, name? }, ctx)
+//   buildTakeover({ sample, size?, gain?, turned?, near?, far?, relief?, jitter?, lift?, seed?, name? }, ctx)
 //     → { group, grains, layer, place(camera, rect, view), reveal(k), fade(k), stop(), dispose() }
 //
 //   group     the grains (three.js Points), hidden until placed
@@ -48,7 +48,7 @@ import { registerBuilder, hasBuilder } from '../../stage/builders.js';
 import { sampleFrame } from '../../stage/depth-grains.js';
 import { twinkleUniform } from '../../stage/twinkle.js';
 import { worldTime } from '../../stage/steps.js';
-import { overlayDirect, overlayFloor } from '../../stage/overlay.js';
+import { overlayDirect, overlayFloor, overlayVignette } from '../../stage/overlay.js';
 
 export { sampleFrame };
 
@@ -61,7 +61,22 @@ export { sampleFrame };
 // Chosen on MasterTalk's cosmic web (3 Dec 2026), simulated and measured in the browser:
 // jitter 0.6 and size 3 keep every pixel covered (weight ≥ 1) with the grains still irregular
 // when the camera turns; larger is blurrier, smaller leaves gaps (SSIM 0.97 → 0.95 at size 2.5).
-export const TAKEOVER = { grains: 140000, size: 3, gain: 1, near: 14, far: 46, zref: 27, layout: 'even', jitter: 0.6, gamma: 1.7, floor: 0, sat: 1, norm: 0 };
+// `turned` (rc.4) is how the grains look once the camera has left that pose: 'sheet' (rc.3) every
+// grain as at the pose, a dense sheet of the picture's light; 'cloud' the dimmer grains go and the
+// world's vignette comes onto them as the camera turns (a brightness-weighted cloud, as rc.2's).
+export const TAKEOVER = { grains: 140000, size: 3, gain: 1, near: 14, far: 46, zref: 27, layout: 'even', jitter: 0.6, gamma: 1.7, floor: 0, sat: 1, norm: 0, turned: 'sheet' };
+export const TURNED = ['sheet', 'cloud'];
+
+// What on the slide keeps the grains from being the still (the component warns once a slide): the
+// stage's scrim (`space.dim`; a content slide's default is 0.6) lies over the world and under the
+// slide, so it darkens the grains and not the still; the idle sway (default 2.5°) moves the camera
+// off the pose they were made from. A path drives the camera itself, so sway is not asked for then.
+export function slideWarnings(sp = {}) {
+  const out = [];
+  if (sp?.dim == null || Number(sp.dim) !== 0) out.push(`the slide's scrim (space.dim ${sp?.dim ?? 'unset: the layout\'s'}) darkens the grains and not the still: give the slide dim: 0`);
+  if (!sp?.path && (sp?.sway == null || Number(sp.sway) !== 0)) out.push(`the idle sway (space.sway ${sp?.sway ?? 'unset: 2.5°'}) moves the camera off the pose the grains are made from: give the slide sway: 0`);
+  return out;
+}
 
 // a clip (its last frame is the picture) or a still
 export const isClip = (src) => /\.(mp4|webm|m4v|mov|mkv)(?:[?#].*)?$/i.test(String(src));
@@ -108,11 +123,14 @@ export function placeAlongRays(s, camera, rect, view, { near = TAKEOVER.near, fa
 // pose the grains were made from, 1 once the camera has left it (1.6 units or 3°); the
 // border's feather and the twinkle come in with it, and a near-black grain goes (seen from
 // the side it would darken the bright grains it lands on: black specks), so at the pose it
-// is the still.
+// is the still. uCloud (turned: 'cloud'): as the camera turns, a grain's light goes with its
+// brightness (the threshold under which it is dark rises from 0.06 to 0.45 of its brightest
+// channel), so off the pose the brighter structure stands as a cloud, and overlay.js puts the
+// world's vignette on it, as much as uDepart: continuous, no step.
 const VERT = /* glsl */ `
 attribute vec3 aColor;
 attribute float aSize, aSeed, aEdge, aPeak;
-uniform float uTime, uReveal, uGain, uFade, uTwinkle, uDepart, uPx;
+uniform float uTime, uReveal, uGain, uFade, uTwinkle, uDepart, uPx, uCloud;
 varying vec3 vLight; varying float vW, vQ;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -126,6 +144,10 @@ void main() {
   vLight = aColor * uGain * r * tw * mix(1.0, aEdge, uDepart) * uFade;
   vW = k * smoothstep(0.05, 0.4, -mv.z);
   vQ = mix(1.0, smoothstep(0.01, 0.06, aPeak), uDepart);
+  // 'cloud': a grain's light by its brightness, as much as the camera has turned (its weight stays, so a
+  // pixel of dim grains goes dark with them instead of keeping their mean)
+  float c = uCloud * uDepart;
+  vLight *= mix(1.0, smoothstep(0.06, 0.45, aPeak), c);
 }`;
 const FRAG = /* glsl */ `
 uniform float uDirect, uDen0;
@@ -144,7 +166,10 @@ const DISC = (() => { let a = 0; const N = 200; for (let i = 0; i < N; i++) for 
 export function buildTakeover(o = {}) {
   const s = o.sample;
   if (!s || !(s.n >= 0)) throw new TypeError('takeover: needs `sample` (sampleFrame of the clip\'s last frame)');
-  const n = s.n, size = o.size ?? TAKEOVER.size;
+  const n = s.n, size = o.size ?? TAKEOVER.size, gain = o.gain ?? TAKEOVER.gain, turned = o.turned ?? TAKEOVER.turned;
+  if (!TURNED.includes(turned)) throw new TypeError(`takeover: turned is ${TURNED.map((t) => `'${t}'`).join(' or ')}, not '${turned}'`);
+  // rc.2's gain (MasterTalk: 0.42) on rc.3's layout: the grains hand over far darker than the still
+  if (s.grid && gain < 0.8) console.warn(`takeover: gain ${gain} with the 'even' layout: 1 is the still's light (rc.2's tuning carried over? drop size and gain)`);
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute('aColor', new BufferAttribute(s.col, 3));
@@ -160,8 +185,8 @@ export function buildTakeover(o = {}) {
   geo.setAttribute('aSize', new BufferAttribute(sz, 1));
   geo.setAttribute('aSeed', new BufferAttribute(sd, 1));
   const u = {
-    uTime: { value: 0 }, uTwinkle: twinkleUniform, uReveal: { value: 0 }, uGain: { value: o.gain ?? TAKEOVER.gain },
-    uFade: { value: 1 }, uDepart: { value: 0 }, uPx: { value: 1 }, uDirect: overlayDirect,
+    uTime: { value: 0 }, uTwinkle: twinkleUniform, uReveal: { value: 0 }, uGain: { value: gain },
+    uFade: { value: 1 }, uDepart: { value: 0 }, uPx: { value: 1 }, uDirect: overlayDirect, uCloud: { value: turned === 'cloud' ? 1 : 0 },
     uDen0: { value: Math.max(1e-3, size * size * DISC * (n ? sq / n : 1)) },
   };
   const mat = new ShaderMaterial({
@@ -194,6 +219,7 @@ export function buildTakeover(o = {}) {
     u.uDepart.value = clamp01(Math.max(moved / (0.06 * from.zref), deg / 3));
     // seen from elsewhere, a pixel half covered is a grain's edge, not a gap to darken (overlay.js)
     overlayFloor.value = 1 - 0.65 * u.uDepart.value;
+    overlayVignette.value = turned === 'cloud' ? u.uDepart.value : 0;
   };
   return {
     group: pts,
@@ -206,7 +232,7 @@ export function buildTakeover(o = {}) {
       set('aEdge', p.edge);
       // the grains' spacing on the page: the picture's width over the grid's columns (a
       // 'density' sample has no grid: the mean spacing of its grains)
-      const spacing = s.w && s.h ? rect.width / s.w : Math.sqrt((rect.width * rect.height) / Math.max(1, n));
+      const spacing = s.grid && s.w ? rect.width / s.w : Math.sqrt((rect.width * rect.height) / Math.max(1, n));
       const a = geo.getAttribute('aSize');
       for (let k = 0; k < n; k++) a.array[k] = size * spacing * spread[k] * p.size[k] * p.zref;
       a.needsUpdate = true;
@@ -224,8 +250,8 @@ export function buildTakeover(o = {}) {
     },
     reveal(k) { u.uReveal.value = k; },
     fade(k) { u.uFade.value = k; },
-    stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; overlayFloor.value = 1; },
-    dispose() { pts.parent?.remove(pts); geo.dispose(); mat.dispose(); overlayFloor.value = 1; },
+    stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; overlayFloor.value = 1; overlayVignette.value = 0; },
+    dispose() { pts.parent?.remove(pts); geo.dispose(); mat.dispose(); overlayFloor.value = 1; overlayVignette.value = 0; },
   };
 }
 

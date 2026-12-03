@@ -7,7 +7,7 @@ import { setSteps } from '../stage/steps.js'
 import { whenGateOpen } from '../stage/gate.js'
 import { whenEntered } from '../stage/slide-hooks.js'
 import { handOverWithout, capShowsWord } from '../stage/fallback.js'
-import { stageHandles, fellBack, waitForStage, wantPlate } from '../stage/hand-over.js'
+import { stageHandles, fellBack, waitForStage, wantPlate, whenWorldShows, canvasShown } from '../stage/hand-over.js'
 
 // <StageDepthGrains src="figures/lis_last.jpg" depth="figures/lis_last.depth.png"
 //   camera="data/lis.json" :anchor="[x, y, z]" :cues="[…]"><h1>Ačiū</h1></StageDepthGrains>
@@ -65,6 +65,7 @@ const live = computed(() => $renderContext?.value === 'slide')
 const page = () => $page?.value ?? $page
 const still = ref(true)
 const fading = ref(false)
+const instant = ref(false)   // the still as the hand-back's cover: back at once (no transition)
 const word = ref(false)
 const emit = (name) => { if (name) try { window.dispatchEvent(new CustomEvent('slidev-stage:cue', { detail: { name } })) } catch {} }
 const run1 = (c) => { if (c?.set) setSteps(c.set); [].concat(c?.emit || []).forEach(emit) }
@@ -83,10 +84,14 @@ const load = () => (loading ||= new Promise((resolve) => whenGateOpen(resolve)).
 
 // the world's handles and the wait for a booting one (stage/hand-over.js, shared with <StageTakeover>)
 const stage = () => stageHandles()
-let run = 0, timers = [], watcher = 0, marks = null
+let run = 0, timers = [], watcher = 0, marks = null, holdTimer = 0, cover = null
 const waitStage = (id, o) => waitForStage(() => id === run, o)
 const later = (ms, fn) => timers.push(setTimeout(fn, ms))
-const clear = () => { timers.forEach(clearTimeout); timers = []; clearInterval(watcher); watcher = 0; marks?.disconnect(); marks = null }
+// the plate's follower (without()) and its hold; the cover's watch on the layer (whenWorldShows)
+const unfollow = () => { marks?.disconnect(); marks = null; clearTimeout(holdTimer); holdTimer = 0 }
+const uncover = () => { cover?.(); cover = null }
+const clear = () => { timers.forEach(clearTimeout); timers = []; clearInterval(watcher); watcher = 0; unfollow(); uncover() }
+const frames = (k) => new Promise((r) => { const f = () => (--k <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) })
 
 const A = new Vector3(...props.anchor)
 const NAME = 'depth-grains:' + page()
@@ -137,7 +142,9 @@ function grains(s, got) {
 const LOADING_CAP = 8000
 function without(id) {
   const html = document.documentElement
-  let played = false, holdTimer = 0
+  let played = false
+  unfollow()
+  instant.value = false   // onto the plate: the still fades as live
   const follow = () => {
     if (id !== run) return
     played ||= html.dataset.stageLayer === 'plate' && ['playing', 'held'].includes(html.dataset.stagePlate)
@@ -166,14 +173,22 @@ const onFallback = () => {
   if (!live.value || nav.currentSlideNo?.value !== page()) return
   const id = ++run
   clear()
-  still.value = true; fading.value = false
+  still.value = true; fading.value = false; instant.value = false
   without(id)
 }
 
-async function takeOver() {
+// rebuilt: a new world on this slide (a watchdog's tier step, the check's tier): a still that has
+// gone, or is going, does not come back to dissolve again; the grains are placed again, revealed.
+// When the world takes the slide back (from the plate over the rebuild, or over a late boot) before
+// they stand, the still covers it at once; its grains are not the still, so it then dissolves
+// onto them (`fade`), and the slide is never the world without its picture (rc.4)
+async function takeOver({ rebuilt = false } = {}) {
   const id = ++run
   clear()
-  still.value = true; fading.value = false; word.value = false
+  const keep = rebuilt && (!still.value || fading.value)
+  if (!keep) { still.value = true; fading.value = false; word.value = false; instant.value = false }
+  const coverUp = () => { if (id !== run) return; unfollow(); instant.value = true; still.value = true; fading.value = false }
+  if (keep) cover = whenWorldShows(coverUp, { now: true })
   run1(props.reset)
   const s0 = stage(), hole = holeU(s0)
   if (hole) hole.value.w = props.hole.r ?? 0.1
@@ -182,10 +197,10 @@ async function takeOver() {
   if (fellBack()) return without(id)
   // a world still booting after 8 s: the slide's plate meanwhile (the still and the word follow it), and the world waited for
   let waited = false
-  const s = await waitStage(id, { onLate: () => { waited = true; wantPlate(page()); without(id) } })
+  const s = await waitStage(id, { onLate: () => { waited = true; wantPlate(page()); without(id); cover ||= whenWorldShows(coverUp) } })
   if (id !== run || !live.value) return
   if (!s && fellBack()) return waited ? undefined : without(id)
-  if (waited) { marks?.disconnect(); marks = null }   // the world runs: it takes the slide back from the plate
+  if (waited) unfollow()   // the world runs: it takes the slide back from the plate (and the follower's hold goes with it)
   const got = s ? await load() : null
   if (id !== run || !live.value) return
   if (!s || !got) { word.value = true; return }
@@ -193,9 +208,18 @@ async function takeOver() {
   const u = pts.material.uniforms
   u.uReveal.value = 0; u.uFade.value = 1
   pts.visible = true; pts.userData.gone = false
-  // the still went onto the plate while the world booted: the grains stand revealed
+  // the still went onto the plate while the world booted, or had gone before a rebuild: the grains stand revealed
   const going = !still.value || fading.value
-  if (going) { u.uReveal.value = 1; if (still.value) later(props.fade, () => { if (id === run) still.value = false }) }
+  uncover()   // the grains stand: the cover is not wanted again
+  if (instant.value && still.value) {
+    // the still covered the hand-back: once the grains are drawn and the world's canvas has faded in, it dissolves onto them
+    u.uReveal.value = 1
+    frames(2).then(() => canvasShown(s.canvas)).then(() => {
+      if (id !== run) return
+      instant.value = false; fading.value = true
+      later(props.fade, () => { if (id === run) still.value = false })
+    })
+  } else if (going) { u.uReveal.value = 1; if (still.value) later(props.fade, () => { if (id === run) still.value = false }) }
   else later(props.hold, () => {
     if (id !== run) return
     fading.value = true
@@ -264,7 +288,7 @@ const onRebuilt = () => {
   if (!live.value) return
   const n = nav.currentSlideNo?.value
   made = null
-  if (n === page()) takeOver()
+  if (n === page()) takeOver({ rebuilt: true })
   else if (n === page() + 1) showEnd()
 }
 onMounted(() => {
@@ -287,7 +311,7 @@ watch(() => nav.currentSlideNo?.value, (n) => {
 
 <template>
   <div class="stage-depth-grains">
-    <img v-if="still" class="sdg-still" :class="{ fading }" :src="url(src)" :style="{ transitionDuration: fade + 'ms' }" :alt="alt" />
+    <img v-if="still" class="sdg-still" :class="{ fading }" :src="url(src)" decoding="sync" :style="{ transitionDuration: (instant ? 0 : fade) + 'ms' }" :alt="alt" />
   </div>
   <div class="sdg-word" :class="{ on: word || !live || nav.isPrintMode?.value }"><slot /></div>
 </template>

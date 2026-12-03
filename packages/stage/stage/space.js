@@ -430,7 +430,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // the overlay (stage/overlay.js): drawn after the finish, spared bloom, tone mapping and the
   // vignette (a still's grains that must stay the still); the pass runs only while it shows something
   const overlay = new Scene();
-  const overlayPass = new OverlayPass(overlay, camera, type);
+  const overlayPass = new OverlayPass(overlay, camera, { vignette: finish.uniforms.uVignette });
   composer.addPass(overlayPass);
   canvas.__space = { scene, overlay, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { guardStage = 2; saidSlow = true; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, get post() { return opt.post !== false; } };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
 

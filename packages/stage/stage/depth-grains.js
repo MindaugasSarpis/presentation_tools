@@ -41,7 +41,8 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 // the cell), so the grains are the picture with no counting noise; `n` is then the pixels', w×h.
 // For both, `sat` lifts a grain's saturation over its pixel's and `norm` sets how far a grain
 // carries its pixel's full hue (sat 1, norm 0: the pixel's own colour). `px` is RGBA, w×h.
-// Returns { n, uv, col, lum, w, h } (w, h: the grid sampled).
+// Returns { n, uv, col, lum, w, h } (w, h: the frame sampled), and grid: true for 'even' (the
+// grains on a grid of w × h cells: their spacing is a cell's; a 'density' sample's is their mean).
 export function samplePixels(px, w, h, { n = 140000, gamma = 1.7, floor = 0.035, sat = 1.35, seed = 1, weight = 'lum', norm = 0.55, layout = 'density', jitter = 0.6 } = {}) {
   const rnd = mulberry(seed);
   const lumAt = (i) => (weight === 'max' ? Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255
@@ -71,7 +72,7 @@ export function samplePixels(px, w, h, { n = 140000, gamma = 1.7, floor = 0.035,
       tone(i, k, col, lum);
       k++;
     }
-    return { n: m, uv, col, lum, w, h };
+    return { n: m, uv, col, lum, w, h, grid: true };
   }
   const cdf = new Float64Array(w * h);
   let acc = 0;

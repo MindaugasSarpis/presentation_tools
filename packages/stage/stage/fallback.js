@@ -84,6 +84,19 @@ export function plateName(no) {
 // its base (`<base>/<dir>/NN-plate.mp4`) and the release's (`<remote>/NN-plate.mp4`);
 // local first where the player puts local first, else the release first (a
 // deploy strips public/videos/, so a sure 404 would only delay the plate).
+// Whether slide `no` is a clip's: a <VideoPlayer> fills it (fit cover, the addon's default; a letterboxed
+// one, fit contain, leaves the slide showing round it). The clip is that slide's picture, so it has no plate
+// to ask for (StagePlate). null while the slide is not drawn in the document yet (Slidev mounts the
+// slides each side of the one on screen as it gets there, each page before its content). The player marks its fit (data-video-fit); one
+// from an older addon has no mark and is taken at the default, cover.
+export function clipCovers(no, doc = globalThis.document) {
+  const page = doc?.querySelector(`.slidev-page-${no}`);
+  if (!page) return null;
+  if (page.querySelector('.video-player:not([data-video-fit="contain"])')) return true;
+  // the page is there before its slide (an async component) has drawn: rendered once a layout's root is in
+  return page.querySelector('.slidev-layout, .video-player') ? false : null;
+}
+
 export function plateUrls(dir, no, { base = '/', remote = '', localFirst = false } = {}) {
   const name = plateName(no);
   const d = typeof dir === 'string' ? dir.replace(/^\/+|\/+$/g, '') : '';

@@ -22,8 +22,10 @@ const FRAME = new URL('../test/fixtures/takeover_web.jpg', import.meta.url).path
 const VIEWPORT = { width: 1920, height: 1080 }
 const NAME = 'takeover:2'
 
+// run as a script (not imported: the venue suite takes pngLuma from here)
+const MAIN = !!process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]
 const opt = { out: '', minSsim: 0.95, maxLuma: 3, tier: 0 }
-const argv = process.argv.slice(2)
+const argv = MAIN ? process.argv.slice(2) : []
 for (let i = 0; i < argv.length; i++) {
   const [k, v] = argv[i].includes('=') ? argv[i].split('=') : [argv[i], argv[++i]]
   if (k === '--out') opt.out = v
@@ -100,7 +102,7 @@ export function ssim(a, b, w, h) {
 const mean = (l) => { let s = 0; for (const v of l) s += v; return s / l.length }
 
 // ---- the run ---------------------------------------------------------------------------------
-if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+if (MAIN) {
   try { await access(join(DIST, 'index.html')) } catch {
     console.error('no fidelity build: run `pnpm stage:build:fidelity` first'); process.exit(2)
   }

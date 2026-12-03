@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, reactive, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { plateUrls, plateEntry, plateStep, plateHeld } from '../stage/fallback.js'
+import { ref, computed, reactive, watch, watchEffect, nextTick, onMounted, onUnmounted } from 'vue'
+import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers } from '../stage/fallback.js'
 
 // The recorded plate (stage/fallback.js): where the world cannot run and the
 // deck has its plates (slidev-stage-record --plate: NN-plate.mp4 beside the
@@ -28,9 +28,12 @@ import { plateUrls, plateEntry, plateStep, plateHeld } from '../stage/fallback.j
 // frame before stays until the plate's first — which the recorder began on
 // exactly that frame — and at the deck's start the living still shows
 // through; no poster, for the same reason. A URL that errors is let go for
-// the next in the chain; a slide whose chain is exhausted (a clip slide has
-// no plate: the clip is the picture) is given up for the session and said so
-// (`exhausted`), and the living still stands alone there.
+// the next in the chain; a slide whose chain is exhausted is given up for the session and said so
+// (`exhausted`), and the living still stands alone there. A slide a clip covers
+// (clipCovers, stage/fallback.js: a <VideoPlayer> that fills it, or `covered` on
+// this one) has no plate, the clip is its picture: it is given up the same way
+// without a request, and a slide in the window is asked for only once its page
+// says it has no such clip (this one also after LATE_MS without its page).
 //
 // How a plate enters is plateEntry's (stage/fallback.js): only a forward step
 // from the slide before replays the arrival the recorder filmed; a back-step,
@@ -59,7 +62,7 @@ const emit = defineEmits(['state', 'exhausted'])
 const KEEP_BEHIND = 1          // the slide before stays loaded: a back-step holds its settled world at once
 const PRELOAD_AHEAD = 1        // the next loads under this slide, at its start
 const tries = reactive({})     // slide → how far along its chain it is
-const dead = reactive({})      // slide → true once no URL of its chain answered
+const dead = reactive({})      // slide → true once no URL of its chain answered, or a clip covers it
 const els = new Map()          // slide → its <video>
 const hold = new Set()         // slides whose plate is to hold its settled world (plateEntry), for the whole visit
 const sought = new Set()       // … and whose seek to the end this visit has been made
@@ -68,13 +71,34 @@ let said = ''
 
 const urlsOf = (no) => plateUrls(props.dir, no, { base: props.base, remote: props.remote, localFirst: props.localFirst })
 const srcOf = (no) => urlsOf(no)[tries[no] || 0] || ''
-// the slides with a <video>: this one and a slide each side, in the deck, not given up
-const slots = computed(() => {
+// whether a slide is a clip's, read off its page (true, false, or null before it is in); `pages` moves when
+// the document changes while a slide in the window is still unknown, so the reads come again
+const pages = ref(0)
+const late = ref(false)        // LATE_MS after a step, a slide whose page has not drawn (a layout without .slidev-layout) is asked for all the same
+const LATE_MS = 1500
+const clipOf = (n) => (pages.value, clipCovers(n))
+const windowOf = () => {
   const out = []
   const last = props.total > 0 ? props.total : Infinity
-  for (let n = props.slide - KEEP_BEHIND; n <= props.slide + PRELOAD_AHEAD; n++) if (n >= 1 && n <= last && !dead[n] && urlsOf(n).length) out.push(n)
+  for (let n = props.slide - KEEP_BEHIND; n <= props.slide + PRELOAD_AHEAD; n++) if (n >= 1 && n <= last) out.push(n)
   return out
+}
+// the slides with a <video>: this one and a slide each side, in the deck, not given up, known to have no covering clip
+const slots = computed(() => windowOf().filter((n) => !dead[n] && urlsOf(n).length && (clipOf(n) === false || (clipOf(n) === null && late.value))))
+// a slide a clip covers: given up, never asked for. (Its player's fit is what its cover signal,
+// slidev-videos:cover, carries; `covered` itself comes 600 ms after the clip is up, and outlives
+// the slide by a step, so it is not what marks a slide.)
+watchEffect(() => {
+  for (const n of windowOf()) {
+    if (!dead[n] && clipOf(n) === true) { dead[n] = true; emit('exhausted', n) }
+  }
 })
+let pagesRaf = 0, lateTimer = 0
+const pageObserver = typeof MutationObserver === 'function' ? new MutationObserver(() => {
+  if (pagesRaf || !windowOf().some((n) => !dead[n] && clipCovers(n) === null)) return
+  pagesRaf = requestAnimationFrame(() => { pagesRaf = 0; pages.value++ })
+}) : null
+const startLate = () => { clearTimeout(lateTimer); late.value = false; lateTimer = setTimeout(() => { late.value = true }, LATE_MS) }
 const bind = (no, el) => { if (el) els.set(no, el); else els.delete(no) }
 
 // this slide's plate, as the four states read it
@@ -143,6 +167,8 @@ function onError(no) {
 // element, hidden, goes back to its start, so a forward step never shows a
 // stale frame.
 watch(() => props.slide, (n, was) => {
+  startLate()
+  pages.value++
   publish()    // the next's mark moves at once: a back-step's next is loaded already, the old next is next no more
   if (plateEntry(was, n) === 'hold') hold.add(n); else hold.delete(n)
   sought.delete(n)
@@ -160,12 +186,15 @@ watch(() => props.from, (at) => { if (at != null) { playFrom(props.slide, at); n
 // an entry decision (like plateEntry's), not a hold let go once its seek is issued
 const playFrom = (slide, at) => { hold.delete(slide); sought.delete(slide); startAt = [slide, Math.max(0, at)] }
 onMounted(() => {
+  startLate()
+  pageObserver?.observe(document.body, { childList: true, subtree: true })
   document.addEventListener('visibilitychange', sync)
   if (props.from != null) playFrom(props.slide, props.from)   // over a running world: from that second
   else if (plateEntry(null, props.slide) === 'hold') hold.add(props.slide)   // mounted mid-deck (a reload, a late fallback): the settled world, not an arrival
   nextTick(sync)
 })
 onUnmounted(() => {
+  pageObserver?.disconnect(); cancelAnimationFrame(pagesRaf); clearTimeout(lateTimer)
   document.removeEventListener('visibilitychange', sync)
   for (const el of els.values()) { try { el.pause() } catch { /* gone */ } }
   const html = document.documentElement

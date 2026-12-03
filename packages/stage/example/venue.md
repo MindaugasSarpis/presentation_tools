@@ -93,9 +93,12 @@ space: { at: wide }
 
 # After the long clip
 
+<!-- a public file written from the root, as decks write them: over file:// (the venue zip) it must load from the folder (zip-parity) -->
+<img class="venue-root-path" src="/figures/venue_mark.png" alt="" style="width: 12rem" />
+
 ---
 layout: default
-space: { at: far }
+space: { at: far, dim: 0, sway: 0 }
 ---
 
 <StageTakeover src="figures/venue_last.png" :n="140000" />

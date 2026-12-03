@@ -103,7 +103,7 @@ test('the builder draws in the overlay: the weighted mean of its grains, the sam
 import { OverlayPass } from '../stage/overlay.js';
 test('the overlay pass is on only while something in the overlay shows', () => {
   const scene = new Scene();
-  const pass = new OverlayPass(scene, new Cam(), HalfFloatType);
+  const pass = new OverlayPass(scene, new Cam());
   assert.equal(pass.active, false);
   const m = new Mesh(); scene.add(m);
   assert.equal(pass.active, true);
@@ -181,8 +181,9 @@ test('both hand-overs ask for the slide\'s plate when the world is late, and the
 test('a rebuild keeps a still that has gone (or is going): the grains placed again, revealed', () => {
   const src = read('../components/StageTakeover.vue');
   assert.match(src, /const keep = rebuilt && \(!still\.value \|\| fading\.value\)/);
-  assert.match(src, /if \(!keep\) \{ still\.value = true; fading\.value = false \}/);
-  assert.match(src, /b\.reveal\(1\)\n[\s\S]{0,40}if \(!still\.value \|\| fading\.value\) \{/);
+  assert.match(src, /if \(!keep\) \{ still\.value = true; fading\.value = false; instant\.value = false \}/);
+  // (rc.4: a still that covered the world's hand-back goes at once; takeover-rc4.test.mjs)
+  assert.match(src, /b\.reveal\(1\)\n[\s\S]{0,400}if \(!still\.value \|\| fading\.value\) \{/);
   assert.match(src, /const onRebuilt = \(\) => \{\n\s*drop\(\)\n\s*if \(live\.value && nav\.currentSlideNo\?\.value === page\(\)\) takeOver\(\{ rebuilt: true \}\)/);
 });
 
