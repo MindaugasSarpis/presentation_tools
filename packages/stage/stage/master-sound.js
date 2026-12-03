@@ -10,10 +10,14 @@
 //   stage/sound.js stageOut, whose gain follows the level (capped at what was written, as a clip) and the mute;
 // - a clip's player (root components/VideoPlayer.vue) leaves `+` / `-` alone while this is installed;
 // - the level crosses windows through sound-level.js, the mute through a BroadcastChannel
-//   `slidev-stage:master`; a badge shows every change in every window.
+//   `slidev-stage:master`; a badge shows every change in every window;
+// - a change of the machine's audio outputs (stage/sound.js watchOutputs: not a camera's or an input's) shows the
+//   badge in every window, naming the output where the browser shows it (`output`, `outputChanged`), as the music
+//   and the effects move to it; not under the recorder (`__stageMaxDt`).
 //
 // The page's own `el.volume` reads what it wrote; `el.__nativeVolume` reads what the element sounds at.
 import { soundLevel, onSoundLevel, stepLevel, setSoundLevel, refreshSound, installSoundKeys } from './sound-level.js';
+import { watchOutputs } from './sound.js';
 
 const SLOT = Symbol.for('slidev-stage/master-sound');
 const round = (x) => Math.round(x * 1e6) / 1e6;
@@ -41,10 +45,17 @@ export function mediaVolume(base, level, muted, kind) {
 export const masterInstalled = () => !!globalThis[SLOT];
 export const masterMuted = () => !!globalThis[SLOT]?.muted();
 
-export function installMasterSound({ labels = {} } = {}) {
+export const SOUND_LABELS = { level: 'Sound {n} %', off: 'Sound off', output: 'Sound: {name}', outputChanged: 'Sound output changed' };
+// the output badge's words: the output's name where there is one
+export const outputText = (name, labels = {}) => {
+  const L = { ...SOUND_LABELS, ...(labels && typeof labels === 'object' ? labels : {}) };
+  return name ? String(L.output).replace('{name}', name) : String(L.outputChanged);
+};
+
+export function installMasterSound({ labels = {}, mediaDevices = globalThis.navigator?.mediaDevices } = {}) {
   const w = globalThis;
   if (w[SLOT]) return w[SLOT].uninstall;
-  const L = { level: 'Sound {n} %', off: 'Sound off', ...labels };
+  const L = { ...SOUND_LABELS, ...(labels && typeof labels === 'object' ? labels : {}) };
   const M = w.HTMLMediaElement?.prototype;
   let muted = false;
   const text = () => (muted ? L.off : L.level.replace('{n}', String(Math.round(soundLevel() * 100))));
@@ -79,7 +90,7 @@ export function installMasterSound({ labels = {} } = {}) {
 
   // ---- the badge, in every window ----
   let badge = null, timer = 0;
-  const show = () => {
+  const show = (words = text()) => {
     const d = w.document;
     if (!d?.body) return;
     if (!badge || !badge.isConnected) {
@@ -90,7 +101,7 @@ export function installMasterSound({ labels = {} } = {}) {
         font: '600 15px/1.2 system-ui, sans-serif', color: '#fff', background: 'rgba(0,0,0,0.72)', transition: 'opacity 0.3s', opacity: '0', pointerEvents: 'none' });
       d.body.appendChild(badge);
     }
-    badge.textContent = text();
+    badge.textContent = words;
     badge.style.opacity = '1';
     clearTimeout(timer);
     timer = setTimeout(() => { badge.style.opacity = '0'; }, 1400);
@@ -99,6 +110,8 @@ export function installMasterSound({ labels = {} } = {}) {
   // every change, whichever window made it: the volumes follow, the badge shows
   installSoundKeys();   // another window's level change
   const off = onSoundLevel(() => { reapply(); show(); });
+  // the outputs changed: say where the sound goes now (the recorder films the deck: no badge in its frames)
+  const offOutputs = watchOutputs({ mediaDevices, onChange: (name) => { if (!w.__stageMaxDt) show(outputText(name, labels)); } });
   let channel = null;
   try {
     channel = new w.BroadcastChannel('slidev-stage:master');
@@ -118,7 +131,7 @@ export function installMasterSound({ labels = {} } = {}) {
 
   const uninstall = () => {
     w.removeEventListener?.('keydown', onKey, true);
-    off(); try { channel?.close(); } catch { /* closed */ }
+    off(); offOutputs(); try { channel?.close(); } catch { /* closed */ }
     clearTimeout(timer); badge?.remove();
     if (M && native) {
       const els = [...seen].map((r) => r.deref()).filter(Boolean);

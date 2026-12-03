@@ -73,3 +73,25 @@ test('mute crosses to another window, + unmutes, - stays muted', async () => {
   assert.equal(real(el), 0);
   un(); other.close();
 });
+
+test('an output change shows the badge in this window, in the deck’s words; not under the recorder', async () => {
+  const shown = [];
+  const badgeEl = { style: {}, setAttribute() {}, remove() {}, get isConnected() { return true; }, set textContent(v) { shown.push(v); } };
+  rig([]);
+  globalThis.document.createElement = () => badgeEl;
+  const md = new EventTarget(); let devs = [{ kind: 'audiooutput', deviceId: 'default', label: 'Default - Speakers' }];
+  md.enumerateDevices = async () => devs;
+  const { installMasterSound, outputText } = await import('../stage/master-sound.js');
+  const un = installMasterSound({ labels: { output: 'Garsas: {name}', outputChanged: 'Garso išvestis pakeista' }, mediaDevices: md });
+  await new Promise((r) => setTimeout(r, 5));
+  devs = [{ kind: 'audiooutput', deviceId: 'default', label: 'Default - HDMI' }, { kind: 'audiooutput', deviceId: 'h', label: 'HDMI' }];
+  md.dispatchEvent(new Event('devicechange')); await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(shown, ['Garsas: HDMI']);
+  globalThis.__stageMaxDt = 1 / 50;
+  devs = [{ kind: 'audiooutput', deviceId: 'default', label: 'Default - Speakers' }];
+  md.dispatchEvent(new Event('devicechange')); await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(shown, ['Garsas: HDMI'], 'the recorder: no badge');
+  delete globalThis.__stageMaxDt;
+  un();
+  assert.equal(outputText('', {}), 'Sound output changed'); assert.equal(outputText('TV', {}), 'Sound: TV');
+});

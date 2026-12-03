@@ -320,6 +320,17 @@ scenario('music-follows-output', {}, async () => {
     }, 3000)
     need(after, before.hasSink ? 'setSinkId("") was not called after devicechange' : 'no new AudioContext after devicechange (no setSinkId)')
     need(!(await media(page)).music.paused, 'the music element paused')
+    // the same outputs (a camera, an input): no badge; an output that came (the page's listing gains one): the
+    // badge names it (stage/master-sound.js, stage/sound.js watchOutputs)
+    await sleep(600)
+    need(!/^Sound( output|:)/.test(await badge(page) || ''), `a devicechange with the same outputs showed "${await badge(page)}"`)
+    await page.evaluate(() => {
+      const md = navigator.mediaDevices, real = md.enumerateDevices.bind(md)
+      md.enumerateDevices = async () => [...await real(), { kind: 'audiooutput', deviceId: 'venue-hdmi', groupId: 'venue-hdmi', label: 'Venue HDMI' }]
+      md.dispatchEvent(new Event('devicechange'))
+    })
+    need(await until(async () => (await badge(page)) === 'Sound: Venue HDMI', 2000), `the output badge reads "${await badge(page)}", not "Sound: Venue HDMI"`)
+    need(await until(async () => (await page.evaluate(() => document.querySelector('.stage-sound-badge')?.style.opacity)) === '0', 2500), 'the output badge did not go after 1.4 s')
   } finally { await ctx.close() }
 })
 

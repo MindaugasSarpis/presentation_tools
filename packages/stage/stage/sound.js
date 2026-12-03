@@ -17,7 +17,9 @@
 // they lose the thump.
 
 import { soundLevel, onSoundLevel } from './sound-level.js';
-import { masterMuted } from './master-sound.js';
+
+// the master control's mute (stage/master-sound.js masterMuted, read off its page slot: that module imports this one)
+const masterMuted = () => !!globalThis[Symbol.for('slidev-stage/master-sound')]?.muted?.();
 
 let ctx = null;
 let noise = null;
@@ -70,6 +72,40 @@ export function followOutput({ mediaDevices, contexts, recreate }) {
       if (changed) for (const c of bare) { try { recreate(c); } catch { /* gone */ } }
     }
     resumeAll(contexts());
+  };
+  mediaDevices.addEventListener('devicechange', on);
+  return () => mediaDevices.removeEventListener?.('devicechange', on);
+}
+// The machine's audio outputs, watched for a change of their set (an HDMI or a headset plugged or pulled, the
+// system's default moved): `devicechange` comes for any device, a camera or a Bluetooth input too, so the outputs
+// are listed again and compared (ids and labels: Chrome's `default` entry is relabelled when the default moves).
+// onChange(name): the output the sound goes to now: the `default` entry's label ("Default - " cut), else the label
+// of an output that came, else '' (a browser that shows no labels before a media permission). No listing, no call:
+// a change that cannot be seen is not announced.
+//
+// watchOutputs({ mediaDevices, onChange }) → stop()
+const outputsOf = (list) => (list || []).filter((d) => d && d.kind === 'audiooutput');
+const outputsKey = (outs) => outs.map((d) => `${d.deviceId}\u0001${d.label || ''}`).sort().join('\u0002');
+export function outputName(outs, before = []) {
+  const def = outs.find((d) => d.deviceId === 'default' && d.label);
+  if (def) return def.label.replace(/^default\s*[-–:]\s*/i, '').trim();
+  const had = new Set(before.map((d) => d.deviceId));
+  const came = outs.find((d) => !had.has(d.deviceId) && d.label);
+  return came ? came.label.trim() : '';
+}
+export function watchOutputs({ mediaDevices, onChange }) {
+  if (!mediaDevices?.addEventListener || typeof mediaDevices.enumerateDevices !== 'function') return () => {};
+  let known = null, seq = 0;
+  const list = async () => { try { return outputsOf(await mediaDevices.enumerateDevices()); } catch { return null; } };
+  list().then((o) => { if (o && known == null) known = o; });
+  const on = async () => {
+    const me = ++seq;
+    const now = await list();
+    if (me !== seq || now == null) return;   // a later change is the one to read
+    const before = known;
+    known = now;
+    if (before == null || outputsKey(before) === outputsKey(now)) return;
+    try { onChange?.(outputName(now, before)); } catch { /* the caller's */ }
   };
   mediaDevices.addEventListener('devicechange', on);
   return () => mediaDevices.removeEventListener?.('devicechange', on);

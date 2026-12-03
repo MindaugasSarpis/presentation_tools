@@ -108,3 +108,44 @@ test('the effects follow the master level and the mute, after a re-creation too'
     lvl.setSoundLevel(1);
   } finally { delete globalThis.window; delete globalThis[SLOT]; }
 });
+
+// Spec §6.4: an output change → the sound re-routed and a badge says which output. Only a change of the outputs:
+// a camera, a Bluetooth input, the same list again say nothing.
+test('watchOutputs: a change of the outputs names the output; other devices and the same list say nothing', async () => {
+  const { watchOutputs, outputName } = await import('../stage/sound.js');
+  const md = new EventTarget();
+  let devs = [{ kind: 'audiooutput', deviceId: 'default', label: 'Default - MacBook Pro Speakers' }, { kind: 'audiooutput', deviceId: 'a', label: 'MacBook Pro Speakers' }, { kind: 'videoinput', deviceId: 'cam', label: 'FaceTime' }];
+  md.enumerateDevices = async () => devs;
+  const said = [];
+  const stop = watchOutputs({ mediaDevices: md, onChange: (n) => said.push(n) });
+  const change = async () => { md.dispatchEvent(new Event('devicechange')); await new Promise((r) => setTimeout(r, 5)); };
+  await new Promise((r) => setTimeout(r, 5));
+  devs = [...devs, { kind: 'videoinput', deviceId: 'cam2', label: 'USB camera' }, { kind: 'audioinput', deviceId: 'bt', label: 'AirPods' }];
+  await change();
+  assert.deepEqual(said, []);
+  await change();
+  assert.deepEqual(said, []);
+  devs = [{ kind: 'audiooutput', deviceId: 'default', label: 'Default - LG TV (HDMI)' }, ...devs.slice(1), { kind: 'audiooutput', deviceId: 'h', label: 'LG TV (HDMI)' }];
+  await change();
+  assert.deepEqual(said, ['LG TV (HDMI)']);
+  // no labels (no media permission): the change is seen by its ids, the name is empty
+  devs = [{ kind: 'audiooutput', deviceId: 'x1', label: '' }];
+  await change();
+  devs = [{ kind: 'audiooutput', deviceId: 'x1', label: '' }, { kind: 'audiooutput', deviceId: 'x2', label: '' }];
+  await change();
+  assert.deepEqual(said.slice(1), ['', '']);
+  stop();
+  devs = [{ kind: 'audiooutput', deviceId: 'y', label: 'Y' }];
+  await change();
+  assert.equal(said.length, 3);
+  // a listing that fails: nothing said; no mediaDevices: nothing to watch
+  const bad = new EventTarget(); bad.enumerateDevices = async () => { throw new Error('denied'); };
+  const quiet = []; watchOutputs({ mediaDevices: bad, onChange: (n) => quiet.push(n) });
+  bad.dispatchEvent(new Event('devicechange')); await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(quiet, []);
+  assert.doesNotThrow(() => watchOutputs({ mediaDevices: undefined, onChange() {} })());
+  // the name: the default's label, else an output that came
+  assert.equal(outputName([{ deviceId: 'default', label: 'Default - Speakers' }]), 'Speakers');
+  assert.equal(outputName([{ deviceId: 'a', label: 'A' }, { deviceId: 'b', label: 'B' }], [{ deviceId: 'a' }]), 'B');
+  assert.equal(outputName([{ deviceId: 'a', label: '' }], []), '');
+});

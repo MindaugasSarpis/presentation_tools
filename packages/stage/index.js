@@ -18,7 +18,7 @@ import { setLabelSegmenter, setLabelFont, makeLabel, makeText } from './stage/la
 import { orb, marble, shell, ball, setOrb } from './stage/materials.js';
 import { PALETTES, DEFAULT_PALETTE, LOOKS, definePalette, resolvePalette, resolveLook, liftGround, paletteVars } from './stage/palette.js';
 import { createSpace } from './stage/space.js';
-import { warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut, effectsContext, followOutput } from './stage/sound.js';
+import { warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut, effectsContext, followOutput, watchOutputs } from './stage/sound.js';
 import { shared } from './stage/shared.js';
 import { formatCount, countLang } from './stage/count.js';
 import { setStep, setSteps, stepOf, hasStep, onStep, setStepLater, tickSteps, stepWaiting, stepper, worldTime } from './stage/steps.js';
@@ -27,7 +27,7 @@ import { OFF, eventLatch } from './stage/events.js';
 import { whenEntered } from './stage/slide-hooks.js';
 import { createMusic, music, musicClock, equalPower } from './stage/soundtrack.js';
 import { soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel } from './stage/sound-level.js';
-import { installMasterSound, masterKey, mediaVolume } from './stage/master-sound.js';
+import { installMasterSound, masterKey, mediaVolume, outputText } from './stage/master-sound.js';
 import { recordedOf, layerNow, slaveRate } from './stage/recorded.js';
 import { createWatchdog, WATCHDOG } from './stage/watchdog.js';
 import { GRAIN_BUDGET, grainsOf, litGrains, slideSteps } from './stage/budget.js';
@@ -69,11 +69,11 @@ export {
   setLabelSegmenter, setLabelFont, makeLabel, makeText,
   orb, marble, shell, ball, setOrb,
   PALETTES, DEFAULT_PALETTE, LOOKS, definePalette, resolvePalette, resolveLook, liftGround, paletteVars,
-  warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut, effectsContext, followOutput,
+  warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut, effectsContext, followOutput, watchOutputs,
   formatCount, countLang,
   setStep, setSteps, stepOf, hasStep, onStep, setStepLater, tickSteps, stepWaiting, stepper, worldTime,
   twinkleUniform, twinkleAt, OFF, eventLatch, whenEntered,
-  createMusic, music, musicClock, equalPower, soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel, installMasterSound, masterKey, mediaVolume,
+  createMusic, music, musicClock, equalPower, soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel, installMasterSound, masterKey, mediaVolume, outputText,
   recordedOf, layerNow, slaveRate, createWatchdog, WATCHDOG, GRAIN_BUDGET, grainsOf, litGrains, slideSteps,
   GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry,
   setStageGate, whenGateOpen,
