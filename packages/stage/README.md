@@ -1169,8 +1169,6 @@ V        clip controls (rewind); [ ] back / forward 5 s
 
 ## Develop
 
-The `webkit` CI job runs the venue suite's keys, modes and check scenarios in Playwright's WebKit (`--browser webkit`), for a Mac where Safari is opened by accident.
-
     pnpm install
     pnpm --filter slidev-addon-stage test            # node --test
     pnpm --filter slidev-addon-stage build:example
@@ -1178,3 +1176,5 @@ The `webkit` CI job runs the venue suite's keys, modes and check scenarios in Pl
     pnpm --filter slidev-addon-stage smoke           # Playwright, headless, on the built example
     pnpm stage:build:venue && pnpm stage:venue       # the venue suite (also `--only NAME`, `--browser webkit`)
     pnpm --filter slidev-addon-stage smoke:dev       # the example under `slidev dev`, and its export
+
+The `webkit` CI job runs the venue suite's keys, modes and check scenarios in Playwright's WebKit (`--browser webkit`), for a Mac where Safari is opened by accident.

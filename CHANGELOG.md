@@ -1,28 +1,30 @@
 # Changelog
 
 One tag covers the whole repo: the CLI (`slidev-videos`), the player addon
-(`slidev-addon-videos`), the stage addon (`slidev-addon-stage`, versioned
-on its own) and the explainers addon (`slidev-addon-explain3d`, versioned on
-its own). A deck pins the addons it uses and the CLI to the same tag.
+(`slidev-addon-videos`), the stage addon (`slidev-addon-stage`) and the
+explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
+the tag's version (before it the stage and the explainers had versions of
+their own). A deck pins the addons it uses and the CLI to the same tag.
 
 ## 1.0.0-rc.1 (unreleased)
 
 slidev-videos 1.0.0-rc.1 · slidev-addon-stage 1.0.0-rc.1 · slidev-addon-videos 1.0.0-rc.1 · slidev-addon-explain3d 1.0.0-rc.1
 
-First release candidate of engine v1, plan 1 (venue survival). It changes
-what the stage does when a machine is slow, hot, silent or opened from a zip.
-The two bullets under Unreleased below (the music on its own `<audio>`, the
-master sound control) are part of it.
+First release candidate of engine v1: what the stage does when a venue's
+machine is slow, hot, silent or opens the deck from a zip. The two bullets
+under Unreleased below (the music on its own `<audio>`, the master sound
+control) are part of it.
 
 For a deck (stage):
 
-- **Stall.** A world that stops drawing, or draws blank, goes to its plate. The frame guard is time-weighted: a window is slow when frames past the 40 fps line fill half its wall time.
+- **Stall.** A world that stops drawing, or draws blank, goes to its plate. A world that has just booted or resumed (after a clip, a hidden tab) gets 4 s first: one hiccup then (shaders, an HDMI connected) does not cost a tier. The frame guard is time-weighted: a window is slow when frames past the 40 fps line fill half its wall time.
 - **Heat.** A frame time that rises over minutes steps the world down one tier, then to recorded mode on a second rise (`slidev-stage:heat count 2`).
-- **Modes.** live, recorded, light and print, with a badge. Light caps the world at 30 fps with no post. The mode is shared across windows.
+- **Modes.** live, recorded, light and print, with a badge. Light caps the world at 30 fps with no post. The mode is shared across windows and survives a reload of the tab mid-talk. `L` after recorded builds the world at the tier it had before `R`: a tier the machine lowered (a slow, a stall, a heat step) stays.
 - **The check** (`Shift+C`, `?check`): GPU, a 5 s render of the heaviest scene, a test tone with its output, clip speed, screen; it recommends a mode, which the presenter accepts or overrides. English and Lithuanian (`stage.check.lang`).
-- **Zip parity.** The venue zip opened over `file://` behaves like the web; the venue suite's `zip-parity` scenario checks it. A WebKit CI job runs the keys, modes and check scenarios.
+- **Sound.** `+` / `-` and `0` reach the effects too (the collision, the hum, the whoosh, the rise, a deck's `ctx.audio()`; never past their written level). The level crosses windows where storage is blocked. When the machine's audio outputs change, the music and the effects move to the new one and a badge in every window names it (`stage.sound.labels`: `output: 'Garsas: {name}'`, `outputChanged: 'Garso išvestis pakeista'`). A music paused with its clip (`P`) and left for a slide without music fades out there.
+- **Zip parity.** The venue zip opened over `file://` behaves like the web; the venue suite's `zip-parity` scenario checks it.
 - **Clips.** The next clips are hinted with `preload="metadata"` and wait until the current clip has loaded. Clip controls are on demand.
-- **CI fixes.** A step back no longer leaves a plate held; the stage smokes run under xvfb with Mesa; ubuntu-24.04 is pinned.
+- **Plates.** A step back no longer leaves a plate held.
 
 For the presenter, the keys card (also in the stage README, "At the venue"):
 
@@ -35,9 +37,22 @@ F        fullscreen
 V        clip controls (rewind); [ ] back / forward 5 s
 ```
 
-To use it, a talk pins the stage at `github:MindaugasSarpis/slidev-videos#v1.0.0-rc.1&path:/packages/stage`, the root addon `slidev-addon-videos` at the same tag, and the CLI (`slidev-videos`) at the same tag.
+To use it, a talk pins all three at the same tag (as the README's install lines):
 
-Not in rc.1: one renderer, the show clock and elements (plan 2); transitions, scale, recording and MasterTalk (plan 3).
+```
+pnpm add -D github:MindaugasSarpis/slidev-videos#v1.0.0-rc.1
+pnpm add -D "github:MindaugasSarpis/slidev-videos#v1.0.0-rc.1&path:/packages/stage"
+pip install "slidev-videos @ git+https://github.com/MindaugasSarpis/slidev-videos@v1.0.0-rc.1"
+```
+
+Moving a talk to it:
+
+- A deck with its own `+` / `-` handlers (a talk's `setup/soundLevel.js`) loses those keys to the master control, which takes them first on every slide and in every window. Remove the deck's own.
+- A talk's own music routed through Web Audio (its own element, not `<StageSoundtrack>`) counts as a clip: it is capped at its written volume, and `+` past 100 % does not make it louder.
+
+For this repository: the stage smokes run under xvfb with Mesa, the CI runners are pinned to ubuntu-24.04, and a WebKit job runs the venue suite's keys, modes and check scenarios.
+
+Not in rc.1 (the next release candidates): one renderer, the show clock and elements; then transitions, scale, recording and MasterTalk.
 
 The lectures stay on v0.12.1, and existing talks keep their pins.
 
