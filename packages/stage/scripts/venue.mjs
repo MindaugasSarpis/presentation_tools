@@ -190,6 +190,32 @@ scenario('slow-hands-to-plate', {}, async () => {
   } finally { await ctx.close() }
 })
 
+// A tier the machine lowered stays (Stage.vue liveTier): slow at tier 0 (pinned, ?stage-tier=0, with the slow frames of
+// slow-hands-to-plate) → the world built again at tier 1 → R floors it at 3 → L builds it again at 1, not at 0. Each
+// rebuild says its tier (`slidev-stage:rebuilt`). The frames stay slow: L's world is read as soon as it is built.
+scenario('slow-then-recorded-keeps-tier', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })
+    window.__rebuilt = []
+    window.addEventListener('slidev-stage:rebuilt', (e) => window.__rebuilt.push(e.detail?.tier))
+  })
+  try {
+    const page = await open(ctx, '/4', 'stage-tier=0&stage-frame-delay=120')
+    const rebuilt = (n) => until(() => page.evaluate((k) => (window.__rebuilt.length >= k ? window.__rebuilt.slice() : null), n), 40000, 100)
+    let r = await rebuilt(1)
+    need(r && r[0] === 1, `no rebuild at tier 1 after the slow frames (rebuilds ${JSON.stringify(r)}, tier ${await page.evaluate(() => window.__stage?.tier)})`)
+    await page.keyboard.press('r')
+    r = await rebuilt(2)
+    need(r && r[1] === 3, `R did not floor the world at 3 (rebuilds ${JSON.stringify(r)})`)
+    await page.keyboard.press('l')
+    r = await rebuilt(3)
+    const lt = await page.evaluate(() => window.__stage.liveTier)
+    console.log(`     slow-then-recorded-keeps-tier: rebuilds ${JSON.stringify(r)}, liveTier ${lt}`)
+    need(r && r[2] === 1, `L built the world at tier ${r && r[2]}, not at 1, the tier the machine lowered it to (rebuilds ${JSON.stringify(r)})`)
+  } finally { await ctx.close() }
+})
+
 // Every mode (stage/modes.js): nothing advances a slide by itself, whatever ends under it (a clip, the plate,
 // the music). 40 s of idle on slides 3 and 5 (a clip and the music each: an advance-on-end would have been there,
 // and slide 3's clip is 6 s long), 8 s on the others. The three modes run side by side, each in its own context

@@ -208,7 +208,11 @@ let tier = null
 // clears it: the machine lowered the tier, and that lowering stays.
 let probedTier = null
 let tierFromMode = false
-let checkLift = false      // the check built the world again at probedTier to measure it (StageCheck.vue); put back on close
+// The tier the world had before the mode floored it (floorForRecorded): what L builds again. A tier the machine
+// lowered (a slow, a stall, a heat step) before R is kept: L does not go back past it. A deck that boots in
+// recorded: the probed tier.
+let liveTier = null
+let checkLift = false      // the check built the world again at liveTier to measure what L gives (StageCheck.vue); put back on close
 let modeTarget = null      // the tier the 'mode' road builds at (rebuild())
 const canvasKey = ref(0)
 const MAX_RESTORES = 2
@@ -536,7 +540,7 @@ async function boot() {
   if (first) probedTier = tier
   // a deck that opens in recorded builds its world at the floor; L (or the check's live) builds it again at probedTier
   // (not while the check has lifted it to measure what L would give)
-  if (mode.value === 'recorded' && tier < MAX_TIER && !checkLift) { tier = MAX_TIER; if (first) tierFromMode = true }
+  if (mode.value === 'recorded' && tier < MAX_TIER && !checkLift) { tier = MAX_TIER; if (first) { tierFromMode = true; liveTier = probedTier } }
   let stage = 'plugin', failed = null
   try {
     for (const p of [].concat(CFG.plugins || [])) await usePlugin(p)
@@ -694,16 +698,18 @@ watch(mode, (m) => {
 // again at the last tier by the heat step's road (covered by its plate, or the living still, for the moment of it).
 function floorForRecorded() {
   if (tier == null || tier >= MAX_TIER) return
-  if (retier(MAX_TIER)) tierFromMode = true
+  const was = tier
+  if (retier(MAX_TIER)) { tierFromMode = true; liveTier = was }
 }
-// Back to live: the check's tier when the check chose live, else the probed tier when the mode alone lowered it
-// (Task 7's carried ruling: a rehearsal's recorded left the talk at the floor); a tier the machine lowered stays.
+// Back to live: the check's tier when the check chose live, else the tier the world had before the mode floored it
+// (liveTier: the probed tier for a deck that booted in recorded; a rehearsal's recorded does not leave the talk at the
+// floor); a tier the machine lowered stays, before R as after it.
 let checkTier = null
 function toLive() {
   const t = checkTier
   checkTier = null
   if (t != null) { tierFromMode = false; retier(t); return }
-  if (tierFromMode && probedTier != null) { tierFromMode = false; retier(probedTier) }
+  if (tierFromMode && liveTier != null) { tierFromMode = false; retier(liveTier) }
 }
 // the check (StageCheck.vue) chose a mode: live with its tier builds the world at that tier (now, or once the
 // mode store says live); the audience's window only, where the world is
@@ -815,11 +821,11 @@ const checkRunner = {
   async frames(ctl = {}) {
     const none = () => ({ frames: [], tier, guardStepped: false })
     if (!space || status.status !== 'running' || printing.value || nav.isPresenter?.value || document.hidden) return none()
-    if (tierFromMode && probedTier != null && probedTier < tier) {
+    if (tierFromMode && liveTier != null && liveTier < tier) {
       const old = space
       checkLift = true
       tierFromMode = false
-      if (retier(probedTier)) {
+      if (retier(liveTier)) {
         const t0 = performance.now()
         while (!ctl.aborted && !(space && space !== old && status.status === 'running') && performance.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 100))
       }
@@ -980,6 +986,7 @@ const stageProbe = {
   hum: humProbe,
   get tier() { return tier },   // the quality tier now (the venue scenarios read it)
   get probedTier() { return probedTier },   // the tier the deck started at, before a mode lowered it
+  get liveTier() { return liveTier },       // the tier L builds again after the mode floored the world
 }
 
 onMounted(() => {

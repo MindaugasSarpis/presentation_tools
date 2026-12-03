@@ -270,6 +270,13 @@ test('Stage.vue mounts the check and keeps the probed tier for L and the check (
   }
   // the 'mode' road rebuilds at its target, not one step on
   assert.match(src, /status\.reason === 'mode' && modeTarget != null \? modeTarget/);
+  // L builds again the tier the world had before the mode floored it (a tier the machine lowered before R stays),
+  // the probed tier for a deck that booted in recorded; the check measures that same tier
+  assert.match(src, /function floorForRecorded\(\) \{[\s\S]{0,120}const was = tier\n  if \(retier\(MAX_TIER\)\) \{ tierFromMode = true; liveTier = was \}/);
+  assert.match(src, /if \(tierFromMode && liveTier != null\) \{ tierFromMode = false; retier\(liveTier\) \}/);
+  assert.doesNotMatch(src, /retier\(probedTier\)/);
+  assert.match(src, /if \(first\) \{ tierFromMode = true; liveTier = probedTier \}/);
+  assert.match(src, /if \(tierFromMode && liveTier != null && liveTier < tier\)/);
   const types = read('../stage/types.js');
   assert.match(types, /STAGE_KEYS = \[[^\]]*'check'/);
 });
