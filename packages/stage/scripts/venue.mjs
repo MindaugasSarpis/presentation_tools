@@ -370,8 +370,10 @@ scenario('hidden-is-not-stall', {}, async () => {
   } finally { await ctx.close() }
 })
 
+// P on a clip holds the music with it; P again lets it go. Held, then on to another music slide (3 → 2): the hold
+// is let go there and the music plays. Opened at /3, so slide 3's soundtrack is the first mounted.
 scenario('pause-holds-music', {}, async () => {
-  const ctx = await context(), page = await open(ctx, '/5')
+  const ctx = await context(), page = await open(ctx, '/3')
   try {
     need(await playing(page, 'clip') && await playing(page, 'music'), 'the clip and the music are not both playing')
     await page.keyboard.press('p')
@@ -382,15 +384,43 @@ scenario('pause-holds-music', {}, async () => {
     await sleep(600)
     m = await media(page)
     need(!m.clip.paused && !m.music.paused, `after P again: clip paused ${m.clip.paused}, music paused ${m.music.paused}`)
-    // paused, then on to the next slide: the hold is let go, the music plays
+    // paused, then on to another music slide: the hold is let go, the music plays
     await page.keyboard.press('p')
     await sleep(600)
     m = await media(page)
     need(m.clip.paused && m.music.paused, `after P (again): clip paused ${m.clip.paused}, music paused ${m.music.paused}`)
-    await page.keyboard.press('ArrowRight')
-    await sleep(700)
+    await page.keyboard.press('ArrowLeft')
+    need(await until(async () => (await slideNo(page)) === 2, 3000), `ArrowLeft did not go to slide 2 (on ${await slideNo(page)})`)
+    await sleep(2500)
     m = await media(page)
-    need(!m.music.paused, 'the music stayed paused after leaving the slide with the clip paused')
+    need(!m.music.paused && m.music.volume > 0, `on slide 2 (music) after leaving slide 3 with its clip paused: music paused ${m.music.paused}, volume ${m.music.volume}`)
+  } finally { await ctx.close() }
+})
+
+// Held with its clip, then on to a slide with no soundtrack (5 → 6): the music goes as it would have, whichever
+// soundtrack's watcher runs first. Opened at /3: slide 3's soundtrack is the first mounted, so the page-wide watch
+// that fades the music out on a slide without one is its, and runs before slide 5's leave (the order the bug needed).
+scenario('pause-then-silent-slide', {}, async () => {
+  const ctx = await context(), page = await open(ctx, '/3')
+  try {
+    need(await playing(page, 'music'), 'the music is not playing on slide 3')
+    await sleep(3500)   // every slide mounted (Slidev mounts the rest after 3 s)
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    need(await until(async () => (await slideNo(page)) === 5, 3000), `two ArrowRights did not reach slide 5 (on ${await slideNo(page)})`)
+    // slide 5's own clip (media() names the first clip that played, slide 3's)
+    const clip5 = () => page.evaluate(() => { const v = document.querySelector('.slidev-page-5 .video-player video'); return v ? { paused: v.paused, t: v.currentTime } : null })
+    need(await until(async () => { const c = await clip5(), x = await media(page); return c && !c.paused && c.t > 0 && x.music && !x.music.paused }, 15000),
+      `slide 5: the clip and the music are not both playing (clip ${JSON.stringify(await clip5())}, music ${JSON.stringify((await media(page)).music)})`)
+    await page.keyboard.press('p')
+    await sleep(600)
+    let m = await media(page)
+    need((await clip5()).paused && m.music.paused, `after P: clip paused ${(await clip5()).paused}, music paused ${m.music.paused}`)
+    await page.keyboard.press('ArrowRight')
+    need(await until(async () => (await slideNo(page)) === 6, 3000), `ArrowRight did not go to slide 6 (on ${await slideNo(page)})`)
+    await sleep(2500)
+    m = await media(page)
+    need(m.music.paused || m.music.volume === 0, `slide 6 has no soundtrack, 2.5 s on: music paused ${m.music.paused}, volume ${m.music.volume}`)
   } finally { await ctx.close() }
 })
 

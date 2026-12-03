@@ -191,8 +191,12 @@ onMounted(() => {
   // no press yet when a track was asked to play: the next press plays it
   const onPress = () => { const p = music.pending; music.pending = null; p?.() }
   window.addEventListener('keydown', onPress); window.addEventListener('pointerdown', onPress)
+  // A track held with its clip counts as playing: the slide's leave lets the hold go (and plays it) before or
+  // after this watch runs (both are pre-flush watchers, ordered by the component that made them: this one is the
+  // first-mounted soundtrack's), so either way the fade is set and it ends paused
   const off = watch(() => nav.currentSlideNo?.value, (n) => {
-    if (!G.pages.has(n) && music.playing()) { const t = music.current; music.fade(t, 0, 1500, () => t.e.pause()) }
+    const t = music.current
+    if (!G.pages.has(n) && t && (music.playing() || music.held === t)) music.fade(t, 0, 1500, () => t.e.pause())
   })
   stop = () => { off(); window.removeEventListener('keydown', onPress); window.removeEventListener('pointerdown', onPress); G.watching = false }
 })

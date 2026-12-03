@@ -207,3 +207,20 @@ test('StageSoundtrack holds the music with the presenter’s pause, not the clip
   const src = read('../components/StageSoundtrack.vue');
   assert.match(src, /!e\.target\.ended/); assert.match(src, /music\.hold\(\)/); assert.match(src, /music\.unhold\(\)/);
 });
+
+// A held track and a slide with no soundtrack: the slide's leave (unhold, which plays) and the page-wide watch
+// (the fade out) run in the order of the components that made them. Either order ends with the track faded to 0
+// and paused (the watch counts a held track as playing).
+test('held, then a slide without music: faded out and paused, whichever runs first', async () => {
+  const fadeOut = (m, t) => { if (t && (m.playing() || m.held === t)) m.fade(t, 0, 60, () => t.e.pause()); };
+  for (const order of ['watch-first', 'leave-first']) {
+    const { m } = rig();
+    const t = playing(m, 'audio/a.m4a', 0.5);
+    m.hold(); assert.ok(t.e.paused);
+    if (order === 'watch-first') { fadeOut(m, m.current); m.unhold(); } else { m.unhold(); fadeOut(m, m.current); }
+    await sleep(120);
+    assert.ok(t.e.paused, `${order}: paused`); assert.equal(t.e.volume, 0, `${order}: at 0`); assert.equal(t.level, 0);
+  }
+  const src = read('../components/StageSoundtrack.vue');
+  assert.match(src, /!G\.pages\.has\(n\) && t && \(music\.playing\(\) \|\| music\.held === t\)\) music\.fade\(t, 0, 1500/);
+});
