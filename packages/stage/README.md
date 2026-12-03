@@ -109,6 +109,7 @@ not only in a `<StageSteps>` on the slide before.
 | `options` | — | engine numbers: `nebula` (far clouds in the palette's colours, 0–1), `streak` (grains drawn out along their path while the camera flies, 0–2, default 1), `reach` (a pose within this of a station is *at* it, default 12), `bloom`, `vignette`, `grain`, `aberration`, `exposure`, `density`, `dustSize`, `dustGain`, `gather`, `fov`, `flight: [min, max]`, `maxBufferWidth`, `twinkle` (how far every grain swells as it shines, 0–1; a slide's `steady` stills it), `guard` (`false`: no frame-rate guard), `watchdog` (`false`: no hand-over to the plate and a lower tier when the machine stays slow), `lift` (the ground's lightness raised this far toward white, its hue kept, 0–1) |
 | `auto` | `true` | `false`: the deck mounts `<Stage>` itself from its `global-bottom.vue`, to fill the `#hud` slot |
 | `lang` | — | how `<StageCount>` writes numbers: `lt` or `en` (else the deck's `htmlAttrs.lang`) |
+| `check` | — | the check (Shift+C): `{ slide, lang }`, the slide whose scene its 5 s render measures (default: the slide whose station declares the most grains, else the one on screen) and its language (`en`, `lt`; else `lang`). See [The check](#the-check-shiftc) |
 
 ### Palettes and looks
 
@@ -1111,6 +1112,34 @@ at 2, an Apple GPU — an M-series Mac — at 1) and caps the simulated field, t
 grains and textures; `stage.tier: <n>` pins it. A lost WebGL context rebuilds
 the world one tier lower, at most twice; a loss past that, or one at the
 floor tier, is `context-lost` for good, and the plate takes over.
+
+### The check (Shift+C)
+
+Before the talk, on the venue's machine: `Shift+C` on any slide (or `?check`
+in the address, then Enter) opens the check over the deck. Plain `c` stays the
+rebuild key, and nothing opens by itself: a visitor to the public link never
+meets it. In about 20 s it measures, in the window on the projector (a press in
+the presenter's window asks that one, over BroadcastChannel
+`slidev-stage:check`, and both show the result):
+
+| line | what | ok / weak / failed |
+| --- | --- | --- |
+| Graphics | WebGL2 and float targets, the GPU's name | a software renderer is weak; none fails |
+| 3D speed | the median frame time over 5 s at the heaviest scene (`stage.check.slide`), flown to under the overlay and back | ≤ 20 ms ok, ≤ 40 ms weak, slower or no world failed |
+| Sound | a 1 s 440 Hz tone at −18 dBFS through the current output, named; `Y` heard, `N` not | not heard fails ("check the sound output, then press C again") |
+| Clips | a 2 MB range request of the next clip (or plate), timed; `file://` is local files | under 1.5 MB/s, or unreachable, is weak: use the zip |
+| Screen | size in device pixels and refresh | under 1280 wide or 50 Hz is weak |
+
+The recommendation comes from the world alone: ≤ 20 ms live at the tier the
+deck would start at, ≤ 40 ms live one tier down, else recorded where the deck
+has plates, light where it has none. `Enter` takes it, `1` live, `2` recorded,
+`3` light, `Esc` (or any slide key) closes; the keys work in either window and
+act once. The choice goes to the mode store (why `check`); live with a tier
+builds the world again at that tier. A deck left in recorded by a rehearsal
+boots at the floor tier; `L`, or the check's live, builds it again at the
+device's tier. `stage.check.lang: lt` words it in Lithuanian; the mode names
+follow `stage.sound.labels`. Scoring and words: `stage/check-run.js`; the
+overlay and the measurements: `components/StageCheck.vue`.
 
 ## Develop
 

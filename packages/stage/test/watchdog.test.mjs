@@ -116,5 +116,6 @@ test('review #2: it judges only once the guard has done what it can, and the gua
 test('review #3: a world fallen back for slowness rests, and a fallback keeps it resting', () => {
   const src = read('../components/Stage.vue');
   assert.match(src, /if \(tier >= MAX_TIER\) \{ space\?\.setPaused\(true\); return fallback\(why/);
-  assert.match(src, /const rest = \(\) => space\?\.setPaused\(document\.hidden \|\| covered\.value \|\| recordedRest\.value \|\| status\.status === 'fallback'\)/);
+  // (the check's 5 s render keeps it drawing for its length: Task 8)
+  assert.match(src, /const rest = \(\) => space\?\.setPaused\(!checking\.value && \(document\.hidden \|\| covered\.value \|\| recordedRest\.value \|\| status\.status === 'fallback'\)\)/);
 });

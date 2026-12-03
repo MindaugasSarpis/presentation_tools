@@ -93,6 +93,12 @@ const SPIES = () => {
     if (sink) AC.prototype.setSinkId = function (id, ...r) { window.__sinks.push(id); return sink.call(this, id, ...r) }
     window.AudioContext = class extends AC { constructor(...a) { super(...a); window.__contexts.push(this) } }
   }
+  // the check's tone (StageCheck.vue): every oscillator started, at its frequency
+  window.__tones = []
+  if (window.OscillatorNode) {
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (...a) { window.__tones.push(this.frequency.value); return start.apply(this, a) }
+  }
 }
 const opened = []   // every context a scenario made: the runner closes them all, however the scenario ended
 const context = async () => { const c = await browser.newContext({ viewport: VIEWPORT }); opened.push(c); await c.addInitScript(SPIES)
@@ -418,7 +424,8 @@ scenario('recorded-key-presenter-to-audience', {}, async () => {
 })
 
 // Recorded mode runs the world at the last tier on the slides that have no plate (slide 3 is a clip: none), so the
-// world is built again once on entering it (the heat step's road); L keeps the lowered tier. The layer says what stands.
+// world is built again once on entering it (the heat step's road); L builds it again at the tier the deck started at
+// (the mode alone lowered it; Task 8). The layer says what stands.
 scenario('recorded-floors-the-world', {}, async () => {
   const ctx = await context(), page = await open(ctx, '/3')
   const tier = () => page.evaluate(() => window.__stage?.tier ?? null)
@@ -429,7 +436,28 @@ scenario('recorded-floors-the-world', {}, async () => {
     need(await until(async () => (await tier()) === 3 && (await page.evaluate(() => window.__stage?.state?.().layer)) === 'world-floor', 20000), `in recorded the tier is ${await tier()} (was ${before}), layer ${await layer(page)}; not 3 and world-floor`)
     await page.keyboard.press('l')
     need(await waitLayer(page, 'world', 5000), `back in live the layer is ${await layer(page)}`)
-    need(await tier() === 3, `L gave the tier back (${await tier()})`)
+    // the mode alone lowered it: L builds the world again at the tier the deck started at (Task 8)
+    need(await until(async () => (await tier()) === before, 20000), `L left the tier at ${await tier()}, not ${before}`)
+  } finally { await ctx.close() }
+})
+
+// A deck that boots in recorded (a rehearsal's mode, < 30 min old) builds its world at the floor; L builds it again
+// at the tier the device was given, and the check's live with its tier builds it at that tier (the 'mode' road).
+scenario('recorded-boot-then-live', {}, async () => {
+  const ctx = await context()
+  await inMode(ctx, 'recorded')
+  const page = await open(ctx, '/3')
+  const tier = () => page.evaluate(() => window.__stage?.tier ?? null)
+  try {
+    need(await until(async () => (await tier()) === 3 && (await page.evaluate(() => window.__stage?.state?.().layer)) === 'world-floor', 20000), `booted in recorded: tier ${await tier()}, layer ${await layer(page)}; not 3 and world-floor`)
+    const probed = await page.evaluate(() => window.__stage.probedTier)
+    need(Number.isInteger(probed) && probed < 3, `the probed tier is ${probed}: the scenario needs one under the floor`)
+    await page.keyboard.press('l')
+    need(await until(async () => (await tier()) === probed && (await layer(page)) === 'world', 20000), `after L: tier ${await tier()} (probed ${probed}), layer ${await layer(page)}`)
+    // the check chose live at another tier: the world is built at it
+    const want = probed === 2 ? 1 : 2
+    await page.evaluate((t) => window.dispatchEvent(new CustomEvent('slidev-stage:check-choice', { detail: { mode: 'live', tier: t } })), want)
+    need(await until(async () => (await tier()) === want, 20000), `after the check's live at tier ${want}: tier ${await tier()}`)
   } finally { await ctx.close() }
 })
 
@@ -490,16 +518,57 @@ scenario('light-mode', {}, async () => {
   } finally { await ctx.close() }
 })
 
-scenario('check-opens-on-key', { todo: 'Task 8' }, async () => {
+// The check (Shift+C; StageCheck.vue, stage/check-run.js): the overlay with its five lines, the tone in the window that
+// measures (a 440 Hz oscillator started), Y answers it, a recommendation, Esc closes. A machine without WebGL2 is
+// recommended the recordings. Shift+C in the presenter's window: the overlay in both, the tone in the audience's only,
+// Y and Enter from the presenter's window act in the audience's.
+const checkLines = (page) => page.locator('.stage-check [data-check-line], .stage-check li').count()
+const checkPhase = (page) => page.evaluate(() => document.querySelector('.stage-check')?.dataset.phase ?? null)
+const tones = (page) => page.evaluate(() => window.__tones.filter((f) => Math.abs(f - 440) < 0.5).length)
+const recommended = (page) => page.evaluate(() => document.querySelector('.stage-check [data-recommended]')?.dataset.recommended ?? null)
+scenario('check-opens-on-key', { ms: 240000 }, async () => {
   const ctx = await context(), page = await open(ctx, '/2')
   try {
+    await page.waitForFunction(() => document.documentElement.dataset.stageLayer === 'world', null, { timeout: 20000 }).catch(() => {})
     await page.keyboard.press('Shift+C')
     need(await page.waitForSelector('.stage-check', { state: 'visible', timeout: 5000 }).catch(() => null), '.stage-check did not open on Shift+C')
-    const lines = await page.locator('.stage-check [data-check-line], .stage-check li').count()
+    const lines = await checkLines(page)
     need(lines === 5, `${lines} result lines, not 5`)
-    need(await page.locator('.stage-check [data-recommended]').count() > 0, 'no recommended mode shown')
+    need(await until(async () => (await checkPhase(page)) === 'tone', 20000), `the tone never asked (phase ${await checkPhase(page)})`)
+    need(await tones(page) === 1, `${await tones(page)} tones of 440 Hz started, not 1`)
+    await page.keyboard.press('y')
+    need(await until(() => recommended(page), 30000), `no recommended mode shown (phase ${await checkPhase(page)})`)
+    const text = await page.locator('.stage-check').innerText()
+    console.log(`     check-opens-on-key: ${text.replace(/\s+/g, ' ').slice(0, 300)}`)
+    need(await page.locator('.stage-check [data-key="sound"][data-status="ok"]').count() === 1, 'Y did not make the sound line ok')
     await page.keyboard.press('Escape')
     need(await page.locator('.stage-check').isHidden(), '.stage-check stayed open on Esc')
+    // no WebGL2: the recordings (the served copy has plates)
+    const ctx2 = await context(), bare = await open(ctx2, '/2', 'stage-force=no-webgl2')
+    await bare.keyboard.press('Shift+C')
+    need(await until(async () => (await checkPhase(bare)) === 'tone', 20000), 'stage-force=no-webgl2: the tone never asked')
+    await bare.keyboard.press('n')
+    need(await until(() => recommended(bare), 30000), 'stage-force=no-webgl2: no recommendation')
+    need(await recommended(bare) === 'recorded', `stage-force=no-webgl2: recommended ${await recommended(bare)}, not recorded`)
+    need(await bare.locator('.stage-check [data-key="sound"][data-status="failed"]').count() === 1, 'N did not fail the sound line')
+    await bare.keyboard.press('Enter')
+    need(await until(async () => (await modeOf(bare)) === 'recorded', 3000), `Enter did not take the recommendation (mode ${await modeOf(bare)})`)
+    need(await bare.locator('.stage-check').isHidden(), 'the check stayed open after Enter')
+    // the presenter's window asks; the audience's measures and plays the tone; both show it
+    const ctx3 = await context()
+    const audience = await open(ctx3, '/2'), presenter = await open(ctx3, '/presenter/2')
+    await presenter.keyboard.press('Shift+C')
+    need(await presenter.waitForSelector('.stage-check', { state: 'visible', timeout: 5000 }).catch(() => null), 'the presenter window shows no check')
+    need(await audience.waitForSelector('.stage-check', { state: 'visible', timeout: 5000 }).catch(() => null), 'the audience window shows no check after Shift+C in the presenter window')
+    need(await until(async () => (await checkPhase(presenter)) === 'tone' && (await checkPhase(audience)) === 'tone', 20000), `the tone phase: presenter ${await checkPhase(presenter)}, audience ${await checkPhase(audience)}`)
+    need(await tones(audience) === 1 && await tones(presenter) === 0, `tones: audience ${await tones(audience)}, presenter ${await tones(presenter)} (want 1 and 0)`)
+    await presenter.keyboard.press('y')
+    need(await until(async () => (await recommended(audience)) && (await recommended(presenter)), 30000), `the result: audience ${await recommended(audience)}, presenter ${await recommended(presenter)}`)
+    need(await audience.locator('.stage-check [data-key="sound"][data-status="ok"]').count() === 1, 'Y in the presenter window did not answer the audience window\'s tone')
+    const rec = await recommended(audience)
+    await presenter.keyboard.press('Enter')
+    need(await until(async () => (await audience.locator('.stage-check').isHidden()) && (await presenter.locator('.stage-check').isHidden()), 3000), 'Enter in the presenter window did not close the check in both')
+    need(await until(async () => (await modeOf(audience)) === rec, 3000), `the audience window's mode is ${await modeOf(audience)}, not the recommended ${rec}`)
   } finally { await ctx.close() }
 })
 
