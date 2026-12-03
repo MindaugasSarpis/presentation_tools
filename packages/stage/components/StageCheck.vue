@@ -97,9 +97,18 @@ async function timedRead(url, r, { bust = false } = {}) {
       const { done, value } = await reader.read()
       if (done) break
       bytes += value.byteLength
-      if (bytes >= 2097152) { try { reader.cancel() } catch { /* done */ } break }
+      // a clip is cut at 2 MB; the deck's own file is read to its end (its Range asks for 2 MB at most), so the
+      // browser's record of it, with the bytes that came over the wire, is complete
+      if (!bust && bytes >= 2097152) { try { reader.cancel() } catch { /* done */ } break }
     }
     const s = (performance.now() - t0) / 1000
+    // fetch bodies are decoded: a gzip or brotli file is 3-4x smaller on the wire than read. The resource
+    // entry's encoded size is what crossed the network (same-origin: always given)
+    if (bust) {
+      const e = (performance.getEntriesByName?.(u) || []).slice(-1)[0]
+      const wire = Number(e?.encodedBodySize) || Number(e?.transferSize) || 0
+      if (wire > 0) bytes = Math.min(bytes, wire)
+    }
     return bytes >= 16384 && s > 0 ? bytes / s : null
   } catch { return null } finally { clearTimeout(timer) }   // blocked, offline, a CORS refusal
 }

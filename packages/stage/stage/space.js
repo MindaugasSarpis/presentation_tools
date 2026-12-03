@@ -24,7 +24,8 @@ import { twinkleUniform, twinkleAt } from './twinkle.js';
 import { createWatchdog } from './watchdog.js';
 import { createHeatMeter } from './heat.js';
 import { STALL } from './stall.js';
-import { frameSkip, guardSlow } from './modes.js';
+import { frameSkip } from './modes.js';
+import { createFrameGuard } from './guard.js';
 
 // The stage: one persistent 3D world under a whole deck. A path of built
 // scenes (stations) stands in an ambient field of dust; slides steer the
@@ -473,7 +474,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   let lastT = performance.now(), maxFps = null, raf = 0, paused = false, elapsed = 0, disposed = false, frames = 0;
   // another clock the world keeps pace with (a slide's `clock: music`): () => seconds | null
   let clockSrc = null, srcPrev = null;
-  let guardStage = 0, winFrames = 0, winTime = 0, wallUp = 0;
+  let guardStage = 0;
+  const guard = createFrameGuard();   // stage/guard.js: 2 s windows of wall time, judged by their median frame
   // the watchdog: still slow once the guard has done what it can → onEvent('slow') once (Stage.vue hands the
   // slide to its plate and builds the world a tier lower); never under the recorder, which runs slow on purpose
   // (nor in an automated browser: the smokes and shots run on software GL, slow by design). Its own option
@@ -673,21 +675,13 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     // frame-rate guard: step the pixel ratio down, then halve the field, if slow —
     // before this frame's render, so the resized canvas is drawn at once (a resize
     // clears it, and a frame of page background showed through)
-    // In wall time: the world's own time is clamped at 12 fps, so at 3 fps (llvmpipe at 1920 × 1080) a window of it
-    // took four times as long, and the plate came after half a minute. A frame past a second is a gap, not counted.
-    if (wallDt <= 1) wallUp += wallDt;
-    if (opt.guard !== false && wallUp > 4 && guardStage < 2 && wallDt <= 1) {
-      winFrames++; winTime += wallDt;
-      if (winTime >= 2) {
-        if (guardSlow(winFrames / winTime, maxFps)) {   // under a cap, the cap's own rate is not slowness
-          guardScale = guardStage === 0 ? 0.7 : 0.5;
-          applyDpr();
-          if (guardStage === 1) fieldGeo.setDrawRange(0, Math.floor(count / 2));
-          guardStage++;
-          dog.reset(performance.now() / 1000, { grace: 0 });   // the watchdog judges the guard's last step afresh: a full window, no grace
-        }
-        winFrames = 0; winTime = 0;
-      }
+    // (wall time, a window's median frame: stage/guard.js; under a cap, the cap's own rate is not slowness)
+    if (opt.guard !== false && guardStage < 2 && guard.feed(wallDt, maxFps)) {
+      guardScale = guardStage === 0 ? 0.7 : 0.5;
+      applyDpr();
+      if (guardStage === 1) fieldGeo.setDrawRange(0, Math.floor(count / 2));
+      guardStage++;
+      dog.reset(performance.now() / 1000, { grace: 0 });   // the watchdog judges the guard's last step afresh: a full window, no grace
     }
     // `post: false` (?stage-post=off): the scene straight to the screen, no
     // bloom or finish, to tell a post-processing fault from a scene one
@@ -861,7 +855,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       if (next === maxFps) return;
       maxFps = next;
       // what the guards measured was another rate: they start afresh (a cap is not a slow frame, nor its lifting a fast one)
-      heat.reset(performance.now() / 1000); winFrames = 0; winTime = 0; dog.reset(performance.now() / 1000);
+      heat.reset(performance.now() / 1000); guard.reset(); dog.reset(performance.now() / 1000);
     },
     setPost(on) { opt.post = on === false ? false : post0; },
     get maxFps() { return maxFps; },

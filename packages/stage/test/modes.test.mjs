@@ -192,8 +192,8 @@ test('the frame guard does not read the cap as slow; the guards start afresh whe
   assert.equal(run(false), 'hot');
   assert.equal(run(true), 'ok');
   const src = read('../stage/space.js');
-  assert.match(src, /setMaxFps\(fps\) \{[\s\S]*?heat\.reset\([\s\S]*?winFrames = 0; winTime = 0; dog\.reset\(/);
-  assert.match(src, /guardSlow\(winFrames \/ winTime, maxFps\)/);
+  assert.match(src, /setMaxFps\(fps\) \{[\s\S]*?heat\.reset\([\s\S]*?guard\.reset\(\); dog\.reset\(/);
+  assert.match(src, /guard\.feed\(wallDt, maxFps\)/);   // stage/guard.js judges a window with guardSlow (test/watchdog.test.mjs)
 });
 
 test('a reduced-motion world-floor base is a running world: the mode reads it', () => {

@@ -80,7 +80,7 @@ export const STRINGS = {
     screenText: '{w} × {h}', screenHz: '{w} × {h}, {hz}', screenSmall: '{screen} – pranešimas sukurtas 1920 × 1080 ekranui',
     recommended: 'Rekomenduojama',
     live: 'Gyvai', recorded: 'Įrašas', light: 'Lengvas',
-    keyAccept: 'priima', keyClose: 'uždaro (ir išeina iš viso ekrano)',
+    keyAccept: 'priima', keyClose: 'uždaro (ir išjungia viso ekrano režimą)',
     ready: 'Enter pradeda patikrą, Esc uždaro',
     waitAudience: 'Matuojama projektoriaus lange …',
     noAudience: 'Projektoriaus langas neatsako: atidarykite pristatymą jame ir ten paspauskite Shift+C',

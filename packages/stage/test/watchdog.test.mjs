@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createWatchdog } from '../stage/watchdog.js';
+import { createFrameGuard } from '../stage/guard.js';
 import { PLATE_REASONS, fallbackLayer } from '../stage/fallback.js';
 import { FALLBACK_REASONS } from '../stage/diagnose.js';
 import { OPTION_KEYS } from '../stage/types.js';
@@ -120,11 +121,39 @@ test('review #3: a world fallen back for slowness rests, and a fallback keeps it
   assert.match(src, /const rest = \(\) => space\?\.setPaused\(!checking\.value && \(document\.hidden \|\| covered\.value \|\| recordedRest\.value \|\| status\.status === 'fallback'\)\)/);
 });
 
-// At 3 fps (CI's llvmpipe at 1920 × 1080, Task 8) the guard's windows counted the world's clamped time and took four
-// times as long: the plate came after half a minute. They count wall time, a frame past a second (a gap) not at all.
-test('the frame guard counts wall time, gaps left out', () => {
+// The frame guard (stage/guard.js): wall time, so a 3 fps machine steps down in seconds, not half a minute (Task 8);
+// a window judged by its median frame, so a fast machine's few long frames (first-visit compiles, uploads, a decoder
+// starting) do not step it down for good. Each case at 40 alignments of the long frames against the windows.
+const runGuard = (frames, maxFps = null) => {
+  const g = createFrameGuard();
+  let t = 0;
+  const steps = [];
+  for (const dt of frames) { t += dt; if (g.feed(dt, maxFps)) steps.push(+t.toFixed(2)); }
+  return steps;
+};
+const steady = (fps, seconds) => Array(Math.round(fps * seconds)).fill(1 / fps);
+test('the guard: one 900 ms frame on a 60 fps machine never steps it down', () => {
+  for (let k = 0; k < 40; k++) {
+    const at = 6 + k * 0.05;   // after the warm-up, across two windows' alignments
+    const frames = [...steady(60, at), 0.9, ...steady(60, 12 - at)];
+    assert.deepEqual(runGuard(frames), [], `900 ms frame at ${at.toFixed(2)} s`);
+  }
+});
+test('the guard: three 250 ms frames in 1.4 s on a 60 fps machine never step it down', () => {
+  for (let k = 0; k < 40; k++) {
+    const at = 6 + k * 0.05;
+    const frames = [...steady(60, at), 0.25, ...steady(60, 0.3), 0.25, ...steady(60, 0.3), 0.25, ...steady(60, 12 - at - 1.35)];
+    assert.deepEqual(runGuard(frames), [], `250 ms frames from ${at.toFixed(2)} s`);
+  }
+});
+test('the guard: a steady 3 fps steps down twice within 9 s', () => {
+  const steps = runGuard(steady(3, 12));
+  assert.ok(steps.length >= 2 && steps[1] <= 9, JSON.stringify(steps));
+});
+test('the guard: 30 fps under a 30 fps cap never steps; 30 fps uncapped does; a gap is not a frame', () => {
+  assert.deepEqual(runGuard(steady(30, 12), 30), []);
+  assert.ok(runGuard(steady(30, 12)).length >= 1);
+  assert.deepEqual(runGuard([...steady(60, 7), 5, ...steady(60, 5)]), []);   // a hidden tab's 5 s
   const src = read('../stage/space.js');
-  assert.match(src, /if \(wallDt <= 1\) wallUp \+= wallDt;/);
-  assert.match(src, /opt\.guard !== false && wallUp > 4 && guardStage < 2 && wallDt <= 1\) \{\s*winFrames\+\+; winTime \+= wallDt;/);
-  assert.doesNotMatch(src, /winTime \+= rd/);
+  assert.match(src, /guardStage < 2 && guard\.feed\(wallDt, maxFps\)/);
 });

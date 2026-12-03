@@ -861,12 +861,16 @@ const checkRunner = {
     platesKnown ??= probePlates({ dir: PLATES, total: nav.total.value || 0, base: base(), remote: PLATE_REMOTE }).then((v) => { if (!v) platesKnown = null; return v })
     return platesKnown
   },
-  // when no clip URL can be timed (a release refuses CORS): the deck's own largest files, as the page loaded them
+  // when no clip URL can be timed (a release refuses CORS): the deck's own files as the page loaded them, the largest
+  // that do not compress first
   siteUrls() {
     const here = location.origin
     return (performance.getEntriesByType?.('resource') || [])
       .filter((e) => e.name.startsWith(here) && !['video', 'audio'].includes(e.initiatorType) && !/\.(mp4|webm|ogg|m4a|mp3)(\?|#|$)/i.test(e.name) && !/\/(index\.html)?(\?|#|$)/.test(e.name.slice(here.length)))
-      .sort((a, b) => (b.encodedBodySize || b.transferSize || 0) - (a.encodedBodySize || a.transferSize || 0))
+      // files that do not compress (images, fonts) of some size first: what they weigh is what crosses the wire
+      .map((e) => ({ e, size: e.encodedBodySize || e.transferSize || 0, solid: /\.(png|jpe?g|webp|avif|gif|woff2?|ttf|otf|bin|ktx2|glb)(\?|#|$)/i.test(e.name) }))
+      .sort((a, b) => ((b.solid && b.size >= 100000) - (a.solid && a.size >= 100000)) || b.size - a.size)
+      .map(({ e }) => e)
       .map((e) => e.name.split('#')[0])
       .slice(0, 3)
   },
