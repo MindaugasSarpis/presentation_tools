@@ -1152,9 +1152,7 @@ The order: connect the HDMI cable and set the output first (screen, sound),
 then open the deck in Chrome or Edge, then press `Shift+C`. From the venue zip,
 unzip it first and open `index.html` (it opens over `file://`; the venue suite's
 `zip-parity` scenario runs the keys, the modes and the check on the unzipped
-bundle). If Safari is opened by accident, the `webkit` CI job runs the keys, the
-modes and the check in Playwright's WebKit; Chrome and Edge are what the talks
-are rehearsed in.
+bundle).
 
 The keys card:
 
@@ -1167,6 +1165,8 @@ F        fullscreen
 ```
 
 ## Develop
+
+The `webkit` CI job runs the venue suite's keys, modes and check scenarios in Playwright's WebKit (`--browser webkit`), for a Mac where Safari is opened by accident.
 
     pnpm install
     pnpm --filter slidev-addon-stage test            # node --test

@@ -71,7 +71,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps webkit
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg   # the suite makes its clips
-      - run: pnpm stage:build
       - run: pnpm stage:build:venue
       - run: pnpm stage:venue --browser webkit --only master-keys-every-slide --only check-opens-on-key --only recorded-key
         continue-on-error: false

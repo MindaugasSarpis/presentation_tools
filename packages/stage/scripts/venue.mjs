@@ -18,14 +18,13 @@
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
-import { mkdtemp, mkdir, rm, cp, access } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, cp, access, writeFile, readFile, readdir, symlink } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 import { serve } from '../bin/shots.mjs'
 import { launch, loadPlaywright } from '../bin/lib/chromium.mjs'
-import { pathToFileURL, fileURLToPath } from 'node:url'
-import { writeFile, readFile, readdir, symlink } from 'node:fs/promises'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
 const VIEWPORT = { width: 1920, height: 1080 }   // what the decks are made for (owner, 3 Dec)
@@ -392,27 +391,43 @@ scenario('pause-holds-music', {}, async () => {
   } finally { await ctx.close() }
 })
 
-// The player's own look-ahead attaches the clips of the next three slides; on top of it a slide one or two ahead
-// hints its clip with <link rel=preload as=video> (the first URL the player would try) once the current slide's clip
-// has loaded, or has none. From file:// there is no such link.
-const preloads = (page) => page.evaluate(() => [...document.querySelectorAll('link[rel=preload][as=video]')].map((l) => l.href))
+// The player's look-ahead attaches the clips of the next three slides. A player ahead of the current slide asks
+// with preload="metadata" until the current slide's clip has loaded, then "auto" (no <link rel=preload as=video>:
+// Chrome and Edge fetch nothing for it). On a slide with no clip the next clips are asked for at once.
+const links = (page) => page.evaluate(() => document.querySelectorAll('link[rel=preload][as=video]').length)
 scenario('next-clips-preloaded', {}, async () => {
   const ctx = await context(), page = await ctx.newPage()
   try {
-    const seen = new Set()
-    page.on('request', (r) => { const m = /(clip_venue(?:_b)?\.webm)/.exec(r.url()); if (m) seen.add(m[1]) })
+    const seen = new Map()   // clip -> { dest, at } of its first request
+    const t0 = Date.now()
+    page.on('request', (r) => { const m = /(clip_venue(?:_b)?\.webm)/.exec(r.url()); if (m && !seen.has(m[1])) seen.set(m[1], { dest: r.headers()['sec-fetch-dest'] || r.resourceType(), at: Date.now() - t0 }) })
     await page.goto(url('/2'), { waitUntil: 'load' })
     const got = await until(() => seen.has('clip_venue.webm') && seen.has('clip_venue_b.webm'), 5000)
-    need(got, `within 5 s of slide 2, requested: ${[...seen].join(', ') || 'none'}`)
-    // slide 2 has no clip: slide 3's (one ahead) is hinted at once, slide 5's (three ahead) is not
-    const first = await until(async () => (await preloads(page)).length > 0 && (await preloads(page)), 5000)
-    need(first && first.length === 1 && /clip_venue\.webm$/.test(first[0]), `on slide 2 the preload links are ${JSON.stringify(first || await preloads(page))}, not slide 3's clip alone`)
-    // on slide 3 the clip is up: slide 5's (two ahead) is hinted once slide 3's has loaded; slide 3's own is not
-    await page.keyboard.press('ArrowRight')
-    const loaded = await until(() => page.evaluate(() => [...(window.__media ?? [])].some((e) => e.tagName === 'VIDEO' && e.isConnected && e.readyState >= 2 && !e.muted)), 15000)
-    need(loaded, 'the clip of slide 3 did not load')
-    const links = await until(async () => { const l = await preloads(page); return l.some((h) => /clip_venue_b\.webm$/.test(h)) && l }, 5000)
-    need(links && links.length === 1, `on slide 3 the preload links are ${JSON.stringify(await preloads(page))}, not slide 5's clip alone`)
+    need(got, `within 5 s of slide 2, requested: ${[...seen.keys()].join(', ') || 'none'}`)
+    need(await links(page) === 0, 'a <link rel=preload as=video> is in the page')
+    await page.close()
+    // slide 3 holds a clip that is slow to come (6 s): slide 5's player waits at metadata, then goes on to auto
+    const slow = await ctx.newPage()
+    await slow.route(/localhost.*clip_venue\.webm/, async (r) => { await sleep(6000); await r.continue().catch(() => {}) })
+    await slow.goto(url('/3'), { waitUntil: 'load' })
+    const log = await slow.evaluate(() => new Promise((done) => {
+      const t0 = performance.now(), out = { first: null, auto: null, loaded: null }
+      const tick = () => {
+        const next = document.querySelector('.slidev-page-5 video'), cur = document.querySelector('.slidev-page-3 video')
+        const now = performance.now() - t0
+        if (next && out.first === null) out.first = next.preload
+        if (next && next.preload === 'auto' && out.auto === null) out.auto = now
+        if (cur && cur.readyState >= 2 && out.loaded === null) out.loaded = now
+        if ((out.auto !== null && out.loaded !== null) || now > 20000) return done(out)
+        setTimeout(tick, 20)
+      }
+      tick()
+    }))
+    console.log(`     next-clips-preloaded: slide 5 player first '${log.first}', auto at ${log.auto?.toFixed?.(0)} ms, slide 3's clip loaded at ${log.loaded?.toFixed?.(0)} ms`)
+    need(log.first === 'metadata', `slide 5's player starts at preload "${log.first}", not metadata, while slide 3's clip loads`)
+    need(log.loaded !== null && log.auto !== null, `slide 3 loaded at ${log.loaded}, slide 5's player auto at ${log.auto}`)
+    need(log.auto >= log.loaded, `slide 5's player went to auto at ${log.auto.toFixed(0)} ms, before slide 3's clip loaded at ${log.loaded.toFixed(0)} ms`)
+    need(await links(slow) === 0, 'a <link rel=preload as=video> is in the page')
   } finally { await ctx.close() }
 })
 
@@ -712,6 +727,7 @@ scenario('zip-parity', { ms: 900000 }, async () => {
     const assets = JSON.parse(side.slice(side.indexOf('{'), side.lastIndexOf('}') + 1))
     assets['audio/venue.ogg'] = ['audio/ogg', (await readFile(join(served, 'audio', 'venue.ogg'))).toString('base64')]
     await writeFile(join(bundle, 'venue-assets.js'), `window.__venueAssets = ${JSON.stringify(assets)}\n`)
+    // `root` is the suite's one global the scenarios read; this scenario is the last registered and sets it back, so nothing after it sees file://
     const was = root
     root = pathToFileURL(join(bundle, 'index.html')).href
     try {
@@ -721,10 +737,6 @@ scenario('zip-parity', { ms: 900000 }, async () => {
         try { await s.fn() } catch (e) { throw new Error(`over file://, ${name}: ${e.message}`) }
         console.log(`     zip-parity: ${name} over file:// [${((Date.now() - t0) / 1000).toFixed(1)} s]`)
       }
-      // no <link rel=preload> from file://: the clips are beside the deck
-      const ctx = await context(), page = await open(ctx, '/2')
-      await sleep(1500)
-      need((await preloads(page)).length === 0, `file:// has preload links: ${JSON.stringify(await preloads(page))}`)
     } finally { root = was }
   } finally {
     // VENUE_KEEP_ZIP=1: keep the unzipped bundle to open by hand

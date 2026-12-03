@@ -36,14 +36,15 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', (e) => { if (navPress(e.target)) lastNavMs = performance.now() }, true)
 }
 
-// ---- the next slides' clips, asked for early ------------------------------------
-// Which slides hold a live clip, and which of them have loaded it: a slide a step or
-// two ahead of the current one hints its clip with <link rel=preload as=video> once
-// the current slide's clip has loaded (or has none), so the next clips do not queue
-// behind the one being watched. Web only: from file:// the files are beside the deck.
-const clipPages = reactive(new Set())
-const loadedPages = reactive(new Set())
-const PRELOAD_NEXT = 2
+// ---- the next clips wait their turn ---------------------------------------------
+// How many live players stand on each slide, and how many of them have settled (their clip
+// has loaded, or failed): a player on a slide ahead of the current one asks for its clip
+// with preload="metadata" until every clip on the current slide has settled, then "auto",
+// so the next clips do not queue in front of the one being watched. (A <link rel=preload
+// as=video> does nothing in Chrome and Edge.) Counted per slide: two players may share one.
+const clipPages = reactive(new Map())
+const loadedPages = reactive(new Map())
+const bump = (m, n, by) => { const v = (m.get(n) || 0) + by; if (v > 0) m.set(n, v); else m.delete(n) }
 </script>
 
 <script setup>
@@ -580,8 +581,7 @@ onMounted(() => {
   syncPlayback()
 })
 onUnmounted(() => {
-  preloadLink?.remove(); preloadLink = null
-  if ($page?.value) { clipPages.delete($page.value); loadedPages.delete($page.value) }
+  setCounted(clipPages, false); setCounted(loadedPages, false)
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('mousemove', onWindowMove)
   document.documentElement.removeEventListener('mouseleave', onPointerGone)
@@ -624,7 +624,8 @@ async function findPoster() {
 // with preload="auto" so the clip buffers while the current slide is up, in
 // dev AND in production — <link rel="preload" as="video"> is rejected by
 // Chrome and preloaded nothing, found on the deployed World of Particles
-// deck 2026-09-07), or one of the KEEP_BEHIND slides just passed (a back-step
+// deck 2026-09-07; the look-ahead waits with preload="metadata" until the
+// current slide's clip has loaded, see `gated`), or one of the KEEP_BEHIND slides just passed (a back-step
 // resumes instantly). Everything else is detached and load()ed empty so the
 // browser releases its media pipeline: Chrome caps the number of media
 // elements that may be loaded at once (per renderer, ~10 on desktop), and
@@ -675,32 +676,24 @@ const isUpcoming = computed(() => distance.value !== null && distance.value > 0 
 const isJustPassed = computed(() => distance.value !== null && distance.value < 0 && -distance.value <= KEEP_BEHIND)
 const attached = computed(() => isLive.value && (isActive.value || isUpcoming.value || isJustPassed.value))
 
-// The page's own entry, while a live player stands on it; the link, while it is wanted.
-const preloadWanted = computed(() => {
-  if (!isLive.value || typeof location === 'undefined' || location.protocol === 'file:') return false
-  const d = distance.value, now = currentPage?.value
-  if (d === null || d < 1 || d > PRELOAD_NEXT) return false
-  return !clipPages.has(now) || loadedPages.has(now)
-})
-let preloadLink = null
-watch([preloadWanted, () => fallbackChain.value[0]], ([want, href]) => {
-  preloadLink?.remove(); preloadLink = null
-  if (!want || !href) return
-  preloadLink = document.createElement('link')
-  preloadLink.rel = 'preload'; preloadLink.as = 'video'; preloadLink.href = href
-  preloadLink.type = mimeType.value
-  document.head.appendChild(preloadLink)
-}, { immediate: true })
-watch(isLive, (live) => {
-  if (!$page?.value) return
-  if (live) clipPages.add($page.value); else { clipPages.delete($page.value); loadedPages.delete($page.value) }
-}, { immediate: true })
-// settled: the clip has loaded (or cannot): the next ones may be asked for
-watch([isActive, status], ([on, st]) => {
+// This player's own entries in the two counts, kept in step with `isLive` and the clip settling.
+const counted = { clipPages: null, loadedPages: null }
+function setCounted(map, on) {
+  const key = map === clipPages ? 'clipPages' : 'loadedPages'
   const n = $page?.value
   if (!n) return
-  if (on && (st === 'ready' || st === 'error')) loadedPages.add(n); else loadedPages.delete(n)
-}, { immediate: true })
+  if (on && counted[key] === null) { counted[key] = n; bump(map, n, 1) }
+  else if (!on && counted[key] !== null) { bump(map, counted[key], -1); counted[key] = null }
+}
+const currentSettled = computed(() => {
+  const now = currentPage?.value
+  const clips = clipPages.get(now) || 0
+  return clips === 0 || (loadedPages.get(now) || 0) >= clips
+})
+const gated = computed(() => isUpcoming.value && !isActive.value && !currentSettled.value)
+watch(isLive, (live) => setCounted(clipPages, live), { immediate: true })
+// settled: the clip has loaded (or cannot): the next ones may be asked for in full
+watch([isActive, status], ([on, st]) => setCounted(loadedPages, on && (st === 'ready' || st === 'error')), { immediate: true })
 
 watch(attached, (yes) => {
   if (yes) {
@@ -748,7 +741,7 @@ watch(cutCovering, (covered) => {
       muted
       playsinline
       webkit-playsinline
-      :preload="attached || !autoplay ? 'auto' : 'none'"
+      :preload="!attached && autoplay ? 'none' : gated ? 'metadata' : 'auto'"
       :style="{ objectFit: effFit }"
       @loadeddata="onLoaded"
       @ended="onEnded"
