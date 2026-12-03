@@ -559,12 +559,14 @@ scenario('check-opens-on-key', { ms: 240000 }, async () => {
     await bare.keyboard.press('Enter')
     need(await until(async () => (await modeOf(bare)) === 'recorded', 3000), `Enter did not take the recommendation (mode ${await modeOf(bare)})`)
     need(await bare.locator('.stage-check').isHidden(), 'the check stayed open after Enter')
-    // the presenter's window asks; the audience's measures and plays the tone; both show it
+    // the presenter's window asks; the audience's measures and plays the tone; both show it (the two worlds before are
+    // closed: on CI's llvmpipe three worlds at 1920 × 1080 starve the pages)
+    await ctx2.close(); await page.close()
     const ctx3 = await context()
     const audience = await open(ctx3, '/2'), presenter = await open(ctx3, '/presenter/2')
     await presenter.keyboard.press('Shift+C')
     need(await presenter.waitForSelector('.stage-check', { state: 'visible', timeout: 5000 }).catch(() => null), 'the presenter window shows no check')
-    need(await audience.waitForSelector('.stage-check', { state: 'visible', timeout: 5000 }).catch(() => null), 'the audience window shows no check after Shift+C in the presenter window')
+    need(await audience.waitForSelector('.stage-check', { state: 'visible', timeout: 10000 }).catch(() => null), `the audience window shows no check after Shift+C in the presenter window (presenter: ${await checkPhase(presenter)})`)
     need(await until(async () => (await checkPhase(presenter)) === 'tone' && (await checkPhase(audience)) === 'tone', 20000), `the tone phase: presenter ${await checkPhase(presenter)}, audience ${await checkPhase(audience)}`)
     need(await tones(audience) === 1 && await tones(presenter) === 0, `tones: audience ${await tones(audience)}, presenter ${await tones(presenter)} (want 1 and 0)`)
     await presenter.keyboard.press('y')

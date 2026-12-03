@@ -221,10 +221,16 @@ function open() {
     ask.value = ''
     lines.value = pending()
     phase.value = 'waiting'
-    post({ type: 'run', id })
+    // asked again each second while no answer has come (a window still mounting its check misses the first), 4 s in all
     clearTimeout(waitTimer)
-    const asked = id
-    waitTimer = setTimeout(() => { if (id === asked && phase.value === 'waiting') phase.value = 'none' }, 3000)
+    const asked = id, t0 = Date.now()
+    const request = () => {
+      if (id !== asked || phase.value !== 'waiting') return
+      if (Date.now() - t0 >= 4000) { phase.value = 'none'; return }
+      post({ type: 'run', id: asked })
+      waitTimer = setTimeout(request, 1000)
+    }
+    request()
     return
   }
   warmAudio()   // in the gesture: the context the tone plays on runs from this press on
@@ -282,7 +288,7 @@ function onKey(e) {
 function onMessage(m) {
   const d = m?.data || {}
   if (d.type === 'run' && !props.presenter) {
-    if (run && run.id === d.id) return
+    if (d.id && d.id === id) return   // asked again for a run this window has (or had): one run per id
     measure(String(d.id || newId()))
     return
   }
