@@ -6,6 +6,31 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## 1.0.0-rc.4 — 2026-12-03
+
+slidev-videos 1.0.0-rc.4 · slidev-addon-stage 1.0.0-rc.4 · slidev-addon-videos 1.0.0-rc.4 · slidev-addon-explain3d 1.0.0-rc.4
+
+Fixes from rc.3's review of the takeover, a choice of look for it off the pose, and two venue fixes from MasterTalk's review.
+
+For a deck (stage):
+
+- **The takeover's hand-back shows no black.** When the world took the slide back from its plate (a world rebuilt on the slide by a tier step, or one that booted after 8 s), the still had gone and the grains were not yet placed: the slide showed the world without its picture until they were (black, then the picture). The world's canvas also fades in over 1.2 s after a boot. Now the still comes back at once, with no transition, as soon as the world takes the slide, and goes at once when the grains are drawn and the canvas is fully in. From the pose the grains are the still, so nothing changes on screen. On the venue deck: rc.3 showed 2 to 4 frames without the picture and a mean luma of 14 against 89; rc.4 shows none. `<StageDepthGrains>` does the same, and then dissolves the still onto its grains (they are not the still). A rebuild no longer brings its still back to dissolve again.
+- **Apple GPUs:** the overlay that draws the takeover's grains adds into a half-float target. In rc.3 it used 32-bit float where the GPU had it, and blending into that needs `EXT_float_blend`, which a Mac may not have: the grains would have gone once the still faded. The fidelity gate still passes: SSIM 0.978 on MasterTalk's frame.
+- **`turned`** (new prop on `<StageTakeover>`): how the grains look once the camera has left the pose they were made from. `'sheet'` (the default, rc.3's look) keeps every grain as at the pose. With `'cloud'`, as the camera turns, the dimmer grains darken by their brightness and the world's vignette comes onto them, so the brighter structure stands out the way rc.2's cloud did. Both change smoothly with the turn, and at the pose both are the still.
+- `layout: 'density'` grains were drawn at about half their size: they are sized by their mean spacing again.
+- The console warns when the takeover's slide has a scrim (`space.dim` unset or not 0: the scrim darkens the grains and not the still; a content slide's default is 0.6) or idle sway on a slide without a path (`sway` unset or not 0: the camera leaves the pose). It also warns when `gain` is under 0.8 with the `'even'` layout (an rc.2 tuning carried over). Give the slide `space: { dim: 0, sway: 0 }`.
+- At the default `n` (140 000), MasterTalk's frame measures SSIM 0.935 against the still. For a detailed full frame use `n` 500 000 (0.978). The element's README says so next to its example.
+- Plates recorded on rc.2 filmed the grains coming in, in rc.2's look. Since rc.3 the grains are revealed whole as they are placed, so record those plates again.
+- **No plate for a clip slide.** Where the world cannot run, the stage asked for `NN-plate.mp4` for every slide near the one on screen, clip slides included. A clip slide's plate (MasterTalk: a stale 17 MB one, after a slide was inserted) downloaded and played hidden under the clip. Now a slide whose `<VideoPlayer>` fills it (fit `cover`) gets no plate request, and a neighbouring slide's plate is requested only once that slide's page has drawn without such a clip. The player marks its fit on its root (`data-video-fit`).
+
+For a deck (videos, the venue zip):
+
+- **`/figures/…` in the venue zip.** A slide that names a public file from the root (`<img src="/figures/x.png">`, as decks write it) pointed, in the zip opened from the folder (`file://`), at the folder above the deck, and the image stayed black. Vite refers to such a file from `assets/` (`new URL('../figures/x.png', import.meta.url)`), but the venue build moves the code into `index.html`. The venue plugin (`venue/file.js`, which `slidev-videos venue` turns on) now rewrites those paths relative to the page. The `file://` shim also maps a root path to the deck's folder.
+
+For this repository: the venue suite adds `takeover-late-boot-plate` (the world's data held back 12 s: the plate, then the world, with no frame without the picture) and `plates-skip-clip-slides`. `takeover-rebuild-keeps-still-gone` now checks each frame of the hand-back and the mean luma of screenshots taken during it. `zip-parity` checks over `file://` that slide 8's `/figures/venue_mark.png` loads. Venue slide 9 has `dim: 0, sway: 0`. `scripts/takeover-fidelity.mjs` reads its arguments only when run as a script (the venue suite imports `pngLuma` from it).
+
+To use it, a talk pins all three at `v1.0.0-rc.4` (the README's install lines).
+
 ## 1.0.0-rc.3 — 2026-12-03
 
 slidev-videos 1.0.0-rc.3 · slidev-addon-stage 1.0.0-rc.3 · slidev-addon-videos 1.0.0-rc.3 · slidev-addon-explain3d 1.0.0-rc.3
