@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { scoreCheck, STRINGS, heaviestSlide, checkInAddress, checkKey, median, checkStrings, gpuShort, CHECK_CHANNEL } from '../stage/check-run.js';
+import { scoreCheck, STRINGS, heaviestSlide, checkInAddress, checkKey, median, checkStrings, gpuShort, recommendText, CHECK_CHANNEL } from '../stage/check-run.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -75,7 +75,7 @@ test('the sound line names the output, and the not-heard text says what to do', 
   const r = scoreCheck({ ...ok, tone: 'not-heard', output: 'HDMI (Intel Display Audio)' });
   const s = r.lines.find((l) => l.key === 'sound');
   assert.match(s.text, /HDMI \(Intel Display Audio\)/);
-  assert.match(s.text, /check the sound output, then press C again/);
+  assert.match(s.text, /check the sound output, then press Shift\+C again/);
   assert.match(scoreCheck({ ...ok, tone: 'heard' }).lines.find((l) => l.key === 'sound').text, /system default/);
   assert.equal(scoreCheck({ ...ok, tone: 'skipped' }).lines.find((l) => l.key === 'sound').status, 'weak');
   // the tone does not decide the mode: the world does
@@ -126,12 +126,12 @@ test('the texts, whole: each unit once', () => {
   const r = scoreCheck({ ...ok, gl: { webgl2: true, tier: 0, gpu: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_5_0 ps_5_0, D3D11)' }, frames: Array(10).fill(16.7), clips: { bytesPerS: 1.2e6, local: false } });
   const t = Object.fromEntries(r.lines.map((l) => [l.key, l.text]));
   assert.equal(t.gpu, 'WebGL2 · NVIDIA GeForce RTX 3060');
-  assert.equal(t.speed, '16.7 ms per frame');
+  assert.equal(t.speed, '16.7 ms per frame at full quality');
   assert.equal(t.sound, 'Heard on system default');
   assert.equal(t.clips, '1.2 MB/s: slow, use the zip');
   assert.equal(t.screen, '1920 × 1080, 60 Hz');
   const lt = Object.fromEntries(scoreCheck({ ...ok, lang: 'lt', frames: Array(10).fill(16.7), clips: { bytesPerS: 8e6, local: false } }).lines.map((l) => [l.key, l.text]));
-  assert.equal(lt.speed, '16,7\u00a0ms vienam kadrui');
+  assert.equal(lt.speed, '16,7\u00a0ms vienam kadrui, pilna kokybė');
   assert.equal(lt.sound, 'Girdimas per numatytąją sistemos išvestį');
   assert.equal(lt.clips, '8\u00a0MB/s');
   assert.equal(lt.screen, '1920 × 1080, 60\u00a0Hz');
@@ -145,6 +145,51 @@ test('the GPU name without ANGLE\'s wrapping', () => {
   // the software check reads the whole name
   const sw = scoreCheck({ ...ok, gl: { webgl2: true, tier: 0, gpu: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)' } });
   assert.equal(sw.lines[0].status, 'weak');
+});
+
+test('the tone the browser held (a suspended context): weak, says what to do, no Y/N', () => {
+  const s = scoreCheck({ ...ok, tone: 'blocked' }).lines.find((l) => l.key === 'sound');
+  assert.equal(s.status, 'weak');
+  assert.equal(s.text, 'The browser holds the sound: press a key in the projected window, then Shift+C');
+  assert.match(scoreCheck({ ...ok, lang: 'lt', tone: 'blocked' }).lines.find((l) => l.key === 'sound').text, /Shift\+C$/);
+});
+
+test('the frame guard stepping in during the render: the one-step-lighter band', () => {
+  const r = scoreCheck({ ...ok, gl: { webgl2: true, tier: 1 }, frames: Array(100).fill(15), guardStepped: true });
+  assert.equal(r.recommend, 'live'); assert.equal(r.tier, 2);
+  const sp = r.lines.find((l) => l.key === 'speed');
+  assert.equal(sp.status, 'weak');
+  assert.equal(sp.text, '15 ms per frame at step 1 of 3, after the frame guard lowered the resolution: one step lighter');
+  // slower than 40 ms stays slow
+  assert.equal(scoreCheck({ ...ok, frames: Array(100).fill(50), guardStepped: true }).recommend, 'recorded');
+});
+
+test('the recommended tier is never above the tier measured', () => {
+  for (const t of [0, 1, 2, 3]) for (const ms of [10, 30]) {
+    const r = scoreCheck({ ...ok, gl: { webgl2: true, tier: t }, frames: Array(50).fill(ms) });
+    assert.ok(r.tier >= t, `measured at ${t}, ${ms} ms: ${r.tier}`);
+  }
+  assert.equal(scoreCheck({ ...ok, gl: { webgl2: true, tier: 2 }, frames: Array(50).fill(12) }).lines.find((l) => l.key === 'speed').text, '12 ms per frame at step 2 of 3');
+});
+
+test('clips: the clip host refused a timed read, the deck\'s own server answered; offline', () => {
+  const site = scoreCheck({ ...ok, clips: { bytesPerS: 9e6, local: false, via: 'site' } }).lines.find((l) => l.key === 'clips');
+  assert.equal(site.status, 'ok'); assert.doesNotMatch(site.text, /zip/); assert.match(site.text, /^9 MB\/s from the deck’s own server/);
+  const slow = scoreCheck({ ...ok, clips: { bytesPerS: 1e6, local: false, via: 'site' } }).lines.find((l) => l.key === 'clips');
+  assert.equal(slow.status, 'weak'); assert.match(slow.text, /zip/);
+  const off = scoreCheck({ ...ok, clips: { bytesPerS: null, local: false, offline: true } }).lines.find((l) => l.key === 'clips');
+  assert.equal(off.status, 'weak'); assert.equal(off.text, 'Offline: use the zip');
+});
+
+test('the recommendation in words, no tier numbers', () => {
+  const S = checkStrings('en'), L = checkStrings('lt');
+  assert.equal(recommendText({ recommend: 'live', tier: 0 }, S), 'Recommended: Live, full quality');
+  assert.equal(recommendText({ recommend: 'live', tier: 2 }, S), 'Recommended: Live, lighter (step 2 of 3)');
+  assert.equal(recommendText({ recommend: 'recorded', tier: 3 }, S), 'Recommended: Recorded');
+  assert.equal(recommendText({ recommend: 'light', tier: 3 }, S), 'Recommended: Light');
+  assert.equal(recommendText({ recommend: 'live', tier: 0 }, L), 'Rekomenduojama: Gyvai, pilna kokybė');
+  assert.equal(recommendText({ recommend: 'live', tier: 1 }, L), 'Rekomenduojama: Gyvai, lengvesnė (pakopa 1 iš 3)');
+  assert.doesNotMatch(recommendText({ recommend: 'live', tier: 1 }, S), /tier/);
 });
 
 test('the median', () => {
@@ -183,6 +228,7 @@ test('the keys: Shift+C opens (never plain c), the answers and choices by phase'
   const k = (key, extra = {}) => ({ key, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false, target: null, ...extra });
   assert.equal(checkKey(k('C', { shiftKey: true }), 'closed'), 'open');
   assert.equal(checkKey(k('c'), 'closed'), null);
+  assert.equal(checkKey(k('c', { shiftKey: true }), 'closed'), 'open');   // Caps Lock on: Shift+C reads 'c'
   assert.equal(checkKey(k('C', { shiftKey: true, ctrlKey: true }), 'closed'), null);
   assert.equal(checkKey(k('C', { shiftKey: true, repeat: true }), 'closed'), null);
   assert.equal(checkKey(k('C', { shiftKey: true, target: { tagName: 'TEXTAREA' } }), 'closed'), null);

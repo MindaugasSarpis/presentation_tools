@@ -572,6 +572,57 @@ scenario('check-opens-on-key', { ms: 240000 }, async () => {
   } finally { await ctx.close() }
 })
 
+// A deck that booted in recorded (the floor) is measured at the tier L would give: the check builds the world again
+// at the probed tier under the overlay, names it on the speed line, and puts it back at the floor when closed in recorded.
+scenario('check-measures-what-L-gives', { ms: 240000 }, async () => {
+  const ctx = await context()
+  await inMode(ctx, 'recorded')
+  const page = await open(ctx, '/3')
+  const tier = () => page.evaluate(() => window.__stage?.tier ?? null)
+  try {
+    need(await until(async () => (await tier()) === 3, 20000), `booted in recorded: tier ${await tier()}, not 3`)
+    const probed = await page.evaluate(() => window.__stage.probedTier)
+    need(Number.isInteger(probed) && probed < 3, `the probed tier is ${probed}: the scenario needs one under the floor`)
+    await page.keyboard.press('Shift+C')
+    need(await until(async () => (await checkPhase(page)) === 'tone', 40000), `the tone never asked (phase ${await checkPhase(page)}, tier ${await tier()})`)
+    need(await tier() === probed, `measured at tier ${await tier()}, not the probed ${probed}`)
+    await page.keyboard.press('y')
+    need(await until(() => recommended(page), 30000), 'no recommendation')
+    const speed = await page.locator('.stage-check [data-key="speed"] .text').innerText()
+    console.log(`     check-measures-what-L-gives: probed ${probed}, speed line "${speed}"`)
+    need(probed === 0 ? /full quality/.test(speed) : new RegExp(`step ${probed} of 3`).test(speed), `the speed line does not name the tier measured: "${speed}"`)
+    const recTier = Number(await page.evaluate(() => document.querySelector('.stage-check [data-recommended]').dataset.tier))
+    need(recTier >= probed, `recommended tier ${recTier} above the tier measured ${probed}`)
+    await page.keyboard.press('Escape')
+    need(await until(async () => (await tier()) === 3, 20000), `closed in recorded: the tier is ${await tier()}, not back at the floor`)
+  } finally { await ctx.close() }
+})
+
+// The clips' host refuses a timed read (GitHub's release assets send no CORS header): the deck's own server is timed
+// instead, and the line does not tell the presenter to use the zip. The clip here is on another origin with no CORS
+// header; the deck's own clip and plate files are kept from the check's fetch, so only the fallback can answer.
+scenario('check-clips-cors', { ms: 240000 }, async () => {
+  const other = await serve(served)
+  const ctx = await context()
+  try {
+    const page = await open(ctx, '/2', 'stage-plates=off')
+    await page.route('**/videos/**', (r) => (r.request().resourceType() === 'fetch' ? r.abort() : r.continue()))
+    await page.evaluate((port) => {
+      const box = document.createElement('div'); box.className = 'slidev-page-9'; box.style.display = 'none'
+      const v = document.createElement('video'); v.preload = 'none'; v.src = `http://127.0.0.1:${port}/videos/clip_venue.webm`
+      box.appendChild(v); document.body.appendChild(box)
+    }, other.port)
+    await page.keyboard.press('Shift+C')
+    need(await until(async () => (await checkPhase(page)) === 'tone', 20000), 'the tone never asked')
+    await page.keyboard.press('y')
+    need(await until(() => recommended(page), 30000), 'no recommendation')
+    const clips = await page.evaluate(() => { const l = document.querySelector('.stage-check [data-key="clips"]'); return { status: l?.dataset.status, text: l?.querySelector('.text')?.textContent } })
+    console.log(`     check-clips-cors: ${JSON.stringify(clips)}`)
+    need(!/zip/.test(clips.text || ''), `the clips line says "${clips.text}" though the deck's own server answered`)
+    need(/own server/.test(clips.text || ''), `the clips line "${clips.text}" is not the deck's own server's reading`)
+  } finally { await ctx.close(); await new Promise((r) => other.server.close(r)) }
+})
+
 scenario('zip-parity', { todo: 'Task 9' }, async () => {
   throw new Error('the `slidev-videos venue` build does not exist yet')
 })

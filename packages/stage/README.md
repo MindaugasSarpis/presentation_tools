@@ -1125,19 +1125,24 @@ the presenter's window asks that one, over BroadcastChannel
 | line | what | ok / weak / failed |
 | --- | --- | --- |
 | Graphics | WebGL2 and float targets, the GPU's name | a software renderer is weak; none fails |
-| 3D speed | the median frame time over 5 s at the heaviest scene (`stage.check.slide`), flown to under the overlay and back | ≤ 20 ms ok, ≤ 40 ms weak, slower or no world failed |
-| Sound | a 1 s 440 Hz tone at −18 dBFS through the current output, named; `Y` heard, `N` not | not heard fails ("check the sound output, then press C again") |
-| Clips | a 2 MB range request of the next clip (or plate), timed; `file://` is local files | under 1.5 MB/s, or unreachable, is weak: use the zip |
-| Screen | size in device pixels and refresh | under 1280 wide or 50 Hz is weak |
+| 3D speed | the median frame time over 5 s at the heaviest scene (`stage.check.slide`), flown to under the overlay and back, at the quality the world runs at (named on the line) | ≤ 20 ms ok; ≤ 40 ms, or the frame guard lowering the resolution meanwhile, weak; slower or no world failed |
+| Sound | a 1 s 440 Hz tone at −18 dBFS through the current output, named; `Y` heard, `N` not | not heard fails ("check the sound output, then press Shift+C again"); a context the browser keeps suspended (no key pressed in that window yet) is weak, with no question |
+| Clips | a 2 MB range request of the next clip (or plate), timed; where the clip host refuses a timed read (GitHub's release assets send no CORS header), the deck's own server; `file://` is local files | under 1.5 MB/s, unreachable, or offline is weak: use the zip |
+| Screen | size in device pixels and refresh (ten frame intervals) | under 1280 wide or 50 Hz is weak |
 
-The recommendation comes from the world alone: ≤ 20 ms live at the tier the
-deck would start at, ≤ 40 ms live one tier down, else recorded where the deck
-has plates, light where it has none. `Enter` takes it, `1` live, `2` recorded,
-`3` light, `Esc` (or any slide key) closes; the keys work in either window and
-act once. The choice goes to the mode store (why `check`); live with a tier
-builds the world again at that tier. A deck left in recorded by a rehearsal
-boots at the floor tier; `L`, or the check's live, builds it again at the
-device's tier. `stage.check.lang: lt` words it in Lithuanian; the mode names
+The recommendation comes from the world alone, in words ("Live, full quality",
+"Live, lighter (step 2 of 3)", "Recorded", "Light"; the tier number is in
+`?stage-debug`'s panel): ≤ 20 ms live at the tier measured, ≤ 40 ms live one
+step lighter, else recorded where the deck has plates, light where it has none;
+never above the tier measured, so a tier the machine lowered stays lowered.
+`Enter` takes it, `1` live, `2` recorded, `3` light; each closes the check.
+`Esc` (or any slide key) closes it too, but in a full-screen window `Esc` also
+leaves full screen. The keys work in either window and act once. The choice goes
+to the mode store (why `check`); live with a tier builds the world again at that
+tier. A deck left in recorded by a rehearsal boots at the floor tier; `L`, or
+the check's live, builds it again at the device's tier, and the check measures
+that tier (it builds the world there under the overlay first, and back at the
+floor when closed in recorded). `stage.check.lang: lt` words it in Lithuanian; the mode names
 follow `stage.sound.labels`. Scoring and words: `stage/check-run.js`; the
 overlay and the measurements: `components/StageCheck.vue`.
 

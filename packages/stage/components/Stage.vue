@@ -208,6 +208,7 @@ let tier = null
 // clears it: the machine lowered the tier, and that lowering stays.
 let probedTier = null
 let tierFromMode = false
+let checkLift = false      // the check built the world again at probedTier to measure it (StageCheck.vue); put back on close
 let modeTarget = null      // the tier the 'mode' road builds at (rebuild())
 const canvasKey = ref(0)
 const MAX_RESTORES = 2
@@ -534,7 +535,8 @@ async function boot() {
   if (tier == null) tier = pinnedTier() ?? pickTier(glInfo, deviceInfo())
   if (first) probedTier = tier
   // a deck that opens in recorded builds its world at the floor; L (or the check's live) builds it again at probedTier
-  if (mode.value === 'recorded' && tier < MAX_TIER) { tier = MAX_TIER; if (first) tierFromMode = true }
+  // (not while the check has lifted it to measure what L would give)
+  if (mode.value === 'recorded' && tier < MAX_TIER && !checkLift) { tier = MAX_TIER; if (first) tierFromMode = true }
   let stage = 'plugin', failed = null
   try {
     for (const p of [].concat(CFG.plugins || [])) await usePlugin(p)
@@ -623,7 +625,7 @@ function onFlight(d) {
 }
 // `c` builds again what stands at the station the pose is at
 const onKey = (e) => {
-  if (e.key !== 'c' || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.key !== 'c' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return   // Shift+C (with Caps Lock: 'c') is the check's
   const t = e.target
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
   space?.assemble()
@@ -708,8 +710,15 @@ function toLive() {
 const onCheckChoice = (e) => {
   const d = e?.detail || {}
   if (printing.value || nav.isPresenter?.value) return
+  if (d.mode === 'live') checkLift = false   // the lifted world is what live keeps
   if (d.mode !== 'live' || !Number.isFinite(d.tier)) { checkTier = null; return }
   if (mode.value === 'live') { tierFromMode = false; retier(d.tier) } else checkTier = d.tier
+}
+// The check closed (a choice, Esc, a slide key): a world it lifted to the probed tier in recorded goes back to the floor
+const onCheckClosed = () => {
+  if (!checkLift) return
+  checkLift = false
+  if (mode.value === 'recorded') floorForRecorded()
 }
 // The world built again at `target` by the 'mode' road (the heat step's: covered by the slide's plate, or the
 // living still, for the moment of it; the slide given back to the world). While that road is already under way,
@@ -788,20 +797,36 @@ function poseOfSlide(n) {
 const nextFrame = () => Promise.race([new Promise((r) => requestAnimationFrame(r)), new Promise((r) => setTimeout(() => r(null), 1000))])
 let platesKnown = null, checkRuns = 0
 const checkRunner = {
-  // WebGL2 and its targets as this machine has them (?stage-force rehearses their absence), and the tier the deck
-  // would start at: its pin, else the device's (pickTier)
+  // WebGL2 and its targets as this machine has them (?stage-force rehearses their absence), and the tier: the world's
+  // now (what the render measures: a tier the machine lowered is not recommended back), else the deck's pin or the
+  // device's (pickTier). frames() says the tier it measured at.
   gl() {
     const g = probeGL(document)
     if (OVERRIDES.force === 'no-webgl2') Object.assign(g, { webgl2: false, reason: 'no-webgl2' })
     else if (OVERRIDES.force === 'no-float-target') Object.assign(g, { float: false, halfFloat: false, reason: 'no-float-target' })
-    g.tier = pinnedTier() ?? pickTier(g, deviceInfo())
+    g.tier = space && status.status === 'running' ? tier : (pinnedTier() ?? pickTier(g, deviceInfo()))
     return g
   },
   // Fly to the heavy scene's pose under the overlay (the deck's slide does not change), let the flight land
-  // (4.5 s at most), record 5 s of frame times, fly back. [] when no world runs here.
+  // (4.5 s at most), record 5 s of frame times, fly back. → { frames, tier, guardStepped }; no frames when no world
+  // runs here. A world the mode alone lowered (a deck that booted in recorded) is first built again at the probed
+  // tier, under the overlay and the slide's plate: the check measures what L would give (put back on close
+  // unless live is chosen). guardStepped: the frame guard lowered the resolution during the render.
   async frames(ctl = {}) {
-    if (!space || status.status !== 'running' || printing.value || nav.isPresenter?.value || document.hidden) return []
+    const none = () => ({ frames: [], tier, guardStepped: false })
+    if (!space || status.status !== 'running' || printing.value || nav.isPresenter?.value || document.hidden) return none()
+    if (tierFromMode && probedTier != null && probedTier < tier) {
+      const old = space
+      checkLift = true
+      tierFromMode = false
+      if (retier(probedTier)) {
+        const t0 = performance.now()
+        while (!ctl.aborted && !(space && space !== old && status.status === 'running') && performance.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 100))
+      }
+      if (!space || status.status !== 'running' || ctl.aborted) return none()
+    }
     const sp0 = space, slide = checkSlide(), me = ++checkRuns   // a run started again supersedes this one
+    const guard0 = canvas.value?.__space?.guardStage ?? 0
     checking.value = true
     sp0.setMaxFps?.(null)
     sp0.setPost?.(OVERRIDES.post !== false)
@@ -821,7 +846,7 @@ const checkRunner = {
         times.push(now - last)
         last = now
       }
-      return times
+      return { frames: times, tier, guardStepped: (canvas.value?.__space?.guardStage ?? 0) > guard0 }
     } finally {
       if (me === checkRuns) {
         checking.value = false
@@ -833,6 +858,15 @@ const checkRunner = {
     if (!PLATES) return Promise.resolve(false)
     platesKnown ??= probePlates({ dir: PLATES, total: nav.total.value || 0, base: base(), remote: PLATE_REMOTE }).then((v) => { if (!v) platesKnown = null; return v })
     return platesKnown
+  },
+  // when no clip URL can be timed (a release refuses CORS): the deck's own largest files, as the page loaded them
+  siteUrls() {
+    const here = location.origin
+    return (performance.getEntriesByType?.('resource') || [])
+      .filter((e) => e.name.startsWith(here) && !['video', 'audio'].includes(e.initiatorType) && !/\.(mp4|webm|ogg|m4a|mp3)(\?|#|$)/i.test(e.name) && !/\/(index\.html)?(\?|#|$)/.test(e.name.slice(here.length)))
+      .sort((a, b) => (b.encodedBodySize || b.transferSize || 0) - (a.encodedBodySize || a.transferSize || 0))
+      .map((e) => e.name.split('#')[0])
+      .slice(0, 3)
   },
   // what to time: the next clip a player on the page has (its URL as its chain picked it), then the next slides' plates
   // in the player's order (stage/fallback.js plateUrls: local first in dev or a keep-videos build, the release first on a deploy)
@@ -958,6 +992,7 @@ onMounted(() => {
   if (still) { staticBg.value = true; assembled(true); return }
   checkOn.value = true
   window.addEventListener('slidev-stage:check-choice', onCheckChoice)
+  window.addEventListener('slidev-stage:check-closed', onCheckClosed)
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('keydown', onKey)
   window.addEventListener('keydown', onGesture, { once: true })
@@ -981,6 +1016,7 @@ onUnmounted(() => {
   window.removeEventListener('slidev-videos:transition', onVideoTransition)
   window.removeEventListener('slidev-videos:cover', onVideoCover)
   window.removeEventListener('slidev-stage:check-choice', onCheckChoice)
+  window.removeEventListener('slidev-stage:check-closed', onCheckClosed)
   clearTimeout(coverTimer)
   clearInterval(debugTimer)
   clearInterval(stallTimer)

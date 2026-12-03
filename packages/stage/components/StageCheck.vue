@@ -15,15 +15,16 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { warmAudio, effectsContext } from '../stage/sound.js'
 import { modeStore } from '../stage/modes.js'
-import { scoreCheck, checkStrings, checkKey, fill, CHECK_CHANNEL } from '../stage/check-run.js'
+import { scoreCheck, checkStrings, checkKey, fill, recommendText, median, CHECK_CHANNEL } from '../stage/check-run.js'
 
 const props = defineProps({
   lang: { type: String, default: 'en' },
   labels: { type: Object, default: () => ({}) },
   presenter: { type: Boolean, default: false },
   auto: { type: Boolean, default: false },          // `?check` in the address: open, waiting for Enter
-  // the stage's side: gl() → probeGL's answer with `tier`; frames(ctl) → frame times (ms) of the 5 s render;
-  // hasPlates() → Promise<boolean>; clipUrls() → URLs to time, in order
+  // the stage's side: gl() → probeGL's answer with `tier`; frames(ctl) → { frames: frame times (ms) of the 5 s
+  // render, tier: the tier they were measured at, guardStepped }; hasPlates() → Promise<boolean>;
+  // clipUrls() → URLs to time, in order; siteUrls() → the deck's own files to time when no clip URL allows it
   runner: { type: Object, required: true },
 })
 
@@ -76,38 +77,57 @@ function playTone() {
     return ac
   } catch { return null }
 }
-// a 2 MB range request of the next clip (or plate), timed; on file:// the files are local
+// A 2 MB range request of the next clip (or plate), timed; on file:// the files are local. GitHub's release
+// assets (the 302 and release-assets.githubusercontent.com) send no CORS header: a <video> plays them, a fetch
+// cannot read them. Then the deck's own server is timed instead (a same-origin file, the cache bypassed), and only
+// when that fails too, or the machine is offline, can the clips not be reached.
+async function timedRead(url, r, { bust = false } = {}) {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 10000)
+  try {
+    let u = url
+    if (bust) { const x = new URL(url, location.href); x.searchParams.set('stage-check', String(Date.now())); u = x.href }
+    const t0 = performance.now()
+    const res = await fetch(u, { headers: { Range: 'bytes=0-2097151' }, cache: 'no-store', signal: ctl.signal })
+    if (!res.ok || /text\/html/i.test(res.headers.get('content-type') || '') || !res.body) return null
+    const reader = res.body.getReader()
+    let bytes = 0
+    for (;;) {
+      if (r.aborted) { try { reader.cancel() } catch { /* done */ } return null }
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes >= 2097152) { try { reader.cancel() } catch { /* done */ } break }
+    }
+    const s = (performance.now() - t0) / 1000
+    return bytes >= 16384 && s > 0 ? bytes / s : null
+  } catch { return null } finally { clearTimeout(timer) }   // blocked, offline, a CORS refusal
+}
 async function clipSpeed(r) {
   if (location.protocol === 'file:') return { bytesPerS: null, local: true }
-  const urls = (() => { try { return props.runner.clipUrls() || [] } catch { return [] } })()
-  for (const url of urls.slice(0, 6)) {
+  if (navigator.onLine === false) return { bytesPerS: null, local: false, offline: true }
+  const list = (f) => { try { return f() || [] } catch { return [] } }
+  for (const url of list(() => props.runner.clipUrls()).slice(0, 6)) {
     if (r.aborted) break
-    const ctl = new AbortController()
-    const timer = setTimeout(() => ctl.abort(), 10000)
-    try {
-      const t0 = performance.now()
-      const res = await fetch(url, { headers: { Range: 'bytes=0-2097151' }, cache: 'no-store', signal: ctl.signal })
-      if (!res.ok || /text\/html/i.test(res.headers.get('content-type') || '') || !res.body) continue
-      const reader = res.body.getReader()
-      let bytes = 0
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        bytes += value.byteLength
-        if (bytes >= 2097152) { try { reader.cancel() } catch { /* done */ } break }
-      }
-      const s = (performance.now() - t0) / 1000
-      if (bytes >= 16384 && s > 0) return { bytesPerS: bytes / s, local: false }
-    } catch { /* blocked, offline, a CORS refusal: the next URL */ } finally { clearTimeout(timer) }
+    const bps = await timedRead(url, r)
+    if (bps) return { bytesPerS: bps, local: false, via: 'clip' }
+  }
+  for (const url of list(() => props.runner.siteUrls?.()).slice(0, 3)) {
+    if (r.aborted) break
+    const bps = await timedRead(url, r, { bust: true })
+    if (bps) return { bytesPerS: bps, local: false, via: 'site' }
   }
   return { bytesPerS: null, local: false }
 }
-// the screen in device pixels, its refresh from two frame intervals
+// the screen in device pixels, its refresh from the median of ten frame intervals
 async function screenInfo() {
   const dpr = window.devicePixelRatio || 1
   const raf = () => Promise.race([new Promise((r) => requestAnimationFrame(r)), sleep(500).then(() => null)])
-  const t = [await raf(), await raf(), await raf()]
-  const hz = t.every((x) => x != null) && t[2] > t[0] ? Math.round(1000 / ((t[2] - t[0]) / 2)) : null
+  const t = []
+  for (let i = 0; i < 11; i++) t.push(await raf())
+  const gaps = t.slice(1).map((x, i) => (x != null && t[i] != null ? x - t[i] : NaN)).filter((g) => g > 0)
+  const gap = gaps.length >= 5 ? median(gaps) : null
+  const hz = gap ? Math.round(1000 / gap) : null
   return { width: Math.round((screen?.width || innerWidth) * dpr), height: Math.round((screen?.height || innerHeight) * dpr), hz }
 }
 
@@ -131,17 +151,30 @@ async function measure(runId) {
   setLine('speed', { status: 'running', text: S.value.speedRunning })
   share()
   // the heaviest scene, 5 s (none without a world: no WebGL2 or no float targets)
+  // (the stage may first build the world again at the tier L would give: it measures that; the tier measured
+  // is the one the recommendation starts from)
   let frames = []
   const usable = gl.webgl2 && !(gl.float === false && gl.halfFloat === false)
-  if (usable) { try { frames = (await props.runner.frames(r)) || [] } catch { frames = [] } }
+  if (usable) {
+    try {
+      const got = await props.runner.frames(r)
+      frames = Array.isArray(got) ? got : got?.frames || []
+      if (Number.isFinite(got?.tier)) known.gl = { ...gl, tier: got.tier }
+      known.guardStepped = !!got?.guardStepped
+    } catch { frames = [] }
+  }
   if (!live()) return
   known.frames = frames
   setLine('speed', scored('speed'))
-  // the tone, through the output this window plays to
+  // the tone, through the output this window plays to. A context the browser keeps suspended (no key or click in
+  // this window yet, or one made again after an output change) plays nothing: then Y/N would only blame the output
   const ac = playTone()
+  if (ac && ac.state !== 'running') await Promise.race([Promise.resolve().then(() => ac.resume()).catch(() => {}), sleep(300)])
+  if (!live()) return
   const output = await outputLabel(ac)
   known.output = output
   if (!ac) known.tone = 'skipped'
+  else if (ac.state !== 'running') known.tone = 'blocked'
   else {
     ask.value = fill(S.value.toneAsk, { output: output || S.value.systemDefault })
     setLine('sound', { status: 'running', text: '' })
@@ -195,11 +228,14 @@ function open() {
   warmAudio()   // in the gesture: the context the tone plays on runs from this press on
   measure(newId())
 }
+// the stage hears that the check is over (it puts back a world it lifted for the render, unless live was chosen)
+const closed = () => { try { window.dispatchEvent(new CustomEvent('slidev-stage:check-closed')) } catch { /* old browser */ } }
 function close(send = true) {
   if (run) run.aborted = true
   run = null
   clearTimeout(waitTimer)
   if (send && id && phase.value !== 'closed') post({ type: 'key', id, action: 'close' })
+  if (phase.value !== 'closed') closed()
   phase.value = 'closed'
 }
 const GROUP = { heard: 'tone', 'not-heard': 'tone', accept: 'choice', live: 'choice', recorded: 'choice', light: 'choice', close: 'close' }
@@ -230,6 +266,7 @@ function act(action, local) {
     try { modeStore().set(mode, 'check') } catch { /* no store */ }
   }
   phase.value = 'closed'
+  closed()
 }
 function onKey(e) {
   const a = checkKey(e, phase.value)
@@ -272,11 +309,8 @@ const shown = computed(() => lines.value.map((l) => ({
   label: S.value[LABEL[l.key]],
   text: l.status === 'pending' ? S.value.pending : l.text,
 })))
-const recText = computed(() => {
-  const r = result.value
-  if (!r) return ''
-  return `${S.value.recommended}: ${S.value[r.recommend]}${r.recommend === 'live' ? ` (${fill(S.value.tier, { tier: r.tier })})` : ''}`
-})
+// in words: the owner does not read tiers (the number is on the element, and in ?stage-debug's panel)
+const recText = computed(() => recommendText(result.value, S.value))
 const keysText = computed(() => {
   const s = S.value
   return [`Enter ${s.keyAccept}`, `1 ${s.live}`, ...(result.value?.plates ? [`2 ${s.recorded}`] : []), `3 ${s.light}`, `Esc ${s.keyClose}`].join(' · ')
@@ -339,7 +373,7 @@ onUnmounted(() => {
   display: grid; grid-template-columns: 22px 190px 1fr; gap: 14px; align-items: baseline;
   padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 24px; line-height: 1.3;
 }
-.stage-check-lines .mark { width: 16px; height: 16px; border-radius: 50%; align-self: center; background: #6b7682; }
+.stage-check-lines .mark { width: 16px; height: 16px; border-radius: 50%; align-self: start; margin-top: 0.4em; background: #6b7682; }
 .stage-check-lines .label { font-weight: 700; }
 .stage-check-lines .text { color: #dfe6ee; overflow-wrap: anywhere; }
 .stage-check-lines [data-status='ok'] .mark { background: #4ade80; }

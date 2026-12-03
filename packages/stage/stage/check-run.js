@@ -5,15 +5,21 @@
 // (test/check-run.test.mjs); the page's behaviour is the venue suite's `check-opens-on-key`.
 //
 // scoreCheck({ gl, frames, tone, output, clips, screen, hasPlates, lang })
-//   gl      probeGL()'s answer, with `tier` = the tier the deck would start at (pickTier, or its pin)
+//   gl      probeGL()'s answer, with `tier` = the tier the frames were measured at (the world's now; before a
+//           world runs, the deck's pin or pickTier)
 //   frames  frame times (ms) of the 5 s render; [] when the world did not run
-//   tone    'heard' | 'not-heard' | 'skipped'; output: the output's label ('' → "system default")
-//   clips   { bytesPerS, local }: a 2 MB range fetch's speed on the web, or local files (file://)
+//   guardStepped  the frame guard lowered the resolution during the render: scored as the ≤ 40 ms band
+//   tone    'heard' | 'not-heard' | 'blocked' (the browser kept the context suspended) | 'skipped';
+//           output: the output's label ('' → "system default")
+//   clips   { bytesPerS, local, via: 'clip' | 'site', offline }: a 2 MB range fetch of a clip, else (the clip
+//           host refuses a timed read: GitHub's release assets send no CORS header) of the deck's own server;
+//           local files on file://
 //   screen  { width, height, hz } in device pixels
 // → { lines: [{ key, status: ok | weak | failed, text }] (gpu, speed, sound, clips, screen),
 //     recommend: live | recorded | light, tier: 0..3, median }
 // The world decides the mode: median ≤ 20 ms → live at the tier as probed; ≤ 40 ms → live, one tier
-// down; slower, no frames, or no WebGL2 → recorded where the deck has plates, else light. The tone, the
+// down (or ≤ 20 ms with the frame guard stepping in); slower, no frames, or no WebGL2 → recorded where the deck
+// has plates, else light. Never a tier above the one measured: a tier the machine lowered stays lowered. The tone, the
 // clips and the screen are said, not decided on: the presenter reads them.
 import { grainsOf } from './budget.js';
 
@@ -30,18 +36,23 @@ export const STRINGS = {
     gpuOk: 'WebGL2', gpuSoftware: 'WebGL2, software rendering',
     gpuNone: 'No WebGL2: the 3D world cannot run here',
     gpuNoFloat: 'WebGL2 without float targets: the 3D world cannot run here',
-    speedOk: '{ms} per frame', speedWeak: '{ms} per frame: one quality step down',
-    speedSlow: '{ms} per frame: too slow for the 3D world', speedNone: 'Not measured: the 3D world is not running',
+    speedOk: '{ms} per frame at {quality}', speedWeak: '{ms} per frame at {quality}: one step lighter',
+    speedGuard: '{ms} per frame at {quality}, after the frame guard lowered the resolution: one step lighter',
+    speedSlow: '{ms} per frame at {quality}: too slow for the 3D world', speedNone: 'Not measured: the 3D world is not running',
+    fullQuality: 'full quality', qualityStep: 'step {n} of 3', lighter: 'lighter (step {n} of 3)',
     speedRunning: 'Measuring for 5 s …',
     toneAsk: 'Tone playing on {output}.', question: 'Heard the tone? Y – yes, N – no',
-    soundHeard: 'Heard on {output}', soundNotHeard: 'Not heard on {output}: check the sound output, then press C again',
+    soundHeard: 'Heard on {output}', soundNotHeard: 'Not heard on {output}: check the sound output, then press Shift+C again',
+    soundBlocked: 'The browser holds the sound: press a key in the projected window, then Shift+C',
     soundSkipped: 'Not tested', systemDefault: 'system default',
     clipsRunning: 'Timing a download …', clipsLocal: 'Local files', clipsOk: '{rate}',
     clipsSlow: '{rate}: slow, use the zip', clipsNone: 'Could not be reached: use the zip',
+    clipsSite: '{rate} from the deck’s own server (the clips themselves could not be timed)',
+    clipsOffline: 'Offline: use the zip',
     screenText: '{w} × {h}', screenHz: '{w} × {h}, {hz}',
-    recommended: 'Recommended', tier: 'tier {tier}',
+    recommended: 'Recommended',
     live: 'Live', recorded: 'Recorded', light: 'Light',
-    keyAccept: 'accept', keyClose: 'close',
+    keyAccept: 'accepts', keyClose: 'closes (and leaves full screen)',
     ready: 'Enter starts the check, Esc closes it',
     waitAudience: 'Measuring in the projected window …',
     noAudience: 'The projected window did not answer: open the deck there and press Shift+C in it',
@@ -53,18 +64,23 @@ export const STRINGS = {
     gpuOk: 'WebGL2', gpuSoftware: 'WebGL2, programinis atvaizdavimas',
     gpuNone: 'Nėra WebGL2: 3D pasaulis čia neveiks',
     gpuNoFloat: 'WebGL2 be slankiojo kablelio tekstūrų: 3D pasaulis čia neveiks',
-    speedOk: '{ms} vienam kadrui', speedWeak: '{ms} vienam kadrui: kokybė pakopa žemesnė',
-    speedSlow: '{ms} vienam kadrui: 3D pasauliui per lėta', speedNone: 'Neišmatuota: 3D pasaulis neveikia',
+    speedOk: '{ms} vienam kadrui, {quality}', speedWeak: '{ms} vienam kadrui, {quality}: viena pakopa lengviau',
+    speedGuard: '{ms} vienam kadrui, {quality}, kadrų sargui sumažinus raišką: viena pakopa lengviau',
+    speedSlow: '{ms} vienam kadrui, {quality}: 3D pasauliui per lėta', speedNone: 'Neišmatuota: 3D pasaulis neveikia',
+    fullQuality: 'pilna kokybė', qualityStep: 'pakopa {n} iš 3', lighter: 'lengvesnė (pakopa {n} iš 3)',
     speedRunning: 'Matuojama 5 s …',
     toneAsk: 'Tonas skamba per {output}.', question: 'Girdite toną? Y – taip, N – ne',
-    soundHeard: 'Girdimas per {output}', soundNotHeard: 'Negirdimas per {output}: patikrinkite garso išvestį ir vėl paspauskite C',
+    soundHeard: 'Girdimas per {output}', soundNotHeard: 'Negirdimas per {output}: patikrinkite garso išvestį ir vėl paspauskite Shift+C',
+    soundBlocked: 'Naršyklė neleidžia garso: paspauskite bet kurį klavišą projektoriaus lange, tada Shift+C',
     soundSkipped: 'Netikrinta', systemDefault: 'numatytąją sistemos išvestį',
     clipsRunning: 'Matuojamas atsisiuntimas …', clipsLocal: 'Vietiniai failai', clipsOk: '{rate}',
     clipsSlow: '{rate}: per lėta, naudokite ZIP archyvą', clipsNone: 'Nepasiekiami: naudokite ZIP archyvą',
+    clipsSite: '{rate} iš pristatymo serverio (pačių įrašų išmatuoti nepavyko)',
+    clipsOffline: 'Nėra interneto: naudokite ZIP archyvą',
     screenText: '{w} × {h}', screenHz: '{w} × {h}, {hz}',
-    recommended: 'Rekomenduojama', tier: 'pakopa {tier}',
+    recommended: 'Rekomenduojama',
     live: 'Gyvai', recorded: 'Įrašas', light: 'Lengvas',
-    keyAccept: 'priimti', keyClose: 'uždaryti',
+    keyAccept: 'priima', keyClose: 'uždaro (ir išeina iš viso ekrano)',
     ready: 'Enter pradeda patikrą, Esc uždaro',
     waitAudience: 'Matuojama projektoriaus lange …',
     noAudience: 'Projektoriaus langas neatsako: atidarykite pristatymą jame ir ten paspauskite Shift+C',
@@ -118,8 +134,17 @@ export function gpuShort(name) {
   return s.slice(0, 60);
 }
 const clampTier = (t) => Math.max(0, Math.min(MAX_TIER, Math.round(Number(t) || 0)));
+// a tier in words: 0 is full quality, the others a step of 3 (the owner does not read tiers)
+export const qualityText = (tier, S) => (clampTier(tier) === 0 ? S.fullQuality : fill(S.qualityStep, { n: clampTier(tier) }));
+// the recommendation line: 'Recommended: Live, full quality' | 'Live, lighter (step 2 of 3)' | 'Recorded' | 'Light'
+export function recommendText(result, S) {
+  if (!result) return '';
+  const r = result.recommend;
+  const what = r === 'live' ? `${S.live}, ${clampTier(result.tier) === 0 ? S.fullQuality : fill(S.lighter, { n: clampTier(result.tier) })}` : S[r];
+  return `${S.recommended}: ${what}`;
+}
 
-export function scoreCheck({ gl = {}, frames = [], tone = 'skipped', output = '', clips = {}, screen = {}, hasPlates = false, lang = 'en', labels } = {}) {
+export function scoreCheck({ gl = {}, frames = [], guardStepped = false, tone = 'skipped', output = '', clips = {}, screen = {}, hasPlates = false, lang = 'en', labels } = {}) {
   const S = checkStrings(lang, labels);
   const lines = [];
   // the GPU: WebGL2 with float (or half-float) targets is what the world needs
@@ -133,22 +158,28 @@ export function scoreCheck({ gl = {}, frames = [], tone = 'skipped', output = ''
   // the speed of the heaviest scene
   const m = usable ? median(frames) : null;
   const ms = m == null ? '' : num(m, 'ms', lang);
-  if (m == null) lines.push({ key: 'speed', status: 'failed', text: S.speedNone });
-  else if (m <= CHECK_MS.fast) lines.push({ key: 'speed', status: 'ok', text: fill(S.speedOk, { ms }) });
-  else if (m <= CHECK_MS.slow) lines.push({ key: 'speed', status: 'weak', text: fill(S.speedWeak, { ms }) });
-  else lines.push({ key: 'speed', status: 'failed', text: fill(S.speedSlow, { ms }) });
+  const quality = qualityText(gl.tier, S);
+  // the band: fast, mid (one step lighter; also fast with the frame guard stepping in), slow
+  const band = m == null ? 'none' : m <= CHECK_MS.fast && !guardStepped ? 'fast' : m <= CHECK_MS.slow ? 'mid' : 'slow';
+  if (band === 'none') lines.push({ key: 'speed', status: 'failed', text: S.speedNone });
+  else if (band === 'fast') lines.push({ key: 'speed', status: 'ok', text: fill(S.speedOk, { ms, quality }) });
+  else if (band === 'mid') lines.push({ key: 'speed', status: 'weak', text: fill(m <= CHECK_MS.fast ? S.speedGuard : S.speedWeak, { ms, quality }) });
+  else lines.push({ key: 'speed', status: 'failed', text: fill(S.speedSlow, { ms, quality }) });
   // the tone, through the output the machine uses now
   const out = String(output || '').trim() || S.systemDefault;
   if (tone === 'heard') lines.push({ key: 'sound', status: 'ok', text: fill(S.soundHeard, { output: out }) });
   else if (tone === 'not-heard') lines.push({ key: 'sound', status: 'failed', text: fill(S.soundNotHeard, { output: out }) });
+  else if (tone === 'blocked') lines.push({ key: 'sound', status: 'weak', text: S.soundBlocked });
   else lines.push({ key: 'sound', status: 'weak', text: S.soundSkipped });
   // the clips: local files, or a download's speed on the web
   const bps = Number(clips?.bytesPerS);
   if (clips?.local) lines.push({ key: 'clips', status: 'ok', text: S.clipsLocal });
+  else if (clips?.offline) lines.push({ key: 'clips', status: 'weak', text: S.clipsOffline });
   else if (!(bps > 0)) lines.push({ key: 'clips', status: 'weak', text: S.clipsNone });
   else {
     const rate = num(bps / 1e6, 'MB/s', lang);
-    lines.push(bps < CHECK_MS.clipsBytesPerS ? { key: 'clips', status: 'weak', text: fill(S.clipsSlow, { rate }) } : { key: 'clips', status: 'ok', text: fill(S.clipsOk, { rate }) });
+    if (bps < CHECK_MS.clipsBytesPerS) lines.push({ key: 'clips', status: 'weak', text: fill(S.clipsSlow, { rate }) });
+    else lines.push({ key: 'clips', status: 'ok', text: fill(clips.via === 'site' ? S.clipsSite : S.clipsOk, { rate }) });
   }
   // the screen
   const w = Math.round(Number(screen?.width) || 0), h = Math.round(Number(screen?.height) || 0), hz = Math.round(Number(screen?.hz) || 0);
@@ -158,7 +189,7 @@ export function scoreCheck({ gl = {}, frames = [], tone = 'skipped', output = ''
   // the mode
   const probed = clampTier(gl.tier);
   let recommend, tier;
-  if (m != null && m <= CHECK_MS.slow) { recommend = 'live'; tier = m <= CHECK_MS.fast ? probed : Math.min(MAX_TIER, probed + 1); }
+  if (band === 'fast' || band === 'mid') { recommend = 'live'; tier = band === 'fast' ? probed : Math.min(MAX_TIER, probed + 1); }
   else { recommend = hasPlates ? 'recorded' : 'light'; tier = MAX_TIER; }
   return { lines, recommend, tier, median: m };
 }
@@ -209,7 +240,7 @@ export function checkKey(e, phase = 'closed') {
   const t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return null;
   const k = String(e.key || '');
-  if (k === 'C' && e.shiftKey) return 'open';
+  if ((k === 'C' || k === 'c') && e.shiftKey) return 'open';   // 'c' with Shift: Caps Lock is on
   if (phase === 'closed' || MODIFIERS.has(k)) return null;
   if (k === 'Escape') return 'close';
   const low = k.toLowerCase();
