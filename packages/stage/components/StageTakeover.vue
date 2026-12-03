@@ -6,28 +6,42 @@ import { builderOf } from '../stage/builders.js'
 import { whenGateOpen } from '../stage/gate.js'
 import { whenEntered } from '../stage/slide-hooks.js'
 import { handOverWithout } from '../stage/fallback.js'
-import { stageHandles, fellBack, waitForStage } from '../stage/hand-over.js'
+import { stageHandles, fellBack, waitForStage, wantPlate } from '../stage/hand-over.js'
 
 // <StageTakeover src="figures/opener_last.jpg" :n="140000" />, on the slide after a clip.
 // The element `takeover` (elements/takeover/: what it does, its builder, its plate); this is
 // its slide surface. The slide opens on the clip's last frame (`src`: a still, or the clip
 // itself held at its end), so nothing changes when the clip goes. Under it the frame is
 // already grains in the world, each on its pixel's line of sight from the camera as it
-// stands on this slide; after `hold` the still fades into them over `ms`, and then the
-// slide's own `space: path`, if it has one, moves the camera through them. Leaving the
-// slide, the grains go over `out`. The deck goes on only when the presenter presses.
-// The grains are drawn by the stage's renderer (the builder registered as `takeover`: a
-// talk's own, registered first, wins); nothing loads before the stage gate opens.
-// Without a running world (no WebGL2, a lost context, a stall, recorded mode) the slide's
-// recorded plate plays under the still, which fades onto it as live and is gone once the
-// plate holds (handOverWithout, stage/fallback.js, as <StageDepthGrains>); with no plate,
-// or reduced motion, the still stays. Printed, in the overview and the presenter's
-// previews it is the still.
+// stands on this slide, and from there they are the picture (rc.3: one grain a pixel,
+// drawn after the post chain, in the stage's overlay); after `hold` the still fades onto
+// them over `ms`, and then the slide's own `space: path`, if it has one, moves the camera
+// through them. Leaving the slide, the grains go over `out`. The deck goes on only when
+// the presenter presses. The grains are drawn by the stage's renderer (the builder
+// registered as `takeover`: a talk's own, registered first, wins); nothing loads before
+// the stage gate opens.
+// Where the world cannot run (no WebGL2, a lost context, a stall or a slow machine's last
+// tier) the slide's recorded plate plays under the still, which fades onto it as live and
+// is gone once the plate holds (handOverWithout, stage/fallback.js, as <StageDepthGrains>);
+// with no plate, or reduced motion, the still stays. Recorded mode takes the live path: the
+// world runs at the floor tier and the grains are placed in it, under the slide's plate,
+// which the stage plays over the world; the still fades onto the plate as it would onto
+// the grains. A world rebuilt on this slide (a watchdog's tier step) gets the grains again; a
+// still that had gone stays gone. A world that boots late (8 s) is waited for, the plate
+// playing meanwhile. Printed, in the overview and the presenter's previews it is the still.
 const props = defineProps({
   src: { type: String, required: true },
   n: { type: Number, default: TAKEOVER.grains },     // grains at tier 0; fewer on a lower tier
-  size: { type: Number, default: TAKEOVER.size },
-  gain: { type: Number, default: TAKEOVER.gain },
+  size: { type: Number, default: TAKEOVER.size },    // a grain's width on screen, in the grains' spacing, from where it was made
+  gain: { type: Number, default: TAKEOVER.gain },    // its light: 1 the still's
+  // the sampler (stage/depth-grains.js samplePixels): 'even' one grain a pixel (the still, exactly),
+  // 'density' grains where the frame is bright (probability ~ (l - floor)^gamma); sat and norm a grain's colour
+  layout: { type: String, default: TAKEOVER.layout },
+  jitter: { type: Number, default: TAKEOVER.jitter },  // 'even': a grain's offset from its cell's centre, a share of the cell
+  gamma: { type: Number, default: TAKEOVER.gamma },
+  floor: { type: Number, default: TAKEOVER.floor },    // no grain under this luminance
+  sat: { type: Number, default: TAKEOVER.sat },
+  norm: { type: Number, default: TAKEOVER.norm },
   near: { type: Number, default: TAKEOVER.near },    // the grains' depth, camera units
   far: { type: Number, default: TAKEOVER.far },
   relief: { type: Number, default: 0.85 },           // how much of near … far the picture's depth spans
@@ -55,10 +69,11 @@ const frames = (k) => new Promise((r) => { const f = () => (--k <= 0 ? r() : req
 let loading = null
 const load = () => (loading ||= new Promise((resolve) => whenGateOpen(resolve))
   .then(() => loadFrame(url(props.src)))
-  .catch((e) => { console.warn('StageTakeover:', e); return null }))
+  .catch((e) => { console.warn('StageTakeover:', e); return null })
+  .then((v) => { if (!v) loading = null; return v }))   // a failed load is tried again on the next arrival
 
 // the grains, built once per world and tier (a rebuilt world comes back a tier lower: fewer
-// grains, each a little larger, so the picture keeps its light)
+// grains on a coarser grid, each larger, so they still make the picture)
 const SHARE = [1, 0.7, 0.4, 0.25]
 let made = null   // { tier, scene, b }
 function drop() { try { made?.b.dispose() } catch {} made = null }
@@ -67,12 +82,17 @@ function grains(s, frame, rect) {
   if (made && (made.tier !== tier || made.scene !== s.h.scene)) drop()
   if (!made) {
     const k = SHARE[Math.min(SHARE.length - 1, tier)]
-    // sampled at the picture's own shape on the page, as the still covers it
-    const w = 960, h = Math.max(1, Math.round(w * rect.height / Math.max(1, rect.width)))
-    const sample = sampleFrame(frame, { n: Math.round(props.n * k), w, h })
+    // sampled at the picture's own shape on the page, as the still covers it: 'even' on a grid of
+    // about n cells (one grain each), 'density' on a 960-wide one
+    const n = Math.round(props.n * k), ar = rect.width / Math.max(1, rect.height)
+    const w = props.layout === 'even' ? Math.max(1, Math.round(Math.sqrt(n * ar))) : 960
+    const h = Math.max(1, Math.round(w / ar))
+    const sample = sampleFrame(frame, { n, w, h, layout: props.layout, jitter: props.jitter, gamma: props.gamma, sat: props.sat, norm: props.norm, floor: props.floor })
     const build = builderOf('takeover') || buildTakeover
-    const b = build({ sample, size: props.size / Math.sqrt(k), gain: props.gain, near: props.near, far: props.far, relief: props.relief, name: 'takeover:' + page() }, {})
-    s.h.scene.add(b.group)
+    const b = build({ sample, size: props.size, gain: props.gain, near: props.near, far: props.far, relief: props.relief, name: 'takeover:' + page() }, {})
+    // the overlay (drawn after the post chain) for a builder that asks for it; a talk's own from rc.2 in the scene
+    const into = b.layer === 'overlay' && s.h.overlay ? s.h.overlay : s.h.scene
+    into.add(b.group)
     made = { tier, scene: s.h.scene, b }
   }
   return made.b
@@ -99,14 +119,20 @@ function without(id) {
   later(0, follow)
 }
 
-async function takeOver() {
+// rebuilt: a new world on this slide (a watchdog's tier step, the check's tier); a still that has
+// gone, or is going, is not brought back: the grains are placed again and stand revealed
+async function takeOver({ rebuilt = false } = {}) {
   const id = ++run
   clear()
-  still.value = true; fading.value = false
+  const keep = rebuilt && (!still.value || fading.value)
+  if (!keep) { still.value = true; fading.value = false }
   if (fellBack()) return without(id)
-  const s = await waitForStage(() => id === run)
+  // a world still booting after 8 s: the slide's plate meanwhile (the still follows it), and the world waited for
+  let waited = false
+  const s = await waitForStage(() => id === run, { onLate: () => { waited = true; wantPlate(page()); without(id) } })
   if (id !== run || !live.value) return
-  if (!s) { if (fellBack()) without(id); return }
+  if (!s) { if (fellBack() && !waited) without(id); return }
+  if (waited) { marks?.disconnect(); marks = null }   // the world runs: it takes the slide back from the plate
   const frame = await load()
   if (id !== run || !live.value || !frame) return
   // the camera stands where this slide's pose puts it, under the still (a path starts at its first key)
@@ -122,19 +148,19 @@ async function takeOver() {
     console.warn('StageTakeover: the frame cannot be read; give the clip\'s last frame as a still', e)
     return
   }
+  // from the camera as it stands (with a path: where the path has it now)
   b.place(s.camera, rect, s.canvas.getBoundingClientRect())
+  // the grains are the picture: revealed whole under the opaque still, which then fades onto them
+  b.reveal(1)
+  if (!still.value || fading.value) {
+    // the still had gone, or was going (a world rebuilt mid-dissolve; onto the plate while the world booted): it goes on going
+    if (still.value) later(props.ms, () => { if (id === run) still.value = false })
+    return
+  }
   later(props.hold, () => {
     if (id !== run) return
     fading.value = true
-    const t0 = performance.now()
-    const step = (now) => {
-      if (id !== run) return
-      const k = Math.min(1, (now - t0) / props.ms)
-      b.reveal(Math.min(1, k * 1.3))
-      if (k < 1) raf = requestAnimationFrame(step)
-      else still.value = false
-    }
-    raf = requestAnimationFrame(step)
+    later(props.ms, () => { if (id === run) still.value = false })
   })
 }
 
@@ -169,10 +195,10 @@ const onFallback = () => {
   still.value = true; fading.value = false
   without(id)
 }
-// a new world has none of the grains: on this slide, take over again
+// a new world has none of the grains: on this slide, take over again (a still that has gone stays gone)
 const onRebuilt = () => {
-  made = null
-  if (live.value && nav.currentSlideNo?.value === page()) takeOver()
+  drop()
+  if (live.value && nav.currentSlideNo?.value === page()) takeOver({ rebuilt: true })
 }
 // on the clip's slide, the frame is fetched and decoded ahead (an image: the clip is playing)
 watch(() => nav.currentSlideNo?.value, (n) => { if (live.value && !clip && n === page() - 1) load() })

@@ -11,6 +11,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { OverlayPass } from './overlay.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SIM_VERT, COPY_FRAG, VEL_FRAG, POS_FRAG, RENDER_VERT, RENDER_FRAG } from './shaders/passes.glsl.js';
 import { NOISE } from './shaders/noise.glsl.js';
@@ -426,7 +427,12 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   const filmGrain = num(opt.grain, 0.035);
   finish.uniforms.uGrain.value = filmGrain;
   finish.uniforms.uCA.value = num(opt.aberration, 0.0004);
-  canvas.__space = { scene, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { guardStage = 2; saidSlow = true; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, get post() { return opt.post !== false; } };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
+  // the overlay (stage/overlay.js): drawn after the finish, spared bloom, tone mapping and the
+  // vignette (a still's grains that must stay the still); the pass runs only while it shows something
+  const overlay = new Scene();
+  const overlayPass = new OverlayPass(overlay, camera, type);
+  composer.addPass(overlayPass);
+  canvas.__space = { scene, overlay, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { guardStage = 2; saidSlow = true; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, get post() { return opt.post !== false; } };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
 
   // what builds itself at each station, on arrival
   const selfBuilders = (id) => stations.get(id)?.built.apis.filter((a) => a.assemble) || [];
@@ -692,7 +698,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     }
     // `post: false` (?stage-post=off): the scene straight to the screen, no
     // bloom or finish, to tell a post-processing fault from a scene one
-    if (opt.post === false) renderer.render(scene, camera);
+    overlayPass.enabled = overlayPass.active;
+    if (opt.post === false) { renderer.render(scene, camera); overlayPass.drawDirect(renderer); }
     else composer.render(dt);
     if (dogOn && performance.now() - blankAt >= STALL.blankEveryS * 1000) {
       blankAt = performance.now();
@@ -884,7 +891,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       for (const t of [posA, posB, velA, velB]) t.dispose();
       initTex.dispose();
       for (const s of stations.values()) s.built.dispose();
-      scene.traverse((o) => { o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); });
+      for (const sc of [scene, overlay]) sc.traverse((o) => { o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); });
+      overlayPass.dispose();
       quad.geometry.dispose();
       for (const m of [copyMat, velMat, posMat]) m.dispose();
       scene.environment?.dispose?.();

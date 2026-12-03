@@ -34,21 +34,54 @@ function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 // ---- sampling: pixels → grains (uv, colour) -----------------------------------------------
-// Grains fall where the frame is bright (probability ~ (l - floor)^gamma). `weight: 'max'`
-// weighs a pixel by its brightest channel (saturated reds and greens get their share),
-// `norm` sets how far a grain carries its pixel's full hue. `px` is RGBA, w×h.
-export function samplePixels(px, w, h, { n = 140000, gamma = 1.7, floor = 0.035, sat = 1.35, seed = 1, weight = 'lum', norm = 0.55 } = {}) {
+// Two layouts. 'density' (the default, <StageDepthGrains>'): grains fall where the frame is
+// bright (probability ~ (l - floor)^gamma); `weight: 'max'` weighs a pixel by its brightest
+// channel (saturated reds and greens get their share). 'even' (<StageTakeover>'s): one grain a
+// pixel above `floor`, in its own cell (`jitter`: how far from the cell's centre, a share of
+// the cell), so the grains are the picture with no counting noise; `n` is then the pixels', w×h.
+// For both, `sat` lifts a grain's saturation over its pixel's and `norm` sets how far a grain
+// carries its pixel's full hue (sat 1, norm 0: the pixel's own colour). `px` is RGBA, w×h.
+// Returns { n, uv, col, lum, w, h } (w, h: the grid sampled).
+export function samplePixels(px, w, h, { n = 140000, gamma = 1.7, floor = 0.035, sat = 1.35, seed = 1, weight = 'lum', norm = 0.55, layout = 'density', jitter = 0.6 } = {}) {
+  const rnd = mulberry(seed);
+  const lumAt = (i) => (weight === 'max' ? Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255
+    : (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255);
+  // a grain's colour from its pixel's: the tone mapper greys what adds up, so in the world a
+  // grain may start a little more saturated than its pixel (sat > 1)
+  const tone = (i, k, col, lum) => {
+    const r0 = px[i * 4] / 255, g0 = px[i * 4 + 1] / 255, b0 = px[i * 4 + 2] / 255;
+    const l0 = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0;
+    const r = sat === 1 ? r0 : clamp01(l0 + (r0 - l0) * sat), gg = sat === 1 ? g0 : clamp01(l0 + (g0 - l0) * sat), b = sat === 1 ? b0 : clamp01(l0 + (b0 - l0) * sat);
+    const m = Math.max(r, gg, b, 1e-3);
+    col[k * 3] = r * (1 - norm) + (r / m) * norm;
+    col[k * 3 + 1] = gg * (1 - norm) + (gg / m) * norm;
+    col[k * 3 + 2] = b * (1 - norm) + (b / m) * norm;
+    lum[k] = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+  };
+  if (layout === 'even') {
+    let m = 0;
+    for (let i = 0; i < w * h; i++) if (lumAt(i) > floor || floor <= 0) m++;
+    const uv = new Float32Array(m * 2), col = new Float32Array(m * 3), lum = new Float32Array(m);
+    const j = Math.min(1, Math.max(0, jitter));
+    for (let i = 0, k = 0; i < w * h; i++) {
+      if (!(lumAt(i) > floor || floor <= 0)) continue;
+      const x = i % w, y = (i / w) | 0;
+      uv[k * 2] = (x + 0.5 + j * (rnd() - 0.5)) / w;
+      uv[k * 2 + 1] = (y + 0.5 + j * (rnd() - 0.5)) / h;
+      tone(i, k, col, lum);
+      k++;
+    }
+    return { n: m, uv, col, lum, w, h };
+  }
   const cdf = new Float64Array(w * h);
   let acc = 0;
   for (let i = 0; i < w * h; i++) {
-    const l = weight === 'max' ? Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255
-      : (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255;
+    const l = lumAt(i);
     acc += l > floor ? Math.pow(l - floor, gamma) : 0;
     cdf[i] = acc;
   }
-  const rnd = mulberry(seed);
   const uv = new Float32Array(n * 2), col = new Float32Array(n * 3), lum = new Float32Array(n);
-  if (!acc) return { n: 0, uv: uv.subarray(0, 0), col: col.subarray(0, 0), lum: lum.subarray(0, 0) };
+  if (!acc) return { n: 0, uv: uv.subarray(0, 0), col: col.subarray(0, 0), lum: lum.subarray(0, 0), w, h };
   for (let k = 0; k < n; k++) {
     const t = rnd() * acc;
     let lo = 0, hi = w * h - 1;
@@ -56,30 +89,56 @@ export function samplePixels(px, w, h, { n = 140000, gamma = 1.7, floor = 0.035,
     const x = lo % w, y = (lo / w) | 0;
     uv[k * 2] = (x + rnd()) / w;
     uv[k * 2 + 1] = (y + rnd()) / h;
-    // the tone mapper greys what adds up: a grain starts a little more saturated than its pixel
-    const r0 = px[lo * 4] / 255, g0 = px[lo * 4 + 1] / 255, b0 = px[lo * 4 + 2] / 255;
-    const l0 = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0;
-    const r = clamp01(l0 + (r0 - l0) * sat), gg = clamp01(l0 + (g0 - l0) * sat), b = clamp01(l0 + (b0 - l0) * sat);
-    const m = Math.max(r, gg, b, 1e-3);
-    col[k * 3] = r * (1 - norm) + (r / m) * norm;
-    col[k * 3 + 1] = gg * (1 - norm) + (gg / m) * norm;
-    col[k * 3 + 2] = b * (1 - norm) + (b / m) * norm;
-    lum[k] = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+    tone(lo, k, col, lum);
   }
-  return { n, uv, col, lum };
+  return { n, uv, col, lum, w, h };
 }
 // an image (decoded) or a video at its frame, drawn to cover w×h as the player shows it,
 // then sampled; pixels already read ({ data, width, height }, as ImageData) are sampled as they are
 export function sampleFrame(img, { w = 960, h = 540, ...o } = {}) {
   if (img && img.data && img.width > 0 && img.height > 0) return samplePixels(img.data, img.width, img.height, o);
   const iw = img.naturalWidth || img.videoWidth || img.width, ih = img.naturalHeight || img.videoHeight || img.height;
+  const s = Math.max(w / iw, h / ih);
+  if (o.layout === 'even' && s < 1) {
+    // 'even' (each grain its cell's colour): the frame read at its own size (the part the cover
+    // shows) and averaged here. A canvas that draws a picture smaller darkens it a little (Chrome
+    // 147: 0.8 of 255 in mean luma on MasterTalk's frame), and the grains would hand over darker.
+    const cw = Math.min(iw, Math.round(w / s)), ch = Math.min(ih, Math.round(h / s));
+    const c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, (iw - cw) / 2, (ih - ch) / 2, cw, ch, 0, 0, cw, ch);
+    return samplePixels(boxResample(g.getImageData(0, 0, cw, ch).data, cw, ch, w, h), w, h, o);
+  }
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true });
-  const s = Math.max(w / iw, h / ih);
   const dw = iw * s, dh = ih * s;
   g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
   return samplePixels(g.getImageData(0, 0, w, h).data, w, h, o);
+}
+
+// RGBA sw×sh → w×h (smaller): each cell the mean of the pixels whose centres fall in it (a
+// cell none falls in, where it is larger: the nearest pixel)
+export function boxResample(px, sw, sh, w, h) {
+  const sum = new Float64Array(w * h * 3), cnt = new Uint32Array(w * h);
+  for (let y = 0; y < sh; y++) {
+    const ty = Math.min(h - 1, Math.floor(((y + 0.5) * h) / sh));
+    for (let x = 0; x < sw; x++) {
+      const tx = Math.min(w - 1, Math.floor(((x + 0.5) * w) / sw)), t = ty * w + tx, i = (y * sw + x) * 4;
+      sum[t * 3] += px[i]; sum[t * 3 + 1] += px[i + 1]; sum[t * 3 + 2] += px[i + 2]; cnt[t]++;
+    }
+  }
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let t = 0; t < w * h; t++) {
+    if (cnt[t]) for (let c = 0; c < 3; c++) out[t * 4 + c] = Math.round(sum[t * 3 + c] / cnt[t]);
+    else {
+      const x = Math.min(sw - 1, Math.floor(((t % w) + 0.5) * sw / w)), y = Math.min(sh - 1, Math.floor((((t / w) | 0) + 0.5) * sh / h)), i = (y * sw + x) * 4;
+      out[t * 4] = px[i]; out[t * 4 + 1] = px[i + 1]; out[t * 4 + 2] = px[i + 2];
+    }
+    out[t * 4 + 3] = 255;
+  }
+  return out;
 }
 
 // ---- depth -----------------------------------------------------------------------------------

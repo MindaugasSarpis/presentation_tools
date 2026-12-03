@@ -6,8 +6,13 @@
 //                       composer, tier), camera (the one the render pass draws with), canvas }
 //                     or null where the stage has fallen back or has not booted
 //   fellBack()      → whether the stage has fallen back (html[data-stage-fallback])
-//   waitForStage(wanted) → the handles once the world is up (8 s at most), or null when
-//                     `wanted()` turns false (the slide was left) or the stage falls back
+//   waitForStage(wanted, { onLate, lateMs }) → the handles once the world is up, or null when
+//                     `wanted()` turns false (the slide was left) or the stage falls back. A
+//                     world still booting after `lateMs` (8 s) is waited for all the same (a
+//                     slow machine's boot, rc.3); `onLate()` runs once then: the slide's plate
+//                     meanwhile (wantPlate), never a bare still where a plate exists
+//   wantPlate(slide)  → asks the stage for this slide's plate while its world boots
+//                     ('slidev-stage:plate-wanted'; Stage.vue plays it until the world runs)
 
 export function stageHandles(doc = document) {
   const rootEl = doc.querySelector('.stage');
@@ -21,12 +26,18 @@ export function stageHandles(doc = document) {
 
 export const fellBack = (doc = document) => !!doc.documentElement.dataset.stageFallback;
 
-// the world mounts with the deck and may not be up yet (a reload on this slide)
-export async function waitForStage(wanted = () => true) {
-  for (let i = 0; i < 80; i++) {
-    const s = stageHandles();
-    if (s || !wanted() || fellBack()) return s;
-    await new Promise((r) => setTimeout(r, 100));
+// the world mounts with the deck and may not be up yet (a reload on this slide, a slow boot)
+export async function waitForStage(wanted = () => true, { onLate = null, lateMs = 8000, everyMs = 100, doc = globalThis.document } = {}) {
+  const t0 = Date.now();
+  let late = false;
+  for (;;) {
+    const s = stageHandles(doc);
+    if (s || !wanted() || fellBack(doc)) return s;
+    if (!late && Date.now() - t0 >= lateMs) { late = true; try { onLate?.(); } catch (e) { console.warn('stage: hand-over —', e); } }
+    await new Promise((r) => setTimeout(r, everyMs));
   }
-  return null;
+}
+
+export function wantPlate(slide) {
+  try { window.dispatchEvent(new CustomEvent('slidev-stage:plate-wanted', { detail: { slide } })); } catch { /* no window */ }
 }

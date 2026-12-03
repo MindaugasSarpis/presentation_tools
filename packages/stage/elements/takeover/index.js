@@ -10,19 +10,30 @@
 // (the slide's `space: path`) the picture has depth. Lifted from Innoday's
 // setup/takeover.js (sampleFrame, placeAlongRays) and setup/WebTakeover.vue (Oct 2026);
 // Innoday's cosmic-web placement, the procedural web round it and the funnel morph were
-// that talk's own and stay there. The sampler and the grains' drawing are the engine's
-// (stage/depth-grains.js: sampleFrame, makeDepthGrains, as <StageDepthGrains> uses them).
+// that talk's own and stay there. The sampler is the engine's (stage/depth-grains.js:
+// sampleFrame, as <StageDepthGrains> uses it); the grains' drawing is the element's own.
 //
-// The grains are drawn by the stage's renderer, in its scene: the element makes no WebGL
-// context of its own (spec 6.2). It registers a builder, `takeover`, which is what the
-// component builds: a talk that needs a variant registers its own `takeover` first (its
-// setup/main.ts) and <StageTakeover> builds that one. The builder's contract:
+// The hand-over is the still (rc.3): the frame is sampled one grain a pixel ('even' layout),
+// each grain its pixel's colour, three spacings wide, and drawn in the stage's overlay
+// (stage/overlay.js: after the post chain, no bloom, tone mapping or vignette), where each
+// pixel is the weighted mean of the grains over it. From where they were made the grains add
+// up to the picture (SSIM 0.97 against the still on MasterTalk's cosmic web, 1920×1080:
+// scripts/takeover-fidelity.mjs); once the camera moves they part, and each adds its own light.
+// As it leaves the pose they were made from, the picture's border feathers and the grains
+// take the deck's twinkle; back at the pose, it is the picture again.
+//
+// The grains are drawn by the stage's renderer: the element makes no WebGL context of its own
+// (spec 6.2). It registers a builder, `takeover`, which is what the component builds: a talk
+// that needs a variant registers its own `takeover` first (its setup/main.ts) and
+// <StageTakeover> builds that one. The builder's contract:
 //
 //   buildTakeover({ sample, size?, gain?, near?, far?, relief?, jitter?, lift?, seed?, name? }, ctx)
-//     → { group, grains, place(camera, rect, view), reveal(k), fade(k), stop(), dispose() }
+//     → { group, grains, layer, place(camera, rect, view), reveal(k), fade(k), stop(), dispose() }
 //
 //   group     the grains (three.js Points), hidden until placed
 //   grains    what it draws (its cost for the grain budget): the sample's count
+//   layer     'overlay': the component adds the group to the stage's overlay (a builder
+//             without it, a talk's from rc.2, goes in the scene as before)
 //   place     each grain on its pixel's ray from `camera`; rect is where the picture is on
 //             the page, view the canvas the world is drawn in (client rects); shows it
 //   reveal    0 … 1: each grain lights at its own moment as the still lets go
@@ -32,14 +43,25 @@
 //
 // Without a world its plate plays (the slide's recorded plate, made like any slide's:
 // fallback.json); see README.md.
+import { Points, BufferGeometry, BufferAttribute, ShaderMaterial, CustomBlending, OneFactor, AddEquation } from 'three';
 import { registerBuilder, hasBuilder } from '../../stage/builders.js';
-import { sampleFrame, makeDepthGrains } from '../../stage/depth-grains.js';
+import { sampleFrame } from '../../stage/depth-grains.js';
+import { twinkleUniform } from '../../stage/twinkle.js';
+import { worldTime } from '../../stage/steps.js';
+import { overlayDirect } from '../../stage/overlay.js';
 
 export { sampleFrame };
 
-// the defaults: 140 000 grains at tier 0 (fewer on a lower tier, each a little larger), a
-// grain 0.5 units at the reference depth, the frame's light at 1.3, the depth 14–46 camera units
-export const TAKEOVER = { grains: 140000, size: 0.5, gain: 1.3, near: 14, far: 46, zref: 27 };
+// the defaults: 140 000 grains at tier 0 (fewer on a lower tier: the grid is coarser and each
+// grain larger), sampled 'even' (one a pixel of a grid of about n cells, `jitter` 0.6 of a cell
+// off its centre), each its pixel's colour (sat 1, norm 0) at the still's light (gain 1), a
+// grain 3 spacings wide on screen from where it was made; the depth 14–46 camera units.
+// `gamma` and a `floor` are the 'density' layout's (grains where the frame is bright, as
+// <StageDepthGrains>): a talk can choose it, at the cost of the hand-over (noise: SSIM ~0.5).
+// Chosen on MasterTalk's cosmic web (3 Dec 2026), simulated and measured in the browser:
+// jitter 0.6 and size 3 keep every pixel covered (weight ≥ 1) with the grains still irregular
+// when the camera turns; larger is blurrier, smaller leaves gaps (SSIM 0.97 → 0.95 at size 2.5).
+export const TAKEOVER = { grains: 140000, size: 3, gain: 1, near: 14, far: 46, zref: 27, layout: 'even', jitter: 0.6, gamma: 1.7, floor: 0, sat: 1, norm: 0 };
 
 // a clip (its last frame is the picture) or a still
 export const isClip = (src) => /\.(mp4|webm|m4v|mov|mkv)(?:[?#].*)?$/i.test(String(src));
@@ -79,39 +101,122 @@ export function placeAlongRays(s, camera, rect, view, { near = TAKEOVER.near, fa
   return { pos, keep, flag, edge, size, zref };
 }
 
+// ---- drawing ------------------------------------------------------------------------------------
+// Each grain a soft disc, aSize / depth CSS px across (so as wide on screen as size × spacing
+// from where it was made), writing its light × weight and its weight (stage/overlay.js divides).
+// Under 1.5 px a disc keeps 1.5 px and its weight shrinks with its area. uDepart: 0 at the
+// pose the grains were made from, 1 once the camera has left it (a unit's move or 2°); the
+// border's feather and the twinkle come in with it, so at the pose it is the still.
+const VERT = /* glsl */ `
+attribute vec3 aColor;
+attribute float aSize, aSeed, aEdge;
+uniform float uTime, uReveal, uGain, uFade, uTwinkle, uDepart, uPx;
+varying vec3 vLight; varying float vW;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float ps = aSize * uPx / max(-mv.z, 1e-3);
+  float k = 1.0;
+  if (ps < 1.5) { k = ps * ps / 2.25; ps = 1.5; }
+  gl_PointSize = min(ps, 128.0);
+  float r = clamp(uReveal * 1.35 - aSeed * 0.35, 0.0, 1.0);
+  float tw = 1.0 + 0.15 * uTwinkle * uDepart * sin(uTime * (0.8 + aSeed * 1.9) + aSeed * 40.0);
+  vLight = aColor * uGain * r * tw * mix(1.0, aEdge, uDepart) * uFade;
+  vW = k * smoothstep(0.05, 0.4, -mv.z);
+}`;
+const FRAG = /* glsl */ `
+uniform float uDirect, uDen0;
+varying vec3 vLight; varying float vW;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  float w = (1.0 - smoothstep(0.05, 0.5, d)) * vW;
+  if (w <= 0.0) discard;
+  gl_FragColor = uDirect > 0.5 ? vec4(vLight * w / uDen0, 1.0) : vec4(vLight * w, w);
+}`;
+// the disc's weight over its square (∫ 1 − smoothstep(0.05, 0.5, d)), for the expected weight a
+// pixel gets from the pose (size² × this × the sizes' spread): what post-off divides by
+const DISC = (() => { let a = 0; const N = 200; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const d = Math.hypot((i + 0.5) / N - 0.5, (j + 0.5) / N - 0.5); const t = Math.min(1, Math.max(0, (d - 0.05) / 0.45)); a += 1 - t * t * (3 - 2 * t); } return a / (N * N); })();
+
 // ---- the builder ---------------------------------------------------------------------------------
 export function buildTakeover(o = {}) {
   const s = o.sample;
   if (!s || !(s.n >= 0)) throw new TypeError('takeover: needs `sample` (sampleFrame of the clip\'s last frame)');
-  const n = s.n;
-  const blank = { pos: new Float32Array(n * 3), keep: new Float32Array(n).fill(1), flag: new Float32Array(n), edge: new Float32Array(n).fill(1) };
-  // the engine's depth grains at a fixed scale (s0 1: a grain's place is its world position)
-  const pts = makeDepthGrains(s, blank, { s0: 1, size: o.size ?? TAKEOVER.size, gain: o.gain ?? TAKEOVER.gain, name: o.name || 'takeover' });
+  const n = s.n, size = o.size ?? TAKEOVER.size;
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
+  geo.setAttribute('aColor', new BufferAttribute(s.col, 3));
+  geo.setAttribute('aEdge', new BufferAttribute(new Float32Array(n).fill(1), 1));
+  const sz = new Float32Array(n), sd = new Float32Array(n), spread = new Float32Array(n);
+  const rnd = mulberry(7);
+  let sq = 0;
+  for (let k = 0; k < n; k++) { sd[k] = rnd(); spread[k] = 0.8 + 0.4 * rnd(); sq += spread[k] * spread[k]; }
+  geo.setAttribute('aSize', new BufferAttribute(sz, 1));
+  geo.setAttribute('aSeed', new BufferAttribute(sd, 1));
+  const u = {
+    uTime: { value: 0 }, uTwinkle: twinkleUniform, uReveal: { value: 0 }, uGain: { value: o.gain ?? TAKEOVER.gain },
+    uFade: { value: 1 }, uDepart: { value: 0 }, uPx: { value: 1 }, uDirect: overlayDirect,
+    uDen0: { value: Math.max(1e-3, size * size * DISC * (n ? sq / n : 1)) },
+  };
+  const mat = new ShaderMaterial({
+    vertexShader: VERT, fragmentShader: FRAG, uniforms: u,
+    transparent: true, depthWrite: false, depthTest: false,
+    blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor,
+  });
+  const pts = new Points(geo, mat);
+  pts.frustumCulled = false;
+  pts.name = o.name || 'takeover';
   pts.visible = false;
-  const geo = pts.geometry, u = pts.material.uniforms;
-  const base = geo.getAttribute('aSize').array.slice();   // each grain's own size before its depth
   const placing = { near: o.near, far: o.far, relief: o.relief, jitter: o.jitter, lift: o.lift, seed: o.seed };
   for (const k of Object.keys(placing)) if (placing[k] == null) delete placing[k];
+  // where the grains were made from: the camera's place and its forward
+  const from = { pos: [0, 0, 0], fwd: [0, 0, -1], zref: TAKEOVER.zref };
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  const seen = { h: -1, css: 1 };
+  pts.onBeforeRender = (r, _s, cam) => {
+    u.uTime.value = worldTime() || (performance.now() - t0) / 1000;
+    // page px → buffer px: the target drawn into (the overlay's) over the canvas as it stands on the
+    // page (its client rect: a deck scales its slides, and the stage, with a transform)
+    const t = r.getRenderTarget(), el = r.domElement;
+    const hpx = t ? t.height : el.height;
+    if (el.height !== seen.h) { seen.h = el.height; seen.css = el.getBoundingClientRect?.().height || el.clientHeight || el.height; }
+    u.uPx.value = hpx / Math.max(1, seen.css);
+    const e = cam.matrixWorld.elements;
+    const moved = Math.hypot(e[12] - from.pos[0], e[13] - from.pos[1], e[14] - from.pos[2]);
+    const cos = -(e[8] * from.fwd[0] + e[9] * from.fwd[1] + e[10] * from.fwd[2]) / Math.max(1e-6, Math.hypot(e[8], e[9], e[10]));
+    const deg = Math.acos(Math.min(1, Math.max(-1, cos))) * 180 / Math.PI;
+    u.uDepart.value = clamp01(Math.max(moved / (0.04 * from.zref), deg / 2));
+  };
   return {
     group: pts,
     grains: n,
+    layer: 'overlay',
     place(camera, rect, view) {
       const p = placeAlongRays(s, camera, rect, view, placing);
       const set = (name, arr) => { const a = geo.getAttribute(name); a.array.set(arr); a.needsUpdate = true; };
       set('position', p.pos);
       set('aEdge', p.edge);
-      const sz = geo.getAttribute('aSize');
-      for (let k = 0; k < n; k++) sz.array[k] = base[k] * p.size[k];
-      sz.needsUpdate = true;
+      // the grains' spacing on the page: the picture's width over the grid's columns (a
+      // 'density' sample has no grid: the mean spacing of its grains)
+      const spacing = s.w && s.h ? rect.width / s.w : Math.sqrt((rect.width * rect.height) / Math.max(1, n));
+      const a = geo.getAttribute('aSize');
+      for (let k = 0; k < n; k++) a.array[k] = size * spacing * spread[k] * p.size[k] * p.zref;
+      a.needsUpdate = true;
       geo.computeBoundingSphere();
-      u.uReveal.value = 0; u.uFade.value = 1;
+      camera.updateMatrixWorld();
+      const e = camera.matrixWorld.elements;
+      from.pos = [e[12], e[13], e[14]];
+      const l = Math.hypot(e[8], e[9], e[10]) || 1;
+      from.fwd = [-e[8] / l, -e[9] / l, -e[10] / l];
+      from.zref = p.zref;
+      u.uReveal.value = 0; u.uFade.value = 1; u.uDepart.value = 0;
+      seen.h = -1;   // the page's size read again
       pts.visible = true;
       return p;
     },
     reveal(k) { u.uReveal.value = k; },
     fade(k) { u.uFade.value = k; },
     stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; },
-    dispose() { pts.parent?.remove(pts); geo.dispose(); pts.material.dispose(); },
+    dispose() { pts.parent?.remove(pts); geo.dispose(); mat.dispose(); },
   };
 }
 

@@ -30,11 +30,13 @@
     "build:example": "slidev build example/slides.md --out dist --base /",
     "build:venue": "slidev build example/venue.md --out dist/venue --base /",
     "build:broadcast": "slidev build example/broadcast.md --out dist/broadcast --base /",
+    "build:fidelity": "slidev build example/fidelity.md --out dist/fidelity --base /",
     "check:example": "node bin/check.mjs example",
     "test": "node --test \"test/*.test.mjs\"",
     "smoke": "node scripts/smoke.mjs",
     "venue": "node scripts/venue.mjs",
-    "smoke:dev": "node scripts/smoke-dev.mjs"
+    "smoke:dev": "node scripts/smoke-dev.mjs",
+    "fidelity": "node scripts/takeover-fidelity.mjs"
   },
   "dependencies": {
     "@fontsource/space-grotesk": "^5.2.10",

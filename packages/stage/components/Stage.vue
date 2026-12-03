@@ -167,6 +167,15 @@ const plateState = ref('none')          // StagePlate's: loading | playing | pau
 // A slide may be its recording over a running world (`space.recorded`, stage/recorded.js), and the
 // watchdog hands a slow slide to its plate (slowSlide): layerNow says which layer stands.
 const slowSlide = ref(null)
+// … and a slide whose hand-over (<StageTakeover>, <StageDepthGrains>) has waited 8 s for a world still
+// booting plays its plate until the world runs (plates first: never a bare still where a plate exists)
+const bootSlide = ref(null)
+function onPlateWanted(e) {
+  const no = e?.detail?.slide
+  if (status.status === 'running' || status.status === 'fallback' || no !== nav.currentSlideNo.value) return
+  bootSlide.value = no
+  plateFrom.value = 0
+}
 // (not under the recorder, which sets __stageMaxDt: it films the world the plate is made of)
 const recordedNow = () => (printing.value || globalThis.__stageMaxDt || !frontmatterSpace.value?.recorded ? null : recordedOf(frontmatterSpace.value))
 // The mode (stage/modes.js: live | recorded | light | print, set by the R / L keys from setup/main.ts, in every window)
@@ -174,7 +183,7 @@ const recordedNow = () => (printing.value || globalThis.__stageMaxDt || !frontma
 const modes = modeStore()
 const mode = ref(modes.get())
 const offMode = modes.on((m) => { mode.value = m })
-const layer = computed(() => layerNow({ base: layerBase.value, slide: nav.currentSlideNo.value, recorded: recordedNow(), slowSlide: slowSlide.value, plateMissing: plateMissing.value, plates: !!PLATES, mode: mode.value }))
+const layer = computed(() => layerNow({ base: layerBase.value, slide: nav.currentSlideNo.value, recorded: recordedNow(), slowSlide: slowSlide.value ?? bootSlide.value, plateMissing: plateMissing.value, plates: !!PLATES, mode: mode.value }))
 // the living still / the still alone over a running world (light, print): the canvas goes and the world rests behind it
 // the base is a running world: `world`, or reduced motion's `world-floor`
 const worldBase = computed(() => layerBase.value === 'world' || layerBase.value === 'world-floor')
@@ -595,6 +604,7 @@ async function boot() {
   if (forced === 'stall') stallHeld = true   // the hold is for the first world only: the rebuilt one runs
   stall.reset(performance.now())
   status.status = 'running'
+  bootSlide.value = null
   layerBase.value = worldLayer
   if (debug) console.info('stage: running —', debugLines({ ...status, gl: glInfo, device: deviceInfo(), events }).slice(1, 3).join(' · '))
   const humList = [].concat(CFG.humAt ?? (space.hero != null ? [space.hero] : [])).map(String)
@@ -660,6 +670,7 @@ watch(recordedRest, (on) => { if (on) apply(true); rest() })
 let entryReal = 0, slaveRaf = 0
 watch(() => nav.currentSlideNo.value, (n, was) => {
   slowSlide.value = null
+  bootSlide.value = null
   plateFrom.value = recordedNow()?.kind === 'plate' || mode.value === 'recorded' || mode.value === 'light' ? plateStart(was, n) : null
   entryReal = space?.realTime ?? 0
   keepTime()
@@ -1012,6 +1023,7 @@ onMounted(() => {
   checkOn.value = true
   window.addEventListener('slidev-stage:check-choice', onCheckChoice)
   window.addEventListener('slidev-stage:check-closed', onCheckClosed)
+  window.addEventListener('slidev-stage:plate-wanted', onPlateWanted)
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('keydown', onKey)
   window.addEventListener('keydown', onGesture, { once: true })
@@ -1036,6 +1048,7 @@ onUnmounted(() => {
   window.removeEventListener('slidev-videos:cover', onVideoCover)
   window.removeEventListener('slidev-stage:check-choice', onCheckChoice)
   window.removeEventListener('slidev-stage:check-closed', onCheckClosed)
+  window.removeEventListener('slidev-stage:plate-wanted', onPlateWanted)
   clearTimeout(coverTimer)
   clearInterval(debugTimer)
   clearInterval(stallTimer)

@@ -852,9 +852,11 @@ scenario('clip-seek-at-end-does-not-advance', {}, async () => {
 // The takeover element (elements/takeover, slide 9): live, the clip's last frame becomes grains in the stage's own
 // scene, drawn by its renderer (no WebGL context besides the stage's), and the still lets go of them; with no WebGL2
 // the slide's plate plays and the still fades onto it (plates first, never a bare still).
+// (rc.3: in the stage's overlay, drawn after the post chain; a builder from rc.2 put them in the scene)
 const TAKEOVER_GRAINS = () => {
-  const p = window.__stage?.probe?.scene?.getObjectByName('takeover:9')
-  return p && p.visible ? { n: p.geometry.getAttribute('position').count, reveal: p.material.uniforms.uReveal.value } : null
+  const h = window.__stage?.probe
+  const p = h?.overlay?.getObjectByName('takeover:9') || h?.scene?.getObjectByName('takeover:9')
+  return p && p.visible ? { n: p.geometry.getAttribute('position').count, reveal: p.material.uniforms.uReveal.value, tier: window.__stage?.tier ?? 0, overlay: p.parent === h.overlay } : null
 }
 scenario('takeover-grains-and-plate', {}, async () => {
   const ctx = await context()
@@ -876,7 +878,10 @@ scenario('takeover-grains-and-plate', {}, async () => {
     const t0 = Date.now()
     const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS); return g && g.reveal >= 1 ? g : null }, 30000, 100)
     need(got, `no takeover grains revealed in the stage's scene within 30 s (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS))})`)
-    need(got.n > 50000, `${got.n} grains: fewer than the tier's share of 140 000`)
+    // the tier's share of 140 000 (one grain a pixel of a grid of about that many cells: a little slack for the grid's rounding)
+    const share = Math.round(140000 * [1, 0.7, 0.4, 0.25][Math.min(3, got.tier)]) - 2000
+    need(got.n > share, `${got.n} grains at tier ${got.tier}: fewer than the tier's share of 140 000 (${share})`)
+    need(got.overlay, 'the takeover\'s grains are not in the stage\'s overlay')
     need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 10000), 'the still stays over the grains')
     console.log(`     takeover-grains-and-plate: ${got.n} grains revealed ${((Date.now() - t0) / 1000).toFixed(1)} s after the step, tier ${await page.evaluate(() => window.__stage?.tier)}`)
     const extra = await page.evaluate((n) => window.__glCanvases.slice(n).filter((c) => !c.closest('.stage')).length, before)
@@ -890,6 +895,38 @@ scenario('takeover-grains-and-plate', {}, async () => {
     need(await until(() => plate.evaluate(() => { const s = document.querySelector('.slidev-page-9 .st-still'); return !s || s.classList.contains('fading') }), 8000),
       'no-webgl2: the still does not fade onto the plate')
     need(!(await plate.evaluate(TAKEOVER_GRAINS)), 'no-webgl2: takeover grains with no world')
+  } finally { await ctx.close() }
+})
+
+// A world rebuilt on the takeover's slide once its still has gone (a watchdog's tier step; here the check's choice of
+// another tier, which takes the same road: the slide's plate over the rebuild, the world given the slide back,
+// `slidev-stage:rebuilt`): the grains come back in the new world, revealed, and the still does not (rc.2 brought it
+// back at full opacity and dissolved it again).
+scenario('takeover-rebuild-keeps-still-gone', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(() => { window.__rebuilt = []; window.addEventListener('slidev-stage:rebuilt', (e) => window.__rebuilt.push(e.detail?.tier)) })
+  try {
+    const page = await open(ctx, '/8')
+    need(await waitLayer(page, 'world', 30000), `slide 8: layer ${await layer(page)}, not world`)
+    await page.keyboard.press('ArrowRight')
+    need(await until(async () => (await slideNo(page)) === 9, 5000), `→ from slide 8 went to ${await slideNo(page)}`)
+    need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 40000), 'the still did not let go of the grains')
+    // from here on, the still must not come back
+    await page.evaluate(() => {
+      window.__stillBack = 0
+      new MutationObserver(() => { if (document.querySelector('.slidev-page-9 .st-still')) window.__stillBack++ }).observe(document.body, { childList: true, subtree: true })
+    })
+    const was = await page.evaluate(() => window.__stage.tier)
+    const want = was === 2 ? 1 : 2
+    await page.evaluate((t) => window.dispatchEvent(new CustomEvent('slidev-stage:check-choice', { detail: { mode: 'live', tier: t } })), want)
+    need(await until(() => page.evaluate(() => window.__rebuilt.length > 0), 30000), `the world was not rebuilt at tier ${want} (tier ${await page.evaluate(() => window.__stage.tier)})`)
+    const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS); return g && g.reveal >= 1 && g.tier === want ? g : null }, 30000, 100)
+    need(got, `no takeover grains revealed in the rebuilt world (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS))})`)
+    await sleep(1500)
+    const back = await page.evaluate(() => window.__stillBack)
+    console.log(`     takeover-rebuild-keeps-still-gone: tier ${was} → ${want}, ${got.n} grains revealed, the still back ${back} times`)
+    need(back === 0, 'the still came back after the rebuild')
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
 })
 

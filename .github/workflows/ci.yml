@@ -46,6 +46,8 @@ jobs:
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:smoke
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:venue   # one scenario per past failure; later tasks turn the todo ones green
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:smoke:dev   # the example under `slidev dev`: a deck's own builder, one engine, no WebGL in export
+      - run: pnpm stage:build:fidelity
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:fidelity   # the takeover's gate: on MasterTalk's cosmic web the grains are the still (SSIM ≥ 0.95, mean luma within 3)
   explain3d:
     runs-on: ubuntu-24.04
     steps:

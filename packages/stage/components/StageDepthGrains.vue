@@ -7,7 +7,7 @@ import { setSteps } from '../stage/steps.js'
 import { whenGateOpen } from '../stage/gate.js'
 import { whenEntered } from '../stage/slide-hooks.js'
 import { handOverWithout, capShowsWord } from '../stage/fallback.js'
-import { stageHandles, fellBack, waitForStage } from '../stage/hand-over.js'
+import { stageHandles, fellBack, waitForStage, wantPlate } from '../stage/hand-over.js'
 
 // <StageDepthGrains src="figures/lis_last.jpg" depth="figures/lis_last.depth.png"
 //   camera="data/lis.json" :anchor="[x, y, z]" :cues="[…]"><h1>Ačiū</h1></StageDepthGrains>
@@ -79,12 +79,12 @@ const load = () => (loading ||= new Promise((resolve) => whenGateOpen(resolve)).
     const depth = await loadDepth(url(props.depth), meta)
     return { img, depth, meta }
   } catch (e) { console.warn('StageDepthGrains:', e); return null }
-}))
+}).then((v) => { if (!v) loading = null; return v }))   // a failed load is tried again on the next arrival
 
 // the world's handles and the wait for a booting one (stage/hand-over.js, shared with <StageTakeover>)
 const stage = () => stageHandles()
 let run = 0, timers = [], watcher = 0, marks = null
-const waitStage = (id) => waitForStage(() => id === run)
+const waitStage = (id, o) => waitForStage(() => id === run, o)
 const later = (ms, fn) => timers.push(setTimeout(fn, ms))
 const clear = () => { timers.forEach(clearTimeout); timers = []; clearInterval(watcher); watcher = 0; marks?.disconnect(); marks = null }
 
@@ -180,9 +180,12 @@ async function takeOver() {
   try { window.dispatchEvent(new Event(props.prewarm)) } catch {}
   later(props.wordBy * 1000, () => { if (id === run) word.value = true })
   if (fellBack()) return without(id)
-  const s = await waitStage(id)
+  // a world still booting after 8 s: the slide's plate meanwhile (the still and the word follow it), and the world waited for
+  let waited = false
+  const s = await waitStage(id, { onLate: () => { waited = true; wantPlate(page()); without(id) } })
   if (id !== run || !live.value) return
-  if (!s && fellBack()) return without(id)
+  if (!s && fellBack()) return waited ? undefined : without(id)
+  if (waited) { marks?.disconnect(); marks = null }   // the world runs: it takes the slide back from the plate
   const got = s ? await load() : null
   if (id !== run || !live.value) return
   if (!s || !got) { word.value = true; return }
@@ -190,7 +193,10 @@ async function takeOver() {
   const u = pts.material.uniforms
   u.uReveal.value = 0; u.uFade.value = 1
   pts.visible = true; pts.userData.gone = false
-  later(props.hold, () => {
+  // the still went onto the plate while the world booted: the grains stand revealed
+  const going = !still.value || fading.value
+  if (going) { u.uReveal.value = 1; if (still.value) later(props.fade, () => { if (id === run) still.value = false }) }
+  else later(props.hold, () => {
     if (id !== run) return
     fading.value = true
     const t0 = performance.now()
