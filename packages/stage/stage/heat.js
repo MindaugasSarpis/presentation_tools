@@ -49,10 +49,10 @@ export function createHeatMeter(opts = {}) {
       if (!b || b.s !== sec) { b = { s: sec, h: new Uint16Array(BINS), n: 0 }; ring.push(b); }
       b.h[bin]++; b.n++; total[bin]++; totalN++;
       while (ring.length && ring[0].s <= sec - o.windowS) drop(ring.shift());
-      if (said || now - t0 < o.windowS || evalAt === sec || totalN < MIN_FRAMES) return 'ok';
-      evalAt = sec;   // the median is read once a second
+      if (now - t0 < o.windowS || evalAt === sec || totalN < MIN_FRAMES) return 'ok';
+      evalAt = sec;   // the median is read once a second (and kept current after `hot`, for the panel)
       nowMs = median(total, totalN);
-      if (nowMs >= o.ratio * baseline && nowMs >= o.floorMs) { said = true; return 'hot'; }
+      if (!said && nowMs >= o.ratio * baseline && nowMs >= o.floorMs) { said = true; return 'hot'; }
       return 'ok';
     },
     reset(now) { t0 = now == null ? null : now; said = false; baseline = null; nowMs = null; fresh(); },

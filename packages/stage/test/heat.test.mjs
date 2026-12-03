@@ -21,7 +21,17 @@ test('the numbers', () => { assert.deepEqual(HEAT, { baselineS: 120, windowS: 60
 test('steady 60 fps for 90 minutes is never hot', () => { assert.equal(feedRun(createHeatMeter(), [[16.7, 5400]]), 'ok'); });
 test('16 → 30 ms over twenty minutes is hot', () => { assert.equal(feedRun(createHeatMeter(), [[16, 300], [30, 120]]), 'hot'); });
 test('a rise that stays under the floor is not hot', () => { assert.equal(feedRun(createHeatMeter(), [[8, 300], [14, 120]]), 'ok'); });
-test('gaps do not count', () => { assert.equal(feedRun(createHeatMeter(), [[16, 300], [5000, 1], [16, 120]]), 'ok'); });
+test('gaps do not count', () => {
+  assert.equal(feedRun(createHeatMeter(), [[16, 300], [5000, 1], [16, 120]]), 'ok');
+  // over the gap limit: skipped, so a window of 1100 ms frames says nothing; at 900 ms they count
+  assert.equal(feedRun(createHeatMeter(), [[16, 200], [1100, 70]]), 'ok');
+  assert.equal(feedRun(createHeatMeter(), [[16, 200], [900, 70]]), 'hot');
+});
+test('the panel reading stays current after hot', () => {
+  const m = createHeatMeter();
+  feedRun(m, [[16, 200], [30, 70], [60, 70]]);
+  assert.ok(Math.abs(m.state().nowMs - 60) < 1, JSON.stringify(m.state()));
+});
 
 test('hot is said once per reset; a reset starts a new baseline', () => {
   const m = createHeatMeter();
@@ -67,6 +77,8 @@ test('wiring: space.js feeds the meter beside the watchdog; Stage.vue steps down
   assert.match(space, /onEvent\?\.\('heat'/);
   assert.match(vue, /e === 'heat'\) onHeat/);
   assert.match(vue, /slidev-stage:heat/);
-  assert.match(vue, /count: 2|count/);
+  assert.match(vue, /const count = tier >= MAX_TIER \? 2 : heatCount \+ 1/);
+  assert.match(vue, /detail: \{ \.\.\.d, tier, count \}/);
+  assert.match(vue, /heatStep\) \{ slowSlide\.value = null/);
   assert.match(vue, /heat: baseline/);
 });

@@ -289,7 +289,12 @@ function onHeat(d = {}) {
   if (count === 1) {
     Object.assign(status, { status: 'restoring', reason: 'heat', detail: `rebuilding at tier ${tier + 1}` })
     clearTimeout(restoreTimer)
-    slowRebuild()   // no plate for it (the slide is fine): the still stands over the canvas for the moment of the rebuild
+    // the slide is covered for the moment of the rebuild as in onSlow (its plate, or the living still where
+    // there is none), but it is not handed over: rebuild() gives it back to the world
+    if (PLATES) { slowSlide.value = nav.currentSlideNo.value; plateFrom.value = Math.max(0, (space?.realTime ?? 0) - entryReal) }
+    if (!PLATES) return slowRebuild()
+    slowWaiting = true
+    restoreTimer = setTimeout(slowRebuild, 3000)
   }
   renderDebug()
 }
@@ -323,7 +328,7 @@ function slowRebuild() {
   space?.setPaused(true)
   ready.value = false
   staticBg.value = true                      // the canvas goes; the plate (or the still) stands
-  if (!PLATES || status.reason === 'heat' || plateMissing.value.has(slowSlide.value)) layerBase.value = 'still'
+  if (!PLATES || plateMissing.value.has(slowSlide.value)) layerBase.value = 'still'
   restoreTimer = setTimeout(rebuild, 50)
 }
 watch([plateState, plateMissing], () => { if (slowWaiting && (plateState.value === 'playing' || plateState.value === 'held' || plateMissing.value.has(slowSlide.value))) slowRebuild() })
@@ -331,6 +336,7 @@ async function rebuild() {
   if (status.status !== 'restoring') return
   try { space?.dispose() } catch { /* the context is gone */ }
   space = null
+  const heatStep = status.reason === 'heat'
   tier = Math.min(MAX_TIER, tier + 1)
   canvasKey.value++                  // a fresh canvas, a fresh context
   await nextTick()
@@ -340,6 +346,7 @@ async function rebuild() {
   const html = document.documentElement
   delete html.dataset.stageFallback    // the plate's marks went with StagePlate: the layer was `still` while restoring
   await boot()
+  if (heatStep) { slowSlide.value = null; plateFrom.value = null }   // heat is a trend: the world takes the slide back
   entryReal = 0   // the new world's clock starts at 0 on the slide it was rebuilt on
   if (space) try { window.dispatchEvent(new CustomEvent('slidev-stage:rebuilt', { detail: { tier } })) } catch {}
 }
