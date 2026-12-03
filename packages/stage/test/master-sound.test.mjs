@@ -68,7 +68,8 @@ test('mute crosses to another window, + unmutes, - stays muted', async () => {
   press('+');
   assert.equal(globalThis[Symbol.for('slidev-stage/master-sound')].muted(), false); assert.ok(real(el) > 0);
   // a mute from another window reaches this one
-  FakeChannel.all.find((c) => c !== other && c.onmessage !== null && c !== other).onmessage({ data: { muted: true } });
+  // (every channel of this window hears it: the level's, stage/sound-level.js, takes only { level })
+  for (const c of FakeChannel.all) if (c !== other) c.onmessage?.({ data: { muted: true } });
   assert.equal(real(el), 0);
   un(); other.close();
 });

@@ -3,17 +3,37 @@
 // silent to twice it, in tenths. The keys, the badge and the volumes of the
 // media elements are stage/master-sound.js's; this holds the level. It sticks in
 // this browser (localStorage) and crosses windows: a change in one window
-// reaches the others through the `storage` event.
+// reaches the others through the `storage` event and, where storage is blocked
+// (a private window, a locked-down venue browser), through the BroadcastChannel
+// `slidev-stage:master` (`{ level }`, beside the mute's `{ muted }`). A window
+// takes a level it does not have already, from whichever comes first, and never
+// passes it on: no loops.
 import { shared } from './shared.js';
 
 const KEY = 'slidev-stage:sound';
-const state = shared('sound-level', () => ({ level: read(), subs: new Set(), installed: false }));
+const CHANNEL = 'slidev-stage:master';
+const state = shared('sound-level', () => ({ level: read(), subs: new Set(), installed: false, channel: undefined }));
+const valid = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 2;
 
 function read() {
   try {
     const v = parseFloat(localStorage.getItem(KEY));
-    return Number.isFinite(v) && v >= 0 && v <= 2 ? v : 1;
+    return valid(v) ? v : 1;
   } catch { return 1; }
+}
+// another window's level: taken once (the storage event and the channel both bring it)
+function receive(v) { if (valid(v) && v !== state.level) apply(v); }
+// the page's channel, opened once (null where there is none)
+function channel() {
+  if (state.channel !== undefined) return state.channel;
+  state.channel = null;
+  try {
+    const ch = new globalThis.BroadcastChannel(CHANNEL);
+    try { ch.unref?.(); } catch { /* not node */ }
+    ch.onmessage = (m) => receive(m?.data?.level);
+    state.channel = ch;
+  } catch { /* no BroadcastChannel: storage alone */ }
+  return state.channel;
 }
 function apply(v) {
   state.level = v;
@@ -28,9 +48,10 @@ export function onSoundLevel(f) { state.subs.add(f); return () => state.subs.del
 export const musicKeys = () => {};
 // one step, 0..2 in tenths
 export const stepLevel = (v, up) => Math.max(0, Math.min(2, Math.round((v + (up ? 0.1 : -0.1)) * 10) / 10));
-// set the level, here and (through the `storage` event) in the other windows
+// set the level, here and (through the `storage` event and the channel) in the other windows
 export function setSoundLevel(v) {
   try { localStorage.setItem(KEY, String(v)); } catch { /* private mode */ }
+  try { channel()?.postMessage({ level: v }); } catch { /* closed */ }
   apply(v);
 }
 // tell every listener again, the level unchanged (the master mute changed)
@@ -39,5 +60,6 @@ export const refreshSound = () => apply(state.level);
 export function installSoundKeys() {
   if (typeof window === 'undefined' || state.installed) return;
   state.installed = true;
-  addEventListener('storage', (e) => { if (e.key === KEY) apply(read()); });
+  addEventListener('storage', (e) => { if (e.key === KEY) receive(read()); });
+  channel();
 }
