@@ -194,8 +194,10 @@ async function measure(runId) {
   known.clips = await clipSpeed(r)
   if (!live()) return
   setLine('clips', scored('clips'))
-  // the screen, and whether the deck has its recordings
-  known.screen = await screenInfo()
+  // the screen, and whether the deck has its recordings; the world rests meanwhile, or a slow world's frame
+  // time would read as the screen's refresh (llvmpipe read 12 Hz)
+  try { props.runner.hold?.(true) } catch { /* no world */ }
+  try { known.screen = await screenInfo() } finally { try { props.runner.hold?.(false) } catch { /* no world */ } }
   let plates = false
   try { plates = !!(await props.runner.hasPlates()) } catch { plates = false }
   if (!live()) return
@@ -355,32 +357,33 @@ onUnmounted(() => {
 </template>
 
 <style>
-/* on body, over the deck and the presenter's view; readable on a projector from the back of a room */
+/* on body, over the deck and the presenter's view; readable on a projector from the back of a room: the type
+   grows with the window (at 1920 wide the lines are about 28 px) */
 .stage-check {
   position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, 0.55); pointer-events: auto;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #f2f5f9;
 }
 .stage-check-panel {
-  width: min(980px, 92vw); max-height: 92vh; overflow: auto; box-sizing: border-box;
-  padding: 28px 36px 26px; border-radius: 10px;
+  width: min(1280px, 92vw); max-height: 92vh; overflow: auto; box-sizing: border-box;
+  padding: 1.6em 2em 1.4em; border-radius: 10px; font-size: clamp(18px, 1.45vw, 34px);
   background: rgba(8, 11, 16, 0.96); border: 1px solid rgba(255, 255, 255, 0.18);
 }
-.stage-check-title { margin: 0 0 16px; font-size: 30px; font-weight: 700; letter-spacing: 0.01em; }
-.stage-check-note { margin: 0 0 8px; font-size: 22px; line-height: 1.4; color: #c9d3de; }
+.stage-check-title { margin: 0 0 0.6em; font-size: 1.25em; font-weight: 700; letter-spacing: 0.01em; }
+.stage-check-note { margin: 0 0 0.3em; font-size: 0.92em; line-height: 1.4; color: #c9d3de; }
 .stage-check-lines { list-style: none; margin: 0; padding: 0; }
 .stage-check-lines li {
-  display: grid; grid-template-columns: 22px 190px 1fr; gap: 14px; align-items: baseline;
-  padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 24px; line-height: 1.3;
+  display: grid; grid-template-columns: 0.7em 8em 1fr; gap: 0.6em; align-items: baseline;
+  padding: 0.42em 0; border-top: 1px solid rgba(255, 255, 255, 0.1); line-height: 1.3;
 }
-.stage-check-lines .mark { width: 16px; height: 16px; border-radius: 50%; align-self: start; margin-top: 0.4em; background: #6b7682; }
+.stage-check-lines .mark { width: 0.66em; height: 0.66em; border-radius: 50%; align-self: start; margin-top: 0.33em; background: #6b7682; box-sizing: border-box; }
 .stage-check-lines .label { font-weight: 700; }
 .stage-check-lines .text { color: #dfe6ee; overflow-wrap: anywhere; }
 .stage-check-lines [data-status='ok'] .mark { background: #4ade80; }
 .stage-check-lines [data-status='weak'] .mark { background: #fbbf24; }
 .stage-check-lines [data-status='failed'] .mark { background: #f87171; border-radius: 2px; }
-.stage-check-lines [data-status='running'] .mark { background: transparent; border: 3px solid #7dd3fc; box-sizing: border-box; }
-.stage-check-ask { margin: 16px 0 0; padding: 12px 16px; border-radius: 6px; font-size: 26px; font-weight: 700; background: rgba(125, 211, 252, 0.14); }
-.stage-check-rec { margin: 18px 0 6px; font-size: 30px; font-weight: 700; color: #7dd3fc; }
-.stage-check-keys { margin: 0; font-size: 20px; color: #c9d3de; }
+.stage-check-lines [data-status='running'] .mark { background: transparent; border: 0.13em solid #7dd3fc; }
+.stage-check-ask { margin: 0.7em 0 0; padding: 0.5em 0.66em; border-radius: 6px; font-size: 1.08em; font-weight: 700; background: rgba(125, 211, 252, 0.14); }
+.stage-check-rec { margin: 0.75em 0 0.25em; font-size: 1.25em; font-weight: 700; color: #7dd3fc; }
+.stage-check-keys { margin: 0; font-size: 0.82em; color: #c9d3de; }
 </style>

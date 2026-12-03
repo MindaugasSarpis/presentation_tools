@@ -91,12 +91,17 @@ test('clips: local files are ok, slow or unreachable on the web is weak with the
   assert.equal(none.status, 'weak'); assert.match(none.text, /zip/);
 });
 
-test('the screen line: size and refresh, weak under 1280 wide or under 50 Hz', () => {
-  const s = (screen) => scoreCheck({ ...ok, screen }).lines.find((l) => l.key === 'screen');
+test('the screen line: ok at 1920 × 1080 or more, smaller says what the deck is made for; under 50 Hz weak', () => {
+  const s = (screen, lang = 'en') => scoreCheck({ ...ok, screen, lang }).lines.find((l) => l.key === 'screen');
   assert.equal(s({ width: 1920, height: 1080, hz: 60 }).status, 'ok');
-  assert.match(s({ width: 1920, height: 1080, hz: 60 }).text, /1920 × 1080, 60 Hz/);
-  assert.equal(s({ width: 1024, height: 768, hz: 60 }).status, 'weak');
+  assert.equal(s({ width: 1920, height: 1080, hz: 60 }).text, '1920 × 1080, 60 Hz');
+  assert.equal(s({ width: 3840, height: 2160, hz: 60 }).status, 'ok');
+  for (const small of [{ width: 1366, height: 768, hz: 60 }, { width: 1280, height: 720, hz: 60 }, { width: 1920, height: 1000, hz: 60 }]) assert.equal(s(small).status, 'weak', JSON.stringify(small));
+  assert.equal(s({ width: 1366, height: 768, hz: 60 }).text, '1366 × 768, 60 Hz — the deck is made for 1920 × 1080');
+  assert.equal(s({ width: 1366, height: 768, hz: 60 }, 'lt').text, '1366 × 768, 60\u00a0Hz – pranešimas sukurtas 1920 × 1080 ekranui');
+  assert.equal(s({ width: 1366, height: 768, hz: null }).text, '1366 × 768 — the deck is made for 1920 × 1080');
   assert.equal(s({ width: 1920, height: 1080, hz: 30 }).status, 'weak');
+  assert.equal(s({ width: 1920, height: 1080, hz: 30 }).text, '1920 × 1080, 30 Hz');
 });
 
 test('Lithuanian: the lines in Lithuanian, decimals with a comma, no English left', () => {

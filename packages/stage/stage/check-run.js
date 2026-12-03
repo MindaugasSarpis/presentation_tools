@@ -25,7 +25,7 @@ import { grainsOf } from './budget.js';
 
 export const CHECK_CHANNEL = 'slidev-stage:check';
 const MAX_TIER = 3;
-export const CHECK_MS = { fast: 20, slow: 40, clipsBytesPerS: 1.5e6, screenWidth: 1280, screenHz: 50 };
+export const CHECK_MS = { fast: 20, slow: 40, clipsBytesPerS: 1.5e6, screenWidth: 1920, screenHeight: 1080, screenHz: 50 };   // the decks are made for 1920 × 1080 (owner, 3 Dec)
 
 // Every word on the overlay. The two sets hold the same keys (the test says so).
 export const STRINGS = {
@@ -49,7 +49,7 @@ export const STRINGS = {
     clipsSlow: '{rate}: slow, use the zip', clipsNone: 'Could not be reached: use the zip',
     clipsSite: '{rate} from the deck’s own server (the clips themselves could not be timed)',
     clipsOffline: 'Offline: use the zip',
-    screenText: '{w} × {h}', screenHz: '{w} × {h}, {hz}',
+    screenText: '{w} × {h}', screenHz: '{w} × {h}, {hz}', screenSmall: '{screen} — the deck is made for 1920 × 1080',
     recommended: 'Recommended',
     live: 'Live', recorded: 'Recorded', light: 'Light',
     keyAccept: 'accepts', keyClose: 'closes (and leaves full screen)',
@@ -77,7 +77,7 @@ export const STRINGS = {
     clipsSlow: '{rate}: per lėta, naudokite ZIP archyvą', clipsNone: 'Nepasiekiami: naudokite ZIP archyvą',
     clipsSite: '{rate} iš pristatymo serverio (pačių įrašų išmatuoti nepavyko)',
     clipsOffline: 'Nėra interneto: naudokite ZIP archyvą',
-    screenText: '{w} × {h}', screenHz: '{w} × {h}, {hz}',
+    screenText: '{w} × {h}', screenHz: '{w} × {h}, {hz}', screenSmall: '{screen} – pranešimas sukurtas 1920 × 1080 ekranui',
     recommended: 'Rekomenduojama',
     live: 'Gyvai', recorded: 'Įrašas', light: 'Lengvas',
     keyAccept: 'priima', keyClose: 'uždaro (ir išeina iš viso ekrano)',
@@ -183,9 +183,12 @@ export function scoreCheck({ gl = {}, frames = [], guardStepped = false, tone = 
   }
   // the screen
   const w = Math.round(Number(screen?.width) || 0), h = Math.round(Number(screen?.height) || 0), hz = Math.round(Number(screen?.hz) || 0);
-  const screenWeak = (w > 0 && w < CHECK_MS.screenWidth) || (hz > 0 && hz < CHECK_MS.screenHz);
+  // ok at 1920 × 1080 or more; smaller says what the deck is made for; a refresh under 50 Hz is weak too
+  const small = w > 0 && h > 0 && (w < CHECK_MS.screenWidth || h < CHECK_MS.screenHeight);
+  const screenWeak = small || (hz > 0 && hz < CHECK_MS.screenHz);
   const hzText = lang === 'lt' ? `${hz} Hz` : `${hz} Hz`;
-  lines.push({ key: 'screen', status: screenWeak ? 'weak' : 'ok', text: hz > 0 ? fill(S.screenHz, { w, h, hz: hzText }) : fill(S.screenText, { w, h }) });
+  const screenText = hz > 0 ? fill(S.screenHz, { w, h, hz: hzText }) : fill(S.screenText, { w, h });
+  lines.push({ key: 'screen', status: screenWeak ? 'weak' : 'ok', text: small ? fill(S.screenSmall, { screen: screenText }) : screenText });
   // the mode
   const probed = clampTier(gl.tier);
   let recommend, tier;

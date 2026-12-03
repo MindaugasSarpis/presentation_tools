@@ -22,7 +22,7 @@ import { serve } from '../bin/shots.mjs'
 import { launch } from '../bin/lib/chromium.mjs'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
-const VIEWPORT = { width: 1280, height: 720 }
+const VIEWPORT = { width: 1920, height: 1080 }   // what the decks are made for (owner, 3 Dec)
 const SCENARIO_MS = 180000
 
 // ---- arguments ---------------------------------------------------------------------------
@@ -514,7 +514,8 @@ scenario('light-mode', {}, async () => {
     const ctx2 = await context()
     await inMode(ctx2, 'light')
     const clip = await open(ctx2, '/3')
-    need(await waitLayer(clip, 'living', 8000), `slide 3 (a clip, no plate) layer ${await layer(clip)}, not living, in light`)
+    // 15 s: on CI's llvmpipe the plate's 404 for slide 3 has come in after 8 s (run 47071893805)
+    need(await waitLayer(clip, 'living', 15000), `slide 3 (a clip, no plate) layer ${await layer(clip)}, not living, in light`)
   } finally { await ctx.close() }
 })
 
@@ -541,6 +542,8 @@ scenario('check-opens-on-key', { ms: 240000 }, async () => {
     const text = await page.locator('.stage-check').innerText()
     console.log(`     check-opens-on-key: ${text.replace(/\s+/g, ' ').slice(0, 300)}`)
     need(await page.locator('.stage-check [data-key="sound"][data-status="ok"]').count() === 1, 'Y did not make the sound line ok')
+    // 1920 × 1080 is what the decks are made for; the refresh is read with the world resting (a slow world is not the screen)
+    need(await page.locator('.stage-check [data-key="screen"][data-status="ok"]').count() === 1, `the screen line is not ok at 1920 × 1080: "${await page.locator('.stage-check [data-key="screen"] .text').innerText()}"`)
     await page.keyboard.press('Escape')
     need(await page.locator('.stage-check').isHidden(), '.stage-check stayed open on Esc')
     // no WebGL2: the recordings (the served copy has plates)

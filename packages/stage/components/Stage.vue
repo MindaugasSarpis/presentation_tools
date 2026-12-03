@@ -854,6 +854,8 @@ const checkRunner = {
       }
     }
   },
+  // the world rests while the screen's refresh is read (true), then as it would (false)
+  hold(on) { if (!space) return; if (on) space.setPaused(true); else rest() },
   hasPlates() {
     if (!PLATES) return Promise.resolve(false)
     platesKnown ??= probePlates({ dir: PLATES, total: nav.total.value || 0, base: base(), remote: PLATE_REMOTE }).then((v) => { if (!v) platesKnown = null; return v })

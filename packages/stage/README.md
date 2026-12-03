@@ -1128,7 +1128,7 @@ the presenter's window asks that one, over BroadcastChannel
 | 3D speed | the median frame time over 5 s at the heaviest scene (`stage.check.slide`), flown to under the overlay and back, at the quality the world runs at (named on the line) | ≤ 20 ms ok; ≤ 40 ms, or the frame guard lowering the resolution meanwhile, weak; slower or no world failed |
 | Sound | a 1 s 440 Hz tone at −18 dBFS through the current output, named; `Y` heard, `N` not | not heard fails ("check the sound output, then press Shift+C again"); a context the browser keeps suspended (no key pressed in that window yet) is weak, with no question |
 | Clips | a 2 MB range request of the next clip (or plate), timed; where the clip host refuses a timed read (GitHub's release assets send no CORS header), the deck's own server; `file://` is local files | under 1.5 MB/s, unreachable, or offline is weak: use the zip |
-| Screen | size in device pixels and refresh (ten frame intervals) | under 1280 wide or 50 Hz is weak |
+| Screen | size in device pixels and refresh (ten frame intervals) | under 1920 × 1080 is weak ("the deck is made for 1920 × 1080"), and under 50 Hz |
 
 The recommendation comes from the world alone, in words ("Live, full quality",
 "Live, lighter (step 2 of 3)", "Recorded", "Light"; the tier number is in
