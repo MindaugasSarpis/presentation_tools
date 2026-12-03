@@ -31,6 +31,12 @@ function setSessionVolume(v) {
 // each per page, on the capture phase, ahead of Slidev's own. A press on a
 // player — its own controls, a tap on the picture — is no navigation (navPress).
 let lastNavMs = null
+// the stage's clip keys (V, [ and ]) find the players through a slot on the page
+function registerClipPlayer(p) {
+  const set = (globalThis[Symbol.for('slidev-stage/clip-players')] ??= new Set())
+  set.add(p)
+  return () => set.delete(p)
+}
 if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => { if (NAV_KEYS.has(e.key) || e.code === 'Space') lastNavMs = performance.now() }, true)
   window.addEventListener('pointerdown', (e) => { if (navPress(e.target)) lastNavMs = performance.now() }, true)
@@ -487,7 +493,17 @@ const HIDE_GRACE_MS = 700        // pointer left the strip
 const CLICK_SHOW_MS = 3500       // after a click/tap
 const wrapRef = ref(null)
 const controlsVisible = ref(false)
-const showControls = computed(() => props.controls && (!props.autoHideControls || controlsVisible.value))
+// `V` (the stage's clip keys, stage/clip-keys.js) holds the bar up until the next `V` or a slide change
+const keysShown = ref(false)
+const showControls = computed(() => props.controls && (!props.autoHideControls || controlsVisible.value || keysShown.value))
+watch(isActive, (on) => { if (!on) keysShown.value = false })
+// the clip keys act on this player when its slide is the current one; a seek is no navigation (no advance on `ended`)
+const clipPlayer = {
+  video: () => videoRef.value,
+  active: () => isActive.value,
+  toggle: () => { keysShown.value = !keysShown.value },
+  seek: (t) => { lastNavMs = performance.now(); return seekTo(videoRef.value, t) },
+}
 let hideTimer = null
 function scheduleHide(ms) {
   clearTimeout(hideTimer)
@@ -569,9 +585,11 @@ function onKey(e) {
   }
 }
 
+let unregisterClip = null
 onMounted(() => {
   if (!isLive.value) findPoster()
   window.addEventListener('keydown', onKey)
+  unregisterClip = registerClipPlayer(clipPlayer)
   window.addEventListener('mousemove', onWindowMove, { passive: true })
   document.documentElement.addEventListener('mouseleave', onPointerGone)
   // <source> error events don't bubble to <video> on iOS Safari.
@@ -581,6 +599,7 @@ onMounted(() => {
   syncPlayback()
 })
 onUnmounted(() => {
+  unregisterClip?.()
   setCounted(clipPages, false); setCounted(loadedPages, false)
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('mousemove', onWindowMove)

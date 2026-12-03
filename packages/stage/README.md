@@ -1162,6 +1162,7 @@ Shift+C  check this machine (3D speed, a test tone, the clips) and pick a mode
 R        recorded mode for the rest of the talk (L: back to live)
 + -      volume of music and clips together · 0 silence / sound back
 F        fullscreen
+V        clip controls (rewind); [ ] back / forward 5 s
 ```
 
 ## Develop
