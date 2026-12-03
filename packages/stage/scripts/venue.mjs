@@ -342,11 +342,11 @@ scenario('stall-hands-to-plate', {}, async () => {
   const ctx = await context()
   await ctx.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })
-    window.__holdAt = null; window.__stallAt = null; window.__plateAt = null
+    window.__holdAt = null; window.__stallAt = null; window.__plateAt = null   // performance.now() of each
     window.addEventListener('slidev-stage:stall-hold', () => { window.__holdAt = performance.now() })
     window.addEventListener('slidev-stage:stall', () => { window.__stallAt = performance.now() })
-    new MutationObserver(() => { if (window.__plateAt == null && document.documentElement.dataset.stageLayer === 'plate') window.__plateAt = performance.now() })
-      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-stage-layer'] })
+    // when the plate first stands, read in the page every 20 ms (no round trip in the time)
+    const seen = setInterval(() => { if (document.documentElement?.dataset.stageLayer === 'plate') { window.__plateAt = performance.now(); clearInterval(seen) } }, 20)
   })
   try {
     const control = await open(ctx, '/4')
@@ -361,6 +361,7 @@ scenario('stall-hands-to-plate', {}, async () => {
     const t = await forced.evaluate(() => ({ plate: window.__plateAt - window.__holdAt, stall: window.__stallAt == null ? null : window.__stallAt - window.__holdAt }))
     console.log(`     stall-hands-to-plate: stall ${t.stall == null ? '?' : (t.stall / 1000).toFixed(1)} s, plate ${(t.plate / 1000).toFixed(1)} s after the hold started`)
     need(t.stall != null && t.stall > 0, `the stall was not read after the hold started (${JSON.stringify(t)})`)
+    need(t.plate > 0, `the plate stood before the hold (${JSON.stringify(t)}): the world was not what stood`)
     need(t.plate <= 3000, `the plate stood ${(t.plate / 1000).toFixed(1)} s after the hold started, not within 3 s`)
     const lower = await until(() => forced.evaluate((t) => (window.__stage?.tier === t + 1 ? true : null), tier), 10000)
     need(tier != null && lower, `the world was not rebuilt one tier lower (control tier ${tier}, forced ${await forced.evaluate(() => window.__stage?.tier ?? null)})`)
