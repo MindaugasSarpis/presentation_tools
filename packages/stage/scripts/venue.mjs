@@ -542,8 +542,10 @@ scenario('check-opens-on-key', { ms: 240000 }, async () => {
     const text = await page.locator('.stage-check').innerText()
     console.log(`     check-opens-on-key: ${text.replace(/\s+/g, ' ').slice(0, 300)}`)
     need(await page.locator('.stage-check [data-key="sound"][data-status="ok"]').count() === 1, 'Y did not make the sound line ok')
-    // 1920 × 1080 is what the decks are made for; the refresh is read with the world resting (a slow world is not the screen)
-    need(await page.locator('.stage-check [data-key="screen"][data-status="ok"]').count() === 1, `the screen line is not ok at 1920 × 1080: "${await page.locator('.stage-check [data-key="screen"] .text').innerText()}"`)
+    // 1920 × 1080 is what the decks are made for: no "made for" at it. (Its refresh is the machine's: CI's xvfb and
+    // llvmpipe composite at about 40 Hz, so the line's status is not asserted.)
+    const screenText = await page.locator('.stage-check [data-key="screen"] .text').innerText()
+    need(/^1920 × 1080\b/.test(screenText) && !/made for/.test(screenText), `the screen line at 1920 × 1080 reads "${screenText}"`)
     await page.keyboard.press('Escape')
     need(await page.locator('.stage-check').isHidden(), '.stage-check stayed open on Esc')
     // no WebGL2: the recordings (the served copy has plates)

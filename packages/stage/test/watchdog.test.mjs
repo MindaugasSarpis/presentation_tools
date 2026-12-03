@@ -119,3 +119,12 @@ test('review #3: a world fallen back for slowness rests, and a fallback keeps it
   // (the check's 5 s render keeps it drawing for its length: Task 8)
   assert.match(src, /const rest = \(\) => space\?\.setPaused\(!checking\.value && \(document\.hidden \|\| covered\.value \|\| recordedRest\.value \|\| status\.status === 'fallback'\)\)/);
 });
+
+// At 3 fps (CI's llvmpipe at 1920 × 1080, Task 8) the guard's windows counted the world's clamped time and took four
+// times as long: the plate came after half a minute. They count wall time, a frame past a second (a gap) not at all.
+test('the frame guard counts wall time, gaps left out', () => {
+  const src = read('../stage/space.js');
+  assert.match(src, /if \(wallDt <= 1\) wallUp \+= wallDt;/);
+  assert.match(src, /opt\.guard !== false && wallUp > 4 && guardStage < 2 && wallDt <= 1\) \{\s*winFrames\+\+; winTime \+= wallDt;/);
+  assert.doesNotMatch(src, /winTime \+= rd/);
+});
