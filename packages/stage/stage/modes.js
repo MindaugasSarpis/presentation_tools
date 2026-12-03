@@ -5,8 +5,10 @@
 // - `modeLayer` is the table that says what stands under a slide in a mode (read by
 //   recorded.js layerNow, which Stage.vue's `layer` is);
 // - `createModeStore` holds the mode across windows: a BroadcastChannel `slidev-stage:mode`, and
-//   localStorage `slidev-stage:mode` ("mode|time", fresh for half an hour) as the fallback; each access in
-//   try/catch; a window starts at `live`, asks the others and takes their mode;
+//   localStorage `slidev-stage:mode` ("mode|time", fresh for half an hour) as the fallback for a new window;
+//   the tab's own sessionStorage (same key) keeps it over a reload mid-talk, whatever its age, and ends with
+//   the tab: read first; each access in try/catch; a window starts at its tab's mode, else a fresh stored one,
+//   else `live`, asks the others and takes their mode;
 // - `installModes` is installed from setup/main.ts, so it works in every window, the presenter's
 //   too (where the stage draws no world): the `R` key (recorded, and back to live) and `L` (live), in the
 //   capture phase like master-sound.js; `html[data-stage-mode]`; a badge on every change (the audience
@@ -39,19 +41,26 @@ export function modeLayer({ mode = 'live', base = 'world', hasPlate = false } = 
 
 const safe = (f, d = null) => { try { return f(); } catch { return d; } };
 
-export function createModeStore({ channel = 'slidev-stage:mode', storage, now = Date.now } = {}) {
+// session: the tab's storage (by default sessionStorage where storage is the page's own, none where a caller gave one)
+export function createModeStore({ channel = 'slidev-stage:mode', storage, session, now = Date.now } = {}) {
   const st = storage === undefined ? safe(() => globalThis.localStorage) : storage;
+  const tab = session === undefined ? (storage === undefined ? safe(() => globalThis.sessionStorage) : null) : session;
   let mode = 'live';
   const listeners = new Set();
+  const parse = (from) => String(safe(() => from?.getItem(KEY), '') ?? '').split('|');
   const read = () => {
-    const [m, t] = String(safe(() => st?.getItem(KEY), '') ?? '').split('|');
+    const [s] = parse(tab);
+    if (MODES.includes(s)) return s;   // this tab's mode, over a reload
+    const [m, t] = parse(st);
     return MODES.includes(m) && now() - Number(t) < FRESH_MS ? m : null;
   };
+  const keep = (m) => { safe(() => tab?.setItem(KEY, `${m}|${now()}`)); };
   const write = (m) => { safe(() => st?.setItem(KEY, `${m}|${now()}`)); };
   mode = read() ?? 'live';
   const take = (m, why) => {
     if (!MODES.includes(m) || m === mode) return false;
     mode = m;
+    keep(m);   // every change this tab takes, its own or another window's
     for (const f of [...listeners]) safe(() => f(m, why));
     return true;
   };

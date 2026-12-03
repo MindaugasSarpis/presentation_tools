@@ -229,3 +229,39 @@ test('R: the probe runs once; a later press wins over one made while it ran; rep
   const none = await pressMode('r', { store: createModeStore({ channel: null, storage: null }), hasPlates: async () => false });
   assert.deepEqual(none, { mode: 'live', noPlates: true });
 });
+
+test('the mode survives a reload mid-talk (the tab’s sessionStorage, whatever its age), and a new tab falls back to the 30-minute one', () => {
+  const store = () => { const m = new Map(); return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
+  const local = store(), tab = store();
+  let t = 1_000_000;
+  const now = () => t;
+  const a = createModeStore({ channel: null, storage: local, session: tab, now });
+  a.set('recorded', 'key');
+  assert.match(tab.m.get('slidev-stage:mode'), /^recorded\|/);
+  t += 3 * 3600e3;   // three hours on: the shared entry is stale, the tab's is not
+  assert.equal(createModeStore({ channel: null, storage: local, session: tab, now }).get(), 'recorded');
+  // a new tab (its own empty session) gets nothing from a stale shared entry
+  assert.equal(createModeStore({ channel: null, storage: local, session: store(), now }).get(), 'live');
+  // the tab's own choice wins over a fresh shared one
+  const b = createModeStore({ channel: null, storage: local, session: tab, now });
+  b.set('live', 'key');
+  local.setItem('slidev-stage:mode', `light|${t}`);
+  assert.equal(createModeStore({ channel: null, storage: local, session: tab, now }).get(), 'live');
+  // a new tab takes the fresh shared one
+  assert.equal(createModeStore({ channel: null, storage: local, session: store(), now }).get(), 'light');
+  // blocked session storage: the shared fallback still works
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  const c = createModeStore({ channel: null, storage: local, session: blocked, now });
+  assert.equal(c.get(), 'light');
+  assert.doesNotThrow(() => c.set('recorded', 'key'));
+});
+
+test('a mode taken from another window is kept for this tab too', async () => {
+  const store = () => { const m = new Map(); return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
+  const tabA = store(), tabB = store();
+  const a = createModeStore({ storage: null, session: tabA }), b = createModeStore({ storage: null, session: tabB });
+  a.set('recorded', 'key'); await sleep(20);
+  assert.equal(b.get(), 'recorded');
+  assert.match(tabB.m.get('slidev-stage:mode') || '', /^recorded\|/);
+  a.close(); b.close();
+});
