@@ -539,7 +539,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
 
   // the stall guard's eyes (stage/stall.js, read from Stage.vue's timer): when the loop last ran, and a
   // frame's five sample pixels, taken right after the composer renders at most every STALL.blankEveryS
-  let lastFrameAt = performance.now(), blankAt = 0, blankPx = null, holdUntil = 0, holdDone = false;
+  let lastFrameAt = performance.now(), blankAt = 0, blankPx = null, holdUntil = 0, holdDone = false, firstFrameAt = 0;
   const sample = new Uint8Array(20);
   let rowBuf = null, holdTimer = 0;
   // one readPixels of the middle row, five columns of it picked
@@ -553,10 +553,17 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   }
 
   function frame() {
-    // ?stage-force=stall (opt.stallHold, ms): once the world is up, the loop is held that long without
-    // scheduling a frame, as a failed GPU process holds it; the real guard has to catch it
-    if (opt.stallHold > 0 && !holdDone && frames >= 5) {
-      if (!holdUntil) { holdUntil = performance.now() + opt.stallHold; raf = 0; holdTimer = setTimeout(() => { holdTimer = 0; if (!disposed && !paused) frame(); }, opt.stallHold); return; }
+    // ?stage-force=stall (opt.stallHold, ms): once the world is up (and opt.stallHoldAfter ms past its first frame:
+    // the stall guard's grace after a boot), the loop is held that long without scheduling a frame, as a failed
+    // GPU process holds it; the real guard has to catch it. onEvent('stall-hold') says when it starts
+    if (!firstFrameAt) firstFrameAt = performance.now();
+    if (opt.stallHold > 0 && !holdDone && frames >= 5 && performance.now() - firstFrameAt >= (opt.stallHoldAfter || 0)) {
+      if (!holdUntil) {
+        holdUntil = performance.now() + opt.stallHold; raf = 0;
+        holdTimer = setTimeout(() => { holdTimer = 0; if (!disposed && !paused) frame(); }, opt.stallHold);
+        onEvent?.('stall-hold', { ms: opt.stallHold });
+        return;
+      }
       holdDone = true;
       getDelta(); srcPrev = null;
     }

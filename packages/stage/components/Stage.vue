@@ -340,7 +340,10 @@ const fix1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : '?')
 // watchdog's gate (the engine's: `options.watchdog: false` or an automated browser turns both off).
 // Not expected to draw: a clip covers the slide, a recorded rest, a fallback or a rebuild, the
 // recorder, print, the presenter's window; a hidden tab is the guard's own `visible`.
+// The guard gives a world that boots or resumes the watchdog's grace (STALL.graceMs): ?stage-force=stall holds the
+// loop once that is over (stallHoldAfter), for STALL_HOLD_MS: past the gap and a tick's lateness either side
 const stall = createStallGuard()
+const STALL_HOLD_MS = 2500
 let stallTimer = 0, stallHeld = false, blankRun = 0
 function stallTick() {
   if (!space || status.status !== 'running') { stall.reset(performance.now()); return }
@@ -348,15 +351,17 @@ function stallTick() {
   const paused = !!(space.paused || covered.value || recordedRest.value || globalThis.__stageMaxDt || printing.value || nav.isPresenter?.value)
   const now = performance.now()
   const visible = document.visibilityState !== 'hidden' && !document.hidden
-  const px = !paused && visible ? space.readBlank?.() : null
-  if (stall.tick(now, { lastFrameMs: space.lastFrameAt(), visible, paused }) === 'stall') {
+  const verdict = stall.tick(now, { lastFrameMs: space.lastFrameAt(), visible, paused })
+  const grace = stall.inGrace(now)   // a world just booted or resumed: no frame read as blank either
+  const px = !paused && visible && !grace ? space.readBlank?.() : null
+  if (verdict === 'stall') {
     stall.reset(now)
     onSlow({ reason: 'stall', detail: `no frame for ${Math.round(now - space.lastFrameAt())} ms` })
   } else if (px) {
     // two samples in a row (2 s apart): one white read is not a verdict
     blankRun = isBlank(px, true) ? blankRun + 1 : 0
     if (blankRun >= 2) { blankRun = 0; onSlow({ reason: 'stall', detail: 'the frame is blank' }) }
-  } else if (paused || !visible) blankRun = 0
+  } else if (paused || !visible || grace) blankRun = 0
 }
 function slowRebuild() {
   slowWaiting = false
@@ -557,7 +562,7 @@ async function boot() {
       space: spaceDefOf,
       records: records?.records || records?.states || [],
       palette,
-      options: { ...OPTIONS, hero: CFG.hero, tier, ...(OVERRIDES.post === false ? { post: false } : {}), ...(OVERRIDES.targets ? { targets: OVERRIDES.targets } : {}), ...(OVERRIDES.frameDelay ? { frameDelay: OVERRIDES.frameDelay } : {}), ...(forced === 'stall' && !stallHeld ? { stallHold: 1500 } : {}) },
+      options: { ...OPTIONS, hero: CFG.hero, tier, ...(OVERRIDES.post === false ? { post: false } : {}), ...(OVERRIDES.targets ? { targets: OVERRIDES.targets } : {}), ...(OVERRIDES.frameDelay ? { frameDelay: OVERRIDES.frameDelay } : {}), ...(forced === 'stall' && !stallHeld ? { stallHold: STALL_HOLD_MS, stallHoldAfter: STALL.graceMs + 500 } : {}) },
       asset,
       // a builder's ctx.audio(): the stage's context and output once a gesture has unlocked it
       audio: () => (soundOn.value && audioUnlocked && !nav.isPresenter?.value ? { context: warmAudio(), out: stageOut(VOICES.level) } : null),
@@ -577,6 +582,7 @@ async function boot() {
         else if (e === 'slow') onSlow(detail)
         else if (e === 'heat') onHeat(detail)
         else if (e === 'fallback') failed = detail
+        else if (e === 'stall-hold') { try { window.dispatchEvent(new CustomEvent('slidev-stage:stall-hold', { detail })) } catch {} }   // ?stage-force=stall, for the venue suite
         else if (e === 'shader-error') { events.shaderErrors++; events.lastShaderError = detail?.message || ''; renderDebug() }
       },
     })

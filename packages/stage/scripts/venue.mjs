@@ -334,11 +334,20 @@ scenario('music-follows-output', {}, async () => {
   } finally { await ctx.close() }
 })
 
-// ?stage-force=stall boots the world and holds its frame loop for 1.5 s; the guard (a timer, stage/stall.js)
-// has to see it. Like the watchdog it is off under navigator.webdriver, which this page says it is not.
+// ?stage-force=stall boots the world and, once the stall guard's grace after a boot is over (4 s: a hiccup right after
+// a boot or a resume is not a stall), holds its frame loop for 2.5 s; the guard (a timer, stage/stall.js) has to see
+// it. The hold says when it starts (`slidev-stage:stall-hold`); the plate stands within 3 s of that. Like the
+// watchdog the guard is off under navigator.webdriver, which this page says it is not.
 scenario('stall-hands-to-plate', {}, async () => {
   const ctx = await context()
-  await ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }) })
+  await ctx.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })
+    window.__holdAt = null; window.__stallAt = null; window.__plateAt = null
+    window.addEventListener('slidev-stage:stall-hold', () => { window.__holdAt = performance.now() })
+    window.addEventListener('slidev-stage:stall', () => { window.__stallAt = performance.now() })
+    new MutationObserver(() => { if (window.__plateAt == null && document.documentElement.dataset.stageLayer === 'plate') window.__plateAt = performance.now() })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-stage-layer'] })
+  })
   try {
     const control = await open(ctx, '/4')
     need(await waitLayer(control, 'world', 20000), 'the control world never stood')
@@ -347,9 +356,12 @@ scenario('stall-hands-to-plate', {}, async () => {
     // forced boot past the 3 s (run 47092721737)
     await control.close()
     const forced = await open(ctx, '/4', 'stage-force=stall')
-    const t0 = Date.now()
-    need(await waitLayer(forced, 'plate', 3000), `layer ${await layer(forced)}, not plate, within 3 s of stage-force=stall`)
-    console.log(`     stall-hands-to-plate: plate ${((Date.now() - t0) / 1000).toFixed(1)} s after the page opened on the held world`)
+    need(await until(() => forced.evaluate(() => window.__holdAt), 30000, 100), 'the forced hold never started (no slidev-stage:stall-hold within 30 s)')
+    need(await until(() => forced.evaluate(() => window.__plateAt), 4000, 50), `layer ${await layer(forced)}, not plate, within 4 s of the hold`)
+    const t = await forced.evaluate(() => ({ plate: window.__plateAt - window.__holdAt, stall: window.__stallAt == null ? null : window.__stallAt - window.__holdAt }))
+    console.log(`     stall-hands-to-plate: stall ${t.stall == null ? '?' : (t.stall / 1000).toFixed(1)} s, plate ${(t.plate / 1000).toFixed(1)} s after the hold started`)
+    need(t.stall != null && t.stall > 0, `the stall was not read after the hold started (${JSON.stringify(t)})`)
+    need(t.plate <= 3000, `the plate stood ${(t.plate / 1000).toFixed(1)} s after the hold started, not within 3 s`)
     const lower = await until(() => forced.evaluate((t) => (window.__stage?.tier === t + 1 ? true : null), tier), 10000)
     need(tier != null && lower, `the world was not rebuilt one tier lower (control tier ${tier}, forced ${await forced.evaluate(() => window.__stage?.tier ?? null)})`)
   } finally { await ctx.close() }
@@ -364,8 +376,9 @@ scenario('blank-sample-is-a-drawn-frame', {}, async () => {
     need(await waitLayer(page, 'world', 20000), 'the world never stood')
     // the stage's own timer reads the sample (once): spy on what it reads
     await page.evaluate(() => { const sp = window.__stage.space, read = sp.readBlank.bind(sp); window.__samples = []; sp.readBlank = () => { const p = read(); if (p) window.__samples.push([...p]); return p } })
-    const px = await until(() => page.evaluate(() => window.__samples[0] ?? null), 6000, 200)
-    need(px && px.length === 20, `no five-pixel sample within 6 s (${JSON.stringify(px)})`)
+    // (the guard reads none in its grace, the first 4 s after the boot)
+    const px = await until(() => page.evaluate(() => window.__samples[0] ?? null), 9000, 200)
+    need(px && px.length === 20, `no five-pixel sample within 9 s (${JSON.stringify(px)})`)
     console.log(`     blank-sample-is-a-drawn-frame: samples ${JSON.stringify(px)}`)
     need(!px.every((v, i) => i % 4 === 3 ? v === 0 : false) && !(px.every((v, i) => (i % 4 === 3 ? true : v === 255))), `the sample reads blank: ${JSON.stringify(px)}`)
   } finally { await ctx.close() }

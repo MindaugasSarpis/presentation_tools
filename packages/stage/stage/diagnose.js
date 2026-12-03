@@ -113,8 +113,9 @@ export function pickTier(gl = {}, dev = {}) {
 //                       goes the media query's way (the world at its floor with
 //                       `stage.motion: floor`); context-lost boots the world and
 //                       then loses its live context past its last restore, so the
-//                       real handler takes it down; stall boots the world and then holds
-//                       its frame loop for 1.5 s, so the real guard catches it. Shown as `forced` in the panel
+//                       real handler takes it down; stall boots the world and, once the guard's
+//                       4 s grace after a boot is over, holds its frame loop for 2.5 s, so the real
+//                       guard catches it. Shown as `forced` in the panel
 //   stage-frame-delay=MS  1..1000: every frame of the world busy-waits that many ms (a real slow
 //                       frame on any backend, for rehearsing the watchdog)
 //   stage-plates=off    no plates this session: the living still where one would play

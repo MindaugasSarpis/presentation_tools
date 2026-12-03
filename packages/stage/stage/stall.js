@@ -20,7 +20,13 @@
 // timers still run on time; a late timer means the main thread was blocked (a shader compile, a
 // texture upload, a sleep with the tab still visible), and the overdue tick would read the frame
 // it blocked as a stall.
-export const STALL = { gapMs: 1000, everyMs: 500, blankEveryS: 2 };
+//
+// A world that boots (reset) or resumes (the first tick after a hidden or paused one) gets the
+// watchdog's grace (`graceMs`, WATCHDOG.graceS): one GPU-side hiccup right after it (shaders,
+// an HDMI connected and the display reconfigured) is not a stall and does not cost a tier.
+import { WATCHDOG } from './watchdog.js';
+
+export const STALL = { gapMs: 1000, everyMs: 500, blankEveryS: 2, graceMs: WATCHDOG.graceS * 1000 };
 
 export function createStallGuard(opts = {}) {
   const o = { ...STALL, ...opts };
@@ -29,10 +35,13 @@ export function createStallGuard(opts = {}) {
     tick(nowMs, { lastFrameMs = 0, visible = true, paused = false } = {}) {
       const late = lastTick != null && nowMs - lastTick > 2 * o.everyMs;
       lastTick = nowMs;
-      if (!visible || paused || late) { start = nowMs; return 'ok'; }
+      if (!visible || paused) { start = nowMs + o.graceMs; return 'ok'; }   // resumed: a grace from here
+      if (late) { start = Math.max(start, nowMs); return 'ok'; }            // a grace under way is not cut short
       return nowMs - Math.max(start, lastFrameMs) > o.gapMs ? 'stall' : 'ok';
     },
-    reset(nowMs) { start = nowMs; lastTick = nowMs; },
+    reset(nowMs, { grace = o.graceMs } = {}) { start = nowMs + grace; lastTick = nowMs; },
+    // still in the grace after a boot or a resume
+    inGrace(nowMs) { return nowMs < start; },
   };
 }
 
