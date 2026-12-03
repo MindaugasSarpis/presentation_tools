@@ -62,6 +62,7 @@ export function debugLines(s = {}) {
   if (s.overrides && Object.keys(s.overrides).length) lines.push(`overrides: ${Object.entries(s.overrides).map(([k, v]) => `${k}=${v}`).join(' ')}`);
   if (sp.targets) lines.push(`tier ${sp.tier ?? '?'} · targets ${sp.targets}${sp.post === false ? ' · post off' : ''} · sim ${sp.sim}² · dpr ${fix(sp.dpr)} · canvas ${sp.canvas || '?'} · quality step ${sp.guard ?? '?'}`);
   if (sp.fps != null) lines.push(`fps ${fix(sp.fps, 0)} · frames ${sp.frames} · textures ${sp.textures ?? '?'} · programs ${sp.programs ?? '?'}`);
+  if (sp.heat) lines.push(sp.heat);
   lines.push(`device: ${dev.width}×${dev.height} @${fix(dev.dpr)} · memory ${dev.memory ?? '?'} GB · cores ${dev.cores ?? '?'} · touch ${yes(dev.coarse)} · reduced motion ${yes(dev.reduced)}`);
   if (ev.contextLost || ev.shaderErrors) lines.push(`context lost ${ev.contextLost || 0}× · shader errors ${ev.shaderErrors || 0}${ev.lastShaderError ? ` — ${ev.lastShaderError}` : ''}`);
   if (dev.ua) lines.push(dev.ua);

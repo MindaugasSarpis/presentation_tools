@@ -60,6 +60,8 @@ import { setSteps, stepsAt, allSteps } from '../stage/steps.js'
 // A machine that stays slow after the frame guard (the watchdog, stage/watchdog.js;
 // `options.watchdog: false` turns it off) hands the slide to its plate and the world is
 // built again a tier lower; at the last tier the plates stand in (fallback `slow`).
+// A frame time that rises over minutes (a laptop heating; stage/heat.js) builds the world again a
+// tier lower, without a plate; a second time says `slidev-stage:heat` with count 2.
 // A slide without `space` keeps the previous pose. Without WebGL2 float
 // render targets, or when the engine fails, the slide's recorded plate plays
 // in the world's place, or its still breathes where there is no plate
@@ -216,6 +218,8 @@ function renderDebug() {
     sp = { tier: h.tier, targets: h.targets, post: h.post, sim: h.sim, dpr: h.dpr, canvas: c ? `${c.width}×${c.height}` : '', guard: h.guardStage,
       fps: panelFps, frames: h.frames, textures: h.renderer?.info?.memory?.textures, programs: h.renderer?.info?.programs?.length }
   }
+  const ht = status.status === 'running' ? space?.heatState?.() : null
+  if (sp && ht) sp.heat = `heat: baseline ${ht.baselineMs == null ? '?' : fix1(ht.baselineMs)} ms · now ${ht.nowMs == null ? '?' : fix1(ht.nowMs)} ms`
   debugText.value = debugLines({ ...status, gl: glInfo, space: sp, device: deviceInfo(), events, overrides: OVERRIDES }).join('\n')
 }
 // iOS drops a WebGL context under memory pressure; the canvas goes blank and
@@ -268,6 +272,28 @@ function onSlow(d = {}) {
   restoreTimer = setTimeout(slowRebuild, 3000)
 }
 let slowWaiting = false
+// The heat meter (stage/heat.js): the frame time rose over minutes, not seconds. The first time the
+// world is built again one tier lower, with no plate (the slide is fine; heat is a trend) and not
+// counted as a slow; the meter starts a new baseline in the new world. The second time (the step
+// down did not hold) `slidev-stage:heat` says count 2 and nothing else happens here: the mode
+// store (Task 7) takes count >= 2 to `recorded`. At the last tier the first goes straight to count 2.
+let heatCount = 0
+function onHeat(d = {}) {
+  if (printing.value || nav.isPresenter?.value) return
+  if (status.status !== 'running') return
+  const count = tier >= MAX_TIER ? 2 : heatCount + 1
+  heatCount = count
+  events.heat = count
+  console.warn(`stage: heat — ${fix1(d.baselineMs)} → ${fix1(d.nowMs)} ms at tier ${tier}${count === 1 ? `, rebuilding at tier ${tier + 1}` : ''}`)
+  try { window.dispatchEvent(new CustomEvent('slidev-stage:heat', { detail: { ...d, tier, count } })) } catch {}
+  if (count === 1) {
+    Object.assign(status, { status: 'restoring', reason: 'heat', detail: `rebuilding at tier ${tier + 1}` })
+    clearTimeout(restoreTimer)
+    slowRebuild()   // no plate for it (the slide is fine): the still stands over the canvas for the moment of the rebuild
+  }
+  renderDebug()
+}
+const fix1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : '?')
 // The stall guard (stage/stall.js): from a timer, since it is rAF that stops. It follows the
 // watchdog's gate (the engine's: `options.watchdog: false` or an automated browser turns both off).
 // Not expected to draw: a clip covers the slide, a recorded rest, a fallback or a rebuild, the
@@ -293,11 +319,11 @@ function stallTick() {
 function slowRebuild() {
   slowWaiting = false
   clearTimeout(restoreTimer)
-  if (status.status !== 'restoring' || (status.reason !== 'slow' && status.reason !== 'stall')) return
+  if (status.status !== 'restoring' || (status.reason !== 'slow' && status.reason !== 'stall' && status.reason !== 'heat')) return
   space?.setPaused(true)
   ready.value = false
   staticBg.value = true                      // the canvas goes; the plate (or the still) stands
-  if (!PLATES || plateMissing.value.has(slowSlide.value)) layerBase.value = 'still'
+  if (!PLATES || status.reason === 'heat' || plateMissing.value.has(slowSlide.value)) layerBase.value = 'still'
   restoreTimer = setTimeout(rebuild, 50)
 }
 watch([plateState, plateMissing], () => { if (slowWaiting && (plateState.value === 'playing' || plateState.value === 'held' || plateMissing.value.has(slowSlide.value))) slowRebuild() })
@@ -499,6 +525,7 @@ async function boot() {
         } else if (e === 'assembled') assembled(true)
         else if (e === 'flight') onFlight(detail)
         else if (e === 'slow') onSlow(detail)
+        else if (e === 'heat') onHeat(detail)
         else if (e === 'fallback') failed = detail
         else if (e === 'shader-error') { events.shaderErrors++; events.lastShaderError = detail?.message || ''; renderDebug() }
       },

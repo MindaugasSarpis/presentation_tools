@@ -22,6 +22,7 @@ import { resolvePalette, hexToRgb } from './palette.js';
 import { rampKeys, rampAt, rampLeft, pathAt, readPath, BUDGETS, stepReal } from './clock.js';
 import { twinkleUniform, twinkleAt } from './twinkle.js';
 import { createWatchdog } from './watchdog.js';
+import { createHeatMeter } from './heat.js';
 import { STALL } from './stall.js';
 
 // The stage: one persistent 3D world under a whole deck. A path of built
@@ -477,6 +478,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // alone: a broadcast look's `guard: false` keeps the pixel ratio, not the world, on a slow machine.
   const dog = createWatchdog();
   const dogOn = opt.watchdog !== false && !(typeof navigator !== 'undefined' && navigator.webdriver);
+  // the heat meter (stage/heat.js): the slow trend of a laptop warming up → onEvent('heat') once; same gate as the watchdog
+  const heat = createHeatMeter();
   let fpsEma = 60, saidSlow = false;
   const getDelta = () => { const t = performance.now(); const d = (t - lastT) / 1000; lastT = t; return d; };
   const period = FIELD_BOUNDS.clone().multiplyScalar(2);
@@ -569,6 +572,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       saidSlow = true;
       onEvent?.('slow', { tier, fps: +fpsEma.toFixed(1), guard: guardStage });
     }
+    if (dogOn && !globalThis.__stageMaxDt && heat.feed(wallDt * 1000, performance.now() / 1000) === 'hot') onEvent?.('heat', { tier, ...heat.state() });
     if (opt.frameDelay > 0) { const until = performance.now() + opt.frameDelay; while (performance.now() < until); }   // ?stage-frame-delay: a real slow frame (stage/diagnose.js)
     realT += rd;
     worldRate = rampAt(rateKeys, realT - rateT0);
@@ -724,6 +728,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     // when the frame loop last ran (performance.now() ms), and whether the stall guard is on (as the watchdog is)
     lastFrameAt() { return lastFrameAt; },
     get stallGuardOn() { return dogOn; },
+    heatState() { return heat.state(); },
     // the five sample pixels (RGBA ×5) of the latest frame sampled, once; null when none is new
     readBlank() { const p = blankPx; blankPx = null; return p; },
     get stationIds() { return [...stations.keys()]; },
