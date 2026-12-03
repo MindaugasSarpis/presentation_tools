@@ -534,14 +534,14 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // frame's five sample pixels, taken right after the composer renders at most every STALL.blankEveryS
   let lastFrameAt = performance.now(), blankAt = 0, blankPx = null, holdUntil = 0, holdDone = false;
   const sample = new Uint8Array(20);
+  let rowBuf = null, holdTimer = 0;
+  // one readPixels of the middle row, five columns of it picked
   function sampleFrame() {
     const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
     if (!(w > 0 && h > 0)) return;
-    const at = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]], px = new Uint8Array(4);
-    for (let i = 0; i < at.length; i++) {
-      gl.readPixels(Math.min(w - 1, Math.floor(w * at[i][0])), Math.min(h - 1, Math.floor(h * at[i][1])), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      sample.set(px, i * 4);
-    }
+    if (!rowBuf || rowBuf.length !== w * 4) rowBuf = new Uint8Array(w * 4);
+    gl.readPixels(0, Math.floor(h / 2), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, rowBuf);
+    [0.1, 0.3, 0.5, 0.7, 0.9].forEach((k, i) => { const x = Math.min(w - 1, Math.floor(w * k)) * 4; sample.set(rowBuf.subarray(x, x + 4), i * 4); });
     blankPx = sample.slice();
   }
 
@@ -549,7 +549,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     // ?stage-force=stall (opt.stallHold, ms): once the world is up, the loop is held that long without
     // scheduling a frame, as a failed GPU process holds it; the real guard has to catch it
     if (opt.stallHold > 0 && !holdDone && frames >= 5) {
-      if (!holdUntil) { holdUntil = performance.now() + opt.stallHold; raf = 0; setTimeout(() => { if (!disposed && !paused) frame(); }, opt.stallHold); return; }
+      if (!holdUntil) { holdUntil = performance.now() + opt.stallHold; raf = 0; holdTimer = setTimeout(() => { holdTimer = 0; if (!disposed && !paused) frame(); }, opt.stallHold); return; }
       holdDone = true;
       getDelta(); srcPrev = null;
     }
@@ -681,7 +681,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     // bloom or finish, to tell a post-processing fault from a scene one
     if (opt.post === false) renderer.render(scene, camera);
     else composer.render(dt);
-    if (performance.now() - blankAt >= STALL.blankEveryS * 1000) {
+    if (dogOn && performance.now() - blankAt >= STALL.blankEveryS * 1000) {
       blankAt = performance.now();
       try { sampleFrame(); } catch { blankPx = null; }
     }
@@ -846,12 +846,14 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       container.dataset.spacePaused = p ? '1' : '0';
       havePrev = false;   // no streak across the gap
       blankPx = null; blankAt = performance.now();
+      clearTimeout(holdTimer); holdTimer = 0;
       if (p) cancelAnimationFrame(raf); else { getDelta(); srcPrev = null; dog.reset(performance.now() / 1000); frame(); }
     },
     dispose() {
       for (const id of [...places.keys()]) dropPlace(id);
       if (disposed) return;
       disposed = true;
+      clearTimeout(holdTimer);
       cancelAnimationFrame(raf);
       for (const t of [posA, posB, velA, velB]) t.dispose();
       initTex.dispose();

@@ -273,7 +273,7 @@ let slowWaiting = false
 // Not expected to draw: a clip covers the slide, a recorded rest, a fallback or a rebuild, the
 // recorder, print, the presenter's window; a hidden tab is the guard's own `visible`.
 const stall = createStallGuard()
-let stallTimer = 0, stallHeld = false
+let stallTimer = 0, stallHeld = false, blankRun = 0
 function stallTick() {
   if (!space || status.status !== 'running') { stall.reset(performance.now()); return }
   if (!space.stallGuardOn) return
@@ -284,9 +284,11 @@ function stallTick() {
   if (stall.tick(now, { lastFrameMs: space.lastFrameAt(), visible, paused }) === 'stall') {
     stall.reset(now)
     onSlow({ reason: 'stall', detail: `no frame for ${Math.round(now - space.lastFrameAt())} ms` })
-  } else if (px && isBlank(px, true)) {
-    onSlow({ reason: 'stall', detail: 'the frame is blank' })
-  }
+  } else if (px) {
+    // two samples in a row (2 s apart): one white read is not a verdict
+    blankRun = isBlank(px, true) ? blankRun + 1 : 0
+    if (blankRun >= 2) { blankRun = 0; onSlow({ reason: 'stall', detail: 'the frame is blank' }) }
+  } else if (paused || !visible) blankRun = 0
 }
 function slowRebuild() {
   slowWaiting = false
@@ -746,7 +748,7 @@ onMounted(() => {
   }
   if (root.value) root.value.__hum = humProbe   // for the headless probes
   if (debug) { renderDebug(); debugTimer = setInterval(renderDebug, 1000) }
-  stallTimer = setInterval(stallTick, STALL.everyMs)
+  if (!printing.value) stallTimer = setInterval(stallTick, STALL.everyMs)
   boot()
 })
 onUnmounted(() => {

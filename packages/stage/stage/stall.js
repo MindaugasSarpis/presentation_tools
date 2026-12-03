@@ -15,18 +15,24 @@
 //
 // `paused`: the world is not expected to draw (a clip covers it, a recorded rest, a
 // fallback, the recorder, print). Any tick that is hidden or paused restarts the clock, so
-// neither the first tick after it nor a wake from sleep counts a gap that was not one.
+// neither the first tick after it nor a wake from sleep counts a gap that was not one. So does a
+// late tick (over twice `everyMs` since the last): the failure this guards is rAF dead while
+// timers still run on time; a late timer means the main thread was blocked (a shader compile, a
+// texture upload, a sleep with the tab still visible), and the overdue tick would read the frame
+// it blocked as a stall.
 export const STALL = { gapMs: 1000, everyMs: 500, blankEveryS: 2 };
 
 export function createStallGuard(opts = {}) {
   const o = { ...STALL, ...opts };
-  let start = 0;
+  let start = 0, lastTick = null;
   return {
     tick(nowMs, { lastFrameMs = 0, visible = true, paused = false } = {}) {
-      if (!visible || paused) { start = nowMs; return 'ok'; }
+      const late = lastTick != null && nowMs - lastTick > 2 * o.everyMs;
+      lastTick = nowMs;
+      if (!visible || paused || late) { start = nowMs; return 'ok'; }
       return nowMs - Math.max(start, lastFrameMs) > o.gapMs ? 'stall' : 'ok';
     },
-    reset(nowMs) { start = nowMs; },
+    reset(nowMs) { start = nowMs; lastTick = nowMs; },
   };
 }
 

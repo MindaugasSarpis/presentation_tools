@@ -56,3 +56,21 @@ test('wiring: Stage.vue runs the guard from a timer on onSlow\'s road; the engin
   assert.match(space, /get stallGuardOn\(\) \{ return dogOn; \}/);
   assert.match(space, /readBlank\(\)/);
 });
+
+test('a late tick (the main thread was blocked) is not a stall; the next on-time one past the gap is', () => {
+  const g = createStallGuard(); g.reset(0);
+  assert.equal(g.tick(500, { lastFrameMs: 400, visible: true, paused: false }), 'ok');
+  assert.equal(g.tick(2000, { lastFrameMs: 400, visible: true, paused: false }), 'ok');   // 1.5 s since the last tick
+  assert.equal(g.tick(2500, { lastFrameMs: 400, visible: true, paused: false }), 'ok');   // 0.5 s past the restart
+  assert.equal(g.tick(3100, { lastFrameMs: 400, visible: true, paused: false }), 'stall');
+});
+
+test('wiring: two blank samples in a row, sampling gated on dogOn, the hold timer cleared, no timer on a print page', async () => {
+  const { readFileSync } = await import('node:fs');
+  const vue = readFileSync(new URL('../components/Stage.vue', import.meta.url), 'utf8');
+  assert.match(vue, /blankRun >= 2/);
+  assert.match(vue, /if \(!printing\.value\) stallTimer = setInterval/);
+  const space = readFileSync(new URL('../stage/space.js', import.meta.url), 'utf8');
+  assert.match(space, /if \(dogOn && performance\.now\(\) - blankAt/);
+  assert.match(space, /clearTimeout\(holdTimer\)/);
+});

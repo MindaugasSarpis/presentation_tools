@@ -284,10 +284,14 @@ scenario('stall-hands-to-plate', {}, async () => {
 
 // The blank check's samples (space.readBlank) on a drawn frame: five pixels, not all white, not all transparent.
 scenario('blank-sample-is-a-drawn-frame', {}, async () => {
-  const ctx = await context(), page = await open(ctx, '/4')
+  const ctx = await context()
+  await ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }) })   // sampling follows the watchdog gate
+  const page = await open(ctx, '/4')
   try {
     need(await waitLayer(page, 'world', 20000), 'the world never stood')
-    const px = await until(() => page.evaluate(() => { const p = window.__stage?.space?.readBlank?.(); return p ? [...p] : null }), 6000, 200)
+    // the stage's own timer reads the sample (once): spy on what it reads
+    await page.evaluate(() => { const sp = window.__stage.space, read = sp.readBlank.bind(sp); window.__samples = []; sp.readBlank = () => { const p = read(); if (p) window.__samples.push([...p]); return p } })
+    const px = await until(() => page.evaluate(() => window.__samples[0] ?? null), 6000, 200)
     need(px && px.length === 20, `no five-pixel sample within 6 s (${JSON.stringify(px)})`)
     console.log(`     blank-sample-is-a-drawn-frame: samples ${JSON.stringify(px)}`)
     need(!px.every((v, i) => i % 4 === 3 ? v === 0 : false) && !(px.every((v, i) => (i % 4 === 3 ? true : v === 255))), `the sample reads blank: ${JSON.stringify(px)}`)
