@@ -6,6 +6,24 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## 1.0.0-rc.2 (unreleased)
+
+slidev-videos 1.0.0-rc.2 · slidev-addon-stage 1.0.0-rc.2 · slidev-addon-videos 1.0.0-rc.2 · slidev-addon-explain3d 1.0.0-rc.2
+
+The first element of engine v1: `takeover`.
+
+For a deck (stage):
+
+- **`<StageTakeover>`** (`packages/stage/elements/takeover/`, from Innoday's `WebTakeover`). On the slide after a clip, the clip's last frame becomes grains in the world: each bright pixel is a grain on its own line of sight from the camera as it stands on the slide, at a depth that varies smoothly across the picture. The slide opens on the frame as a still, the still fades into the grains (450 ms, then 2.4 s), and the slide's `space: path`, if it has one, moves the camera through them. Leaving the slide, the grains go in 0.8 s. It never moves the deck on by itself.
+- **How a talk uses it:** one line on the slide after the clip, with the clip's last frame as a still in `public/`: `<StageTakeover src="figures/clip_last.jpg" :n="140000" />`. `src` may name the clip itself, but a clip opened from the venue zip (`file://`) or from another origin without CORS cannot be read back, and then the still stays without grains; the still works in both. The element's README has a working slide and the props.
+- **One renderer.** The grains are drawn by the stage's renderer in its scene; the element makes no WebGL context (Innoday's had a second one for its dissolve). It registers a builder, `takeover`, with the builder contract: `grains` (its cost), `stop()` (clears what it shows), `dispose()` (frees its GPU memory). A talk that needs a variant registers its own `takeover` before the slide loads, and the component builds that one (`builderOf('takeover')`, new).
+- **Without a world** the slide's plate plays under the still, which fades onto it as live and is gone once the plate holds (as `<StageDepthGrains>`). The plate is recorded like any slide's (`fallback.json` is its recipe: the slide's pose and path, 8 s held, 50 fps, silent).
+- `sampleFrame` also takes pixels already read (`{ data, width, height }`) and a video at its frame; `makeDepthGrains` takes a per-grain size (`placed.size`). `<StageDepthGrains>` and `<StageTakeover>` share `stage/hand-over.js` for the world's handles.
+
+For this repository: the venue deck has nine slides; slide 9 is the takeover, and the venue suite's `takeover-grains-and-plate` scenario checks the grains live (and that no other WebGL context is made), the plate under `?stage-force=no-webgl2`, and both again over `file://` in `zip-parity`.
+
+To use it, a talk pins all three at `v1.0.0-rc.2` (the README's install lines).
+
 ## 1.0.0-rc.1 (unreleased)
 
 slidev-videos 1.0.0-rc.1 · slidev-addon-stage 1.0.0-rc.1 · slidev-addon-videos 1.0.0-rc.1 · slidev-addon-explain3d 1.0.0-rc.1
