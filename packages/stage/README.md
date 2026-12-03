@@ -1146,6 +1146,26 @@ floor when closed in recorded). `stage.check.lang: lt` words it in Lithuanian; t
 follow `stage.sound.labels`. Scoring and words: `stage/check-run.js`; the
 overlay and the measurements: `components/StageCheck.vue`.
 
+## At the venue
+
+The order: connect the HDMI cable and set the output first (screen, sound),
+then open the deck in Chrome or Edge, then press `Shift+C`. From the venue zip,
+unzip it first and open `index.html` (it opens over `file://`; the venue suite's
+`zip-parity` scenario runs the keys, the modes and the check on the unzipped
+bundle). If Safari is opened by accident, the `webkit` CI job runs the keys, the
+modes and the check in Playwright's WebKit; Chrome and Edge are what the talks
+are rehearsed in.
+
+The keys card:
+
+```
+At the venue
+Shift+C  check this machine (3D speed, a test tone, the clips) and pick a mode
+R        recorded mode for the rest of the talk (L: back to live)
++ -      volume of music and clips together · 0 silence / sound back
+F        fullscreen
+```
+
 ## Develop
 
     pnpm install
@@ -1153,4 +1173,5 @@ overlay and the measurements: `components/StageCheck.vue`.
     pnpm --filter slidev-addon-stage build:example
     pnpm --filter slidev-addon-stage build:broadcast # the example under look: broadcast, in example/dist/broadcast
     pnpm --filter slidev-addon-stage smoke           # Playwright, headless, on the built example
+    pnpm stage:build:venue && pnpm stage:venue       # the venue suite (also `--only NAME`, `--browser webkit`)
     pnpm --filter slidev-addon-stage smoke:dev       # the example under `slidev dev`, and its export

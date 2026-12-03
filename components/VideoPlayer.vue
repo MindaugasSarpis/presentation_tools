@@ -35,10 +35,19 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => { if (NAV_KEYS.has(e.key) || e.code === 'Space') lastNavMs = performance.now() }, true)
   window.addEventListener('pointerdown', (e) => { if (navPress(e.target)) lastNavMs = performance.now() }, true)
 }
+
+// ---- the next slides' clips, asked for early ------------------------------------
+// Which slides hold a live clip, and which of them have loaded it: a slide a step or
+// two ahead of the current one hints its clip with <link rel=preload as=video> once
+// the current slide's clip has loaded (or has none), so the next clips do not queue
+// behind the one being watched. Web only: from file:// the files are beside the deck.
+const clipPages = reactive(new Set())
+const loadedPages = reactive(new Set())
+const PRELOAD_NEXT = 2
 </script>
 
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useIsSlideActive, useNav, useSlideContext, configs } from '@slidev/client'
 import { getOverlay, announce, cutCovers, warmStrip, stripFrame, liveFrame, fitPicture, meanColor, isLit, firstLitFrame, loadFrameIndex } from './video-dust/bus.js'
 import { advanceGate } from './video-dust/advance.js'
@@ -571,6 +580,8 @@ onMounted(() => {
   syncPlayback()
 })
 onUnmounted(() => {
+  preloadLink?.remove(); preloadLink = null
+  if ($page?.value) { clipPages.delete($page.value); loadedPages.delete($page.value) }
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('mousemove', onWindowMove)
   document.documentElement.removeEventListener('mouseleave', onPointerGone)
@@ -663,6 +674,33 @@ const distance = computed(() => {
 const isUpcoming = computed(() => distance.value !== null && distance.value > 0 && distance.value <= PRELOAD_AHEAD)
 const isJustPassed = computed(() => distance.value !== null && distance.value < 0 && -distance.value <= KEEP_BEHIND)
 const attached = computed(() => isLive.value && (isActive.value || isUpcoming.value || isJustPassed.value))
+
+// The page's own entry, while a live player stands on it; the link, while it is wanted.
+const preloadWanted = computed(() => {
+  if (!isLive.value || typeof location === 'undefined' || location.protocol === 'file:') return false
+  const d = distance.value, now = currentPage?.value
+  if (d === null || d < 1 || d > PRELOAD_NEXT) return false
+  return !clipPages.has(now) || loadedPages.has(now)
+})
+let preloadLink = null
+watch([preloadWanted, () => fallbackChain.value[0]], ([want, href]) => {
+  preloadLink?.remove(); preloadLink = null
+  if (!want || !href) return
+  preloadLink = document.createElement('link')
+  preloadLink.rel = 'preload'; preloadLink.as = 'video'; preloadLink.href = href
+  preloadLink.type = mimeType.value
+  document.head.appendChild(preloadLink)
+}, { immediate: true })
+watch(isLive, (live) => {
+  if (!$page?.value) return
+  if (live) clipPages.add($page.value); else { clipPages.delete($page.value); loadedPages.delete($page.value) }
+}, { immediate: true })
+// settled: the clip has loaded (or cannot): the next ones may be asked for
+watch([isActive, status], ([on, st]) => {
+  const n = $page?.value
+  if (!n) return
+  if (on && (st === 'ready' || st === 'error')) loadedPages.add(n); else loadedPages.delete(n)
+}, { immediate: true })
 
 watch(attached, (yes) => {
   if (yes) {

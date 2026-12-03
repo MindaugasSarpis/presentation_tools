@@ -125,7 +125,8 @@ export async function pressMode(k, { store, hasPlates }) {
 // Does the deck have any plate? Off in config: no. A release holds them (not knowable without
 // trying): yes. Else the deck's own files: slides' plates are asked for one at a time (HEAD), until one answers
 // (a server that answers every path with its page does not count). `limit` slides at most.
-export async function probePlates({ dir, total = 0, base = '/', remote = '', fetch = globalThis.fetch, limit = 40 } = {}) {
+// From file:// (the venue zip) fetch refuses every file: a plate answers by loading as a <video>.
+export async function probePlates({ dir, total = 0, base = '/', remote = '', fetch = globalThis.fetch, limit = 40, fromFile = globalThis.location?.protocol === 'file:', loads = videoLoads } = {}) {
   if (!dir) return false;
   if (remote) return true;
   const last = Math.min(total > 0 ? total : limit, limit);
@@ -133,11 +134,24 @@ export async function probePlates({ dir, total = 0, base = '/', remote = '', fet
     const url = plateUrls(dir, n, { base })[0];
     if (!url) continue;
     try {
+      if (fromFile) { if (await loads(url)) return true; continue; }
       const r = await fetch(url, { method: 'HEAD' });
       if (r.ok && !/text\/html/i.test(r.headers?.get?.('content-type') || '')) return true;
     } catch { /* offline, blocked: no */ }
   }
   return false;
+}
+// Whether a file loads as a video (its metadata arrives), within `ms`: the probe where fetch cannot ask.
+export function videoLoads(url, ms = 4000, doc = globalThis.document) {
+  return new Promise((done) => {
+    const v = doc.createElement('video');
+    const end = (ok) => { clearTimeout(t); v.removeAttribute('src'); v.load(); done(ok); };
+    const t = setTimeout(() => end(false), ms);
+    v.preload = 'metadata'; v.muted = true;
+    v.addEventListener('loadedmetadata', () => end(true), { once: true });
+    v.addEventListener('error', () => end(false), { once: true });
+    v.src = url;
+  });
 }
 
 // The frame cap's rule: skip this rAF when less than a frame of the cap has passed since the last

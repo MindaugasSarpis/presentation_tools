@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 jobs:
   python:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04   # pinned: lift when Playwright supports ubuntu 26.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,3 +59,19 @@ jobs:
       - run: pnpm explain3d:test      # the engine, and every explainer's data, golden picture and numbers
       - run: pnpm explain3d:build
       - run: pnpm explain3d:smoke     # live, drag, views, states, two windows, the watchdog, the fallbacks
+  webkit:
+    # Safari's engine (a Mac opened in Safari by accident): the keys, the modes and the check, without WebGL
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps webkit
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg   # the suite makes its clips
+      - run: pnpm stage:build
+      - run: pnpm stage:build:venue
+      - run: pnpm stage:venue --browser webkit --only master-keys-every-slide --only check-opens-on-key --only recorded-key
+        continue-on-error: false

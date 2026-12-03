@@ -123,6 +123,13 @@ test('plates probe: off is none; a release is taken as there; local files answer
   assert.equal(await probePlates({ dir: 'videos', total: 3, base: '/', fetch: spa }), false);
   // a throwing fetch is a no
   assert.equal(await probePlates({ dir: 'videos', total: 2, base: '/', fetch: async () => { throw new Error('offline'); } }), false);
+  // from file:// fetch is not asked: each plate is tried as a video until one loads
+  const tried = [];
+  const loads = async (u) => { tried.push(u); return /02-plate/.test(u); };
+  const noFetch = async () => { throw new Error('fetch must not be asked from file://'); };
+  assert.equal(await probePlates({ dir: 'videos', total: 6, base: './', fetch: noFetch, fromFile: true, loads }), true);
+  assert.deepEqual(tried, ['./videos/01-plate.mp4', './videos/02-plate.mp4']);
+  assert.equal(await probePlates({ dir: 'videos', total: 2, base: './', fetch: noFetch, fromFile: true, loads: async () => false }), false);
 });
 
 // ---- the frame cap -------------------------------------------------------------------------------

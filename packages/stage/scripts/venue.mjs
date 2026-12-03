@@ -2,7 +2,11 @@
 // headless against the built venue deck (example/venue.md, `pnpm stage:build:venue`)
 // on the browser and WebGL backend the tools get (bin/lib/chromium.mjs).
 //
-//   node scripts/venue.mjs [--only NAME]...     (--only is repeatable)
+//   node scripts/venue.mjs [--only NAME]... [--browser chromium|webkit]     (--only is repeatable)
+//
+// --browser webkit runs the same scenarios in Playwright's WebKit (Safari's engine, what a Mac
+// opens when Safari is opened by accident): it has no WebGL backend to choose, so use it for the
+// scenarios that do not depend on the world (keys, modes, the check's no-WebGL path).
 //
 // scenario(name, { todo }, fn): a scenario marked `todo` is reported as TODO and
 // never fails the run (it says whether it would fail, and why, or that it already
@@ -19,7 +23,9 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { serve } from '../bin/shots.mjs'
-import { launch } from '../bin/lib/chromium.mjs'
+import { launch, loadPlaywright } from '../bin/lib/chromium.mjs'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import { writeFile, readFile, readdir, symlink } from 'node:fs/promises'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
 const VIEWPORT = { width: 1920, height: 1080 }   // what the decks are made for (owner, 3 Dec)
@@ -27,12 +33,17 @@ const SCENARIO_MS = 180000
 
 // ---- arguments ---------------------------------------------------------------------------
 const only = []
+let browserName = 'chromium'
 const argv = process.argv.slice(2)
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--only' && argv[i + 1]) only.push(argv[++i])
   else if (argv[i].startsWith('--only=')) only.push(argv[i].slice(7))
-  else { console.error(`unknown argument ${argv[i]}\nusage: node scripts/venue.mjs [--only NAME]...`); process.exit(2) }
+  else if (argv[i] === '--browser' && argv[i + 1]) browserName = argv[++i]
+  else if (argv[i].startsWith('--browser=')) browserName = argv[i].slice(10)
+  else { console.error(`unknown argument ${argv[i]}\nusage: node scripts/venue.mjs [--only NAME]... [--browser chromium|webkit]`); process.exit(2) }
 }
+if (!['chromium', 'webkit'].includes(browserName)) { console.error(`--browser is chromium or webkit, not ${browserName}`); process.exit(2) }
+const WEBKIT = browserName === 'webkit'
 
 // ---- the scenarios, registered below, run after the setup ---------------------------------
 const scenarios = []
@@ -64,9 +75,15 @@ if (!made.every((c) => c === 0)) {
   await rm(served, { recursive: true, force: true }); process.exit(2)
 }
 const { server, port } = await serve(served)
-const launched = await launch({ tool: 'the venue suite' })
-const { browser } = launched
-console.log(`     renderer: ${launched.renderer} (${launched.backend}, Chromium ${launched.version})`)
+let browser
+if (WEBKIT) {
+  browser = await loadPlaywright('the venue suite').webkit.launch({ timeout: 60000 })
+  console.log(`     browser: WebKit ${browser.version()}`)
+} else {
+  const launched = await launch({ tool: 'the venue suite' })
+  browser = launched.browser
+  console.log(`     renderer: ${launched.renderer} (${launched.backend}, Chromium ${launched.version})`)
+}
 
 // ---- helpers the scenarios share ------------------------------------------------------------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -101,11 +118,16 @@ const SPIES = () => {
   }
 }
 const opened = []   // every context a scenario made: the runner closes them all, however the scenario ended
-const context = async () => { const c = await browser.newContext({ viewport: VIEWPORT }); opened.push(c); await c.addInitScript(SPIES)
+let closed = false  // the runner closed its list: a scenario that timed out and still makes a context closes it at once
+const context = async () => { const c = await browser.newContext({ viewport: VIEWPORT }); opened.push(c)
+  if (closed) { await c.close().catch(() => {}); throw new Error('the scenario was over: its context is closed') }
+  await c.addInitScript(SPIES)
   // VENUE_NO_SINKID=1: a browser without AudioContext.setSinkId (Safari), to see the context made again instead
   if (process.env.VENUE_NO_SINKID) await c.addInitScript(() => { delete AudioContext.prototype.setSinkId })
   return c }
-const url = (hash, query = '') => `http://localhost:${port}/${query ? `?${query}` : ''}#${hash}`
+// what the scenarios open: the served build, or (zip-parity) the unzipped venue bundle's index.html over file://
+let root = `http://localhost:${port}/`
+const url = (hash, query = '') => `${root}${query ? `?${query}` : ''}#${hash}`
 async function open(ctx, hash, query = '') {
   const page = await ctx.newPage()
   page.errors = []
@@ -370,15 +392,27 @@ scenario('pause-holds-music', {}, async () => {
   } finally { await ctx.close() }
 })
 
-scenario('next-clips-preloaded', { todo: 'Task 9' }, async () => {
+// The player's own look-ahead attaches the clips of the next three slides; on top of it a slide one or two ahead
+// hints its clip with <link rel=preload as=video> (the first URL the player would try) once the current slide's clip
+// has loaded, or has none. From file:// there is no such link.
+const preloads = (page) => page.evaluate(() => [...document.querySelectorAll('link[rel=preload][as=video]')].map((l) => l.href))
+scenario('next-clips-preloaded', {}, async () => {
   const ctx = await context(), page = await ctx.newPage()
   try {
     const seen = new Set()
-    page.on('request', (r) => { const m = /(clip_venue_b?\.webm)/.exec(r.url()); if (m) seen.add(m[1]) })
+    page.on('request', (r) => { const m = /(clip_venue(?:_b)?\.webm)/.exec(r.url()); if (m) seen.add(m[1]) })
     await page.goto(url('/2'), { waitUntil: 'load' })
-    await page.waitForLoadState('load')
     const got = await until(() => seen.has('clip_venue.webm') && seen.has('clip_venue_b.webm'), 5000)
     need(got, `within 5 s of slide 2, requested: ${[...seen].join(', ') || 'none'}`)
+    // slide 2 has no clip: slide 3's (one ahead) is hinted at once, slide 5's (three ahead) is not
+    const first = await until(async () => (await preloads(page)).length > 0 && (await preloads(page)), 5000)
+    need(first && first.length === 1 && /clip_venue\.webm$/.test(first[0]), `on slide 2 the preload links are ${JSON.stringify(first || await preloads(page))}, not slide 3's clip alone`)
+    // on slide 3 the clip is up: slide 5's (two ahead) is hinted once slide 3's has loaded; slide 3's own is not
+    await page.keyboard.press('ArrowRight')
+    const loaded = await until(() => page.evaluate(() => [...(window.__media ?? [])].some((e) => e.tagName === 'VIDEO' && e.isConnected && e.readyState >= 2 && !e.muted)), 15000)
+    need(loaded, 'the clip of slide 3 did not load')
+    const links = await until(async () => { const l = await preloads(page); return l.some((h) => /clip_venue_b\.webm$/.test(h)) && l }, 5000)
+    need(links && links.length === 1, `on slide 3 the preload links are ${JSON.stringify(await preloads(page))}, not slide 5's clip alone`)
   } finally { await ctx.close() }
 })
 
@@ -542,6 +576,10 @@ scenario('check-opens-on-key', { ms: 240000 }, async () => {
     need(await tones(page) === 1, `${await tones(page)} tones of 440 Hz started, not 1`)
     await page.keyboard.press('y')
     need(await until(() => recommended(page), 30000), `no recommended mode shown (phase ${await checkPhase(page)})`)
+    // a browser without WebGL2 (Safari's engine on a CI box) takes the check's no-WebGL path: assert it, not skip it
+    const gl2 = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))
+    console.log(`     check-opens-on-key: WebGL2 ${gl2 ? 'yes' : 'no'}`)
+    if (!gl2) need(await recommended(page) === 'recorded', `no WebGL2: recommended ${await recommended(page)}, not recorded`)
     const text = await page.locator('.stage-check').innerText()
     console.log(`     check-opens-on-key: ${text.replace(/\s+/g, ' ').slice(0, 300)}`)
     need(await page.locator('.stage-check [data-key="sound"][data-status="ok"]').count() === 1, 'Y did not make the sound line ok')
@@ -633,8 +671,66 @@ scenario('check-clips-cors', { ms: 240000 }, async () => {
   } finally { await ctx.close(); await new Promise((r) => other.server.close(r)) }
 })
 
-scenario('zip-parity', { todo: 'Task 9' }, async () => {
-  throw new Error('the `slidev-videos venue` build does not exist yet')
+// The zip a venue opens from a double-click on a Mac: `slidev-videos venue` builds the deck (VIDEOS_VENUE_FILE: the
+// code inlined, public/ in venue-assets.js), zips it; here the zip is unzipped, the clips the manifest would bring
+// are put beside the deck, and three scenarios run over file:// as they do over http. The CLI is this checkout's
+// ($SLIDEV_VIDEOS_PYTHON or python3, with src/ on PYTHONPATH).
+const REPO = fileURLToPath(new URL('../../../', import.meta.url))
+const STAGE = fileURLToPath(new URL('../', import.meta.url))
+scenario('zip-parity', { ms: 900000 }, async () => {
+  const talk = await mkdtemp(join(tmpdir(), 'stage-venue-zip-'))
+  const run = (cmd, args, opts = {}) => {
+    const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, ...opts })
+    need(r.status === 0, `${cmd} ${args.slice(0, 4).join(' ')} exited ${r.status}: ${(r.stderr || r.stdout || r.error?.message || '').slice(-600)}`)
+    return r.stdout
+  }
+  try {
+    // a talk of its own: a project (videos.toml, an empty manifest) whose build:portable builds the venue deck
+    await mkdir(join(talk, 'videos'), { recursive: true })
+    await mkdir(join(talk, 'example'), { recursive: true })
+    await writeFile(join(talk, 'videos.toml'), '[defaults]\nshared = false\n')
+    await writeFile(join(talk, 'videos', 'manifest.toml'), '')
+    await symlink(join(STAGE, 'example', 'venue.md'), join(talk, 'example', 'venue.md'))   // for the CLI's routerMode check
+    const dist = join(talk, 'dist-portable')
+    await writeFile(join(talk, 'package.json'), JSON.stringify({ name: 'venue-zip', private: true, scripts: {
+      'build:portable': `pnpm --dir "${STAGE}" exec slidev build example/venue.md --out "${dist}" --base ./`,
+    } }))
+    const py = process.env.SLIDEV_VIDEOS_PYTHON || 'python3'
+    const out = run(py, ['-c', 'from slidev_videos.cli import main; main()', '--project', talk, 'venue', '--skip-pull'],
+      { env: { ...process.env, PYTHONPATH: join(REPO, 'src') }, cwd: talk })
+    need(/Done: .*-venue\.zip/.test(out), `the CLI did not finish the zip:\n${out.slice(-400)}`)
+    const zip = join(talk, `${talk.split('/').pop()}-venue.zip`)
+    await access(zip)
+    const unzipped = join(talk, 'unzipped')
+    run(py, ['-m', 'zipfile', '-e', zip, unzipped])
+    const [top] = await readdir(unzipped)
+    const bundle = join(unzipped, top)
+    for (const f of ['index.html', 'venue-assets.js', 'RUN_ME.txt']) await access(join(bundle, f)).catch(() => need(false, `the zip has no ${f}`))
+    // what the manifest's clips would be: files beside the deck; the music rides in the sidecar like the build's own public/ files
+    await cp(join(served, 'videos'), join(bundle, 'videos'), { recursive: true })
+    const side = await readFile(join(bundle, 'venue-assets.js'), 'utf8')
+    const assets = JSON.parse(side.slice(side.indexOf('{'), side.lastIndexOf('}') + 1))
+    assets['audio/venue.ogg'] = ['audio/ogg', (await readFile(join(served, 'audio', 'venue.ogg'))).toString('base64')]
+    await writeFile(join(bundle, 'venue-assets.js'), `window.__venueAssets = ${JSON.stringify(assets)}\n`)
+    const was = root
+    root = pathToFileURL(join(bundle, 'index.html')).href
+    try {
+      for (const name of ['master-keys-every-slide', 'recorded-key', 'check-opens-on-key']) {
+        const s = scenarios.find((x) => x.name === name)
+        const t0 = Date.now()
+        try { await s.fn() } catch (e) { throw new Error(`over file://, ${name}: ${e.message}`) }
+        console.log(`     zip-parity: ${name} over file:// [${((Date.now() - t0) / 1000).toFixed(1)} s]`)
+      }
+      // no <link rel=preload> from file://: the clips are beside the deck
+      const ctx = await context(), page = await open(ctx, '/2')
+      await sleep(1500)
+      need((await preloads(page)).length === 0, `file:// has preload links: ${JSON.stringify(await preloads(page))}`)
+    } finally { root = was }
+  } finally {
+    // VENUE_KEEP_ZIP=1: keep the unzipped bundle to open by hand
+    if (process.env.VENUE_KEEP_ZIP) console.log(`     zip-parity: kept ${talk}`)
+    else await rm(talk, { recursive: true, force: true })
+  }
 })
 
 // ---- run ---------------------------------------------------------------------------------
@@ -648,9 +744,11 @@ for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) 
   const t0 = Date.now()
   let err = null
   opened.length = 0
+  closed = false
   try {
     await Promise.race([s.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error(`over ${s.ms / 1000} s`)), s.ms).unref())])
   } catch (e) { err = e.message ?? String(e) }
+  closed = true
   await Promise.all(opened.map((c) => c.close().catch(() => {})))
   const secs = `${((Date.now() - t0) / 1000).toFixed(1)} s`
   if (s.todo) { counts.todo++; console.log(`TODO ${s.name} (${s.todo}) — ${err ? `would fail: ${err}` : 'passes already: remove its todo'} [${secs}]`) }
