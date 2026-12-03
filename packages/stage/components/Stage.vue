@@ -15,6 +15,7 @@ import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
 import { fallbackLayer, platesDir, plateRelease, plateLocalFirst } from '../stage/fallback.js'
 import { musicClock } from '../stage/soundtrack.js'
 import { recordedOf, layerNow, slaveRate, plateStart } from '../stage/recorded.js'
+import { modeStore } from '../stage/modes.js'
 import { setSteps, stepsAt, allSteps } from '../stage/steps.js'
 
 // The persistent 3D world under a whole deck. The addon mounts it from its
@@ -148,7 +149,7 @@ const stillMissing = ref(new Set())
 const pageCtx = inject('$$slidev-context', null)
 const pageNo = computed(() => Number(pageCtx?.nav?.currentSlideNo) || nav.currentSlideNo.value || 1)
 const stillSrc = computed(() => stillUrl(STILLS, printing.value ? pageNo.value : nav.currentSlideNo.value, base()))
-const stillShown = computed(() => !!stillSrc.value && (printing.value || staticBg.value) && !stillMissing.value.has(stillSrc.value))
+const stillShown = computed(() => !!stillSrc.value && (printing.value || staticBg.value || modeStatic.value) && !stillMissing.value.has(stillSrc.value))
 const onStillError = () => { stillMissing.value = new Set(stillMissing.value).add(stillSrc.value) }
 
 // ---- what stands in for the world ---------------------------------------------
@@ -164,7 +165,14 @@ const plateState = ref('none')          // StagePlate's: loading | playing | pau
 const slowSlide = ref(null)
 // (not under the recorder, which sets __stageMaxDt: it films the world the plate is made of)
 const recordedNow = () => (printing.value || globalThis.__stageMaxDt || !frontmatterSpace.value?.recorded ? null : recordedOf(frontmatterSpace.value))
-const layer = computed(() => layerNow({ base: layerBase.value, slide: nav.currentSlideNo.value, recorded: recordedNow(), slowSlide: slowSlide.value, plateMissing: plateMissing.value, plates: !!PLATES }))
+// The mode (stage/modes.js: live | recorded | light | print, set by the R / L keys from setup/main.ts, in every window)
+// says what stands under a slide when nothing slide-level does; the store is the page's, shared by its windows.
+const modes = modeStore()
+const mode = ref(modes.get())
+const offMode = modes.on((m) => { mode.value = m })
+const layer = computed(() => layerNow({ base: layerBase.value, slide: nav.currentSlideNo.value, recorded: recordedNow(), slowSlide: slowSlide.value, plateMissing: plateMissing.value, plates: !!PLATES, mode: mode.value }))
+// the living still / the still alone over a running world (light, print): the canvas goes and the world rests behind it
+const modeStatic = computed(() => layerBase.value === 'world' && (layer.value === 'living' || layer.value === 'still'))
 // over a running world the plate plays from its top (a recorded slide) or from where the slide is (the watchdog's)
 const plateFrom = ref(null)
 const onPlateExhausted = (no) => { plateMissing.value = new Set(plateMissing.value).add(no) }
@@ -172,11 +180,11 @@ const onPlateState = (s) => { plateState.value = s }
 // a clip covers the slide (slidev-videos:cover): the world rests, and so do the living still and the plate
 const covered = ref(false)
 // the living still carries its own still; the plain one is for print and the still alone
-const livingOn = computed(() => !printing.value && (layerBase.value === 'plate' || layerBase.value === 'living'))
+const livingOn = computed(() => !printing.value && (layerBase.value === 'plate' || layerBase.value === 'living' || layer.value === 'living'))
 // … and rests under a plate that is on screen, playing or holding its last frame: nothing of it shows
 const livingRest = computed(() => covered.value || plateState.value === 'playing' || plateState.value === 'held')
 // … and the world rests under a plate that stands for it on screen (a recorded slide, the watchdog's)
-const recordedRest = computed(() => layerBase.value === 'world' && layer.value === 'plate' && (plateState.value === 'playing' || plateState.value === 'held'))
+const recordedRest = computed(() => layerBase.value === 'world' && ((layer.value === 'plate' && (plateState.value === 'playing' || plateState.value === 'held')) || modeStatic.value))
 
 // ---- why it runs as it does ---------------------------------------------------
 const debug = typeof location !== 'undefined' && stageDebugOn(location)
@@ -554,6 +562,7 @@ async function boot() {
   ready.value = true
   if (root.value) root.value.__space = space
   space.setDim(dim.value)
+  applyMode()
   apply(true)
   rest()          // a rebuild under a covering clip, or in a hidden tab, rests at once
   // ?stage-force=context-lost: the world up, its live context is lost as past the
@@ -609,7 +618,7 @@ watch(recordedRest, (on) => { if (on) apply(true); rest() })
 let entryReal = 0, slaveRaf = 0
 watch(() => nav.currentSlideNo.value, (n, was) => {
   slowSlide.value = null
-  plateFrom.value = recordedNow()?.kind === 'plate' ? plateStart(was, n) : null
+  plateFrom.value = recordedNow()?.kind === 'plate' || mode.value === 'recorded' || mode.value === 'light' ? plateStart(was, n) : null
   entryReal = space?.realTime ?? 0
   keepTime()
 }, { immediate: true })
@@ -635,6 +644,14 @@ function keepTime() {
   slaveRaf = requestAnimationFrame(tick)
 }
 const onVisibility = () => { rest(); updateHum() }
+// light: the frame rate capped at 30 and no post-processing (the address's stage-post=off holds in every mode)
+function applyMode() {
+  if (!space) return
+  const light = mode.value === 'light'
+  space.setMaxFps?.(light ? 30 : null)
+  space.setPost?.(!light && OVERRIDES.post !== false)
+}
+watch(mode, () => { applyMode(); rest() })
 
 // slidev-addon-videos announces its transitions on window. A clip arriving
 // as particles draws the world's dust toward the screen with it, one leaving
@@ -697,7 +714,8 @@ function probeState() {
     arrived: !!space?.arrived,
     paused: !!space?.paused,
     assembled: document.documentElement.dataset.spaceAssembled === '1' && !space?.busy,   // every form done, none still moving
-    static: staticBg.value,
+    static: staticBg.value || modeStatic.value,
+    mode: mode.value,
     layer: layer.value,                 // what stands under the slide (stage/fallback.js)
     plate: plateState.value,            // the plate's state (StagePlate.vue)
     changedAt,
@@ -786,6 +804,7 @@ onMounted(() => {
   boot()
 })
 onUnmounted(() => {
+  offMode()
   if (still) return   // the printed pages share <html>: what one set, the others still need
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('keydown', onKey)
@@ -828,7 +847,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="stage" :class="{ 'static-bg': staticBg, ready }" :data-clicks="clicks" :data-clicks-total="clicksTotal">
+  <div ref="root" class="stage" :class="{ 'static-bg': staticBg || modeStatic, ready }" :data-clicks="clicks" :data-clicks-total="clicksTotal">
     <canvas ref="canvas" :key="canvasKey" class="field" aria-hidden="true"></canvas>
     <img v-if="stillShown && !livingOn" class="still" :src="stillSrc" alt="" aria-hidden="true" decoding="async" @error="onStillError" />
     <!-- where the world cannot run: the still breathing, and over it the slide's recorded plate (stage/fallback.js); the scrim and the text over both, as over the world -->

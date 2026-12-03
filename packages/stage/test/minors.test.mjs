@@ -23,7 +23,7 @@ test('#10: a recorded slide replays only on a forward step from the slide before
   assert.equal(plateStart(2, 5), HOLD);     // a jump
   assert.equal(plateStart(null, 5), HOLD);  // opened there
   assert.equal(plateStart(null, 1), 0);     // the deck's opening is an arrival
-  assert.match(read('../components/Stage.vue'), /plateFrom\.value = recordedNow\(\)\?\.kind === 'plate' \? plateStart\(was, n\) : null/);
+  assert.match(read('../components/Stage.vue'), /plateFrom\.value = recordedNow\(\)\?\.kind === 'plate' \|\| mode\.value === 'recorded' \|\| mode\.value === 'light' \? plateStart\(was, n\) : null/);
 });
 
 function fakeAudio() {

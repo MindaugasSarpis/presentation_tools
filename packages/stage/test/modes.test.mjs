@@ -1,0 +1,175 @@
+// Modes (stage/modes.js): live | recorded | light | print, the cross-window store, the R / L keys,
+// the plates probe and the frame cap. Page-level behaviour (the badge, the keys in a real browser,
+// the presenter window) is the venue suite's `recorded-key`.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MODES, modeLayer, createModeStore, modeKey, frameSkip, probePlates, modeLabel } from '../stage/modes.js';
+import { layerNow } from '../stage/recorded.js';
+import { createWatchdog } from '../stage/watchdog.js';
+import { createHeatMeter } from '../stage/heat.js';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const none = new Set();
+
+test('modeLayer table', () => {
+  assert.deepEqual(MODES, ['live', 'recorded', 'light', 'print']);
+  assert.equal(modeLayer({ mode: 'live', base: 'world', hasPlate: true }), 'world');
+  assert.equal(modeLayer({ mode: 'recorded', base: 'world', hasPlate: true }), 'plate');
+  assert.equal(modeLayer({ mode: 'recorded', base: 'world', hasPlate: false }), 'world-floor');
+  assert.equal(modeLayer({ mode: 'light', base: 'world', hasPlate: true }), 'plate');
+  assert.equal(modeLayer({ mode: 'light', base: 'world', hasPlate: false }), 'living');
+  assert.equal(modeLayer({ mode: 'print', base: 'world', hasPlate: true }), 'still');
+  assert.equal(modeLayer({ mode: 'live', base: 'plate', hasPlate: true }), 'plate');
+  // a fallback base wins over live and recorded
+  assert.equal(modeLayer({ mode: 'recorded', base: 'living', hasPlate: true }), 'living');
+  assert.equal(modeLayer({ mode: 'live', base: 'still', hasPlate: false }), 'still');
+  assert.equal(modeLayer({ mode: 'nope', base: 'world', hasPlate: true }), 'world');
+});
+
+test('layerNow reads the mode when no slide-level reason applies', () => {
+  const at = (mode, extra = {}) => layerNow({ base: 'world', slide: 4, mode, plateMissing: none, ...extra });
+  assert.equal(at('live'), 'world');
+  assert.equal(at(undefined), 'world');
+  assert.equal(at('recorded'), 'plate');
+  assert.equal(at('recorded', { plateMissing: new Set([4]) }), 'world-floor');
+  assert.equal(at('recorded', { plates: false }), 'world-floor');
+  assert.equal(at('light'), 'plate');
+  assert.equal(at('light', { plateMissing: new Set([4]) }), 'living');
+  assert.equal(at('print'), 'still');
+  // a slide-level reason still gives the plate; a fallback base stands whatever the mode
+  assert.equal(at('live', { recorded: { kind: 'plate' } }), 'plate');
+  assert.equal(layerNow({ base: 'still', slide: 4, mode: 'recorded', plateMissing: none }), 'still');
+  assert.equal(layerNow({ base: 'plate', slide: 4, mode: 'live', plateMissing: new Set([4]) }), 'living');
+});
+
+test('the store survives blocked storage and crosses windows', async () => {
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  const a = createModeStore({ storage: blocked }), b = createModeStore({ storage: blocked });
+  assert.equal(a.get(), 'live');
+  const seen = [];
+  b.on((m, why) => seen.push([m, why]));
+  a.set('recorded', 'key'); await sleep(20);
+  assert.equal(b.get(), 'recorded');
+  assert.deepEqual(seen, [['recorded', 'key']]);
+  a.close(); b.close();
+});
+
+test('a window opened later asks the others and takes their mode', async () => {
+  const a = createModeStore({ storage: null });
+  a.set('light', 'check');
+  const b = createModeStore({ storage: null });
+  await sleep(30);
+  assert.equal(b.get(), 'light');
+  a.close(); b.close();
+});
+
+test('storage is the fallback with no channel: written, read once if fresh, never a stale one', () => {
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  const a = createModeStore({ channel: null, storage });
+  a.set('recorded', 'heat');
+  assert.match(mem.get('slidev-stage:mode'), /^recorded\|\d+$/);
+  assert.equal(createModeStore({ channel: null, storage }).get(), 'recorded');
+  mem.set('slidev-stage:mode', `recorded|${Date.now() - 3 * 3600e3}`);
+  assert.equal(createModeStore({ channel: null, storage }).get(), 'live');
+  mem.set('slidev-stage:mode', 'nonsense');
+  assert.equal(createModeStore({ channel: null, storage }).get(), 'live');
+});
+
+test('a mode the table does not know is refused; the same mode says nothing', () => {
+  const s = createModeStore({ channel: null, storage: null });
+  const seen = [];
+  const off = s.on((m) => seen.push(m));
+  s.set('bogus', 'key'); s.set('live', 'key');
+  assert.deepEqual(seen, []);
+  s.set('light', 'check'); off(); s.set('live', 'key');
+  assert.deepEqual(seen, ['light']);
+});
+
+test('the keys: R and L, plain presses, not typing, not C', () => {
+  assert.equal(modeKey({ key: 'r' }), 'r'); assert.equal(modeKey({ key: 'R' }), 'r');
+  assert.equal(modeKey({ key: 'l' }), 'l'); assert.equal(modeKey({ key: 'L' }), 'l');
+  assert.equal(modeKey({ key: 'c' }), null); assert.equal(modeKey({ key: 'C', shiftKey: true }), null);
+  assert.equal(modeKey({ key: 'r', ctrlKey: true }), null);
+  assert.equal(modeKey({ key: 'r', metaKey: true }), null);
+  assert.equal(modeKey({ key: 'l', target: { tagName: 'TEXTAREA' } }), null);
+});
+
+test('labels: the defaults, and the deck’s own over them', () => {
+  assert.equal(modeLabel('live'), 'Live');
+  assert.equal(modeLabel('recorded'), 'Recorded');
+  assert.equal(modeLabel('light'), 'Light');
+  assert.equal(modeLabel('noPlates'), 'Šioje prezentacijoje įrašų nėra');
+  assert.equal(modeLabel('recorded', { recorded: 'Įrašas' }), 'Įrašas');
+});
+
+test('plates probe: off is none; a release is taken as there; local files answer for themselves', async () => {
+  const asked = [];
+  const fetchOk = (ok) => async (u, o) => { asked.push([u, o?.method]); return { ok, headers: { get: () => 'video/mp4' } }; };
+  assert.equal(await probePlates({ dir: '', total: 5, fetch: fetchOk(true) }), false);
+  assert.equal(await probePlates({ dir: 'videos', total: 5, remote: 'https://x/y', fetch: fetchOk(false) }), true);
+  assert.equal(asked.length, 0);
+  assert.equal(await probePlates({ dir: 'videos', total: 3, base: '/', fetch: fetchOk(false) }), false);
+  assert.deepEqual(asked.map((a) => a[0]), ['/videos/01-plate.mp4', '/videos/02-plate.mp4', '/videos/03-plate.mp4']);
+  asked.length = 0;
+  const second = async (u) => { asked.push(u); return { ok: /02-plate/.test(u), headers: { get: () => 'video/mp4' } }; };
+  assert.equal(await probePlates({ dir: 'videos', total: 6, base: '/', fetch: second }), true);
+  assert.equal(asked.length, 2, 'stops at the first plate that answers');
+  // a server that answers every path with its page is not a plate
+  const spa = async () => ({ ok: true, headers: { get: () => 'text/html' } });
+  assert.equal(await probePlates({ dir: 'videos', total: 3, base: '/', fetch: spa }), false);
+  // a throwing fetch is a no
+  assert.equal(await probePlates({ dir: 'videos', total: 2, base: '/', fetch: async () => { throw new Error('offline'); } }), false);
+});
+
+// ---- the frame cap -------------------------------------------------------------------------------
+// space.setMaxFps: frames are skipped in the rAF loop, the clock steps by wall time, and the guards
+// (watchdog, heat meter) are fed on rendered frames only, with the wall time since the last rendered one.
+function runLoop({ seconds, hz = 60, fps = 30, jitter = 0 }) {
+  const dog = createWatchdog({ graceS: 0 }), heat = createHeatMeter();
+  let lastT = 0, rendered = 0, skipped = 0, verdict = 'ok', heatVerdict = 'ok', maxDt = 0, clock = 0, aliveAt = 0, maxAliveGap = 0;
+  for (let i = 1; i <= seconds * hz; i++) {
+    const now = i * (1000 / hz) + (jitter ? ((i * 7919) % 5) - 2 : 0) * jitter;
+    maxAliveGap = Math.max(maxAliveGap, now - aliveAt); aliveAt = now;   // the loop is alive on every rAF
+    if (frameSkip(now - lastT, fps)) { skipped++; continue; }
+    const dt = now - lastT; lastT = now; rendered++; maxDt = Math.max(maxDt, dt); clock += dt;
+    if (dog.feed(dt, now / 1000) === 'slow') verdict = 'slow';
+    if (heat.feed(dt, now / 1000) === 'hot') heatVerdict = 'hot';
+  }
+  return { rendered, skipped, verdict, heatVerdict, maxDt, clock, maxAliveGap };
+}
+test('a capped loop skips frames without the guards reading them as slow frames or gaps', () => {
+  const r = runLoop({ seconds: 20, fps: 30 });
+  assert.ok(Math.abs(r.rendered - 600) <= 2, `rendered ${r.rendered}`);
+  assert.ok(r.skipped >= 590);
+  assert.equal(r.verdict, 'ok'); assert.equal(r.heatVerdict, 'ok');
+  assert.ok(r.maxDt < 40, `the widest fed frame is ${r.maxDt} ms (not a gap)`);
+  assert.ok(Math.abs(r.clock - 20000) < 50, 'the clock still steps by wall time');
+  assert.ok(r.maxAliveGap < 20, 'the stall guard sees the loop alive on skipped frames too');
+  const j = runLoop({ seconds: 20, fps: 30, jitter: 1 });
+  assert.equal(j.verdict, 'ok'); assert.ok(j.maxDt < 60, `a vsync that lands early costs one more frame, not a hitch (${j.maxDt} ms)`);
+  const off = runLoop({ seconds: 5, fps: null });
+  assert.equal(off.skipped, 0);
+});
+
+test('the engine wires the cap before its clock and its guards, and setMaxFps / setPost exist', () => {
+  const src = read('../stage/space.js');
+  const frame = src.slice(src.indexOf('function frame()'));
+  const skip = frame.indexOf('frameSkip(');
+  assert.ok(skip > 0, 'frame() asks frameSkip');
+  assert.ok(frame.indexOf('lastFrameAt = performance.now()') < skip, 'the stall guard’s clock is kept on skipped frames');
+  assert.ok(skip < frame.indexOf('const wallDt = getDelta()'), 'skipped frames never step the clock');
+  assert.ok(skip < frame.indexOf('dog.feed('), 'skipped frames never reach the watchdog');
+  assert.ok(skip < frame.indexOf('heat.feed('), 'skipped frames never reach the heat meter');
+  assert.match(src, /setMaxFps\(/); assert.match(src, /setPost\(/);
+});
+
+test('the pieces are wired: setup installs the keys, the stage reads the mode, light is a fade', () => {
+  assert.match(read('../setup/main.ts'), /installModes\(/);
+  const stage = read('../components/Stage.vue');
+  assert.match(stage, /mode: mode\.value/);
+  assert.match(stage, /setMaxFps/);
+  assert.match(read('../../../components/VideoDust.vue'), /stageMode/);
+});

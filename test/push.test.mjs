@@ -27,7 +27,7 @@ test('the overlay declines its WebGL2 where the stage says there is none, found 
   // VideoDust.vue asks before it makes a context, and says so in `available`
   const src = read('../components/VideoDust.vue');
   assert.match(src, /import \{[^}]*\bdeclinesGL\b[^}]*\} from '\.\/video-dust\/gl\.js'/);
-  assert.match(src, /const declined = \(\) => typeof document !== 'undefined' && declinesGL\(document\.documentElement\.dataset\.stageFallback\)/);
+  assert.match(src, /const declined = \(\) => typeof document !== 'undefined' && \(declinesGL\(document\.documentElement\.dataset\.stageFallback\) \|\| document\.documentElement\.dataset\.stageMode === 'light'\)/);
   assert.match(src, /function renderer\(\) \{\n\s+if \(declined\(\)\) return null\n/);
   assert.match(src, /get available\(\) \{ return !failed && !declined\(\) \}/);
 });

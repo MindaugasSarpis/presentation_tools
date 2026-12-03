@@ -21,7 +21,8 @@ let dust = null
 let failed = false
 let unregister = null
 
-const declined = () => typeof document !== 'undefined' && declinesGL(document.documentElement.dataset.stageFallback)
+// …and in the stage's light mode (html[data-stage-mode="light"], stage/modes.js): no particles, a fade
+const declined = () => typeof document !== 'undefined' && (declinesGL(document.documentElement.dataset.stageFallback) || document.documentElement.dataset.stageMode === 'light')
 
 function renderer() {
   if (declined()) return null

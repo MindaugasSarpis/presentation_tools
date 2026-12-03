@@ -15,6 +15,7 @@
 // Pure, so node can hold it to account (test/recorded.test.mjs).
 
 import { plateEntry } from './fallback.js';
+import { modeLayer } from './modes.js';
 
 const KINDS = ['plate', 'clip'];
 
@@ -31,13 +32,17 @@ export function recordedOf(space) {
 // What stands under the slide. base: the stage's own layer (stage/fallback.js); over a
 // running world (`world`), the slide's plate when the slide is recorded or the watchdog
 // handed it over (slowSlide), unless its plate is missing or plates are off. A fallback
-// layer stands; a fallback plate that is missing is the living still, as before.
-export function layerNow({ base, slide, recorded = null, slowSlide = null, plateMissing = new Set(), plates = true }) {
+// layer stands; a fallback plate that is missing is the living still, as before. With no
+// slide-level reason, the mode says (stage/modes.js modeLayer: live the world, recorded the
+// plate or the world at its floor, light the plate or the living still, print the still).
+export function layerNow({ base, slide, recorded = null, slowSlide = null, plateMissing = new Set(), plates = true, mode = 'live' }) {
   const missing = plateMissing.has(slide);
   if (base === 'plate') return missing ? 'living' : 'plate';
   if (base !== 'world') return base;
+  const hasPlate = plates !== false && !missing;
   const wants = recorded?.kind === 'plate' || (slowSlide != null && slowSlide === slide);
-  return wants && plates !== false && !missing ? 'plate' : 'world';
+  if (wants && hasPlate) return 'plate';
+  return modeLayer({ mode, base, hasPlate });
 }
 
 // Where a recorded slide's plate starts over a running world, by how the deck got there

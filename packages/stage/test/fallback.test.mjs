@@ -313,7 +313,7 @@ test('Stage.vue wires the layers: the still, the living still, the plate, then t
   // the plate stays mounted while the base layer is plate: a slide without one drops to the living still, the loaded neighbours stay
   assert.match(plateTag, /v-if="[^"]*layerBase === 'plate'/);
   assert.match(livingTag, /v-if="livingOn"/);
-  assert.match(src, /const livingOn = computed\(\(\) => !printing\.value && \(layerBase\.value === 'plate' \|\| layerBase\.value === 'living'\)\)/);
+  assert.match(src, /const livingOn = computed\(\(\) => !printing\.value && \(layerBase\.value === 'plate' \|\| layerBase\.value === 'living' \|\| layer\.value === 'living'\)\)/);   // …or the mode's: light puts it over a resting world
   assert.match(tpl, /<img v-if="stillShown && !livingOn" class="still"/);     // the still is drawn once: the living still carries its own
   // the reason on <html> (T4's player reads it) and on window (the talks' LhcOpening listens), cleared on a rebuild and on unmount
   assert.match(src, /html\.dataset\.stageFallback = reason/);

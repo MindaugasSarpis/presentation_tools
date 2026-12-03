@@ -24,6 +24,7 @@ import { twinkleUniform, twinkleAt } from './twinkle.js';
 import { createWatchdog } from './watchdog.js';
 import { createHeatMeter } from './heat.js';
 import { STALL } from './stall.js';
+import { frameSkip } from './modes.js';
 
 // The stage: one persistent 3D world under a whole deck. A path of built
 // scenes (stations) stands in an ambient field of dust; slides steer the
@@ -424,7 +425,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   const filmGrain = num(opt.grain, 0.035);
   finish.uniforms.uGrain.value = filmGrain;
   finish.uniforms.uCA.value = num(opt.aberration, 0.0004);
-  canvas.__space = { scene, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { guardStage = 2; saidSlow = true; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, post: opt.post !== false };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
+  canvas.__space = { scene, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { guardStage = 2; saidSlow = true; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, get post() { return opt.post !== false; } };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
 
   // what builds itself at each station, on arrival
   const selfBuilders = (id) => stations.get(id)?.built.apis.filter((a) => a.assemble) || [];
@@ -468,7 +469,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   }
   resize();
 
-  let lastT = performance.now(), raf = 0, paused = false, elapsed = 0, disposed = false, frames = 0;
+  const post0 = opt.post;   // what the options asked for, for setPost(true)
+  let lastT = performance.now(), maxFps = null, raf = 0, paused = false, elapsed = 0, disposed = false, frames = 0;
   // another clock the world keeps pace with (a slide's `clock: music`): () => seconds | null
   let clockSrc = null, srcPrev = null;
   let guardStage = 0, winFrames = 0, winTime = 0;
@@ -557,7 +559,10 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       getDelta(); srcPrev = null;
     }
     raf = requestAnimationFrame(frame);
-    lastFrameAt = performance.now();
+    lastFrameAt = performance.now();   // the loop is alive on every rAF, rendered or skipped (the stall guard reads this)
+    // setMaxFps: under the cap this rAF is skipped. Nothing below runs: the clock steps by the wall time
+    // since the last rendered frame (getDelta), and the watchdog and heat meter are fed on rendered frames only
+    if (maxFps && frameSkip(lastFrameAt - lastT, maxFps)) return;
     // the recorder sets __stageMaxDt to its frame time: at under 12 fps a frame is
     // still one frame of the world, not 1/12 s of it (the take ran slow)
     // …and on a slide that keeps another clock's pace (setClockSource), that clock's step, unclamped up to
@@ -845,6 +850,12 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       tint.set(rgb[0] * lift, rgb[1] * lift, rgb[2] * lift, 0);
       tintT0 = elapsed; tintDur = Math.max(0.5, seconds); tintPeak = Math.min(1, Math.max(0, strength));
     },
+    // light mode (stage/modes.js): a ceiling on the frame rate (fps, or null for none) — frames are
+    // skipped in the loop, the clock still steps by wall time — and the scene straight to the screen
+    // (no bloom or finish), as ?stage-post=off does
+    setMaxFps(fps) { maxFps = Number.isFinite(fps) && fps > 0 ? fps : null; },
+    setPost(on) { opt.post = on === false ? false : post0; },
+    get maxFps() { return maxFps; },
     setPaused(p) {
       if (disposed || p === paused) return;
       paused = p;

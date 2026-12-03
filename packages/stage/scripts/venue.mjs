@@ -36,7 +36,7 @@ for (let i = 0; i < argv.length; i++) {
 
 // ---- the scenarios, registered below, run after the setup ---------------------------------
 const scenarios = []
-const scenario = (name, opts, fn) => scenarios.push({ name, todo: opts?.todo ?? null, fn })
+const scenario = (name, opts, fn) => scenarios.push({ name, todo: opts?.todo ?? null, ms: opts?.ms ?? SCENARIO_MS, fn })
 
 // ---- the served copy of the build: clips, music and plates ---------------------------------
 try { await access(join(DIST, 'index.html')) } catch {
@@ -160,22 +160,25 @@ scenario('slow-hands-to-plate', {}, async () => {
   } finally { await ctx.close() }
 })
 
-// Live mode only for now (modes arrive with the recorded key, which extends this).
-// 40 s of idle on every slide is too slow for six slides in CI: 40 s once, on slide 5
-// (the clip and the music, where an advance-on-end would have been), 8 s on the others
-// (slide 3's clip is 6 s long, so its end falls inside).
-scenario('no-advance-without-press', {}, async () => {
-  const ctx = await context()
-  try {
+// Every mode (stage/modes.js): nothing advances a slide by itself, whatever ends under it (a clip, the plate,
+// the music). 40 s of idle on slides 3 and 5 (a clip and the music each: an advance-on-end would have been there,
+// and slide 3's clip is 6 s long), 8 s on the others. The three modes run side by side, each in its own context
+// (the mode is set the way a window restoring it finds it: the store's localStorage entry, stage/modes.js).
+const inMode = (ctx, mode) => ctx.addInitScript((m) => { try { localStorage.setItem('slidev-stage:mode', `${m}|${Date.now()}`) } catch { /* blocked */ } }, mode)
+scenario('no-advance-without-press', { ms: 300000 }, async () => {
+  await Promise.all(['live', 'recorded', 'light'].map(async (mode) => {
+    const ctx = await context()
+    await inMode(ctx, mode)
     for (let n = 1; n <= 6; n++) {
       const page = await open(ctx, `/${n}`)
-      const idle = n === 5 ? 40000 : 8000
+      need(await page.evaluate(() => document.documentElement.dataset.stageMode) === mode, `slide ${n}: the mode is not ${mode}`)
+      const idle = n === 5 || n === 3 ? 40000 : 8000
       await sleep(idle)
       const now = await slideNo(page)
       await page.close()
-      need(now === n, `slide ${n} became ${now} after ${idle / 1000} s idle`)
+      need(now === n, `${mode}: slide ${n} became ${now} after ${idle / 1000} s idle`)
     }
-  } finally { await ctx.close() }
+  }))
 })
 
 // What the venue hears, as the master control (stage/master-sound.js) sets it: a volume is what the page wrote
@@ -370,15 +373,104 @@ scenario('next-clips-preloaded', { todo: 'Task 9' }, async () => {
   } finally { await ctx.close() }
 })
 
-scenario('recorded-key', { todo: 'Task 7' }, async () => {
+// R: the recording stands under the slide (`plate` on slide 4), in every window, and L takes the world back.
+// The mode is the deck session's, not a window's: R in the presenter's window is read by the audience's, whose
+// badge says so and whose layer follows, and the presenter's window carries the mode in its corner.
+const modeOf = (page) => page.evaluate(() => document.documentElement.dataset.stageMode ?? null)
+const modeBadge = (page) => page.evaluate(() => document.querySelector('.stage-mode-badge')?.textContent?.trim() ?? null)
+scenario('recorded-key', {}, async () => {
   const ctx = await context(), page = await open(ctx, '/4')
   try {
+    need(await modeOf(page) === 'live', `the mode starts at ${await modeOf(page)}, not live`)
     await page.keyboard.press('r')
-    const rec = await until(async () => page.evaluate(() => document.documentElement.dataset.stageMode === 'recorded'), 3000)
-    need(rec, 'html[data-stage-mode=recorded] did not appear on R')
+    need(await until(async () => (await modeOf(page)) === 'recorded', 3000), 'html[data-stage-mode=recorded] did not appear on R')
     need(await waitLayer(page, 'plate', 3000), `slide 4 layer ${await layer(page)}, not plate, in recorded mode`)
+    need(await badge2(page, 'Recorded'), `badge "${await modeBadge(page)}", not Recorded`)
+    await page.keyboard.press('r')
+    need(await until(async () => (await modeOf(page)) === 'live', 3000), 'R again did not go back to live')
+    await page.keyboard.press('r')
+    need(await until(async () => (await modeOf(page)) === 'recorded', 3000), 'R did not go to recorded the second time')
     await page.keyboard.press('l')
-    need(await until(async () => page.evaluate(() => document.documentElement.dataset.stageMode === 'live'), 3000), 'html[data-stage-mode=live] did not appear on L')
+    need(await until(async () => (await modeOf(page)) === 'live', 3000), 'html[data-stage-mode=live] did not appear on L')
+    need(await waitLayer(page, 'world', 5000), `slide 4 layer ${await layer(page)}, not world, back in live`)
+  } finally { await ctx.close() }
+})
+const badge2 = (page, text) => until(async () => (await modeBadge(page)) === text, 2000)
+
+scenario('recorded-key-presenter-to-audience', {}, async () => {
+  const ctx = await context()
+  try {
+    const audience = await open(ctx, '/4'), presenter = await open(ctx, '/presenter/4')
+    need(await until(async () => (await presenter.evaluate(() => document.querySelector('.stage-mode-label')?.textContent?.trim())) === 'Live', 3000), 'the presenter window shows no corner label Live')
+    await presenter.keyboard.press('r')
+    need(await until(async () => (await modeOf(audience)) === 'recorded', 3000), 'the audience window did not read recorded from R in the presenter window')
+    need(await waitLayer(audience, 'plate', 3000), `the audience layer ${await layer(audience)}, not plate`)
+    need(await badge2(audience, 'Recorded'), `the audience badge "${await modeBadge(audience)}", not Recorded`)
+    need(await until(async () => (await presenter.evaluate(() => document.querySelector('.stage-mode-label')?.textContent?.trim())) === 'Recorded', 3000), 'the presenter corner label did not say Recorded')
+    await presenter.keyboard.press('l')
+    need(await until(async () => (await modeOf(audience)) === 'live', 3000), 'the audience window did not read live from L in the presenter window')
+    // a window opened late takes the mode the others are in
+    await presenter.keyboard.press('r')
+    need(await until(async () => (await modeOf(audience)) === 'recorded', 3000), 'recorded again')
+    const late = await open(ctx, '/presenter/2')
+    need(await until(async () => (await modeOf(late)) === 'recorded', 3000), `a window opened later is in ${await modeOf(late)}, not recorded`)
+  } finally { await ctx.close() }
+})
+
+// a copy of the venue deck with no plates: R does not switch, the badge says so
+scenario('recorded-key-no-plates', {}, async () => {
+  const bare = await mkdtemp(join(tmpdir(), 'stage-venue-bare-'))
+  await cp(DIST, bare, { recursive: true })
+  const second = await serve(bare)
+  const ctx = await context()
+  try {
+    const page = await ctx.newPage()
+    page.errors = []
+    await page.goto(`http://localhost:${second.port}/#/4`, { waitUntil: 'load' })
+    await page.waitForFunction(() => window.__stage?.state?.().slide > 0, null, { timeout: 60000 })
+    await page.keyboard.press('r')
+    need(await until(async () => (await modeBadge(page)) === 'Šioje prezentacijoje įrašų nėra', 5000), `badge "${await modeBadge(page)}", not the no-recordings word`)
+    need(await modeOf(page) === 'live', `R left live for ${await modeOf(page)} in a deck with no plates`)
+    // plates off in the address is the same
+    const off = await open(ctx, '/4', 'stage-plates=off')
+    await off.keyboard.press('r')
+    need(await until(async () => (await modeBadge(off)) === 'Šioje prezentacijoje įrašų nėra', 5000), 'stage-plates=off: no badge')
+    need(await modeOf(off) === 'live', 'stage-plates=off: R switched')
+  } finally { await ctx.close(); await new Promise((r) => second.server.close(r)); await rm(bare, { recursive: true, force: true }) }
+})
+
+// a second heat says count 2 on window (stage/heat.js, Stage.vue): the mode goes to recorded, whichever window reads it
+scenario('heat-twice-goes-recorded', {}, async () => {
+  const ctx = await context()
+  try {
+    const audience = await open(ctx, '/4'), presenter = await open(ctx, '/presenter/4')
+    await audience.evaluate(() => window.dispatchEvent(new CustomEvent('slidev-stage:heat', { detail: { count: 1 } })))
+    await sleep(300)
+    need(await modeOf(audience) === 'live', 'a first heat changed the mode')
+    await audience.evaluate(() => window.dispatchEvent(new CustomEvent('slidev-stage:heat', { detail: { count: 2 } })))
+    need(await until(async () => (await modeOf(audience)) === 'recorded', 3000), 'count 2 did not set recorded')
+    need(await until(async () => (await modeOf(presenter)) === 'recorded', 3000), 'the presenter window did not follow the heat')
+  } finally { await ctx.close() }
+})
+
+// light: the plate where there is one, the living still where there is not, 30 fps, no post, a fade for the dust
+scenario('light-mode', {}, async () => {
+  const ctx = await context()
+  await inMode(ctx, 'light')
+  try {
+    const page = await open(ctx, '/4')
+    need(await modeOf(page) === 'light', `the mode is ${await modeOf(page)}, not light`)
+    need(await waitLayer(page, 'plate', 5000), `slide 4 layer ${await layer(page)}, not plate, in light`)
+    const probe = await until(() => page.evaluate(() => { const s = window.__stage?.space; return s && s.maxFps === 30 ? { fps: s.maxFps, post: window.__stage.probe?.post } : null }), 10000)
+    need(probe && probe.post === false, `light: ${JSON.stringify(probe)}, not 30 fps with post off`)
+    await page.keyboard.press('l')
+    need(await until(async () => (await modeOf(page)) === 'live', 3000), 'L did not leave light')
+    need(await until(() => page.evaluate(() => window.__stage.space.maxFps === null && window.__stage.probe.post === true), 3000), 'live kept the cap or the post off')
+    // slide 3 is a clip: no plate, so the living still stands in light
+    const ctx2 = await context()
+    await inMode(ctx2, 'light')
+    const clip = await open(ctx2, '/3')
+    need(await waitLayer(clip, 'living', 8000), `slide 3 (a clip, no plate) layer ${await layer(clip)}, not living, in light`)
   } finally { await ctx.close() }
 })
 
@@ -411,7 +503,7 @@ for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) 
   let err = null
   opened.length = 0
   try {
-    await Promise.race([s.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error(`over ${SCENARIO_MS / 1000} s`)), SCENARIO_MS).unref())])
+    await Promise.race([s.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error(`over ${s.ms / 1000} s`)), s.ms).unref())])
   } catch (e) { err = e.message ?? String(e) }
   await Promise.all(opened.map((c) => c.close().catch(() => {})))
   const secs = `${((Date.now() - t0) / 1000).toFixed(1)} s`
