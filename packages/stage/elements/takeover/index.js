@@ -48,7 +48,7 @@ import { registerBuilder, hasBuilder } from '../../stage/builders.js';
 import { sampleFrame } from '../../stage/depth-grains.js';
 import { twinkleUniform } from '../../stage/twinkle.js';
 import { worldTime } from '../../stage/steps.js';
-import { overlayDirect } from '../../stage/overlay.js';
+import { overlayDirect, overlayFloor } from '../../stage/overlay.js';
 
 export { sampleFrame };
 
@@ -105,13 +105,15 @@ export function placeAlongRays(s, camera, rect, view, { near = TAKEOVER.near, fa
 // Each grain a soft disc, aSize / depth CSS px across (so as wide on screen as size × spacing
 // from where it was made), writing its light × weight and its weight (stage/overlay.js divides).
 // Under 1.5 px a disc keeps 1.5 px and its weight shrinks with its area. uDepart: 0 at the
-// pose the grains were made from, 1 once the camera has left it (a unit's move or 2°); the
-// border's feather and the twinkle come in with it, so at the pose it is the still.
+// pose the grains were made from, 1 once the camera has left it (1.6 units or 3°); the
+// border's feather and the twinkle come in with it, and a near-black grain goes (seen from
+// the side it would darken the bright grains it lands on: black specks), so at the pose it
+// is the still.
 const VERT = /* glsl */ `
 attribute vec3 aColor;
-attribute float aSize, aSeed, aEdge;
+attribute float aSize, aSeed, aEdge, aPeak;
 uniform float uTime, uReveal, uGain, uFade, uTwinkle, uDepart, uPx;
-varying vec3 vLight; varying float vW;
+varying vec3 vLight; varying float vW, vQ;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
@@ -123,15 +125,16 @@ void main() {
   float tw = 1.0 + 0.15 * uTwinkle * uDepart * sin(uTime * (0.8 + aSeed * 1.9) + aSeed * 40.0);
   vLight = aColor * uGain * r * tw * mix(1.0, aEdge, uDepart) * uFade;
   vW = k * smoothstep(0.05, 0.4, -mv.z);
+  vQ = mix(1.0, smoothstep(0.01, 0.06, aPeak), uDepart);
 }`;
 const FRAG = /* glsl */ `
 uniform float uDirect, uDen0;
-varying vec3 vLight; varying float vW;
+varying vec3 vLight; varying float vW, vQ;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float w = (1.0 - smoothstep(0.05, 0.5, d)) * vW;
   if (w <= 0.0) discard;
-  gl_FragColor = uDirect > 0.5 ? vec4(vLight * w / uDen0, 1.0) : vec4(vLight * w, w);
+  gl_FragColor = uDirect > 0.5 ? vec4(vLight * w / uDen0, 1.0) : vec4(vLight * w, w) * vQ;
 }`;
 // the disc's weight over its square (∫ 1 − smoothstep(0.05, 0.5, d)), for the expected weight a
 // pixel gets from the pose (size² × this × the sizes' spread): what post-off divides by
@@ -146,6 +149,10 @@ export function buildTakeover(o = {}) {
   geo.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute('aColor', new BufferAttribute(s.col, 3));
   geo.setAttribute('aEdge', new BufferAttribute(new Float32Array(n).fill(1), 1));
+  // a grain's brightest channel (a deep blue is dark in luminance and still a colour)
+  const peak = new Float32Array(n);
+  for (let k = 0; k < n; k++) peak[k] = Math.max(s.col[k * 3], s.col[k * 3 + 1], s.col[k * 3 + 2]);
+  geo.setAttribute('aPeak', new BufferAttribute(peak, 1));
   const sz = new Float32Array(n), sd = new Float32Array(n), spread = new Float32Array(n);
   const rnd = mulberry(7);
   let sq = 0;
@@ -184,7 +191,9 @@ export function buildTakeover(o = {}) {
     const moved = Math.hypot(e[12] - from.pos[0], e[13] - from.pos[1], e[14] - from.pos[2]);
     const cos = -(e[8] * from.fwd[0] + e[9] * from.fwd[1] + e[10] * from.fwd[2]) / Math.max(1e-6, Math.hypot(e[8], e[9], e[10]));
     const deg = Math.acos(Math.min(1, Math.max(-1, cos))) * 180 / Math.PI;
-    u.uDepart.value = clamp01(Math.max(moved / (0.04 * from.zref), deg / 2));
+    u.uDepart.value = clamp01(Math.max(moved / (0.06 * from.zref), deg / 3));
+    // seen from elsewhere, a pixel half covered is a grain's edge, not a gap to darken (overlay.js)
+    overlayFloor.value = 1 - 0.65 * u.uDepart.value;
   };
   return {
     group: pts,
@@ -215,8 +224,8 @@ export function buildTakeover(o = {}) {
     },
     reveal(k) { u.uReveal.value = k; },
     fade(k) { u.uFade.value = k; },
-    stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; },
-    dispose() { pts.parent?.remove(pts); geo.dispose(); mat.dispose(); },
+    stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; overlayFloor.value = 1; },
+    dispose() { pts.parent?.remove(pts); geo.dispose(); mat.dispose(); overlayFloor.value = 1; },
   };
 }
 

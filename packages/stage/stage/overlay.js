@@ -22,16 +22,20 @@ import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 
 // 1 while the overlay is drawn straight onto the screen (a material's uniform: share this object)
 export const overlayDirect = { value: 0 };
+// the weight under which a pixel is no longer a mean but its grains' own light (1: the mean
+// wherever grains cover a pixel once). An object may lower it while it shows (the takeover, once
+// the camera has left its pose: the gaps its depth opens between grains read as specks at 1)
+export const overlayFloor = { value: 1 };
 
 const COMPOSITE = {
-  uniforms: { tDiffuse: { value: null }, tAcc: { value: null } },
+  uniforms: { tDiffuse: { value: null }, tAcc: { value: null }, uFloor: overlayFloor },
   vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
-uniform sampler2D tDiffuse, tAcc; varying vec2 vUv;
+uniform sampler2D tDiffuse, tAcc; uniform float uFloor; varying vec2 vUv;
 void main() {
   vec3 w = texture2D(tDiffuse, vUv).rgb;
   vec4 a = texture2D(tAcc, vUv);
-  gl_FragColor = vec4(w + a.rgb / max(a.a, 1.0), 1.0);
+  gl_FragColor = vec4(w + a.rgb / max(a.a, uFloor), 1.0);
 }`,
 };
 
@@ -42,7 +46,7 @@ export class OverlayPass extends Pass {
     this.scene = scene;
     this.camera = camera;
     this.acc = new WebGLRenderTarget(1, 1, { type, depthBuffer: false });
-    this.quad = new FullScreenQuad(new ShaderMaterial({ ...COMPOSITE, uniforms: { tDiffuse: { value: null }, tAcc: { value: null } }, depthTest: false, depthWrite: false }));
+    this.quad = new FullScreenQuad(new ShaderMaterial({ ...COMPOSITE, uniforms: { tDiffuse: { value: null }, tAcc: { value: null }, uFloor: overlayFloor }, depthTest: false, depthWrite: false }));
   }
   get active() { return this.scene.children.some((o) => o.visible); }
   setSize(w, h) { this.acc.setSize(w, h); }

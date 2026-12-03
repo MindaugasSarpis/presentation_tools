@@ -92,7 +92,7 @@ test('the builder draws in the overlay: the weighted mean of its grains, the sam
   }
   const m = b.group.material;
   // each grain adds its light times its weight, and its weight to alpha: the composite divides
-  assert.match(m.fragmentShader, /vec4\(vLight \* w, w\)/);
+  assert.match(m.fragmentShader, /vec4\(vLight \* w, w\) \* vQ/);
   assert.equal(m.depthTest, false); assert.equal(m.depthWrite, false);
   // revealed under the still: the still fades onto the picture itself
   b.reveal(1);
@@ -110,7 +110,7 @@ test('the overlay pass is on only while something in the overlay shows', () => {
   m.visible = false;
   assert.equal(pass.active, false);
   // the composite: the world as the post chain left it, plus the grains' mean where they cover a pixel
-  assert.match(pass.quad.material.fragmentShader, /a\.rgb \/ max\(a\.a, 1\.0\)/);
+  assert.match(pass.quad.material.fragmentShader, /a\.rgb \/ max\(a\.a, uFloor\)/);
   pass.dispose();
 });
 
