@@ -13,7 +13,7 @@ quarks, clusters, particle names — is a plugin.
 
 ## Install
 
-    pnpm add -D "github:MindaugasSarpis/slidev-videos#v0.12.1&path:/packages/stage"
+    pnpm add -D "github:MindaugasSarpis/slidev-videos#v1.0.0-rc.1&path:/packages/stage"
 
 ## Use
 

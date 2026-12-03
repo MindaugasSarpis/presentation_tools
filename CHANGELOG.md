@@ -5,6 +5,42 @@ One tag covers the whole repo: the CLI (`slidev-videos`), the player addon
 on its own) and the explainers addon (`slidev-addon-explain3d`, versioned on
 its own). A deck pins the addons it uses and the CLI to the same tag.
 
+## 1.0.0-rc.1 (unreleased)
+
+slidev-videos 1.0.0-rc.1 · slidev-addon-stage 1.0.0-rc.1 · slidev-addon-videos 1.0.0-rc.1 · slidev-addon-explain3d 1.0.0-rc.1
+
+First release candidate of engine v1, plan 1 (venue survival). It changes
+what the stage does when a machine is slow, hot, silent or opened from a zip.
+The two bullets under Unreleased below (the music on its own `<audio>`, the
+master sound control) are part of it.
+
+For a deck (stage):
+
+- **Stall.** A world that stops drawing, or draws blank, goes to its plate. The frame guard is time-weighted: a window is slow when frames past the 40 fps line fill half its wall time.
+- **Heat.** A frame time that rises over minutes steps the world down one tier, then to recorded mode on a second rise (`slidev-stage:heat count 2`).
+- **Modes.** live, recorded, light and print, with a badge. Light caps the world at 30 fps with no post. The mode is shared across windows.
+- **The check** (`Shift+C`, `?check`): GPU, a 5 s render of the heaviest scene, a test tone with its output, clip speed, screen; it recommends a mode, which the presenter accepts or overrides. English and Lithuanian (`stage.check.lang`).
+- **Zip parity.** The venue zip opened over `file://` behaves like the web; the venue suite's `zip-parity` scenario checks it. A WebKit CI job runs the keys, modes and check scenarios.
+- **Clips.** The next clips are hinted with `preload="metadata"` and wait until the current clip has loaded. Clip controls are on demand.
+- **CI fixes.** A step back no longer leaves a plate held; the stage smokes run under xvfb with Mesa; ubuntu-24.04 is pinned.
+
+For the presenter, the keys card (also in the stage README, "At the venue"):
+
+```
+At the venue
+Shift+C  check this machine (3D speed, a test tone, the clips) and pick a mode
+R        recorded mode for the rest of the talk (L: back to live)
++ -      volume of music and clips together · 0 silence / sound back
+F        fullscreen
+V        clip controls (rewind); [ ] back / forward 5 s
+```
+
+To use it, a talk pins the stage at `github:MindaugasSarpis/slidev-videos#v1.0.0-rc.1&path:/packages/stage`, the root addon `slidev-addon-videos` at the same tag, and the CLI (`slidev-videos`) at the same tag.
+
+Not in rc.1: one renderer, the show clock and elements (plan 2); transitions, scale, recording and MasterTalk (plan 3).
+
+The lectures stay on v0.12.1, and existing talks keep their pins.
+
 ## Unreleased
 
 - **The music plays on its own `<audio>` element** (stage). No `createMediaElementSource`: the level is the element's volume (fades step it on a 30 ms timer), the presenter's level reaches it through the master control only, so it no longer goes through `stageOut` / `stage.sound.level` (that is the voices' level). The effects' context resumes on every key, pointer or touch press and follows a change of audio outputs (`setSinkId('')`, else a new context and the hum started again); the presenter's pause of a clip holds the music. `effectsContext()` and `followOutput()` are exported. From Licėjus (2 Dec 2026).
