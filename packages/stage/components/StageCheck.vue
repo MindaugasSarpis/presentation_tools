@@ -98,8 +98,9 @@ async function timedRead(url, r, { bust = false } = {}) {
       if (done) break
       bytes += value.byteLength
       // a clip is cut at 2 MB; the deck's own file is read to its end (its Range asks for 2 MB at most), so the
-      // browser's record of it, with the bytes that came over the wire, is complete
-      if (!bust && bytes >= 2097152) { try { reader.cancel() } catch { /* done */ } break }
+      // browser's record of it, with the bytes that came over the wire, is complete; a server that ignores the
+      // Range is cut at 8 MB (decoded), and the record, if any, then counts what came over the wire
+      if (bytes >= (bust ? 8388608 : 2097152)) { try { reader.cancel() } catch { /* done */ } break }
     }
     const s = (performance.now() - t0) / 1000
     // fetch bodies are decoded: a gzip or brotli file is 3-4x smaller on the wire than read. The resource

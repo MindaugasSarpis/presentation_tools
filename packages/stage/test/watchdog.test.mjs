@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createWatchdog } from '../stage/watchdog.js';
-import { createFrameGuard } from '../stage/guard.js';
+import { createFrameGuard, slowFrameS } from '../stage/guard.js';
 import { PLATE_REASONS, fallbackLayer } from '../stage/fallback.js';
 import { FALLBACK_REASONS } from '../stage/diagnose.js';
 import { OPTION_KEYS } from '../stage/types.js';
@@ -122,8 +122,9 @@ test('review #3: a world fallen back for slowness rests, and a fallback keeps it
 });
 
 // The frame guard (stage/guard.js): wall time, so a 3 fps machine steps down in seconds, not half a minute (Task 8);
-// a window judged by its median frame, so a fast machine's few long frames (first-visit compiles, uploads, a decoder
-// starting) do not step it down for good. Each case at 40 alignments of the long frames against the windows.
+// a window is slow when slow frames fill half its wall time, so a fast machine's few long frames (first-visit
+// compiles, uploads, a decoder starting) do not step it down for good, and a machine whose few slow frames take most
+// of the time does. Each long-frame case at 40 alignments of the long frames against the windows.
 const runGuard = (frames, maxFps = null) => {
   const g = createFrameGuard();
   let t = 0;
@@ -149,6 +150,21 @@ test('the guard: three 250 ms frames in 1.4 s on a 60 fps machine never step it 
 test('the guard: a steady 3 fps steps down twice within 9 s', () => {
   const steps = runGuard(steady(3, 12));
   assert.ok(steps.length >= 2 && steps[1] <= 9, JSON.stringify(steps));
+});
+test('the guard: two 16 ms frames to one 120 ms frame (79 % of the time slow) steps down', () => {
+  for (let k = 0; k < 40; k++) {
+    const lead = steady(60, 0.05 * k)
+    const cycle = [0.016, 0.016, 0.12]
+    const frames = [...lead, ...Array(Math.ceil(12 / 0.152)).fill(cycle).flat()]
+    const steps = runGuard(frames)
+    assert.ok(steps.length >= 2 && steps[1] <= 9 + 0.05 * k, `offset ${k}: ${JSON.stringify(steps)}`)
+  }
+  // the median of such a window is 16 ms: the median rule (fix round 2) missed it
+});
+test('the guard: the slow-frame line is the 40 fps line, or 80 % of a lower cap', () => {
+  assert.equal(slowFrameS(null), 1 / 40);
+  assert.equal(slowFrameS(60), 1 / 40);
+  assert.equal(+slowFrameS(30).toFixed(4), +(1 / 24).toFixed(4));
 });
 test('the guard: 30 fps under a 30 fps cap never steps; 30 fps uncapped does; a gap is not a frame', () => {
   assert.deepEqual(runGuard(steady(30, 12), 30), []);
