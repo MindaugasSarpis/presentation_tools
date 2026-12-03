@@ -46,9 +46,9 @@ def test_changelog_has_this_version_with_its_packages():
     explain3d = json.loads((ROOT / "packages/explain3d/package.json").read_text(encoding="utf-8"))["version"]
     assert SEMVER.match(stage) and SEMVER.match(explain3d)
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    if "-" in version():  # a pre-release: "## <version> (unreleased)", no date yet
-        section = re.search(rf"^## {re.escape(version())} \(unreleased\)\n\n(.*)$", changelog, re.M)
-        assert section, f"CHANGELOG.md has no '## {version()} (unreleased)' section"
+    if "-" in version():  # a pre-release: "## <version> (unreleased)" until it is tagged, then dated
+        section = re.search(rf"^## {re.escape(version())} (?:\(unreleased\)|— \d{{4}}-\d{{2}}-\d{{2}})\n\n(.*)$", changelog, re.M)
+        assert section, f"CHANGELOG.md has no '## {version()} (unreleased)' or '## {version()} — YYYY-MM-DD' section"
     else:
         section = re.search(rf"^## v{re.escape(version())} — (\d{{4}}-\d{{2}}-\d{{2}})\n\n(.*)$", changelog, re.M)
         assert section, f"CHANGELOG.md has no dated '## v{version()} — YYYY-MM-DD' section"

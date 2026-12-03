@@ -71,7 +71,7 @@ notes   = "Hubble Space Telescope in orbit (0:33). Source: course release `video
 [[videos]]
 name    = "webb_reel.mp4"
 profile = "standard"
-notes   = "JWST image reel, full 2:58 (the headline images are in the first 1:30). Source: released/webb_reel.mp4"
+notes   = "JWST reel, full 2:58 (NASA SVS 31348): the first 1:29 is the telescope itself, the images come after. Source: released/webb_reel.mp4"
 
 [[videos]]
 name    = "milky_way_sim_audio.mp4"

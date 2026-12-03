@@ -6,7 +6,26 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
-## 1.0.0-rc.2 (unreleased)
+## 1.0.0-rc.3 — 2026-12-03
+
+slidev-videos 1.0.0-rc.3 · slidev-addon-stage 1.0.0-rc.3 · slidev-addon-videos 1.0.0-rc.3 · slidev-addon-explain3d 1.0.0-rc.3
+
+The takeover's hand-over no longer shows, and two slow-machine cases.
+
+For a deck (stage):
+
+- **`<StageTakeover>`: the grains are the still.** On MasterTalk's cosmic web the hand-over showed (SSIM 0.53 between the grains and the still; the grains brighter and more saturated: the world's bloom and vignette applied to them and not to the still). Now the frame is sampled one grain a pixel of a grid of about `n` cells (`layout: 'even'`), each grain its pixel's colour, three grain spacings wide, and the grains are drawn in the stage's new overlay: after bloom, tone mapping and the vignette, each pixel the mean of the grains over it. The same frame at 500 000 grains: SSIM __SSIM__, mean luma __DLUMA__ from the still's. Once the camera leaves the pose the grains part and each adds its own light; the picture's border feathers and the deck's twinkle comes in as it does.
+- **Migration:** `size` is now a grain's width in grain spacings (default 3), and `gain` is 1 for the still's light. A talk that tuned `size`/`gain` on rc.2 (MasterTalk: `:size="2.2" :gain="0.42"`) drops them. New props for the sampler: `layout` (`'even'`, or rc.2's `'density'`), `jitter`, `gamma`, `floor`, `sat`, `norm`.
+- **The overlay** (`stage/overlay.js`): a pass after the post chain on the stage's one renderer, run only while something in it shows; `canvas.__space.overlay` is its scene. A builder that returns `layer: 'overlay'` goes there; a talk's own `takeover` from rc.2 stays in the scene.
+- **A rebuild keeps the still gone.** A world rebuilt on the takeover's slide (a watchdog's tier step, R) brought the still back at full opacity and dissolved it again; now the grains are placed again from the camera as it stands, revealed, and a still that had gone (or was going) does not come back.
+- **A world that boots late.** `<StageTakeover>` and `<StageDepthGrains>` gave up on a world after 8 s and left a bare still. Now they keep waiting until it boots or the stage falls back, and after 8 s they ask for the slide's plate, which the stage plays until the world runs (`slidev-stage:plate-wanted`).
+- A failed frame load is tried again on the next arrival (both components); it was kept as failed.
+
+For this repository: `pnpm stage:build:fidelity` and `pnpm stage:fidelity` (`scripts/takeover-fidelity.mjs`, in CI's stage job) take slide 2 of `example/fidelity.md` (MasterTalk's world and frame, `test/fixtures/takeover_web.jpg`) as the still alone and as the grains alone at 1920×1080, and fail under SSIM 0.95 or a mean-luma difference over 3. The venue suite checks the takeover's grain count against the tier's share and adds `takeover-rebuild-keeps-still-gone`. The pre-release headings are dated. `shared.toml`: `webb_reel.mp4`'s note says its first 1:29 is the telescope (NASA SVS 31348).
+
+To use it, a talk pins all three at `v1.0.0-rc.3` (the README's install lines).
+
+## 1.0.0-rc.2 — 2026-12-03
 
 slidev-videos 1.0.0-rc.2 · slidev-addon-stage 1.0.0-rc.2 · slidev-addon-videos 1.0.0-rc.2 · slidev-addon-explain3d 1.0.0-rc.2
 
@@ -24,7 +43,7 @@ For this repository: the venue deck has nine slides; slide 9 is the takeover, an
 
 To use it, a talk pins all three at `v1.0.0-rc.2` (the README's install lines).
 
-## 1.0.0-rc.1 (unreleased)
+## 1.0.0-rc.1 — 2026-12-03
 
 slidev-videos 1.0.0-rc.1 · slidev-addon-stage 1.0.0-rc.1 · slidev-addon-videos 1.0.0-rc.1 · slidev-addon-explain3d 1.0.0-rc.1
 
