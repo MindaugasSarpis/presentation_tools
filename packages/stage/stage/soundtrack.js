@@ -209,7 +209,7 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   };
   // at `at` s of src: its level set on the context's clock, and/or call() — once src sounds
   m.accent = (src, at, { level: lvl, call } = {}) => {
-    let done = false, timer = 0, mine = null;
+    let done = false, timer = 0, mine = null, levelled = false;
     const fire = () => { if (!done) { done = true; call?.(); } };
     const arm = () => {
       if (done) return;
@@ -221,12 +221,14 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
         return;
       }
       clearTimeout(timer);
-      if (lvl != null) { dropAccent(t); mine = t.accent = { at, lvl, when: 0, land: 0 }; aim(t); }
+      // the level is armed once (a re-arm after a hold leaves it to aim(), which `playing` runs)
+      if (lvl != null && !levelled) { levelled = true; dropAccent(t); mine = t.accent = { at, lvl, when: 0, land: 0 }; aim(t); }
       if (!call) return;
       const now = m.musicClock(src);
       if (now >= at) return fire();
       // a timer to just before, then frames on the music's own clock
-      const close = () => { const n = m.musicClock(src); if (n == null || n >= at) fire(); else timer = frame(close); };
+      // no clock is a held (paused) track, not one past the second: wait for it to sound again (rc.6)
+      const close = () => { const n = m.musicClock(src); if (n == null) arm(); else if (n >= at) fire(); else timer = frame(close); };
       timer = later(close, (at - now) * 1000 - 30);
     };
     arm();

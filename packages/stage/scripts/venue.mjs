@@ -13,9 +13,10 @@
 // passes: then the task that was to fix it removes `todo`). Exit 1 on any failure
 // of a scenario that is not todo, 2 on a bad argument or a missing build.
 //
-// The deck's eleven slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
+// The deck's twelve slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
 // plate, 5 music + clip, 6 end, 7 and 8 for clip-controls-on-demand, 9 the takeover element (takeover-grains-and-plate),
-// 10 a `layout: none` slide with a plate (plates-layout-none-keeps-its-plate), 11 the takeover's 'world' look (takeover-world-*).
+// 10 a `layout: none` slide with a plate (plates-layout-none-keeps-its-plate), 11 the takeover's 'world' look (takeover-world-*),
+// 12 its 'seamless' look, with a path that holds the pose for a minute (takeover-seamless-*).
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
@@ -73,8 +74,8 @@ const made = [
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=330:duration=60', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue.ogg')]),
   // slide 9's frame (the takeover's still): dark ground, bright structure, as a clip's last frame is
   ffmpeg(['-f', 'lavfi', '-i', 'mandelbrot=size=960x540', '-frames:v', '1', join(served, 'figures', 'venue_last.png')]),
-  // plates for the world slides (slides 3 and 5 have clips: the clip is their picture), the takeover's (9, 11) and the layout-less slide's (10)
-  ...[1, 2, 4, 6, 9, 10, 11].map((n) => ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
+  // plates for the world slides (slides 3 and 5 have clips: the clip is their picture), the takeover's (9, 11, 12) and the layout-less slide's (10)
+  ...[1, 2, 4, 6, 9, 10, 11, 12].map((n) => ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(served, 'videos', `${String(n).padStart(2, '0')}-plate.mp4`)])),
 ]
 if (!made.every((c) => c === 0)) {
@@ -856,18 +857,24 @@ scenario('clip-seek-at-end-does-not-advance', {}, async () => {
 // the slide's plate plays and the still fades onto it (plates first, never a bare still).
 // (rc.3: in the stage's overlay, drawn after the post chain; a builder from rc.2 put them in the scene.)
 // rc.5: the same on slide 11, the 'world' look (rc.2's path): the grains in the stage's scene, under the post chain.
-// The takeover's scenarios take the slide (9: 'overlay', 11: 'world'); the slide before it is a world slide.
+// rc.6: and on slide 12, 'seamless': at the pose its overlay set (the still) in the overlay, its world set placed in the
+// scene and not drawn until the camera leaves the pose (the slide's path holds it here for a minute).
+// The takeover's scenarios take the slide (9: 'overlay', 11: 'world', 12: 'seamless'); the slide before it is a world slide.
 const TAKEOVER_GRAINS = (no = 9) => {
   const h = window.__stage?.probe
   const p = h?.overlay?.getObjectByName('takeover:' + no) || h?.scene?.getObjectByName('takeover:' + no)
   return p && p.visible ? { n: p.geometry.getAttribute('position').count, reveal: p.material.uniforms.uReveal.value, tier: window.__stage?.tier ?? 0, overlay: p.parent === h.overlay, scene: p.parent === h.scene } : null
 }
-const LOOK_AT = { 9: 'overlay', 11: 'world' }
+const LOOK_AT = { 9: 'overlay', 11: 'world', 12: 'seamless' }
+const PREFIX = { 9: 'takeover', 11: 'takeover-world', 12: 'takeover-seamless' }
+// 'seamless': its world set, in the scene: placed (its count) and whether it is drawn
+const WORLD_PART = (no) => { const p = window.__stage?.probe?.scene?.getObjectByName(`takeover:${no}:world`); return p ? { n: p.geometry.getAttribute('position').count, drawn: p.visible, inScene: true } : null }
 const STILL = (no) => `.slidev-page-${no} .st-still`
 scenario('takeover-grains-and-plate', {}, () => takeoverGrainsAndPlate(9))
 scenario('takeover-world-grains-and-plate', {}, () => takeoverGrainsAndPlate(11))
+scenario('takeover-seamless-grains-and-plate', {}, () => takeoverGrainsAndPlate(12))
 async function takeoverGrainsAndPlate(no) {
-  const name = no === 9 ? 'takeover-grains-and-plate' : 'takeover-world-grains-and-plate'
+  const name = `${PREFIX[no]}-grains-and-plate`
   const ctx = await context()
   await ctx.addInitScript(() => {
     window.__glCanvases = []
@@ -893,6 +900,15 @@ async function takeoverGrainsAndPlate(no) {
     if (LOOK_AT[no] === 'world') need(got.scene && !got.overlay, 'the \'world\' look\'s grains are not in the stage\'s scene')
     else need(got.overlay, 'the takeover\'s grains are not in the stage\'s overlay')
     need(await until(() => page.evaluate((q) => !document.querySelector(q), STILL(no)), 10000), 'the still stays over the grains')
+    if (LOOK_AT[no] === 'seamless') {
+      // the still gone, the camera at the pose (the path holds it): the overlay set alone is drawn
+      await sleep(1000)
+      const w = await page.evaluate(WORLD_PART, no)
+      const depart = await page.evaluate((n) => window.__stage.probe.overlay.getObjectByName('takeover:' + n)?.material.uniforms.uDepart.value, no)
+      need(w && w.n > 0, `'seamless': no world set placed in the scene (${JSON.stringify(w)})`)
+      need(!w.drawn, `'seamless': the world set is drawn at the pose (uDepart ${depart})`)
+      console.log(`     ${name}: the world set placed in the scene (${w.n} grains), not drawn at the pose (uDepart ${depart})`)
+    }
     console.log(`     ${name}: ${got.n} grains revealed ${((Date.now() - t0) / 1000).toFixed(1)} s after the step, tier ${await page.evaluate(() => window.__stage?.tier)}`)
     const extra = await page.evaluate((n) => window.__glCanvases.slice(n).filter((c) => !c.closest('.stage')).length, before)
     need(extra === 0, `${extra} WebGL context(s) besides the stage's made on the takeover slide`)
@@ -978,11 +994,12 @@ scenario('plates-layout-none-keeps-its-plate', {}, async () => {
 // pop). In the page, every frame from `on`: the layer, whether the still is up (opacity > 0.9) and whether
 // the grains are revealed in the world; a frame with the world as the layer and neither is a missing
 // picture. `back` counts the layer turning to the world from the plate or the still, `fadingAfter` the
-// frames the still dissolves once it has (a still that came back to cover must go at once, not dissolve).
+// frames the still dissolves once it has (a still that came back to cover must go at once, not dissolve), `coverOut`
+// the cover going over a short fade instead (rc.6, the 'world' look's 500 ms: its grains are not the still).
 // Frames count from when the slide's takeover is in the page: before it, at the page's start (CI's software
 // renderer: 257 ms in, before the slide's component had mounted, rc.5 run 47290890650), the slide has nothing yet.
 const MISSING_MONITOR = (no = 9) => {
-  const m = window.__missing = { on: false, frames: 0, worldFrames: 0, back: 0, fadingAfter: 0, prev: null, log: [], drawn: false }
+  const m = window.__missing = { on: false, frames: 0, worldFrames: 0, back: 0, fadingAfter: 0, coverOut: null, prev: null, log: [], drawn: false }
   const tick = () => {
     const l = document.documentElement.dataset.stageLayer
     m.drawn ||= !!document.querySelector(`.slidev-page-${no} .stage-takeover`)
@@ -990,7 +1007,12 @@ const MISSING_MONITOR = (no = 9) => {
       const world = l === 'world' || l === 'world-floor'
       if (world && m.prev !== null && m.prev !== 'world' && m.prev !== 'world-floor') m.back++
       const s = document.querySelector(`.slidev-page-${no} .st-still`)
-      if (m.back && s && s.classList.contains('fading')) m.fadingAfter++
+      if (m.back && s && s.classList.contains('fading')) {
+        // the 'world' cover goes over 500 ms (rc.6): a short fade, not the dissolve (`ms`) again
+        const dur = parseFloat(getComputedStyle(s).transitionDuration) || 0
+        if (dur > 0 && dur <= 0.6) { const t = performance.now(); m.coverOut ||= { from: t, to: t, dur, frames: 0 }; m.coverOut.to = t; m.coverOut.frames++ }
+        else m.fadingAfter++
+      }
       if (world) {
         m.worldFrames++
         const up = !!s && s.complete !== false && Number(getComputedStyle(s).opacity) > 0.9
@@ -1022,6 +1044,16 @@ async function handBackLuma(page, n = 3, no = 9) {
   }
   return out
 }
+// the cover's going: 'world' fades it over 500 ms (rc.6), the looks whose grains are the still take it at once
+function coverOutOk(no, m) {
+  const c = m.coverOut
+  if (LOOK_AT[no] === 'world') {
+    need(c && c.frames > 0, 'the \'world\' cover did not fade (it went at once)')
+    const span = c.to - c.from
+    console.log(`     the cover faded over ${c.dur * 1000} ms (${c.frames} frames seen fading, ${Math.round(span)} ms)`)
+    need(span <= 900, `the 'world' cover took ${Math.round(span)} ms to go`)
+  } else need(!c, `the cover faded (${JSON.stringify(c)}): it goes at once where the grains are the still`)
+}
 const meanLuma = async (page) => { const { l } = pngLuma(await page.screenshot({ type: 'png' })); let t = 0; for (const v of l) t += v; return t / l.length }
 
 // A world rebuilt on the takeover's slide once its still has gone (a watchdog's tier step; here the check's choice of
@@ -1031,8 +1063,9 @@ const meanLuma = async (page) => { const { l } = pngLuma(await page.screenshot({
 // still covers the hand-back (back at once, gone at once two frames after the grains): no frame without the picture.
 scenario('takeover-rebuild-keeps-still-gone', {}, () => takeoverRebuild(9))
 scenario('takeover-world-rebuild-keeps-still-gone', {}, () => takeoverRebuild(11))
+scenario('takeover-seamless-rebuild-keeps-still-gone', {}, () => takeoverRebuild(12))
 async function takeoverRebuild(no) {
-  const name = no === 9 ? 'takeover-rebuild-keeps-still-gone' : 'takeover-world-rebuild-keeps-still-gone'
+  const name = `${PREFIX[no]}-rebuild-keeps-still-gone`
   const ctx = await context()
   await ctx.addInitScript(() => { window.__rebuilt = []; window.addEventListener('slidev-stage:rebuilt', (e) => window.__rebuilt.push(e.detail?.tier)) })
   await ctx.addInitScript(MISSING_MONITOR, no)
@@ -1060,6 +1093,7 @@ async function takeoverRebuild(no) {
     console.log(`     ${name}: tier ${was} → ${want}, ${got.n} grains revealed; ${m.worldFrames} frames of the world, ${m.frames} without the picture, ${m.fadingAfter} of the still dissolving again; mean luma settled ${settled.toFixed(1)}, at the hand-back ${lumas.map((v) => v.toFixed(1)).join(', ')}`)
     need(m.frames === 0, `${m.frames} frame(s) of the world without the picture at the hand-back: ${m.log.join('; ')}`)
     need(m.fadingAfter === 0, `the still dissolved again after the rebuild (${m.fadingAfter} frames)`)
+    coverOutOk(no, m)
     need(lumas.every((v) => v >= 0.6 * settled), `the hand-back went dark: mean luma ${lumas.map((v) => v.toFixed(1)).join(', ')} against ${settled.toFixed(1)} settled`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
@@ -1071,8 +1105,9 @@ async function takeoverRebuild(no) {
 // at once (no second dissolve), with no frame without the picture.
 scenario('takeover-late-boot-plate', {}, () => takeoverLateBoot(9))
 scenario('takeover-world-late-boot-plate', {}, () => takeoverLateBoot(11))
+scenario('takeover-seamless-late-boot-plate', {}, () => takeoverLateBoot(12))
 async function takeoverLateBoot(no) {
-  const name = no === 9 ? 'takeover-late-boot-plate' : 'takeover-world-late-boot-plate'
+  const name = `${PREFIX[no]}-late-boot-plate`
   const ctx = await context()
   await ctx.addInitScript(MISSING_MONITOR, no)
   await ctx.addInitScript((ms) => {
@@ -1102,6 +1137,7 @@ async function takeoverLateBoot(no) {
     console.log(`     ${name}: the plate at ${plateAt.toFixed(1)} s, the world back at ${backAt.toFixed(1)} s, ${got.n} grains at tier ${got.tier}; ${m.worldFrames} frames of the world, ${m.frames} without the picture, ${m.fadingAfter} of the still dissolving again; mean luma at the hand-back ${lumas.map((v) => v.toFixed(1)).join(', ')}, settled ${settled.toFixed(1)}`)
     need(m.frames === 0, `${m.frames} frame(s) of the world without the picture at the hand-back: ${m.log.join('; ')}`)
     need(m.fadingAfter === 0, `the still dissolved again once the world ran (${m.fadingAfter} frames)`)
+    coverOutOk(no, m)
     need(lumas.every((v) => v >= 0.6 * settled), `the hand-back went dark: mean luma ${lumas.map((v) => v.toFixed(1)).join(', ')} against ${settled.toFixed(1)} settled`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
@@ -1154,7 +1190,7 @@ scenario('zip-parity', { ms: 900000 }, async () => {
     const was = root
     root = pathToFileURL(join(bundle, 'index.html')).href
     try {
-      for (const name of ['master-keys-every-slide', 'recorded-key', 'check-opens-on-key', 'takeover-grains-and-plate', 'takeover-world-grains-and-plate']) {
+      for (const name of ['master-keys-every-slide', 'recorded-key', 'check-opens-on-key', 'takeover-grains-and-plate', 'takeover-world-grains-and-plate', 'takeover-seamless-grains-and-plate']) {
         const s = scenarios.find((x) => x.name === name)
         const t0 = Date.now()
         try { await s.fn() } catch (e) { throw new Error(`over file://, ${name}: ${e.message}`) }

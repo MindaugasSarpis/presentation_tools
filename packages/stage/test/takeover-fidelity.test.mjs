@@ -123,7 +123,7 @@ test('the stage draws the overlay after its finish: grains spared bloom, tone ma
   // post off (light mode, ?stage-post=off): the overlay straight onto the screen after the scene
   assert.match(src, /overlayPass\.drawDirect\(renderer\)/);
   // the component puts the builder's group where it says
-  assert.match(read('../components/StageTakeover.vue'), /b\.layer === 'overlay' && s\.h\.overlay/);
+  assert.match(read('../components/StageTakeover.vue'), /part\.layer === 'overlay' && s\.h\.overlay/);   // (rc.6: each part of the builder's, 'seamless' has two)
 });
 
 test('StageTakeover exposes the sampler: layout, gamma, sat, norm, floor, jitter (with n, size, gain)', () => {
@@ -132,7 +132,7 @@ test('StageTakeover exposes the sampler: layout, gamma, sat, norm, floor, jitter
     assert.match(src, new RegExp(`\\n  ${k}: \\{ type: (Number|String)`), `prop ${k}`);
   }
   // (rc.5: through the element's plan, which reads them off the props; takeover-rc5.test.mjs)
-  assert.match(src, /const plan = takeoverPlan\(props, \{ tier, rect \}\)\n\s*const sample = sampleFrame\(frame, plan\.sample\)/);
+  assert.match(src, /const plan = takeoverPlan\(\{ \.\.\.props, look \}, \{ tier, rect, path: readPath\(sp\?\.path\) \}\)\n\s*const sample = sampleFrame\(frame, plan\.sample\)/);
   const el = read('../elements/takeover/index.js');
   for (const k of ['layout', 'jitter', 'gamma', 'floor', 'sat', 'norm']) assert.match(el, new RegExp(`p\\.${k} \\?\\? TAKEOVER\\.${k}`), k);
 });

@@ -224,3 +224,33 @@ test('held, then a slide without music: faded out and paused, whichever runs fir
   const src = read('../components/StageSoundtrack.vue');
   assert.match(src, /!G\.pages\.has\(n\) && t && \(music\.playing\(\) \|\| music\.held === t\)\) music\.fade\(t, 0, 1500/);
 });
+
+// rc.6 (review): the call of an accent (`call`, StageSoundtrack's cue) fired at once when the track was held before its
+// second: the close-in found no clock (a paused track has none) and took that for "past it". No clock now means wait,
+// as the level's landing does (rc.4): armed again on `playing`, the call comes at its second on the music's clock.
+test('an accent\'s call does not fire while its track is held; let go, it fires at its second on the music clock', async () => {
+  const { m, ctx } = rig();
+  const t = playing(m, 'audio/a.m4a', 0.4); t.e.currentTime = 12;
+  let calls = 0;
+  m.accent('audio/a.m4a', 12.05, { call: () => calls++ });
+  m.hold(); t.e.fire('pause');                          // held before 12.05: no clock
+  await sleep(150);
+  assert.equal(calls, 0, 'fired while held');
+  m.unhold(); t.e.fire('playing');                      // the music goes on from 12.00
+  await sleep(80);
+  assert.equal(calls, 0, 'fired before its second');
+  ctx.currentTime = 100.08; await sleep(80);            // the audio clock has passed 12.05
+  assert.equal(calls, 1);
+});
+
+test('an accent with a level and a call, held and let go: the level lands once, the call fires once', async () => {
+  const { m, ctx } = rig();
+  const t = playing(m, 'audio/a.m4a', 0.4); m.set(t, 0.4); t.e.currentTime = 12;
+  let calls = 0;
+  m.accent('audio/a.m4a', 12.05, { level: 1, call: () => calls++ });
+  m.hold(); t.e.fire('pause');
+  await sleep(120);
+  assert.equal(calls, 0); assert.equal(t.level, 0.4);
+  m.unhold(); t.e.fire('playing'); ctx.currentTime = 100.2; await sleep(120);
+  assert.equal(calls, 1); assert.equal(t.level, 1); assert.equal(t.accent, null);
+});

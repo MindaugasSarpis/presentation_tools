@@ -44,9 +44,12 @@
 //                       (listen(…), onStep) with no assemble()
 //   unknown-key         (warning) a key of `stage:` or of a slide's `space:` nothing reads
 //   grain-budget        (warning) a slide lights more grains than its tier carries (stage/budget.js:
-//                       600k at tier 0): the dust, every object no step drives, and the stepped
-//                       ones (<StageSteps :set>, a talk's <Grains :set>) whose step is above 0.
+//                       600k at tier 0): the dust, every object no step drives, the stepped
+//                       ones (<StageSteps :set>, a talk's <Grains :set>) whose step is above 0, and
+//                       the slide's <StageTakeover> (its n by the tier's share).
 //                       The tier is --tier, else stage.tier, else 0
+//   bad-prop            a <StageTakeover> whose `look` is none of the element's (elements/takeover/looks.js):
+//                       the component would warn and take 'overlay'
 //   unknown-component   (warning) a <Count> tag, and no Count the deck registers itself:
 //                       the addon's counter is <StageCount> (a talk's own Count.vue removed, a tag not renamed)
 //
@@ -58,7 +61,8 @@ import { pathToFileURL } from 'node:url';
 import { CORE_TYPES, PLUGIN_TYPES, STAGE_KEYS, OPTION_KEYS, SPACE_KEYS, ENTERABLE, anchorIds } from '../stage/types.js';
 import { PALETTES, DEFAULT_PALETTE, resolveLook } from '../stage/palette.js';
 import { placesDecl } from '../stage/place-groups.js';
-import { GRAIN_BUDGET, slideSteps, litGrains, grainCount } from '../stage/budget.js';
+import { GRAIN_BUDGET, slideSteps, litGrains, grainCount, takeoverGrains } from '../stage/budget.js';
+import { lookOf as takeoverLook } from '../elements/takeover/looks.js';
 
 const DECK_NAMES = ['deck.md', 'slides.md'];
 const SETUP_FILE = /\.(js|ts|mjs|mts)$/;
@@ -374,6 +378,8 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
   for (const t of extraTypes) types[t] ??= ['pos'];
   checkConfig(cfg, palettes, add, { slide: 1, line: slides[0]?.line ?? 1 });
   if (components) checkCount(deck, slides, components, add);
+  checkTakeover(deck, slides, add);
+  for (const pg of pages) checkTakeover(pg, null, add);
 
   const recordIds = new Set(((records && (records.records || records.states)) || []).map((r) => String(r.id)));
   if (!space || !Array.isArray(space.stations) || !space.stations.length) {
@@ -520,7 +526,7 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
   let grains = 0;
   const uncounted = new Set();
   slides.forEach((s, i) => {
-    const lit = litGrains({ objects: all, steps: steps[i], tier: T, stepped, fileBytes: fileBytes || (() => null), density });
+    const lit = litGrains({ objects: all, steps: steps[i], tier: T, stepped, fileBytes: fileBytes || (() => null), density, extra: [{ name: 'takeover', grains: takeoverGrains(s.body, T) }] });
     grains = Math.max(grains, lit.total);
     for (const u of lit.uncounted) uncounted.add(u);
     if (lit.total > GRAIN_BUDGET[T]) {
@@ -542,6 +548,22 @@ function checkCount(deck, slides, components, add) {
     if (!/(^|[^`])<Count[\s/>]/.test(lines[i])) continue;
     const s = slides.filter((x) => x.line <= i + 1).at(-1);
     add('unknown-component', `slide ${s?.no ?? 1}: <Count> is registered nowhere in the deck (no app.component('Count', …) in setup/, no components/Count.vue); the addon's counter is <StageCount>: rename the tag`, { slide: s?.no ?? 1, line: i + 1 }, 'warning');
+  }
+}
+
+// A <StageTakeover look="…"> (or :look="'…'") the element does not have: the slide would warn in the console and
+// take 'overlay', which is not the look the talk asked for. `slides`: the deck's (to name the slide), null for a page.
+function checkTakeover(src, slides, add) {
+  const lines = String(src).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    for (const m of lines[i].matchAll(/<StageTakeover\b([^>]*)>/g)) {
+      const a = m[1].match(/(?:^|\s)look="([^"]*)"/) || m[1].match(/(?:^|\s):look="'([^']*)'"/);
+      if (!a) continue;
+      try { takeoverLook(a[1]); } catch (e) {
+        const s = slides ? slides.filter((x) => x.line <= i + 1).at(-1) : null;
+        add('bad-prop', `${s ? `slide ${s.no}: ` : ''}<StageTakeover>: ${e.message.replace(/^takeover: /, '')}`, s ? { slide: s.no, line: i + 1 } : { line: i + 1 });
+      }
+    }
   }
 }
 

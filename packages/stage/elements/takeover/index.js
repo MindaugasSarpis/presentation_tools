@@ -30,13 +30,17 @@
 // it shows; `size` and `gain` mean what they meant on rc.2 (a grain's size at the reference depth,
 // in world units; the light the grains add).
 //
+// `look: 'seamless'` (rc.6): invisible at the pose, the bright cloud as the camera moves. The 'overlay' grains and,
+// when the slide has a path, the 'world' grains, both placed from the same frame and camera; at the pose only the
+// first are drawn (the still), and as the camera leaves it they cross-fade into the second (buildSeamless below).
+//
 // The grains are drawn by the stage's renderer: the element makes no WebGL context of its own
 // (spec 6.2). It registers a builder, `takeover`, which is what the component builds: a talk
 // that needs a variant registers its own `takeover` first (its setup/main.ts) and
 // <StageTakeover> builds that one. The builder's contract:
 //
-//   buildTakeover({ sample, look?, size?, gain?, turned?, near?, far?, relief?, jitter?, lift?, seed?, name? }, ctx)
-//     → { group, grains, layer, place(camera, rect, view), reveal(k), fade(k), stop(), dispose() }
+//   buildTakeover({ sample, look?, size?, gain?, turned?, near?, far?, relief?, jitter?, lift?, seed?, name?, world? }, ctx)
+//     → { group, grains, layer, parts?, shows?(), place(camera, rect, view), reveal(k), fade(k), stop(), dispose() }
 //
 //   group     the grains (three.js Points), hidden until placed
 //   grains    what it draws (its cost for the grain budget): the sample's count
@@ -48,6 +52,8 @@
 //   fade      1 … 0: the grains go (the slide left)
 //   stop      clears what it shows: hidden, unrevealed, unfaded (the next arrival starts clean)
 //   dispose   frees its geometry and material and leaves the scene
+//   parts     ('seamless') more groups, each { group, layer }: the component adds each to its layer
+//   shows     ('seamless') whether anything is drawn (its group may be dropped while its parts show)
 //
 // Without a world its plate plays (the slide's recorded plate, made like any slide's:
 // fallback.json); see README.md.
@@ -57,6 +63,7 @@ import { sampleFrame, makeDepthGrains } from '../../stage/depth-grains.js';
 import { twinkleUniform } from '../../stage/twinkle.js';
 import { worldTime } from '../../stage/steps.js';
 import { overlayDirect, overlayFloor, overlayVignette } from '../../stage/overlay.js';
+import { LOOKS, lookOf as lookOfPlain } from './looks.js';
 
 export { sampleFrame };
 
@@ -74,26 +81,37 @@ export { sampleFrame };
 // world's vignette comes onto them as the camera turns (a brightness-weighted cloud, as rc.2's).
 export const TAKEOVER = { grains: 140000, size: 3, gain: 1, near: 14, far: 46, zref: 27, layout: 'even', jitter: 0.6, gamma: 1.7, floor: 0, sat: 1, norm: 0, turned: 'sheet', look: 'overlay' };
 export const TURNED = ['sheet', 'cloud'];
-// 'overlay' (rc.3/rc.4: the grains are the still, after the post chain) or 'world' (rc.2's: a cloud in the world)
-export const LOOKS = ['overlay', 'world'];
+// 'overlay' (rc.3/rc.4: the grains are the still, after the post chain), 'world' (rc.2's: a cloud in the world) or
+// 'seamless' (rc.6: 'overlay' at the pose, cross-faded into 'world' as the camera leaves it); looks.js, plain for the deck check
+export { LOOKS };
 // the 'world' look's numbers, rc.2's: a grain 0.5 units at the reference depth, the frame's light at 1.3; the
 // sampler's (samplePixels' own defaults, as rc.2 called it): grains ~ (luminance − 0.035)^1.7 on a 960-wide frame,
 // each a little more saturated than its pixel (1.35) and carrying 0.55 of its full hue
 export const TAKEOVER_WORLD = { size: 0.5, gain: 1.3, w: 960, gamma: 1.7, floor: 0.035, sat: 1.35, norm: 0.55 };
 // the share of `n` at tiers 0–3 (a rebuilt world comes back a tier lower)
 export const SHARE = [1, 0.7, 0.4, 0.25];
-const lookOf = (look) => {
-  const l = look ?? TAKEOVER.look;
-  if (!LOOKS.includes(l)) throw new TypeError(`takeover: look is ${LOOKS.map((t) => `'${t}'`).join(' or ')}, not '${l}'`);
-  return l;
-};
+export const lookOf = (look) => lookOfPlain(look, TAKEOVER.look);
+
+// 'seamless': how far the cross-fade from the overlay grains to the world grains is, from how far the camera has
+// left the pose they were made from (uDepart, 0 … 1: full at 3° or 1.6 units): a smoothstep, so the light
+// changes with no kink as the camera starts and stops leaving (crossShares: what each set draws and its light at c).
+export const crossOf = (d) => { const x = clamp01(d); return x * x * (3 - 2 * x); };
 
 // What <StageTakeover> samples and builds, from its props, at a tier, for the picture's rect on the page:
-// → { look, sample (sampleFrame's options), build (the builder's, but the sample and the name) }. A prop left
-// unset takes its look's number. 'world' is rc.2's: 960 wide at the picture's shape, sized 1/√share larger on a
-// lower tier; 'overlay' rc.4's: an 'even' grid of about n cells (a 'density' one 960 wide).
-export function takeoverPlan(p = {}, { tier = 0, rect } = {}) {
+// → { look, sample (sampleFrame's options), build (the builder's, but the sample and the name), world? }. A prop
+// left unset takes its look's number. 'world' is rc.2's: 960 wide at the picture's shape, sized 1/√share larger on
+// a lower tier; 'overlay' rc.4's: an 'even' grid of about n cells (a 'density' one 960 wide). 'seamless' is
+// 'overlay' on its own numbers (size, gain: the still's) and, when the slide has a `path` (the camera leaves the
+// pose), `world`: the 'world' look's { sample, build } on the slide's size, gain and sampler numbers (rc.2's units);
+// without a path, world is null and the slide keeps the overlay only.
+export function takeoverPlan(p = {}, { tier = 0, rect, path = null } = {}) {
   const look = lookOf(p.look);
+  if (look === 'seamless') {
+    const own = { ...p, look: 'overlay', size: undefined, gain: undefined, gamma: undefined, floor: undefined, sat: undefined, norm: undefined };
+    const ov = takeoverPlan(own, { tier, rect });
+    const wd = path ? takeoverPlan({ ...p, look: 'world' }, { tier, rect }) : null;
+    return { look, sample: ov.sample, build: { ...ov.build, look }, world: wd && { sample: wd.sample, build: wd.build } };
+  }
   const k = SHARE[Math.min(SHARE.length - 1, Math.max(0, tier))];
   const n = Math.round((p.n ?? TAKEOVER.grains) * k);
   const width = rect?.width || 1, height = rect?.height || 1;
@@ -177,14 +195,17 @@ export function placeAlongRays(s, camera, rect, view, { near = TAKEOVER.near, fa
 // pose the grains were made from, 1 once the camera has left it (1.6 units or 3°); the
 // border's feather and the twinkle come in with it, and a near-black grain goes (seen from
 // the side it would darken the bright grains it lands on: black specks), so at the pose it
-// is the still. uCloud (turned: 'cloud'): as the camera turns, a grain's light goes with its
+// is the still. uMix: the share of its light it gives (1; less while 'seamless' cross-fades it into the world
+// grains); uKeep the share of its grains drawn (1; less while 'seamless' cross-fades, aRank a random order so
+// the share left is spread evenly over the picture: the composite's weighted mean keeps the picture as it thins).
+// uCloud (turned: 'cloud'): as the camera turns, a grain's light goes with its
 // brightness (the threshold under which it is dark rises from 0.06 to 0.45 of its brightest
 // channel), so off the pose the brighter structure stands as a cloud, and overlay.js puts the
 // world's vignette on it, as much as uDepart: continuous, no step.
 const VERT = /* glsl */ `
 attribute vec3 aColor;
-attribute float aSize, aSeed, aEdge, aPeak;
-uniform float uTime, uReveal, uGain, uFade, uTwinkle, uDepart, uPx, uCloud;
+attribute float aSize, aSeed, aEdge, aPeak, aRank;
+uniform float uTime, uReveal, uGain, uFade, uTwinkle, uDepart, uPx, uCloud, uMix, uKeep;
 varying vec3 vLight; varying float vW, vQ;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -193,9 +214,11 @@ void main() {
   float k = 1.0;
   if (ps < 1.5) { k = ps * ps / 2.25; ps = 1.5; }
   gl_PointSize = min(ps, 128.0);
+  // thinned ('seamless', as the world grains come in): a grain past the share kept is not drawn at all (outside the clip)
+  if (aRank >= uKeep) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vLight = vec3(0.0); vW = 0.0; vQ = 0.0; return; }
   float r = clamp(uReveal * 1.35 - aSeed * 0.35, 0.0, 1.0);
   float tw = 1.0 + 0.15 * uTwinkle * uDepart * sin(uTime * (0.8 + aSeed * 1.9) + aSeed * 40.0);
-  vLight = aColor * uGain * r * tw * mix(1.0, aEdge, uDepart) * uFade;
+  vLight = aColor * uGain * r * tw * mix(1.0, aEdge, uDepart) * uFade * uMix;
   vW = k * smoothstep(0.05, 0.4, -mv.z);
   vQ = mix(1.0, smoothstep(0.01, 0.06, aPeak), uDepart);
   // 'cloud': a grain's light by its brightness, as much as the camera has turned (its weight stays, so a
@@ -220,7 +243,15 @@ const DISC = (() => { let a = 0; const N = 200; for (let i = 0; i < N; i++) for 
 export function buildTakeover(o = {}) {
   const s = o.sample;
   if (!s || !(s.n >= 0)) throw new TypeError('takeover: needs `sample` (sampleFrame of the clip\'s last frame)');
-  if (lookOf(o.look) === 'world') return buildWorld(o);
+  const look = lookOf(o.look);
+  if (look === 'world') return buildWorld(o);
+  if (look === 'seamless') return buildSeamless(o);
+  return buildOverlay(o);
+}
+
+// ---- look 'overlay': the grains are the still (rc.3/rc.4) -------------------------------------------------
+function buildOverlay(o) {
+  const s = o.sample;
   const n = s.n, size = o.size ?? TAKEOVER.size, gain = o.gain ?? TAKEOVER.gain, turned = o.turned ?? TAKEOVER.turned;
   if (!TURNED.includes(turned)) throw new TypeError(`takeover: turned is ${TURNED.map((t) => `'${t}'`).join(' or ')}, not '${turned}'`);
   // rc.2's gain (MasterTalk: 0.42) on rc.3's layout: the grains hand over far darker than the still
@@ -239,9 +270,10 @@ export function buildTakeover(o = {}) {
   for (let k = 0; k < n; k++) { sd[k] = rnd(); spread[k] = 0.8 + 0.4 * rnd(); sq += spread[k] * spread[k]; }
   geo.setAttribute('aSize', new BufferAttribute(sz, 1));
   geo.setAttribute('aSeed', new BufferAttribute(sd, 1));
+  geo.setAttribute('aRank', new BufferAttribute(rankOrder(n, 11), 1));
   const u = {
     uTime: { value: 0 }, uTwinkle: twinkleUniform, uReveal: { value: 0 }, uGain: { value: gain },
-    uFade: { value: 1 }, uDepart: { value: 0 }, uPx: { value: 1 }, uDirect: overlayDirect, uCloud: { value: turned === 'cloud' ? 1 : 0 },
+    uFade: { value: 1 }, uDepart: { value: 0 }, uPx: { value: 1 }, uDirect: overlayDirect, uCloud: { value: turned === 'cloud' ? 1 : 0 }, uMix: { value: 1 }, uKeep: { value: 1 },
     uDen0: { value: Math.max(1e-3, size * size * DISC * (n ? sq / n : 1)) },
   };
   const mat = new ShaderMaterial({
@@ -259,6 +291,14 @@ export function buildTakeover(o = {}) {
   const from = { pos: [0, 0, 0], fwd: [0, 0, -1], zref: TAKEOVER.zref };
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   const seen = { h: -1, css: 1 };
+  // how far the camera has left that pose: 0 there, 1 once it has moved 0.06 of the reference depth (1.6 units) or turned 3°
+  const departure = (cam) => {
+    const e = cam.matrixWorld.elements;
+    const moved = Math.hypot(e[12] - from.pos[0], e[13] - from.pos[1], e[14] - from.pos[2]);
+    const cos = -(e[8] * from.fwd[0] + e[9] * from.fwd[1] + e[10] * from.fwd[2]) / Math.max(1e-6, Math.hypot(e[8], e[9], e[10]));
+    const deg = Math.acos(Math.min(1, Math.max(-1, cos))) * 180 / Math.PI;
+    return clamp01(Math.max(moved / (0.06 * from.zref), deg / 3));
+  };
   pts.onBeforeRender = (r, _s, cam) => {
     u.uTime.value = worldTime() || (performance.now() - t0) / 1000;
     // page px → buffer px: the target drawn into (the overlay's) over the canvas as it stands on the
@@ -267,11 +307,7 @@ export function buildTakeover(o = {}) {
     const hpx = t ? t.height : el.height;
     if (el.height !== seen.h) { seen.h = el.height; seen.css = el.getBoundingClientRect?.().height || el.clientHeight || el.height; }
     u.uPx.value = hpx / Math.max(1, seen.css);
-    const e = cam.matrixWorld.elements;
-    const moved = Math.hypot(e[12] - from.pos[0], e[13] - from.pos[1], e[14] - from.pos[2]);
-    const cos = -(e[8] * from.fwd[0] + e[9] * from.fwd[1] + e[10] * from.fwd[2]) / Math.max(1e-6, Math.hypot(e[8], e[9], e[10]));
-    const deg = Math.acos(Math.min(1, Math.max(-1, cos))) * 180 / Math.PI;
-    u.uDepart.value = clamp01(Math.max(moved / (0.06 * from.zref), deg / 3));
+    u.uDepart.value = departure(cam);
     // seen from elsewhere, a pixel half covered is a grain's edge, not a gap to darken (overlay.js)
     overlayFloor.value = 1 - 0.65 * u.uDepart.value;
     overlayVignette.value = turned === 'cloud' ? u.uDepart.value : 0;
@@ -305,8 +341,108 @@ export function buildTakeover(o = {}) {
     },
     reveal(k) { u.uReveal.value = k; },
     fade(k) { u.uFade.value = k; },
-    stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; overlayFloor.value = 1; overlayVignette.value = 0; },
+    stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; u.uMix.value = 1; u.uKeep.value = 1; overlayFloor.value = 1; overlayVignette.value = 0; },
     dispose() { pts.parent?.remove(pts); geo.dispose(); mat.dispose(); overlayFloor.value = 1; overlayVignette.value = 0; },
+    departure,
+    mix(k, keep = 1) { u.uMix.value = k; u.uKeep.value = keep; },
+  };
+}
+
+// ---- look 'seamless' (rc.6): invisible at the pose, the bright cloud as the camera moves ------------------------
+// The 'overlay' grains (the still, at the pose) and, given `world` ({ sample, size, gain, … }: the 'world' look's,
+// rc.2's), the 'world' grains, placed from the same frame and the same camera, so from the pose both stand on the
+// same rays. At the pose only the overlay set is drawn (the world set waits, not drawn). As the camera leaves the
+// pose (uDepart 0 → 1), c = crossOf(uDepart):
+//   - the world grains come in each at its own moment, in a random order (aRank): grain k lights over a window of
+//     CROSS.ramp of the cross-fade, from c(1 + ramp) = rank to rank + ramp, so none pops; a grain not yet started is
+//     not drawn. The share of the world's light that is in is worldLight(c(1 + ramp));
+//   - the overlay's light is the rest, 1 − that share (its uMix), so the two always make one look's worth of light;
+//   - the budget: the two sets together never draw more grains than the larger alone (`grains`, what the slide's
+//     budget and slidev-stage-check count): the overlay set thins (its uKeep, a random order too) as the world set's
+//     drawn grains come in. The overlay's composite is the weighted mean of its grains, so thinned it keeps the
+//     picture; its light is going anyway.
+// The scene (the world set) is drawn before the overlay, so each frame the world set reads the camera first and both
+// take the same c. Once c is 1, or the overlay has no grain left, the overlay set is dropped (not drawn, the overlay
+// pass rests) and the slide is the world look until it is placed again. Without `world` (a slide without a path:
+// the camera never leaves the pose) it is the overlay builder alone.
+// → the overlay builder's object with parts: [{ group, layer: 'scene' }] (the world set), shows(), and `cross`,
+// `drawn` (the cross-fade now, the grains drawn now) for the probes.
+export const CROSS = { on: 1e-4, ramp: 0.2 };
+// what each set draws at c: the world's growth (uGrow: grains of rank < uGrow are drawn, each lit over `ramp`), the
+// overlay's light and the share of its grains kept so the sum is at most the larger set: { grow, mix, keep, drawn }
+export function crossShares(c, no, nw, ramp = CROSS.ramp) {
+  const grow = c * (1 + ramp), started = Math.min(1, grow) * nw, cap = Math.max(no, nw);
+  const keep = c > 0 ? Math.min(1, Math.max(0, (cap - started) / Math.max(1, no))) : 1;
+  return { grow, mix: 1 - worldLight(grow, ramp), keep, drawn: Math.ceil(keep * no) + Math.ceil(started) };
+}
+// the share of the world grains' light that is in at uGrow g: the mean over ranks u (0 … 1) of clamp((g − u) / ramp)
+export function worldLight(g, ramp = CROSS.ramp) {
+  const P = (x) => (x <= 0 ? 0 : x < 1 ? x * x / 2 : x - 0.5);   // ∫0^1 max(0, x − u) du
+  if (g >= 1 + ramp - 1e-9) return 1;
+  return Math.min(1, Math.max(0, (P(g) - P(g - ramp)) / ramp));
+}
+// the 'world' look's grain shader (rc.2's), with each grain's own moment in the cross-fade: lit over uRamp from
+// uGrow = its rank, not drawn before (outside the clip). At uGrow ≥ 1 + uRamp every grain is as in 'world'.
+const growShader = (vs) => vs.replace(/\}\s*$/, `  vAlpha *= clamp((uGrow - aRank) / uRamp, 0.0, 1.0);
+  if (aRank >= uGrow) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }
+}`).replace('void main() {', 'attribute float aRank;\nuniform float uGrow, uRamp;\nvoid main() {');
+function buildSeamless(o) {
+  const ov = buildOverlay({ ...o, look: 'overlay' });
+  if (!o.world?.sample) return ov;
+  const name = o.name || 'takeover';
+  const wd = buildWorld({ ...o.world, name: name + ':world' });
+  const og = ov.group, wg = wd.group, wm = wg.material, wu = wm.uniforms;
+  const no = ov.grains, nw = wd.grains;
+  wg.geometry.setAttribute('aRank', new BufferAttribute(rankOrder(nw, 13), 1));
+  wu.uGrow = { value: 0 }; wu.uRamp = { value: CROSS.ramp };
+  wm.vertexShader = growShader(wm.vertexShader); wm.needsUpdate = true;
+  const st = { c: 0, fade: 1, dropped: false, drawn: no };
+  const mix = (c) => {
+    st.c = c;
+    const k = crossShares(c, no, nw);
+    ov.mix(k.mix, k.keep);
+    wu.uGrow.value = k.grow; wu.uFade.value = st.fade;
+    st.drawn = (st.dropped ? 0 : Math.ceil(k.keep * no)) + (c > CROSS.on ? Math.ceil(Math.min(1, k.grow) * nw) : 0);
+    return k;
+  };
+  const wOwn = wg.onBeforeRender, oOwn = og.onBeforeRender;
+  wg.onBeforeRender = (r, sc, cam, ...a) => {
+    if (!st.dropped) mix(crossOf(ov.departure(cam)));
+    wOwn.call(wg, r, sc, cam, ...a);
+  };
+  og.onBeforeRender = (r, sc, cam, ...a) => {
+    oOwn.call(og, r, sc, cam, ...a);
+    if (st.dropped) return;
+    const k = mix(crossOf(og.material.uniforms.uDepart.value));
+    // the world set is drawn from the next frame on (the scene is drawn before the overlay; at c this small nothing
+    // shows), and only once the camera has left the pose: at it (a departure of 1e-10 from rounding) it is not drawn
+    wg.visible = st.c > CROSS.on;
+    if (st.c >= 1 || k.keep <= 0) {
+      // departed: the overlay set is dropped; what it set for the overlay's composite is given back
+      st.dropped = true; og.visible = false; overlayFloor.value = 1; overlayVignette.value = 0;
+      wu.uGrow.value = 1 + CROSS.ramp; st.drawn = nw;
+    }
+  };
+  return {
+    group: og,
+    parts: [{ group: wg, layer: 'scene' }],
+    grains: Math.max(no, nw),
+    layer: 'overlay',
+    get cross() { return st.c; },
+    get drawn() { return st.drawn; },
+    shows: () => og.visible || wg.visible,
+    place(camera, rect, view) {
+      const p = ov.place(camera, rect, view);
+      wd.place(camera, rect, view);
+      st.dropped = false; st.fade = 1; mix(0);
+      wg.visible = false;
+      return p;
+    },
+    reveal(k) { ov.reveal(k); wd.reveal(k); },
+    fade(k) { st.fade = k; ov.fade(k); wu.uFade.value = k; },
+    stop() { ov.stop(); wd.stop(); st.dropped = false; st.fade = 1; mix(0); },
+    dispose() { ov.dispose(); wd.dispose(); },
+    departure: ov.departure,
   };
 }
 
@@ -381,6 +517,14 @@ export async function loadFrame(url, { timeout = 15000 } = {}) {
 }
 
 // ---- small helpers ---------------------------------------------------------------------------------
+// each of n grains its place in a random order, over n (0 … (n−1)/n): the first share s of the order is spread evenly
+export function rankOrder(n, seed) {
+  const idx = new Uint32Array(n); for (let k = 0; k < n; k++) idx[k] = k;
+  const rnd = mulberry(seed);
+  for (let k = n - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); const t = idx[k]; idx[k] = idx[j]; idx[j] = t; }
+  const r = new Float32Array(n); for (let k = 0; k < n; k++) r[idx[k]] = k / Math.max(1, n);
+  return r;
+}
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 function mulberry(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

@@ -16,21 +16,55 @@ same mean light; `scripts/takeover-fidelity.mjs` is the gate. Once the camera le
 the pose, the grains part and each adds its own light, the border feathers and the
 deck's twinkle comes in; back at the pose it is the picture again.
 
-## Two looks
+## Three looks
 
-`look` chooses between them (1.0.0-rc.5). Side by side on MasterTalk's cosmic web, turned
-0°, 20° and 38° (the rc.4 comparison, 4 Dec 2026):
+`look` chooses between them (`'world'` since 1.0.0-rc.5, `'seamless'` since rc.6). Side by side on
+MasterTalk's cosmic web, turned 0°, 20° and 38° (the rc.4 comparison, 4 Dec 2026):
 
 | `look` | what it is | the switch from the still | turned |
 |---|---|---|---|
 | `'overlay'` (default) | the grains are the still (above): one a pixel, drawn after the post chain | invisible switch | softer when turned: an even haze of the picture's light (`turned: 'sheet'`), or its brighter structure on dark (`'cloud'`) |
 | `'world'` | rc.2's: grains where the frame is bright, drawn in the world under its bloom, tone mapping and vignette, each adding its light | visible switch: the still dissolves while the grains light | a bright cloud, saturated and blooming, in depth |
+| `'seamless'` | invisible at the pose, the bright cloud as the camera moves: `'overlay'`'s grains and `'world'`'s, both placed from the same frame and camera | invisible switch (it is `'overlay'` at the pose) | as `'world'`, once the camera has left the pose |
 
-MasterTalk's Act 1 uses `'world'` (the owner's choice, A on the comparison):
+MasterTalk's Act 1 uses `'seamless'`: the owner wants the switch from the zoom's last frame
+not to show, and likes `'world'`'s bright cloud (A on the comparison) once the camera moves.
+The slide has a `path` that holds the pose while the still dissolves and then moves:
 
 ```md
-<StageTakeover src="figures/web_last.jpg" look="world" :n="500000" :size="2.2" :gain="0.42" />
+<StageTakeover src="figures/web_last.jpg" look="seamless" :n="500000" :size="2.2" :gain="0.42" />
 ```
+
+How `'seamless'` works. At the pose and while the still dissolves it is `'overlay'` exactly:
+only the overlay grains are drawn, and they are the still. When the slide has a `path`, the
+`'world'` grains are placed with them from the same frame and camera, but are not drawn yet.
+As the camera leaves the pose (`uDepart` goes from 0 at the pose to 1 at 3° or 1.6 units), the
+two are cross-faded over `c`, a smoothstep of `uDepart`. The world grains come in one by one in
+a random order, each fading in over a fifth of the cross-fade, so none pops in; a grain that
+has not started is not drawn. The overlay grains' light is whatever share of the world's light
+is not in yet, so the two always add up to one look's worth of light. Once `c` is 1 the
+overlay grains are no longer drawn (the overlay pass rests), and from then the slide is
+`'world'` until the grains are placed again. Without a `path` the camera never leaves the
+pose, so only the overlay grains are made.
+
+The grain budget: the two sets together never draw more grains than the larger set alone.
+As the world grains come in, the overlay set thins (a random share of its grains is no longer
+drawn; its picture is the weighted mean of the grains over each pixel, so it keeps the
+picture as it thins, and its light is going anyway). The slide's cost is therefore `n` (by
+the tier's share), the same as either look alone, and that is what `slidev-stage-check`
+counts against the slide's budget (600 000 at tier 0, with the dust and the slide's other
+objects). `size`, `gain` and the sampler's numbers are the world part's, in rc.2's units; the
+overlay part keeps its own (size 3, gain 1: the still). `turned`, `layout` and `jitter` are
+the overlay part's.
+
+Measured on MasterTalk's frame (`scripts/takeover-fidelity.mjs`, 1920×1080): at the pose
+SSIM 0.978 and Δ mean luma 0.11 against the still (the gate wants ≥ 0.95 and ≤ 3). On a turn
+of 38° over 6 s, taken at 50 fps, the cross-fade runs over the first 3° (about 1 s on that
+path) and the mean luma goes from 37.0 to 46.3 with no step above 1.44 between frames (the
+gate wants ≤ 6; it dips by 0.3 at most on the way). Half way it is 39.6, between the overlay's
+36.2 and the world's 46.4 at that pose. At most 500 203 grains are drawn in any frame, against
+500 202 for either set alone. Every frame past the cross-fade is the `'world'` frame of the
+same pose (SSIM 1.000; the gate wants ≥ 0.97).
 
 With `look: 'world'`, `size`, `gain` and the sampler's numbers mean what they meant on
 rc.2: `size` is a grain's size at the reference depth in world units (0.5 unset), `gain` the
@@ -39,7 +73,8 @@ light each grain adds (1.3 unset), and the frame is sampled 960 wide by brightne
 25 %) and makes each grain 1/√share larger. `turned`, `layout` and `jitter` are the
 overlay's and do nothing here; neither does the overlay's gain warning nor the slide
 warnings below (the grains are not the still, so the scrim and the sway do not set them
-apart from it). On the comparison's frame, turned 0°, 20° and 38°, rc.5's `'world'` with those
+apart from it). Under `'seamless'` the slide warnings apply (at the pose it is the still) and
+the gain warning does not (rc.2's numbers go to the world part). On the comparison's frame, turned 0°, 20° and 38°, rc.5's `'world'` with those
 numbers renders the same pixels as rc.2 (SSIM 1.000 against rc.2's frames at 3840×2160).
 Everything about the slow machine below holds for both looks.
 
@@ -75,7 +110,7 @@ a smaller grain budget.
 and not the still (a content slide's default is 0.6). A slide without a `path` also wants
 `sway: 0`: the idle sway (2.5°) moves the camera off the pose the grains were made from, and
 the picture's border feathers and its twinkle come in (`space: { at: wide, dim: 0, sway: 0 }`).
-The component warns in the console about either (for `look: 'overlay'`; it reads the values
+The component warns in the console about either (for `look: 'overlay'` and `'seamless'`; it reads the values
 the stage uses: the slide's `dim`, else the deck's `stage.layoutDim` for its layout, else
 `stage.dim`; the slide's `sway`, else its station's or named pose's).
 
@@ -88,12 +123,13 @@ from another origin without CORS, or any clip in the venue zip (opened over `fil
 cannot be read back by the canvas, and the still then stays without grains. Use the
 still: the zip carries it in `venue-assets.js`, where the canvas can read it.
 
-Where a default has two numbers, they are `'overlay'`'s / `'world'`'s.
+Where a default has two numbers, they are `'overlay'`'s / `'world'`'s. Under `'seamless'`, `size`,
+`gain`, `gamma`, `floor`, `sat` and `norm` are the world part's (the second number).
 
 | prop | default | |
 |---|---|---|
 | `src` | | the still (or the clip) |
-| `look` | `'overlay'` | `'overlay'`: the grains are the still; `'world'`: rc.2's bright cloud in the world (above) |
+| `look` | `'overlay'` | `'overlay'`: the grains are the still; `'world'`: rc.2's bright cloud in the world; `'seamless'`: the first at the pose, the second as the camera moves (above). Any other value warns in the console with the looks' names and the slide takes `'overlay'`; `slidev-stage-check` reports it as `bad-prop` |
 | `n` | 140000 | grains at tier 0; 70 %, 40 %, 25 % of it at tiers 1–3, on a coarser grid (500 000 for a detailed full frame, above) |
 | `size` | 3 / 0.5 | `'overlay'`: a grain's width on screen from the pose, in the grains' spacing (under 2.5 the grains leave gaps; above, the picture blurs). `'world'`: a grain's size at the reference depth, world units |
 | `gain` | 1 / 1.3 | `'overlay'`: the grains' light, 1 is the still's (under 0.8 with the `'even'` layout the console warns: rc.2's tuning). `'world'`: the light each grain adds |
@@ -120,9 +156,10 @@ runs it takes the slide back. A world rebuilt on the slide (a watchdog's tier st
 the grains again, revealed, and a still that has gone does not dissolve again. In both,
 when the world takes the slide back before its grains stand (loading, sampling and placing
 500 000 grains takes a moment on a slow machine, and a booted world's canvas fades in over
-1.2 s), the still is back at once, with no transition, and goes at once once the grains are
-drawn and the canvas is all there: from the pose they are the still, so nothing changes on
-screen and the slide never shows the world without its picture.
+1.2 s), the still is back at once, with no transition, and goes once the grains are
+drawn and the canvas is all there: at once for `'overlay'` and `'seamless'` (from the pose the
+grains are the still, so nothing changes on screen), over 500 ms for `'world'` (its grains are
+not the still, so a cut would show). The slide never shows the world without its picture.
 `fallback.json` is the plate's recipe: the slide's own pose and path, 8 s held, 50 fps,
 silent. Record it like any slide's plate:
 
@@ -134,7 +171,8 @@ The recorder's text-free pass hides the still. Since 1.0.0-rc.3 the grains are r
 whole as they are placed (`b.reveal(1)`), so the plate shows the picture from its first
 frame, and the camera's path through it. Plates recorded on rc.2 filmed the grains coming
 in, in rc.2's look: record them again. With `look: 'world'` the plate films what live
-shows: the grains lighting after `hold`, as on rc.2.
+shows: the grains lighting after `hold`, as on rc.2. With `'seamless'` it films the picture
+at the pose and the cross-fade into the cloud as the path moves the camera.
 
 ## The builder
 
@@ -144,13 +182,17 @@ context of its own. Importing the element (the component does) registers the bui
 `takeover`, which `<StageTakeover>` builds:
 
 ```js
-buildTakeover({ sample, look, size, gain, turned, near, far, relief }) → { group, grains, layer, place(camera, rect, view), reveal(k), fade(k), stop(), dispose() }
+buildTakeover({ sample, look, size, gain, turned, near, far, relief, world }) → { group, grains, layer, parts?, shows?(), place(camera, rect, view), reveal(k), fade(k), stop(), dispose() }
 ```
 
 `layer: 'overlay'` puts the group in the stage's overlay; `look: 'world'` returns rc.2's
 builder with `layer: 'scene'`, and a builder without a layer (a talk's own from rc.2) goes in
-the scene too, under the post chain. `takeoverPlan(props, { tier, rect })` is what the
-component samples and builds from its props: `{ look, sample, build }`.
+the scene too, under the post chain. `look: 'seamless'` with `world` (the world part's
+`{ sample, size, gain, … }`) returns the overlay builder's object with `parts: [{ group, layer:
+'scene' }]` (the world grains; the component adds each part to its layer) and `shows()` (either
+set drawn); without `world` it is the overlay builder. `takeoverPlan(props, { tier, rect, path })`
+is what the component samples and builds from its props: `{ look, sample, build, world }`
+(`world` is `'seamless'`'s second set when the slide has a path, else null).
 
 `grains` is its cost for the grain budget; `stop()` clears what it shows (hidden,
 unrevealed); `dispose()` frees its geometry and material. A talk that needs a variant
@@ -165,7 +207,16 @@ under `?stage-force=no-webgl2`, `takeover-rebuild-keeps-still-gone` rebuilds the
 once the still has gone and `takeover-late-boot-plate` holds the world's boot back 12 s;
 both check every frame of the hand-back for the picture (the still or the grains) and take
 pictures of it. The `takeover-world-*` scenarios run the same three on slide 11, the
-`'world'` look; `takeover-rc5.test.mjs` checks that look's builder against rc.2's. The fidelity gate (`pnpm stage:build:fidelity`, then
-`pnpm stage:fidelity`) takes slide 2 of `example/fidelity.md`, MasterTalk's cosmic web,
-as the still alone and as the grains alone, and wants SSIM ≥ 0.95 on luma and the mean
-luma within 3.
+`'world'` look, and the `takeover-seamless-*` scenarios on slide 12, `'seamless'` (there the
+world grains must be placed in the scene and not drawn at the pose); `takeover-rc5.test.mjs`
+checks the `'world'` builder against rc.2's, `takeover-rc6.test.mjs` the cross-fade. The fidelity
+gate (`pnpm stage:build:fidelity`, then `pnpm stage:fidelity`) takes slide 2 of
+`example/fidelity.md`, MasterTalk's cosmic web, as the still alone and as the grains alone,
+and wants SSIM ≥ 0.95 on luma and the mean luma within 3. It does the same for slide 3
+(`'seamless'` with MasterTalk's numbers), then turns the camera 38° over 6 s, frame by frame at
+50 fps: no step in mean luma above 6 between frames, the frame half way through the cross-fade
+between the `'overlay'` and `'world'` looks at that pose, no frame drawing more grains than
+the larger set alone, the overlay grains no longer drawn
+after it, and the frames past it (the first, 20°, 38°) at SSIM ≥ 0.97 against slide 4 (`'world'`)
+at the same pose. `--only overlay` runs the first part alone; `--out DIR` keeps the pictures
+and the turn's luma curve.

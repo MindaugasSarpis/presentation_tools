@@ -48,7 +48,7 @@ function rc2Takeover(s, { size, gain }) {
 
 // ---- the look ---------------------------------------------------------------------------------------
 test('two looks, \'overlay\' the default; an unknown one is refused', () => {
-  assert.deepEqual(LOOKS, ['overlay', 'world']);
+  assert.deepEqual(LOOKS.slice(0, 2), ['overlay', 'world']);   // rc.6 adds 'seamless' (takeover-rc6.test.mjs)
   assert.equal(TAKEOVER.look, 'overlay');
   const s = samplePixels(picture(8, 4), 8, 4, { n: 20 });
   assert.throws(() => buildTakeover({ sample: s, look: 'cloud' }, {}), /look/);
@@ -124,13 +124,15 @@ test('the \'world\' builder is rc.2\'s: the same grains, sizes, colours and shad
 
 test('StageTakeover: the prop `look`, the plan the element makes, the gain warning and slide warnings for \'overlay\' only', () => {
   const src = read('../components/StageTakeover.vue');
-  assert.match(src, /\n  look: \{ type: String, default: TAKEOVER\.look, validator: \(v\) => LOOKS\.includes\(v\) \}/);
+  // (rc.6: no Vue validator; the component warns with the element's message: takeover-rc6.test.mjs)
+  assert.match(src, /\n  look: \{ type: String, default: TAKEOVER\.look \},/);
   // size, gain and the sampler's numbers mean what the look says: no default of their own on the component
   for (const k of ['size', 'gain', 'gamma', 'floor', 'sat', 'norm']) assert.match(src, new RegExp(`\\n  ${k}: \\{ type: Number \\},`), k);
-  assert.match(src, /const plan = takeoverPlan\(props, \{ tier, rect \}\)/);
+  assert.match(src, /const plan = takeoverPlan\(\{ \.\.\.props, look \}, \{ tier, rect, path: readPath\(sp\?\.path\) \}\)/);
   assert.match(src, /sampleFrame\(frame, plan\.sample\)/);
-  assert.match(src, /build\(\{ sample, \.\.\.plan\.build, name: 'takeover:' \+ page\(\) \}, \{\}\)/);
-  assert.match(src, /if \(!warned && props\.look === 'overlay'\)/);
+  assert.match(src, /build\(\{ sample, \.\.\.plan\.build, world: [^\n]*, name: 'takeover:' \+ page\(\) \}, \{\}\)/);
+  // (rc.6: and 'seamless', whose hand-over is the overlay's)
+  assert.match(src, /if \(!warned && look !== 'world'\)/);
 });
 
 test('StageTakeover, look \'world\': the grains light as the still lets go (rc.2); a hand-back or a rebuild reveals them whole', () => {

@@ -1,7 +1,8 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useIsSlideActive, useSlideContext, useNav, configs } from '@slidev/client'
-import { sampleFrame, buildTakeover, loadFrame, isClip, takeoverPlan, TAKEOVER, TURNED, LOOKS, slideWarnings } from '../elements/takeover/index.js'
+import { sampleFrame, buildTakeover, loadFrame, isClip, takeoverPlan, lookOf, TAKEOVER, TURNED, slideWarnings } from '../elements/takeover/index.js'
+import { readPath } from '../stage/clock.js'
 import { scrimDim } from '../stage/scrim.js'
 import { builderOf } from '../stage/builders.js'
 import { whenGateOpen } from '../stage/gate.js'
@@ -38,13 +39,19 @@ import { stageHandles, fellBack, waitForStage, wantPlate, whenWorldShows, canvas
 // sampled where it is bright and drawn in the world, under its bloom and vignette, a bright cloud as the camera
 // turns. Those grains are not the still: after `hold` they light as the still dissolves (the switch shows), and
 // `size`, `gain` and the sampler's numbers are rc.2's (elements/takeover TAKEOVER_WORLD). The hand-back, the late
-// boot, the plate and the rebuild above hold for both.
+// boot, the plate and the rebuild above hold for both; on a slow machine's hand-back the 'world' cover fades over
+// 500 ms (its grains are not the still, so a cut would show), the others' goes at once.
+// 'seamless' (rc.6): 'overlay' at the pose and while the still dissolves; when the slide has a `path`, the 'world'
+// grains are placed with it from the same frame and camera, and as the camera leaves the pose the overlay grains
+// cross-fade into them (elements/takeover buildSeamless). `size`, `gain` and the sampler's numbers are then the
+// world part's (rc.2's units); the overlay part keeps its own (the still). Without a path it is 'overlay'.
+// A `look` none of these warns with what the looks are, and the slide takes 'overlay' (slidev-stage-check refuses it).
 const props = defineProps({
   src: { type: String, required: true },
-  look: { type: String, default: TAKEOVER.look, validator: (v) => LOOKS.includes(v) },
+  look: { type: String, default: TAKEOVER.look },
   n: { type: Number, default: TAKEOVER.grains },     // grains at tier 0; fewer on a lower tier
   // unset: the look's. 'overlay': a grain's width on screen in the grains' spacing (3), its light (1: the still's);
-  // 'world' (rc.2's): a grain's size at the reference depth in world units (0.5), the light the grains add (1.3)
+  // 'world' (rc.2's) and 'seamless' (its world part): a grain's size at the reference depth in world units (0.5), the light the grains add (1.3)
   size: { type: Number },
   gain: { type: Number },
   // 'overlay', off the pose: 'sheet' every grain as at the pose; 'cloud' the dimmer ones go and the world's vignette comes on, with the turn
@@ -77,8 +84,10 @@ const root = ref(null)
 const still = ref(true)
 const fading = ref(false)
 const instant = ref(false)   // the still as the hand-back's cover: back at once, gone at once (no dissolve)
+const coverOut = ref(false)  // 'world': the cover goes over COVER_OUT_MS instead (its grains are not the still)
+const COVER_OUT_MS = 500
 
-let run = 0, timers = [], marks = null, holdTimer = 0, raf = 0, cover = null, warned = false
+let run = 0, timers = [], marks = null, holdTimer = 0, raf = 0, cover = null, warned = false, lookWarned = false
 const later = (ms, fn) => timers.push(setTimeout(fn, ms))
 // the plate's follower (without()) and its hold; the cover's watch on the layer (whenWorldShows)
 const unfollow = () => { marks?.disconnect(); marks = null; clearTimeout(holdTimer); holdTimer = 0 }
@@ -92,23 +101,31 @@ const load = () => (loading ||= new Promise((resolve) => whenGateOpen(resolve))
   .catch((e) => { console.warn('StageTakeover:', e); return null })
   .then((v) => { if (!v) loading = null; return v }))   // a failed load is tried again on the next arrival
 
+// the look the slide asked for; a mistyped one warns (once) with what the looks are, and the slide takes the default
+function lookNow() {
+  try { return lookOf(props.look) } catch (e) {
+    if (!lookWarned) { lookWarned = true; console.warn(`StageTakeover (slide ${page()}): ${e.message}: the slide takes '${TAKEOVER.look}'`) }
+    return TAKEOVER.look
+  }
+}
+
 // the grains, built once per world and tier (a rebuilt world comes back a tier lower: fewer
 // grains, on a coarser grid for 'overlay', each larger, so they still make the picture)
 let made = null   // { tier, scene, b }
 function drop() { try { made?.b.dispose() } catch {} made = null }
-function grains(s, frame, rect) {
+function grains(s, frame, rect, look, sp) {
   const tier = s.h.tier ?? 0
   if (made && (made.tier !== tier || made.scene !== s.h.scene)) drop()
   if (!made) {
     // sampled at the picture's own shape on the page, as the still covers it: 'overlay' ('even') on a grid of
-    // about n cells (one grain each), 'world' (rc.2's) where the frame is bright on a 960-wide one
-    const plan = takeoverPlan(props, { tier, rect })
+    // about n cells (one grain each), 'world' (rc.2's) where the frame is bright on a 960-wide one; 'seamless' the
+    // first and, with a path, the second as well
+    const plan = takeoverPlan({ ...props, look }, { tier, rect, path: readPath(sp?.path) })
     const sample = sampleFrame(frame, plan.sample)
     const build = builderOf('takeover') || buildTakeover
-    const b = build({ sample, ...plan.build, name: 'takeover:' + page() }, {})
-    // the overlay (drawn after the post chain) for a builder that asks for it; 'world', and a talk's own from rc.2, in the scene
-    const into = b.layer === 'overlay' && s.h.overlay ? s.h.overlay : s.h.scene
-    into.add(b.group)
+    const b = build({ sample, ...plan.build, world: plan.world && { ...plan.world.build, sample: sampleFrame(frame, plan.world.sample) }, name: 'takeover:' + page() }, {})
+    // the overlay (drawn after the post chain) for a part that asks for it; 'world', and a talk's own from rc.2, in the scene
+    for (const part of [b, ...(b.parts ?? [])]) (part.layer === 'overlay' && s.h.overlay ? s.h.overlay : s.h.scene).add(part.group)
     made = { tier, scene: s.h.scene, b }
   }
   return made.b
@@ -121,7 +138,7 @@ function without(id) {
   const html = document.documentElement
   let played = false
   unfollow()
-  instant.value = false   // onto the plate: the still fades as live
+  instant.value = false; coverOut.value = false   // onto the plate: the still fades as live
   made?.b.stop()
   const follow = () => {
     if (id !== run) return
@@ -144,6 +161,7 @@ async function takeOver({ rebuilt = false } = {}) {
   clear()
   const keep = rebuilt && (!still.value || fading.value)
   if (!keep) { still.value = true; fading.value = false; instant.value = false }
+  if (!keep) coverOut.value = false
   // the world takes the slide back (from the plate over the rebuild, or over a late boot) before the
   // grains stand: the still covers it, at once, so the slide is never the world without its picture
   const coverUp = () => { if (id !== run) return; unfollow(); instant.value = true; still.value = true; fading.value = false }
@@ -159,8 +177,9 @@ async function takeOver({ rebuilt = false } = {}) {
   if (id !== run || !live.value || !frame) return
   // the camera stands where this slide's pose puts it, under the still (a path starts at its first key)
   const sp = $frontmatter?.value?.space ?? $frontmatter?.space
-  // ('overlay': the grains are the still, so what sets them apart from it is warned about, as the stage has it)
-  if (!warned && props.look === 'overlay') {
+  const look = lookNow()
+  // ('overlay', and 'seamless' at the pose: the grains are the still, so what sets them apart from it is warned about, as the stage has it)
+  if (!warned && look !== 'world') {
     warned = true
     const fm = $frontmatter?.value ?? $frontmatter
     for (const w of slideWarnings(sp, { dim: scrimDim({ space: sp, layout: fm?.layout, stage: configs?.stage }), sway: s.api.swayOf?.(sp) })) console.warn(`StageTakeover (slide ${page()}): ${w}`)
@@ -171,16 +190,18 @@ async function takeOver({ rebuilt = false } = {}) {
   const rect = root.value?.getBoundingClientRect()
   if (!rect || !rect.width) return
   let b
-  try { b = grains(s, frame, rect) } catch (e) {
+  try { b = grains(s, frame, rect, look, sp) } catch (e) {
     // a frame the canvas cannot read (a clip from another origin, or from file://): the still stays
-    console.warn('StageTakeover: the frame cannot be read; give the clip\'s last frame as a still', e)
+    if (e?.name === 'SecurityError') console.warn('StageTakeover: the frame cannot be read; give the clip\'s last frame as a still', e)
+    else console.warn(`StageTakeover (slide ${page()}): ${e?.message ?? e}`, e)
     return
   }
   // from the camera as it stands (with a path: where the path has it now)
   b.place(s.camera, rect, s.canvas.getBoundingClientRect())
   // 'overlay': the grains are the picture, revealed whole under the opaque still, which then fades onto them.
-  // 'world' (rc.2's): they light as the still lets go; covering a hand-back, or the still gone or going, whole
-  const world = props.look === 'world'
+  // 'world' (rc.2's): they light as the still lets go; covering a hand-back, or the still gone or going, whole.
+  // 'seamless' as 'overlay' (at the pose its overlay set is the still; its world set is not drawn until the camera leaves)
+  const world = look === 'world'
   const covered = instant.value && still.value, going = !still.value || fading.value
   b.reveal(world && !covered && !going ? 0 : 1)
   if (covered) {
@@ -189,7 +210,11 @@ async function takeOver({ rebuilt = false } = {}) {
     await canvasShown(s.canvas)
     if (id !== run) return
     uncover()
-    still.value = false
+    // 'world': its grains are not the still, so the cover fades onto them (a cut would show); the others' are, it goes at once
+    if (look === 'world') {
+      coverOut.value = true; instant.value = false; fading.value = true
+      later(COVER_OUT_MS, () => { if (id === run) still.value = false })
+    } else still.value = false
     return
   }
   uncover()
@@ -223,7 +248,7 @@ function leave() {
   const id = ++run
   clear()
   const b = made?.b
-  if (!b || !b.group.visible) return
+  if (!b || !(b.shows ? b.shows() : b.group.visible)) return
   b.reveal(1)
   const t0 = performance.now()
   const step = (now) => {
@@ -273,8 +298,8 @@ const toEnd = (e) => { const v = e.target; if (Number.isFinite(v.duration)) v.cu
   <div ref="root" class="stage-takeover">
     <template v-if="still">
       <video v-if="clip" class="st-still" :class="{ fading }" :src="url(src)" muted playsinline preload="auto" :aria-label="alt"
-        :style="{ transitionDuration: (instant ? 0 : ms) + 'ms' }" @loadedmetadata="toEnd"></video>
-      <img v-else class="st-still" :class="{ fading }" :src="url(src)" :alt="alt" decoding="sync" :style="{ transitionDuration: (instant ? 0 : ms) + 'ms' }" />
+        :style="{ transitionDuration: (instant ? 0 : coverOut ? COVER_OUT_MS : ms) + 'ms' }" @loadedmetadata="toEnd"></video>
+      <img v-else class="st-still" :class="{ fading }" :src="url(src)" :alt="alt" decoding="sync" :style="{ transitionDuration: (instant ? 0 : coverOut ? COVER_OUT_MS : ms) + 'ms' }" />
     </template>
   </div>
 </template>

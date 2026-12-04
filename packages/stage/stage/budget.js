@@ -78,8 +78,9 @@ export function slideSteps(bodies, fm = []) {
 // The grains lit on a slide: the dust, every object no step drives (its key never
 // stepped in the deck: `stepped`), and the stepped ones whose step is above 0.
 // → { total, top: [{ name, grains }] heaviest first, uncounted: [type, …] }
-export function litGrains({ objects = [], steps = {}, tier = 0, stepped = new Set(), fileBytes, density = 1 } = {}) {
-  const parts = [{ name: 'dust', grains: dustGrains(tier, density) }];
+// extra: more parts the slide draws, each { name, grains } (its <StageTakeover>: takeoverGrains)
+export function litGrains({ objects = [], steps = {}, tier = 0, stepped = new Set(), fileBytes, density = 1, extra = [] } = {}) {
+  const parts = [{ name: 'dust', grains: dustGrains(tier, density) }, ...extra.filter((p) => p.grains > 0)];
   const uncounted = [];
   for (const o of objects) {
     const key = stepKey(o);
@@ -90,6 +91,21 @@ export function litGrains({ objects = [], steps = {}, tier = 0, stepped = new Se
   }
   parts.sort((a, b) => b.grains - a.grains);
   return { total: parts.reduce((s, p) => s + p.grains, 0), top: parts, uncounted };
+}
+
+// The grains a slide's <StageTakeover> draws at a tier (elements/takeover: n, 140 000 unset, by the tier's share
+// 1, 0.7, 0.4, 0.25). Once for look 'seamless': its two sets together never draw more than the larger
+// (elements/takeover crossShares), and both are n. 0 for a slide without one (a tag in an HTML comment is not one).
+export const TAKEOVER_N = 140000;
+export const TAKEOVER_SHARE = [1, 0.7, 0.4, 0.25];
+export function takeoverGrains(body, tier = 0) {
+  const text = String(body ?? '').replace(/<!--[\s\S]*?-->/g, '');
+  let total = 0;
+  for (const [, attrs] of text.matchAll(/<StageTakeover\b([^>]*)>/g)) {
+    const m = /:n="\s*(\d+(?:\.\d+)?)\s*"/.exec(attrs);
+    total += Math.round((m ? Number(m[1]) : TAKEOVER_N) * TAKEOVER_SHARE[tierOf(tier)]);
+  }
+  return total;
 }
 
 // 1 100 000 → '1.1M', 223 200 → '223k'
