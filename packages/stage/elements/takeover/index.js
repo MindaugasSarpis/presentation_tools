@@ -20,20 +20,28 @@
 // up to the picture (SSIM 0.97 against the still on MasterTalk's cosmic web, 1920×1080:
 // scripts/takeover-fidelity.mjs); once the camera moves they part, and each adds its own light.
 // As it leaves the pose they were made from, the picture's border feathers and the grains
-// take the deck's twinkle; back at the pose, it is the picture again.
+// take the deck's twinkle; back at the pose, it is the picture again. That is `look: 'overlay'`,
+// the default.
+//
+// `look: 'world'` (rc.5) is rc.2's path, the look the owner chose for MasterTalk's Act 1 (4 Dec
+// 2026): the frame sampled where it is bright (rc.2's 'density' sampler and numbers), the grains
+// drawn in the stage's scene, under its bloom, tone mapping and vignette, each grain adding its
+// light: a bright 3D cloud as the camera turns. It is not the still, so the still's dissolve onto
+// it shows; `size` and `gain` mean what they meant on rc.2 (a grain's size at the reference depth,
+// in world units; the light the grains add).
 //
 // The grains are drawn by the stage's renderer: the element makes no WebGL context of its own
 // (spec 6.2). It registers a builder, `takeover`, which is what the component builds: a talk
 // that needs a variant registers its own `takeover` first (its setup/main.ts) and
 // <StageTakeover> builds that one. The builder's contract:
 //
-//   buildTakeover({ sample, size?, gain?, turned?, near?, far?, relief?, jitter?, lift?, seed?, name? }, ctx)
+//   buildTakeover({ sample, look?, size?, gain?, turned?, near?, far?, relief?, jitter?, lift?, seed?, name? }, ctx)
 //     → { group, grains, layer, place(camera, rect, view), reveal(k), fade(k), stop(), dispose() }
 //
 //   group     the grains (three.js Points), hidden until placed
 //   grains    what it draws (its cost for the grain budget): the sample's count
-//   layer     'overlay': the component adds the group to the stage's overlay (a builder
-//             without it, a talk's from rc.2, goes in the scene as before)
+//   layer     'overlay': the component adds the group to the stage's overlay; 'scene' (the
+//             'world' look), or none (a talk's builder from rc.2): the stage's scene
 //   place     each grain on its pixel's ray from `camera`; rect is where the picture is on
 //             the page, view the canvas the world is drawn in (client rects); shows it
 //   reveal    0 … 1: each grain lights at its own moment as the still lets go
@@ -45,7 +53,7 @@
 // fallback.json); see README.md.
 import { Points, BufferGeometry, BufferAttribute, ShaderMaterial, CustomBlending, OneFactor, AddEquation } from 'three';
 import { registerBuilder, hasBuilder } from '../../stage/builders.js';
-import { sampleFrame } from '../../stage/depth-grains.js';
+import { sampleFrame, makeDepthGrains } from '../../stage/depth-grains.js';
 import { twinkleUniform } from '../../stage/twinkle.js';
 import { worldTime } from '../../stage/steps.js';
 import { overlayDirect, overlayFloor, overlayVignette } from '../../stage/overlay.js';
@@ -64,17 +72,63 @@ export { sampleFrame };
 // `turned` (rc.4) is how the grains look once the camera has left that pose: 'sheet' (rc.3) every
 // grain as at the pose, a dense sheet of the picture's light; 'cloud' the dimmer grains go and the
 // world's vignette comes onto them as the camera turns (a brightness-weighted cloud, as rc.2's).
-export const TAKEOVER = { grains: 140000, size: 3, gain: 1, near: 14, far: 46, zref: 27, layout: 'even', jitter: 0.6, gamma: 1.7, floor: 0, sat: 1, norm: 0, turned: 'sheet' };
+export const TAKEOVER = { grains: 140000, size: 3, gain: 1, near: 14, far: 46, zref: 27, layout: 'even', jitter: 0.6, gamma: 1.7, floor: 0, sat: 1, norm: 0, turned: 'sheet', look: 'overlay' };
 export const TURNED = ['sheet', 'cloud'];
+// 'overlay' (rc.3/rc.4: the grains are the still, after the post chain) or 'world' (rc.2's: a cloud in the world)
+export const LOOKS = ['overlay', 'world'];
+// the 'world' look's numbers, rc.2's: a grain 0.5 units at the reference depth, the frame's light at 1.3; the
+// sampler's (samplePixels' own defaults, as rc.2 called it): grains ~ (luminance − 0.035)^1.7 on a 960-wide frame,
+// each a little more saturated than its pixel (1.35) and carrying 0.55 of its full hue
+export const TAKEOVER_WORLD = { size: 0.5, gain: 1.3, w: 960, gamma: 1.7, floor: 0.035, sat: 1.35, norm: 0.55 };
+// the share of `n` at tiers 0–3 (a rebuilt world comes back a tier lower)
+export const SHARE = [1, 0.7, 0.4, 0.25];
+const lookOf = (look) => {
+  const l = look ?? TAKEOVER.look;
+  if (!LOOKS.includes(l)) throw new TypeError(`takeover: look is ${LOOKS.map((t) => `'${t}'`).join(' or ')}, not '${l}'`);
+  return l;
+};
+
+// What <StageTakeover> samples and builds, from its props, at a tier, for the picture's rect on the page:
+// → { look, sample (sampleFrame's options), build (the builder's, but the sample and the name) }. A prop left
+// unset takes its look's number. 'world' is rc.2's: 960 wide at the picture's shape, sized 1/√share larger on a
+// lower tier; 'overlay' rc.4's: an 'even' grid of about n cells (a 'density' one 960 wide).
+export function takeoverPlan(p = {}, { tier = 0, rect } = {}) {
+  const look = lookOf(p.look);
+  const k = SHARE[Math.min(SHARE.length - 1, Math.max(0, tier))];
+  const n = Math.round((p.n ?? TAKEOVER.grains) * k);
+  const width = rect?.width || 1, height = rect?.height || 1;
+  const depth = {};
+  for (const key of ['near', 'far', 'relief']) if (p[key] != null) depth[key] = p[key];
+  if (look === 'world') {
+    const D = TAKEOVER_WORLD, w = D.w, h = Math.max(1, Math.round(w * height / Math.max(1, width)));
+    return {
+      look,
+      sample: { n, w, h, layout: 'density', gamma: p.gamma ?? D.gamma, floor: p.floor ?? D.floor, sat: p.sat ?? D.sat, norm: p.norm ?? D.norm },
+      build: { look, size: (p.size ?? D.size) / Math.sqrt(k), gain: p.gain ?? D.gain, ...depth },
+    };
+  }
+  const layout = p.layout ?? TAKEOVER.layout, ar = width / Math.max(1, height);
+  const w = layout === 'even' ? Math.max(1, Math.round(Math.sqrt(n * ar))) : 960;
+  const h = Math.max(1, Math.round(w / ar));
+  return {
+    look,
+    sample: { n, w, h, layout, jitter: p.jitter ?? TAKEOVER.jitter, gamma: p.gamma ?? TAKEOVER.gamma, floor: p.floor ?? TAKEOVER.floor, sat: p.sat ?? TAKEOVER.sat, norm: p.norm ?? TAKEOVER.norm },
+    build: { look, size: p.size ?? TAKEOVER.size, gain: p.gain ?? TAKEOVER.gain, turned: p.turned ?? TAKEOVER.turned, ...depth },
+  };
+}
 
 // What on the slide keeps the grains from being the still (the component warns once a slide): the
 // stage's scrim (`space.dim`; a content slide's default is 0.6) lies over the world and under the
 // slide, so it darkens the grains and not the still; the idle sway (default 2.5°) moves the camera
 // off the pose they were made from. A path drives the camera itself, so sway is not asked for then.
-export function slideWarnings(sp = {}) {
+// `eff`: the values the stage uses, where the component knows them (the scrim: the slide's, the layout's,
+// the deck's, stage/scrim.js; the sway: the slide's, its station's or named pose's look, space.js swayOf);
+// else the slide's own. (The 'overlay' look's: the 'world' look is not the still, the component asks only for 'overlay'.)
+export function slideWarnings(sp = {}, eff = {}) {
   const out = [];
-  if (sp?.dim == null || Number(sp.dim) !== 0) out.push(`the slide's scrim (space.dim ${sp?.dim ?? 'unset: the layout\'s'}) darkens the grains and not the still: give the slide dim: 0`);
-  if (!sp?.path && (sp?.sway == null || Number(sp.sway) !== 0)) out.push(`the idle sway (space.sway ${sp?.sway ?? 'unset: 2.5°'}) moves the camera off the pose the grains are made from: give the slide sway: 0`);
+  const dim = eff.dim ?? sp?.dim, sway = eff.sway ?? sp?.sway;
+  if (dim == null || Number(dim) !== 0) out.push(`the slide's scrim (space.dim ${dim ?? 'unset: the layout\'s'}) darkens the grains and not the still: give the slide dim: 0`);
+  if (!sp?.path && (sway == null || Number(sway) !== 0)) out.push(`the idle sway (space.sway ${sway ?? 'unset: 2.5°'}) moves the camera off the pose the grains are made from: give the slide sway: 0`);
   return out;
 }
 
@@ -166,6 +220,7 @@ const DISC = (() => { let a = 0; const N = 200; for (let i = 0; i < N; i++) for 
 export function buildTakeover(o = {}) {
   const s = o.sample;
   if (!s || !(s.n >= 0)) throw new TypeError('takeover: needs `sample` (sampleFrame of the clip\'s last frame)');
+  if (lookOf(o.look) === 'world') return buildWorld(o);
   const n = s.n, size = o.size ?? TAKEOVER.size, gain = o.gain ?? TAKEOVER.gain, turned = o.turned ?? TAKEOVER.turned;
   if (!TURNED.includes(turned)) throw new TypeError(`takeover: turned is ${TURNED.map((t) => `'${t}'`).join(' or ')}, not '${turned}'`);
   // rc.2's gain (MasterTalk: 0.42) on rc.3's layout: the grains hand over far darker than the still
@@ -252,6 +307,43 @@ export function buildTakeover(o = {}) {
     fade(k) { u.uFade.value = k; },
     stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; overlayFloor.value = 1; overlayVignette.value = 0; },
     dispose() { pts.parent?.remove(pts); geo.dispose(); mat.dispose(); overlayFloor.value = 1; overlayVignette.value = 0; },
+  };
+}
+
+// ---- look 'world': rc.2's builder (tag v1.0.0-rc.2), unchanged ---------------------------------------
+// The engine's depth grains (stage/depth-grains.js makeDepthGrains, additive, in the scene under the post
+// chain) at a fixed scale (s0 1: a grain's place is its world position); each grain's own size times its
+// depth over the reference, so every grain is as large on screen from where it was made.
+function buildWorld(o) {
+  const s = o.sample, n = s.n;
+  const blank = { pos: new Float32Array(n * 3), keep: new Float32Array(n).fill(1), flag: new Float32Array(n), edge: new Float32Array(n).fill(1) };
+  const pts = makeDepthGrains(s, blank, { s0: 1, size: o.size ?? TAKEOVER_WORLD.size, gain: o.gain ?? TAKEOVER_WORLD.gain, name: o.name || 'takeover' });
+  pts.visible = false;
+  const geo = pts.geometry, u = pts.material.uniforms;
+  const base = geo.getAttribute('aSize').array.slice();   // each grain's own size before its depth
+  const placing = { near: o.near, far: o.far, relief: o.relief, jitter: o.jitter, lift: o.lift, seed: o.seed };
+  for (const k of Object.keys(placing)) if (placing[k] == null) delete placing[k];
+  return {
+    group: pts,
+    grains: n,
+    layer: 'scene',
+    place(camera, rect, view) {
+      const p = placeAlongRays(s, camera, rect, view, placing);
+      const set = (name, arr) => { const a = geo.getAttribute(name); a.array.set(arr); a.needsUpdate = true; };
+      set('position', p.pos);
+      set('aEdge', p.edge);
+      const sz = geo.getAttribute('aSize');
+      for (let k = 0; k < n; k++) sz.array[k] = base[k] * p.size[k];
+      sz.needsUpdate = true;
+      geo.computeBoundingSphere();
+      u.uReveal.value = 0; u.uFade.value = 1;
+      pts.visible = true;
+      return p;
+    },
+    reveal(k) { u.uReveal.value = k; },
+    fade(k) { u.uFade.value = k; },
+    stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; },
+    dispose() { pts.parent?.remove(pts); geo.dispose(); pts.material.dispose(); },
   };
 }
 

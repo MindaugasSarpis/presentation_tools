@@ -232,3 +232,41 @@ test('on file://, an <img> of a root-absolute public path (as innerHTML or a set
   img.src = '/stills/01.jpg';
   assert.match(img.src, /^blob:/);
 });
+
+// rc.5 (review of rc.4): `new URL('.', import.meta.url)` names a folder; made the page's, it stays one
+test('inlined, a folder URL keeps its trailing slash (\'.\', \'..\', \'x/\')', () => {
+  const code = 'const a=new URL(`.`,import.meta.url);'
+    + 'const b=new URL("..",import.meta.url);'
+    + 'const c=new URL(\'./sub/\',import.meta.url);'
+    + 'const d=new URL(`../data/`,import.meta.url);';
+  const bundle = { 'assets/index-abc.js': { type: 'chunk', code } };
+  const mod = inlineHtml(HTML, bundle).html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+  assert.match(mod, /new URL\(`\.\/assets\/`,import\.meta\.url\)/);
+  assert.match(mod, /new URL\("\.\/",import\.meta\.url\)/);
+  assert.match(mod, /new URL\('\.\/assets\/sub\/',import\.meta\.url\)/);
+  assert.match(mod, /new URL\(`\.\/data\/`,import\.meta\.url\)/);
+});
+
+// rc.5 (review of rc.4): a stylesheet's url(...) is relative to the stylesheet (assets/index-def.css: Vite writes a
+// deck's `url(/figures/x.png)` as url(../figures/x.png)); inlined into index.html it would be read from the page's
+// folder's parent. Each is made the page's; data:, full URLs, root paths, fragments and paths above the build stay.
+test('inlined, a stylesheet\'s url(...) paths are the page\'s', () => {
+  const source = 'a{background:url(../figures/x.png)}'
+    + 'b{background-image:url("../figures/y.png")}'
+    + 'c{background:url( \'./img/z.png\' )}'
+    + 'd{src:url(data:font/woff2;base64,AAAA)}'
+    + 'e{background:url(https://example.org/w.png)}'
+    + 'f{background:url(/root.png)}'
+    + 'g{filter:url(#glow)}'
+    + 'h{background:url(../../above.png)}';
+  const bundle = { 'assets/index-def.css': { type: 'asset', source } };
+  const css = inlineHtml(HTML, bundle).html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(css, /a\{background:url\(\.\/figures\/x\.png\)\}/);
+  assert.match(css, /b\{background-image:url\("\.\/figures\/y\.png"\)\}/);
+  assert.match(css, /c\{background:url\( '\.\/assets\/img\/z\.png' \)\}/);
+  assert.match(css, /d\{src:url\(data:font\/woff2;base64,AAAA\)\}/);
+  assert.match(css, /e\{background:url\(https:\/\/example\.org\/w\.png\)\}/);
+  assert.match(css, /f\{background:url\(\/root\.png\)\}/);
+  assert.match(css, /g\{filter:url\(#glow\)\}/);
+  assert.match(css, /h\{background:url\(\.\.\/\.\.\/above\.png\)\}/);
+});

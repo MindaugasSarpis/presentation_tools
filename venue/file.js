@@ -122,13 +122,30 @@ export function venueShim(w) {
 // slide's `<img src="/figures/x.png">`. Inlined into index.html, import.meta.url is the page's,
 // and '../figures' would be the folder above the unzipped deck: each such path is made the
 // page's (`./figures/x.png`). A full URL, a root path and one above the build stay as they are.
+// A folder ('.', '..', 'x/') stays a folder: `new URL('.', import.meta.url)` is the chunk's folder, './assets/'.
+function pageRelative(p, dir) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(p) || p.startsWith('/') || p.startsWith('#')) return null;
+  const at = posix.normalize(posix.join(dir, p));
+  if (at === '..' || at.startsWith('../')) return null;
+  const folder = p === '.' || p === '..' || /\/\.{0,2}$/.test(p);
+  if (at === '.') return './';
+  return `./${at}${folder && !at.endsWith('/') ? '/' : ''}`;
+}
 export function relocate(code, from) {
   const dir = posix.dirname(from);
   return code.replace(/new URL\((['"`])([^'"`$]+)\1(\s*),(\s*)import\.meta\.url\)/g, (m, q, p, s1, s2) => {
-    if (/^[a-z][a-z0-9+.-]*:/i.test(p) || p.startsWith('/')) return m;
-    const at = posix.normalize(posix.join(dir, p));
-    if (at === '..' || at.startsWith('../')) return m;
-    return `new URL(${q}./${at}${q}${s1},${s2}import.meta.url)`;
+    const at = pageRelative(p, dir);
+    return at == null ? m : `new URL(${q}${at}${q}${s1},${s2}import.meta.url)`;
+  });
+}
+
+// The same for a stylesheet inlined into index.html: its url(...) paths were the stylesheet's
+// (assets/index-def.css: a deck's `url(/figures/x.png)` is written url(../figures/x.png)).
+export function relocateCss(css, from) {
+  const dir = posix.dirname(from);
+  return css.replace(/url\((\s*)(['"]?)([^'")]*)\2(\s*)\)/g, (m, s1, q, p, s2) => {
+    const at = p ? pageRelative(p, dir) : null;
+    return at == null ? m : `url(${s1}${q}${at}${q}${s2})`;
   });
 }
 
@@ -149,7 +166,7 @@ export function inlineHtml(html, bundle) {
     const c = bundle[f];
     if (!c) return m;
     used.add(f);
-    return `<style>${String(c.source).replace(/<\/(style)/gi, '<\\/$1')}</style>`;
+    return `<style>${relocateCss(String(c.source), f).replace(/<\/(style)/gi, '<\\/$1')}</style>`;
   });
   out = out.replace(/<link\b[^>]*\brel="modulepreload"[^>]*>\n?/g, '');
   out = out.replace(/<head\b[^>]*>/, (h) => `${h}\n<script src="${SIDECAR}"></script>\n<script>(${venueShim})(window)</script>`);

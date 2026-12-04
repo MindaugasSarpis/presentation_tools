@@ -10,6 +10,7 @@ import StageLiving from './StageLiving.vue'
 import StagePlate from './StagePlate.vue'
 import StageCheck from './StageCheck.vue'
 import { placeGroupsAt } from '../stage/place-groups.js'
+import { scrimDim } from '../stage/scrim.js'
 import { probeGL, stageDebugOn, debugLines, deviceInfo, pickTier, MAX_TIER, stageOverrides } from '../stage/diagnose.js'
 import { createStallGuard, isBlank, STALL } from '../stage/stall.js'
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
@@ -110,8 +111,6 @@ const soundOn = computed(() => (props.sound ?? CFG.sound ?? true) !== false)
 // which voices: the hum at a station, the whoosh of a flight, the rise of a clip condensing
 const VOICES = { hum: true, flight: true, clip: true, level: 1, ...(CFG.sound && typeof CFG.sound === 'object' ? CFG.sound : {}) }
 const withVideos = CFG.videos !== false
-const LAYOUT_DIM = { cover: 0.15, section: 0.15, statement: 0.15, fact: 0.15, quote: 0.15, ...(CFG.layoutDim || {}) }
-const CONTENT_DIM = Number.isFinite(Number(CFG.dim)) ? Number(CFG.dim) : 0.6
 // Where the world cannot run (stage/fallback.js). `stage.motion`: respect (the
 // default: under prefers-reduced-motion the still alone) or floor (the world
 // all the same, at its floor — the engine's floor is T1 of the live fallback
@@ -511,12 +510,8 @@ const rows = computed(() => {
     .map((k) => [k.replace(/_/g, ' '), String(s[k])])
 })
 
-const dim = computed(() => {
-  const fm = frontmatterSpace.value?.dim
-  if (fm != null && Number.isFinite(Number(fm))) return Math.min(1, Math.max(0, Number(fm)))
-  if (stopId.value) return 0
-  return LAYOUT_DIM[frontmatter.value.layout] ?? CONTENT_DIM
-})
+// the slide's, none at a stop, the layout's, the deck's (stage/scrim.js)
+const dim = computed(() => scrimDim({ space: frontmatterSpace.value, layout: frontmatter.value.layout, stage: CFG, stop: !!stopId.value }))
 // The scene fades its labels with the scrim (see setDim).
 watch(dim, (d) => space?.setDim(d))
 

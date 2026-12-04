@@ -97,6 +97,13 @@ export function clipCovers(no, doc = globalThis.document) {
   return page.querySelector('.slidev-layout, .video-player') ? false : null;
 }
 
+// The slides of `window` whose plate gets a <video> (StagePlate): not given up, with a URL to ask, and known to have
+// no covering clip, or still unknown once past their wait (`past`: a page that never draws as a layout, Slidev's
+// `layout: none` or a custom layout without .slidev-layout; it stays past, so the next step keeps its element).
+export function plateSlots(window, { dead = {}, urls, clipOf, past = {} }) {
+  return window.filter((n) => !dead[n] && urls(n).length && (clipOf(n) === false || (clipOf(n) === null && !!past[n])));
+}
+
 export function plateUrls(dir, no, { base = '/', remote = '', localFirst = false } = {}) {
   const name = plateName(no);
   const d = typeof dir === 'string' ? dir.replace(/^\/+|\/+$/g, '') : '';

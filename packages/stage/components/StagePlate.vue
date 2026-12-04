@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, reactive, watch, watchEffect, nextTick, onMounted, onUnmounted } from 'vue'
-import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers } from '../stage/fallback.js'
+import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots } from '../stage/fallback.js'
 
 // The recorded plate (stage/fallback.js): where the world cannot run and the
 // deck has its plates (slidev-stage-record --plate: NN-plate.mp4 beside the
@@ -33,7 +33,8 @@ import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers } from '../stag
 // (clipCovers, stage/fallback.js: a <VideoPlayer> that fills it, or `covered` on
 // this one) has no plate, the clip is its picture: it is given up the same way
 // without a request, and a slide in the window is asked for only once its page
-// says it has no such clip (this one also after LATE_MS without its page).
+// says it has no such clip (or once it has gone LATE_MS without its page, which
+// a layout without .slidev-layout never draws: from then on for good).
 //
 // How a plate enters is plateEntry's (stage/fallback.js): only a forward step
 // from the slide before replays the arrival the recorder filmed; a back-step,
@@ -74,7 +75,9 @@ const srcOf = (no) => urlsOf(no)[tries[no] || 0] || ''
 // whether a slide is a clip's, read off its page (true, false, or null before it is in); `pages` moves when
 // the document changes while a slide in the window is still unknown, so the reads come again
 const pages = ref(0)
-const late = ref(false)        // LATE_MS after a step, a slide whose page has not drawn (a layout without .slidev-layout) is asked for all the same
+// LATE_MS after a step, a slide in the window whose page has not drawn (a layout without .slidev-layout: Slidev's
+// `layout: none`, a custom one) is asked for all the same, and stays so: the steps after keep its <video>
+const past = reactive({})
 const LATE_MS = 1500
 const clipOf = (n) => (pages.value, clipCovers(n))
 const windowOf = () => {
@@ -84,7 +87,7 @@ const windowOf = () => {
   return out
 }
 // the slides with a <video>: this one and a slide each side, in the deck, not given up, known to have no covering clip
-const slots = computed(() => windowOf().filter((n) => !dead[n] && urlsOf(n).length && (clipOf(n) === false || (clipOf(n) === null && late.value))))
+const slots = computed(() => plateSlots(windowOf(), { dead, urls: urlsOf, clipOf, past }))
 // a slide a clip covers: given up, never asked for. (Its player's fit is what its cover signal,
 // slidev-videos:cover, carries; `covered` itself comes 600 ms after the clip is up, and outlives
 // the slide by a step, so it is not what marks a slide.)
@@ -98,7 +101,7 @@ const pageObserver = typeof MutationObserver === 'function' ? new MutationObserv
   if (pagesRaf || !windowOf().some((n) => !dead[n] && clipCovers(n) === null)) return
   pagesRaf = requestAnimationFrame(() => { pagesRaf = 0; pages.value++ })
 }) : null
-const startLate = () => { clearTimeout(lateTimer); late.value = false; lateTimer = setTimeout(() => { late.value = true }, LATE_MS) }
+const startLate = () => { clearTimeout(lateTimer); lateTimer = setTimeout(() => { for (const n of windowOf()) if (clipCovers(n) === null) past[n] = true }, LATE_MS) }
 const bind = (no, el) => { if (el) els.set(no, el); else els.delete(no) }
 
 // this slide's plate, as the four states read it

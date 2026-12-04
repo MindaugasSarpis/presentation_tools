@@ -131,7 +131,10 @@ test('StageTakeover exposes the sampler: layout, gamma, sat, norm, floor, jitter
   for (const k of ['layout', 'gamma', 'sat', 'norm', 'floor', 'jitter', 'n', 'size', 'gain']) {
     assert.match(src, new RegExp(`\\n  ${k}: \\{ type: (Number|String)`), `prop ${k}`);
   }
-  assert.match(src, /sampleFrame\(frame, \{[^}]*layout: props\.layout[^}]*gamma: props\.gamma[^}]*sat: props\.sat[^}]*norm: props\.norm[^}]*floor: props\.floor/);
+  // (rc.5: through the element's plan, which reads them off the props; takeover-rc5.test.mjs)
+  assert.match(src, /const plan = takeoverPlan\(props, \{ tier, rect \}\)\n\s*const sample = sampleFrame\(frame, plan\.sample\)/);
+  const el = read('../elements/takeover/index.js');
+  for (const k of ['layout', 'jitter', 'gamma', 'floor', 'sat', 'norm']) assert.match(el, new RegExp(`p\\.${k} \\?\\? TAKEOVER\\.${k}`), k);
 });
 
 // --- the slow machine's cases ------------------------------------------------------------------
@@ -183,7 +186,7 @@ test('a rebuild keeps a still that has gone (or is going): the grains placed aga
   assert.match(src, /const keep = rebuilt && \(!still\.value \|\| fading\.value\)/);
   assert.match(src, /if \(!keep\) \{ still\.value = true; fading\.value = false; instant\.value = false \}/);
   // (rc.4: a still that covered the world's hand-back goes at once; takeover-rc4.test.mjs)
-  assert.match(src, /b\.reveal\(1\)\n[\s\S]{0,400}if \(!still\.value \|\| fading\.value\) \{/);
+  assert.match(src, /going = !still\.value \|\| fading\.value\n\s*b\.reveal\(world && !covered && !going \? 0 : 1\)\n[\s\S]{0,600}if \(going\) \{/);
   assert.match(src, /const onRebuilt = \(\) => \{\n\s*drop\(\)\n\s*if \(live\.value && nav\.currentSlideNo\?\.value === page\(\)\) takeOver\(\{ rebuilt: true \}\)/);
 });
 

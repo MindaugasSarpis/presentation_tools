@@ -381,8 +381,11 @@ test('the validator\'s key lists are the keys the code reads', async () => {
   assert.deepEqual([...read].filter((k) => !STAGE_KEYS.includes(k)), []);
   // the fallback layers' keys (stage/fallback.js): read by Stage.vue, so the validator takes them
   for (const k of ['motion', 'plates', 'platesRelease']) assert.ok(read.has(k) && STAGE_KEYS.includes(k), k);
-  const stage = readFileSync(here('../components/Stage.vue'), 'utf8') + readFileSync(here('../stage/space.js'), 'utf8');
-  for (const k of SPACE_KEYS) assert.ok(new RegExp(`\\b(sp|p|pose|frontmatterSpace\\.value\\?)\\.${k}\\b`).test(stage), `space.${k} is read`);
+  const stage = readFileSync(here('../components/Stage.vue'), 'utf8') + readFileSync(here('../stage/space.js'), 'utf8') + readFileSync(here('../stage/scrim.js'), 'utf8');
+  for (const k of SPACE_KEYS) assert.ok(new RegExp(`\\b(sp|p|pose|space\\?|frontmatterSpace\\.value\\?)\\.${k}\\b`).test(stage), `space.${k} is read`);
+  // the deck's scrim keys, read by stage/scrim.js for Stage.vue (rc.5)
+  const scrim = readFileSync(here('../stage/scrim.js'), 'utf8');
+  for (const k of ['dim', 'layoutDim']) assert.ok(new RegExp(`stage\\?\\.${k}\\b`).test(scrim) && STAGE_KEYS.includes(k), k);
 });
 
 // ---- the counter ---------------------------------------------------------------------------

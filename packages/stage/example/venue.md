@@ -4,12 +4,14 @@ colorSchema: dark
 routerMode: hash
 transition: fade
 aspectRatio: 16/9
-# The venue deck: nine slides the venue suite (scripts/venue.mjs) drives. Slide
+# The venue deck: eleven slides the venue suite (scripts/venue.mjs) drives. Slide
 # numbers are fixed (the suite's scenarios name them): 1 cover, 2 world, 3 clip
 # and the music's keys, 4 world with a plate, 5 music and a clip, 6 end, 7 a long clip that
 # advances on its end (clip-controls-on-demand), 8 where it goes on to, 9 the takeover
-# element (a frame into grains, with a plate). New slides go after 9.
-# The clips, the music, the plates and slide 9's frame are made by the suite, not committed.
+# element (a frame into grains, with a plate), 10 a slide with `layout: none` (its page
+# never draws a .slidev-layout) and a plate, 11 the takeover's 'world' look, with a plate.
+# New slides go after 11.
+# The clips, the music, the plates and slides 9 and 11's frame are made by the suite, not committed.
 # `./` is the stage addon; `../..` is the videos addon (the repository root), which the
 # deck needs for <VideoPlayer>: the stage example alone does not register it.
 addons:
@@ -95,6 +97,12 @@ space: { at: wide }
 
 <!-- a public file written from the root, as decks write them: over file:// (the venue zip) it must load from the folder (zip-parity) -->
 <img class="venue-root-path" src="/figures/venue_mark.png" alt="" style="width: 12rem" />
+<!-- the same file from the slide's stylesheet: Vite writes it url(../figures/…) in assets/*.css, which the venue zip inlines (zip-parity) -->
+<div class="venue-css-path"></div>
+
+<style>
+.venue-css-path { width: 12rem; height: 6.75rem; background: url(/figures/venue_mark.png) center / contain no-repeat; }
+</style>
 
 ---
 layout: default
@@ -102,3 +110,17 @@ space: { at: far, dim: 0, sway: 0 }
 ---
 
 <StageTakeover src="figures/venue_last.png" :n="140000" />
+
+---
+layout: none
+space: { at: far }
+---
+
+<div class="venue-none">A slide with no layout</div>
+
+---
+layout: default
+space: { at: far, dim: 0, sway: 0 }
+---
+
+<StageTakeover src="figures/venue_last.png" look="world" :n="140000" />

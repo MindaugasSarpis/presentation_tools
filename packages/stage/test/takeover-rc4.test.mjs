@@ -122,7 +122,9 @@ test('the overlay\'s composite applies the finish\'s vignette by overlayVignette
 test('StageTakeover has the prop `turned` and hands it to the builder', () => {
   const src = read('../components/StageTakeover.vue');
   assert.match(src, /\n  turned: \{ type: String, default: TAKEOVER\.turned, validator: /);
-  assert.match(src, /build\(\{ sample, [^}]*turned: props\.turned/);
+  // (rc.5: through the element's plan, takeoverPlan, which hands `turned` to the 'overlay' builder)
+  assert.match(src, /build\(\{ sample, \.\.\.plan\.build, /);
+  assert.match(read('../elements/takeover/index.js'), /turned: p\.turned \?\? TAKEOVER\.turned/);
 });
 
 // ---- I1: the world's hand-back ------------------------------------------------------------------
@@ -166,7 +168,8 @@ test('StageTakeover: a still that has gone covers the world\'s hand-back at once
   assert.match(src, /if \(keep\) cover = whenWorldShows\(coverUp, \{ now: true \}\)/);
   assert.match(src, /onLate: \(\) => \{ waited = true; wantPlate\(page\(\)\); without\(id\); cover \|\|= whenWorldShows\(coverUp\) \}/);
   // revealed, then two frames, then gone at once
-  assert.match(src, /b\.reveal\(1\)\n\s*if \(instant\.value && still\.value\) \{\n(\s*\/\/[^\n]*\n)?\s*await frames\(2\)\n\s*await canvasShown\(s\.canvas\)\n\s*if \(id !== run\) return\n\s*uncover\(\)\n\s*still\.value = false/);
+  // (rc.5: 'overlay' reveals whole at placement; 'world' whole too when covering: takeover-rc5.test.mjs)
+  assert.match(src, /const covered = instant\.value && still\.value, going = !still\.value \|\| fading\.value\n\s*b\.reveal\(world && !covered && !going \? 0 : 1\)\n\s*if \(covered\) \{\n(\s*\/\/[^\n]*\n)?\s*await frames\(2\)\n\s*await canvasShown\(s\.canvas\)\n\s*if \(id !== run\) return\n\s*uncover\(\)\n\s*still\.value = false/);
   assert.match(src, /transitionDuration: \(instant \? 0 : ms\) \+ 'ms'/);
   assert.match(src, /decoding="sync"/);
   // a fresh arrival and a fallback dissolve as before
@@ -232,7 +235,7 @@ test('a takeover slide with a scrim or idle sway is warned about: the grains are
   assert.match(w[0], /dim: 0/);
   assert.match(w[1], /sway: 0/);
   assert.deepEqual(slideWarnings({ dim: 0.3, sway: 0 }).length, 1);
-  assert.match(read('../components/StageTakeover.vue'), /for \(const w of slideWarnings\(sp\)\) console\.warn\(`StageTakeover \(slide \$\{page\(\)\}\): \$\{w\}`\)/);
+  assert.match(read('../components/StageTakeover.vue'), /for \(const w of slideWarnings\(sp, [^\n]*\)\) console\.warn\(`StageTakeover \(slide \$\{page\(\)\}\): \$\{w\}`\)/);
   // venue slide 9 holds still and has no scrim, as the README's example
   assert.match(read('../example/venue.md'), /space: \{ at: far, dim: 0, sway: 0 \}\n---\n\n<StageTakeover/);
 });

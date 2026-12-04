@@ -13,8 +13,9 @@
 // passes: then the task that was to fix it removes `todo`). Exit 1 on any failure
 // of a scenario that is not todo, 2 on a bad argument or a missing build.
 //
-// The deck's nine slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
-// plate, 5 music + clip, 6 end, 7 and 8 for clip-controls-on-demand, 9 the takeover element (takeover-grains-and-plate).
+// The deck's eleven slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
+// plate, 5 music + clip, 6 end, 7 and 8 for clip-controls-on-demand, 9 the takeover element (takeover-grains-and-plate),
+// 10 a `layout: none` slide with a plate (plates-layout-none-keeps-its-plate), 11 the takeover's 'world' look (takeover-world-*).
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
@@ -72,9 +73,9 @@ const made = [
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=330:duration=60', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue.ogg')]),
   // slide 9's frame (the takeover's still): dark ground, bright structure, as a clip's last frame is
   ffmpeg(['-f', 'lavfi', '-i', 'mandelbrot=size=960x540', '-frames:v', '1', join(served, 'figures', 'venue_last.png')]),
-  // plates for the world slides (slides 3 and 5 have clips: the clip is their picture) and the takeover's (9)
-  ...[1, 2, 4, 6, 9].map((n) => ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
-    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(served, 'videos', `0${n}-plate.mp4`)])),
+  // plates for the world slides (slides 3 and 5 have clips: the clip is their picture), the takeover's (9, 11) and the layout-less slide's (10)
+  ...[1, 2, 4, 6, 9, 10, 11].map((n) => ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
+    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(served, 'videos', `${String(n).padStart(2, '0')}-plate.mp4`)])),
 ]
 if (!made.every((c) => c === 0)) {
   console.error(`ffmpeg (with libvpx-vp9 and libopus) failed: ${made.join(',')}`)
@@ -853,13 +854,20 @@ scenario('clip-seek-at-end-does-not-advance', {}, async () => {
 // The takeover element (elements/takeover, slide 9): live, the clip's last frame becomes grains in the stage's own
 // scene, drawn by its renderer (no WebGL context besides the stage's), and the still lets go of them; with no WebGL2
 // the slide's plate plays and the still fades onto it (plates first, never a bare still).
-// (rc.3: in the stage's overlay, drawn after the post chain; a builder from rc.2 put them in the scene)
-const TAKEOVER_GRAINS = () => {
+// (rc.3: in the stage's overlay, drawn after the post chain; a builder from rc.2 put them in the scene.)
+// rc.5: the same on slide 11, the 'world' look (rc.2's path): the grains in the stage's scene, under the post chain.
+// The takeover's scenarios take the slide (9: 'overlay', 11: 'world'); the slide before it is a world slide.
+const TAKEOVER_GRAINS = (no = 9) => {
   const h = window.__stage?.probe
-  const p = h?.overlay?.getObjectByName('takeover:9') || h?.scene?.getObjectByName('takeover:9')
-  return p && p.visible ? { n: p.geometry.getAttribute('position').count, reveal: p.material.uniforms.uReveal.value, tier: window.__stage?.tier ?? 0, overlay: p.parent === h.overlay } : null
+  const p = h?.overlay?.getObjectByName('takeover:' + no) || h?.scene?.getObjectByName('takeover:' + no)
+  return p && p.visible ? { n: p.geometry.getAttribute('position').count, reveal: p.material.uniforms.uReveal.value, tier: window.__stage?.tier ?? 0, overlay: p.parent === h.overlay, scene: p.parent === h.scene } : null
 }
-scenario('takeover-grains-and-plate', {}, async () => {
+const LOOK_AT = { 9: 'overlay', 11: 'world' }
+const STILL = (no) => `.slidev-page-${no} .st-still`
+scenario('takeover-grains-and-plate', {}, () => takeoverGrainsAndPlate(9))
+scenario('takeover-world-grains-and-plate', {}, () => takeoverGrainsAndPlate(11))
+async function takeoverGrainsAndPlate(no) {
+  const name = no === 9 ? 'takeover-grains-and-plate' : 'takeover-world-grains-and-plate'
   const ctx = await context()
   await ctx.addInitScript(() => {
     window.__glCanvases = []
@@ -871,41 +879,44 @@ scenario('takeover-grains-and-plate', {}, async () => {
     }
   })
   try {
-    const page = await open(ctx, '/8')
-    need(await waitLayer(page, 'world', 30000), `slide 8: layer ${await layer(page)}, not world`)
+    const page = await open(ctx, `/${no - 1}`)
+    need(await waitLayer(page, 'world', 30000), `slide ${no - 1}: layer ${await layer(page)}, not world`)
     const before = await page.evaluate(() => window.__glCanvases.length)
     await page.keyboard.press('ArrowRight')
-    need(await until(async () => (await slideNo(page)) === 9, 5000), `→ from slide 8 went to ${await slideNo(page)}`)
+    need(await until(async () => (await slideNo(page)) === no, 5000), `→ from slide ${no - 1} went to ${await slideNo(page)}`)
     const t0 = Date.now()
-    const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS); return g && g.reveal >= 1 ? g : null }, 30000, 100)
-    need(got, `no takeover grains revealed in the stage's scene within 30 s (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS))})`)
+    const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS, no); return g && g.reveal >= 1 ? g : null }, 30000, 100)
+    need(got, `no takeover grains revealed in the stage's scene within 30 s (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS, no))})`)
     // the tier's share of 140 000 (one grain a pixel of a grid of about that many cells: a little slack for the grid's rounding)
     const share = Math.round(140000 * [1, 0.7, 0.4, 0.25][Math.min(3, got.tier)]) - 2000
     need(got.n > share, `${got.n} grains at tier ${got.tier}: fewer than the tier's share of 140 000 (${share})`)
-    need(got.overlay, 'the takeover\'s grains are not in the stage\'s overlay')
-    need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 10000), 'the still stays over the grains')
-    console.log(`     takeover-grains-and-plate: ${got.n} grains revealed ${((Date.now() - t0) / 1000).toFixed(1)} s after the step, tier ${await page.evaluate(() => window.__stage?.tier)}`)
+    if (LOOK_AT[no] === 'world') need(got.scene && !got.overlay, 'the \'world\' look\'s grains are not in the stage\'s scene')
+    else need(got.overlay, 'the takeover\'s grains are not in the stage\'s overlay')
+    need(await until(() => page.evaluate((q) => !document.querySelector(q), STILL(no)), 10000), 'the still stays over the grains')
+    console.log(`     ${name}: ${got.n} grains revealed ${((Date.now() - t0) / 1000).toFixed(1)} s after the step, tier ${await page.evaluate(() => window.__stage?.tier)}`)
     const extra = await page.evaluate((n) => window.__glCanvases.slice(n).filter((c) => !c.closest('.stage')).length, before)
     need(extra === 0, `${extra} WebGL context(s) besides the stage's made on the takeover slide`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
     await page.close()
-    const plate = await open(ctx, '/9', 'stage-force=no-webgl2')
+    const plate = await open(ctx, `/${no}`, 'stage-force=no-webgl2')
     need(await waitLayer(plate, 'plate', 10000), `no-webgl2: layer ${await layer(plate)}, not plate`)
     const t = await until(() => plate.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.stage .plate video')].map((v) => v.currentTime))), 5000)
     need(t > 0, 'no-webgl2: the plate is not playing')
-    need(await until(() => plate.evaluate(() => { const s = document.querySelector('.slidev-page-9 .st-still'); return !s || s.classList.contains('fading') }), 8000),
+    need(await until(() => plate.evaluate((q) => { const s = document.querySelector(q); return !s || s.classList.contains('fading') }, STILL(no)), 8000),
       'no-webgl2: the still does not fade onto the plate')
-    need(!(await plate.evaluate(TAKEOVER_GRAINS)), 'no-webgl2: takeover grains with no world')
+    need(!(await plate.evaluate(TAKEOVER_GRAINS, no)), 'no-webgl2: takeover grains with no world')
   } finally { await ctx.close() }
-})
+}
 
 // Without WebGL2 the plates stand in for the world, but a slide a clip fills has none to ask for: the clip is its picture
 // (MasterTalk, Dec 2026: a stale 17 MB plate of a clip slide downloaded and played hidden under the clip). Through
 // slides 2 → 6 under ?stage-force=no-webgl2: no request for slide 3's or 5's plate (clips), slide 4's asked for and played.
+const PLATE_AT = (no) => Math.max(0, ...[...document.querySelectorAll('.stage .plate video')].filter((v) => (v.currentSrc || v.src).includes(`${String(no).padStart(2, '0')}-plate.mp4`)).map((v) => v.currentTime))
 scenario('plates-skip-clip-slides', {}, async () => {
   const ctx = await context()
   const asked = []
-  ctx.on('request', (r) => { const m = r.url().match(/\/0(\d)-plate\.mp4/); if (m) asked.push(Number(m[1])) })
+  ctx.on('request', (r) => { const m = r.url().match(/\/(\d\d)-plate\.mp4/); if (m) asked.push(Number(m[1])) })
+  let played4 = 0
   try {
     const page = await open(ctx, '/2', 'stage-force=no-webgl2')
     need(await waitLayer(page, 'plate', 10000), `no-webgl2, slide 2: layer ${await layer(page)}, not plate`)
@@ -913,11 +924,51 @@ scenario('plates-skip-clip-slides', {}, async () => {
       await page.evaluate((k) => { location.hash = `#/${k}` }, n)
       need(await until(async () => (await slideNo(page)) === n, 5000), `#/${n} went to slide ${await slideNo(page)}`)
       await sleep(2500)
+      if (n === 4) played4 = await page.evaluate(PLATE_AT, 4)
     }
-    const seen = [...new Set(asked)].sort()
+    const seen = [...new Set(asked)].sort((a, b) => a - b)
     console.log(`     plates-skip-clip-slides: plates asked for ${seen.join(', ')}`)
     need(!asked.includes(3) && !asked.includes(5), `a clip slide's plate was asked for (slides ${seen.join(', ')})`)
     need(asked.includes(4), `slide 4's plate was not asked for (slides ${seen.join(', ')})`)
+    need(played4 > 0, `slide 4's plate was not played (at ${played4} s after 2.5 s on the slide)`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
+})
+
+// A slide whose page never draws a .slidev-layout (Slidev's `layout: none`, a custom layout without the class) is not
+// known to have no clip; StagePlate asks for its plate after its wait (1.5 s), and from then on keeps it: rc.4 dropped
+// it at every step and made it again 1.5 s later, so on each arrival under no-WebGL2 there was no plate for 1.5 s
+// and a load. Under ?stage-force=no-webgl2, on slide 9 the next slide's (10's) <video> is there and marked; stepping
+// to 10, then back to 9 and to 10 again, it is the same element at every look, and it plays within a second.
+scenario('plates-layout-none-keeps-its-plate', {}, async () => {
+  const ctx = await context()
+  const OF10 = "[...document.querySelectorAll('.stage .plate video')].find((v) => (v.currentSrc || v.src).includes('10-plate.mp4'))"
+  try {
+    const page = await open(ctx, '/9', 'stage-force=no-webgl2')
+    need(await waitLayer(page, 'plate', 10000), `no-webgl2, slide 9: layer ${await layer(page)}, not plate`)
+    need(await until(() => page.evaluate(`!!${OF10}`), 5000), 'slide 10\'s plate is not preloaded under slide 9 (past its wait)')
+    // every frame from here: is slide 10's element there, and is it the one marked now
+    await page.evaluate(`(() => {
+      ${OF10}.dataset.venueMark = 'kept'
+      const m = window.__plate10 = { frames: 0, lost: 0, other: 0 }
+      const tick = () => { const v = ${OF10}; m.frames++; if (!v) m.lost++; else if (v.dataset.venueMark !== 'kept') m.other++; requestAnimationFrame(tick) }
+      requestAnimationFrame(tick)
+    })()`)
+    const arrivals = []
+    for (const n of [10, 9, 10]) {
+      await page.evaluate((k) => { location.hash = `#/${k}` }, n)
+      need(await until(async () => (await slideNo(page)) === n, 5000), `#/${n} went to slide ${await slideNo(page)}`)
+      if (n === 10) {
+        const t0 = Date.now()
+        const t = await until(() => page.evaluate(PLATE_AT, 10), 1000, 20)
+        arrivals.push(t ? Date.now() - t0 : null)
+        need(t > 0, `slide 10's plate is not playing within 1 s of the step (layer ${await layer(page)})`)
+      }
+      await sleep(2000)
+    }
+    const m = await page.evaluate(() => window.__plate10)
+    console.log(`     plates-layout-none-keeps-its-plate: ${m.frames} frames, slide 10's element gone in ${m.lost}, another in ${m.other}; playing ${arrivals.map((v) => `${v} ms`).join(', ')} after the steps to 10`)
+    need(m.lost === 0 && m.other === 0, `slide 10's plate element was dropped (${m.lost} frames without it) or made again (${m.other} frames another)`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
 })
@@ -928,19 +979,19 @@ scenario('plates-skip-clip-slides', {}, async () => {
 // the grains are revealed in the world; a frame with the world as the layer and neither is a missing
 // picture. `back` counts the layer turning to the world from the plate or the still, `fadingAfter` the
 // frames the still dissolves once it has (a still that came back to cover must go at once, not dissolve).
-const MISSING_MONITOR = () => {
+const MISSING_MONITOR = (no = 9) => {
   const m = window.__missing = { on: false, frames: 0, worldFrames: 0, back: 0, fadingAfter: 0, prev: null, log: [] }
   const tick = () => {
     const l = document.documentElement.dataset.stageLayer
     if (m.on) {
       const world = l === 'world' || l === 'world-floor'
       if (world && m.prev !== null && m.prev !== 'world' && m.prev !== 'world-floor') m.back++
-      const s = document.querySelector('.slidev-page-9 .st-still')
+      const s = document.querySelector(`.slidev-page-${no} .st-still`)
       if (m.back && s && s.classList.contains('fading')) m.fadingAfter++
       if (world) {
         m.worldFrames++
         const up = !!s && s.complete !== false && Number(getComputedStyle(s).opacity) > 0.9
-        const h = window.__stage?.probe, p = h?.overlay?.getObjectByName('takeover:9') || h?.scene?.getObjectByName('takeover:9')
+        const h = window.__stage?.probe, p = h?.overlay?.getObjectByName('takeover:' + no) || h?.scene?.getObjectByName('takeover:' + no)
         // the grains count where they are drawn and the canvas they are drawn in is there (a booted world fades in)
         const c = document.querySelector('.stage canvas'), seen = c ? Number(getComputedStyle(document.querySelector('.stage canvas')).opacity) : 0
         const grains = !!p && p.visible && p.material.uniforms.uReveal.value >= 1 && seen > 0.9
@@ -955,12 +1006,12 @@ const MISSING_MONITOR = () => {
 // A few pictures of the hand-back (as soon as the world has the slide again, one after another): their mean
 // luma against the settled slide's. The monitor above is the frame-by-frame check; these are what was seen.
 // (VENUE_SHOTS=dir keeps them, with the layer and the still's state at each)
-async function handBackLuma(page, n = 3) {
+async function handBackLuma(page, n = 3, no = 9) {
   const out = []
   for (let i = 0; i < n; i++) {
     const png = await page.screenshot({ type: 'png' })
     if (process.env.VENUE_SHOTS) {
-      const how = await page.evaluate(() => { const s = document.querySelector('.slidev-page-9 .st-still'); return `${document.documentElement.dataset.stageLayer}-${s ? (s.complete ? 'still' : 'still-loading') + getComputedStyle(s).opacity : 'nostill'}` })
+      const how = await page.evaluate((q) => { const s = document.querySelector(q); return `${document.documentElement.dataset.stageLayer}-${s ? (s.complete ? 'still' : 'still-loading') + getComputedStyle(s).opacity : 'nostill'}` }, STILL(no))
       await mkdir(process.env.VENUE_SHOTS, { recursive: true })
       await writeFile(join(process.env.VENUE_SHOTS, `${Date.now()}-${i}-${how}.png`), png)
     }
@@ -975,16 +1026,19 @@ const meanLuma = async (page) => { const { l } = pngLuma(await page.screenshot({
 // `slidev-stage:rebuilt`): the grains come back in the new world, revealed, and the still does not dissolve again
 // (rc.2 brought it back at full opacity and dissolved it again). rc.4: while the new world places its grains, the
 // still covers the hand-back (back at once, gone at once two frames after the grains): no frame without the picture.
-scenario('takeover-rebuild-keeps-still-gone', {}, async () => {
+scenario('takeover-rebuild-keeps-still-gone', {}, () => takeoverRebuild(9))
+scenario('takeover-world-rebuild-keeps-still-gone', {}, () => takeoverRebuild(11))
+async function takeoverRebuild(no) {
+  const name = no === 9 ? 'takeover-rebuild-keeps-still-gone' : 'takeover-world-rebuild-keeps-still-gone'
   const ctx = await context()
   await ctx.addInitScript(() => { window.__rebuilt = []; window.addEventListener('slidev-stage:rebuilt', (e) => window.__rebuilt.push(e.detail?.tier)) })
-  await ctx.addInitScript(MISSING_MONITOR)
+  await ctx.addInitScript(MISSING_MONITOR, no)
   try {
-    const page = await open(ctx, '/8')
-    need(await waitLayer(page, 'world', 30000), `slide 8: layer ${await layer(page)}, not world`)
+    const page = await open(ctx, `/${no - 1}`)
+    need(await waitLayer(page, 'world', 30000), `slide ${no - 1}: layer ${await layer(page)}, not world`)
     await page.keyboard.press('ArrowRight')
-    need(await until(async () => (await slideNo(page)) === 9, 5000), `→ from slide 8 went to ${await slideNo(page)}`)
-    need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 40000), 'the still did not let go of the grains')
+    need(await until(async () => (await slideNo(page)) === no, 5000), `→ from slide ${no - 1} went to ${await slideNo(page)}`)
+    need(await until(() => page.evaluate((q) => !document.querySelector(q), STILL(no)), 40000), 'the still did not let go of the grains')
     await sleep(500)
     const settled = await meanLuma(page)
     // from here on: no frame without the picture, and the still never dissolves again
@@ -994,33 +1048,36 @@ scenario('takeover-rebuild-keeps-still-gone', {}, async () => {
     await page.evaluate((t) => window.dispatchEvent(new CustomEvent('slidev-stage:check-choice', { detail: { mode: 'live', tier: t } })), want)
     need(await until(() => page.evaluate(() => window.__rebuilt.length > 0), 30000), `the world was not rebuilt at tier ${want} (tier ${await page.evaluate(() => window.__stage.tier)})`)
     need(await until(() => page.evaluate(() => window.__missing.back > 0), 10000, 10), `the world did not take the slide back (layer ${await layer(page)})`)
-    const lumas = await handBackLuma(page)
-    const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS); return g && g.reveal >= 1 && g.tier === want ? g : null }, 30000, 100)
-    need(got, `no takeover grains revealed in the rebuilt world (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS))})`)
-    need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 2000, 20), 'the still that covered the hand-back stays over the grains')
+    const lumas = await handBackLuma(page, 3, no)
+    const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS, no); return g && g.reveal >= 1 && g.tier === want ? g : null }, 30000, 100)
+    need(got, `no takeover grains revealed in the rebuilt world (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS, no))})`)
+    need(await until(() => page.evaluate((q) => !document.querySelector(q), STILL(no)), 2000, 20), 'the still that covered the hand-back stays over the grains')
     await sleep(1500)
     const m = await page.evaluate(() => window.__missing)
-    console.log(`     takeover-rebuild-keeps-still-gone: tier ${was} → ${want}, ${got.n} grains revealed; ${m.worldFrames} frames of the world, ${m.frames} without the picture, ${m.fadingAfter} of the still dissolving again; mean luma settled ${settled.toFixed(1)}, at the hand-back ${lumas.map((v) => v.toFixed(1)).join(', ')}`)
+    console.log(`     ${name}: tier ${was} → ${want}, ${got.n} grains revealed; ${m.worldFrames} frames of the world, ${m.frames} without the picture, ${m.fadingAfter} of the still dissolving again; mean luma settled ${settled.toFixed(1)}, at the hand-back ${lumas.map((v) => v.toFixed(1)).join(', ')}`)
     need(m.frames === 0, `${m.frames} frame(s) of the world without the picture at the hand-back: ${m.log.join('; ')}`)
     need(m.fadingAfter === 0, `the still dissolved again after the rebuild (${m.fadingAfter} frames)`)
     need(lumas.every((v) => v >= 0.6 * settled), `the hand-back went dark: mean luma ${lumas.map((v) => v.toFixed(1)).join(', ')} against ${settled.toFixed(1)} settled`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
-})
+}
 
 // A world that boots late (a slow machine's first load; here its data held back 12 s in the page): at 8 s the
 // takeover asks for the slide's plate, which plays under the still while the world boots, and the still fades onto
 // it; once the world runs it takes the slide back, the still covering it until the grains stand, and then it goes
 // at once (no second dissolve), with no frame without the picture.
-scenario('takeover-late-boot-plate', {}, async () => {
+scenario('takeover-late-boot-plate', {}, () => takeoverLateBoot(9))
+scenario('takeover-world-late-boot-plate', {}, () => takeoverLateBoot(11))
+async function takeoverLateBoot(no) {
+  const name = no === 9 ? 'takeover-late-boot-plate' : 'takeover-world-late-boot-plate'
   const ctx = await context()
-  await ctx.addInitScript(MISSING_MONITOR)
+  await ctx.addInitScript(MISSING_MONITOR, no)
   await ctx.addInitScript((ms) => {
     const f = window.fetch
     window.fetch = function (u, ...a) { return /space\.json/.test(String(u?.url ?? u)) ? new Promise((r) => setTimeout(r, ms)).then(() => f.call(this, u, ...a)) : f.call(this, u, ...a) }
   }, 12000)
   try {
-    const page = await open(ctx, '/9')
+    const page = await open(ctx, `/${no}`)
     const t0 = Date.now()
     await page.evaluate(() => { window.__missing.on = true })
     need(await waitLayer(page, 'plate', 12000), `no plate while the world boots: layer ${await layer(page)} ${((Date.now() - t0) / 1000).toFixed(1)} s after the slide opened`)
@@ -1028,24 +1085,24 @@ scenario('takeover-late-boot-plate', {}, async () => {
     need(await page.evaluate(() => !window.__stage.probe), 'the world was up before the plate: the boot was not held back')
     const t = await until(() => page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.stage .plate video')].map((v) => v.currentTime))), 5000)
     need(t > 0, 'the plate is not playing')
-    need(await until(() => page.evaluate(() => { const s = document.querySelector('.slidev-page-9 .st-still'); return !s || s.classList.contains('fading') }), 5000),
+    need(await until(() => page.evaluate((q) => { const s = document.querySelector(q); return !s || s.classList.contains('fading') }, STILL(no)), 5000),
       'the still does not fade onto the plate')
     need(await until(() => page.evaluate(() => window.__missing.back > 0), 30000, 10), `the world did not take the slide back from the plate (layer ${await layer(page)})`)
     const backAt = (Date.now() - t0) / 1000
-    const lumas = await handBackLuma(page)
-    const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS); return g && g.reveal >= 1 ? g : null }, 30000, 100)
-    need(got, `no takeover grains revealed once the world ran (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS))})`)
-    need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-9 .st-still')), 2000, 20), 'the still that covered the hand-back stays over the grains')
+    const lumas = await handBackLuma(page, 3, no)
+    const got = await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS, no); return g && g.reveal >= 1 ? g : null }, 30000, 100)
+    need(got, `no takeover grains revealed once the world ran (${JSON.stringify(await page.evaluate(TAKEOVER_GRAINS, no))})`)
+    need(await until(() => page.evaluate((q) => !document.querySelector(q), STILL(no)), 2000, 20), 'the still that covered the hand-back stays over the grains')
     await sleep(1000)
     const settled = await meanLuma(page)
     const m = await page.evaluate(() => window.__missing)
-    console.log(`     takeover-late-boot-plate: the plate at ${plateAt.toFixed(1)} s, the world back at ${backAt.toFixed(1)} s, ${got.n} grains at tier ${got.tier}; ${m.worldFrames} frames of the world, ${m.frames} without the picture, ${m.fadingAfter} of the still dissolving again; mean luma at the hand-back ${lumas.map((v) => v.toFixed(1)).join(', ')}, settled ${settled.toFixed(1)}`)
+    console.log(`     ${name}: the plate at ${plateAt.toFixed(1)} s, the world back at ${backAt.toFixed(1)} s, ${got.n} grains at tier ${got.tier}; ${m.worldFrames} frames of the world, ${m.frames} without the picture, ${m.fadingAfter} of the still dissolving again; mean luma at the hand-back ${lumas.map((v) => v.toFixed(1)).join(', ')}, settled ${settled.toFixed(1)}`)
     need(m.frames === 0, `${m.frames} frame(s) of the world without the picture at the hand-back: ${m.log.join('; ')}`)
     need(m.fadingAfter === 0, `the still dissolved again once the world ran (${m.fadingAfter} frames)`)
     need(lumas.every((v) => v >= 0.6 * settled), `the hand-back went dark: mean luma ${lumas.map((v) => v.toFixed(1)).join(', ')} against ${settled.toFixed(1)} settled`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
-})
+}
 
 // The zip a venue opens from a double-click on a Mac: `slidev-videos venue` builds the deck (VIDEOS_VENUE_FILE: the
 // code inlined, public/ in venue-assets.js), zips it; here the zip is unzipped, the clips the manifest would bring
@@ -1094,7 +1151,7 @@ scenario('zip-parity', { ms: 900000 }, async () => {
     const was = root
     root = pathToFileURL(join(bundle, 'index.html')).href
     try {
-      for (const name of ['master-keys-every-slide', 'recorded-key', 'check-opens-on-key', 'takeover-grains-and-plate']) {
+      for (const name of ['master-keys-every-slide', 'recorded-key', 'check-opens-on-key', 'takeover-grains-and-plate', 'takeover-world-grains-and-plate']) {
         const s = scenarios.find((x) => x.name === name)
         const t0 = Date.now()
         try { await s.fn() } catch (e) { throw new Error(`over file://, ${name}: ${e.message}`) }
@@ -1108,6 +1165,14 @@ scenario('zip-parity', { ms: 900000 }, async () => {
         const img = await until(() => page.evaluate(() => { const i = document.querySelector('.slidev-page-8 .venue-root-path'); return i && i.complete ? { w: i.naturalWidth, src: i.currentSrc || i.src } : null }), 10000)
         need(img && img.w > 0, `over file://, slide 8's /figures/venue_mark.png did not load (${JSON.stringify(img)})`)
         console.log(`     zip-parity: /figures/venue_mark.png over file:// loads (${img.w} px wide, from ${img.src.slice(0, 40)}…)`)
+        // … and from the slide's stylesheet (url(/figures/…), which the zip inlines into index.html): in the deck's folder, and it loads
+        const css = await page.evaluate(() => { const d = document.querySelector('.slidev-page-8 .venue-css-path'); return d ? getComputedStyle(d).backgroundImage : null })
+        const at = css && (css.match(/url\("?([^")]+)"?\)/) || [])[1]
+        const dir = new URL('.', root).href
+        need(at && at.startsWith(dir), `over file://, slide 8's stylesheet url(/figures/venue_mark.png) is ${css}, not in the deck's folder ${dir}`)
+        const w = await page.evaluate((u) => new Promise((res) => { const i = document.createElement('img'); i.onload = () => res(i.naturalWidth); i.onerror = () => res(0); i.src = u }), at)
+        need(w > 0, `over file://, slide 8's stylesheet image ${at} does not load`)
+        console.log(`     zip-parity: the stylesheet's url(/figures/venue_mark.png) over file:// is the deck folder's and loads (${w} px wide)`)
       } finally { await ctx.close() }
     } finally { root = was }
   } finally {

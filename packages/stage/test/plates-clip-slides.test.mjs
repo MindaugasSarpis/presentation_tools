@@ -44,7 +44,9 @@ test('StagePlate asks for no plate where a clip covers the slide, and waits to k
   const src = read('../components/StagePlate.vue');
   assert.match(src, /import \{[^}]*clipCovers[^}]*\} from '\.\.\/stage\/fallback\.js'/);
   // a slide in the window is asked for only once its page has drawn with no covering clip (or after a wait)
-  assert.match(src, /!dead\[n\] && urlsOf\(n\)\.length && \(clipOf\(n\) === false \|\| \(clipOf\(n\) === null && late\.value\)\)/);
+  // (rc.5: plateSlots, stage/fallback.js; the wait is per slide and sticks: takeover-rc5.test.mjs)
+  assert.match(src, /plateSlots\(windowOf\(\), \{ dead, urls: urlsOf, clipOf, past \}\)/);
+  assert.match(read('../stage/fallback.js'), /!dead\[n\] && urls\(n\)\.length && \(clipOf\(n\) === false \|\| \(clipOf\(n\) === null && !!past\[n\]\)\)/);
   // a covering clip (its page's player, whose fit the cover signal carries): given up as a missing plate is, never requested
   assert.match(src, /if \(!dead\[n\] && clipOf\(n\) === true\) \{ dead\[n\] = true; emit\('exhausted', n\) \}/);
 });
