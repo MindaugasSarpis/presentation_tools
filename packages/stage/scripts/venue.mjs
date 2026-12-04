@@ -979,11 +979,14 @@ scenario('plates-layout-none-keeps-its-plate', {}, async () => {
 // the grains are revealed in the world; a frame with the world as the layer and neither is a missing
 // picture. `back` counts the layer turning to the world from the plate or the still, `fadingAfter` the
 // frames the still dissolves once it has (a still that came back to cover must go at once, not dissolve).
+// Frames count from when the slide's takeover is in the page: before it, at the page's start (CI's software
+// renderer: 257 ms in, before the slide's component had mounted, rc.5 run 47290890650), the slide has nothing yet.
 const MISSING_MONITOR = (no = 9) => {
-  const m = window.__missing = { on: false, frames: 0, worldFrames: 0, back: 0, fadingAfter: 0, prev: null, log: [] }
+  const m = window.__missing = { on: false, frames: 0, worldFrames: 0, back: 0, fadingAfter: 0, prev: null, log: [], drawn: false }
   const tick = () => {
     const l = document.documentElement.dataset.stageLayer
-    if (m.on) {
+    m.drawn ||= !!document.querySelector(`.slidev-page-${no} .stage-takeover`)
+    if (m.on && m.drawn) {
       const world = l === 'world' || l === 'world-floor'
       if (world && m.prev !== null && m.prev !== 'world' && m.prev !== 'world-floor') m.back++
       const s = document.querySelector(`.slidev-page-${no} .st-still`)
