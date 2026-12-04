@@ -6,6 +6,26 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## 1.0.0-rc.7 — 2026-12-04
+
+slidev-videos 1.0.0-rc.7 · slidev-addon-stage 1.0.0-rc.7 · slidev-addon-videos 1.0.0-rc.7 · slidev-addon-explain3d 1.0.0-rc.7
+
+Fixes from rc.6's review of `look: 'seamless'` and of the deck check.
+
+For a deck (stage):
+
+- **No dim frame when the camera leaves the pose at once.** With `'seamless'`, the world grains were added to the drawing only after the frame on which the camera left the pose, while the overlay had already started to fade. On a sudden move (a path's jump, a pose set at once, recorded mode skipping ahead) one frame was darker. The world grains are now in the scene from their placing on, with each one not drawn until its turn, so they come in on the same frame.
+- **The light mode keeps the cross-fade's light.** With the post chain off (the light mode, for screen sharing), the overlay is drawn straight onto the screen, and thinning it as the world grains came in darkened it twice. On the fixture the frames through the cross-fade fell to 11.2 against an end of 12.5; they now go from 36.6 to 12.5 with no frame outside the two ends.
+- The element's README says that the cross-fade goes both ways only until the overlay grains are dropped. After that, coming back to the pose shows the `'world'` look until the grains are placed again. The overlay grains are dropped early when they are fewer than the world grains.
+- **A takeover slide is no longer black in `slidev-stage-shots` or in a plate.** With `'seamless'`, MasterTalk's cosmic-web slide came out black in the shot tool (mean luma 2.7) while it was right live. There were two causes. First, the shot tool runs the world without drawing it and then draws a single frame, and that frame did not include the world grains (the same cause as the dim frame above). Second, the tools did not know a hand-over was still running. They photographed as soon as the world had settled and then jumped the still's dissolve to its end: with `'world'` the grains were 9 % lit at the shot, and a plate's last frame was dim (30 against 46). The takeover now marks the page busy from its arrival until its grains are fully lit and the still has gone, at most 20 s, and both tools wait for it. On the venue deck the shots of the three looks now measure 164, 45 and 41 against 167, 46 and 41 live. Each plate's last frame matches the live pose: SSIM 0.90, 0.66 and 0.96 on 8×8 blocks (the station's own moving bodies stand elsewhere in `'world'`).
+- **`src="/figures/…"` works under a base.** A root-absolute `src` on `<StageTakeover>` (and the sources of `<StageDepthGrains>`) is now resolved against the deck's base. Before, it failed with a 404 on GitHub Pages, where a deck is served under `/<repo>/<talk>/`. The same deck now works in dev (`/`), on Pages and in the venue zip (`./`).
+- **Music on a clip's second starts on the slide in Safari.** `<StageSoundtrack :clip-at="0">` on a clip slide stayed silent in Safari (the owner, on the deployed preview), and the music only started on the next slide. The music was started on an animation frame, outside the key press that brought the slide, and Safari refuses sound outside a press. The slide's entry now unlocks the track inside the press and starts it there when `clip-at` is 0. Every press also unlocks the tracks a `clip-at` waits on. A refused start is still tried again on the next press.
+- **`slidev-stage-check` reads a `<StageTakeover>` tag whole**: over several lines, and with a `>` inside an attribute. It now warns when `:n` is not a number it can read (a bound value), instead of counting 140 000 without a word.
+
+For this repository: the fidelity gate also runs `'seamless'` with `?stage-post=off` through the cross-fade (no step above 6, no frame outside the two ends ±1). The venue's seamless scenario counts the world grains as drawn only once they have started. New venue scenarios: `takeover-shots-and-plate` runs `slidev-stage-shots` and `slidev-stage-record --plate-only` on slides 9, 11 and 12 against the live page; `music-clip-at-on-arrival` runs on slide 13, a recorded clip slide with `:clip-at="0"`. Headless Chromium lets any `play()` through, so for that scenario the page gets Safari's rule: sound only within a press. That scenario also runs in the WebKit job. Venue slide 12's `src` is root-absolute.
+
+To use it, a talk pins all three at `v1.0.0-rc.7` (the README's install lines).
+
 ## 1.0.0-rc.6 — 2026-12-04
 
 slidev-videos 1.0.0-rc.6 · slidev-addon-stage 1.0.0-rc.6 · slidev-addon-videos 1.0.0-rc.6 · slidev-addon-explain3d 1.0.0-rc.6
