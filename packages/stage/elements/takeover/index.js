@@ -227,13 +227,15 @@ void main() {
   vLight *= mix(1.0, smoothstep(0.06, 0.45, aPeak), c);
 }`;
 const FRAG = /* glsl */ `
-uniform float uDirect, uDen0;
+uniform float uDirect, uDen0, uKeep;
 varying vec3 vLight; varying float vW, vQ;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float w = (1.0 - smoothstep(0.05, 0.5, d)) * vW;
   if (w <= 0.0) discard;
-  gl_FragColor = uDirect > 0.5 ? vec4(vLight * w / uDen0, 1.0) : vec4(vLight * w, w) * vQ;
+  // straight onto the screen (post off) the light is a sum over the expected weight: a share uKeep of the grains
+  // drawn ('seamless' thinning) sums to that share of it, so it is divided out (the composite's mean needs no help)
+  gl_FragColor = uDirect > 0.5 ? vec4(vLight * w / (uDen0 * max(uKeep, 1e-3)), 1.0) : vec4(vLight * w, w) * vQ;
 }`;
 // the disc's weight over its square (∫ 1 − smoothstep(0.05, 0.5, d)), for the expected weight a
 // pixel gets from the pose (size² × this × the sizes' spread): what post-off divides by
@@ -350,8 +352,9 @@ function buildOverlay(o) {
 //     budget and slidev-stage-check count): the overlay set thins (its uKeep, a random order too) as the world set's
 //     drawn grains come in. The overlay's composite is the weighted mean of its grains, so thinned it keeps the
 //     picture; its light is going anyway.
-// The scene (the world set) is drawn before the overlay, so each frame the world set reads the camera first and both
-// take the same c. Once c is 1, or the overlay has no grain left, the overlay set is dropped (not drawn, the overlay
+// The world set is in the scene from its placing on (its grains not yet started are clipped: at the pose, all of them),
+// and the scene is drawn before the overlay, so each frame the world set reads the camera first and both take the
+// same c, also on the frame an abrupt move (a path's snap, setPose immediate, a scrub) takes the camera far out at once. Once c is 1, or the overlay has no grain left, the overlay set is dropped (not drawn, the overlay
 // pass rests) and the slide is the world look until it is placed again. Without `world` (a slide without a path:
 // the camera never leaves the pose) it is the overlay builder alone.
 // → the overlay builder's object with parts: [{ group, layer: 'scene' }] (the world set), shows(), and `cross`,
@@ -403,9 +406,6 @@ function buildSeamless(o) {
     oOwn.call(og, r, sc, cam, ...a);
     if (st.dropped) return;
     const k = mix(crossOf(og.material.uniforms.uDepart.value));
-    // the world set is drawn from the next frame on (the scene is drawn before the overlay; at c this small nothing
-    // shows), and only once the camera has left the pose: at it (a departure of 1e-10 from rounding) it is not drawn
-    wg.visible = st.c > CROSS.on;
     if (st.c >= 1 || k.keep <= 0) {
       // departed: the overlay set is dropped; what it set for the overlay's composite is given back
       st.dropped = true; og.visible = false; overlayFloor.value = 1; overlayVignette.value = 0;
@@ -424,7 +424,10 @@ function buildSeamless(o) {
       const p = ov.place(camera, rect, view);
       wd.place(camera, rect, view);
       st.dropped = false; st.fade = 1; mix(0);
-      wg.visible = false;
+      // (rc.7) in the scene from here on: its own onBeforeRender reads the camera before the scene pass each frame, so
+      // the frame the camera leaves the pose draws the world grains already (rc.6 showed them a frame late, after the
+      // overlay had thinned: a dim frame on an abrupt departure). At uGrow 0 every grain is clipped: nothing is drawn.
+      wg.visible = true;
       return p;
     },
     reveal(k) { ov.reveal(k); wd.reveal(k); },

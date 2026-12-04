@@ -867,8 +867,9 @@ const TAKEOVER_GRAINS = (no = 9) => {
 }
 const LOOK_AT = { 9: 'overlay', 11: 'world', 12: 'seamless' }
 const PREFIX = { 9: 'takeover', 11: 'takeover-world', 12: 'takeover-seamless' }
-// 'seamless': its world set, in the scene: placed (its count) and whether it is drawn
-const WORLD_PART = (no) => { const p = window.__stage?.probe?.scene?.getObjectByName(`takeover:${no}:world`); return p ? { n: p.geometry.getAttribute('position').count, drawn: p.visible, inScene: true } : null }
+// 'seamless': its world set, in the scene: placed (its count) and whether any of it is drawn (rc.7: in the scene from its
+// placing on; its grains not yet started, at the pose all of them, are clipped)
+const WORLD_PART = (no) => { const p = window.__stage?.probe?.scene?.getObjectByName(`takeover:${no}:world`); return p ? { n: p.geometry.getAttribute('position').count, drawn: p.visible && p.material.uniforms.uGrow.value > 0, inScene: true } : null }
 const STILL = (no) => `.slidev-page-${no} .st-still`
 scenario('takeover-grains-and-plate', {}, () => takeoverGrainsAndPlate(9))
 scenario('takeover-world-grains-and-plate', {}, () => takeoverGrainsAndPlate(11))

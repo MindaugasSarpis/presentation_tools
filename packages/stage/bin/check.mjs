@@ -49,7 +49,8 @@
 //                       the slide's <StageTakeover> (its n by the tier's share).
 //                       The tier is --tier, else stage.tier, else 0
 //   bad-prop            a <StageTakeover> whose `look` is none of the element's (elements/takeover/looks.js):
-//                       the component would warn and take 'overlay'
+//                       the component would warn and take 'overlay'; (warning) one whose `n` the check cannot
+//                       read as a number (the grain budget counts the default)
 //   unknown-component   (warning) a <Count> tag, and no Count the deck registers itself:
 //                       the addon's counter is <StageCount> (a talk's own Count.vue removed, a tag not renamed)
 //
@@ -61,7 +62,7 @@ import { pathToFileURL } from 'node:url';
 import { CORE_TYPES, PLUGIN_TYPES, STAGE_KEYS, OPTION_KEYS, SPACE_KEYS, ENTERABLE, anchorIds } from '../stage/types.js';
 import { PALETTES, DEFAULT_PALETTE, resolveLook } from '../stage/palette.js';
 import { placesDecl } from '../stage/place-groups.js';
-import { GRAIN_BUDGET, slideSteps, litGrains, grainCount, takeoverGrains } from '../stage/budget.js';
+import { GRAIN_BUDGET, slideSteps, litGrains, grainCount, takeoverGrains, takeoverTags, TAKEOVER_N } from '../stage/budget.js';
 import { lookOf as takeoverLook } from '../elements/takeover/looks.js';
 
 const DECK_NAMES = ['deck.md', 'slides.md'];
@@ -552,18 +553,17 @@ function checkCount(deck, slides, components, add) {
 }
 
 // A <StageTakeover look="…"> (or :look="'…'") the element does not have: the slide would warn in the console and
-// take 'overlay', which is not the look the talk asked for. `slides`: the deck's (to name the slide), null for a page.
+// take 'overlay', which is not the look the talk asked for. And an `n` the check cannot read as a number (a bound
+// expression): the grain budget then counts the default. `slides`: the deck's (to name the slide), null for a page.
+// Each tag is read whole (stage/budget.js takeoverTags: over lines, a `>` inside an attribute).
 function checkTakeover(src, slides, add) {
-  const lines = String(src).split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    for (const m of lines[i].matchAll(/<StageTakeover\b([^>]*)>/g)) {
-      const a = m[1].match(/(?:^|\s)look="([^"]*)"/) || m[1].match(/(?:^|\s):look="'([^']*)'"/);
-      if (!a) continue;
-      try { takeoverLook(a[1]); } catch (e) {
-        const s = slides ? slides.filter((x) => x.line <= i + 1).at(-1) : null;
-        add('bad-prop', `${s ? `slide ${s.no}: ` : ''}<StageTakeover>: ${e.message.replace(/^takeover: /, '')}`, s ? { slide: s.no, line: i + 1 } : { line: i + 1 });
-      }
+  for (const t of takeoverTags(src)) {
+    const s = slides ? slides.filter((x) => x.line <= t.line).at(-1) : null;
+    const where = s ? { slide: s.no, line: t.line } : { line: t.line }, at = s ? `slide ${s.no}: ` : '';
+    if (t.look != null) {
+      try { takeoverLook(t.look); } catch (e) { add('bad-prop', `${at}<StageTakeover>: ${e.message.replace(/^takeover: /, '')}`, where); }
     }
+    if (t.nText != null && t.n == null) add('bad-prop', `${at}<StageTakeover>: :n="${t.nText}" is not a number the check can read: counted as ${TAKEOVER_N.toLocaleString('en').replace(/,/g, ' ')} in the grain budget`, where, 'warning');
   }
 }
 

@@ -99,13 +99,32 @@ export function litGrains({ objects = [], steps = {}, tier = 0, stepped = new Se
 export const TAKEOVER_N = 140000;
 export const TAKEOVER_SHARE = [1, 0.7, 0.4, 0.25];
 export function takeoverGrains(body, tier = 0) {
-  const text = String(body ?? '').replace(/<!--[\s\S]*?-->/g, '');
   let total = 0;
-  for (const [, attrs] of text.matchAll(/<StageTakeover\b([^>]*)>/g)) {
-    const m = /:n="\s*(\d+(?:\.\d+)?)\s*"/.exec(attrs);
-    total += Math.round((m ? Number(m[1]) : TAKEOVER_N) * TAKEOVER_SHARE[tierOf(tier)]);
-  }
+  for (const t of takeoverTags(body)) total += Math.round((t.n ?? TAKEOVER_N) * TAKEOVER_SHARE[tierOf(tier)]);
   return total;
+}
+// Each <StageTakeover …> in a slide's or page's text, read whole: over lines, with a `>` inside a quoted attribute;
+// one inside an HTML comment is not one. → [{ line (1-based), attrs, look, n, nText }]: `look` from look="…" or
+// :look="'…'"; `nText` what :n="…" (or n="…") says, `n` it as a number when it is a literal one, else null.
+export function takeoverTags(text) {
+  const src = String(text ?? '').replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '));
+  const out = [];
+  const open = /<StageTakeover(?=[\s/>])/g;
+  let m;
+  while ((m = open.exec(src))) {
+    let i = m.index + m[0].length, q = null;
+    for (; i < src.length; i++) {
+      const ch = src[i];
+      if (q) { if (ch === q) q = null; } else if (ch === '"' || ch === "'") q = ch; else if (ch === '>') break;
+    }
+    const attrs = src.slice(m.index + m[0].length, i);
+    const lk = /(?:^|\s)look="([^"]*)"/.exec(attrs) || /(?:^|\s):look="'([^']*)'"/.exec(attrs);
+    const nn = /(?:^|\s):?n="([^"]*)"/.exec(attrs);
+    const nText = nn ? nn[1].trim() : null;
+    out.push({ line: src.slice(0, m.index).split('\n').length, attrs, look: lk ? lk[1] : null, nText, n: nText != null && /^\d+(?:\.\d+)?$/.test(nText) ? Number(nText) : null });
+    open.lastIndex = i;
+  }
+  return out;
 }
 
 // 1 100 000 → '1.1M', 223 200 → '223k'

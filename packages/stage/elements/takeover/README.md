@@ -42,15 +42,22 @@ below runs at 500 000.)
 
 How `'seamless'` works. At the pose and while the still dissolves it is `'overlay'` exactly:
 only the overlay grains are drawn, and they are the still. When the slide has a `path`, the
-`'world'` grains are placed with them from the same frame and camera, but are not drawn yet.
+`'world'` grains are placed with them from the same frame and camera; none of them is drawn yet
+(each is clipped until its turn, so the set costs no fill at the pose, and it is in the scene
+from the start, so the frame a sudden move takes the camera far out already has them).
 As the camera leaves the pose (`uDepart` goes from 0 at the pose to 1 at 3° or 1.6 units), the
 two are cross-faded over `c`, a smoothstep of `uDepart`. The world grains come in one by one in
 a random order, each fading in over a fifth of the cross-fade, so none pops in; a grain that
 has not started is not drawn. The overlay grains' light is whatever share of the world's light
-is not in yet, so the two always add up to one look's worth of light. Once `c` is 1 the
-overlay grains are no longer drawn (the overlay pass rests), and from then the slide is
-`'world'` until the grains are placed again. Without a `path` the camera never leaves the
-pose, so only the overlay grains are made.
+is not in yet, so the two always add up to one look's worth of light, also with the post
+chain off (the light mode draws the overlay straight onto the screen; its light is divided by
+the share of its grains still drawn). Up to here it goes both ways: back towards the pose the
+world grains go out again and the overlay comes back. Once `c` is 1, or earlier when the
+overlay set has thinned to nothing (when it has fewer grains than the world set, the world
+grains coming in leave it no share before `c` is 1), the overlay grains are dropped (the overlay
+pass rests), and from then the slide is `'world'`, even back at the pose, until the grains
+are placed again (the next arrival, or a rebuilt world). Without a `path` the camera never
+leaves the pose, so only the overlay grains are made.
 
 The grain budget: the two sets together never draw more grains than the larger set alone.
 As the world grains come in, the overlay set thins (a random share of its grains is no longer

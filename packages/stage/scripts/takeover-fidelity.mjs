@@ -19,6 +19,9 @@
 //             bands is at most --max-edge (0.5) of the same frame's with the fray off (rc.5's border), on 'seamless'
 //             and on 'world' (edge() below). Neither look may warn on these numbers.
 //
+//   seamless, post off: the same turn through the cross-fade with ?stage-post=off (the light mode: the overlay drawn
+//             straight onto the screen): no step over --max-step, no frame outside its two ends ±1.
+//
 //   node scripts/takeover-fidelity.mjs [--only overlay|seamless] [--out DIR] [--dpr 1] [--min-ssim 0.95]
 //                                      [--max-luma 3] [--min-world 0.97] [--max-step 6] [--tier 0]
 //
@@ -163,13 +166,13 @@ if (MAIN) {
 
   // a page on a slide of the deck: its world up, the full pixel ratio held (a software renderer's slow frames would
   // step the frame guard down), its page errors and the takeover's console warnings kept
-  async function open(no) {
+  async function open(no, query = '') {
     const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: opt.dpr })
     const page = await ctx.newPage()
     page.errors = []; page.warnings = []
     page.on('pageerror', (e) => { if (!/Wake Lock/i.test(e.message)) page.errors.push(e.message.slice(0, 200)) })
     page.on('console', (m) => { if (m.type() === 'warning' && /takeover/i.test(m.text())) page.warnings.push(m.text().slice(0, 200)) })
-    await page.goto(`http://localhost:${port}/?stage-tier=${opt.tier}#/${no}`, { waitUntil: 'load' })
+    await page.goto(`http://localhost:${port}/?stage-tier=${opt.tier}${query ? '&' + query : ''}#/${no}`, { waitUntil: 'load' })
     await page.waitForFunction((n) => window.__stage?.state?.().slide === n, no, { timeout: 60000 })
     await page.waitForFunction(() => window.__stage?.probe?.scene, null, { timeout: 60000, polling: 50 })
     await page.evaluate(() => window.__stage.holdQuality())
@@ -299,7 +302,7 @@ if (MAIN) {
       if (opt.out) await writeFile(join(opt.out, 'luma.csv'), 'k,t,yaw,depart,overlay_mix,overlay_keep,world_grow,overlay_drawn,world_drawn,grains_drawn,luma\n' + rows.map((r) => [r.k, r.t.toFixed(2), r.yaw.toFixed(3), r.depart?.toFixed(4), r.mix?.toFixed(4), r.keep?.toFixed(4), r.grow?.toFixed(4), r.ov ? 1 : 0, r.wv ? 1 : 0, r.drawn, r.luma.toFixed(3)].join(',')).join('\n') + '\n')
       let step = 0, at = 0
       for (let i = 1; i < rows.length; i++) { if (rows[i].k !== rows[i - 1].k + 1) continue; const d = Math.abs(rows[i].luma - rows[i - 1].luma); if (d > step) { step = d; at = rows[i].k } }
-      const xs = rows.filter((r) => r.ov && r.wv)
+      const xs = rows.filter((r) => r.ov && r.grow > 1e-4)
       const row = (k) => rows.find((r) => r.k === k)
       console.log(`     the turn: ${poses.length} frames at ${TURN.fps} fps over ${TURN.seconds} s to ${TURN.deg}° (${rows.length} taken: each through the cross-fade); cross-fade over frames ${xs[0]?.k}–${xs.at(-1)?.k} (${xs[0]?.yaw.toFixed(2)}°–${xs.at(-1)?.yaw.toFixed(2)}°), the overlay set dropped at frame ${dropAt} (${row(dropAt)?.yaw.toFixed(2)}°)`)
       console.log(`     mean luma: pose ${rows[0].luma.toFixed(2)}, half way (frame ${mid?.k}, c ${mid?.c?.toFixed(3)}) ${row(mid?.k)?.luma.toFixed(2)}, 20° ${row(at20)?.luma.toFixed(2)}, 38° ${rows.at(-1).luma.toFixed(2)}; largest step between consecutive frames ${step.toFixed(2)} (frames ${at - 1}→${at}, gate ≤ ${opt.maxStep})`)
@@ -314,6 +317,30 @@ if (MAIN) {
       gate(rows.every((r) => r.drawn <= r.cap + 2), `the two sets drew ${most.drawn} grains at frame ${most.k}, more than ${most.cap}`)
       gate(!seam.warnings.length, `'seamless' warned: ${seam.warnings.join('; ')}`)
       gate(!seam.errors.length, `page errors: ${seam.errors.join('; ')}`)
+    }
+
+    // ---- 'seamless' with the post chain off (the light mode, ?stage-post=off): the overlay drawn straight onto the
+    // screen, its light a sum over the expected weight (rc.7: divided by the share of its grains kept). The turn's
+    // frames through the cross-fade and 15 past it: no step over --max-step, and no frame darker (or brighter) than
+    // both ends of the cross-fade by more than 1 (rc.6 dipped there: the thinning darkened the overlay on top of its share)
+    if (seam && dropAt != null) {
+      console.log('   seamless, post off (slide 3, ?stage-post=off)')
+      const P = await open(SLIDE.seamless, 'stage-post=off')
+      await P.page.waitForFunction((no) => { const h = window.__stage?.probe, p = h?.overlay?.getObjectByName('takeover:' + no); return p && p.visible && p.material.uniforms.uReveal.value >= 1 && !document.querySelector(`.slidev-page-${no} .stage-takeover .st-still`) }, P.no, { timeout: 90000, polling: 100 })
+      await P.page.waitForTimeout(300)
+      const lum = []
+      for (const p of poses.slice(0, dropAt + 16)) { await pose(P.page, p); lum.push(lumaOf(await shot(P.page))) }
+      let step = 0, at = 0
+      for (let i = 1; i < lum.length; i++) { const d = Math.abs(lum[i] - lum[i - 1]); if (d > step) { step = d; at = i } }
+      const lo = Math.min(lum[0], lum.at(-1)) - 1, hi = Math.max(lum[0], lum.at(-1)) + 1
+      const worst = lum.reduce((a, v, i) => { const off = v < lo ? lo - v : v > hi ? v - hi : 0; return off > a.off ? { off, i, v } : a }, { off: 0, i: -1, v: 0 })
+      const mn = Math.min(...lum), mi = lum.indexOf(mn)
+      console.log(`     ${lum.length} frames: pose ${lum[0].toFixed(2)}, half way (frame ${mid.k}) ${lum[mid.k].toFixed(2)}, lowest ${mn.toFixed(2)} (frame ${mi}), frame ${lum.length - 1} ${lum.at(-1).toFixed(2)}; largest step ${step.toFixed(2)} (frames ${at - 1}→${at}, gate ≤ ${opt.maxStep}); outside the ends ±1 by at most ${worst.off.toFixed(2)}${worst.i >= 0 ? ` (frame ${worst.i})` : ''}`)
+      if (opt.out) await writeFile(join(opt.out, 'luma-post-off.csv'), 'k,luma\n' + lum.map((v, i) => `${i},${v.toFixed(3)}`).join('\n') + '\n')
+      gate(step <= opt.maxStep, `post off: a luma step of ${step.toFixed(2)} between frames ${at - 1} and ${at}`)
+      gate(worst.off === 0, `post off: frame ${worst.i} at ${worst.v.toFixed(2)} is outside the cross-fade's ends (${lum[0].toFixed(2)}, ${lum.at(-1).toFixed(2)}) ±1`)
+      gate(!P.page.errors.length, `post off: page errors: ${P.page.errors.join('; ')}`)
+      await P.ctx.close()
     }
 
     // ---- 'overlay' (slide 2): the gate as rc.3 had it; and the overlay alone at the turn's half-way pose

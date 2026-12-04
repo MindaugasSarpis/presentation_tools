@@ -109,9 +109,9 @@ test('\'seamless\': the overlay set in the overlay, the world set in the scene, 
   const cam = camAt();
   b.place(cam, RECT, RECT);
   b.reveal(1);
-  // at the pose: the overlay alone (the still); the world set placed but not drawn
+  // at the pose: the overlay alone (the still); the world set placed, none of its grains started (rc.7: in the scene, all clipped)
   assert.equal(b.group.visible, true);
-  assert.equal(w.group.visible, false);
+  assert.equal(w.group.material.uniforms.uGrow.value, 0);
   assert.equal(b.group.material.uniforms.uMix.value, 1);
   assert.equal(b.group.material.uniforms.uKeep.value, 1);
   assert.equal(w.group.material.uniforms.uGrow.value, 0);
@@ -121,8 +121,7 @@ test('\'seamless\': the overlay set in the overlay, the world set in the scene, 
   frame(b, cam);
   assert.equal(b.group.material.uniforms.uMix.value, 1, 'still at the pose: no cross-fade');
   cam.rotation.y = 1e-9; cam.updateMatrixWorld(); frame(b, cam);
-  assert.equal(w.group.visible, false, 'a rounding error\'s departure does not draw the world set');
-  assert.equal(w.group.visible, false);
+  assert.ok(w.group.material.uniforms.uGrow.value < 1e-9, 'a rounding error\'s departure starts no world grain');
   b.dispose();
 });
 
@@ -181,7 +180,7 @@ test('\'seamless\': as the camera leaves the pose the overlay\'s light goes as t
   let k = at(0.25);
   assert.ok(Math.abs(ou.uMix.value - k.mix) < 1e-6, `overlay light ${ou.uMix.value}`);
   assert.ok(Math.abs(ou.uKeep.value - k.keep) < 1e-6, `overlay kept ${ou.uKeep.value}`);
-  assert.equal(w.group.visible, true, 'the world set drawn from the next frame on');
+  assert.equal(w.group.visible, true, 'the world set in the scene');
   turn(1.5);    // half way
   k = at(0.5);
   assert.ok(Math.abs(ou.uMix.value - 0.5) < 1e-6);
@@ -211,7 +210,6 @@ test('\'seamless\': as the camera leaves the pose the overlay\'s light goes as t
   assert.equal(ou.uKeep.value, 1);
   b.place(cam, RECT, RECT);
   assert.equal(b.group.visible, true);
-  assert.equal(w.group.visible, false);
   assert.equal(wu.uGrow.value, 0);
   assert.equal(wu.uFade.value, 1);
   b.dispose();
