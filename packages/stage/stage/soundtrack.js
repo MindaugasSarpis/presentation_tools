@@ -167,26 +167,28 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     if (t && m.current === t && t.e.paused && !t.e.ended) m.play(t);
   };
   m.play = (t) => {
-    const p = t.e.play();
+    let p;
+    try { p = t.e.play(); } catch (err) { p = Promise.reject(err); }
     p?.catch?.((err) => {
       // no press yet in this window: again on the next one
       console.warn('StageSoundtrack:', err?.message);
-      m.pending = () => t.e.play()?.catch?.(() => {});
+      m.pending = () => { try { t.e.play()?.catch?.(() => {}); } catch { /* refused again: the next press */ } };
     });
   };
-  // Unlock a track for a later play(): a browser that wants a gesture for sound (Safari) lets an element play once it
-  // has played inside one. Called inside a press (a slide's entry, a key): a muted play, then a pause, unless the
-  // track was begun meanwhile. A refused one (no gesture) is tried again on the next call. → the track
+  // Unlock a track for a later play(): a browser that wants a gesture for sound (Safari) lets an element play with
+  // sound once it has played inside one. Called inside a press (a slide's entry, a key): an ordinary play at volume 0
+  // (not a muted one: Safari does not count a muted play, and unmuting a playing element outside a press makes it
+  // pause and rejects the promise), then a pause, unless the track was begun meanwhile. A refused one (no gesture)
+  // is caught and tried again on the next call. → the track
   m.prime = (src) => {
     const t = m.track(src);
     if (t.unlocked || t.priming || m.playing(t)) return t;
     t.priming = true;
     const e = t.e;
-    e.muted = true;
+    m.set(t, 0);
     const end = (ok) => {
       t.priming = false; t.unlocked = ok;
       if (ok && m.current !== t) e.pause();
-      e.muted = false;
     };
     try { const p = e.play(); if (p?.then) p.then(() => end(true), () => end(false)); else end(true); } catch { end(false); }
     return t;

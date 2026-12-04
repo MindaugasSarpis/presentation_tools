@@ -491,7 +491,10 @@ function pageInit(cfg) {
         let cap = capMs;
         if (!still && wall >= capMs && wall > 2000) {
           const pace = (s.clock - c0) / (wall / 1000);
-          const left = Math.max(0, min - (s.clock - anchor)) + s.clockLeft;
+          // (still flying, or its forms not yet assembled when the wall cap lands: a path that ends just as the cap
+          // does, on a slow renderer, then needs its landing and `min` more engine-seconds: count them, else the cap
+          // is not stretched and the frame is called unsettled a moment before it would have settled)
+          const left = Math.max(s.flying || !s.assembled ? min : 0, min - (s.clock - anchor)) + s.clockLeft;
           if (pace > 0) cap = Math.min(capMs * 4, Math.max(capMs, wall + (left / pace) * 1250));
           if (cap > capMs) stretched = Math.round(cap);
         }

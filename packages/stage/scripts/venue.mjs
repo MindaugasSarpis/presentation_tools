@@ -1165,7 +1165,7 @@ const GESTURE_RULE = () => {
       window.__refused.push(this.currentSrc || this.src)
       return Promise.reject(new DOMException('play() with no press (the venue suite\'s gesture rule)', 'NotAllowedError'))
     }
-    if (pressed) unlocked.add(this)
+    if (pressed && !this.muted) unlocked.add(this)   // a muted play does not unlock sound (Safari)
     return play.apply(this, a)
   }
 }

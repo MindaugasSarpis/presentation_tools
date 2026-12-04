@@ -259,21 +259,21 @@ test('an accent with a level and a call, held and let go: the level lands once, 
 // The music was started from an animation-frame tick, outside the presenter's key press, and a browser that wants a
 // gesture for sound refused it. Now the slide's entry (inside the press) unlocks the track (a muted play, then a
 // pause), starts it there when clipAt is 0, and every press unlocks the tracks a clipAt waits on.
-test('prime: a muted play and a pause unlock the track; once unlocked, nothing more; a track begun meanwhile keeps playing', async () => {
+test('prime: an ordinary play at volume 0 and a pause unlock the track (Safari does not count a muted play); once unlocked, nothing more; a track begun meanwhile keeps playing', async () => {
   const { m } = rig();
   const t = m.prime('audio/cue.ogg');
-  assert.equal(t.e.plays, 1); assert.equal(t.e.muted, true);
+  assert.equal(t.e.plays, 1); assert.ok(!t.e.muted, 'not a muted play: Safari does not count one'); assert.equal(t.e.volume, 0);
   await sleep(5);
-  assert.equal(t.e.paused, true, 'paused again'); assert.equal(t.e.muted, false, 'unmuted again'); assert.equal(t.unlocked, true);
+  assert.equal(t.e.paused, true, 'paused again'); assert.equal(t.unlocked, true);
   m.prime('audio/cue.ogg'); assert.equal(t.e.plays, 1, 'once unlocked, not again');
   // primed and begun at once (clipAt 0): the prime's pause does not stop it
   const u = m.prime('audio/cue2.ogg'); m.begin('audio/cue2.ogg', 0.5);
   await sleep(5);
-  assert.equal(u.e.paused, false, 'the begun track plays on'); assert.equal(u.e.muted, false);
+  assert.equal(u.e.paused, false, 'the begun track plays on'); assert.ok(!u.e.muted);
   // a refused prime (no gesture): not unlocked, tried again on the next prime
   const v = m.track('audio/cue3.ogg'); v.e.play = () => { v.e.plays++; return Promise.reject(new Error('NotAllowedError')); };
   m.prime('audio/cue3.ogg'); await sleep(5);
-  assert.equal(v.unlocked, false); assert.equal(v.e.muted, false);
+  assert.equal(v.unlocked, false); assert.ok(!v.e.muted);
   m.prime('audio/cue3.ogg'); assert.equal(v.e.plays, 2);
 });
 test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s; every press unlocks the tracks a clipAt waits on', () => {
