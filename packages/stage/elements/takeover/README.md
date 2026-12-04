@@ -32,8 +32,13 @@ not to show, and likes `'world'`'s bright cloud (A on the comparison) once the c
 The slide has a `path` that holds the pose while the still dissolves and then moves:
 
 ```md
-<StageTakeover src="figures/web_last.jpg" look="seamless" :n="500000" :size="2.2" :gain="0.42" />
+<StageTakeover src="figures/web_last.jpg" look="seamless" :n="300000" :size="2.84" :gain="0.5" />
 ```
+
+(300 000 grains so the slide stays near its grain budget with the talk's own 280 000 round it;
+`size` 2.84 is rc.2's 2.2 / √0.6, the engine's rule for a share of the grains. At these numbers
+the hand-over at the pose measures SSIM 0.964 and Δ mean luma 0.03 on the fixture; the gate
+below runs at 500 000.)
 
 How `'seamless'` works. At the pose and while the still dissolves it is `'overlay'` exactly:
 only the overlay grains are drawn, and they are the still. When the slide has a `path`, the
@@ -60,11 +65,23 @@ the overlay part's.
 Measured on MasterTalk's frame (`scripts/takeover-fidelity.mjs`, 1920×1080): at the pose
 SSIM 0.978 and Δ mean luma 0.11 against the still (the gate wants ≥ 0.95 and ≤ 3). On a turn
 of 38° over 6 s, taken at 50 fps, the cross-fade runs over the first 3° (about 1 s on that
-path) and the mean luma goes from 37.0 to 46.3 with no step above 1.44 between frames (the
-gate wants ≤ 6; it dips by 0.3 at most on the way). Half way it is 39.6, between the overlay's
-36.2 and the world's 46.4 at that pose. At most 500 203 grains are drawn in any frame, against
+path) and the mean luma goes from 37.0 to 41.2 with no step above 1.11 between frames (the
+gate wants ≤ 6; on the way it sways by about 1 as the overlay thins and the border frays).
+Half way it is 38.1, between the overlay's 36.2 and the world's 43.9 at that pose. At most 500 203 grains are drawn in any frame, against
 500 202 for either set alone. Every frame past the cross-fade is the `'world'` frame of the
 same pose (SSIM 1.000; the gate wants ≥ 0.97).
+
+**The border, turned** (rc.6, both `'world'` and `'seamless'`). Seen from the side, the
+picture's straight edge read as a cut against the grains round it (MasterTalk, 4 Dec). As
+the camera leaves the pose (`uDepart`, as the overlay's), the border now frays: each grain's
+light goes with its distance from the border, over a width that changes along it (0.15–0.45
+of the picture's height) and with each grain its own threshold, so the edge thins out grain
+by grain. At the pose nothing changes. On the fixture at 38°, the steepest luma step across
+the long borders (8-px bands, from just outside to 64 px in) is 0.99 at the top and 0.36 at
+the bottom, against 4.12 and 4.47 with the fray off; the gate wants at most half. The left
+border at that turn carries the bright core and its bloom (light in the post chain, not the
+grains' edge), so the fray changes little there (7.60 against 7.74); it is reported, not
+gated.
 
 With `look: 'world'`, `size`, `gain` and the sampler's numbers mean what they meant on
 rc.2: `size` is a grain's size at the reference depth in world units (0.5 unset), `gain` the
@@ -75,7 +92,8 @@ overlay's and do nothing here; neither does the overlay's gain warning nor the s
 warnings below (the grains are not the still, so the scrim and the sway do not set them
 apart from it). Under `'seamless'` the slide warnings apply (at the pose it is the still) and
 the gain warning does not (rc.2's numbers go to the world part). On the comparison's frame, turned 0°, 20° and 38°, rc.5's `'world'` with those
-numbers renders the same pixels as rc.2 (SSIM 1.000 against rc.2's frames at 3840×2160).
+numbers rendered the same pixels as rc.2 (SSIM 1.000 against rc.2's frames at 3840×2160); since
+rc.6 it does at the pose, and turned its border frays (above).
 Everything about the slow machine below holds for both looks.
 
 From Innoday (23 Oct 2026): `setup/takeover.js` (the sampler, the placement along the

@@ -314,3 +314,44 @@ test('the check\'s takeover numbers are the element\'s', () => {
   assert.equal(TAKEOVER_N, TAKEOVER.grains);
   assert.deepEqual(TAKEOVER_SHARE, SHARE);
 });
+
+// ---- the 'world' grains' border, turned (MasterTalk, 4 Dec: seen from the side, 40–52 s into the flight, the
+// picture's straight edge read as a cut against the talk's own grains round it) ------------------------------------
+import { frayOf, FRAY } from '../elements/takeover/index.js';
+test('frayOf: 1 inside, thinning to 0 at the border over an uneven width, grain by grain (no straight line)', () => {
+  const n = 20000, uv = new Float32Array(n * 2);
+  let a = 3; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+  for (let k = 0; k < n; k++) { uv[k * 2] = rnd(); uv[k * 2 + 1] = rnd(); }
+  const f = frayOf({ n, uv }, { width: 1920, height: 1080 });
+  const ar = 1920 / 1080, d = (k) => Math.min(uv[k * 2] * ar, (1 - uv[k * 2]) * ar, uv[k * 2 + 1], 1 - uv[k * 2 + 1]);
+  for (let k = 0; k < n; k++) {
+    assert.ok(f[k] >= 0 && f[k] <= 1);
+    if (d(k) >= FRAY.width * FRAY.most) assert.equal(f[k], 1, 'inside the widest fray: whole');
+  }
+  // at the border nearly nothing; at the same distance from it, grains differ (a ragged edge, not a line)
+  const at = (lo, hi) => [...f].filter((_, k) => d(k) >= lo && d(k) < hi);
+  const edge = at(0, 0.01), mid = at(0.06, 0.08);
+  assert.ok(edge.reduce((s, v) => s + v, 0) / edge.length < 0.1, 'at the border: nearly none');
+  const m = mid.reduce((s, v) => s + v, 0) / mid.length, sd = Math.sqrt(mid.reduce((s, v) => s + (v - m) ** 2, 0) / mid.length);
+  assert.ok(m > 0.15 && m < 0.85 && sd > 0.25, `ragged: mean ${m.toFixed(2)}, spread ${sd.toFixed(2)}`);
+  assert.deepEqual([...frayOf({ n: 50, uv: uv.subarray(0, 100) }, { width: 1920, height: 1080 })], [...frayOf({ n: 50, uv: uv.subarray(0, 100) }, { width: 1920, height: 1080 })]);
+});
+
+test('\'world\': the border frays as the camera leaves the pose (uDepart), nothing at the pose', () => {
+  const s = samplePixels(picture(96, 54), 96, 54, { n: 3000 });
+  const b = buildTakeover({ sample: s, look: 'world', size: 2.2, gain: 0.42 }, {});
+  const m = b.group.material;
+  assert.match(m.vertexShader, /vAlpha \*= mix\(1\.0, aFray, uDepart\);/);
+  const cam = camAt();
+  b.place(cam, RECT, RECT);
+  const fr = b.group.geometry.getAttribute('aFray');
+  assert.equal(fr.count, s.n);
+  assert.ok([...fr.array].some((v) => v < 0.5), 'grains at the border fray');
+  b.group.onBeforeRender(R, null, cam);
+  assert.equal(m.uniforms.uDepart.value, 0, 'at the pose: rc.2\'s border');
+  cam.rotation.y = (1.5 * Math.PI) / 180; cam.updateMatrixWorld(); b.group.onBeforeRender(R, null, cam);
+  assert.ok(Math.abs(m.uniforms.uDepart.value - 0.5) < 0.01, `half way at 1.5°: ${m.uniforms.uDepart.value}`);
+  cam.rotation.y = (20 * Math.PI) / 180; cam.updateMatrixWorld(); b.group.onBeforeRender(R, null, cam);
+  assert.equal(m.uniforms.uDepart.value, 1);
+  b.dispose();
+});

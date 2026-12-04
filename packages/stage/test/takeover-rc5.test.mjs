@@ -110,7 +110,9 @@ test('the \'world\' builder is rc.2\'s: the same grains, sizes, colours and shad
     assert.deepEqual([...b.group.geometry.getAttribute(name).array], [...ref.pts.geometry.getAttribute(name).array], name);
   }
   const m = b.group.material, r = ref.pts.material;
-  assert.equal(m.vertexShader, r.vertexShader);
+  // (rc.6: rc.2's with the border's fray as the camera leaves the pose, off at it: takeover-rc6.test.mjs)
+  assert.equal(m.vertexShader.replace('attribute float aFray;\nuniform float uDepart;\n', '').replace('  vAlpha *= mix(1.0, aFray, uDepart);\n', ''), r.vertexShader);
+  assert.equal(m.uniforms.uDepart.value, 0);
   assert.equal(m.fragmentShader, r.fragmentShader);
   assert.equal(m.blending, AdditiveBlending);
   assert.equal(m.uniforms.uGain.value, 0.42);

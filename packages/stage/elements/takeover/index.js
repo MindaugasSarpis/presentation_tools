@@ -292,13 +292,7 @@ function buildOverlay(o) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   const seen = { h: -1, css: 1 };
   // how far the camera has left that pose: 0 there, 1 once it has moved 0.06 of the reference depth (1.6 units) or turned 3°
-  const departure = (cam) => {
-    const e = cam.matrixWorld.elements;
-    const moved = Math.hypot(e[12] - from.pos[0], e[13] - from.pos[1], e[14] - from.pos[2]);
-    const cos = -(e[8] * from.fwd[0] + e[9] * from.fwd[1] + e[10] * from.fwd[2]) / Math.max(1e-6, Math.hypot(e[8], e[9], e[10]));
-    const deg = Math.acos(Math.min(1, Math.max(-1, cos))) * 180 / Math.PI;
-    return clamp01(Math.max(moved / (0.06 * from.zref), deg / 3));
-  };
+  const departure = (cam) => departOf(cam, from);
   pts.onBeforeRender = (r, _s, cam) => {
     u.uTime.value = worldTime() || (performance.now() - t0) / 1000;
     // page px → buffer px: the target drawn into (the overlay's) over the canvas as it stands on the
@@ -328,12 +322,7 @@ function buildOverlay(o) {
       for (let k = 0; k < n; k++) a.array[k] = size * spacing * spread[k] * p.size[k] * p.zref;
       a.needsUpdate = true;
       geo.computeBoundingSphere();
-      camera.updateMatrixWorld();
-      const e = camera.matrixWorld.elements;
-      from.pos = [e[12], e[13], e[14]];
-      const l = Math.hypot(e[8], e[9], e[10]) || 1;
-      from.fwd = [-e[8] / l, -e[9] / l, -e[10] / l];
-      from.zref = p.zref;
+      Object.assign(from, poseOf(camera, p.zref));
       u.uReveal.value = 0; u.uFade.value = 1; u.uDepart.value = 0;
       seen.h = -1;   // the page's size read again
       pts.visible = true;
@@ -450,12 +439,20 @@ function buildSeamless(o) {
 // The engine's depth grains (stage/depth-grains.js makeDepthGrains, additive, in the scene under the post
 // chain) at a fixed scale (s0 1: a grain's place is its world position); each grain's own size times its
 // depth over the reference, so every grain is as large on screen from where it was made.
+// rc.6: and, as the camera leaves the pose (uDepart, as the overlay's), the picture's border frays (frayOf): seen from
+// the side its straight edge was a cut against the grains round it (MasterTalk, 4 Dec). At the pose it is rc.2's.
 function buildWorld(o) {
   const s = o.sample, n = s.n;
   const blank = { pos: new Float32Array(n * 3), keep: new Float32Array(n).fill(1), flag: new Float32Array(n), edge: new Float32Array(n).fill(1) };
   const pts = makeDepthGrains(s, blank, { s0: 1, size: o.size ?? TAKEOVER_WORLD.size, gain: o.gain ?? TAKEOVER_WORLD.gain, name: o.name || 'takeover' });
   pts.visible = false;
   const geo = pts.geometry, u = pts.material.uniforms;
+  geo.setAttribute('aFray', new BufferAttribute(new Float32Array(n).fill(1), 1));
+  u.uDepart = { value: 0 };
+  pts.material.vertexShader = frayShader(pts.material.vertexShader);
+  const from = { pos: [0, 0, 0], fwd: [0, 0, -1], zref: TAKEOVER.zref };
+  const own = pts.onBeforeRender;
+  pts.onBeforeRender = (r, sc, cam, ...a) => { u.uDepart.value = departOf(cam, from); own.call(pts, r, sc, cam, ...a); };
   const base = geo.getAttribute('aSize').array.slice();   // each grain's own size before its depth
   const placing = { near: o.near, far: o.far, relief: o.relief, jitter: o.jitter, lift: o.lift, seed: o.seed };
   for (const k of Object.keys(placing)) if (placing[k] == null) delete placing[k];
@@ -468,11 +465,14 @@ function buildWorld(o) {
       const set = (name, arr) => { const a = geo.getAttribute(name); a.array.set(arr); a.needsUpdate = true; };
       set('position', p.pos);
       set('aEdge', p.edge);
+      set('aFray', frayOf(s, rect));
+      pts.userData.uv = s.uv;   // (the probes: which grains are the border's)
       const sz = geo.getAttribute('aSize');
       for (let k = 0; k < n; k++) sz.array[k] = base[k] * p.size[k];
       sz.needsUpdate = true;
       geo.computeBoundingSphere();
-      u.uReveal.value = 0; u.uFade.value = 1;
+      Object.assign(from, poseOf(camera, p.zref));
+      u.uReveal.value = 0; u.uFade.value = 1; u.uDepart.value = 0;
       pts.visible = true;
       return p;
     },
@@ -481,6 +481,38 @@ function buildWorld(o) {
     stop() { pts.visible = false; u.uReveal.value = 0; u.uFade.value = 1; },
     dispose() { pts.parent?.remove(pts); geo.dispose(); pts.material.dispose(); },
   };
+}
+
+// The border, turned: each grain's light by how far it is from the picture's border, over a width that changes along
+// the border (FRAY.width × least … most, by a smooth noise) and with each grain its own threshold, so the edge thins
+// out grain by grain into the space round it instead of ending on a straight line. 1 inside the widest fray.
+export const FRAY = { width: 0.3, least: 0.5, most: 1.5, seed: 17 };
+export function frayOf(s, rect, { width = FRAY.width, least = FRAY.least, most = FRAY.most, seed = FRAY.seed } = {}) {
+  const n = s.n, out = new Float32Array(n), ar = (rect?.width || 1) / Math.max(1, rect?.height || 1), rnd = mulberry(seed);
+  for (let k = 0; k < n; k++) {
+    const u = s.uv[k * 2], w = s.uv[k * 2 + 1], r = rnd();
+    const d = Math.min(u * ar, (1 - u) * ar, w, 1 - w);
+    const wl = width * (least + (most - least) * Math.min(1, Math.max(0, fbm(u * 3.3 + 7.1, w * 3.3 + 2.9))));
+    out[k] = d >= wl ? 1 : clamp01((d / wl - 0.85 * r) / 0.15);
+  }
+  return out;
+}
+// the 'world' grain shader (rc.2's) with the fray, as much as the camera has left the pose
+const frayShader = (vs) => vs.replace(/\}\s*$/, `  vAlpha *= mix(1.0, aFray, uDepart);
+}`).replace('void main() {', 'attribute float aFray;\nuniform float uDepart;\nvoid main() {');
+// where the grains were made from (the camera's place and forward, the reference depth), and how far a camera has
+// left it: 0 there, 1 once it has moved 0.06 of the reference depth (1.6 units) or turned 3°
+function poseOf(camera, zref) {
+  camera.updateMatrixWorld();
+  const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[9], e[10]) || 1;
+  return { pos: [e[12], e[13], e[14]], fwd: [-e[8] / l, -e[9] / l, -e[10] / l], zref };
+}
+function departOf(cam, from) {
+  const e = cam.matrixWorld.elements;
+  const moved = Math.hypot(e[12] - from.pos[0], e[13] - from.pos[1], e[14] - from.pos[2]);
+  const cos = -(e[8] * from.fwd[0] + e[9] * from.fwd[1] + e[10] * from.fwd[2]) / Math.max(1e-6, Math.hypot(e[8], e[9], e[10]));
+  const deg = Math.acos(Math.min(1, Math.max(-1, cos))) * 180 / Math.PI;
+  return clamp01(Math.max(moved / (0.06 * from.zref), deg / 3));
 }
 
 // a talk that registered its own `takeover` first (an eject) keeps it

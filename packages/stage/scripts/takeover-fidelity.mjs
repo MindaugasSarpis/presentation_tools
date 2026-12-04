@@ -14,7 +14,10 @@
 //             at the same pose (±1: no double light, no dip); at no frame do the two sets draw more grains than the
 //             larger alone (the slide's budget counts that); once the cross-fade is done the overlay set is no longer
 //             drawn, and the frames past it (the first, at 20° and at 38°) match slide 4's ('world', look A) at the
-//             same pose with SSIM ≥ --min-world. Neither 'seamless' nor 'world' may warn on these numbers.
+//             same pose with SSIM ≥ --min-world. At 38° the picture's long borders (top and bottom), seen from the
+//             side, may not end on a straight line: across each, the steepest luma step between neighbouring 8-px
+//             bands is at most --max-edge (0.5) of the same frame's with the fray off (rc.5's border), on 'seamless'
+//             and on 'world' (edge() below). Neither look may warn on these numbers.
 //
 //   node scripts/takeover-fidelity.mjs [--only overlay|seamless] [--out DIR] [--dpr 1] [--min-ssim 0.95]
 //                                      [--max-luma 3] [--min-world 0.97] [--max-step 6] [--tier 0]
@@ -38,7 +41,7 @@ const SLIDE = { overlay: 2, seamless: 3, world: 4 }
 
 // run as a script (not imported: the venue suite takes pngLuma from here)
 const MAIN = !!process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]
-const opt = { out: '', minSsim: 0.95, maxLuma: 3, minWorld: 0.97, maxStep: 6, tier: 0, dpr: 1, only: '' }
+const opt = { out: '', minSsim: 0.95, maxLuma: 3, minWorld: 0.97, maxStep: 6, maxEdge: 0.5, tier: 0, dpr: 1, only: '' }
 const argv = MAIN ? process.argv.slice(2) : []
 const USAGE = 'usage: node scripts/takeover-fidelity.mjs [--only overlay|seamless] [--out DIR] [--dpr 1] [--min-ssim 0.95] [--max-luma 3] [--min-world 0.97] [--max-step 6] [--tier 0]'
 for (let i = 0; i < argv.length; i++) {
@@ -48,6 +51,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (k === '--max-luma') opt.maxLuma = Number(v)
   else if (k === '--min-world') opt.minWorld = Number(v)
   else if (k === '--max-step') opt.maxStep = Number(v)
+  else if (k === '--max-edge') opt.maxEdge = Number(v)
   else if (k === '--tier') opt.tier = Number(v)
   else if (k === '--dpr') opt.dpr = Number(v)
   else if (k === '--only' && ['overlay', 'seamless'].includes(v)) opt.only = v
@@ -203,10 +207,57 @@ if (MAIN) {
     console.log(`     SSIM (luma) ${s.toFixed(4)} (gate ≥ ${opt.minSsim}); mean luma: still ${ma.toFixed(2)}, grains ${mb.toFixed(2)}, Δ ${(mb - ma).toFixed(2)} (gate ≤ ${opt.maxLuma})`)
     return { still, grains, ssim: s, d: mb - ma, ok: s >= opt.minSsim && Math.abs(mb - ma) <= opt.maxLuma }
   }
+  // One of the picture's borders as the camera has it (the grains of the sample's outermost row or column, 0.003 deep,
+  // its middle 60 %, projected; those on screen), and the page's luma across it: for each border point, along the
+  // direction into the picture (to where the grains 0.05 in stand), the mean luma of 8-px bands (CSS px) from 32 px
+  // outside to 96 px inside, averaged along the border. Where the grains end on a line, the light rises steeply
+  // within a few bands of it; frayed, the rise is spread over the fray's width. `at`: the steepest step between
+  // neighbouring bands from just outside to 64 px inside.
+  async function edge(page, name, png, side = 'left') {
+    const geom = await page.evaluate(([n, side]) => {
+      const h = window.__stage.probe, p = h.scene.getObjectByName(n), cam = h.composer.passes[0].camera, uv = p?.userData.uv
+      if (!p || !uv) return null
+      const pos = p.geometry.getAttribute('position'), c = document.querySelector('.stage canvas').getBoundingClientRect()
+      const V = new p.position.constructor()
+      const at = (k) => { V.fromBufferAttribute(pos, k).project(cam); return [c.left + (V.x + 1) / 2 * c.width, c.top + (1 - V.y) / 2 * c.height, V.z] }
+      const border = [], inner = []
+      const on = (q) => q[2] < 1 && q[0] >= c.left + 40 && q[0] <= c.right - 40 && q[1] >= c.top + 40 && q[1] <= c.bottom - 40
+      for (let k = 0; k < pos.count; k++) {
+        let a = uv[k * 2], b = uv[k * 2 + 1]
+        if (side === 'top' || side === 'bottom') [a, b] = [b, a]
+        if (side === 'right' || side === 'bottom') a = 1 - a
+        if (b < 0.2 || b > 0.8) continue
+        if (a < 0.003) border.push(at(k)); else if (a > 0.05 && a < 0.053) inner.push(at(k))
+      }
+      return { border: border.filter(on), inner: inner.filter(on), dpr: window.devicePixelRatio }
+    }, [name, side])
+    if (!geom || geom.border.length < 20 || !geom.inner.length) return { ratio: Infinity, why: 'no border found', n: geom?.border.length ?? 0 }
+    const { w, h, l } = pngLuma(png), s = geom.dpr
+    const mean = (a) => a.reduce((t, q) => [t[0] + q[0] / a.length, t[1] + q[1] / a.length], [0, 0])
+    const b0 = mean(geom.border), i0 = mean(geom.inner), dl = Math.hypot(i0[0] - b0[0], i0[1] - b0[1]) || 1, dir = [(i0[0] - b0[0]) / dl, (i0[1] - b0[1]) / dl]
+    const bands = []
+    for (let t = -32; t < 96; t += 8) {
+      let sum = 0, cnt = 0
+      for (const [x, y] of geom.border) for (let d = t; d < t + 8; d += 1) {
+        const px = Math.round((x + dir[0] * d) * s), py = Math.round((y + dir[1] * d) * s)
+        if (px >= 0 && py >= 0 && px < w && py < h) { sum += l[py * w + px]; cnt++ }
+      }
+      bands.push(cnt ? sum / cnt : NaN)
+    }
+    // 8-px bands from 32 px outside (band 4 is [0, 8)): the steepest step between neighbouring bands from just outside
+    // the line to 64 px inside (rc.2's own 5 % feather puts the visible end of the grains a few bands in)
+    let at = 0
+    for (let i = 3; i < 12; i++) if (Number.isFinite(bands[i]) && Number.isFinite(bands[i + 1])) at = Math.max(at, Math.abs(bands[i + 1] - bands[i]))
+    return { at, bands, n: geom.border.length }
+  }
+  const edgeSay = (e) => e.why ? `${e.why} (${e.n} border grains)` : `steepest step ${e.at.toFixed(2)} (${e.n} border grains; 8-px bands from 32 px outside: ${e.bands.map((v) => v.toFixed(1)).join(' ')})`
+  // the borders the gate holds to: the long edges, top and bottom, seen from the side as straight lines
+  const SIDES = ['top', 'bottom']
   const sim = (a, b) => { const A = pngLuma(a), B = pngLuma(b); return ssim(A.l, B.l, A.w, A.h) }
 
   try {
     const poses = turnPoses()
+    const k20 = poses.find((p) => p.yaw >= 20).k
     let mid = null, dropAt = null, at20 = null
     const want = {}   // frame k → the picture kept for a comparison
     // ---- 'seamless' (slide 3): the hand-over at the pose, then the turn
@@ -219,6 +270,8 @@ if (MAIN) {
       gate(h.ok, `seamless at the pose: SSIM ${h.ssim.toFixed(4)}, Δ luma ${h.d.toFixed(2)}`)
       const rows = []
       for (const p of poses) {
+        // every frame through the cross-fade and 15 past it; then every 10th (and 20°, 38°): the turn alone
+        if (dropAt != null && p.k > dropAt + 15 && p.k % 10 && p.k !== k20 && p.k !== poses.length - 1) continue
         await pose(S.page, p)
         const png = await shot(S.page)
         const st = await S.page.evaluate((n) => {
@@ -237,19 +290,25 @@ if (MAIN) {
         if (p.k === 0) want[0] = png
         if (p.k === poses.length - 1) want[38] = png
       }
+      // the picture's border at 38° (the camera still there): no straight edge
+      const e38 = {}
+      for (const side of SIDES) e38[side] = await edge(S.page, S.name + ':world', want[38], side)
       seam = { rows, warnings: S.page.warnings, errors: S.page.errors }
       await S.ctx.close()
       for (const [k, f] of [[0, 'seamless-0.png'], ['mid', 'seamless-mid.png'], [20, 'seamless-20.png'], [38, 'seamless-38.png']]) if (want[k]) await keep(f, want[k])
       if (opt.out) await writeFile(join(opt.out, 'luma.csv'), 'k,t,yaw,depart,overlay_mix,overlay_keep,world_grow,overlay_drawn,world_drawn,grains_drawn,luma\n' + rows.map((r) => [r.k, r.t.toFixed(2), r.yaw.toFixed(3), r.depart?.toFixed(4), r.mix?.toFixed(4), r.keep?.toFixed(4), r.grow?.toFixed(4), r.ov ? 1 : 0, r.wv ? 1 : 0, r.drawn, r.luma.toFixed(3)].join(',')).join('\n') + '\n')
       let step = 0, at = 0
-      for (let i = 1; i < rows.length; i++) { const d = Math.abs(rows[i].luma - rows[i - 1].luma); if (d > step) { step = d; at = i } }
+      for (let i = 1; i < rows.length; i++) { if (rows[i].k !== rows[i - 1].k + 1) continue; const d = Math.abs(rows[i].luma - rows[i - 1].luma); if (d > step) { step = d; at = rows[i].k } }
       const xs = rows.filter((r) => r.ov && r.wv)
-      console.log(`     the turn: ${rows.length} frames at ${TURN.fps} fps over ${TURN.seconds} s to ${TURN.deg}°; cross-fade over frames ${xs[0]?.k}–${xs.at(-1)?.k} (${xs[0]?.yaw.toFixed(2)}°–${xs.at(-1)?.yaw.toFixed(2)}°), the overlay set dropped at frame ${dropAt} (${rows[dropAt]?.yaw.toFixed(2)}°)`)
-      console.log(`     mean luma: pose ${rows[0].luma.toFixed(2)}, half way (frame ${mid?.k}, c ${mid?.c?.toFixed(3)}) ${rows[mid?.k]?.luma.toFixed(2)}, 20° ${rows[at20].luma.toFixed(2)}, 38° ${rows.at(-1).luma.toFixed(2)}; largest step between frames ${step.toFixed(2)} (frames ${at - 1}→${at}, gate ≤ ${opt.maxStep})`)
+      const row = (k) => rows.find((r) => r.k === k)
+      console.log(`     the turn: ${poses.length} frames at ${TURN.fps} fps over ${TURN.seconds} s to ${TURN.deg}° (${rows.length} taken: each through the cross-fade); cross-fade over frames ${xs[0]?.k}–${xs.at(-1)?.k} (${xs[0]?.yaw.toFixed(2)}°–${xs.at(-1)?.yaw.toFixed(2)}°), the overlay set dropped at frame ${dropAt} (${row(dropAt)?.yaw.toFixed(2)}°)`)
+      console.log(`     mean luma: pose ${rows[0].luma.toFixed(2)}, half way (frame ${mid?.k}, c ${mid?.c?.toFixed(3)}) ${row(mid?.k)?.luma.toFixed(2)}, 20° ${row(at20)?.luma.toFixed(2)}, 38° ${rows.at(-1).luma.toFixed(2)}; largest step between consecutive frames ${step.toFixed(2)} (frames ${at - 1}→${at}, gate ≤ ${opt.maxStep})`)
       gate(step <= opt.maxStep, `a luma step of ${step.toFixed(2)} between frames ${at - 1} and ${at}`)
       gate(mid && dropAt != null, `the cross-fade did not run (half way ${JSON.stringify(mid)}, dropped at ${dropAt})`)
-      gate(rows.slice(dropAt ?? rows.length).every((r) => !r.ov && !r.pass), 'the overlay set is drawn after the cross-fade')
-      gate(rows.slice(dropAt ?? rows.length).every((r) => r.wf === 1 && r.grow >= 1.2 - 1e-6), 'the world set is not whole after the cross-fade')
+      const after = rows.filter((r) => dropAt != null && r.k >= dropAt)
+      gate(after.every((r) => !r.ov && !r.pass), 'the overlay set is drawn after the cross-fade')
+      gate(after.every((r) => r.wf === 1 && r.grow >= 1.2 - 1e-6), 'the world set is not whole after the cross-fade')
+      seam.edge = e38
       const most = rows.reduce((a, r) => (r.drawn > a.drawn ? r : a), rows[0])
       console.log(`     grains drawn: at most ${most.drawn} (frame ${most.k}) of the ${most.cap} either set alone draws (the slide's budget counts that)`)
       gate(rows.every((r) => r.drawn <= r.cap + 2), `the two sets drew ${most.drawn} grains at frame ${most.k}, more than ${most.cap}`)
@@ -287,6 +346,20 @@ if (MAIN) {
         gate(s >= opt.minWorld, `seamless vs world ${label}: SSIM ${s.toFixed(4)}`)
       }
       console.log(`     'seamless' against 'world' at the same pose: ${out.join(', ')} (gate ≥ ${opt.minWorld})`)
+      // the border at 38° on 'world' itself, and with the fray off (aFray 1: rc.5's border), the same frame else
+      await pose(W.page, poses.at(-1))
+      const frayed = await shot(W.page)
+      await W.page.evaluate((n) => { const a = window.__stage.probe.scene.getObjectByName(n).geometry.getAttribute('aFray'); window.__fray = a.array.slice(); a.array.fill(1); a.needsUpdate = true }, W.name)
+      await frames(W.page, 2)
+      const bare = await shot(W.page)
+      await keep('world-38-unfrayed.png', bare)
+      for (const side of [...SIDES, 'left']) {
+        const ew = await edge(W.page, W.name, frayed, side), eb = await edge(W.page, W.name, bare, side), es = seam.edge[side]
+        const gated = SIDES.includes(side)
+        console.log(`     the ${side} border at 38°: 'world' ${edgeSay(ew)}\n       'seamless' ${es ? edgeSay(es) : '(not measured)'}\n       the fray off (rc.5): ${edgeSay(eb)}${gated ? ` — gate ≤ ${opt.maxEdge} of it` : ' (reported: the bright core lies on it, and its bloom, light in the post chain, crosses it)'}`)
+        if (gated) for (const [look, e] of [['world', ew], ['seamless', es]]) gate(e && e.at <= opt.maxEdge * eb.at, `'${look}' at 38°: the ${side} border's steepest step ${e?.at?.toFixed(2)} is over ${opt.maxEdge} of the unfrayed ${eb.at?.toFixed(2)}`)
+      }
+      await W.page.evaluate((n) => { const a = window.__stage.probe.scene.getObjectByName(n).geometry.getAttribute('aFray'); a.array.set(window.__fray); a.needsUpdate = true }, W.name)
       await pose(W.page, poses[mid.k])
       const worldMid = lumaOf(await shot(W.page))
       const m = rows[mid.k].luma
