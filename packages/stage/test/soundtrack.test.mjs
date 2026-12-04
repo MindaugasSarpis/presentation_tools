@@ -254,3 +254,32 @@ test('an accent with a level and a call, held and let go: the level lands once, 
   m.unhold(); t.e.fire('playing'); ctx.currentTime = 100.2; await sleep(120);
   assert.equal(calls, 1); assert.equal(t.level, 1); assert.equal(t.accent, null);
 });
+
+// rc.7 (the owner, on the deployed preview, Safari): <StageSoundtrack :clip-at="0"> over a clip slide stayed silent.
+// The music was started from an animation-frame tick, outside the presenter's key press, and a browser that wants a
+// gesture for sound refused it. Now the slide's entry (inside the press) unlocks the track (a muted play, then a
+// pause), starts it there when clipAt is 0, and every press unlocks the tracks a clipAt waits on.
+test('prime: a muted play and a pause unlock the track; once unlocked, nothing more; a track begun meanwhile keeps playing', async () => {
+  const { m } = rig();
+  const t = m.prime('audio/cue.ogg');
+  assert.equal(t.e.plays, 1); assert.equal(t.e.muted, true);
+  await sleep(5);
+  assert.equal(t.e.paused, true, 'paused again'); assert.equal(t.e.muted, false, 'unmuted again'); assert.equal(t.unlocked, true);
+  m.prime('audio/cue.ogg'); assert.equal(t.e.plays, 1, 'once unlocked, not again');
+  // primed and begun at once (clipAt 0): the prime's pause does not stop it
+  const u = m.prime('audio/cue2.ogg'); m.begin('audio/cue2.ogg', 0.5);
+  await sleep(5);
+  assert.equal(u.e.paused, false, 'the begun track plays on'); assert.equal(u.e.muted, false);
+  // a refused prime (no gesture): not unlocked, tried again on the next prime
+  const v = m.track('audio/cue3.ogg'); v.e.play = () => { v.e.plays++; return Promise.reject(new Error('NotAllowedError')); };
+  m.prime('audio/cue3.ogg'); await sleep(5);
+  assert.equal(v.unlocked, false); assert.equal(v.e.muted, false);
+  m.prime('audio/cue3.ogg'); assert.equal(v.e.plays, 2);
+});
+test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s; every press unlocks the tracks a clipAt waits on', () => {
+  const src = read('../components/StageSoundtrack.vue');
+  assert.match(src, /if \(props\.clipAt != null\) \{\n(\s*\/\/[^\n]*\n)*\s*unlock\(\); music\.prime\(props\.src\)/);
+  assert.match(src, /if \(props\.clipAt <= 0\) \{ if \(!\(music\.playing\(\) && music\.current === music\.track\(props\.src\)\)\) music\.begin\(props\.src, props\.level\) \}/);
+  assert.match(src, /for \(const s of G\.cues\) music\.prime\(s\)/);
+  assert.match(src, /if \(props\.clipAt != null\) G\.cues\.add\(props\.src\)/);
+});

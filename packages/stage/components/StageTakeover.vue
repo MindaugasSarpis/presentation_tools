@@ -3,8 +3,10 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useIsSlideActive, useSlideContext, useNav, configs } from '@slidev/client'
 import { sampleFrame, buildTakeover, loadFrame, isClip, takeoverPlan, lookOf, TAKEOVER, TURNED, slideWarnings } from '../elements/takeover/index.js'
 import { readPath } from '../stage/clock.js'
+import { holdBusy } from '../stage/busy.js'
 import { scrimDim } from '../stage/scrim.js'
 import { builderOf } from '../stage/builders.js'
+import { publicUrl } from '../stage/asset-url.js'
 import { whenGateOpen } from '../stage/gate.js'
 import { whenEntered } from '../stage/slide-hooks.js'
 import { handOverWithout } from '../stage/fallback.js'
@@ -76,7 +78,8 @@ const props = defineProps({
 const { $renderContext, $page, $frontmatter } = useSlideContext()
 const nav = useNav()
 const base = import.meta.env.BASE_URL
-const url = (p) => (p.startsWith('/') || /^(https?|blob|data):/.test(p)) ? p : base + p
+// a root-absolute public path (`/figures/x.jpg`) under the deck's base too (GitHub Pages, the venue zip: rc.7)
+const url = (p) => publicUrl(p, base)
 const live = computed(() => $renderContext?.value === 'slide')
 const page = () => $page?.value ?? $page
 const clip = isClip(props.src)
@@ -88,6 +91,10 @@ const coverOut = ref(false)  // 'world': the cover goes over COVER_OUT_MS instea
 const COVER_OUT_MS = 500
 
 let run = 0, timers = [], marks = null, holdTimer = 0, raf = 0, cover = null, warned = false, lookWarned = false
+// the hand-over holds the page busy (stage/busy.js) from the arrival until its grains stand revealed and the still has
+// gone, or it ends without grains: the headless tools (shots, record) wait for it instead of photographing it half done
+let busy = null
+const settled = () => { busy?.(); busy = null }
 const later = (ms, fn) => timers.push(setTimeout(fn, ms))
 // the plate's follower (without()) and its hold; the cover's watch on the layer (whenWorldShows)
 const unfollow = () => { marks?.disconnect(); marks = null; clearTimeout(holdTimer); holdTimer = 0 }
@@ -159,6 +166,8 @@ function without(id) {
 async function takeOver({ rebuilt = false } = {}) {
   const id = ++run
   clear()
+  settled()
+  if (live.value) busy = holdBusy()
   const keep = rebuilt && (!still.value || fading.value)
   if (!keep) { still.value = true; fading.value = false; instant.value = false }
   if (!keep) coverOut.value = false
@@ -166,15 +175,17 @@ async function takeOver({ rebuilt = false } = {}) {
   // grains stand: the still covers it, at once, so the slide is never the world without its picture
   const coverUp = () => { if (id !== run) return; unfollow(); instant.value = true; still.value = true; fading.value = false }
   if (keep) cover = whenWorldShows(coverUp, { now: true })
-  if (fellBack()) return without(id)
+  if (fellBack()) { settled(); return without(id) }
   // a world still booting after 8 s: the slide's plate meanwhile (the still follows it), and the world waited for
   let waited = false
   const s = await waitForStage(() => id === run, { onLate: () => { waited = true; wantPlate(page()); without(id); cover ||= whenWorldShows(coverUp) } })
-  if (id !== run || !live.value) return
-  if (!s) { if (fellBack() && !waited) without(id); return }
+  if (id !== run) return
+  if (!live.value) return settled()
+  if (!s) { if (fellBack() && !waited) without(id); settled(); return }
   if (waited) unfollow()   // the world runs: it takes the slide back from the plate (and the follower's hold goes with it)
   const frame = await load()
-  if (id !== run || !live.value || !frame) return
+  if (id !== run) return
+  if (!live.value || !frame) return settled()
   // the camera stands where this slide's pose puts it, under the still (a path starts at its first key)
   const sp = $frontmatter?.value?.space ?? $frontmatter?.space
   const look = lookNow()
@@ -186,14 +197,16 @@ async function takeOver({ rebuilt = false } = {}) {
   }
   if (sp && !sp.path) s.api.setPose(sp, { immediate: true, key: nav.currentSlideNo?.value })
   await frames(2)
-  if (id !== run || !live.value || !stageHandles()) return
+  if (id !== run) return
+  if (!live.value || !stageHandles()) return settled()
   const rect = root.value?.getBoundingClientRect()
-  if (!rect || !rect.width) return
+  if (!rect || !rect.width) return settled()
   let b
   try { b = grains(s, frame, rect, look, sp) } catch (e) {
     // a frame the canvas cannot read (a clip from another origin, or from file://): the still stays
     if (e?.name === 'SecurityError') console.warn('StageTakeover: the frame cannot be read; give the clip\'s last frame as a still', e)
     else console.warn(`StageTakeover (slide ${page()}): ${e?.message ?? e}`, e)
+    settled()
     return
   }
   // from the camera as it stands (with a path: where the path has it now)
@@ -213,21 +226,22 @@ async function takeOver({ rebuilt = false } = {}) {
     // 'world': its grains are not the still, so the cover fades onto them (a cut would show); the others' are, it goes at once
     if (look === 'world') {
       coverOut.value = true; instant.value = false; fading.value = true
-      later(COVER_OUT_MS, () => { if (id === run) still.value = false })
-    } else still.value = false
+      later(COVER_OUT_MS, () => { if (id === run) { still.value = false; settled() } })
+    } else { still.value = false; settled() }
     return
   }
   uncover()
   if (going) {
     // the still had gone, or was going (a world rebuilt mid-dissolve; onto the plate while the world booted): it goes on going
-    if (still.value) later(props.ms, () => { if (id === run) still.value = false })
+    if (still.value) later(props.ms, () => { if (id === run) { still.value = false; settled() } })
+    else settled()
     return
   }
   later(props.hold, () => {
     if (id !== run) return
     fading.value = true
     if (world) ramp(id, b)
-    later(props.ms, () => { if (id !== run) return; b.reveal(1); still.value = false })
+    later(props.ms, () => { if (id !== run) return; b.reveal(1); still.value = false; settled() })
   })
 }
 // 'world': each grain lights at its own moment over the dissolve (rc.2's: all lit by 1/1.3 of it)
@@ -244,6 +258,7 @@ function ramp(id, b) {
 
 // left: the grains, whole, go over `out`; then cleared
 function leave() {
+  settled()
   if (!live.value) return
   const id = ++run
   clear()
@@ -270,6 +285,7 @@ const onFallback = () => {
   if (!live.value || nav.currentSlideNo?.value !== page()) return
   const id = ++run
   clear()
+  settled()
   still.value = true; fading.value = false; instant.value = false
   without(id)
 }
@@ -287,7 +303,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('slidev-stage:rebuilt', onRebuilt)
   window.removeEventListener('slidev-stage:fallback', onFallback)
-  run++; clear(); drop()
+  run++; clear(); drop(); settled()
 })
 
 // a clip as the still: held at its last frame

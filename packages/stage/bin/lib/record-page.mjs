@@ -218,7 +218,8 @@ export function recorderHooks({ hidden = [] } = {}) {
         shown: !!page && getComputedStyle(page).display !== 'none',
         flying: !!(sp && sp.flying),
         // a deck without the world has nothing to wait for but its slides
-        assembled: !st || document.documentElement.hasAttribute('data-space-assembled'),
+        // (and nothing on the page still moving: the space's busy, a takeover's hand-over among it, stage/busy.js)
+        assembled: !st || (document.documentElement.hasAttribute('data-space-assembled') && !(sp && sp.busy)),
         stage: !!st,
         ready: st ? st.classList.contains('ready') || st.classList.contains('static-bg') : !!document.querySelector('.slidev-layout'),
         at: st ? st.dataset.spaceAt ?? null : null,

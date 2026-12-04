@@ -389,7 +389,9 @@ function buildSeamless(o) {
   wu.uGrow = { value: 0 }; wu.uRamp = { value: CROSS.ramp };
   wm.vertexShader = growShader(wm.vertexShader); wm.needsUpdate = true;
   const st = { c: 0, fade: 1, dropped: false, drawn: no };
-  const mix = (c) => {
+  const mix = (c0) => {
+    // under CROSS.on the camera is at the pose (a departure of 1e-10 is rounding): no world grain, not even the first
+    const c = c0 > CROSS.on ? c0 : 0;
     st.c = c;
     const k = crossShares(c, no, nw);
     ov.mix(k.mix, k.keep);

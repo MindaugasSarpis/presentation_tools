@@ -162,7 +162,7 @@ test('the venue deck carries the takeover as slide 9; slides 1–8 stay where th
   const deck = read('../example/venue.md');
   const slides = deck.split(/^---$/m);
   // headmatter (2 parts: the open and the close), then each slide's frontmatter and body
-  assert.match(deck, /^# The venue deck: twelve slides/m);
+  assert.match(deck, /^# The venue deck: thirteen slides/m);
   assert.match(deck, /<StageTakeover src="[^"]+" :n="140000" \/>/);
   const bodies = [];
   for (let i = 2; i < slides.length; i += 2) bodies.push(slides[i]);
@@ -173,7 +173,8 @@ test('the venue deck carries the takeover as slide 9; slides 1–8 stay where th
   assert.match(slides[19], /\nlayout: none\n/);
   assert.match(bodies[10], /<StageTakeover [^>]*look="world"/);
   assert.match(bodies[11], /<StageTakeover [^>]*look="seamless"/);
-  assert.equal(bodies.length, 12);
+  assert.match(bodies[12], /<StageSoundtrack [^>]*:clip-at="0"/);
+  assert.equal(bodies.length, 13);
 });
 
 // the plumbing <StageDepthGrains> and <StageTakeover> share (stage/hand-over.js): the world's handles

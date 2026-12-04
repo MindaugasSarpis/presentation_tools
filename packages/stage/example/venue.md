@@ -4,13 +4,14 @@ colorSchema: dark
 routerMode: hash
 transition: fade
 aspectRatio: 16/9
-# The venue deck: twelve slides the venue suite (scripts/venue.mjs) drives. Slide
+# The venue deck: thirteen slides the venue suite (scripts/venue.mjs) drives. Slide
 # numbers are fixed (the suite's scenarios name them): 1 cover, 2 world, 3 clip
 # and the music's keys, 4 world with a plate, 5 music and a clip, 6 end, 7 a long clip that
 # advances on its end (clip-controls-on-demand), 8 where it goes on to, 9 the takeover
 # element (a frame into grains, with a plate), 10 a slide with `layout: none` (its page
 # never draws a .slidev-layout) and a plate, 11 the takeover's 'world' look, with a plate,
-# 12 its 'seamless' look (a path that holds the pose a minute), with a plate. New slides go after 12.
+# 12 its 'seamless' look (a path that holds the pose a minute), with a plate, 13 a recorded clip slide whose music
+# starts on the clip's 0 s (<StageSoundtrack :clip-at="0">, music-clip-at-on-arrival). New slides go after 13.
 # The clips, the music, the plates and slides 9 and 11's frame are made by the suite, not committed.
 # `./` is the stage addon; `../..` is the videos addon (the repository root), which the
 # deck needs for <VideoPlayer>: the stage example alone does not register it.
@@ -130,4 +131,15 @@ layout: default
 space: { at: far, dim: 0, path: [[0, { at: far }], [60, { at: far }], [66, { at: far, yaw: 25 }]] }
 ---
 
-<StageTakeover src="figures/venue_last.png" look="seamless" :n="140000" :size="2.2" :gain="0.42" />
+<StageTakeover src="/figures/venue_last.png" look="seamless" :n="140000" :size="2.2" :gain="0.42" />
+
+---
+layout: default
+space: { at: far, recorded: { kind: clip, music: venue_cue } }
+---
+
+# The music on the clip's second
+
+<StageSoundtrack src="audio/venue_cue.ogg" :level="0.5" :clip-at="0" />
+
+<VideoPlayer src="clip_venue_b.webm" />

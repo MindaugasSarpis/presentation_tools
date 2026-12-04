@@ -111,3 +111,58 @@ test('M6: slidev-stage-check refuses a bad look in a tag over lines, and warns w
   assert.equal(bad[1].slide, 3); assert.equal(bad[1].level, 'warning');
   assert.match(bad[1].msg, /:n="grains" is not a number the check can read: counted as 140 000/);
 });
+
+// ---- the headless tools (rc.7, top priority): a takeover slide came out black in slidev-stage-shots ------------------
+// (a) 'seamless': the world grains were switched on after the scene pass (I1 above); shots draws one frame after an
+// undrawn run, so they were never drawn. (b) every look: shots photographed as soon as the world had settled, mid
+// hand-over, and its finish() jumped the still's dissolve to its end ('world': uReveal 0.09 at the shot). The takeover
+// now holds the page busy (stage/busy.js) from its arrival until its grains stand revealed and the still has gone.
+import { readFileSync } from 'node:fs';
+import { holdBusy, pageBusy } from '../stage/busy.js';
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+test('holdBusy: busy until released, or until its cap', async () => {
+  assert.equal(pageBusy(), false);
+  const a = holdBusy(), b = holdBusy({ maxMs: 30 });
+  assert.equal(pageBusy(), true);
+  a(); assert.equal(pageBusy(), true, 'b still holds');
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(pageBusy(), false, 'b let go at its cap');
+  a(); // twice is harmless
+});
+test('the space counts the page busy as a form still moving; the recorder reads the space\'s busy', () => {
+  assert.match(read('../stage/space.js'), /if \(pageBusy\(\)\) return true;/);
+  assert.match(read('../bin/lib/record-page.mjs'), /assembled: !st \|\| \(document\.documentElement\.hasAttribute\('data-space-assembled'\) && !\(sp && sp\.busy\)\)/);
+  // shots' state already reads it: assembled && !api.busy
+  assert.match(read('../bin/shots.mjs'), /!read\(\(\) => api\?\.busy, false\)/);
+});
+test('StageTakeover holds the page busy from its arrival until the hand-over is done, and lets go on every other way out', () => {
+  const src = read('../components/StageTakeover.vue');
+  assert.match(src, /import \{ holdBusy \} from '\.\.\/stage\/busy\.js'/);
+  // held on a live arrival (and a rebuild), let go when the hand-over ends
+  assert.match(src, /if \(live\.value\) busy = holdBusy\(\)/);
+  const takeOver = src.slice(src.indexOf('async function takeOver('), src.indexOf('\nfunction ramp('));
+  // each way the hand-over ends: grains revealed and the still gone, or no grains (fallback, no world, no frame, an error)
+  assert.ok((takeOver.match(/settled\(\)/g) || []).length >= 7, `settled() on every way out: ${(takeOver.match(/settled\(\)/g) || []).length}`);
+  assert.match(src, /function leave\(\) \{\n  settled\(\)/);
+  assert.match(src, /run\+\+; clear\(\); drop\(\); settled\(\)/);
+});
+
+// ---- a root-absolute src under a base (GitHub Pages: /<repo>/<talk>/; the venue zip: ./) -------------------------------
+import { publicUrl } from '../stage/asset-url.js';
+test('publicUrl: a deck\'s public path against the base it was built for (dev /, Pages a sub-path, the venue zip ./)', () => {
+  for (const [base, root, rel] of [['/', '/figures/a.jpg', '/figures/a.jpg'], ['/repo/talk/', '/repo/talk/figures/a.jpg', '/repo/talk/figures/a.jpg'], ['./', './figures/a.jpg', './figures/a.jpg']]) {
+    assert.equal(publicUrl('/figures/a.jpg', base), root, `root-absolute under ${base}`);
+    assert.equal(publicUrl('figures/a.jpg', base), rel, `relative under ${base}`);
+  }
+  // already under the base, a full URL, blob, data, //host: as they are
+  assert.equal(publicUrl('/repo/talk/figures/a.jpg', '/repo/talk/'), '/repo/talk/figures/a.jpg');
+  for (const u of ['https://x.org/a.jpg', 'blob:null/1', 'data:image/png;base64,AA', '//cdn.x/a.jpg']) assert.equal(publicUrl(u, '/repo/talk/'), u);
+  assert.equal(publicUrl('/figures/a.jpg', '/repo/talk'), '/repo/talk/figures/a.jpg', 'a base without its slash');
+});
+test('StageTakeover and StageDepthGrains resolve their sources with publicUrl', () => {
+  for (const f of ['../components/StageTakeover.vue', '../components/StageDepthGrains.vue']) {
+    const src = read(f);
+    assert.match(src, /import \{ publicUrl \} from '\.\.\/stage\/asset-url\.js'/, f);
+    assert.match(src, /const url = \(p\) => publicUrl\(p, base\)/, f);
+  }
+});

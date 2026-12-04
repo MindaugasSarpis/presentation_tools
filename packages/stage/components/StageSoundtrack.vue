@@ -21,7 +21,9 @@ import { slaveRate } from '../stage/recorded.js'
 //                (a finale) while `src` is still before `tailAt` s, cross-fade to
 //                `tail` from its top; opened here with nothing playing, `tail`.
 //                Two files, not a seek: a server without byte ranges cannot seek
-//   clipAt       start `src` when the slide's clip reaches this second
+//   clipAt       start `src` when the slide's clip reaches this second (0: on arriving). The track is unlocked
+//                inside the press that brings the slide, and by every press while the slide waits on it, so a
+//                browser that wants a gesture for sound (Safari) lets it play on the clip's second (rc.7)
 //   onClick      { click, file, level, xfade }: on that click, a cross-fade into `file`
 //   keys         `+` / `-` are the music's here, even over a clip
 //   drop         { at, file, hit, duck, quiet, out?, fade?, xfade?, clock? } (the recorded or
@@ -52,7 +54,7 @@ const page = () => $page?.value ?? $page
 // the audience's window only: not the presenter, the overview, a preview or print
 const live = () => $renderContext?.value === 'slide' && !nav.isPrintMode?.value && !nav.isPresenter?.value
 // G.hist.prev: the slide before the current one, kept before any slide's entry runs (trackPrev)
-const G = shared('soundtrack', () => ({ pages: new Map(), hist: null, watching: false }))
+const G = shared('soundtrack', () => ({ pages: new Map(), hist: null, watching: false, cues: new Set() }))
 if (props.keys) musicKeys(page())
 // once a page, for its life (a scope of its own: not stopped with the component that made it)
 if (live() && !G.hist) G.hist = effectScope(true).run(() => trackPrev(() => nav.currentSlideNo?.value))
@@ -146,7 +148,14 @@ watch(() => $clicks?.value, (c, was) => {
 })
 whenEntered(useIsSlideActive(), () => {
   if (!live()) return
-  if (props.clipAt != null) { if (music.playing() && music.current !== music.track(props.src)) music.fadeTo(0, 1200); watchCue() }
+  if (props.clipAt != null) {
+    // (rc.7) inside the press that brought the slide: the track unlocked for the clip's second (Safari wants a gesture
+    // for sound; the cue's own start runs on an animation frame, outside it), and at 0 s started here
+    unlock(); music.prime(props.src)
+    if (music.playing() && music.current !== music.track(props.src)) music.fadeTo(0, 1200)
+    if (props.clipAt <= 0) { if (!(music.playing() && music.current === music.track(props.src))) music.begin(props.src, props.level) }
+    else watchCue()
+  }
   else arrive()
   if (props.drop) startDrop()
 })
@@ -168,7 +177,12 @@ function holdWithClip() {
 }
 onSlideLeave(() => { endDrop(); cancelAnimationFrame(cueRaf); music.unhold() })
 // a drop's or a click's file loads while the slide is mounted ahead of its press
-onMounted(() => { if (!live()) return; holdWithClip(); if (props.drop) music.track(props.drop.file); if (props.onClick) music.track(props.onClick.file) })
+onMounted(() => {
+  if (!live()) return
+  holdWithClip(); if (props.drop) music.track(props.drop.file); if (props.onClick) music.track(props.onClick.file)
+  // a clipAt's track: loaded ahead, and unlocked by every press until it is (Safari: a gesture for sound)
+  if (props.clipAt != null) G.cues.add(props.src)
+})
 onUnmounted(() => { endDrop(); cancelAnimationFrame(cueRaf); offHold?.() })
 // a `+` / `-` (here or in the presenter's window): every track at its level times the new one
 if (!G.level) G.level = onSoundLevel(() => music.relevel())
@@ -189,7 +203,8 @@ onMounted(() => {
   if (!live() || G.watching) return
   G.watching = true
   // no press yet when a track was asked to play: the next press plays it
-  const onPress = () => { const p = music.pending; music.pending = null; p?.() }
+  // and every press unlocks the tracks a clipAt waits on (music.prime: once each)
+  const onPress = () => { const p = music.pending; music.pending = null; p?.(); for (const s of G.cues) music.prime(s) }
   window.addEventListener('keydown', onPress); window.addEventListener('pointerdown', onPress)
   // A track held with its clip counts as playing: the slide's leave lets the hold go (and plays it) before or
   // after this watch runs (both are pre-flush watchers, ordered by the component that made them: this one is the

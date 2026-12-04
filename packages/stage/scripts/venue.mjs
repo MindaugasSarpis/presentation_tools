@@ -13,10 +13,11 @@
 // passes: then the task that was to fix it removes `todo`). Exit 1 on any failure
 // of a scenario that is not todo, 2 on a bad argument or a missing build.
 //
-// The deck's twelve slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
+// The deck's thirteen slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
 // plate, 5 music + clip, 6 end, 7 and 8 for clip-controls-on-demand, 9 the takeover element (takeover-grains-and-plate),
 // 10 a `layout: none` slide with a plate (plates-layout-none-keeps-its-plate), 11 the takeover's 'world' look (takeover-world-*),
-// 12 its 'seamless' look, with a path that holds the pose for a minute (takeover-seamless-*).
+// 12 its 'seamless' look, with a path that holds the pose for a minute (takeover-seamless-*), 13 a recorded clip
+// slide whose music starts on the clip's 0 s (music-clip-at-on-arrival).
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
@@ -27,7 +28,7 @@ import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { serve } from '../bin/shots.mjs'
 import { launch, loadPlaywright } from '../bin/lib/chromium.mjs'
-import { pngLuma } from './takeover-fidelity.mjs'
+import { pngLuma, ssim } from './takeover-fidelity.mjs'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
 const VIEWPORT = { width: 1920, height: 1080 }   // what the decks are made for (owner, 3 Dec)
@@ -70,8 +71,9 @@ const made = [
     '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '32k', join(served, 'videos', f)])),
   ffmpeg(['-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=25:duration=${LONG_S}`, '-f', 'lavfi', '-i', `sine=frequency=550:duration=${LONG_S}`, '-c:v', 'libvpx-vp9', '-b:v', '300k', '-deadline', 'realtime', '-cpu-used', '8',
     '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '32k', join(served, 'videos', 'clip_venue_long.webm')]),
-  // the music: a minute of a tone
+  // the music: a minute of a tone; slide 13's cue, another
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=330:duration=60', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue.ogg')]),
+  ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=60', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue_cue.ogg')]),
   // slide 9's frame (the takeover's still): dark ground, bright structure, as a clip's last frame is
   ffmpeg(['-f', 'lavfi', '-i', 'mandelbrot=size=960x540', '-frames:v', '1', join(served, 'figures', 'venue_last.png')]),
   // plates for the world slides (slides 3 and 5 have clips: the clip is their picture), the takeover's (9, 11, 12) and the layout-less slide's (10)
@@ -1143,6 +1145,107 @@ async function takeoverLateBoot(no) {
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
 }
+
+// <StageSoundtrack :clip-at="0"> on a recorded clip slide (the owner, 4 Dec, on the deployed preview in Safari: silent;
+// the music started on the next slide). rc.6 started the cue's music from an animation frame, outside the press that
+// brought the slide, and a browser that wants a gesture for sound refused it. The headless browsers here let any
+// play() through (headless Chromium ignores --autoplay-policy=user-gesture-required: measured), so the page gets
+// Safari's rule (GESTURE_RULE): an unmuted play() is refused unless it runs within a press (the press's own task:
+// its handlers and their microtasks, not a later frame or timer) or the element has already played within one.
+// From slide 12, → : slide 13's track is playing within 1 s of the press. Run in the WebKit job too.
+const GESTURE_RULE = () => {
+  let pressed = false
+  // the press holds until the end of its task: the first timer or animation frame after it is no longer the press
+  const press = () => { pressed = true; const off = () => { pressed = false }; setTimeout(off, 0); requestAnimationFrame(off) }
+  for (const t of ['keydown', 'pointerdown', 'mousedown', 'touchstart']) addEventListener(t, press, true)
+  const unlocked = new WeakSet(), play = HTMLMediaElement.prototype.play
+  window.__refused = []
+  HTMLMediaElement.prototype.play = function (...a) {
+    if (!this.muted && !pressed && !unlocked.has(this)) {
+      window.__refused.push(this.currentSrc || this.src)
+      return Promise.reject(new DOMException('play() with no press (the venue suite\'s gesture rule)', 'NotAllowedError'))
+    }
+    if (pressed) unlocked.add(this)
+    return play.apply(this, a)
+  }
+}
+scenario('music-clip-at-on-arrival', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(GESTURE_RULE)
+  try {
+    const page = await open(ctx, '/12')
+    const refused = await page.evaluate(async () => { const a = new Audio('audio/venue_cue.ogg'); try { await a.play(); a.pause(); return false } catch (e) { return e.name } })
+    need(refused, 'the gesture rule is not on: a play() with no press was allowed')
+    await sleep(1500)
+    await page.keyboard.press('ArrowRight')
+    const t0 = Date.now()
+    need(await until(async () => (await slideNo(page)) === 13, 5000), `→ from slide 12 went to ${await slideNo(page)}`)
+    const CUE = () => { const e = [...window.__media].find((m) => (m.currentSrc || m.src).includes('venue_cue.ogg')); return e ? { paused: e.paused, muted: e.muted, t: e.currentTime, refused: window.__refused.filter((s) => s.includes('venue_cue')).length } : null }
+    const got = await until(async () => { const c = await page.evaluate(CUE); return c && !c.paused && !c.muted && c.t > 0.05 ? c : null }, 1000, 20)
+    const ms = Date.now() - t0
+    console.log(`     music-clip-at-on-arrival: ${got ? `slide 13's music playing ${ms} ms after the press (at ${got.t.toFixed(2)} s; plays refused on the way: ${got.refused})` : `not playing: ${JSON.stringify(await page.evaluate(CUE))}`}`)
+    need(got, `slide 13's music is not playing 1 s after the press: ${JSON.stringify(await page.evaluate(CUE))}`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
+})
+
+// The headless tools on the takeover's slides (rc.7: with 'seamless' MasterTalk's slide came out black in
+// slidev-stage-shots, mean luma 2.7, while live it was right; 'world' was black too, the shot taken mid hand-over).
+// slidev-stage-shots of slides 9, 11 and 12 ('overlay', 'world', 'seamless'): each frame settled, and its mean luma
+// at least TOOL_SHARE of the live page's at the same pose (slide 12's path ends turned 25°: live is turned there too).
+// slidev-stage-record --plate-only of the same slides (10 fps, 8 s at most, 1 s held): a plate each, whose last
+// frame is the live pose's world: mean luma within the same share, SSIM ≥ PLATE_SSIM on 8×8-block luma (the plate is
+// encoded at 4 Mbit/s and has no scrim or paper grain; each grain's twinkle and the film grain differ by frame; and
+// the station's own bodies move on the world's clock, which stands elsewhere in the plate: 'world', where they show
+// through, measures ~0.65, 'overlay' ~0.9; a black plate ~0).
+const TOOL_SHARE = 0.75, PLATE_SSIM = 0.5
+const TOOL_SLIDES = [9, 11, 12]
+const TURNED_AT = { 12: { at: 'far', yaw: 25 } }   // where slide 12's path ends (example/venue.md)
+scenario('takeover-shots-and-plate', { ms: 900000 }, async () => {
+  const out = await mkdtemp(join(tmpdir(), 'stage-venue-tools-'))
+  const size = `${VIEWPORT.width}x${VIEWPORT.height}`, nn = (n) => String(n).padStart(2, '0')
+  // the live page at a slide, its still gone, at its pose (or turned where the path ends): a picture
+  const live = async (no, turned) => {
+    const ctx = await context()
+    try {
+      const page = await open(ctx, `/${no}`)
+      // (the grains revealed first: before the slide's component has mounted there is no still to be gone)
+      need(await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS, no); return g && g.reveal >= 1 && page.evaluate((q) => !document.querySelector(q), STILL(no)) }, 40000), `slide ${no}: the still did not let go of the grains (live)`)
+      if (turned) await page.evaluate((p) => document.querySelector('.stage').__space.setPose({ ...p, dim: 0, path: [[0, p]] }, { immediate: true, key: 'turned' }), turned)
+      await sleep(1500)
+      return await page.screenshot({ type: 'png' })
+    } finally { await ctx.close() }
+  }
+  const mean = (png) => { const { l } = pngLuma(png); let t = 0; for (const v of l) t += v; return t / l.length }
+  // luma averaged over 8×8 blocks: the picture's structure, not each grain's twinkle and film grain (which differ
+  // from frame to frame, and the plate's encoding smooths)
+  const box8 = ({ w, h, l }) => { const W = Math.floor(w / 8), H = Math.floor(h / 8), o = new Float32Array(W * H); for (let y = 0; y < H * 8; y++) for (let x = 0; x < W * 8; x++) o[((y >> 3) * W) + (x >> 3)] += l[y * w + x] / 64; return { w: W, h: H, l: o } }
+  try {
+    const shots = spawnSync(process.execPath, [join(STAGE, 'bin/shots.mjs'), served, join(out, 'shots'), '--slides', TOOL_SLIDES.join(','), '--no-lock', '--size', size], { encoding: 'utf8', timeout: 600000 })
+    need(shots.status === 0 || shots.status === 3, `slidev-stage-shots failed (${shots.status}): ${(shots.stderr || shots.stdout || '').slice(-600)}`)
+    const rows = (await readFile(join(out, 'shots', 'shots.ndjson'), 'utf8')).trim().split('\n').map((l) => JSON.parse(l))
+    const rec = spawnSync(process.execPath, [join(STAGE, 'bin/record.mjs'), served, join(out, 'rec'), '--slides', TOOL_SLIDES.join(','), '--plate-only', '--fps', '10', '--hold', '1', '--max', '8', '--size', size], { encoding: 'utf8', timeout: 900000 })
+    need(rec.status === 0, `slidev-stage-record --plate-only failed (${rec.status}): ${(rec.stderr || rec.stdout || '').slice(-600)}`)
+    for (const no of TOOL_SLIDES) {
+      const r = rows.find((x) => x.slide === no)
+      need(r && r.png, `slidev-stage-shots made no frame of slide ${no}`)
+      const shot = await readFile(r.png), atPose = await live(no), atShot = TURNED_AT[no] ? await live(no, TURNED_AT[no]) : atPose
+      const ls = mean(shot), lw = mean(atShot)
+      // the plate's last frame
+      const plate = join(out, 'rec', `${nn(no)}-plate.mp4`), last = join(out, `last-${no}.png`)
+      need(ffmpeg(['-sseof', '-0.3', '-i', plate, '-frames:v', '1', '-update', '1', last]) === 0, `slide ${no}: no plate, or no last frame in it (${plate})`)
+      const pl = await readFile(last), A = pngLuma(pl), B = pngLuma(atPose)
+      if (process.env.VENUE_KEEP_TOOLS) await writeFile(join(out, `live-${no}.png`), atPose)
+      const a8 = box8(A), b8 = box8(B)
+      const lp = mean(pl), lpose = mean(atPose), sim = A.w === B.w && A.h === B.h ? ssim(a8.l, b8.l, a8.w, a8.h) : NaN
+      console.log(`     ${LOOK_AT[no]} (slide ${no}): shots ${ls.toFixed(1)} against live ${lw.toFixed(1)}${TURNED_AT[no] ? ' (turned where its path ends)' : ''}, settled ${r.settled}; the plate's last frame ${lp.toFixed(1)} against live at the pose ${lpose.toFixed(1)}, SSIM ${sim.toFixed(3)}`)
+      need(r.settled !== false, `slide ${no}: slidev-stage-shots did not settle`)
+      need(ls >= TOOL_SHARE * lw && ls <= lw / TOOL_SHARE, `slide ${no} ('${LOOK_AT[no]}'): the shot's mean luma ${ls.toFixed(1)} is not the live page's ${lw.toFixed(1)} (within ${TOOL_SHARE})`)
+      need(lp >= TOOL_SHARE * lpose && lp <= lpose / TOOL_SHARE, `slide ${no} ('${LOOK_AT[no]}'): the plate's last frame, mean luma ${lp.toFixed(1)}, is not the live pose's ${lpose.toFixed(1)} (within ${TOOL_SHARE})`)
+      need(sim >= PLATE_SSIM, `slide ${no} ('${LOOK_AT[no]}'): the plate's last frame against the live pose: SSIM ${sim.toFixed(3)} (want ≥ ${PLATE_SSIM})`)
+    }
+  } finally { if (!process.env.VENUE_KEEP_TOOLS) await rm(out, { recursive: true, force: true }); else console.log(`     kept ${out}`) }
+})
 
 // The zip a venue opens from a double-click on a Mac: `slidev-videos venue` builds the deck (VIDEOS_VENUE_FILE: the
 // code inlined, public/ in venue-assets.js), zips it; here the zip is unzipped, the clips the manifest would bring

@@ -120,8 +120,9 @@ test('\'seamless\': the overlay set in the overlay, the world set in the scene, 
   assert.ok(p[2] < 0 && q[2] < 0);
   frame(b, cam);
   assert.equal(b.group.material.uniforms.uMix.value, 1, 'still at the pose: no cross-fade');
-  cam.rotation.y = 1e-9; cam.updateMatrixWorld(); frame(b, cam);
-  assert.ok(w.group.material.uniforms.uGrow.value < 1e-9, 'a rounding error\'s departure starts no world grain');
+  cam.rotation.y = 1e-6; cam.updateMatrixWorld(); frame(b, cam);   // 0.00006°: rounding, not a move
+  assert.equal(w.group.material.uniforms.uGrow.value, 0, 'a rounding error\'s departure starts no world grain (not even the first)');
+  assert.equal(b.group.material.uniforms.uKeep.value, 1);
   b.dispose();
 });
 
@@ -264,7 +265,7 @@ test('StageTakeover, look \'world\': on a slow machine\'s hand-back the cover fa
   const src = read('../components/StageTakeover.vue');
   assert.match(src, /const COVER_OUT_MS = 500/);
   assert.match(src, /transitionDuration: \(instant \? 0 : coverOut \? COVER_OUT_MS : ms\) \+ 'ms'/);
-  assert.match(src, /if \(look === 'world'\) \{\n\s*coverOut\.value = true; instant\.value = false; fading\.value = true\n\s*later\(COVER_OUT_MS, \(\) => \{ if \(id === run\) still\.value = false \}\)\n\s*\} else still\.value = false/);
+  assert.match(src, /if \(look === 'world'\) \{\n\s*coverOut\.value = true; instant\.value = false; fading\.value = true\n\s*later\(COVER_OUT_MS, \(\) => \{ if \(id === run\) \{ still\.value = false; settled\(\) \} \}\)\n\s*\} else \{ still\.value = false; settled\(\) \}/);
 });
 
 // ---- the deck check -----------------------------------------------------------------------------------------

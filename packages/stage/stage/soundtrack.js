@@ -174,6 +174,23 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       m.pending = () => t.e.play()?.catch?.(() => {});
     });
   };
+  // Unlock a track for a later play(): a browser that wants a gesture for sound (Safari) lets an element play once it
+  // has played inside one. Called inside a press (a slide's entry, a key): a muted play, then a pause, unless the
+  // track was begun meanwhile. A refused one (no gesture) is tried again on the next call. → the track
+  m.prime = (src) => {
+    const t = m.track(src);
+    if (t.unlocked || t.priming || m.playing(t)) return t;
+    t.priming = true;
+    const e = t.e;
+    e.muted = true;
+    const end = (ok) => {
+      t.priming = false; t.unlocked = ok;
+      if (ok && m.current !== t) e.pause();
+      e.muted = false;
+    };
+    try { const p = e.play(); if (p?.then) p.then(() => end(true), () => end(false)); else end(true); } catch { end(false); }
+    return t;
+  };
   const retire = (old, ms) => { if (old) m.fade(old, 0, ms, () => old.e.pause()); };
   const restart = (t, from) => { t.e.currentTime = from; t.anchor = null; t.started = false; };
   m.begin = (src, lvl, { fade = 2000, out = 1500 } = {}) => {

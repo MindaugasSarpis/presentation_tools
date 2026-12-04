@@ -1,4 +1,5 @@
 <script setup>
+import { publicUrl } from '../stage/asset-url.js'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { onSlideLeave, useIsSlideActive, useSlideContext, useNav } from '@slidev/client'
 import { Vector3 } from 'three'
@@ -60,7 +61,8 @@ const props = defineProps({
 const { $renderContext, $page, $frontmatter } = useSlideContext()
 const nav = useNav()
 const base = import.meta.env.BASE_URL
-const url = (p) => (p.startsWith('/') || /^https?:/.test(p)) ? p : base + p
+// a root-absolute public path (`/figures/x.jpg`) under the deck's base too (GitHub Pages, the venue zip: rc.7)
+const url = (p) => publicUrl(p, base)
 const live = computed(() => $renderContext?.value === 'slide')
 const page = () => $page?.value ?? $page
 const still = ref(true)

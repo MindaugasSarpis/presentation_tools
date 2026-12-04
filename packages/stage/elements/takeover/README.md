@@ -143,6 +143,15 @@ The path's first two keys hold the camera while the still dissolves (`hold` + `m
 about 3 s); then it turns through the grains. Without a `path` the camera stays at the
 slide's pose. The deck goes on only when the presenter presses.
 
+`src` may be written from the root (`/figures/clip_last.jpg`, as decks write public files) or
+relative (`figures/clip_last.jpg`); either is resolved against the deck's base, so the same
+slide works in dev, on GitHub Pages (a sub-path) and in the venue zip (rc.7).
+
+While its hand-over runs (from the slide's arrival until the grains stand fully lit and the
+still has gone, 20 s at most) the takeover marks the page busy (`stage/busy.js`, read by the
+stage's `assembled`), so `slidev-stage-shots` and `slidev-stage-record` wait for it instead of
+photographing it half done (rc.7: a black slide in the shot tool).
+
 `src` may name the clip itself (`videos/clip.mp4`): it is held at its last frame. A clip
 from another origin without CORS, or any clip in the venue zip (opened over `file://`),
 cannot be read back by the canvas, and the still then stays without grains. Use the

@@ -169,7 +169,7 @@ test('StageTakeover: a still that has gone covers the world\'s hand-back at once
   assert.match(src, /onLate: \(\) => \{ waited = true; wantPlate\(page\(\)\); without\(id\); cover \|\|= whenWorldShows\(coverUp\) \}/);
   // revealed, then two frames, then gone at once
   // (rc.5: 'overlay' reveals whole at placement; 'world' whole too when covering: takeover-rc5.test.mjs)
-  assert.match(src, /const covered = instant\.value && still\.value, going = !still\.value \|\| fading\.value\n\s*b\.reveal\(world && !covered && !going \? 0 : 1\)\n\s*if \(covered\) \{\n(\s*\/\/[^\n]*\n)?\s*await frames\(2\)\n\s*await canvasShown\(s\.canvas\)\n\s*if \(id !== run\) return\n\s*uncover\(\)\n(\s*\/\/[^\n]*\n)?\s*if \(look === 'world'\) \{[^}]*\}\)\n\s*\} else still\.value = false/);
+  assert.match(src, /const covered = instant\.value && still\.value, going = !still\.value \|\| fading\.value\n\s*b\.reveal\(world && !covered && !going \? 0 : 1\)\n\s*if \(covered\) \{\n(\s*\/\/[^\n]*\n)?\s*await frames\(2\)\n\s*await canvasShown\(s\.canvas\)\n\s*if \(id !== run\) return\n\s*uncover\(\)\n(\s*\/\/[^\n]*\n)?\s*if \(look === 'world'\) \{[^\n]*\n[^\n]*\n[^\n]*\n\s*\} else \{ still\.value = false; settled\(\) \}/);
   // (rc.6: the 'world' cover fades over 500 ms: takeover-rc6.test.mjs)
   assert.match(src, /transitionDuration: \(instant \? 0 : coverOut \? COVER_OUT_MS : ms\) \+ 'ms'/);
   assert.match(src, /decoding="sync"/);

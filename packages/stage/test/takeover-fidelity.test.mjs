@@ -186,7 +186,7 @@ test('a rebuild keeps a still that has gone (or is going): the grains placed aga
   assert.match(src, /const keep = rebuilt && \(!still\.value \|\| fading\.value\)/);
   assert.match(src, /if \(!keep\) \{ still\.value = true; fading\.value = false; instant\.value = false \}/);
   // (rc.4: a still that covered the world's hand-back goes at once; takeover-rc4.test.mjs)
-  assert.match(src, /going = !still\.value \|\| fading\.value\n\s*b\.reveal\(world && !covered && !going \? 0 : 1\)\n[\s\S]{0,600}if \(going\) \{/);
+  assert.match(src, /going = !still\.value \|\| fading\.value\n\s*b\.reveal\(world && !covered && !going \? 0 : 1\)\n[\s\S]{0,900}if \(going\) \{/);
   assert.match(src, /const onRebuilt = \(\) => \{\n\s*drop\(\)\n\s*if \(live\.value && nav\.currentSlideNo\?\.value === page\(\)\) takeOver\(\{ rebuilt: true \}\)/);
 });
 

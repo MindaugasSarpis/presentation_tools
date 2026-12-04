@@ -21,6 +21,7 @@ import { buildStation, helpers } from './builders.js';
 import { shell } from './materials.js';
 import { resolvePalette, hexToRgb } from './palette.js';
 import { rampKeys, rampAt, rampLeft, pathAt, readPath, BUDGETS, stepReal } from './clock.js';
+import { pageBusy } from './busy.js';
 import { twinkleUniform, twinkleAt } from './twinkle.js';
 import { createWatchdog } from './watchdog.js';
 import { createHeatMeter } from './heat.js';
@@ -536,6 +537,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // own clock without assemble()
   const formsBusy = () => {
     if (assembling > 0) return true;
+    if (pageBusy()) return true;   // a hand-over in progress (stage/busy.js: the takeover)
     for (const st of stations.values()) for (const a of st.built.apis || []) {
       const b = typeof a.busy === 'function' ? a.busy() : a.busy;
       if (b) return true;
