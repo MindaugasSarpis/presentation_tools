@@ -135,13 +135,17 @@ const context = async () => { const c = await browser.newContext({ viewport: VIE
   // VENUE_NO_SINKID=1: a browser without AudioContext.setSinkId (Safari), to see the context made again instead
   if (process.env.VENUE_NO_SINKID) await c.addInitScript(() => { delete AudioContext.prototype.setSinkId })
   return c }
+// Slidev's own wake lock (vueuse useWakeLock, requested on a press) is refused in headless browsers: Chromium says
+// 'Wake Lock …', WebKit 'NotAllowedError: Permission was denied' as an unhandled rejection whose stack is in the vue chunk
+// (CI run 47379748913: not a play(); every play() in the build has its catch). Neither says anything about the deck.
+const WAKE_LOCK = /Wake Lock|NotAllowedError: Permission was denied/i
 // what the scenarios open: the served build, or (zip-parity) the unzipped venue bundle's index.html over file://
 let root = `http://localhost:${port}/`
 const url = (hash, query = '') => `${root}${query ? `?${query}` : ''}#${hash}`
 async function open(ctx, hash, query = '') {
   const page = await ctx.newPage()
   page.errors = []
-  page.on('pageerror', (e) => { if (!/Wake Lock/i.test(e.message)) page.errors.push(e.message.slice(0, 200) + (WEBKIT ? ` @ ${String(e.stack || '').replace(/\s+/g, ' ').slice(0, 400)}` : '')) })
+  page.on('pageerror', (e) => { if (!WAKE_LOCK.test(e.message)) page.errors.push(e.message.slice(0, 200) + (WEBKIT ? ` @ ${String(e.stack || '').replace(/\s+/g, ' ').slice(0, 400)}` : '')) })
   await page.goto(url(hash, query), { waitUntil: 'load' })
   await page.waitForFunction(() => window.__stage?.state?.().slide > 0, null, { timeout: 60000 })
   return page
