@@ -6,6 +6,29 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## 1.0.0-rc.5 — 2026-12-04
+
+slidev-videos 1.0.0-rc.5 · slidev-addon-stage 1.0.0-rc.5 · slidev-addon-videos 1.0.0-rc.5 · slidev-addon-explain3d 1.0.0-rc.5
+
+The takeover's look the owner chose for MasterTalk's Act 1, and fixes from rc.4's review.
+
+For a deck (stage):
+
+- **`look: 'world'`** (new prop on `<StageTakeover>`): rc.2's takeover. The frame is sampled where it is bright and the grains are drawn in the world, under its bloom, tone mapping and vignette, each adding its light: a bright cloud in depth as the camera turns. On the comparison of 4 Dec (A: rc.2; B, C: rc.4's `turned: 'sheet'` and `'cloud'`) the owner chose A. That look is now `look="world"` with rc.2's numbers: `<StageTakeover src="…" look="world" :n="500000" :size="2.2" :gain="0.42" />`. With them, rc.5 renders the comparison's frame turned 0°, 20° and 38° to the same pixels as rc.2 (SSIM 1.000 at each). The grains are not the still, so the switch from the still shows: the still dissolves while the grains light, as in rc.2. `size` and `gain` keep rc.2's meaning under this look (0.5 and 1.3 when unset), and so do the sampler's numbers. Neither the gain warning nor the slide warnings apply to it.
+- `look: 'overlay'` (the default) is rc.3 and rc.4's takeover: the grains are the still, so the switch does not show, and turned they are softer (`turned: 'sheet'` or `'cloud'`). The fidelity gate keeps measuring it.
+- The slow-machine fixes of rc.3 and rc.4 hold for both looks: the still covers the world's hand-back after a rebuild or a late boot until the grains are drawn and the canvas has faded in (3 s at most), the slide's plate plays from 8 s while the world boots, a failed load is tried again on the next arrival, and the grains are drawn by the stage's own renderer.
+- **A plate slide without a layout keeps its plate.** Where the world cannot run, a slide whose page never draws a `.slidev-layout` (Slidev's `layout: none`, or a custom layout without that class) was given its plate 1.5 s after each step and lost it at the next one: on every arrival there was no plate for 1.5 s, then a load. Once such a slide is past its 1.5 s wait it now stays asked for, so the step to it keeps the loaded plate.
+- The takeover's console warnings (scrim, idle sway) read the values the stage uses: the deck's `stage.dim` and `stage.layoutDim`, and a station's or named pose's `sway`. Before, a deck that set these got false warnings.
+
+For a deck (videos, the venue zip):
+
+- **`url(...)` in a stylesheet in the venue zip.** Vite writes a deck's `url(/figures/x.png)` as `url(../figures/x.png)` in `assets/*.css`. The venue build inlines that stylesheet into `index.html`, where the path pointed above the deck's folder. Those paths are now rewritten relative to the page, as rc.4 did for the code.
+- `new URL('.', import.meta.url)` in the inlined code keeps its trailing slash (`./assets/`); rc.4 wrote `./assets`.
+
+For this repository: venue slides 10 (`layout: none`, with a plate) and 11 (the takeover with `look="world"`). New scenarios: `plates-layout-none-keeps-its-plate`, and `takeover-world-grains-and-plate`, `takeover-world-rebuild-keeps-still-gone` and `takeover-world-late-boot-plate` (rc.4's three on slide 11). `plates-skip-clip-slides` now checks that slide 4's plate plays. `zip-parity` also runs `takeover-world-grains-and-plate` over `file://` and checks that slide 8's stylesheet image loads from the deck's folder. `stage/scrim.js` holds the scrim's rule that Stage.vue and the takeover both use. The element README describes both looks.
+
+To use it, a talk pins all three at `v1.0.0-rc.5` (the README's install lines).
+
 ## 1.0.0-rc.4 — 2026-12-03
 
 slidev-videos 1.0.0-rc.4 · slidev-addon-stage 1.0.0-rc.4 · slidev-addon-videos 1.0.0-rc.4 · slidev-addon-explain3d 1.0.0-rc.4
