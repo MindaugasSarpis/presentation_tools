@@ -141,7 +141,7 @@ const url = (hash, query = '') => `${root}${query ? `?${query}` : ''}#${hash}`
 async function open(ctx, hash, query = '') {
   const page = await ctx.newPage()
   page.errors = []
-  page.on('pageerror', (e) => { if (!/Wake Lock/i.test(e.message)) page.errors.push(e.message.slice(0, 200)) })
+  page.on('pageerror', (e) => { if (!/Wake Lock/i.test(e.message)) page.errors.push(e.message.slice(0, 200) + (WEBKIT ? ` @ ${String(e.stack || '').replace(/\s+/g, ' ').slice(0, 400)}` : '')) })
   await page.goto(url(hash, query), { waitUntil: 'load' })
   await page.waitForFunction(() => window.__stage?.state?.().slide > 0, null, { timeout: 60000 })
   return page
