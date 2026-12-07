@@ -625,6 +625,9 @@ onUnmounted(() => {
   unregisterClip?.()
   setCounted(clipPages, false); setCounted(loadedPages, false)
   clearTimeout(capTimer)
+  // (rc.8 review) the flag is set and cleared by the live players' watchers: the last player on the
+  // current slide (a v-if player, a `preload: false` slide) clears it as it goes, or no one would
+  if (isLive.value && typeof document !== 'undefined' && pageSettled(clipPages, loadedPages, currentPage?.value)) delete document.documentElement.dataset[BUFFERING_ATTR]
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('mousemove', onWindowMove)
   document.documentElement.removeEventListener('mouseleave', onPointerGone)

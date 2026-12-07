@@ -81,7 +81,7 @@ test('pageSettled (rc.8 review): every player on the page settled; none there, n
   clips.delete(5); loaded.delete(5); assert.equal(pageSettled(clips, loaded, 5), true);
 });
 
-test('VideoPlayer (rc.8 review): an error or abort after the first frame, or SETTLE_CAP_MS on the slide, settles the clip', () => {
+test('VideoPlayer (rc.8 review): an error or abort after the first frame, or SETTLE_CAP_MS on the slide, settles the clip; the last player going clears the flag', () => {
   const src = readFileSync(new URL('../components/VideoPlayer.vue', import.meta.url), 'utf8');
   assert.match(src, /if \(video\?\.error\) onBroke\(\)\n\s*if \(video && video\.networkState !== HTMLMediaElement\.NETWORK_NO_SOURCE\) return/, 'read before the early return');
   assert.match(src, /@abort="onBroke"/);
@@ -89,4 +89,5 @@ test('VideoPlayer (rc.8 review): an error or abort after the first frame, or SET
   assert.match(src, /\}, \{ immediate: true \}\)/, 'the cap is armed for a player mounted on the current slide');
   const unmount = src.slice(src.indexOf('onUnmounted(() => {\n  unregisterClip'));
   assert.match(unmount.slice(0, 900), /clearTimeout\(capTimer\)/);
+  assert.match(unmount.slice(0, 900), /pageSettled\(clipPages, loadedPages, currentPage\?\.value\)\) delete document\.documentElement\.dataset\[BUFFERING_ATTR\]/);
 });
