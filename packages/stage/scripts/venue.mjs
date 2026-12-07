@@ -18,8 +18,8 @@
 // 10 a `layout: none` slide with a plate (plates-layout-none-keeps-its-plate), 11 the takeover's 'world' look (takeover-world-*),
 // 12 its 'seamless' look, with a path that holds the pose for a minute (takeover-seamless-*), 13 a recorded clip
 // slide whose music starts on the clip's 0 s (music-clip-at-on-arrival), 14 a second clipAt track, four minutes long, and
-// no clip (music-cues-unlocked-on-first-press, music-loads-ahead-lazily), 15 music with a click's file, and a player that
-// goes on the click (clip-flag-cleared-on-unmount).
+// no clip (music-cues-unlocked-on-first-press, music-loads-ahead-lazily), 15 music with a drop, a click's file, and a
+// player that goes on the click (clip-flag-cleared-on-unmount, music-after-one-early-press).
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
@@ -80,6 +80,7 @@ const made = [
   // slide 14's cue: four minutes at 64 kbit/s (~1.9 MB), so a full load shows in the bytes; slide 15's click's file
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=495:duration=240', '-c:a', 'libopus', '-b:a', '64k', join(served, 'audio', 'venue_cue2.ogg')]),
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=660:duration=20', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue_click.ogg')]),
+  ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=770:duration=20', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue_drop.ogg')]),
   // slide 15's player: a file of its own, so a scenario can hold its fetch without touching slide 7's
   ffmpeg(['-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=25:duration=${LONG_S}`, '-c:v', 'libvpx-vp9', '-b:v', '300k', '-deadline', 'realtime', '-cpu-used', '8',
     '-pix_fmt', 'yuv420p', join(served, 'videos', 'clip_venue_slow.webm')]),
@@ -1268,26 +1269,28 @@ scenario('music-clip-at-on-arrival', {}, async () => {
 // tracks. A talk driven from the presenter's window (or a clicker focused on it) brings a slide with no press in the
 // audience's window, and Safari refuses that entry's own unlock: the music waited for good. Under Safari's rule
 // (GESTURE_RULE), one press in the audience's window on slide 2 unlocks every cue in the deck (slides 13 and 14):
-// each played at volume 0, paused, and its file let go: of slide 14's four-minute track (~1.9 MB, served at 48 KB/s)
-// no more than its first bytes come, and nothing more after. Then the presenter's window alone goes on to 13 and 14:
+// each played inside the press (a twentieth of a second of silence, at volume 0), paused, and given no file: of slide
+// 14's four-minute track (~2.4 MB, served at 48 KB/s) nothing comes. Then the presenter's window alone goes on to 13 and 14:
 // each one's music plays on arriving. Run in the WebKit job too.
 const LOUD = () => {
-  // a cue element that sounds above 0 while the page has not begun it: every playing / volumechange / timeupdate
+  // an element that sounds above 0 and is not the music's current track: every playing / volumechange / timeupdate
   window.__loud = []
   const seen = new WeakSet(), play = HTMLMediaElement.prototype.play
   HTMLMediaElement.prototype.play = function (...a) {
-    if (this.currentSrc || this.src) this.__cue = (this.currentSrc || this.src).split('/').pop()   // its file's name, kept once the element lets go of it
     if (this.tagName === 'AUDIO' && !seen.has(this)) {
       seen.add(this)
-      const look = () => { const v = this.__nativeVolume ?? this.volume; if (/^venue_cue2?\.ogg$/.test(this.__cue || '') && !this.paused && !this.muted && v > 0 && window.__cuesQuiet) window.__loud.push(`${(this.currentSrc || this.src).split('/').pop()} at ${v}`) }
+      const look = () => {
+        const v = this.__nativeVolume ?? this.volume, m = globalThis[Symbol.for('slidev-addon-stage/music')]?.m
+        if (window.__cuesQuiet && !this.paused && !this.muted && v > 0 && m?.current?.e !== this) window.__loud.push(`${(this.currentSrc || this.src).slice(0, 40)} at ${v}`)
+      }
       for (const k of ['playing', 'volumechange', 'timeupdate']) this.addEventListener(k, look)
     }
     return play.apply(this, a)
   }
 }
-const CUES = () => [...window.__media].filter((e) => /^venue_cue2?\.ogg$/.test(e.__cue || '')).map((e) => {
-  return { cue: e.__cue, paused: e.paused, volume: e.__nativeVolume ?? e.volume, preload: e.preload, src: e.getAttribute('src') || '', t: e.currentTime, unlocked: window.__isUnlocked(e) }
-})
+// the music's cue tracks (slides 13 and 14), as its player holds them
+const CUES = () => (globalThis[Symbol.for('slidev-addon-stage/music')]?.m?.tracks() || []).filter((t) => /venue_cue2?\.ogg$/.test(t.src)).map(({ src, e, unlocked, loaded }) =>
+  ({ cue: src.split('/').pop(), paused: e.paused, volume: e.__nativeVolume ?? e.volume, loaded, src: (e.getAttribute('src') || '').slice(0, 30), unlocked: unlocked && window.__isUnlocked(e) }))
 scenario('music-cues-unlocked-on-first-press', {}, async () => {
   const was = root
   root = SHAPED
@@ -1309,9 +1312,9 @@ scenario('music-cues-unlocked-on-first-press', {}, async () => {
     console.log(`     music-cues-unlocked-on-first-press: ${JSON.stringify(cues)}; slide 14's track: ${b1} B sent by the unlock, ${b2} B 4 s on, of ${size} B`)
     need(b2 - b1 < 16 * 1024, `slide 14's track went on loading after its unlock: ${b1} → ${b2} B in 4 s (of ${size})`)
     need(b2 < size * 0.25, `slide 14's track was loaded (${b2} of ${size} B) by a press on slide 2`)
-    need(cues.every((c) => c.preload !== 'auto'), `a cue was asked for in full: ${JSON.stringify(cues)}`)
+    need(cues.every((c) => !c.loaded && !c.src), `a cue was given its file by a press two slides and more away: ${JSON.stringify(cues)}`)
     const loud = await audience.evaluate(() => window.__loud)
-    need(!loud.length, `a cue sounded while it was unlocked: ${loud.join('; ')}`)
+    need(!loud.length, `an element other than the music sounded while the tracks were unlocked: ${loud.join('; ')}`)
     await audience.evaluate(() => { window.__cuesQuiet = false })
     // the presenter's window alone takes the deck on: no press in the audience's
     const presses = await audience.evaluate(() => window.__presses)
@@ -1448,6 +1451,51 @@ scenario('clip-flag-cleared-on-unmount', {}, async () => {
     need(await slideNo(page) === 15, `the click left slide 15 (on ${await slideNo(page)})`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close(); unshape(); root = was }
+})
+
+// rc.8's second review: under Safari's rule a talk driven from the presenter's window may give the audience's window
+// one press (to go full screen) and no more. Every track then has to play without a press of its own: a `start` track,
+// a slide's clipAt track though its slide mounted after the press, a drop's file (crossfaded from an animation frame)
+// and a click's file (the click taken in another window). Each press unlocks every track there is, and spare elements
+// that the tracks made later are made on (music.unlockAll). One press on slide 1 (Shift); then, by the hash alone,
+// slides 2, 12, 13, 14 and 15, and slide 15's click: each one's music plays, and the rule refuses none of it. The
+// slides beyond the next are not mounted before their turn (NEAR_ONLY), so 13's and 14's cues register after the press.
+const TRACK_PLAYS = (name) => {
+  const t = (globalThis[Symbol.for('slidev-addon-stage/music')]?.m?.tracks() || []).find((x) => x.src.endsWith(name))
+  const v = t && (t.e.__nativeVolume ?? t.e.volume)
+  return t && !t.e.paused && !t.e.muted && t.e.currentTime > 0.05 && v > 0 ? { t: t.e.currentTime, v } : null
+}
+scenario('music-after-one-early-press', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(GESTURE_RULE)
+  await ctx.addInitScript(NEAR_ONLY)
+  try {
+    const page = await open(ctx, '/1')
+    await sleep(1500)
+    await page.keyboard.press('Shift')   // the one press: a full screen's
+    await sleep(500)
+    const go = async (hash, n) => {
+      await page.evaluate((h) => { location.hash = `#/${h}` }, hash)
+      need(await until(async () => (await slideNo(page)) === n, 5000), `the hash did not bring slide ${n} (on ${await slideNo(page)})`)
+    }
+    const hear = async (name, what, ms) => {
+      const got = await until(() => page.evaluate(TRACK_PLAYS, name), ms, 50)
+      if (!got) console.log(`     music-after-one-early-press: ${await page.evaluate(MUSIC_STATE)}`)
+      need(got, `${what} (${name}) is not playing ${ms / 1000} s on`)
+      return got
+    }
+    await go('2', 2); await hear('venue.ogg', 'slide 2\'s `start` music', 3000)
+    await go('12', 12); await go('13', 13); await hear('venue_cue.ogg', 'slide 13\'s clipAt music, its slide mounted after the press', 3000)
+    await go('14', 14); await hear('venue_cue2.ogg', 'slide 14\'s clipAt music, its slide mounted after the press', 3000)
+    await go('15', 15); await hear('venue_drop.ogg', 'slide 15\'s drop, crossfaded from an animation frame', 6000)
+    await go('15?clicks=1', 15); await hear('venue_click.ogg', 'slide 15\'s click file, the click not a press here', 3000)
+    const st = JSON.parse(await page.evaluate(MUSIC_STATE))
+    const refused = st.trace.filter((l) => / REFUSED$/.test(l) && /venue/.test(l))
+    console.log(`     music-after-one-early-press: one press, five tracks played; refused: ${refused.length ? refused.join('; ') : 'none'}`)
+    need(!refused.length, `plays refused after the press: ${refused.join('; ')}`)
+    need(await page.evaluate(() => window.__presses) === 1, 'more than one press reached the page')
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
 })
 
 // The headless tools on the takeover's slides (rc.7: with 'seamless' MasterTalk's slide came out black in

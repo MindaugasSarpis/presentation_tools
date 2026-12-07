@@ -12,8 +12,9 @@ aspectRatio: 16/9
 # never draws a .slidev-layout) and a plate, 11 the takeover's 'world' look, with a plate,
 # 12 its 'seamless' look (a path that holds the pose a minute), with a plate, 13 a recorded clip slide whose music
 # starts on the clip's 0 s (<StageSoundtrack :clip-at="0">, music-clip-at-on-arrival), 14 a second clipAt track, long,
-# and no clip (music-cues-unlocked-on-first-press, music-loads-ahead-lazily), 15 music with a click's file and a player
-# that goes on its click, the only one near it (clip-flag-cleared-on-unmount). New slides go after 15.
+# and no clip (music-cues-unlocked-on-first-press, music-loads-ahead-lazily), 15 music with a drop, a click's file and a
+# player that goes on its click, the only one near it (clip-flag-cleared-on-unmount, music-after-one-early-press). New
+# slides go after 15.
 # The clips, the music, the plates and slides 9 and 11's frame are made by the suite, not committed.
 # `./` is the stage addon; `../..` is the videos addon (the repository root), which the
 # deck needs for <VideoPlayer>: the stage example alone does not register it.
@@ -162,7 +163,7 @@ space: { at: wide }
 
 # A player that goes on a click
 
-<StageSoundtrack src="audio/venue.ogg" :level="0.5" :on-click="{ click: 1, file: 'audio/venue_click.ogg' }" />
+<StageSoundtrack src="audio/venue.ogg" :level="0.5" :on-click="{ click: 1, file: 'audio/venue_click.ogg' }" :drop="{ at: 3, file: 'audio/venue_drop.ogg', hit: 1, duck: 1, quiet: 0.4, clock: 'music' }" />
 
 <VideoPlayer v-if="$clicks < 1" src="clip_venue_slow.webm" />
 
