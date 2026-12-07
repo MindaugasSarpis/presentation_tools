@@ -8,10 +8,12 @@
 // accent missed).
 //
 //   music.track(src)                     → { e, level }: loaded, not played
-//   music.track(src, { load: false })    the same, asked for no more than its metadata (until a later track(src))
-//   music.unlock(src)                    (inside a press) played silent and paused, so a later play() may sound
-//                                        (Safari); the file not loaded: its element let go of it again
-//   music.prime(src)                     loaded, and unlocked as unlock() does
+//   music.track(src, { load: false })    the same, its file not asked for (until a later track(src))
+//   music.unlock(src)                    (inside a press) its element played silent and paused, so a later play()
+//                                        may sound (Safari); its file not loaded
+//   music.prime(src)                     loaded, and unlocked
+//   music.unlockAll()                    (inside a press) every track unlocked, and SPARES elements unlocked for
+//                                        the tracks made later
 //   music.begin(src, level, { fade })    from its top, faded in; the old track out
 //   music.crossfade(src, level, ms, { out }) from its top, an equal-power cross-fade (the old out over `out` ms)
 //   music.fadeTo(level, ms)              the current track
@@ -54,6 +56,27 @@ export const anchorOf = (ctxNow, mediaT) => ctxNow - mediaT;
 export const needsReanchor = (clockT, mediaT, tol = REANCHOR) => Math.abs(clockT - mediaT) > tol;
 
 const later = (fn, ms) => setTimeout(fn, Math.max(0, ms));
+
+// (rc.8 review) What an unlock plays when it does not play the track's own file: a twentieth of a second of
+// silence, a WAV in the page. Nothing to hear whatever the volume (iOS and iPadOS ignore an element's volume, so an
+// unlock at volume 0 would sound there), and nothing to download. Not a muted play: Safari does not count one.
+function silenceWav(n = 400, rate = 8000) {
+  const b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+  const tag = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  tag(0, 'RIFF'); v.setUint32(4, 36 + n, true); tag(8, 'WAVE'); tag(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); tag(36, 'data'); v.setUint32(40, n, true);
+  b.fill(128, 44);   // 8-bit PCM's zero
+  let str = '';
+  for (const x of b) str += String.fromCharCode(x);
+  return `data:audio/wav;base64,${btoa(str)}`;
+}
+export const SILENCE = silenceWav();
+// an unlock's play that has not settled by then (a stalled fetch) is given up: the element paused and let go (rc.8 review)
+export const UNLOCK_MS = 3000;
+// elements each press unlocks with no track yet: a track made later (a slide mounted after the press, a drop's or a
+// click's file, a `start` track begun from the presenter's window) takes one, and may sound without a press of its own
+export const SPARES = 12;
 const frame = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
 
 // context(): the AudioContext or null (only the clock reads it); audio(url): a new media element;
@@ -71,7 +94,7 @@ const frame = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnim
 // master sound control installed (stage/master-sound.js) that is 1: the control multiplies every
 // element's volume itself, and the music's (`data-stage-music`) by the level, so a second factor
 // here would square it.
-export function createMusic({ context, audio, level = () => 1, elementLevel = level, url = (s) => s }) {
+export function createMusic({ context, audio, level = () => 1, elementLevel = level, url = (s) => s, unlockMs = UNLOCK_MS, spareCount = SPARES }) {
   const tracks = new Map();
   const m = { current: null, pending: null, held: null };
   const ctxOf = () => { const c = context?.(); return c && c.state !== 'closed' ? c : null; };
@@ -108,15 +131,24 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   // the arms waiting for a track to sound, and the accents to move when its time moves
   const sounding = (t) => { t.started = true; t.anchor = null; for (const f of [...t.waits]) f(); aim(t); };
 
-  // load: false (rc.8 review) — a track only unlocked, not yet wanted: preload="metadata". A later
-  // track(src) (a prime, a begin, a slide's load ahead) asks for it in full, and gives a parked
-  // element (unlock()) its source back.
+  // load: false (rc.8 review) — a track only unlocked, not yet wanted: no file asked for. A later track(src) (a prime,
+  // a begin, a slide's load ahead) gives the element its file, preload="auto". A new track takes a spare element
+  // (unlockAll) when there is one: unlocked inside an earlier press.
+  const spares = [];
+  let sparing = 0;
+  const attach = (t) => { t.parked = false; t.swapped = false; t.e.src = url(t.src); t.e.load?.(); };
+  const park = (t) => { t.parked = true; t.swapped = false; t.e.removeAttribute?.('src'); t.e.load?.(); };
   m.track = (src, { load = true } = {}) => {
     let t = tracks.get(src);
     if (!t) {
-      const e = audio(url(src)); e.preload = load ? 'auto' : 'metadata'; e.load?.();
+      const spare = spares.pop();
+      const e = spare || audio(load ? url(src) : undefined);
+      e.preload = load ? 'auto' : 'metadata';
+      if (spare && load) e.src = url(src);
+      if (load) e.load?.();
       if (e.dataset) e.dataset.stageMusic = '1';   // the master sound control lets the music past 100 %
-      t = { src, e, level: 1, anchor: null, started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set(), loaded: load, parked: false };
+      t = { src, e, level: 1, anchor: null, started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set(),
+        loaded: load, parked: !load, swapped: false, unlocked: !!spare, priming: false };
       e.addEventListener?.('playing', () => sounding(t));
       e.addEventListener?.('seeked', () => { t.anchor = null; aim(t); });
       e.addEventListener?.('pause', () => { t.started = false; });
@@ -124,8 +156,10 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     } else if (load && !t.loaded) {
       t.loaded = true;
       t.e.preload = 'auto';
-      if (t.parked) { t.parked = false; t.e.src = url(src); t.e.load?.(); }
+      if (t.parked) attach(t);
     }
+    // wanted while an unlock plays silence on it: its own file back now (that unlock ends on an AbortError, unlocked)
+    if (load && t.swapped) attach(t);
     return t;
   };
   m.tracks = () => [...tracks.values()];
@@ -187,47 +221,59 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     });
   };
   // Unlock a track for a later play(): a browser that wants a gesture for sound (Safari) lets an element play with
-  // sound once it has played inside one. Called inside a press (a slide's entry, a key): an ordinary play at volume 0
-  // (not a muted one: Safari does not count a muted play, and unmuting a playing element outside a press makes it
-  // pause and rejects the promise), then a pause, unless the track was begun meanwhile. A refused one (no gesture)
-  // is caught and tried again on the next call. → the track
-  m.prime = (src) => {
-    const t = m.track(src);
-    if (t.unlocked || t.priming || m.playing(t)) return t;
-    t.priming = true;
-    const e = t.e;
-    m.set(t, 0);
-    const end = (ok) => {
-      t.priming = false; t.unlocked = ok;
-      if (ok && m.current !== t) e.pause();
-    };
-    try { const p = e.play(); if (p?.then) p.then(() => end(true), () => end(false)); else end(true); } catch { end(false); }
-    return t;
-  };
-  // Unlock a track without loading it (rc.8 review): the first press in the audience's window unlocks every clipAt
-  // track in the deck, so a slide brought from the presenter's window or a clicker focused on it (no press in this
-  // window: Safari refuses the entry's own unlock) still has its music; only the current and the next slide's are
-  // loaded (prime). The same silent play as prime's, at volume 0 (no blip: set before the play, and the track is
-  // paused as soon as it plays), then the element lets go of its file (src removed, load()): once played, Chrome
-  // and Safari buffer an element as preload="auto" whatever its attribute says, and a deck's tracks are megabytes
-  // each, all loading beside the clip being watched. Safari keeps an element's unlock across a change of its
-  // source. Not the current or a held track (their level is the music's), nor one that plays. → the track
-  m.unlock = (src) => {
-    const t = m.track(src, { load: false });
+  // sound once it has played inside one, and keeps that across a change of its source. Called inside a press (a
+  // slide's entry, a key): an ordinary play at volume 0, then a pause, unless the track was begun meanwhile. Not a muted
+  // play: Safari does not count one, and unmuting a playing element outside a press makes it pause and rejects the
+  // promise. The play is of the track's own file when that is loaded and the volume holds at 0; else of SILENCE, after
+  // which the element gets its own file back (loaded) or none (not yet wanted): an unloaded track's file is not
+  // fetched, and iOS, which ignores the volume, hears nothing. A play that is not settled in UNLOCK_MS is given up
+  // (paused, let go); a refused one (no gesture) is tried again on the next call. Not the current or a held track
+  // (their level is the music's), nor one that plays. → the track
+  const realVolume = (e) => e.__nativeVolume ?? e.volume;
+  const unlockTrack = (t) => {
     if (t.unlocked || t.priming || m.playing(t) || t === m.current || t === m.held) return t;
     const e = t.e;
-    if (t.parked) { t.parked = false; e.src = url(src); e.load?.(); }
     t.priming = true;
     m.set(t, 0);
+    if (!(t.loaded && !t.parked && realVolume(e) === 0)) { t.swapped = true; t.parked = false; e.src = SILENCE; }
+    let done = false, timer = 0;
     const end = (ok) => {
-      t.priming = false; t.unlocked = ok;
-      if (m.current === t) return;          // begun meanwhile: it plays on
-      if (ok) e.pause();
-      if (ok && !t.loaded) { t.parked = true; e.removeAttribute?.('src'); e.load?.(); }
+      if (done) return;
+      done = true; clearTimeout(timer);
+      t.priming = false; t.unlocked = t.unlocked || ok;
+      if (m.current === t) return;          // begun meanwhile: it plays on (its own file: track() gave it back)
+      e.pause?.();
+      if (t.swapped) { if (t.loaded) attach(t); else park(t); }
     };
-    try { const p = e.play(); if (p?.then) p.then(() => end(true), () => end(false)); else end(true); } catch { end(false); }
+    timer = later(() => end(false), unlockMs);
+    // an AbortError is the play cut short by this page (a pause, its own file given back): it was called in the press
+    try { const p = e.play(); if (p?.then) p.then(() => end(true), (err) => end(err?.name === 'AbortError')); else end(true); } catch { end(false); }
     return t;
   };
+  m.prime = (src) => unlockTrack(m.track(src));
+  // (rc.8 review) a clipAt track of a slide far ahead: unlocked, its file not fetched
+  m.unlock = (src) => unlockTrack(m.track(src, { load: false }));
+  // (rc.8 review) inside a press in the audience's window: every track there is, and SPARES elements for the tracks made
+  // later. A talk driven from the presenter's window may give this window one press (to go full screen) and no more:
+  // its drop's file, its click's, a `start` track and a slide mounted after that press then play from those.
+  m.unlockAll = () => {
+    for (const t of tracks.values()) unlockTrack(t);
+    for (let k = spares.length + sparing; k < spareCount; k++) {
+      const e = audio(undefined);
+      e.preload = 'auto'; e.volume = 0; e.src = SILENCE;
+      sparing++;
+      let done = false;
+      const end = (ok) => {
+        if (done) return;
+        done = true; sparing--; clearTimeout(timer);
+        e.pause?.(); e.removeAttribute?.('src'); e.load?.();
+        if (ok) spares.push(e);
+      };
+      const timer = later(() => end(false), unlockMs);
+      try { const p = e.play(); if (p?.then) p.then(() => end(true), (err) => end(err?.name === 'AbortError')); else end(true); } catch { end(false); }
+    }
+  };
+  m.spares = () => spares.length;
   const retire = (old, ms) => { if (old) m.fade(old, 0, ms, () => old.e.pause()); };
   const restart = (t, from) => { t.e.currentTime = from; t.anchor = null; t.started = false; };
   m.begin = (src, lvl, { fade = 2000, out = 1500 } = {}) => {

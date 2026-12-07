@@ -24,7 +24,8 @@ import { slaveRate } from '../stage/recorded.js'
 //   clipAt       start `src` when the slide's clip reaches this second (0: on arriving). The track is unlocked
 //                inside the press that brings the slide, and by every press while the slide waits on it, so a
 //                browser that wants a gesture for sound (Safari) lets it play on the clip's second (rc.7); and
-//                by the first press in the audience's window, for a slide brought from the presenter's (rc.8)
+//                by the first press in the audience's window, for a slide brought from the presenter's (rc.8);
+//                so is every track (`start`, drop, onClick), or the spare element it is made on after that press
 //   onClick      { click, file, level, xfade }: on that click, a cross-fade into `file`
 //   keys         `+` / `-` are the music's here, even over a clip
 //   drop         { at, file, hit, duck, quiet, out?, fade?, xfade?, clock? } (the recorded or
@@ -215,14 +216,17 @@ onMounted(() => {
   G.watching = true
   // no press yet when a track was asked to play: the next press plays it
   // and a press primes (loads and unlocks) the tracks a clipAt on this slide waits on, and the next slide's when no
-  // clip is buffering or the press goes on to it; then unlocks, without loading, every other clipAt track in the deck
-  // (rc.8 review: a slide brought from the presenter's window has no press of its own here; Safari refuses its
-  // entry's unlock, and before this its music waited for a press that never came). Each once a track.
+  // clip is buffering or the press goes on to it; then unlocks, without loading, every other track there is (each
+  // mounted slide's clipAt track made for it), and spare elements for the tracks made after it (music.unlockAll).
+  // rc.8 review: a talk driven from the presenter's window may give this window one press, to go full screen, and no
+  // more; Safari refuses a play outside a press, and a slide's clipAt, `start`, drop or click music then waited for a
+  // press that never came. Each once an element.
   const onPress = (ev) => {
     const p = music.pending; music.pending = null; p?.()
     const leaves = ev?.type === 'keydown' && leavesForward({ key: ev.key, code: ev.code, shiftKey: ev.shiftKey, clicks: nav.clicks?.value, clicksTotal: nav.clicksTotal?.value })
     for (const s of cuesToPrime(G.cues, nav.currentSlideNo?.value, leaves || !clipsBuffering())) music.prime(s)
-    for (const s of G.cues.keys()) music.unlock(s)
+    for (const s of G.cues.keys()) music.track(s, { load: false })
+    music.unlockAll()
   }
   window.addEventListener('keydown', onPress); window.addEventListener('pointerdown', onPress)
   // A track held with its clip counts as playing: the slide's leave lets the hold go (and plays it) before or

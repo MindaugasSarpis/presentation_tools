@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createMusic, equalPower, anchorOf, needsReanchor, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead } from '../stage/soundtrack.js';
+import { createMusic, equalPower, anchorOf, needsReanchor, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES } from '../stage/soundtrack.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -33,9 +33,14 @@ function fakeAudio() {
   e.fire = (k) => { for (const f of e.on[k] || []) f(); };
   return e;
 }
-function rig({ ctx = fakeContext(), level = () => 1 } = {}) {
+function rig({ ctx = fakeContext(), level = () => 1, ios = false, ...opts } = {}) {
   const made = [];
-  const m = createMusic({ context: () => ctx, audio: (url) => { const e = fakeAudio(); e.src = url; made.push(e); return e; }, level });
+  const m = createMusic({ context: () => ctx, audio: (url) => {
+    const e = fakeAudio(); e.src = url ?? ''; made.push(e);
+    // iOS and iPadOS: an element's volume cannot be set (it reads 1 whatever was written)
+    if (ios) Object.defineProperty(e, 'volume', { get: () => 1, set: () => {} });
+    return e;
+  }, level, ...opts });
   return { m, ctx, made };
 }
 // begun and sounding
@@ -284,7 +289,7 @@ test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s;
   assert.match(src, /if \(props\.clipAt <= 0\) \{ if \(!\(music\.playing\(\) && music\.current === music\.track\(props\.src\)\)\) music\.begin\(props\.src, props\.level\) \}/);
   assert.match(src, /for \(const s of cuesToPrime\(G\.cues, nav\.currentSlideNo\?\.value, leaves \|\| !clipsBuffering\(\)\)\) music\.prime\(s\)/);
   assert.match(src, /leavesForward\(\{ key: ev\.key, code: ev\.code, shiftKey: ev\.shiftKey, clicks: nav\.clicks\?\.value, clicksTotal: nav\.clicksTotal\?\.value \}\)/);
-  assert.match(src, /for \(const s of G\.cues\.keys\(\)\) music\.unlock\(s\)/, 'every press unlocks every cue in the deck, without loading it');
+  assert.match(src, /for \(const s of G\.cues\.keys\(\)\) music\.track\(s, \{ load: false \}\)\n\s*music\.unlockAll\(\)/, 'every press makes each mounted cue, unloaded, and unlocks every track and the spares');
   assert.match(src, /G\.cues\.get\(props\.src\)\.add\(page\(\)\)/);
   assert.doesNotMatch(src, /for \(const s of G\.cues(\.keys\(\))?\) music\.prime/, 'no press primes (loads) every cue in the deck');
   // a slide's drop, click and clipAt files load ahead only while it is the current slide or the next, after the clip
@@ -295,53 +300,91 @@ test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s;
 
 // rc.8's review (HIGH): a press in the audience's window unlocked only the current and the next slide's clipAt tracks
 // (rc.7: every one). A talk driven from the presenter's window, or a clicker focused on it, brings a slide with no press
-// in the audience's window: Safari refuses that entry's unlock, and the music waited forever. The first press unlocks
-// every cue in the deck again, but loads none of them: a silent play, a pause, and the element lets go of its file.
-test('unlock (rc.8 review): a silent play inside the press, paused, the file let go; no blip, no full load; a later track() loads it, unlocked', async () => {
+// in the audience's window: Safari refuses that entry's own unlock, and the music waited forever. Each press unlocks
+// every track again, without loading any (a play of SILENCE), and spare elements for the tracks made after it.
+const silent = (e) => e.src === SILENCE;
+test('unlock (rc.8 review): an unloaded track plays SILENCE inside the press, at volume 0, its file never asked for; a later track() gives it its file, unlocked', async () => {
   const { m, made } = rig();
   const t = m.unlock('audio/far.m4a');
   assert.equal(made.length, 1);
-  assert.equal(t.e.preload, 'metadata', 'asked for its metadata only');
-  assert.equal(t.e.plays, 1, 'played inside the press'); assert.ok(!t.e.muted, 'not muted: Safari does not count a muted play');
-  assert.deepEqual(t.e.sounded, [0], 'at volume 0 from its first sample: no blip');
+  assert.ok(silent(t.e), 'silence, not its file'); assert.equal(t.e.plays, 1); assert.ok(!t.e.muted, 'not muted: Safari does not count a muted play');
+  assert.deepEqual(t.e.sounded, [0], 'at volume 0');
   await sleep(5);
-  assert.equal(t.unlocked, true); assert.equal(t.e.paused, true, 'paused as soon as it played');
-  assert.equal(t.e.src, '', 'its file let go (Chrome and Safari buffer a played element in full, whatever preload says)');
-  assert.equal(t.parked, true); assert.equal(t.loaded, false);
-  // the next press: once unlocked, nothing more
-  m.unlock('audio/far.m4a'); assert.equal(t.e.plays, 1);
-  // the slide comes near: track() asks for it in full, with its source back, and it plays (Safari keeps the unlock)
+  assert.equal(t.unlocked, true); assert.equal(t.e.paused, true);
+  assert.equal(t.e.src, '', 'no file: let go of the silence, its own never asked for'); assert.equal(t.parked, true); assert.equal(t.loaded, false);
+  m.unlock('audio/far.m4a'); assert.equal(t.e.plays, 1, 'once unlocked, nothing more');
   const loads = t.e.loads;
   assert.equal(m.track('audio/far.m4a'), t);
-  assert.equal(t.e.preload, 'auto'); assert.equal(t.e.src, 'audio/far.m4a'); assert.equal(t.e.loads, loads + 1);
-  assert.equal(t.loaded, true); assert.equal(t.parked, false);
+  assert.equal(t.e.preload, 'auto'); assert.equal(t.e.src, 'audio/far.m4a'); assert.equal(t.e.loads, loads + 1); assert.equal(t.loaded, true);
   m.begin('audio/far.m4a', 0.5); assert.equal(t.e.paused, false);
   assert.equal(made.length, 1, 'one element a track, all along');
 });
-test('unlock (rc.8 review): the playing, the current and the held tracks are left as they are; a track loaded meanwhile keeps its file; a refused unlock is tried again', async () => {
+test('prime (rc.8 review): a loaded track plays its own file at volume 0; on iOS (no volume) SILENCE, and then its file again', async () => {
+  const a = rig();
+  const t = a.m.prime('audio/next.m4a');
+  assert.equal(t.e.src, 'audio/next.m4a'); assert.deepEqual(t.e.sounded, [0]);
+  await sleep(5);
+  assert.equal(t.unlocked, true); assert.equal(t.e.src, 'audio/next.m4a', 'its file kept loading'); assert.equal(t.e.paused, true);
+  const b = rig({ ios: true });
+  const u = b.m.prime('audio/next.m4a');
+  assert.ok(silent(u.e), 'iOS ignores the volume: silence, so nothing is heard');
+  await sleep(5);
+  assert.equal(u.unlocked, true); assert.equal(u.e.src, 'audio/next.m4a', 'its file back'); assert.equal(u.e.preload, 'auto'); assert.equal(u.e.paused, true);
+});
+test('unlock (rc.8 review): begun while it plays silence, the track gets its own file and plays on; a cut-short play (AbortError) counts, a refused one does not', async () => {
+  const { m } = rig();
+  const t = m.unlock('audio/cue.m4a');
+  m.begin('audio/cue.m4a', 0.5);
+  assert.equal(t.e.src, 'audio/cue.m4a', 'its own file at once');
+  await sleep(5);
+  assert.equal(t.e.paused, false, 'plays on'); assert.equal(t.unlocked, true);
+  const u = m.track('audio/c.m4a', { load: false });
+  u.e.play = () => { u.e.plays++; return Promise.reject(Object.assign(new Error('cut short'), { name: 'AbortError' })); };
+  m.unlock('audio/c.m4a'); await sleep(5); assert.equal(u.unlocked, true, 'AbortError: the play was called in the press');
+  const v = m.track('audio/d.m4a', { load: false });
+  v.e.play = () => { v.e.plays++; return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); };
+  m.unlock('audio/d.m4a'); await sleep(5);
+  assert.equal(v.unlocked, false); assert.equal(v.e.src, '', 'let go of the silence');
+  m.unlock('audio/d.m4a'); assert.equal(v.e.plays, 2, 'tried again on the next press');
+});
+test('unlock (rc.8 review): the playing, the current and the held tracks are left as they are', () => {
   const { m } = rig();
   const cur = playing(m, 'audio/now.m4a', 0.6);
-  m.unlock('audio/now.m4a');
+  m.unlock('audio/now.m4a'); m.unlockAll();
   assert.equal(cur.e.plays, 1); assert.equal(cur.level, 0.6, 'the music playing keeps its level');
   cur.e.pause(); m.held = cur;
-  m.unlock('audio/now.m4a'); assert.equal(cur.e.plays, 1, 'nor a held track');
-  m.held = null;
-  // unlocked, then wanted before the play came back: loaded, not let go
-  const a = m.unlock('audio/a.m4a'); m.track('audio/a.m4a');
+  m.unlockAll(); assert.equal(cur.e.plays, 1, 'nor a held track'); assert.equal(cur.e.src, 'audio/now.m4a');
+});
+test('unlock (rc.8 review): a play that never settles (a stalled fetch) is given up after unlockMs: paused, let go, tried again', async () => {
+  assert.equal(UNLOCK_MS, 3000);
+  const { m } = rig({ unlockMs: 20 });
+  const t = m.track('audio/stall.m4a', { load: false });
+  t.e.play = () => { t.e.plays++; t.e.paused = false; return new Promise(() => {}); };
+  m.unlock('audio/stall.m4a');
+  assert.equal(t.priming, true);
+  await sleep(40);
+  assert.equal(t.priming, false); assert.equal(t.unlocked, false); assert.equal(t.e.paused, true); assert.equal(t.e.src, '', 'let go');
+  m.unlock('audio/stall.m4a'); assert.equal(t.e.plays, 2);
+});
+test('unlockAll (rc.8 review): every track, and SPARES elements for the tracks made after the press (a late slide, a drop, a click, `start`)', async () => {
+  assert.equal(SPARES, 12);
+  const { m, made } = rig({ spareCount: 3 });
+  const early = m.track('audio/drop.m4a');   // a drop's file, loaded ahead before any press
+  m.unlockAll();
+  assert.equal(made.length, 4, 'the track, and three spares');
+  assert.deepEqual(made.slice(1).map((e) => [silent(e), e.sounded[0]]), [[true, 0], [true, 0], [true, 0]], 'each spare plays silence at volume 0');
   await sleep(5);
-  assert.equal(a.e.src, 'audio/a.m4a'); assert.equal(a.e.preload, 'auto'); assert.equal(a.e.paused, true);
-  // begun before the play came back: it plays on
-  const b = m.unlock('audio/b.m4a'); m.begin('audio/b.m4a', 0.5);
-  await sleep(5);
-  assert.equal(b.e.paused, false); assert.equal(b.e.src, 'audio/b.m4a');
-  // refused (no gesture): not unlocked, its source kept for the next press
-  const c = m.track('audio/c.m4a', { load: false }); c.e.play = () => { c.e.plays++; return Promise.reject(new Error('NotAllowedError')); };
-  m.unlock('audio/c.m4a'); await sleep(5);
-  assert.equal(c.unlocked, false); assert.equal(c.e.src, 'audio/c.m4a');
-  m.unlock('audio/c.m4a'); assert.equal(c.e.plays, 2);
-  // a prime of a far track parked by an unlock: loaded, nothing played again
-  const d = m.unlock('audio/d.m4a'); await sleep(5);
-  m.prime('audio/d.m4a'); assert.equal(d.e.plays, 1); assert.equal(d.e.src, 'audio/d.m4a'); assert.equal(d.e.preload, 'auto');
+  assert.equal(early.unlocked, true); assert.equal(m.spares(), 3);
+  assert.ok(made.slice(1).every((e) => e.paused && e.src === ''), 'spares paused, no source');
+  m.unlockAll(); assert.equal(made.length, 4, 'topped up only');
+  // made after the press: a spare, unlocked, with its own file
+  const late = m.track('audio/late-cue.m4a');
+  assert.equal(late.unlocked, true); assert.equal(late.e, made[1 + 2], 'the last spare'); assert.equal(late.e.src, 'audio/late-cue.m4a'); assert.equal(late.e.preload, 'auto');
+  assert.equal(late.e.dataset.stageMusic, '1');
+  const far = m.track('audio/far.m4a', { load: false });
+  assert.equal(far.unlocked, true); assert.equal(far.e.src, '', 'a spare with no file yet');
+  m.begin('audio/far.m4a', 0.5); assert.equal(far.e.src, 'audio/far.m4a'); assert.equal(far.e.paused, false);
+  assert.equal(m.spares(), 1); m.unlockAll(); assert.equal(made.length, 6, 'the next press tops them up');
 });
 test('leavesForward (rc.8 review): the press that goes on to the next slide, by Slidev\'s own keys', () => {
   assert.equal(leavesForward({ key: 'ArrowRight', clicks: 2, clicksTotal: 2 }), true);
