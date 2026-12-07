@@ -1219,15 +1219,29 @@ const GESTURE_RULE = () => {
   window.__refused = []
   window.__isUnlocked = (e) => unlocked.has(e)
   window.__presses = 0
-  addEventListener('keydown', () => { window.__presses++ }, true)
+  // a trace for a failure's message: each press, each slide change, each play() and what the rule made of it
+  const t0 = performance.now(), at = () => Math.round(performance.now() - t0)
+  window.__trace = []
+  addEventListener('keydown', (e) => { window.__presses++; window.__trace.push(`${at()} keydown ${e.key}`) }, true)
+  addEventListener('hashchange', () => window.__trace.push(`${at()} hash ${location.hash}${pressed ? ' (in the press)' : ''}`))
   HTMLMediaElement.prototype.play = function (...a) {
-    if (!this.muted && !pressed && !unlocked.has(this)) {
+    const name = (this.currentSrc || this.src || '').split('/').pop() || '(no src)'
+    const refuse = !this.muted && !pressed && !unlocked.has(this)
+    window.__trace.push(`${at()} play ${name}${this.muted ? ' muted' : ''} v${this.volume} ${pressed ? 'in the press' : unlocked.has(this) ? 'unlocked' : 'no press'}${refuse ? ' REFUSED' : ''}`)
+    if (refuse) {
       window.__refused.push(this.currentSrc || this.src)
       return Promise.reject(new DOMException('play() with no press (the venue suite\'s gesture rule)', 'NotAllowedError'))
     }
     if (pressed && !this.muted) unlocked.add(this)   // a muted play does not unlock sound (Safari)
     return play.apply(this, a)
   }
+}
+// the music's own state, for a failure's message: its tracks, the cues the soundtrack knows, the trace above
+const MUSIC_STATE = () => {
+  const m = globalThis[Symbol.for('slidev-addon-stage/music')]?.m, g = globalThis[Symbol.for('slidev-addon-stage/soundtrack')]
+  const tracks = m ? m.tracks().map((t) => ({ src: t.src, loaded: t.loaded, parked: t.parked, unlocked: t.unlocked, priming: t.priming, paused: t.e.paused, attr: t.e.getAttribute('src'), current: m.current === t })) : null
+  const cues = g ? [...g.cues].map(([s, p]) => `${s}@${[...p].join(',')}`) : null
+  return JSON.stringify({ tracks, cues, buffering: document.documentElement.dataset.videoBuffering ?? null, trace: window.__trace })
 }
 scenario('music-clip-at-on-arrival', {}, async () => {
   const ctx = await context()
@@ -1244,7 +1258,8 @@ scenario('music-clip-at-on-arrival', {}, async () => {
     const got = await until(async () => { const c = await page.evaluate(CUE); return c && !c.paused && !c.muted && c.t > 0.05 ? c : null }, 1000, 20)
     const ms = Date.now() - t0
     console.log(`     music-clip-at-on-arrival: ${got ? `slide 13's music playing ${ms} ms after the press (at ${got.t.toFixed(2)} s; plays refused on the way: ${got.refused})` : `not playing: ${JSON.stringify(await page.evaluate(CUE))}`}`)
-    need(got, `slide 13's music is not playing 1 s after the press: ${JSON.stringify(await page.evaluate(CUE))}`)
+    if (process.env.VENUE_TRACE || !got) console.log(`     music-clip-at-on-arrival: ${await page.evaluate(MUSIC_STATE)}; page errors: ${JSON.stringify(page.errors)}`)
+    need(got, `slide 13's music is not playing 1 s after the press: ${JSON.stringify(await page.evaluate(CUE))}; ${await page.evaluate(MUSIC_STATE)}`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
 })
