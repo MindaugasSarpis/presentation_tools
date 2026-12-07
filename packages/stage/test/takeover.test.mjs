@@ -158,11 +158,11 @@ test('StageTakeover follows the layer and the plate off <html> where the world c
   assert.doesNotMatch(src, /\bnext\(\)|advance/);
 });
 
-test('the venue deck carries the takeover as slide 9; slides 1–8 stay where they are (rc.5: 10 layout none, 11 the world look; rc.6: 12 seamless)', () => {
+test('the venue deck carries the takeover as slide 9; slides 1–8 stay where they are (rc.5: 10 layout none, 11 the world look; rc.6: 12 seamless; rc.8: 14 a second clipAt track, 15 a player that goes on a click)', () => {
   const deck = read('../example/venue.md');
   const slides = deck.split(/^---$/m);
   // headmatter (2 parts: the open and the close), then each slide's frontmatter and body
-  assert.match(deck, /^# The venue deck: thirteen slides/m);
+  assert.match(deck, /^# The venue deck: fifteen slides/m);
   assert.match(deck, /<StageTakeover src="[^"]+" :n="140000" \/>/);
   const bodies = [];
   for (let i = 2; i < slides.length; i += 2) bodies.push(slides[i]);
@@ -174,7 +174,10 @@ test('the venue deck carries the takeover as slide 9; slides 1–8 stay where th
   assert.match(bodies[10], /<StageTakeover [^>]*look="world"/);
   assert.match(bodies[11], /<StageTakeover [^>]*look="seamless"/);
   assert.match(bodies[12], /<StageSoundtrack [^>]*:clip-at="0"/);
-  assert.equal(bodies.length, 13);
+  assert.match(bodies[13], /<StageSoundtrack src="audio\/venue_cue2\.ogg" [^>]*:clip-at="0"/);
+  assert.doesNotMatch(bodies[13], /<VideoPlayer/, 'slide 14 has no clip: slide 15\'s player is the only one near it');
+  assert.match(bodies[14], /<VideoPlayer v-if="\$clicks < 1"/);
+  assert.equal(bodies.length, 15);
 });
 
 // the plumbing <StageDepthGrains> and <StageTakeover> share (stage/hand-over.js): the world's handles

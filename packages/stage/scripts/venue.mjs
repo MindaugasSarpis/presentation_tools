@@ -13,16 +13,19 @@
 // passes: then the task that was to fix it removes `todo`). Exit 1 on any failure
 // of a scenario that is not todo, 2 on a bad argument or a missing build.
 //
-// The deck's thirteen slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
+// The deck's fifteen slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
 // plate, 5 music + clip, 6 end, 7 and 8 for clip-controls-on-demand, 9 the takeover element (takeover-grains-and-plate),
 // 10 a `layout: none` slide with a plate (plates-layout-none-keeps-its-plate), 11 the takeover's 'world' look (takeover-world-*),
 // 12 its 'seamless' look, with a path that holds the pose for a minute (takeover-seamless-*), 13 a recorded clip
-// slide whose music starts on the clip's 0 s (music-clip-at-on-arrival).
+// slide whose music starts on the clip's 0 s (music-clip-at-on-arrival), 14 a second clipAt track, four minutes long, and
+// no clip (music-cues-unlocked-on-first-press, music-loads-ahead-lazily), 15 music with a click's file, and a player that
+// goes on the click (clip-flag-cleared-on-unmount).
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
-import { mkdtemp, mkdir, rm, cp, access, writeFile, readFile, readdir, symlink } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, cp, access, writeFile, readFile, readdir, symlink, stat } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
+import { createServer, request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -74,6 +77,12 @@ const made = [
   // the music: a minute of a tone; slide 13's cue, another
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=330:duration=60', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue.ogg')]),
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=60', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue_cue.ogg')]),
+  // slide 14's cue: four minutes at 64 kbit/s (~1.9 MB), so a full load shows in the bytes; slide 15's click's file
+  ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=495:duration=240', '-c:a', 'libopus', '-b:a', '64k', join(served, 'audio', 'venue_cue2.ogg')]),
+  ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=660:duration=20', '-c:a', 'libopus', '-b:a', '32k', join(served, 'audio', 'venue_click.ogg')]),
+  // slide 15's player: a file of its own, so a scenario can hold its fetch without touching slide 7's
+  ffmpeg(['-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=25:duration=${LONG_S}`, '-c:v', 'libvpx-vp9', '-b:v', '300k', '-deadline', 'realtime', '-cpu-used', '8',
+    '-pix_fmt', 'yuv420p', join(served, 'videos', 'clip_venue_slow.webm')]),
   // slide 9's frame (the takeover's still): dark ground, bright structure, as a clip's last frame is
   ffmpeg(['-f', 'lavfi', '-i', 'mandelbrot=size=960x540', '-frames:v', '1', join(served, 'figures', 'venue_last.png')]),
   // plates for the world slides (slides 3 and 5 have clips: the clip is their picture), the takeover's (9, 11, 12) and the layout-less slide's (10)
@@ -85,6 +94,50 @@ if (!made.every((c) => c === 0)) {
   await rm(served, { recursive: true, force: true }); process.exit(2)
 }
 const { server, port } = await serve(served)
+// A second server in front of the first, whose files a scenario slows or holds (`shaping.rules`: { re, bps, cutAt }
+// against the path: bps bytes a second; past byte `cutAt` of the file no more comes, the response held open for good;
+// a request for the file's last 256 KB, a demuxer's look at its cues, comes whole). It counts the bytes it sent of each shaped file (`shaping.sent`), so a scenario can
+// tell a file asked for in full from one asked for its first bytes. A scenario's pages open on it with `root = SHAPED`.
+const shaping = { rules: [], sent: new Map(), open: new Set() }
+const shapedServer = createServer((req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+  const rule = shaping.rules.find((r) => r.re.test(path))
+  if (rule && process.env.VENUE_SHAPE_LOG) console.log(`     shaped: ${path} ${req.headers.range || '(whole)'}`)
+  const up = httpRequest({ host: '127.0.0.1', port, path: req.url, method: req.method, headers: req.headers }, (u) => {
+    if (!rule) { res.writeHead(u.statusCode, u.headers); u.pipe(res); return }
+    res.writeHead(u.statusCode, { ...u.headers, 'cache-control': 'no-store' })   // each request comes here, never from the cache
+    const parts = []
+    u.on('data', (c) => parts.push(c))
+    u.on('end', () => {
+      const body = Buffer.concat(parts)
+      let at = Number((/bytes (\d+)-/.exec(u.headers['content-range'] || '') || [])[1] || 0), off = 0, timer = 0
+      const total = Number((/\/(\d+)$/.exec(u.headers['content-range'] || '') || [])[1] || body.length)
+      const cutAt = rule.cutAt != null && at < total - 256 * 1024 ? rule.cutAt : null   // a look at the file's last 256 KB (a WebM's cues) comes whole
+      shaping.open.add(res)
+      const stop = () => { clearTimeout(timer); shaping.open.delete(res) }
+      res.on('close', stop)
+      const step = Math.max(1024, Math.round((rule.bps || 1e9) / 20))
+      const pump = () => {
+        if (res.destroyed) return stop()
+        if (off >= body.length) { stop(); res.end(); return }
+        let n = Math.min(step, body.length - off)
+        if (cutAt != null) n = Math.min(n, Math.max(0, cutAt - at))
+        if (n <= 0) return   // held: no more, no end
+        const more = res.write(body.subarray(off, off + n)); off += n; at += n
+        shaping.sent.set(path, (shaping.sent.get(path) || 0) + n)
+        if (more) timer = setTimeout(pump, 50); else res.once('drain', () => { timer = setTimeout(pump, 50) })   // a reader that stops reading gets no more
+      }
+      pump()
+    })
+  })
+  up.on('error', () => res.destroy())
+  req.pipe(up)
+})
+await new Promise((ok) => shapedServer.listen(0, '127.0.0.1', ok))
+const SHAPED = `http://localhost:${shapedServer.address().port}/`
+const shape = (...rules) => { shaping.rules = rules; shaping.sent.clear() }
+const unshape = () => { shaping.rules = []; for (const r of shaping.open) r.destroy(); shaping.open.clear() }
+const sentOf = (name) => [...shaping.sent].filter(([p]) => p.endsWith(name)).reduce((a, [, n]) => a + n, 0)
 let browser
 if (WEBKIT) {
   browser = await loadPlaywright('the venue suite').webkit.launch({ timeout: 60000 })
@@ -1164,6 +1217,9 @@ const GESTURE_RULE = () => {
   for (const t of ['keydown', 'pointerdown', 'mousedown', 'touchstart']) addEventListener(t, press, true)
   const unlocked = new WeakSet(), play = HTMLMediaElement.prototype.play
   window.__refused = []
+  window.__isUnlocked = (e) => unlocked.has(e)
+  window.__presses = 0
+  addEventListener('keydown', () => { window.__presses++ }, true)
   HTMLMediaElement.prototype.play = function (...a) {
     if (!this.muted && !pressed && !unlocked.has(this)) {
       window.__refused.push(this.currentSrc || this.src)
@@ -1191,6 +1247,192 @@ scenario('music-clip-at-on-arrival', {}, async () => {
     need(got, `slide 13's music is not playing 1 s after the press: ${JSON.stringify(await page.evaluate(CUE))}`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
+})
+
+// rc.8's review (HIGH): rc.8 had a press in the audience's window unlock only the current and the next slide's clipAt
+// tracks. A talk driven from the presenter's window (or a clicker focused on it) brings a slide with no press in the
+// audience's window, and Safari refuses that entry's own unlock: the music waited for good. Under Safari's rule
+// (GESTURE_RULE), one press in the audience's window on slide 2 unlocks every cue in the deck (slides 13 and 14):
+// each played at volume 0, paused, and its file let go: of slide 14's four-minute track (~1.9 MB, served at 48 KB/s)
+// no more than its first bytes come, and nothing more after. Then the presenter's window alone goes on to 13 and 14:
+// each one's music plays on arriving. Run in the WebKit job too.
+const LOUD = () => {
+  // a cue element that sounds above 0 while the page has not begun it: every playing / volumechange / timeupdate
+  window.__loud = []
+  const seen = new WeakSet(), play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function (...a) {
+    if (this.currentSrc || this.src) this.__cue = (this.currentSrc || this.src).split('/').pop()   // its file's name, kept once the element lets go of it
+    if (this.tagName === 'AUDIO' && !seen.has(this)) {
+      seen.add(this)
+      const look = () => { const v = this.__nativeVolume ?? this.volume; if (/^venue_cue2?\.ogg$/.test(this.__cue || '') && !this.paused && !this.muted && v > 0 && window.__cuesQuiet) window.__loud.push(`${(this.currentSrc || this.src).split('/').pop()} at ${v}`) }
+      for (const k of ['playing', 'volumechange', 'timeupdate']) this.addEventListener(k, look)
+    }
+    return play.apply(this, a)
+  }
+}
+const CUES = () => [...window.__media].filter((e) => /^venue_cue2?\.ogg$/.test(e.__cue || '')).map((e) => {
+  return { cue: e.__cue, paused: e.paused, volume: e.__nativeVolume ?? e.volume, preload: e.preload, src: e.getAttribute('src') || '', t: e.currentTime, unlocked: window.__isUnlocked(e) }
+})
+scenario('music-cues-unlocked-on-first-press', {}, async () => {
+  const was = root
+  root = SHAPED
+  shape({ re: /venue_cue2\.ogg$/, bps: 48 * 1024 })
+  const ctx = await context()
+  await ctx.addInitScript(GESTURE_RULE)
+  await ctx.addInitScript(LOUD)
+  try {
+    const audience = await open(ctx, '/2'), presenter = await open(ctx, '/presenter/2')
+    await sleep(4000)   // every slide mounted (Slidev mounts the rest after 3 s)
+    await audience.evaluate(() => { window.__cuesQuiet = true })
+    await audience.keyboard.press('Shift')   // a press that goes nowhere
+    const cues = await until(async () => { const c = await audience.evaluate(CUES); return c.length === 2 && c.every((x) => x.unlocked && x.paused) ? c : null }, 8000)
+    need(cues, `one press did not unlock both cues: ${JSON.stringify(await audience.evaluate(CUES))}`)
+    const size = (await stat(join(served, 'audio', 'venue_cue2.ogg'))).size
+    const b1 = sentOf('venue_cue2.ogg')
+    await sleep(4000)
+    const b2 = sentOf('venue_cue2.ogg')
+    console.log(`     music-cues-unlocked-on-first-press: ${JSON.stringify(cues)}; slide 14's track: ${b1} B sent by the unlock, ${b2} B 4 s on, of ${size} B`)
+    need(b2 - b1 < 16 * 1024, `slide 14's track went on loading after its unlock: ${b1} → ${b2} B in 4 s (of ${size})`)
+    need(b2 < size * 0.25, `slide 14's track was loaded (${b2} of ${size} B) by a press on slide 2`)
+    need(cues.every((c) => c.preload !== 'auto'), `a cue was asked for in full: ${JSON.stringify(cues)}`)
+    const loud = await audience.evaluate(() => window.__loud)
+    need(!loud.length, `a cue sounded while it was unlocked: ${loud.join('; ')}`)
+    await audience.evaluate(() => { window.__cuesQuiet = false })
+    // the presenter's window alone takes the deck on: no press in the audience's
+    const presses = await audience.evaluate(() => window.__presses)
+    for (let n = 3; n <= 13; n++) {
+      await presenter.keyboard.press('ArrowRight')
+      need(await until(async () => (await slideNo(audience)) === n, 5000), `the presenter's → did not bring the audience to ${n} (on ${await slideNo(audience)})`)
+      await sleep(n === 13 ? 0 : 250)
+    }
+    const CUE = (name) => audience.evaluate((nm) => { const e = [...window.__media].find((m) => (m.currentSrc || m.src || '').includes(nm)); return e ? { paused: e.paused, t: e.currentTime, volume: e.__nativeVolume ?? e.volume, refused: window.__refused.filter((s) => s.includes(nm)).length } : null }, name)
+    const at13 = await until(async () => { const c = await CUE('venue_cue.ogg'); return c && !c.paused && c.t > 0.05 && c.volume > 0 ? c : null }, 3000)
+    need(at13, `slide 13's music is not playing, brought from the presenter's window: ${JSON.stringify(await CUE('venue_cue.ogg'))}`)
+    await sleep(1000)
+    await presenter.keyboard.press('ArrowRight')
+    need(await until(async () => (await slideNo(audience)) === 14, 5000), `the presenter's → did not bring the audience to 14 (on ${await slideNo(audience)})`)
+    const at14 = await until(async () => { const c = await CUE('venue_cue2.ogg'); return c && !c.paused && c.t > 0.05 && c.volume > 0 ? c : null }, 4000)
+    need(at14, `slide 14's music is not playing, brought from the presenter's window: ${JSON.stringify(await CUE('venue_cue2.ogg'))}`)
+    need(await audience.evaluate(() => window.__presses) === presses, 'a press reached the audience\'s window')
+    console.log(`     music-cues-unlocked-on-first-press: from the presenter's window, slide 13's music at ${at13.t.toFixed(2)} s, slide 14's at ${at14.t.toFixed(2)} s`)
+    need(!audience.errors.length, `page errors: ${audience.errors.join('; ')}`)
+  } finally { await ctx.close(); unshape(); root = was }
+})
+
+// rc.8's review (MEDIUM): a slide's drop and click files waited for the clip, but every slide's at once (all slides
+// mount within ~3 s), and the next slide's clipAt track loaded on arrival only when the press found the clip still
+// buffering. Now a slide's files load while it is the current slide or the next, once no clip is buffering: on slide 2,
+// nothing of slides 13–15; on 12, slide 13's track with no press; on 13, whose clip comes slowly (40 KB/s), slide 14's
+// track not before the clip settles, and within a second of it; slide 15's click file once the deck is on 14.
+scenario('music-loads-ahead-lazily', {}, async () => {
+  const was = root
+  root = SHAPED
+  shape({ re: /clip_venue_b\.webm$/, bps: 40 * 1024 })
+  const ctx = await context()
+  try {
+    const asked = new Map()   // file -> ms of its first request
+    const t0 = Date.now()
+    const page = await ctx.newPage()
+    page.errors = []
+    page.on('pageerror', (e) => { if (!WAKE_LOCK.test(e.message)) page.errors.push(e.message.slice(0, 200)) })
+    page.on('request', (r) => { const m = /(venue_cue2?\.ogg|venue_click\.ogg)/.exec(r.url()); if (m && !asked.has(m[1])) asked.set(m[1], Date.now() - t0) })
+    await page.goto(url('/2'), { waitUntil: 'load' })
+    await page.waitForFunction(() => window.__stage?.state?.().slide > 0, null, { timeout: 60000 })
+    await sleep(5000)
+    need(!asked.size, `on slide 2, asked for: ${[...asked.keys()].join(', ')}`)
+    // a hash change: no press (a press unlocks every cue, which asks for its metadata)
+    const go = (n) => page.evaluate((k) => { location.hash = `#/${k}` }, n)
+    await go(12)
+    need(await until(async () => (await slideNo(page)) === 12, 5000), 'not on slide 12')
+    need(await until(() => asked.has('venue_cue.ogg'), 3000), `on slide 12 slide 13's track was not asked for (asked: ${[...asked.keys()].join(', ') || 'none'})`)
+    need(!asked.has('venue_cue2.ogg') && !asked.has('venue_click.ogg'), `on slide 12, asked for: ${[...asked.keys()].join(', ')}`)
+    const flag = () => page.evaluate(() => document.documentElement.dataset.videoBuffering ?? null)
+    await go(13)
+    need(await until(async () => (await slideNo(page)) === 13, 5000), 'not on slide 13')
+    const on = await until(async () => (await flag()) === '1', 3000, 20)
+    need(on, 'on slide 13, with its clip coming at 40 KB/s, html[data-video-buffering] is not set')
+    let off = null
+    for (const end = Date.now() + 20000; Date.now() < end; await sleep(20)) {
+      if ((await flag()) === null) { off = Date.now() - t0; break }
+      need(!asked.has('venue_cue2.ogg'), `slide 14's track was asked for at ${asked.get('venue_cue2.ogg')} ms, while slide 13's clip was still buffering`)
+    }
+    need(off !== null, 'slide 13\'s clip did not settle in 20 s')
+    need(await until(() => asked.has('venue_cue2.ogg'), 1500), `slide 14's track not asked for within 1.5 s of slide 13's clip settling (at ${off} ms)`)
+    console.log(`     music-loads-ahead-lazily: slide 13's clip settled at ${off} ms, slide 14's track asked for at ${asked.get('venue_cue2.ogg')} ms`)
+    need(!asked.has('venue_click.ogg'), 'slide 15\'s click file was asked for from slide 13')
+    await go(14)
+    need(await until(() => asked.has('venue_click.ogg'), 5000), 'slide 15\'s click file was not asked for from slide 14')
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close(); unshape(); root = was }
+})
+
+// rc.8's review (MEDIUM-LOW): a clip that could not get its buffer kept html[data-video-buffering] set, and the next
+// clips and the music waiting, until its slide was left. Slide 7's clip, its fetch held for good past its first 150 KB
+// (its first frame, then nothing: no buffer, no `suspend` while idle, no error; Chromium retries a dropped connection
+// for good as well): the flag is set, and goes at the cap, 20 s after the slide became the current one. (An error after
+// `loadeddata` settles a clip too, VideoPlayer's onError → onBroke; no served file here makes this Chromium fail one:
+// a WebM's demuxer reads past damaged bytes, and a dropped connection is retried.)
+const FLAG_LOG = () => {
+  window.__flagLog = []
+  const t0 = performance.now()
+  new MutationObserver(() => window.__flagLog.push([Math.round(performance.now() - t0), document.documentElement.dataset.videoBuffering ?? null]))
+    .observe(document, { subtree: true, attributes: true, attributeFilter: ['data-video-buffering'] })   // no documentElement yet
+  // what the clip says meanwhile (media events do not bubble; a capture listener on the document sees them)
+  window.__clipEvents = []
+  for (const k of ['loadeddata', 'suspend', 'abort', 'error', 'stalled', 'emptied'])
+    document.addEventListener(k, (e) => { const v = e.target; if (v.tagName === 'VIDEO' && (v.currentSrc || '').includes('clip_venue_long')) window.__clipEvents.push(`${Math.round(performance.now() - t0)} ${k} rs${v.readyState} ns${v.networkState}`) }, true)
+}
+scenario('clip-flag-cleared-at-the-cap', {}, async () => {
+  const was = root
+  root = SHAPED
+  shape({ re: /clip_venue_long\.webm$/, bps: 400 * 1024, cutAt: 150 * 1024 })
+  const ctx = await context()
+  await ctx.addInitScript(FLAG_LOG)
+  try {
+    const page = await open(ctx, '/7')
+    const state = () => page.evaluate(() => ({ log: window.__flagLog, events: window.__clipEvents, err: document.querySelector('.slidev-page-7 video')?.error?.code ?? null }))
+    need(await until(() => page.evaluate(() => (document.querySelector('.slidev-page-7 video')?.readyState ?? 0) >= 2), 15000), 'slide 7\'s clip has no first frame')
+    need(await until(() => page.evaluate(() => document.documentElement.dataset.videoBuffering === '1'), 3000),
+      `html[data-video-buffering] is not set while slide 7's clip is short of its buffer: ${JSON.stringify(await state())}`)
+    const cleared = await until(() => page.evaluate(() => { const l = window.__flagLog; return l.length && l[l.length - 1][1] === null ? l : null }), 30000, 100)
+    const st = await state()
+    console.log(`     clip-flag-cleared-at-the-cap: flag ${JSON.stringify(st.log)} (ms since load), clip ${JSON.stringify(st.events)}`)
+    need(cleared, `the flag is still set 30 s on (${JSON.stringify(st)})`)
+    const at = cleared[cleared.length - 1][0], first = cleared.find(([, v]) => v === '1')?.[0] ?? 0
+    need(at >= 19000 && at - first >= 15000 && at <= 25000, `the flag went at ${at} ms (set at ${first}), not at the 20 s cap`)
+  } finally { await ctx.close(); unshape(); root = was }
+})
+
+// rc.8's review (LOW): only the players' watchers cleared html[data-video-buffering]; the current slide's player going
+// (a v-if player, a `preload: false` slide) with no other player in the page left it set. Slide 15's player
+// (v-if="$clicks < 1"), its fetch held past its first frame, and the page's only player: Slidev mounts the slides
+// beside the current one at once (14 has no clip) and the rest 3 s on, which is held off here (NEAR_ONLY), as a deck
+// whose clip slides are `preload: false` has it. The flag is set; the click that takes the player away clears it.
+const NEAR_ONLY = () => {
+  const st = window.setTimeout
+  window.setTimeout = function (f, ms, ...a) { return ms === 3000 && typeof f === 'function' && /forEach/.test(String(f)) ? 0 : st.call(this, f, ms, ...a) }
+}
+scenario('clip-flag-cleared-on-unmount', {}, async () => {
+  const was = root
+  root = SHAPED
+  shape({ re: /clip_venue_slow\.webm$/, bps: 400 * 1024, cutAt: 150 * 1024 })
+  const ctx = await context()
+  await ctx.addInitScript(NEAR_ONLY)
+  try {
+    const page = await open(ctx, '/15')
+    const flag = () => page.evaluate(() => document.documentElement.dataset.videoBuffering ?? null)
+    need(await until(async () => (await flag()) === '1', 8000), 'html[data-video-buffering] is not set while slide 15\'s clip is short of its buffer')
+    await sleep(4000)   // past Slidev's 3 s: the rest of the deck stays unmounted
+    const players = await page.evaluate(() => [...document.querySelectorAll('.slidev-page video')].map((v) => v.closest('.slidev-page')?.className.match(/slidev-page-(\d+)/)?.[1]))
+    need(players.length === 1 && players[0] === '15', `slide 15's player is not the page's only one: players on ${players.join(', ')}`)
+    need((await flag()) === '1', 'the flag went before the click')
+    await page.keyboard.press('ArrowRight')
+    need(await until(() => page.evaluate(() => !document.querySelector('.slidev-page-15 video')), 3000), 'slide 15\'s player is still there after its click')
+    const gone = await until(async () => (await flag()) === null, 1000, 20)
+    need(gone, 'the flag is still set after slide 15\'s player, the page\'s only one, went')
+    need(await slideNo(page) === 15, `the click left slide 15 (on ${await slideNo(page)})`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close(); unshape(); root = was }
 })
 
 // The headless tools on the takeover's slides (rc.7: with 'seamless' MasterTalk's slide came out black in
@@ -1332,7 +1574,7 @@ scenario('zip-parity', { ms: 900000 }, async () => {
 // ---- run ---------------------------------------------------------------------------------
 for (const n of only) if (!scenarios.some((s) => s.name === n)) {
   console.error(`no scenario ${n}; they are: ${scenarios.map((s) => s.name).join(', ')}`)
-  await browser.close(); server.close(); await rm(served, { recursive: true, force: true }); process.exit(2)
+  await browser.close(); server.close(); shapedServer.close(); await rm(served, { recursive: true, force: true }); process.exit(2)
 }
 let failures = 0
 const counts = { pass: 0, todo: 0 }
@@ -1353,6 +1595,7 @@ for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) 
 }
 console.log(`${counts.pass} passed, ${counts.todo} todo, ${failures} failed`)
 await browser.close()
+unshape(); shapedServer.close()
 server.close()
 await rm(served, { recursive: true, force: true })
 process.exit(failures ? 1 : 0)
