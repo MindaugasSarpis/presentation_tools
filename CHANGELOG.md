@@ -19,6 +19,46 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
   the first 13 s on rc.7, none in 40 s with this; at 12 Mbit/s 4 stalls (≈20 s frozen in the first 27 s) on rc.7,
   3 short ones (≈4.5 s, all in the first 8 s) with this.
 
+Fixes from the review of the above:
+
+- **Every clipAt track is unlocked on the first press again, without loading it (stage).** The change above had a press
+  in the audience's window unlock only the current and the next slide's clipAt tracks; rc.7 unlocked all of them on the
+  first press. When the talk is driven from the presenter's window, or by a clicker focused on it, a slide arrives with
+  no press in the audience's window, Safari refuses the entry's own unlock, and the music waited for good. Now the first
+  press in the audience's window (and each later one, for slides mounted after it) unlocks every clipAt track in the
+  deck with `music.unlock(src)`: the element is made with `preload="metadata"`, played at volume 0 inside the press,
+  paused as soon as it plays, and then its `src` is removed and `load()` called, so the browser stops fetching it (once
+  played, Chrome and Safari buffer an element as `preload="auto"` whatever its attribute says). Safari keeps the
+  element's unlock when its source changes. A later `music.track(src)`, from a prime or a slide's load ahead, gives the
+  element its source back and loads it in full. The current and the next slide's tracks are still primed (loaded) as
+  before. On the venue deck in Chromium, one press on slide 2 unlocked both cues; of slide 14's 2.4 MB track 107 KB came, and
+  nothing more in the next 4 s; then the presenter's window alone took the deck to slides 13 and 14, and each slide's
+  music started on arriving.
+- **A slide's files load ahead only near it (stage).** A drop's and a click's files waited for the clip, but every
+  slide's did so at once (all slides mount within ~3 s), so the whole deck's files started together when the flag
+  cleared. Now a slide's drop, click and clipAt files load while it is the current slide or the next, once no clip is
+  buffering. The next slide's clipAt track so loads no later than the current clip settles, and a press that goes on
+  to the next slide (→, Space or PageDown at the slide's last click; ↓ or ⇧→ at any click) primes it whatever the clips
+  are doing.
+- **A clip that cannot get its buffer stops holding the others back (videos).** A network or decode error after
+  `loadeddata` leaves `networkState` IDLE, so the fallback chain lets it be and its status stays 'ready'; its buffer
+  never grew, no `suspend` came, and html[data-video-buffering] stayed set until the slide changed. A clip now also
+  counts as settled after an `error` with a MediaError or an `abort` once it has its first frame, and in any case
+  20 s after its slide became the current one (`SETTLE_CAP_MS`; a fetch that stalls for good sends no event that says
+  so). On the venue deck, slide 7's clip with its fetch held past 150 KB kept the flag until 20.0 s, then let it go.
+- **A `suspend` counts only while the fetch is idle (videos).** Chromium fires one as it drops its first request for a
+  WebM to read the cues at the file's end, and is loading again by the time the event is handled. That suspend made the
+  held clip above count as settled with 4 s of its 40 s buffered. It now counts only while `networkState` is IDLE.
+- **The flag goes with the last player (videos).** Only the players' watchers cleared html[data-video-buffering]. When
+  the current slide's only player unmounted (a `v-if` player, a `preload: false` slide) and no other player was in the
+  page, the flag stayed. A player that unmounts now clears it when the current slide has no clip left to wait for.
+
+For this repository: the venue deck has two new slides, 14 (a second clipAt track, four minutes long, no clip) and 15
+(music with a click's file, and a player that goes on that click). The venue suite has a second server in front of the
+first that slows or holds a file and counts the bytes it sends, and four new scenarios:
+`music-cues-unlocked-on-first-press` (under Safari's gesture rule; also in the WebKit job), `music-loads-ahead-lazily`,
+`clip-flag-cleared-at-the-cap` and `clip-flag-cleared-on-unmount`. Each fails on the code before these fixes.
+
 ## 1.0.0-rc.7 — 2026-12-04
 
 slidev-videos 1.0.0-rc.7 · slidev-addon-stage 1.0.0-rc.7 · slidev-addon-videos 1.0.0-rc.7 · slidev-addon-explain3d 1.0.0-rc.7
