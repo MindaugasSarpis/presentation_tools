@@ -316,6 +316,20 @@ export function cuesToPrime(cues, current, open) {
   for (const [src, pages] of cues) if (pages.has(current) || (open && pages.has(current + 1))) out.push(src);
   return out;
 }
+// (rc.8 review) whether a key press takes the deck on to the next slide (Slidev's own keys,
+// setup/shortcuts.ts): ↓ and ⇧→ always, →, Space and PageDown from the slide's last click. That press
+// primes the next slide's clipAt tracks whatever the clips are doing: the slide it brings waits on them.
+export function leavesForward({ key, code, shiftKey = false, clicks = 0, clicksTotal = 0 } = {}) {
+  if (key === 'ArrowDown' || (key === 'ArrowRight' && shiftKey)) return true;
+  const next = key === 'ArrowRight' || key === 'PageDown' || ((key === ' ' || code === 'Space') && !shiftKey);
+  return next && clicks >= clicksTotal;
+}
+// (rc.8 review) a slide's files that wait for a press or a second (its drop's, its click's, its clipAt
+// track) load ahead only while it is the current slide or the next, once no clip is buffering: not all
+// at once on mounting (every slide mounts within ~3 s, and the whole deck's files came down together
+// beside the clip being watched)
+export const loadsAhead = (current, page) => current === page || current === page - 1;
+
 // The page's player: the stage's context and output, the presenter's level.
 const page = shared('music', () => ({ m: null }));
 export const music = new Proxy({}, {

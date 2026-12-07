@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createMusic, equalPower, anchorOf, needsReanchor, cuesToPrime, clipsBuffering, afterClips } from '../stage/soundtrack.js';
+import { createMusic, equalPower, anchorOf, needsReanchor, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead } from '../stage/soundtrack.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -278,16 +278,19 @@ test('prime: an ordinary play at volume 0 and a pause unlock the track (Safari d
   assert.equal(v.unlocked, false); assert.ok(!v.e.muted);
   m.prime('audio/cue3.ogg'); assert.equal(v.e.plays, 2);
 });
-test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s; a press primes the tracks a clipAt on this slide or (no clip buffering) the next waits on, and unlocks every other (rc.8)', () => {
+test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s; a press primes the tracks a clipAt on this slide or (no clip buffering, or the press leaves for it) the next waits on, and unlocks every other (rc.8)', () => {
   const src = read('../components/StageSoundtrack.vue');
   assert.match(src, /if \(props\.clipAt != null\) \{\n(\s*\/\/[^\n]*\n)*\s*unlock\(\); music\.prime\(props\.src\)/);
   assert.match(src, /if \(props\.clipAt <= 0\) \{ if \(!\(music\.playing\(\) && music\.current === music\.track\(props\.src\)\)\) music\.begin\(props\.src, props\.level\) \}/);
-  assert.match(src, /for \(const s of cuesToPrime\(G\.cues, nav\.currentSlideNo\?\.value, !clipsBuffering\(\)\)\) music\.prime\(s\)/);
+  assert.match(src, /for \(const s of cuesToPrime\(G\.cues, nav\.currentSlideNo\?\.value, leaves \|\| !clipsBuffering\(\)\)\) music\.prime\(s\)/);
+  assert.match(src, /leavesForward\(\{ key: ev\.key, code: ev\.code, shiftKey: ev\.shiftKey, clicks: nav\.clicks\?\.value, clicksTotal: nav\.clicksTotal\?\.value \}\)/);
   assert.match(src, /for \(const s of G\.cues\.keys\(\)\) music\.unlock\(s\)/, 'every press unlocks every cue in the deck, without loading it');
   assert.match(src, /G\.cues\.get\(props\.src\)\.add\(page\(\)\)/);
   assert.doesNotMatch(src, /for \(const s of G\.cues(\.keys\(\))?\) music\.prime/, 'no press primes (loads) every cue in the deck');
-  // a drop's and a click's files wait for the clip being watched
-  assert.match(src, /afterClips\(\(\) => \{ if \(props\.drop\) music\.track\(props\.drop\.file\); if \(props\.onClick\) music\.track\(props\.onClick\.file\) \}\)/);
+  // a slide's drop, click and clipAt files load ahead only while it is the current slide or the next, after the clip
+  assert.match(src, /if \(live\(\) && loadsAhead\(n, page\(\)\) && ahead\(\)\.length\) offAfter = afterClips\(\(\) => \{ for \(const f of ahead\(\)\) music\.track\(f\) \}\)/);
+  assert.match(src, /const ahead = \(\) => \[props\.drop\?\.file, props\.onClick\?\.file, props\.clipAt != null \? props\.src : null\]/);
+  assert.doesNotMatch(src, /onMounted\(\(\) => \{[^}]*afterClips/, 'nothing loads on mounting');
 });
 
 // rc.8's review (HIGH): a press in the audience's window unlocked only the current and the next slide's clipAt tracks
@@ -339,6 +342,21 @@ test('unlock (rc.8 review): the playing, the current and the held tracks are lef
   // a prime of a far track parked by an unlock: loaded, nothing played again
   const d = m.unlock('audio/d.m4a'); await sleep(5);
   m.prime('audio/d.m4a'); assert.equal(d.e.plays, 1); assert.equal(d.e.src, 'audio/d.m4a'); assert.equal(d.e.preload, 'auto');
+});
+test('leavesForward (rc.8 review): the press that goes on to the next slide, by Slidev\'s own keys', () => {
+  assert.equal(leavesForward({ key: 'ArrowRight', clicks: 2, clicksTotal: 2 }), true);
+  assert.equal(leavesForward({ key: 'ArrowRight', clicks: 1, clicksTotal: 2 }), false, 'a click within the slide');
+  assert.equal(leavesForward({ key: 'ArrowRight', shiftKey: true, clicks: 0, clicksTotal: 3 }), true, '⇧→: the next slide');
+  assert.equal(leavesForward({ key: 'ArrowDown', clicks: 0, clicksTotal: 3 }), true, '↓: the next slide');
+  assert.equal(leavesForward({ key: ' ', code: 'Space' }), true);
+  assert.equal(leavesForward({ key: ' ', code: 'Space', shiftKey: true }), false, '⇧Space goes back');
+  assert.equal(leavesForward({ key: 'PageDown' }), true, 'a clicker');
+  for (const key of ['ArrowLeft', 'ArrowUp', 'PageUp', 'p', '+', 'Shift']) assert.equal(leavesForward({ key }), false, key);
+  assert.equal(leavesForward(), false);
+});
+test('loadsAhead (rc.8 review): a slide\'s files load while it is the current slide or the next, never deck-wide', () => {
+  assert.equal(loadsAhead(5, 5), true); assert.equal(loadsAhead(4, 5), true);
+  assert.equal(loadsAhead(3, 5), false); assert.equal(loadsAhead(6, 5), false); assert.equal(loadsAhead(1, 13), false);
 });
 test('cuesToPrime (rc.8): the current slide\'s cues always, the next slide\'s only with no clip buffering, none further', () => {
   const cues = new Map([['a.m4a', new Set([5])], ['b.m4a', new Set([6, 9])], ['c.m4a', new Set([2])], ['d.m4a', new Set([3])]]);

@@ -2,7 +2,7 @@
 import { ref, watch, onMounted, onUnmounted, effectScope } from 'vue'
 import { onSlideLeave, useIsSlideActive, useSlideContext, useNav } from '@slidev/client'
 import { whenEntered, trackPrev } from '../stage/slide-hooks.js'
-import { music, afterClips, clipsBuffering, cuesToPrime } from '../stage/soundtrack.js'
+import { music, afterClips, clipsBuffering, cuesToPrime, leavesForward, loadsAhead } from '../stage/soundtrack.js'
 import { warmAudio } from '../stage/sound.js'
 import { onSoundLevel, musicKeys, installSoundKeys } from '../stage/sound-level.js'
 import { shared } from '../stage/shared.js'
@@ -177,18 +177,24 @@ function holdWithClip() {
   offHold = () => { host.removeEventListener('pause', onPause, true); host.removeEventListener('play', onPlay, true) }
 }
 onSlideLeave(() => { endDrop(); cancelAnimationFrame(cueRaf); music.unhold() })
-// a drop's or a click's file loads while the slide is mounted ahead of its press, once no clip is
-// buffering (rc.8: the clip being watched loads first)
+// a drop's, a click's and a clipAt's files load ahead of their moment while the slide is the current
+// one or the next, once no clip is buffering (rc.8: the clip being watched loads first; the review:
+// not every slide's at once on mounting). The next slide's clipAt track so loads no later than the
+// current clip settles; the press that leaves for it primes it whatever the clips do (onPress).
 let offAfter = null
+const ahead = () => [props.drop?.file, props.onClick?.file, props.clipAt != null ? props.src : null].filter(Boolean)
+const stopAhead = watch(() => nav.currentSlideNo?.value, (n) => {
+  offAfter?.(); offAfter = null
+  if (live() && loadsAhead(n, page()) && ahead().length) offAfter = afterClips(() => { for (const f of ahead()) music.track(f) })
+}, { immediate: true })
 onMounted(() => {
   if (!live()) return
   holdWithClip()
-  offAfter = afterClips(() => { if (props.drop) music.track(props.drop.file); if (props.onClick) music.track(props.onClick.file) })
   // a clipAt's track: unlocked (Safari: a gesture for sound) by the first press in this window, without
-  // loading it, and primed (loaded and unlocked) by the presses on its slide and, with no clip buffering, on the slide before
+  // loading it, and primed (loaded and unlocked) by the presses on its slide and on the slide before
   if (props.clipAt != null) { if (!G.cues.has(props.src)) G.cues.set(props.src, new Set()); G.cues.get(props.src).add(page()) }
 })
-onUnmounted(() => { endDrop(); cancelAnimationFrame(cueRaf); offHold?.(); offAfter?.() })
+onUnmounted(() => { endDrop(); cancelAnimationFrame(cueRaf); offHold?.(); stopAhead(); offAfter?.() })
 // a `+` / `-` (here or in the presenter's window): every track at its level times the new one
 if (!G.level) G.level = onSoundLevel(() => music.relevel())
 
@@ -208,13 +214,14 @@ onMounted(() => {
   if (!live() || G.watching) return
   G.watching = true
   // no press yet when a track was asked to play: the next press plays it
-  // and a press primes (loads and unlocks) the tracks a clipAt on this slide or (no clip buffering) the next waits on;
-  // then unlocks, without loading, every other clipAt track in the deck (rc.8 review: a slide brought from the
-  // presenter's window has no press of its own here; Safari refuses its entry's unlock, and before this its music
-  // waited for a press that never came). Each once a track.
-  const onPress = () => {
+  // and a press primes (loads and unlocks) the tracks a clipAt on this slide waits on, and the next slide's when no
+  // clip is buffering or the press goes on to it; then unlocks, without loading, every other clipAt track in the deck
+  // (rc.8 review: a slide brought from the presenter's window has no press of its own here; Safari refuses its
+  // entry's unlock, and before this its music waited for a press that never came). Each once a track.
+  const onPress = (ev) => {
     const p = music.pending; music.pending = null; p?.()
-    for (const s of cuesToPrime(G.cues, nav.currentSlideNo?.value, !clipsBuffering())) music.prime(s)
+    const leaves = ev?.type === 'keydown' && leavesForward({ key: ev.key, code: ev.code, shiftKey: ev.shiftKey, clicks: nav.clicks?.value, clicksTotal: nav.clicksTotal?.value })
+    for (const s of cuesToPrime(G.cues, nav.currentSlideNo?.value, leaves || !clipsBuffering())) music.prime(s)
     for (const s of G.cues.keys()) music.unlock(s)
   }
   window.addEventListener('keydown', onPress); window.addEventListener('pointerdown', onPress)
