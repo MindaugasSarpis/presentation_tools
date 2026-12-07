@@ -2,7 +2,7 @@
 // Module scope (runs once): state shared by every VideoPlayer instance.
 import { ref } from 'vue'
 import { NAV_KEYS, navPress } from './video-dust/advance.js'
-import { videoHasBuffer, BUFFERING_ATTR } from './video-dust/buffer.js'
+import { videoHasBuffer, BUFFERING_ATTR, SETTLE_CAP_MS, clipSettled, pageSettled } from './video-dust/buffer.js'
 
 // ---- session volume ---------------------------------------------------------
 // `+` / `-` set a presenter-chosen level that sticks for every later clip in
@@ -215,7 +215,13 @@ function checkBuffer() {
   if (!buffered.value && isActive.value && videoHasBuffer(videoRef.value, suspended)) buffered.value = true
 }
 function onSuspend() { suspended = true; checkBuffer() }
-watch(isActive, (on) => { buffered.value = false; suspended = false; if (on) nextTick(checkBuffer) })
+// (rc.8 review) or it never will: it broke off after its first frame (an `error` with a MediaError,
+// an `abort`), or SETTLE_CAP_MS passed since its slide became the current one (video-dust/buffer.js)
+const broke = ref(false)
+const capped = ref(false)
+let capTimer = 0
+function onBroke() { if (isActive.value && status.value === 'ready' && !switching) broke.value = true }
+watch(isActive, (on) => { buffered.value = false; suspended = false; broke.value = false; if (on) nextTick(checkBuffer) })
 
 const mimeType = computed(() => {
   const ext = props.src.split('.').pop()?.toLowerCase()
@@ -233,6 +239,9 @@ function onError() {
   // with a Range header — while a fresh load is already in flight; acting on
   // those skips a working tier and can exhaust the chain.
   const video = videoRef.value
+  // a network or decode error after the first frame (networkState IDLE, a MediaError on the
+  // element): the clip stays, but it will get no further buffer, so it settles (rc.8 review)
+  if (video?.error) onBroke()
   if (video && video.networkState !== HTMLMediaElement.NETWORK_NO_SOURCE) return
   if (chainIndex.value < fallbackChain.value.length - 1) {
     switching = true
@@ -615,6 +624,7 @@ onMounted(() => {
 onUnmounted(() => {
   unregisterClip?.()
   setCounted(clipPages, false); setCounted(loadedPages, false)
+  clearTimeout(capTimer)
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('mousemove', onWindowMove)
   document.documentElement.removeEventListener('mouseleave', onPointerGone)
@@ -718,15 +728,16 @@ function setCounted(map, on) {
   if (on && counted[key] === null) { counted[key] = n; bump(map, n, 1) }
   else if (!on && counted[key] !== null) { bump(map, counted[key], -1); counted[key] = null }
 }
-const currentSettled = computed(() => {
-  const now = currentPage?.value
-  const clips = clipPages.get(now) || 0
-  return clips === 0 || (loadedPages.get(now) || 0) >= clips
-})
+const currentSettled = computed(() => pageSettled(clipPages, loadedPages, currentPage?.value))
 const gated = computed(() => isUpcoming.value && !isActive.value && !currentSettled.value)
 watch(isLive, (live) => setCounted(clipPages, live), { immediate: true })
 // settled: the clip has loaded (or cannot): the next ones may be asked for in full
-watch([isActive, status, buffered], ([on, st, buf]) => setCounted(loadedPages, on && (st === 'error' || (st === 'ready' && buf))), { immediate: true })
+watch([isActive, status, buffered, broke, capped], ([on, st, buf, br, cap]) => setCounted(loadedPages, on && clipSettled({ status: st, buffered: buf, broke: br, capped: cap })), { immediate: true })
+// the cap: SETTLE_CAP_MS after the slide became the current one, the clip counts as settled whatever it has
+watch([isActive, isLive], ([on, live]) => {
+  clearTimeout(capTimer); capTimer = 0; capped.value = false
+  if (on && live) capTimer = setTimeout(() => { capped.value = true }, SETTLE_CAP_MS)
+}, { immediate: true })
 // the page's flag for the soundtrack: the current slide's clips still short of their buffer
 watch(currentSettled, (ok) => {
   if (!isLive.value || typeof document === 'undefined') return
@@ -787,6 +798,7 @@ watch(cutCovering, (covered) => {
       @timeupdate="checkBuffer"
       @canplaythrough="checkBuffer"
       @suspend="onSuspend"
+      @abort="onBroke"
       @ended="onEnded"
       @error="onError"
       @click="onVideoClick"

@@ -34,7 +34,28 @@ export function hasBuffer({ ranges = [], currentTime = 0, duration = NaN, readyS
   return bufferedAhead(ranges, currentTime) >= Math.min(ahead, left);
 }
 
-// the same, read off a <video>
+// the same, read off a <video>. A `suspend` counts while the element is still idle (NETWORK_IDLE): Chromium fires
+// one as it drops its first request to read a WebM's cues at the file's end, and is LOADING again by the time the
+// event is read (rc.8 review, the venue suite's clip-flag-cleared-at-the-cap: the clip counted as settled with 4 s
+// of its 40 s and its fetch held).
+export const NETWORK_IDLE = 1;
 export const videoHasBuffer = (v, suspended = false, ahead = AHEAD_S) => !!v && hasBuffer({
-  ranges: toRanges(v.buffered), currentTime: v.currentTime, duration: v.duration, readyState: v.readyState, suspended,
+  ranges: toRanges(v.buffered), currentTime: v.currentTime, duration: v.duration, readyState: v.readyState,
+  suspended: suspended && v.networkState === NETWORK_IDLE,
 }, ahead);
+
+// (rc.8 review) A clip that cannot get its buffer must not hold the others back for the rest of its
+// slide. A network or decode error after `loadeddata` leaves networkState IDLE (not NO_SOURCE), so
+// the fallback chain lets it be and its status stays 'ready'; its buffer never grows and no
+// `suspend` comes. So the clip counts as settled when it has its buffer, has failed (the chain
+// spent: status 'error'), broke off after its first frame (`error` with a MediaError, or `abort`),
+// or SETTLE_CAP_MS have passed since its slide became the current one (a fetch that stalls for
+// good: no event says so, `stalled` repeats every few seconds while it waits).
+export const SETTLE_CAP_MS = 20000;
+export const clipSettled = ({ status, buffered = false, broke = false, capped = false }) =>
+  status === 'error' || broke || capped || (status === 'ready' && buffered);
+// every clip on page n settled (clips, loaded: page → how many players stand / have settled there)
+export function pageSettled(clips, loaded, n) {
+  const c = clips.get(n) || 0;
+  return c === 0 || (loaded.get(n) || 0) >= c;
+}
