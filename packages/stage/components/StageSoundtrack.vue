@@ -23,7 +23,8 @@ import { slaveRate } from '../stage/recorded.js'
 //                Two files, not a seek: a server without byte ranges cannot seek
 //   clipAt       start `src` when the slide's clip reaches this second (0: on arriving). The track is unlocked
 //                inside the press that brings the slide, and by every press while the slide waits on it, so a
-//                browser that wants a gesture for sound (Safari) lets it play on the clip's second (rc.7)
+//                browser that wants a gesture for sound (Safari) lets it play on the clip's second (rc.7); and
+//                by the first press in the audience's window, for a slide brought from the presenter's (rc.8)
 //   onClick      { click, file, level, xfade }: on that click, a cross-fade into `file`
 //   keys         `+` / `-` are the music's here, even over a clip
 //   drop         { at, file, hit, duck, quiet, out?, fade?, xfade?, clock? } (the recorded or
@@ -183,8 +184,8 @@ onMounted(() => {
   if (!live()) return
   holdWithClip()
   offAfter = afterClips(() => { if (props.drop) music.track(props.drop.file); if (props.onClick) music.track(props.onClick.file) })
-  // a clipAt's track: unlocked (Safari: a gesture for sound) by the presses on its slide and, with
-  // no clip buffering, on the slide before (rc.8: before, every press primed every cue in the deck)
+  // a clipAt's track: unlocked (Safari: a gesture for sound) by the first press in this window, without
+  // loading it, and primed (loaded and unlocked) by the presses on its slide and, with no clip buffering, on the slide before
   if (props.clipAt != null) { if (!G.cues.has(props.src)) G.cues.set(props.src, new Set()); G.cues.get(props.src).add(page()) }
 })
 onUnmounted(() => { endDrop(); cancelAnimationFrame(cueRaf); offHold?.(); offAfter?.() })
@@ -207,10 +208,14 @@ onMounted(() => {
   if (!live() || G.watching) return
   G.watching = true
   // no press yet when a track was asked to play: the next press plays it
-  // and a press unlocks the tracks a clipAt on this slide or (no clip buffering) the next waits on (music.prime: once each)
+  // and a press primes (loads and unlocks) the tracks a clipAt on this slide or (no clip buffering) the next waits on;
+  // then unlocks, without loading, every other clipAt track in the deck (rc.8 review: a slide brought from the
+  // presenter's window has no press of its own here; Safari refuses its entry's unlock, and before this its music
+  // waited for a press that never came). Each once a track.
   const onPress = () => {
     const p = music.pending; music.pending = null; p?.()
     for (const s of cuesToPrime(G.cues, nav.currentSlideNo?.value, !clipsBuffering())) music.prime(s)
+    for (const s of G.cues.keys()) music.unlock(s)
   }
   window.addEventListener('keydown', onPress); window.addEventListener('pointerdown', onPress)
   // A track held with its clip counts as playing: the slide's leave lets the hold go (and plays it) before or

@@ -8,6 +8,10 @@
 // accent missed).
 //
 //   music.track(src)                     → { e, level }: loaded, not played
+//   music.track(src, { load: false })    the same, asked for no more than its metadata (until a later track(src))
+//   music.unlock(src)                    (inside a press) played silent and paused, so a later play() may sound
+//                                        (Safari); the file not loaded: its element let go of it again
+//   music.prime(src)                     loaded, and unlocked as unlock() does
 //   music.begin(src, level, { fade })    from its top, faded in; the old track out
 //   music.crossfade(src, level, ms, { out }) from its top, an equal-power cross-fade (the old out over `out` ms)
 //   music.fadeTo(level, ms)              the current track
@@ -104,16 +108,23 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   // the arms waiting for a track to sound, and the accents to move when its time moves
   const sounding = (t) => { t.started = true; t.anchor = null; for (const f of [...t.waits]) f(); aim(t); };
 
-  m.track = (src) => {
+  // load: false (rc.8 review) — a track only unlocked, not yet wanted: preload="metadata". A later
+  // track(src) (a prime, a begin, a slide's load ahead) asks for it in full, and gives a parked
+  // element (unlock()) its source back.
+  m.track = (src, { load = true } = {}) => {
     let t = tracks.get(src);
     if (!t) {
-      const e = audio(url(src)); e.preload = 'auto'; e.load?.();
+      const e = audio(url(src)); e.preload = load ? 'auto' : 'metadata'; e.load?.();
       if (e.dataset) e.dataset.stageMusic = '1';   // the master sound control lets the music past 100 %
-      t = { src, e, level: 1, anchor: null, started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set() };
+      t = { src, e, level: 1, anchor: null, started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set(), loaded: load, parked: false };
       e.addEventListener?.('playing', () => sounding(t));
       e.addEventListener?.('seeked', () => { t.anchor = null; aim(t); });
       e.addEventListener?.('pause', () => { t.started = false; });
       tracks.set(src, t);
+    } else if (load && !t.loaded) {
+      t.loaded = true;
+      t.e.preload = 'auto';
+      if (t.parked) { t.parked = false; t.e.src = url(src); t.e.load?.(); }
     }
     return t;
   };
@@ -189,6 +200,30 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     const end = (ok) => {
       t.priming = false; t.unlocked = ok;
       if (ok && m.current !== t) e.pause();
+    };
+    try { const p = e.play(); if (p?.then) p.then(() => end(true), () => end(false)); else end(true); } catch { end(false); }
+    return t;
+  };
+  // Unlock a track without loading it (rc.8 review): the first press in the audience's window unlocks every clipAt
+  // track in the deck, so a slide brought from the presenter's window or a clicker focused on it (no press in this
+  // window: Safari refuses the entry's own unlock) still has its music; only the current and the next slide's are
+  // loaded (prime). The same silent play as prime's, at volume 0 (no blip: set before the play, and the track is
+  // paused as soon as it plays), then the element lets go of its file (src removed, load()): once played, Chrome
+  // and Safari buffer an element as preload="auto" whatever its attribute says, and a deck's tracks are megabytes
+  // each, all loading beside the clip being watched. Safari keeps an element's unlock across a change of its
+  // source. Not the current or a held track (their level is the music's), nor one that plays. → the track
+  m.unlock = (src) => {
+    const t = m.track(src, { load: false });
+    if (t.unlocked || t.priming || m.playing(t) || t === m.current || t === m.held) return t;
+    const e = t.e;
+    if (t.parked) { t.parked = false; e.src = url(src); e.load?.(); }
+    t.priming = true;
+    m.set(t, 0);
+    const end = (ok) => {
+      t.priming = false; t.unlocked = ok;
+      if (m.current === t) return;          // begun meanwhile: it plays on
+      if (ok) e.pause();
+      if (ok && !t.loaded) { t.parked = true; e.removeAttribute?.('src'); e.load?.(); }
     };
     try { const p = e.play(); if (p?.then) p.then(() => end(true), () => end(false)); else end(true); } catch { end(false); }
     return t;
@@ -281,7 +316,6 @@ export function cuesToPrime(cues, current, open) {
   for (const [src, pages] of cues) if (pages.has(current) || (open && pages.has(current + 1))) out.push(src);
   return out;
 }
-
 // The page's player: the stage's context and output, the presenter's level.
 const page = shared('music', () => ({ m: null }));
 export const music = new Proxy({}, {

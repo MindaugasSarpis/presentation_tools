@@ -23,10 +23,12 @@ function fakeContext(t = 100) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // an element whose `playing` comes when the test says (fire), as a real one's comes once its first sample sounds
 function fakeAudio() {
-  const e = { currentTime: 0, paused: true, ended: false, volume: 1, src: '', plays: 0, on: {}, dataset: {} };
-  e.play = () => { e.paused = false; e.plays++; return Promise.resolve(); };
+  const e = { currentTime: 0, paused: true, ended: false, volume: 1, src: '', plays: 0, loads: 0, on: {}, dataset: {}, sounded: [] };
+  // the volume each play() starts at, and the volume whenever it plays (a blip is a play above 0 that the page did not ask for)
+  e.play = () => { e.paused = false; e.plays++; e.sounded.push(e.volume); return Promise.resolve(); };
   e.pause = () => { e.paused = true; };
-  e.load = () => {};
+  e.load = () => { e.loads++; };
+  e.removeAttribute = (k) => { if (k === 'src') e.src = ''; };
   e.addEventListener = (k, f) => { (e.on[k] ||= []).push(f); };
   e.fire = (k) => { for (const f of e.on[k] || []) f(); };
   return e;
@@ -276,15 +278,67 @@ test('prime: an ordinary play at volume 0 and a pause unlock the track (Safari d
   assert.equal(v.unlocked, false); assert.ok(!v.e.muted);
   m.prime('audio/cue3.ogg'); assert.equal(v.e.plays, 2);
 });
-test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s; a press unlocks the tracks a clipAt on this slide or (no clip buffering) the next waits on (rc.8)', () => {
+test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s; a press primes the tracks a clipAt on this slide or (no clip buffering) the next waits on, and unlocks every other (rc.8)', () => {
   const src = read('../components/StageSoundtrack.vue');
   assert.match(src, /if \(props\.clipAt != null\) \{\n(\s*\/\/[^\n]*\n)*\s*unlock\(\); music\.prime\(props\.src\)/);
   assert.match(src, /if \(props\.clipAt <= 0\) \{ if \(!\(music\.playing\(\) && music\.current === music\.track\(props\.src\)\)\) music\.begin\(props\.src, props\.level\) \}/);
   assert.match(src, /for \(const s of cuesToPrime\(G\.cues, nav\.currentSlideNo\?\.value, !clipsBuffering\(\)\)\) music\.prime\(s\)/);
+  assert.match(src, /for \(const s of G\.cues\.keys\(\)\) music\.unlock\(s\)/, 'every press unlocks every cue in the deck, without loading it');
   assert.match(src, /G\.cues\.get\(props\.src\)\.add\(page\(\)\)/);
-  assert.doesNotMatch(src, /for \(const s of G\.cues\) music\.prime/, 'no press primes every cue in the deck');
+  assert.doesNotMatch(src, /for \(const s of G\.cues(\.keys\(\))?\) music\.prime/, 'no press primes (loads) every cue in the deck');
   // a drop's and a click's files wait for the clip being watched
   assert.match(src, /afterClips\(\(\) => \{ if \(props\.drop\) music\.track\(props\.drop\.file\); if \(props\.onClick\) music\.track\(props\.onClick\.file\) \}\)/);
+});
+
+// rc.8's review (HIGH): a press in the audience's window unlocked only the current and the next slide's clipAt tracks
+// (rc.7: every one). A talk driven from the presenter's window, or a clicker focused on it, brings a slide with no press
+// in the audience's window: Safari refuses that entry's unlock, and the music waited forever. The first press unlocks
+// every cue in the deck again, but loads none of them: a silent play, a pause, and the element lets go of its file.
+test('unlock (rc.8 review): a silent play inside the press, paused, the file let go; no blip, no full load; a later track() loads it, unlocked', async () => {
+  const { m, made } = rig();
+  const t = m.unlock('audio/far.m4a');
+  assert.equal(made.length, 1);
+  assert.equal(t.e.preload, 'metadata', 'asked for its metadata only');
+  assert.equal(t.e.plays, 1, 'played inside the press'); assert.ok(!t.e.muted, 'not muted: Safari does not count a muted play');
+  assert.deepEqual(t.e.sounded, [0], 'at volume 0 from its first sample: no blip');
+  await sleep(5);
+  assert.equal(t.unlocked, true); assert.equal(t.e.paused, true, 'paused as soon as it played');
+  assert.equal(t.e.src, '', 'its file let go (Chrome and Safari buffer a played element in full, whatever preload says)');
+  assert.equal(t.parked, true); assert.equal(t.loaded, false);
+  // the next press: once unlocked, nothing more
+  m.unlock('audio/far.m4a'); assert.equal(t.e.plays, 1);
+  // the slide comes near: track() asks for it in full, with its source back, and it plays (Safari keeps the unlock)
+  const loads = t.e.loads;
+  assert.equal(m.track('audio/far.m4a'), t);
+  assert.equal(t.e.preload, 'auto'); assert.equal(t.e.src, 'audio/far.m4a'); assert.equal(t.e.loads, loads + 1);
+  assert.equal(t.loaded, true); assert.equal(t.parked, false);
+  m.begin('audio/far.m4a', 0.5); assert.equal(t.e.paused, false);
+  assert.equal(made.length, 1, 'one element a track, all along');
+});
+test('unlock (rc.8 review): the playing, the current and the held tracks are left as they are; a track loaded meanwhile keeps its file; a refused unlock is tried again', async () => {
+  const { m } = rig();
+  const cur = playing(m, 'audio/now.m4a', 0.6);
+  m.unlock('audio/now.m4a');
+  assert.equal(cur.e.plays, 1); assert.equal(cur.level, 0.6, 'the music playing keeps its level');
+  cur.e.pause(); m.held = cur;
+  m.unlock('audio/now.m4a'); assert.equal(cur.e.plays, 1, 'nor a held track');
+  m.held = null;
+  // unlocked, then wanted before the play came back: loaded, not let go
+  const a = m.unlock('audio/a.m4a'); m.track('audio/a.m4a');
+  await sleep(5);
+  assert.equal(a.e.src, 'audio/a.m4a'); assert.equal(a.e.preload, 'auto'); assert.equal(a.e.paused, true);
+  // begun before the play came back: it plays on
+  const b = m.unlock('audio/b.m4a'); m.begin('audio/b.m4a', 0.5);
+  await sleep(5);
+  assert.equal(b.e.paused, false); assert.equal(b.e.src, 'audio/b.m4a');
+  // refused (no gesture): not unlocked, its source kept for the next press
+  const c = m.track('audio/c.m4a', { load: false }); c.e.play = () => { c.e.plays++; return Promise.reject(new Error('NotAllowedError')); };
+  m.unlock('audio/c.m4a'); await sleep(5);
+  assert.equal(c.unlocked, false); assert.equal(c.e.src, 'audio/c.m4a');
+  m.unlock('audio/c.m4a'); assert.equal(c.e.plays, 2);
+  // a prime of a far track parked by an unlock: loaded, nothing played again
+  const d = m.unlock('audio/d.m4a'); await sleep(5);
+  m.prime('audio/d.m4a'); assert.equal(d.e.plays, 1); assert.equal(d.e.src, 'audio/d.m4a'); assert.equal(d.e.preload, 'auto');
 });
 test('cuesToPrime (rc.8): the current slide\'s cues always, the next slide\'s only with no clip buffering, none further', () => {
   const cues = new Map([['a.m4a', new Set([5])], ['b.m4a', new Set([6, 9])], ['c.m4a', new Set([2])], ['d.m4a', new Set([3])]]);
