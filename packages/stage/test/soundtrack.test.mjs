@@ -278,7 +278,7 @@ test('prime: an ordinary play at volume 0 and a pause unlock the track (Safari d
   await sleep(5);
   assert.equal(u.e.paused, false, 'the begun track plays on'); assert.ok(!u.e.muted);
   // a refused prime (no gesture): not unlocked, tried again on the next prime
-  const v = m.track('audio/cue3.ogg'); v.e.play = () => { v.e.plays++; return Promise.reject(new Error('NotAllowedError')); };
+  const v = m.track('audio/cue3.ogg'); v.e.play = () => { v.e.plays++; return Promise.reject(Object.assign(new Error('no press'), { name: 'NotAllowedError' })); };
   m.prime('audio/cue3.ogg'); await sleep(5);
   assert.equal(v.unlocked, false); assert.ok(!v.e.muted);
   m.prime('audio/cue3.ogg'); assert.equal(v.e.plays, 2);
@@ -331,7 +331,7 @@ test('prime (rc.8 review): a loaded track plays its own file at volume 0; on iOS
   await sleep(5);
   assert.equal(u.unlocked, true); assert.equal(u.e.src, 'audio/next.m4a', 'its file back'); assert.equal(u.e.preload, 'auto'); assert.equal(u.e.paused, true);
 });
-test('unlock (rc.8 review): begun while it plays silence, the track gets its own file and plays on; a cut-short play (AbortError) counts, a refused one does not', async () => {
+test('unlock (rc.8 review): begun while it plays silence, the track gets its own file and plays on; a cut-short play counts, a refused one (NotAllowedError) does not', async () => {
   const { m } = rig();
   const t = m.unlock('audio/cue.m4a');
   m.begin('audio/cue.m4a', 0.5);
@@ -341,6 +341,9 @@ test('unlock (rc.8 review): begun while it plays silence, the track gets its own
   const u = m.track('audio/c.m4a', { load: false });
   u.e.play = () => { u.e.plays++; return Promise.reject(Object.assign(new Error('cut short'), { name: 'AbortError' })); };
   m.unlock('audio/c.m4a'); await sleep(5); assert.equal(u.unlocked, true, 'AbortError: the play was called in the press');
+  const w = m.track('audio/w.m4a', { load: false });
+  w.e.play = () => { w.e.plays++; return Promise.reject(Object.assign(new Error('wav'), { name: 'NotSupportedError' })); };
+  m.unlock('audio/w.m4a'); await sleep(5); assert.equal(w.unlocked, true, 'any end but a refusal: called in the press');
   const v = m.track('audio/d.m4a', { load: false });
   v.e.play = () => { v.e.plays++; return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); };
   m.unlock('audio/d.m4a'); await sleep(5);
@@ -373,6 +376,7 @@ test('unlockAll (rc.8 review): every track, and SPARES elements for the tracks m
   m.unlockAll();
   assert.equal(made.length, 4, 'the track, and three spares');
   assert.deepEqual(made.slice(1).map((e) => [silent(e), e.sounded[0]]), [[true, 0], [true, 0], [true, 0]], 'each spare plays silence at volume 0');
+  assert.equal(m.spares(), 3, 'ready as soon as their play is called (WebKit may take a while to start one)');
   await sleep(5);
   assert.equal(early.unlocked, true); assert.equal(m.spares(), 3);
   assert.ok(made.slice(1).every((e) => e.paused && e.src === ''), 'spares paused, no source');
@@ -385,6 +389,25 @@ test('unlockAll (rc.8 review): every track, and SPARES elements for the tracks m
   assert.equal(far.unlocked, true); assert.equal(far.e.src, '', 'a spare with no file yet');
   m.begin('audio/far.m4a', 0.5); assert.equal(far.e.src, 'audio/far.m4a'); assert.equal(far.e.paused, false);
   assert.equal(m.spares(), 1); m.unlockAll(); assert.equal(made.length, 6, 'the next press tops them up');
+});
+test('unlockAll (rc.8 review): a spare taken before its play settles keeps the track; a refusal that comes late takes the unlock back; other ends count', async () => {
+  const settle = [];
+  const { m, made } = rig({ spareCount: 2 });
+  const hold = (e) => { e.play = () => { e.plays++; e.paused = false; return new Promise((ok, no) => settle.push({ e, ok, no })); }; };
+  // the spares' plays are held: made by unlockAll, so patch the factory's next elements through made[]
+  const orig = made.push.bind(made);
+  made.push = (e) => { hold(e); return orig(e); };
+  m.unlockAll();
+  assert.equal(m.spares(), 2);
+  const t = m.track('audio/now.m4a');   // taken while its silence still plays
+  assert.equal(t.unlocked, true); assert.equal(t.e.src, 'audio/now.m4a');
+  settle.find((x) => x.e === t.e).no(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
+  await sleep(5);
+  assert.equal(t.unlocked, false, 'refused after all: the track is locked, the next press unlocks it');
+  const other = settle.find((x) => x.e !== t.e);
+  other.no(Object.assign(new Error('wav'), { name: 'NotSupportedError' }));
+  await sleep(5);
+  assert.equal(m.spares(), 1, 'a source the browser will not decode: the unlock stands (it was called in the press)');
 });
 test('leavesForward (rc.8 review): the press that goes on to the next slide, by Slidev\'s own keys', () => {
   assert.equal(leavesForward({ key: 'ArrowRight', clicks: 2, clicksTotal: 2 }), true);

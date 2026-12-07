@@ -135,7 +135,11 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   // a begin, a slide's load ahead) gives the element its file, preload="auto". A new track takes a spare element
   // (unlockAll) when there is one: unlocked inside an earlier press.
   const spares = [];
-  let sparing = 0;
+  const sparedAs = new WeakMap();   // a spare's element → the track made on it (a refusal that comes late takes its unlock back)
+  // an unlock's play counts as soon as it is called inside the press (Safari lifts an element's gesture rule in play()
+  // itself), unless it is refused: a NotAllowedError, or a throw. Any other end (an AbortError when the page cuts it
+  // short, a source the browser will not decode) leaves the unlock standing.
+  const refused = (err) => err?.name === 'NotAllowedError';
   const attach = (t) => { t.parked = false; t.swapped = false; t.e.src = url(t.src); t.e.load?.(); };
   const park = (t) => { t.parked = true; t.swapped = false; t.e.removeAttribute?.('src'); t.e.load?.(); };
   m.track = (src, { load = true } = {}) => {
@@ -147,8 +151,10 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       if (spare && load) e.src = url(src);
       if (load) e.load?.();
       if (e.dataset) e.dataset.stageMusic = '1';   // the master sound control lets the music past 100 %
+      if (spare && !load) { e.removeAttribute?.('src'); e.load?.(); }   // the silence it may still play: stopped
       t = { src, e, level: 1, anchor: null, started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set(),
         loaded: load, parked: !load, swapped: false, unlocked: !!spare, priming: false };
+      if (spare) sparedAs.set(e, t);
       e.addEventListener?.('playing', () => sounding(t));
       e.addEventListener?.('seeked', () => { t.anchor = null; aim(t); });
       e.addEventListener?.('pause', () => { t.started = false; });
@@ -247,7 +253,7 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     };
     timer = later(() => end(false), unlockMs);
     // an AbortError is the play cut short by this page (a pause, its own file given back): it was called in the press
-    try { const p = e.play(); if (p?.then) p.then(() => end(true), (err) => end(err?.name === 'AbortError')); else end(true); } catch { end(false); }
+    try { const p = e.play(); if (p?.then) p.then(() => end(true), (err) => end(!refused(err))); else end(true); } catch { end(false); }
     return t;
   };
   m.prime = (src) => unlockTrack(m.track(src));
@@ -258,19 +264,23 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   // its drop's file, its click's, a `start` track and a slide mounted after that press then play from those.
   m.unlockAll = () => {
     for (const t of tracks.values()) unlockTrack(t);
-    for (let k = spares.length + sparing; k < spareCount; k++) {
+    // a spare is ready as soon as its play is called (WebKit may take a while to start a WAV, and the track that needs it
+    // may be made in the next second); it is let go of its silence when the play settles, unless a track took it
+    for (let k = spares.length; k < spareCount; k++) {
       const e = audio(undefined);
       e.preload = 'auto'; e.volume = 0; e.src = SILENCE;
-      sparing++;
       let done = false;
       const end = (ok) => {
         if (done) return;
-        done = true; sparing--; clearTimeout(timer);
+        done = true; clearTimeout(timer);
+        const t = sparedAs.get(e);
+        if (t) { if (!ok) t.unlocked = false; return; }   // a track's now: its own source, its own business
         e.pause?.(); e.removeAttribute?.('src'); e.load?.();
-        if (ok) spares.push(e);
+        const i = spares.indexOf(e);
+        if (!ok && i >= 0) spares.splice(i, 1);
       };
-      const timer = later(() => end(false), unlockMs);
-      try { const p = e.play(); if (p?.then) p.then(() => end(true), (err) => end(err?.name === 'AbortError')); else end(true); } catch { end(false); }
+      const timer = later(() => end(true), unlockMs);   // called in the press and never refused: the unlock stands
+      try { const p = e.play(); spares.push(e); if (p?.then) p.then(() => end(true), (err) => end(!refused(err))); else end(true); } catch { done = true; clearTimeout(timer); }
     }
   };
   m.spares = () => spares.length;
