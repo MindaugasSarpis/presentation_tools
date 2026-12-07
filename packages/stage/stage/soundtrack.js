@@ -260,6 +260,28 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   return m;
 }
 
+// (rc.8) The clip being watched loads first. While the current slide's clips are short of their
+// buffer, slidev-addon-videos' VideoPlayer sets html[data-video-buffering] (its
+// components/video-dust/buffer.js); the music loads nothing ahead of need meanwhile. Before
+// rc.8 every press primed (played silent, so loaded in full) every clipAt track in the deck,
+// and on a 12–20 Mbit/s line MasterTalk's zoom stalled under four tracks it did not need yet.
+export const clipsBuffering = (doc = typeof document !== 'undefined' ? document : null) => !!doc?.documentElement?.dataset?.videoBuffering;
+// fn() now, or once no clip is buffering → cancel()
+export function afterClips(fn, doc = typeof document !== 'undefined' ? document : null) {
+  if (!clipsBuffering(doc) || typeof MutationObserver === 'undefined') { fn(); return () => {}; }
+  const mo = new MutationObserver(() => { if (!clipsBuffering(doc)) { mo.disconnect(); fn(); } });
+  mo.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-video-buffering'] });
+  return () => mo.disconnect();
+}
+// the clipAt tracks a press unlocks (cues: src → the pages that cue it): the current slide's
+// always (Safari wants the gesture; the slide waits on its track), the next slide's only when
+// no clip is buffering (`open`), none further ahead
+export function cuesToPrime(cues, current, open) {
+  const out = [];
+  for (const [src, pages] of cues) if (pages.has(current) || (open && pages.has(current + 1))) out.push(src);
+  return out;
+}
+
 // The page's player: the stage's context and output, the presenter's level.
 const page = shared('music', () => ({ m: null }));
 export const music = new Proxy({}, {

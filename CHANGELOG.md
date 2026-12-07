@@ -6,6 +6,19 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased (for rc.8)
+
+- The clip being watched loads first (videos, stage). A clip on the current slide now counts as settled once it has
+  12 s buffered past its playhead (or to its end), or the browser has stopped fetching it of its own accord, not at
+  its first frame; until then the next slides' clips wait with `preload="metadata"`, and html[data-video-buffering]
+  is set (`components/video-dust/buffer.js`). The soundtrack reads it: a press primes only the current slide's clipAt
+  tracks, and the next slide's when no clip is buffering (before, every press primed every clipAt track in the deck,
+  and a prime loads the file in full); a drop's or a click's file waits for the clip. Found on MasterTalk's live deck,
+  7 Dec 2026: on a 12–20 Mbit/s line its 4-min zoom (≈8 Mbit/s) stalled again and again in its first 20 s under ≈31 MB
+  of music, the next clip and data loading beside it. Its local build, throttled in Chromium: at 20 Mbit/s 3 stalls in
+  the first 13 s on rc.7, none in 40 s with this; at 12 Mbit/s 4 stalls (≈20 s frozen in the first 27 s) on rc.7,
+  3 short ones (≈4.5 s, all in the first 8 s) with this.
+
 ## 1.0.0-rc.7 — 2026-12-04
 
 slidev-videos 1.0.0-rc.7 · slidev-addon-stage 1.0.0-rc.7 · slidev-addon-videos 1.0.0-rc.7 · slidev-addon-explain3d 1.0.0-rc.7

@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createMusic, equalPower, anchorOf, needsReanchor } from '../stage/soundtrack.js';
+import { createMusic, equalPower, anchorOf, needsReanchor, cuesToPrime, clipsBuffering, afterClips } from '../stage/soundtrack.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -276,10 +276,44 @@ test('prime: an ordinary play at volume 0 and a pause unlock the track (Safari d
   assert.equal(v.unlocked, false); assert.ok(!v.e.muted);
   m.prime('audio/cue3.ogg'); assert.equal(v.e.plays, 2);
 });
-test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s; every press unlocks the tracks a clipAt waits on', () => {
+test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s; a press unlocks the tracks a clipAt on this slide or (no clip buffering) the next waits on (rc.8)', () => {
   const src = read('../components/StageSoundtrack.vue');
   assert.match(src, /if \(props\.clipAt != null\) \{\n(\s*\/\/[^\n]*\n)*\s*unlock\(\); music\.prime\(props\.src\)/);
   assert.match(src, /if \(props\.clipAt <= 0\) \{ if \(!\(music\.playing\(\) && music\.current === music\.track\(props\.src\)\)\) music\.begin\(props\.src, props\.level\) \}/);
-  assert.match(src, /for \(const s of G\.cues\) music\.prime\(s\)/);
-  assert.match(src, /if \(props\.clipAt != null\) G\.cues\.add\(props\.src\)/);
+  assert.match(src, /for \(const s of cuesToPrime\(G\.cues, nav\.currentSlideNo\?\.value, !clipsBuffering\(\)\)\) music\.prime\(s\)/);
+  assert.match(src, /G\.cues\.get\(props\.src\)\.add\(page\(\)\)/);
+  assert.doesNotMatch(src, /for \(const s of G\.cues\) music\.prime/, 'no press primes every cue in the deck');
+  // a drop's and a click's files wait for the clip being watched
+  assert.match(src, /afterClips\(\(\) => \{ if \(props\.drop\) music\.track\(props\.drop\.file\); if \(props\.onClick\) music\.track\(props\.onClick\.file\) \}\)/);
+});
+test('cuesToPrime (rc.8): the current slide\'s cues always, the next slide\'s only with no clip buffering, none further', () => {
+  const cues = new Map([['a.m4a', new Set([5])], ['b.m4a', new Set([6, 9])], ['c.m4a', new Set([2])], ['d.m4a', new Set([3])]]);
+  assert.deepEqual(cuesToPrime(cues, 2, false), ['c.m4a']);
+  assert.deepEqual(cuesToPrime(cues, 2, true), ['c.m4a', 'd.m4a']);
+  assert.deepEqual(cuesToPrime(cues, 5, true), ['a.m4a', 'b.m4a']);
+  assert.deepEqual(cuesToPrime(cues, 5, false), ['a.m4a']);
+  assert.deepEqual(cuesToPrime(cues, 7, true), []);
+  assert.deepEqual(cuesToPrime(new Map(), 1, true), []);
+});
+test('clipsBuffering / afterClips (rc.8): read html[data-video-buffering]; a load waits until it goes', () => {
+  const doc = { documentElement: { dataset: {} } };
+  assert.equal(clipsBuffering(doc), false);
+  let ran = 0;
+  afterClips(() => ran++, doc); assert.equal(ran, 1, 'nothing buffering: at once');
+  doc.documentElement.dataset.videoBuffering = '1';
+  assert.equal(clipsBuffering(doc), true);
+  assert.equal(clipsBuffering(null), false);
+  // a MutationObserver stand-in: the callback runs when the attribute changes
+  const obs = [];
+  globalThis.MutationObserver = class { constructor(f) { this.f = f; obs.push(this); } observe() {} disconnect() { this.off = true; } };
+  try {
+    const cancel = afterClips(() => ran++, doc);
+    assert.equal(ran, 1, 'held while the clip buffers');
+    obs[0].f(); assert.equal(ran, 1, 'still buffering: still held');
+    delete doc.documentElement.dataset.videoBuffering; obs[0].f();
+    assert.equal(ran, 2); assert.ok(obs[0].off, 'observer let go');
+    doc.documentElement.dataset.videoBuffering = '1';
+    const c2 = afterClips(() => ran++, doc); c2(); assert.ok(obs[1].off, 'cancelled'); assert.equal(ran, 2);
+    cancel();
+  } finally { delete globalThis.MutationObserver; }
 });

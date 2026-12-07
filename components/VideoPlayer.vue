@@ -2,6 +2,7 @@
 // Module scope (runs once): state shared by every VideoPlayer instance.
 import { ref } from 'vue'
 import { NAV_KEYS, navPress } from './video-dust/advance.js'
+import { videoHasBuffer, BUFFERING_ATTR } from './video-dust/buffer.js'
 
 // ---- session volume ---------------------------------------------------------
 // `+` / `-` set a presenter-chosen level that sticks for every later clip in
@@ -44,9 +45,10 @@ if (typeof window !== 'undefined') {
 
 // ---- the next clips wait their turn ---------------------------------------------
 // How many live players stand on each slide, and how many of them have settled (their clip
-// has loaded, or failed): a player on a slide ahead of the current one asks for its clip
-// with preload="metadata" until every clip on the current slide has settled, then "auto",
-// so the next clips do not queue in front of the one being watched. (A <link rel=preload
+// has its buffer, or failed: video-dust/buffer.js; before rc.8, its first frame): a player on a
+// slide ahead of the current one asks for its clip with preload="metadata" until every clip on
+// the current slide has settled, then "auto", so the next clips do not queue in front of the one
+// being watched. Until then html[data-video-buffering] tells the stage's soundtrack to wait too. (A <link rel=preload
 // as=video> does nothing in Chrome and Edge.) Counted per slide: two players may share one.
 const clipPages = reactive(new Map())
 const loadedPages = reactive(new Map())
@@ -204,6 +206,16 @@ const chainIndex = ref(0)
 const currentSrc = computed(() => fallbackChain.value[chainIndex.value] || '')
 const status = ref('idle')
 const isActive = useIsSlideActive()
+// (rc.8) the clip has its buffer (video-dust/buffer.js): AHEAD_S s ahead of the playhead, or the
+// browser stopped fetching of its own accord (`suspend`). Taken again on each activation; once
+// true it stays so for that activation (a later stall does not take the next clips' turn back).
+const buffered = ref(false)
+let suspended = false
+function checkBuffer() {
+  if (!buffered.value && isActive.value && videoHasBuffer(videoRef.value, suspended)) buffered.value = true
+}
+function onSuspend() { suspended = true; checkBuffer() }
+watch(isActive, (on) => { buffered.value = false; suspended = false; if (on) nextTick(checkBuffer) })
 
 const mimeType = computed(() => {
   const ext = props.src.split('.').pop()?.toLowerCase()
@@ -477,6 +489,7 @@ watch(isActive, syncPlayback, { immediate: true })
 function onLoaded() {
   status.value = 'ready'
   syncPlayback()
+  checkBuffer()
 }
 
 // ---- auto-hiding controls -------------------------------------------------
@@ -713,7 +726,13 @@ const currentSettled = computed(() => {
 const gated = computed(() => isUpcoming.value && !isActive.value && !currentSettled.value)
 watch(isLive, (live) => setCounted(clipPages, live), { immediate: true })
 // settled: the clip has loaded (or cannot): the next ones may be asked for in full
-watch([isActive, status], ([on, st]) => setCounted(loadedPages, on && (st === 'ready' || st === 'error')), { immediate: true })
+watch([isActive, status, buffered], ([on, st, buf]) => setCounted(loadedPages, on && (st === 'error' || (st === 'ready' && buf))), { immediate: true })
+// the page's flag for the soundtrack: the current slide's clips still short of their buffer
+watch(currentSettled, (ok) => {
+  if (!isLive.value || typeof document === 'undefined') return
+  const d = document.documentElement.dataset
+  if (ok) delete d[BUFFERING_ATTR]; else d[BUFFERING_ATTR] = '1'
+}, { immediate: true })
 
 watch(attached, (yes) => {
   if (yes) {
@@ -764,6 +783,10 @@ watch(cutCovering, (covered) => {
       :preload="!attached && autoplay ? 'none' : gated ? 'metadata' : 'auto'"
       :style="{ objectFit: effFit }"
       @loadeddata="onLoaded"
+      @progress="checkBuffer"
+      @timeupdate="checkBuffer"
+      @canplaythrough="checkBuffer"
+      @suspend="onSuspend"
       @ended="onEnded"
       @error="onError"
       @click="onVideoClick"
