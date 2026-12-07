@@ -34,11 +34,14 @@ export function hasBuffer({ ranges = [], currentTime = 0, duration = NaN, readyS
   return bufferedAhead(ranges, currentTime) >= Math.min(ahead, left);
 }
 
-// the same, read off a <video>. A `suspend` counts while the element is still idle (NETWORK_IDLE): Chromium fires
-// one as it drops its first request to read a WebM's cues at the file's end, and is LOADING again by the time the
-// event is read (rc.8 review, the venue suite's clip-flag-cleared-at-the-cap: the clip counted as settled with 4 s
-// of its 40 s and its fetch held).
+// the same, read off a <video>. A `suspend` counts while the element is still idle (NETWORK_IDLE), and only once it has
+// stayed so SUSPEND_HOLD_MS with no data since (VideoPlayer: a `progress` takes it back): Chromium fires one as it
+// drops its first request to read a WebM's cues at the file's end, and loads again a moment later, LOADING by the
+// time the event is read on one machine, still IDLE on another (rc.8 review, the venue suite's
+// clip-flag-cleared-at-the-cap: the clip counted as settled with 4 s of its 40 s and its fetch held; CI run
+// 47844322993 read it IDLE).
 export const NETWORK_IDLE = 1;
+export const SUSPEND_HOLD_MS = 1000;
 export const videoHasBuffer = (v, suspended = false, ahead = AHEAD_S) => !!v && hasBuffer({
   ranges: toRanges(v.buffered), currentTime: v.currentTime, duration: v.duration, readyState: v.readyState,
   suspended: suspended && v.networkState === NETWORK_IDLE,

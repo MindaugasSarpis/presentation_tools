@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AHEAD_S, bufferedAhead, hasBuffer, toRanges, videoHasBuffer, BUFFERING_ATTR, SETTLE_CAP_MS, clipSettled, pageSettled } from '../components/video-dust/buffer.js';
+import { AHEAD_S, bufferedAhead, hasBuffer, toRanges, videoHasBuffer, BUFFERING_ATTR, SETTLE_CAP_MS, SUSPEND_HOLD_MS, clipSettled, pageSettled } from '../components/video-dust/buffer.js';
 
 test('bufferedAhead: the range holding the playhead, from it on', () => {
   assert.equal(bufferedAhead([[0, 20]], 5), 15);
@@ -53,7 +53,12 @@ test('VideoPlayer: a clip settles on its buffer, not its first frame, and flags 
   assert.match(src, /setCounted\(loadedPages, on && clipSettled\(\{ status: st, buffered: buf, broke: br, capped: cap \}\)\)/);
   assert.match(src, /const currentSettled = computed\(\(\) => pageSettled\(clipPages, loadedPages, currentPage\?\.value\)\)/);
   assert.match(src, /if \(ok\) delete d\[BUFFERING_ATTR\]; else d\[BUFFERING_ATTR\] = '1'/);
-  for (const ev of ['progress', 'timeupdate', 'canplaythrough']) assert.match(src, new RegExp(`@${ev}="checkBuffer"`));
+  for (const ev of ['timeupdate', 'canplaythrough']) assert.match(src, new RegExp(`@${ev}="checkBuffer"`));
+  // (rc.8 review) a suspend counts after SUSPEND_HOLD_MS idle with no data since: a progress takes it back
+  assert.equal(SUSPEND_HOLD_MS, 1000);
+  assert.match(src, /@progress="onProgress"/);
+  assert.match(src, /function onSuspend\(\) \{ clearTimeout\(suspendTimer\); suspended = false; suspendTimer = setTimeout\(\(\) => \{ suspended = true; checkBuffer\(\) \}, SUSPEND_HOLD_MS\) \}/);
+  assert.match(src, /function onProgress\(\) \{ clearTimeout\(suspendTimer\); suspended = false; checkBuffer\(\) \}/);
   assert.match(src, /@suspend="onSuspend"/);
   assert.match(src, /:preload="!attached && autoplay \? 'none' : gated \? 'metadata' : 'auto'"/, 'the gate itself unchanged');
 });

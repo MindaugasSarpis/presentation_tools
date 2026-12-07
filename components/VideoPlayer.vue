@@ -2,7 +2,7 @@
 // Module scope (runs once): state shared by every VideoPlayer instance.
 import { ref } from 'vue'
 import { NAV_KEYS, navPress } from './video-dust/advance.js'
-import { videoHasBuffer, BUFFERING_ATTR, SETTLE_CAP_MS, clipSettled, pageSettled } from './video-dust/buffer.js'
+import { videoHasBuffer, BUFFERING_ATTR, SETTLE_CAP_MS, SUSPEND_HOLD_MS, clipSettled, pageSettled } from './video-dust/buffer.js'
 
 // ---- session volume ---------------------------------------------------------
 // `+` / `-` set a presenter-chosen level that sticks for every later clip in
@@ -214,14 +214,17 @@ let suspended = false
 function checkBuffer() {
   if (!buffered.value && isActive.value && videoHasBuffer(videoRef.value, suspended)) buffered.value = true
 }
-function onSuspend() { suspended = true; checkBuffer() }
+// a suspend counts once the element has stayed idle SUSPEND_HOLD_MS with no data since (video-dust/buffer.js)
+let suspendTimer = 0
+function onSuspend() { clearTimeout(suspendTimer); suspended = false; suspendTimer = setTimeout(() => { suspended = true; checkBuffer() }, SUSPEND_HOLD_MS) }
+function onProgress() { clearTimeout(suspendTimer); suspended = false; checkBuffer() }
 // (rc.8 review) or it never will: it broke off after its first frame (an `error` with a MediaError,
 // an `abort`), or SETTLE_CAP_MS passed since its slide became the current one (video-dust/buffer.js)
 const broke = ref(false)
 const capped = ref(false)
 let capTimer = 0
 function onBroke() { if (isActive.value && status.value === 'ready' && !switching) broke.value = true }
-watch(isActive, (on) => { buffered.value = false; suspended = false; broke.value = false; if (on) nextTick(checkBuffer) })
+watch(isActive, (on) => { buffered.value = false; suspended = false; clearTimeout(suspendTimer); broke.value = false; if (on) nextTick(checkBuffer) })
 
 const mimeType = computed(() => {
   const ext = props.src.split('.').pop()?.toLowerCase()
@@ -624,7 +627,7 @@ onMounted(() => {
 onUnmounted(() => {
   unregisterClip?.()
   setCounted(clipPages, false); setCounted(loadedPages, false)
-  clearTimeout(capTimer)
+  clearTimeout(capTimer); clearTimeout(suspendTimer)
   // (rc.8 review) the flag is set and cleared by the live players' watchers: the last player on the
   // current slide (a v-if player, a `preload: false` slide) clears it as it goes, or no one would
   if (isLive.value && typeof document !== 'undefined' && pageSettled(clipPages, loadedPages, currentPage?.value)) delete document.documentElement.dataset[BUFFERING_ATTR]
@@ -797,7 +800,7 @@ watch(cutCovering, (covered) => {
       :preload="!attached && autoplay ? 'none' : gated ? 'metadata' : 'auto'"
       :style="{ objectFit: effFit }"
       @loadeddata="onLoaded"
-      @progress="checkBuffer"
+      @progress="onProgress"
       @timeupdate="checkBuffer"
       @canplaythrough="checkBuffer"
       @suspend="onSuspend"
