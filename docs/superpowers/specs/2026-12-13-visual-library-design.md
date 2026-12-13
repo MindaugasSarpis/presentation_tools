@@ -344,7 +344,7 @@ one, edit this list and the code.
    compared by its goldens, not by bytes.
 8. **The CAD stays private.** The grains made from it are public, as they
    have been since LDFK's deploy. A denser bake publishes a denser point
-   cloud of the same module. That is the owner's call when he sees it (§11).
+   cloud of the same module. The owner decides once they see it (§11).
 9. **No CI job yet for the shots.** The CI's Mesa is llvmpipe, and the
    goldens are taken on d3d12. CI runs the package's unit tests (manifests,
    the data plugin, the preview generator, the PNG diff) through
