@@ -134,4 +134,6 @@ A new visual:
   shared by every form in a deck, so a frame must not depend on the others.
   Two runs on d3d12 give the same pixels.
 - Goldens compare only with runs on the same renderer, by luma, within
-  `--max-mean 3` and `--max-share 0.02`.
+  `--max-mean 3` and `--max-share 0.02`, and only with built decks:
+  `shot --dev` (the dev server) is for a quick look. Its frames differ from
+  a build's by a few percent of pixels.
