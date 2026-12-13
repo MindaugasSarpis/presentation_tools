@@ -1,0 +1,318 @@
+{
+  "hero": "globe",
+  "stations": [
+    {
+      "id": "globe",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "dist": 13,
+        "yaw": 0,
+        "pitch": 0,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "globe",
+          "src": "visual-data/globe-1.0.0.json",
+          "outline": "visual-data/globe-lithuania-1.0.0.json",
+          "radius": 3.8,
+          "tilt": 26,
+          "roll": -8,
+          "lon": 27,
+          "spin": 0.25,
+          "spacing": 0.1,
+          "size": 0.5,
+          "coast": 0.55,
+          "color": "#9cc4ff",
+          "hot": "#dfe8ff",
+          "lit": "#ffffff",
+          "grains": 46000,
+          "delay": 1.5,
+          "land": 0.22,
+          "coastJitter": 0.0006,
+          "landJitter": 0.12,
+          "landPer": 1,
+          "outlineGain": 0.8,
+          "outlineSpacing": 0.09,
+          "focusLon": 60,
+          "from": [
+            25.28,
+            54.69
+          ],
+          "arcs": [
+            {
+              "to": [
+                136.91,
+                35.18
+              ],
+              "lift": 0.2,
+              "delay": 0
+            },
+            {
+              "to": [
+                4.35,
+                50.85
+              ],
+              "lift": 0.08,
+              "delay": 0.6
+            },
+            {
+              "to": [
+                4.35,
+                50.85
+              ],
+              "lift": 0.15,
+              "dash": true,
+              "delay": 1.2
+            },
+            {
+              "to": [
+                4.35,
+                50.85
+              ],
+              "lift": 0.22,
+              "dash": true,
+              "delay": 1.6
+            }
+          ],
+          "vilGlow": 0,
+          "instAlpha": 1,
+          "instKnot": 0.35,
+          "instCore": 0.42,
+          "knotAlpha": 0.5,
+          "arcSize": 0.6,
+          "name": "globe",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lhcb-shaded",
+      "pos": [
+        200,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          200,
+          0,
+          0
+        ],
+        "dist": 6,
+        "yaw": 60,
+        "pitch": 6,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "lhcb-shaded",
+          "src": "visual-data/lhcb-shaded-1.0.0.bin",
+          "shape": "visual-data/lhcb-shaded-1.0.0.shape.bin",
+          "sweep": 3.5,
+          "alpha": 0.5,
+          "size": 1.5,
+          "color": "#6fa4ff",
+          "hot": "#ffffff",
+          "out": [
+            16,
+            0,
+            0
+          ],
+          "scale": 1.2,
+          "stretch": 1,
+          "light": 4,
+          "light3": [
+            -0.35,
+            0.75,
+            0.55
+          ],
+          "shade": 0.45,
+          "edgeGain": 0.8,
+          "person": {
+            "color": "#9cc4ff",
+            "gain": 0.75
+          },
+          "parts": [
+            "#6fa4ff",
+            "#6fa4ff",
+            "#7fb0ff",
+            "#7fb0ff",
+            "#e6efff",
+            "#9cc4ff",
+            "#7fb0ff",
+            "#5b8fe6",
+            "#5487dc",
+            "#4a78c8"
+          ],
+          "name": "det",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "type": "supports",
+          "name": "cradles",
+          "of": "det",
+          "floor": -6.72,
+          "grains": 18000,
+          "alpha": 0.18,
+          "size": 1.2,
+          "color": "#6fa4ff",
+          "parts": [
+            [
+              3.32,
+              9.12,
+              4,
+              -3.61
+            ],
+            [
+              9.36,
+              11.32,
+              3.6,
+              -2.92
+            ],
+            [
+              11.44,
+              14.16,
+              5.4,
+              -4.48
+            ],
+            [
+              15.02,
+              18.07,
+              4.6,
+              -4.1
+            ]
+          ],
+          "frame": "legs"
+        },
+        {
+          "pos": [
+            13,
+            -6.72,
+            12
+          ],
+          "type": "floor",
+          "name": "cavern",
+          "of": "det",
+          "step": 2,
+          "grains": 24000,
+          "alpha": 0.4,
+          "color": "#7f9fd8",
+          "area": [
+            44,
+            48
+          ],
+          "size": 1.4
+        }
+      ]
+    },
+    {
+      "id": "lis-module",
+      "pos": [
+        400,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          399.4,
+          0,
+          0
+        ],
+        "dist": 7.5,
+        "yaw": 28,
+        "pitch": 10,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "lis-module",
+          "scale": 8,
+          "stretch": 1,
+          "sweep": 2,
+          "alpha": 1,
+          "size": 1.2,
+          "color": "#5b93ff",
+          "hot": "#ffffff",
+          "parts": {
+            "velo": {
+              "color": "#9cc4ff",
+              "alpha": 0.9
+            },
+            "pipe": {
+              "color": "#5b93ff",
+              "alpha": 0.2
+            },
+            "rich1": {
+              "color": "#5b93ff",
+              "alpha": 0.28
+            },
+            "ut": {
+              "color": "#7fa9ff",
+              "alpha": 0.25
+            },
+            "magnet": {
+              "color": "#5b93ff",
+              "alpha": 0.35
+            },
+            "scifi": {
+              "color": "#ffffff",
+              "alpha": 0.08
+            },
+            "rich2": {
+              "color": "#6f9fe8",
+              "alpha": 0.8
+            },
+            "ecal": {
+              "color": "#ffffff",
+              "alpha": 0.08
+            }
+          },
+          "name": "lis",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "type": "lis-pulse",
+          "name": "pulse",
+          "size": 0.8,
+          "alpha": 0.7,
+          "color": "#ffffff",
+          "speed": 0.25,
+          "width": 0.008,
+          "every": 1.6
+        }
+      ]
+    }
+  ]
+}

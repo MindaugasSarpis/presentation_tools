@@ -1,0 +1,19 @@
+// slidev-addon-visuals: the talks' visuals, one folder each (<id>/visual.json, builder.js, bake/,
+// golden/). As an addon (`addons: [slidev-addon-stage, slidev-addon-visuals]`) its setup/main.ts
+// registers every builder below before the stage boots, and its vite.config.js serves each
+// visual's data at visual-data/. A deck that wants only some, or an event for lhcb-shaded, calls
+// the installers itself from its own setup/main.ts.
+import { install as lisModule, VERSION as lisModuleVersion } from './lis-module/builder.js'
+import { install as globe, VERSION as globeVersion } from './globe/builder.js'
+import { install as lhcbShaded, VERSION as lhcbShadedVersion } from './lhcb-shaded/builder.js'
+
+export const VISUALS = {
+  'lis-module': { install: lisModule, version: lisModuleVersion },
+  globe: { install: globe, version: globeVersion },
+  'lhcb-shaded': { install: lhcbShaded, version: lhcbShadedVersion },
+}
+
+// installVisuals(registerBuilder, { only?: [id], options?: { [id]: {…} } })
+export function installVisuals(registerBuilder, { only, options = {} } = {}) {
+  for (const [id, v] of Object.entries(VISUALS)) if (!only || only.includes(id)) v.install(registerBuilder, options[id])
+}

@@ -1,0 +1,376 @@
+# The visual library: versioned, reproducible, upgradable 3D visuals
+
+13 Dec 2026. Branch `feat/visual-library`, from `feat/engine-v1` (v1.0.0-rc.8 and
+one docs commit). The package is `packages/visuals` (`slidev-addon-visuals`).
+
+The owner, 13 Dec: "So I will try to improve the visuals on Fable, I then want
+all the visuals to be reproducible across the talks (I might end up putting
+some of them on scienced as explainers) so kind of versioned, reproducible,
+upgradable"; "also in tools make everything ready for good visuals, will just
+wait for fable tomorrow to actually render"; then, through Home: "want to keep
+rendering to the GPU, and fable should just do whatever needs to be done to
+prepare the designs".
+
+What this spec covers:
+
+1. One place for each visual: its code, its data, how the data is made, its
+   cameras and its reference pictures.
+2. Talks pin a visual by version and upgrade by bumping the pin. A deployed
+   talk keeps its own copy until it chooses to move.
+3. Rendering stays live on the GPU (WebGL, the stage). A **bake** prepares
+   data: point sets, normals, geometry. It does not pre-render video. Plates
+   and stills remain only the fallback for a machine without WebGL.
+4. The improvement work itself (Fable, 14 Dec) is not designed here. The
+   brief is `docs/visuals/fable-brief-2026-12-14.md`.
+
+## 1. Inventory (13 Dec 2026)
+
+`W` = `outreach_talks/.claude/worktrees`, `M` = outreach_talks `main`. Pins
+are each talk's `slidev-videos#<tag>` in its `package.json`. "Live" means a
+stage builder drawn in WebGL every frame.
+
+| # | Visual | Code | Data, and how it is made | Inputs, licence | Used by (pin) | Rendered | Owner's notes |
+|---|---|---|---|---|---|---|---|
+| 1 | **LIS / SciFi module end** | the kit's lhcb `detector` (`packages/stage/stage/plugins/lhcb.js`) on a talk file; LPPM's `setup/lispulse.js` (`lis-pulse`, the light packets) | `public/data/lis-module.bin`: 1 221 320 B, 152 665 grains, Int16 [x, y, z, group] mm. Made by LDFK's `bake/lis_module.py` (FreeCAD, seed 7, run on the owner's Mac, FreeCAD version not recorded) | the owner's SciFi module STEP file, 27 Nov 2026, private, **not on this machine** | LDFK (v0.11.0, slides 8–13), LPPM (rc.8, slide 13) | live | LPPM l.306: "slide 13 could be more resolved and dynamic, some panning, orbitting" |
+| 1b | LIS flag clip | M Innoday `hero/lis_scene.py` (copy in `tools/lis/`) | procedural Blender Cycles scene, unseeded → `lis_flag.mp4`, `lis_last.jpg`, depth, `lis.json` (videos-shared) | the owner's SciFi drawing | MasterTalk, LDFK, Licėjus, Karjera | clip | — |
+| 2 | **Globe of LHCb institutes** | `setup/globe.js` (`collab-globe`) in 4 versions: Innoday d4ce80ca, MasterTalk 0177a194 (= 9ea9c10), LPPM 3630348a (115 lines marked LPPM), Tokyo = Licėjus f7b2444e | `globe.json`. Innoday's: `hero/globe_map.py` (NE v5.1.2, seed 11), 172 806 B, shared by Innoday, MasterTalk and LPPM before 13 Dec. LPPM's of 13 Dec: `bake/globe_hires.py` (NE 1:10m inside Europe, seed 7), 519 099 B. Tokyo/Licėjus: Innoday's with 3 cities and Japan at 1:10m, 168 290 B | Natural Earth (public domain); LHCb institutes from CERN Greybook (21 Oct 2026; places from NE and OSM Nominatim) | Innoday (v0.8.3), MasterTalk (rc.8), LPPM (rc.8), Tokyo and Licėjus (v0.11.0) | live; Tokyo also `globeb.mp4` and `globe_loop.mp4` | LPPM 13 Dec: "Make UK better resolved and the earth less blurry overall" (done by the 13 Dec bake); 8 Dec: "point where LHCb institutes are more resolved" |
+| 3 | **LHCb detector, shaded** | Innoday `setup/detector.js` @ c1a826e; LPPM `setup/idetector.js` (Innoday's plus 6 changes marked LPPM); Karjera's `detector.js` (114 lines apart, mesh mode); Tokyo/Licėjus `setup/takes/detector.js` (Karjera's, for recording only) | `lhcb-grains.bin` 3 768 960 B (459 420 detector grains plus ~11 700 for the person, part 10) and `.shape.bin` 1 884 480 B (normal and edge flag per grain). Made by Innoday's `hero/bake_grains.py` (Blender 4.5.14, seed 7, k 3.8, edges 0.3). Byte-identical in Innoday, Karjera, Tokyo's takes and LPPM | HSF Phoenix `LHCb.glb.zip` (LHCb DD4hep geometry, GPL-3.0, © CERN for the LHCb Collaboration; Phoenix Apache-2.0); Blender Human Base Meshes v1.4.1 (CC0) | Innoday (v0.8.3), LPPM (rc.8), Karjera (v0.8.3), Tokyo/Licėjus takes | live; clips `close_home.mp4`, `close*.mp4`, `mt_close_blue.mp4`, `finale_i.mp4` | LPPM 8 Dec: "magnet is not visible, person looks a bit funny, the previous version was better in innoday" |
+| 3b | LHCb detector, the kit's | `plugins/lhcb.js` `detector` | `lhcb-grains.bin` (93 000 grains) and `-dense` (446 400) on the `geometry-lhcb` release, pinned in `stage/data.mjs`. Different bakes from #3: no normals, no person | as #3 | LDFK (`lhcb`), MasterTalk (`lhcb-dense`) | live | — |
+| 4 | **Pentaquark forms** | `pentaquark-cc`: Tokyo = Licėjus `setup/pentaquark.js` (576a8a2d); MasterTalk `pentaquarkcc.js` (kgrains bus); LPPM = MasterTalk's. `interior` (molecule, compact, hadroquarkonium): Tokyo = Licėjus `interiors.js`; LDFK = Tokyo's plus a header; MasterTalk's (kgrains, a step with a fade); LPPM = MasterTalk's. `kpentaquark`: MasterTalk = LPPM; Karjera's original differs | procedural at run time; no data files; no fixed seed (they use `Math.random`, which the shots tool seeds) | — | Tokyo, Licėjus (v0.11.0), LDFK (v0.11.0), MasterTalk, LPPM (rc.8) | live; LDFK `pc_forms_loop2.mp4` | Tokyo: "the pentaquark can become more blurry"; "14 should be more dynamic, molecule rotating around eachother indicate some interaction in the middle, the other ones the shell is too static"; "This Pc on the cover, can we also make it better resolved? the blurry points I don't like" |
+| 5 | Honeycomb (HexTeam) | `setup/HexTeam.vue`, `HexTile.vue`, `team.ts` in LDFK and LPPM | CSS 3D (stacked `translateZ` layers), portraits | portraits (private to the talks) | LDFK (v0.11.0), LPPM (rc.8) | CSS, no WebGL | LPPM drifted: depth 9 → 3 layers after a 233 ms hang on an RTX 5080 |
+| 6 | Dalitz plot | `Dalitz3D.vue` (its own WebGLRenderer): Tokyo = Licėjus = LDFK (4fe812aa); MasterTalk adds a header and loses the axis labels | `dalitz-2019.json` 87 838 B, from W/tokyo `bake/dalitz_digitise.py` (deterministic) | LHCb PRL 122, 222001 (2019), CC BY 4.0 | Tokyo, Licėjus, LDFK, MasterTalk (cut 7 Dec) | live | — |
+| 7 | Pc / J/ψp spectrum | Tokyo `setup/takes/histogram.js`; MasterTalk/Karjera `khistogram`; LPPM `AugustasFlow.vue` (SVG sketch, peaks placed by hand) | Tokyo `bake/fit_2019.py` on HEPData ins1728691 **Table 3** (the CSV is not in the repo); MasterTalk/Karjera `jpsip-2019.json` from **Table 2**: two data lineages | HEPData (CC BY 4.0) | Tokyo (clip), MasterTalk, Karjera, LPPM (sketch) | live, clips `data2019d.mp4`, `data_loopb.mp4` | Tokyo: "this we want better resolved not blurry, high fidelity" |
+| 8 | LHCb → FCC clip | Karjera's live close (`setup/accel.js`, `accel_map.json`), recorded | `lhcb_to_fcc2.mp4` (LDFK's cut, `videos-2026-12-00-ldfk`; LPPM re-published it unchanged) | OSM (ODbL), NE | LDFK, LPPM, Licėjus | clip | — |
+| 9 | MasterTalk zoom and cosmos | `setup/cosmos.js` (`buildCosmos`, n 300 000, mulberry seed 7, colours from `act1_web_last.jpg`); `setup/funnel.js` (galaxies by epoch, Innoday's) | procedural, seeded; clips `act1_zoom_out.mp4` (SpaceEngine edit) and others | SpaceEngine edit, CERN video | MasterTalk (rc.8) | live and clips | "don't want this bulging here" (the cosmos hub); sharper galaxies, "hubble deep field like" (D11: wants a textured-sprite builder, "for Tools"); "fly through this point cloud universe, can be more substantial, busy, better resolved" |
+| 10 | Depth maps of photos | `slidev-videos depth` (Depth Anything V2 Small, onnx-community, Apache-2.0) | `hero_*.depth.png`, identical copies in Innoday, Karjera, MasterTalk; **model revision not pinned** | photos with licences | Innoday, Karjera, MasterTalk | live (depth grains) | — |
+| 12 | **LHC / FCC ring scene** (new unit, not yet in the library) | Karjera's `setup/accel.js` (`accel`, `word`; the close "as a world of its own": OSM tunnels, Lake Geneva, the border, the Rhône, the ridges as faint surface grains, the LHC ring at 100 m and the dashed FCC ring at 200 m, shafts at Point 8 and the FCC's 8 sites; anchors `lhc`, `fcc`, `p8`, `fccShaft`) | `accel_map.json` 5.9 kB, the same as Innoday's `ring_map.json`, from Innoday's `hero/ring_map.py` (seed 22; its OSM and NE inputs fetched on 22 Oct, not kept) | OpenStreetMap (ODbL: credit "© OpenStreetMap contributors"), Natural Earth v5.1.2 (public domain) | Karjera (v0.8.3, live); recorded as Licėjus `close2.mp4`, cut by LDFK to `lhcb_to_fcc2.mp4` (28 s, silent), which LDFK and LPPM play | live in Karjera; a clip in LDFK and LPPM | Home, 13 Dec, from the owner on LPPM: "last one shouldn't be static as well". LPPM slide 14 ends the clip on a still of the two rings with "LHC" / "FCC", three lines and "Thank you", and holds it through the questions |
+| 11 | explain3d explainers | `packages/explain3d/explainers/<name>/` (spec, make, input, data, golden) | already versioned and checked in the toolkit (`explain3d check`) | the course's weather log | the CERN course | SVG | — |
+
+**Where copies have drifted:**
+
+- **Globe:** four code versions. The data has three lineages (Innoday 1:50m,
+  Tokyo's with Japan, LPPM's 13 Dec 1:10m Europe).
+- **Shaded LHCb:** four code versions. The data is byte-identical in every
+  copy. The kit's `lhcb` and `lhcb-dense` are separate, unshaded bakes.
+- **Pentaquark forms:** three lineages: Tokyo and Licėjus; MasterTalk, which
+  LPPM copied; Karjera's original `pentaquark`.
+- **Spectrum:** two HEPData tables. The LPPM sketch is not data.
+- **Honeycomb:** LPPM's copy changed its depth and colours for the hang.
+- **LIS module and Dalitz:** no drift.
+
+## 2. The unit: a folder per visual
+
+```
+packages/visuals/                 slidev-addon-visuals (an addon beside the stage)
+├── package.json  index.js        installVisuals(registerBuilder, { only, options })
+├── setup/main.ts                 as an addon: registers every builder before the stage boots
+├── vite.config.js                serves and emits each visual's data at visual-data/
+├── lib/  data.mjs manifest.mjs png.mjs grains.js view.js bus.js
+├── bin/visuals.mjs               the verbs (§5)
+├── preview/                      the talk-agnostic preview deck, generated (§6)
+└── <id>/
+    ├── visual.json               the manifest (§3)
+    ├── CHANGELOG.md              one heading per version
+    ├── builder.js                the stage builder(s); install(registerBuilder, options)
+    ├── bake/                     the scripts that make the data
+    ├── input/                    small public inputs, committed (a base file, a NOTICE)
+    └── golden/                   <preset>.png per camera preset, golden.json (renderer, sha256)
+```
+
+It mirrors what explain3d already does for its explainers (`input.json`
+pinned by SHA-256, a deterministic `make`, a committed `golden.svg`,
+`explain3d check`), at the scale of WebGL forms with data too large for git.
+
+## 3. visual.json
+
+| key | what |
+|---|---|
+| `id` | kebab-case; the folder's name; part of every data file's name |
+| `version` | semver of the visual (§4) |
+| `builders` | the stage types it registers (`lis-module`, `lis-pulse`) |
+| `licence`, `credit` | what a deck that shows it must carry (the credit goes in the last slide's small print) |
+| `inputs` | `{ name, sha256, url? \| path?, unzip?, private?, licence, provenance }`: every file the bake reads. A `url` is fetched and checked by `visuals inputs`. A `path` is committed under the folder. A `private` input is put in the inputs cache by hand, never in git or on a release |
+| `bake` | `cmd` (argv with placeholders), `env`, `outputs` (output → data file name with `{version}`), `copy` (an input passed through as an output), `tools` (pinned versions), `seed`, `note` |
+| `data` | `{ <file>: { release, size, sha256, from } }`: this version's files, as published |
+| `object` | the space.json object a talk starts from: `type` and every parameter, with this version's data as `src` |
+| `companions` | other objects that belong with it (the pulses, the cradles) |
+| `steps`, `name`, `plugins` | the step names it listens to, the object's usual name, engine plugins it needs |
+| `presets` | named cameras relative to the visual's station: `{ at, dist, yaw, pitch, path?, steps?, note }`. `path` keys are `[seconds, { dist, yaw, pitch }]` around `at` |
+| `budget` | `{ grains, drawCalls, frameMs, notes }` (§7) |
+| `usedBy` | which talks carry a copy or pin it, how, and at which toolkit pin |
+
+`visuals validate` checks every manifest. The unit test runs the same check.
+
+## 4. Versions, pins and upgrades
+
+- **A visual's version** (semver, in `visual.json`, with its `CHANGELOG.md`):
+  - *patch*: looks the same; code tidied, a bug fixed. The golden diff passes.
+  - *minor*: looks better at the same presets and parameters (finer grains,
+    a better shader, new data). Goldens are re-shot; a talk keeps working
+    without edits.
+  - *major*: a talk may need edits (a preset, a parameter or a step renamed
+    or removed, the data's format changed).
+- **Data files carry the version in their name**
+  (`lis-module-1.1.0.bin`). Every published asset stays: a new bake is a new
+  version and a new file. That is the `geometry-lhcb` rule.
+- **The package** `slidev-addon-visuals` has its own version, and its
+  `CHANGELOG.md` lists the visual versions each package version carries. A
+  talk pins the package by a tag of this repository, as it pins the stage:
+
+  ```json
+  "slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.2.0&path:/packages/visuals"
+  ```
+
+  To upgrade, the talk moves its pin to a newer tag, runs `pnpm install`,
+  runs `pnpm talk review` and looks at the slides that use the visual. The
+  tag line `visuals-vX.Y.Z` is separate from the engine's `v1.0.0-rc.N`, so
+  a visual can ship without an engine candidate. The package's
+  `peerDependencies` say which stage it needs.
+- **Holding one visual back.** A talk that wants an older look of one
+  visual, while taking another visual's upgrade, sets the older data file in
+  its object (`src: visual-data/lis-module-1.0.0.bin` stays served from the
+  cache or the release). Only the newest code ships, though. If the older
+  look depended on code, the talk stays on the older package tag.
+- **Already deployed talks keep working.** Their copies (`setup/*.js`,
+  `public/data/*`) are not touched. The library registers new type names
+  (`lis-module`, `globe`, `lhcb-shaded`), so a talk can install the addon
+  beside its own `collab-globe` or `idetector` without a clash. A talk moves
+  to the library when it chooses, and then deletes its copy. LPPM (21 Dec)
+  is the first.
+- Pin changes in talks, tags and releases are the owner's call, through
+  Home. This branch makes none of them.
+
+## 5. Bake, inputs, checks: `visuals …`
+
+`node packages/visuals/bin/visuals.mjs <verb>` (or `pnpm visuals:* ` from the
+repo root):
+
+| verb | does |
+|---|---|
+| `list` | each visual, its data (cached or not), its inputs (present or not) |
+| `validate` | every manifest whole |
+| `inputs ID` | fetches the public inputs to `~/.cache/slidev-visuals/inputs/` (`$SLIDEV_VISUALS_INPUTS`), checks each sha256, unzips a member if asked; names a missing private one |
+| `bake ID [--store] [--pin]` | runs the bake in a temp dir and compares each output with its pin. `--store` puts the outputs in the data cache, so the preview shows a new bake before it is published. `--pin` writes the outputs' sha256 into `visual.json` (bump the version first) |
+| `check ID` | bakes twice; exit 0 only if the two runs give the same bytes and they match the pins |
+| `preview` | writes the preview deck (§6) |
+| `shot [ID…] [--gl d3d12] [--out DIR] [--dev]` | builds the preview and photographs its slides with the stage's `slidev-stage-shots` → `DIR/<id>/<preset>.png` and `shots.json` (renderer, backend) |
+| `golden ID` | takes the last shots as `golden/` with `golden.json` |
+| `diff [ID…]` | the last shots against `golden/`: mean \|Δluma\| and the share of pixels off by more than 24 levels; exit 1 over `--max-mean 3` / `--max-share 0.02` |
+| `publish ID` | prints the `gh release upload` commands for this version's data. It never runs them: a release is the owner's call |
+
+**Determinism:**
+
+- Each bake script fixes its seed.
+- `bake.tools` pins the tool versions:
+  - Blender 4.5.14 LTS at `~/.cache/outreach_talks/blender/`;
+  - FreeCAD 1.1.3 from conda-forge in the micromamba env `visuals-freecad`;
+  - Python, NumPy and Matplotlib from the `outreach_talks` env.
+- The CLI sets `PYTHONHASHSEED=0` and puts the env's `bin` first on PATH.
+- A Blender or FreeCAD bake runs under `flock /tmp/slidev-stage-shots.lock`.
+- Shots: the stage's shots tool seeds `Math.random`, drives the clock in
+  whole steps and settles each frame. Two runs on one renderer give the
+  same engine time. Golden diffs compare runs on the same renderer only;
+  `golden.json` records it.
+
+**Proved on 13 Dec 2026:**
+
+- `globe` (`check`: twice the same bytes, and the same as LPPM's `globe.json`).
+- `lhcb-shaded` (Innoday's two files, byte for byte, from the pinned Phoenix
+  zip, the CC0 person and Blender 4.5.14).
+- `lis-module` cannot be re-baked here: the STEP file is missing (§10).
+  Its 1.0.0 data is LDFK's file, pinned by sha256.
+
+## 6. The preview deck
+
+`visuals preview` writes `preview/slides.md` and `preview/public/data/space.json`
+from the manifests:
+
+- one station per visual, 200 units apart, holding its `object` and
+  `companions`;
+- one slide per camera preset, with the visual's `steps` lit and every other
+  visual's step at 0;
+- no talk, no text.
+
+`preview/slides.json` maps slide numbers to `id/preset`. The deck uses the
+addon itself (`addons: [slidev-addon-stage, ./]`), so it runs the same code a
+talk would.
+
+- **Iterate:** `pnpm --filter slidev-addon-visuals preview:dev` (live reload
+  on any builder or `visual.json` edit).
+- **Shoot:** `visuals shot ID --gl d3d12`.
+- **Compare:** `visuals diff ID`.
+
+A preset with a `path` (the LIS `orbit`) is shot where its path settles. A
+review of the motion itself is `slidev-stage-record` on the preview's slide,
+or the dev server.
+
+## 7. GPU first, and the budgets
+
+The visuals render live on the GPU. On this workstation the stage tools reach
+it through `packages/stage/bin/lib/chromium.mjs`, backend `d3d12`:
+
+- Mesa's d3d12 Gallium driver, from `~/.local/share/mesa-d3d12`
+  (`outreach_talks/scripts/mesa-d3d12.sh`, `bootstrap.sh --mesa-d3d12`);
+- ANGLE over GL on WSLg's X server, Chromium 147 (Playwright 1.59);
+- `SLIDEV_STAGE_GL=d3d12` and
+  `SLIDEV_STAGE_CHROMIUM_ENV=MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA` in
+  `~/.config/outreach_talks/env`.
+
+That is how the 8 Dec hang investigations ran (LPPM's slide 4 on the RTX
+5080: worst frame 233 ms, then 83 ms). `--gl d3d12` keeps a run only if the
+renderer string says d3d12. If it cannot be reached, a run falls back to
+`llvmpipe` (CPU) and says so in `shots.json`; a golden taken on one
+renderer is never compared with a run on another.
+
+**The weak GPU.** The machine has only a strong GPU. A weak laptop GPU
+(Intel UHD 620 class, the venue PCs, the owner's MacBook) is approximated by:
+
+- the stage's `--probe` (fps and engine-seconds per second per slide) at
+  tier 0 and tier 2 (`?stage-tier=2`);
+- `budget.grains` checked against the engine's tier budgets (600k at tier 0,
+  320k, 120k, 60k), the same way `stage:check` checks its `grain-budget`;
+- the hang check of 8 Dec: no frame over 100 ms across the slide changes
+  on the RTX.
+
+| visual | grains | draw calls | GPU frame target (weak laptop, 1080p) |
+|---|---|---|---|
+| `lis-module` 1.0.0 | 152 665 (+ the pulses, ~2 000) | 2 | ≤ 8 ms with the dust |
+| `globe` 1.0.0 | 46 000 body + ~31 000 coast + 24 128 land | 3 | ≤ 4 ms |
+| `lhcb-shaded` 1.0.0 | 471 120 + 18 000 cradles + 24 000 floor | 3 | ≤ 10 ms; over tier 1's 320k, so it thins by tier |
+
+A version that raises a count states it in its CHANGELOG with the probe's
+numbers before and after.
+
+Plates and stills stay the fallback for a machine without WebGL (the
+OpenData rule). A talk records them once the visual is final (`pnpm talk
+record NAME --plates`): ≤ 30 MB and ≤ 30 s a plate.
+
+## 8. Data on releases
+
+- Data too big for git goes on the release `visuals-data`. Each file is
+  pinned in its `visual.json` and fetched by the addon's vite plugin at dev
+  and build time (Node fetches it; the browser cannot, since a release asset
+  sends no CORS header). It is checked by sha256, cached, served at
+  `visual-data/`, and emitted into the build, so the Pages site and the
+  venue zip carry it.
+- Until a file is published, `visuals bake ID --store` puts it in the cache,
+  and the preview and a talk build on this machine find it there.
+- 13 Dec 2026: nothing is published yet. The 1.0.0 files are in this
+  machine's cache, and `visuals publish ID` prints the upload commands.
+
+## 9. Export to Scienced (designed, not built)
+
+Scienced (`AntanasMisiunas/scienced`) has explainers in
+`content/explainers/<slug>/`:
+
+- `explainer.json`: `format: 1`, title, summary, `scene: { model: ./scene.glb,
+  toggle: [node] }`, and `steps[]`, each with `camera: { position: cam_<id>,
+  target: look_<id> }`, `show`, `facts`, `labels` (anchor empties);
+- `scene.glb`: from a Blender `scene.py`;
+- `scene-contract.json`: generated from the glb (units, up axis, fps, camera
+  FOV and aspect, stats, toggle nodes, steps with cam, look, show, hide,
+  clips and labels).
+
+The route, one script per visual family, `bake/scienced.py`, run in Blender
+4.5.14 like the other bakes:
+
+1. Read this version's data files, the same bytes the stage draws.
+2. Build the scene:
+   - **Grains** become glTF **POINTS** primitives with `COLOR_0`, one mesh
+     per part or group. Each is a toggle node named `<id>_<part>` (for
+     example `lis_module_mats`).
+   - **Surfaces** (a decimated mesh, as Innoday's `export_mesh.py` makes for
+     LHCb) become ordinary meshes, where a point cloud would not read in
+     Scienced's lighting.
+3. Turn each camera **preset** into an empty pair `cam_<preset>` /
+   `look_<preset>`. The stage's `{ at, dist, yaw, pitch }` maps to a camera
+   position at `at + dist · (cos pitch · sin yaw, sin pitch, cos pitch · cos
+   yaw)`. The world is stage units, scaled to metres by the visual's own
+   `scale`. The stage's vertical FOV is 50°.
+4. Turn each **step** into a node set: the `steps` of a preset name what is
+   shown.
+5. Export `scene.glb` (Draco off, KHR_mesh_quantization on, as Scienced's
+   butter scene does) and write `scene-contract.json` from the exported
+   file. An `explainer.json` skeleton gets one step per preset; its text is
+   written in Scienced, not here.
+
+Open points for Scienced:
+
+- whether its three.js viewer draws POINTS with a usable size (a
+  `PointsMaterial` with `sizeAttenuation`), or the export should turn grains
+  into tiny instanced quads;
+- its byte budget (the butter scene is 2.9 MB; `lhcb-shaded` would be about
+  7 MB as points);
+- the GPL-3.0 notice for anything made from LHCb's geometry.
+
+Nothing in the stage format blocks this: positions, part ids, normals and
+cameras are all in the data and the manifest.
+
+## 10. Decisions
+
+Each was the simpler option, taken without the owner (AFK rule). To change
+one, edit this list and the code.
+
+1. **One addon package with a folder per visual**, not a framework and not
+   one package per visual. It is the explain3d pattern, and pnpm's git pins
+   take one `path:` per package.
+2. **A visual's version lives in `visual.json`; a talk pins the package
+   tag.** Per-visual git tags would let one talk mix code versions, at the
+   cost of a tag line per visual. Not needed yet: holding back data by file
+   name covers most cases (§4).
+3. **New type names** (`lis-module`, `globe`, `lhcb-shaded`), so the
+   library and a talk's own copy can sit side by side during a migration.
+4. **Builders are moved, not rewritten.** 1.0.0 of each is the code a talk
+   runs today:
+   - `lis-module` wraps the stage's lhcb `detector` (taken from the plugin's
+     `install`; the plugin exports no builder by name) with LDFK's and
+     LPPM's parameters as defaults; `lis-pulse` is LPPM's file;
+   - `globe` is LPPM's `collab-globe`;
+   - `lhcb-shaded` is LPPM's `idetector`, so Innoday's shading with LPPM's
+     SciFi focus (step 3) and its immediate build.
+
+   Every library change is marked "library" in the code.
+5. **The data plugin is a copy of `stage/data.mjs`'s scheme** over the
+   manifests, not an engine change. No new engine candidate is needed. A
+   later candidate can merge the two.
+6. **Golden shots are PNGs compared by luma**, with tolerances, never by
+   checksum across renderers. The golden PNGs are committed (they are small
+   and needed for review). Goldens are taken on d3d12 when it is reached.
+7. **LIS 1.0.0 data is LDFK's file as published.** A FreeCAD 1.1.3 re-bake
+   from the STEP is expected to differ (tessellation), so it is 1.1.0,
+   compared by its goldens, not by bytes.
+8. **The CAD stays private.** The grains made from it are public, as they
+   have been since LDFK's deploy. A denser bake publishes a denser point
+   cloud of the same module. That is the owner's call when he sees it (§11).
+9. **No CI job yet for the shots.** The CI's Mesa is llvmpipe, and the
+   goldens are taken on d3d12. CI runs the package's unit tests (manifests,
+   the data plugin, the preview generator, the PNG diff) through
+   `pnpm visuals:test` in the stage job. A llvmpipe golden set for CI can
+   follow once the looks settle.
+10. **The LHC / FCC ring scene is inventoried, not migrated.** It is the
+    second customer (LPPM slide 14, after the LIS). Its pieces are Karjera's
+    `accel.js` and `accel_map.json`. Fable builds it as `lhc-fcc-rings` with
+    `visuals new` (§5), so its design is not fixed in advance. The hand-off
+    from the clip's last frame can use the stage's takeover
+    (`slidev-addon-stage/elements/takeover`, `<StageDepthGrains>`, which
+    LDFK's LIS clip used) or a cross-fade onto a world posed at the clip's
+    last view.
+11. **Pentaquark forms are left for after the first three** (time). They are
+    procedural (no bake). Their unit would be builder, presets and goldens
+    only, from LPPM's `pentaquarkcc.js` and `interiors.js` (MasterTalk's
+    lineage). The Tokyo lineage differs and is recorded in §1.
+
+## 11. Open questions for the owner
+
+1. **The SciFi module STEP file** (27 Nov). It is not on this machine, in
+   Drive or in mail. Without it there are no finer LIS grains from the real
+   CAD. Drop it at `~/.cache/slidev-visuals/inputs/module.stp` (it stays
+   private).
+2. Publishing a denser point cloud of the module: is that fine? (The current
+   one has been public since 2 Dec.)
+3. The `visuals-data` release and the first `visuals-v0.1.0` tag: when this
+   branch is reviewed.
+4. Which pentaquark lineage is canonical: Tokyo's (the Licėjus and LDFK copy)
+   or MasterTalk's (LPPM's)?
+5. The spectrum: Table 2 or Table 3 of HEPData ins1728691 as the one
+   lineage?

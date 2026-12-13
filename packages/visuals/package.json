@@ -1,0 +1,43 @@
+{
+  "name": "slidev-addon-visuals",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Slidev addon: the talks' 3D visuals as versioned units for slidev-addon-stage - each a folder with its pinned inputs, a reproducible bake, data on a release by sha256, a builder, camera presets and golden shots",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MindaugasSarpis/slidev-videos.git",
+    "directory": "packages/visuals"
+  },
+  "license": "MIT",
+  "keywords": ["slidev-addon", "three", "presentation"],
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./lis-module": "./lis-module/builder.js",
+    "./globe": "./globe/builder.js",
+    "./lhcb-shaded": "./lhcb-shaded/builder.js",
+    "./manifest": "./lib/manifest.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": { "visuals": "bin/visuals.mjs" },
+  "files": ["index.js", "setup", "vite.config.js", "lib", "bin", "*/visual.json", "*/builder.js", "*/CHANGELOG.md", "README.md", "CHANGELOG.md"],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "visuals": "node bin/visuals.mjs",
+    "preview:build": "node bin/visuals.mjs preview && slidev build preview/slides.md --out dist --base /",
+    "preview:dev": "node bin/visuals.mjs preview && slidev preview/slides.md"
+  },
+  "peerDependencies": {
+    "@slidev/cli": ">=52",
+    "slidev-addon-stage": "*",
+    "three": ">=0.185"
+  },
+  "devDependencies": {
+    "@slidev/cli": "^52.1.0",
+    "@slidev/theme-default": "0.25.0",
+    "playwright-chromium": "~1.59.1",
+    "slidev-addon-stage": "workspace:*",
+    "three": "^0.185.1",
+    "vue": "3.5.42"
+  }
+}

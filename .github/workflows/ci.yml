@@ -39,6 +39,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm stage:test
+      - run: pnpm visuals:test   # the visual library: manifests, data pins, the preview deck, the golden diff
       - run: node packages/stage/bin/check.mjs packages/stage/example
       - run: pnpm stage:build
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg xvfb libgl1-mesa-dri libegl1   # ffmpeg: the smoke makes synthetic plates; xvfb + Mesa: llvmpipe, not SwiftShader

@@ -1,0 +1,278 @@
+{
+  "id": "lhcb-shaded",
+  "version": "1.0.0",
+  "title": "LHCb's Run 3 detector as shaded grains (face normals, bright edges) with a person for scale: Innoday's",
+  "builders": [
+    "lhcb-shaded"
+  ],
+  "licence": "GPL-3.0 (the data: derived from LHCb's DD4hep geometry, (c) CERN for the benefit of the LHCb Collaboration, through HSF Phoenix's glTF, Apache-2.0; the person: Blender Human Base Meshes, CC0). A deck that shows it carries the NOTICE's credit. Code: MIT.",
+  "credit": "LHCb detector geometry (c) CERN for the benefit of the LHCb Collaboration, GPL-3.0, via HSF Phoenix",
+  "inputs": [
+    {
+      "name": "LHCb_light-draco.glb",
+      "sha256": "3562547e6b128623f7f60ef260429872f97383d6196f387f84a444b24e5ce620",
+      "url": "https://raw.githubusercontent.com/HSF/phoenix/6b8bb197e871bf0384b2c534eaf62f3d10d78ee1/packages/phoenix-ng/projects/phoenix-app/src/assets/geometry/LHCb/LHCb.glb.zip",
+      "unzip": {
+        "sha256": "379e948aebe84e76b3e6cb5a72ac9267b2552088650d1685841b2a718d6a6d9d",
+        "member": "home/sponce/Downloads/LHCb_light-draco.glb"
+      },
+      "licence": "GPL-3.0 (LHCb DD4hep geometry) through Apache-2.0 (Phoenix)",
+      "provenance": "HSF Phoenix, LHCb.glb.zip at commit 6b8bb19 (25 Jul 2025, the last change to that folder on 13 Dec 2026); its one member"
+    },
+    {
+      "name": "human_base_meshes_bundle.blend",
+      "sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "licence": "CC0 (Blender Studio, Human Base Meshes v1.4.1)",
+      "provenance": "Blender Studio's Human Base Meshes bundle v1.4.1 (hbm.zip, sha256 811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515, 50 643 039 B), unpacked; downloaded for Innoday in Oct 2026 (~/.cache/outreach_talks/humans). No stable URL recorded: put it at $SLIDEV_VISUALS_INPUTS by hand."
+    },
+    {
+      "name": "NOTICE.txt",
+      "sha256": "f64d3964a24b500320cd85d3a294c804a5ce6edb5bbdb4ff80a40008eddbf627",
+      "path": "input/NOTICE.txt",
+      "licence": "the notice the GPL-3.0 asks to keep",
+      "provenance": "talks/2026_10_23_Innoday/public/data/lhcb-grains.NOTICE.txt"
+    }
+  ],
+  "bake": {
+    "cmd": [
+      "{blender}",
+      "-b",
+      "--factory-startup",
+      "--python",
+      "{dir}/bake/bake_grains.py",
+      "--",
+      "{in:LHCb_light-draco.glb}",
+      "{out:grains.bin}",
+      "3.8",
+      "0.3",
+      "{out:shape.bin}",
+      "{in:human_base_meshes_bundle.blend}"
+    ],
+    "copy": {
+      "NOTICE.txt": "NOTICE.txt"
+    },
+    "tools": {
+      "blender": "4.5.14 LTS (linux-x64, ~/.cache/outreach_talks/blender/blender-4.5.14-linux-x64)"
+    },
+    "seed": 7,
+    "note": "k 3.8 on the faces, 0.3 more along the feature edges (Innoday, 20 Oct 2026). Reproduced byte for byte on 13 Dec 2026 against Innoday's files (c1a826e), which LPPM, Karjera and Tokyo's takes carry unchanged.",
+    "outputs": {
+      "grains.bin": "lhcb-shaded-{version}.bin",
+      "shape.bin": "lhcb-shaded-{version}.shape.bin",
+      "NOTICE.txt": "lhcb-shaded-{version}.NOTICE.txt"
+    }
+  },
+  "data": {
+    "lhcb-shaded-1.0.0.bin": {
+      "release": "visuals-data",
+      "size": 3768960,
+      "sha256": "b83820e7a0311c6578fa398ddd09d2187e6a0a80ad964a9651ca28535d9883bd",
+      "from": "bake output grains.bin = talks/2026_10_23_Innoday/public/data/lhcb-grains.bin"
+    },
+    "lhcb-shaded-1.0.0.shape.bin": {
+      "release": "visuals-data",
+      "size": 1884480,
+      "sha256": "9e6961cdf820eb4e29d85cb3a963cd9f39a1459672fbcd3eaa304c9da0059cb2",
+      "from": "bake output shape.bin = talks/2026_10_23_Innoday/public/data/lhcb-grains.shape.bin"
+    },
+    "lhcb-shaded-1.0.0.NOTICE.txt": {
+      "release": "visuals-data",
+      "size": 1058,
+      "sha256": "f64d3964a24b500320cd85d3a294c804a5ce6edb5bbdb4ff80a40008eddbf627",
+      "from": "input/NOTICE.txt"
+    }
+  },
+  "object": {
+    "type": "lhcb-shaded",
+    "src": "visual-data/lhcb-shaded-1.0.0.bin",
+    "shape": "visual-data/lhcb-shaded-1.0.0.shape.bin",
+    "sweep": 3.5,
+    "alpha": 0.5,
+    "size": 1.5,
+    "color": "#6fa4ff",
+    "hot": "#ffffff",
+    "out": [
+      16,
+      0,
+      0
+    ],
+    "scale": 1.2,
+    "stretch": 1.0,
+    "light": 4.0,
+    "light3": [
+      -0.35,
+      0.75,
+      0.55
+    ],
+    "shade": 0.45,
+    "edgeGain": 0.8,
+    "person": {
+      "color": "#9cc4ff",
+      "gain": 0.75
+    },
+    "parts": [
+      "#6fa4ff",
+      "#6fa4ff",
+      "#7fb0ff",
+      "#7fb0ff",
+      "#e6efff",
+      "#9cc4ff",
+      "#7fb0ff",
+      "#5b8fe6",
+      "#5487dc",
+      "#4a78c8"
+    ]
+  },
+  "companions": [
+    {
+      "type": "supports",
+      "name": "cradles",
+      "of": "det",
+      "floor": -6.72,
+      "grains": 18000,
+      "alpha": 0.18,
+      "size": 1.2,
+      "color": "#6fa4ff",
+      "parts": [
+        [
+          3.32,
+          9.12,
+          4.0,
+          -3.61
+        ],
+        [
+          9.36,
+          11.32,
+          3.6,
+          -2.92
+        ],
+        [
+          11.44,
+          14.16,
+          5.4,
+          -4.48
+        ],
+        [
+          15.02,
+          18.07,
+          4.6,
+          -4.1
+        ]
+      ],
+      "frame": "legs"
+    },
+    {
+      "type": "floor",
+      "name": "cavern",
+      "of": "det",
+      "pos": [
+        13,
+        -6.72,
+        12
+      ],
+      "step": 2,
+      "grains": 24000,
+      "alpha": 0.4,
+      "color": "#7f9fd8",
+      "area": [
+        44,
+        48
+      ],
+      "size": 1.4
+    }
+  ],
+  "name": "det",
+  "plugins": [
+    "lhcb"
+  ],
+  "steps": {
+    "det": 1
+  },
+  "presets": {
+    "look": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 6,
+      "yaw": 60,
+      "pitch": 6,
+      "note": "the station's look (LPPM)"
+    },
+    "side": {
+      "at": [
+        11,
+        -1.5,
+        0
+      ],
+      "dist": 27,
+      "yaw": 1,
+      "pitch": 4,
+      "steps": {
+        "det": 1
+      },
+      "note": "LPPM slide 12, where its path settles: the whole detector side on, the magnet left of the middle"
+    },
+    "side-approach": {
+      "at": [
+        3,
+        -0.8,
+        0
+      ],
+      "dist": 16,
+      "yaw": -28,
+      "pitch": 12,
+      "steps": {
+        "det": 1
+      },
+      "note": "LPPM slide 12's 1.5 s key"
+    },
+    "scifi": {
+      "at": [
+        11,
+        -1.5,
+        0
+      ],
+      "dist": 27,
+      "yaw": 1,
+      "pitch": 4,
+      "steps": {
+        "det": 3
+      },
+      "note": "LPPM slide 12's click: the SciFi white, the rest faint"
+    }
+  },
+  "budget": {
+    "grains": 471120,
+    "drawCalls": 3,
+    "frameMs": 10,
+    "notes": "471 120 grains (459 420 detector, 11 700 person) plus the cradles (18 000) and the cavern floor (24 000). The heaviest form in the library: over the 320k of tier 1. Target: 10 ms on a weak laptop GPU at 1080p, thinned by tier on a weaker one."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_10_23_Innoday",
+      "branch": "main",
+      "how": "the original setup/detector.js (`detector`) and these data files; delivered 23 Oct 2026",
+      "pin": "slidev-videos#v0.8.3"
+    },
+    {
+      "talk": "2026_12_21_LPPM",
+      "branch": "talk/lppm",
+      "how": "setup/idetector.js (`idetector`) and the same data; slides 12-13 (the owner, 8 Dec: 'the previous version was better in innoday')",
+      "pin": "slidev-videos#v1.0.0-rc.8"
+    },
+    {
+      "talk": "2026_10_26_UzsikraukKarjerai",
+      "branch": "main",
+      "how": "its own detector.js (114 diff lines from Innoday's), mesh mode",
+      "pin": "slidev-videos#v0.8.3"
+    },
+    {
+      "talk": "2026_11_18_Tokyo, 2026_12_02_Licejus",
+      "branch": "main / talk/licejus",
+      "how": "setup/takes/detector.js (Karjera's), only for recording plates and clips",
+      "pin": "slidev-videos#v0.11.0"
+    }
+  ]
+}

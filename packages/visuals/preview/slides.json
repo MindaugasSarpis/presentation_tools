@@ -1,0 +1,68 @@
+[
+  {
+    "slide": 1,
+    "id": "globe",
+    "version": "1.0.0",
+    "preset": "wide"
+  },
+  {
+    "slide": 2,
+    "id": "globe",
+    "version": "1.0.0",
+    "preset": "europe"
+  },
+  {
+    "slide": 3,
+    "id": "globe",
+    "version": "1.0.0",
+    "preset": "arcs"
+  },
+  {
+    "slide": 4,
+    "id": "lhcb-shaded",
+    "version": "1.0.0",
+    "preset": "look"
+  },
+  {
+    "slide": 5,
+    "id": "lhcb-shaded",
+    "version": "1.0.0",
+    "preset": "side"
+  },
+  {
+    "slide": 6,
+    "id": "lhcb-shaded",
+    "version": "1.0.0",
+    "preset": "side-approach"
+  },
+  {
+    "slide": 7,
+    "id": "lhcb-shaded",
+    "version": "1.0.0",
+    "preset": "scifi"
+  },
+  {
+    "slide": 8,
+    "id": "lis-module",
+    "version": "1.0.0",
+    "preset": "look"
+  },
+  {
+    "slide": 9,
+    "id": "lis-module",
+    "version": "1.0.0",
+    "preset": "end"
+  },
+  {
+    "slide": 10,
+    "id": "lis-module",
+    "version": "1.0.0",
+    "preset": "end-approach"
+  },
+  {
+    "slide": 11,
+    "id": "lis-module",
+    "version": "1.0.0",
+    "preset": "orbit"
+  }
+]
