@@ -11,9 +11,9 @@
 //                                     under this version's names (a new version: bump first)
 //   visuals check ID                  bake twice; exit 0 only if both runs give the same bytes and
 //                                     those match the pins
-//   visuals preview                   write preview/slides.md and preview/public/data/space.json:
+//   visuals preview [--tier N]        write preview/slides.md and preview/public/data/space.json:
 //                                     a station per visual, a slide per camera preset
-//   visuals shot [ID…] [--gl B] [--out DIR] [--dev]
+//   visuals shot [ID…] [--gl B] [--out DIR] [--dev] [--tier N] [--probe]
 //                                     build the preview deck and photograph its slides (the stage's
 //                                     shots, on the GPU when it is reached: --gl d3d12 here); the
 //                                     frames land as DIR/<id>/<preset>.png (default preview/shots)
@@ -48,6 +48,13 @@ export const TOOLS = {
 };
 export const inputsDir = (env = process.env) => env.SLIDEV_VISUALS_INPUTS || join(env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'slidev-visuals', 'inputs');
 const PREVIEW = join(ROOT, 'preview');
+// The stage tools' GPU settings (SLIDEV_STAGE_GL, _MESA_D3D12, _CHROMIUM_ENV) from the talks' settings file,
+// where bootstrap.sh --mesa-d3d12 writes them, unless the environment already sets them.
+const SETTINGS = join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'outreach_talks', 'env');
+if (existsSync(SETTINGS)) for (const line of readFileSync(SETTINGS, 'utf8').split('\n')) {
+  const m = line.match(/^\s*(?:export\s+)?(SLIDEV_STAGE_[A-Z0-9_]+)=(['"]?)(.*)\2\s*$/);
+  if (m && process.env[m[1]] == null) process.env[m[1]] = m[3];
+}
 const SPACING = 200;   // world units between the preview's stations
 
 const argv = process.argv.slice(2);
@@ -56,9 +63,10 @@ const flag = (name) => argv.includes(name);
 const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };
 const positional = () => {
   const out = [];
-  for (let i = 1; i < argv.length; i++) { if (argv[i].startsWith('--')) { if (!['--store', '--pin', '--dev'].includes(argv[i])) i++; continue; } out.push(argv[i]); }
+  for (let i = 1; i < argv.length; i++) { if (argv[i].startsWith('--')) { if (!['--store', '--pin', '--dev', '--probe'].includes(argv[i])) i++; continue; } out.push(argv[i]); }
   return out;
 };
+process.stdout.on('error', (e) => { if (e.code !== 'EPIPE') throw e; });
 const say = (s) => process.stdout.write(s + '\n');
 const fail = (s, code = 1) => { process.stderr.write('visuals: ' + s + '\n'); process.exit(code); };
 
@@ -109,6 +117,7 @@ async function fetchInputs(v) {
 const dataName = (v, out) => (v.bake.outputs?.[out] || `${v.id}-{version}-${out}`).replace('{version}', v.version);
 
 export function bakeOnce(v, { quiet = false } = {}) {
+  if (!v.bake?.cmd?.length) throw new Error(`${v.id} is procedural: nothing to bake (${v.bake?.note || 'no bake.cmd'})`);
   const work = mkdtempSync(join(tmpdir(), `visuals-${v.id}-`));
   const indir = join(work, 'in'), outdir = join(work, 'out');
   mkdirSync(indir); mkdirSync(outdir);
@@ -153,7 +162,7 @@ function compare(v, outputs) {
 
 // ---- preview ------------------------------------------------------------------------------------
 
-export function previewDeck(list = visuals) {
+export function previewDeck(list = visuals, { tier = null } = {}) {
   const stations = [], slides = [], index = [];
   const plugins = new Set();
   const allSteps = {};
@@ -162,7 +171,7 @@ export function previewDeck(list = visuals) {
     const x = i * SPACING;
     for (const p of v.plugins || []) plugins.add(p);
     const name = v.name || Object.keys(v.steps || {})[0] || v.id;
-    const objects = [{ ...v.object, name, pos: [0, 0, 0] }, ...(v.companions || []).map((c) => ({ pos: [0, 0, 0], ...c }))];
+    const objects = [{ ...v.object, name, pos: v.object.pos || [0, 0, 0] }, ...(v.companions || []).map((c) => ({ pos: [0, 0, 0], ...c }))];
     const look = v.presets.look || Object.values(v.presets)[0];
     stations.push({ id: v.id, pos: [x, 0, 0], look: { target: [x + (look.at?.[0] || 0), look.at?.[1] || 0, look.at?.[2] || 0], dist: look.dist, yaw: look.yaw, pitch: look.pitch, sway: 0 }, objects });
     for (const [pid, p] of Object.entries(v.presets)) {
@@ -191,6 +200,7 @@ export function previewDeck(list = visuals) {
     '  palette: blue',
     `  plugins: [${[...plugins].join(', ')}]`,
     '  motion: full',
+    ...(tier != null ? [`  tier: ${tier}`] : []),
   ];
   const md = [];
   slides.forEach((s, i) => {
@@ -202,7 +212,7 @@ export function previewDeck(list = visuals) {
 }
 
 function writePreview(list = visuals) {
-  const { md, space, index } = previewDeck(list);
+  const { md, space, index } = previewDeck(list, { tier: opt('--tier', null) });
   mkdirSync(join(PREVIEW, 'public', 'data'), { recursive: true });
   writeFileSync(join(PREVIEW, 'slides.md'), md + '\n');
   writeFileSync(join(PREVIEW, 'public', 'data', 'space.json'), JSON.stringify(space, null, 2) + '\n');
@@ -212,44 +222,55 @@ function writePreview(list = visuals) {
 
 // ---- shots and goldens --------------------------------------------------------------------------
 
+// Each visual is shot in a deck of its own (only its station): the world's seeded random numbers and its
+// clock are shared by every form in a deck, so a visual's frames must not depend on which others are in it.
 function shoot(ids, { gl, out, dev }) {
-  const index = writePreview();
-  const want = index.filter((e) => !ids.length || ids.includes(e.id));
-  if (!want.length) fail('no slides for ' + ids.join(', '), 2);
+  const list = visuals.filter((v) => !ids.length || ids.includes(v.id));
+  if (!list.length) fail('no visual ' + ids.join(', '), 2);
   const stageBin = join(ROOT, 'node_modules', 'slidev-addon-stage', 'bin', 'shots.mjs');
-  const raw = mkdtempSync(join(tmpdir(), 'visuals-shots-'));
-  const slidesArg = want.map((e) => e.slide).join(',');
   const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
-  let args;
-  if (dev) args = [stageBin, '--dev', join(PREVIEW, 'slides.md'), raw];
-  else {
-    const dist = join(PREVIEW, 'dist');
-    const b = spawnSync('flock', [LOCK, join(ROOT, 'node_modules', '.bin', 'slidev'), 'build', join(PREVIEW, 'slides.md'), '--out', dist, '--base', '/'], { cwd: ROOT, env, stdio: 'inherit' });
-    if (b.status !== 0) fail('the preview build failed');
-    args = [stageBin, dist, raw];
-  }
-  args.push('--slides', slidesArg, '--no-halo', '--json');
-  if (gl) args.push('--gl', gl);
-  const r = spawnSync('node', args, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28 });
-  const lines = String(r.stdout || '').split('\n').filter((l) => l.startsWith('{'));
-  const report = [];
-  for (const l of lines) { try { report.push(JSON.parse(l)); } catch { /* not a frame line */ } }
   const outDir = out || join(PREVIEW, 'shots');
-  const pngs = readdirSync(raw).filter((f) => f.endsWith('.png') && f !== 'sheet.png');
-  const done = [];
-  for (const e of want) {
-    const n = String(e.slide).padStart(2, '0');
-    const f = pngs.find((p) => p === `${n}.png`) || pngs.find((p) => p.startsWith(n) && !/-\d+\.png$/.test(p.slice(n.length))) || pngs.find((p) => p.startsWith(n));
-    if (!f) { say(`  ${e.id}/${e.preset}: no frame (slide ${e.slide})`); continue; }
-    mkdirSync(join(outDir, e.id), { recursive: true });
-    copyFileSync(join(raw, f), join(outDir, e.id, `${e.preset}.png`));
-    const frame = report.find((x) => x.slide === e.slide) || {};
-    done.push({ ...e, file: `${e.id}/${e.preset}.png`, renderer: frame.renderer || frame.gl?.renderer || null, backend: frame.backend || frame.gl?.backend || null });
-    say(`  ${e.id}/${e.preset}.png  (slide ${e.slide})`);
-  }
+  const done = [], report = [];
+  let failed = 0;
+  try {
+    for (const v of list) {
+      const want = writePreview([v]);
+      const raw = mkdtempSync(join(tmpdir(), 'visuals-shots-'));
+      let args;
+      if (dev) args = [stageBin, '--dev', join(PREVIEW, 'slides.md'), raw];
+      else {
+        const dist = join(PREVIEW, 'dist');
+        const b = spawnSync('flock', [LOCK, join(ROOT, 'node_modules', '.bin', 'slidev'), 'build', join(PREVIEW, 'slides.md'), '--out', dist, '--base', '/'], { cwd: ROOT, env, stdio: ['ignore', 'ignore', 'inherit'] });
+        if (b.status !== 0) fail(`the preview build of ${v.id} failed`);
+        args = [stageBin, dist, raw];
+      }
+      args.push('--slides', want.map((e) => e.slide).join(','), '--no-halo');
+      if (flag('--probe')) args.push('--probe');
+      if (gl) args.push('--gl', gl);
+      const r = spawnSync('node', args, { cwd: ROOT, env, stdio: ['ignore', 'inherit', 'inherit'] });
+      if (r.status !== 0 && r.status !== 3) { failed++; say(`  ${v.id}: slidev-stage-shots exited ${r.status}`); }
+      const ndjson = join(raw, 'shots.ndjson');
+      const lines = (existsSync(ndjson) ? readFileSync(ndjson, 'utf8') : '').split('\n').filter((l) => l.startsWith('{'));
+      const mine = [];
+      for (const l of lines) { try { mine.push({ visual: v.id, ...JSON.parse(l) }); } catch { /* not a frame line */ } }
+      report.push(...mine);
+      const pngs = readdirSync(raw).filter((f) => f.endsWith('.png') && f !== 'sheet.png');
+      for (const e of want) {
+        const n = String(e.slide).padStart(2, '0');
+        const f = pngs.find((p) => p === `${n}.png`) || pngs.find((p) => p.startsWith(n));
+        if (!f) { say(`  ${e.id}/${e.preset}: no frame (slide ${e.slide})`); failed++; continue; }
+        mkdirSync(join(outDir, e.id), { recursive: true });
+        copyFileSync(join(raw, f), join(outDir, e.id, `${e.preset}.png`));
+        const frame = mine.find((x) => x.slide === e.slide && !x.fatal) || mine.find((x) => x.renderer) || {};
+        done.push({ ...e, file: `${e.id}/${e.preset}.png`, renderer: frame.renderer || null, backend: frame.backend || null, settled: frame.settled ?? null, probe: frame.probe ?? null });
+        say(`  ${e.id}/${e.preset}.png`);
+      }
+      rmSync(raw, { recursive: true, force: true });
+    }
+  } finally { writePreview(); }
+  mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ when: new Date().toISOString(), gl: gl || 'auto', frames: done, report }, null, 2) + '\n');
-  rmSync(raw, { recursive: true, force: true });
-  if (r.status !== 0 && r.status !== 3) fail(`slidev-stage-shots exited ${r.status}`);
+  if (failed) fail(`${failed} problem(s); see above`);
   return { outDir, done };
 }
 
@@ -324,6 +345,7 @@ if (MAIN) {
   } else if (verb === 'check') {
     const [id] = positional(); if (!id) fail('visuals check ID', 2);
     const v = byId(id);
+    if (!v.bake?.cmd?.length) { say(`${id}@${v.version}: procedural, nothing to bake (its shots are its check: visuals shot ${id} && visuals diff ${id})`); process.exit(0); }
     let a, b;
     try { a = bakeOnce(v, { quiet: true }); b = bakeOnce(v, { quiet: true }); } catch (e) { fail(e.message); }
     let ok = true;

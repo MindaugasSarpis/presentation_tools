@@ -15,78 +15,113 @@ stage:
   plugins: [lhcb]
   motion: full
 space: {"at":[0,0,0],"dist":13,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":1,"det":0,"lis":0,"pulse":0}
+steps: {"globe":1,"det":0,"lis":0,"pulse":0,"pq":0,"inside":0}
 ---
 
 <!-- globe@1.0.0 · wide: the station's look (LPPM) -->
 
 ---
 space: {"at":[0,1.5,0],"dist":7.2,"yaw":2,"pitch":1,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":1,"det":0,"lis":0,"pulse":0}
+steps: {"globe":1,"det":0,"lis":0,"pulse":0,"pq":0,"inside":0}
 ---
 
 <!-- globe@1.0.0 · europe: LPPM slide 5 (the owner, 8 Dec: 'focus on europe - earth spanning the frame'); its path starts at dist 7.6, yaw 0, pitch 0 at 6 s -->
 
 ---
 space: {"at":[0,0.9,0],"dist":9.4,"yaw":0,"pitch":8,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":2,"det":0,"lis":0,"pulse":0}
+steps: {"globe":2,"det":0,"lis":0,"pulse":0,"pq":0,"inside":0}
 ---
 
 <!-- globe@1.0.0 · arcs: LPPM slide 8 (projects): the spin stops at focusLon and the arcs draw -->
 
 ---
-space: {"at":[200,0,0],"dist":6,"yaw":60,"pitch":6,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":1,"lis":0,"pulse":0}
----
-
-<!-- lhcb-shaded@1.0.0 · look: the station's look (LPPM) -->
-
----
 space: {"at":[211,-1.5,0],"dist":27,"yaw":1,"pitch":4,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":1,"lis":0,"pulse":0}
+steps: {"globe":0,"det":1,"lis":0,"pulse":0,"pq":0,"inside":0}
 ---
 
-<!-- lhcb-shaded@1.0.0 · side: LPPM slide 12, where its path settles: the whole detector side on, the magnet left of the middle -->
+<!-- lhcb-shaded@1.0.0 · side: LPPM slide 12, where its path settles: the whole detector side on, the magnet left of the middle (the station's own look, dist 6 yaw 60 from its origin, is not a pose any slide uses) -->
 
 ---
 space: {"at":[203,-0.8,0],"dist":16,"yaw":-28,"pitch":12,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":1,"lis":0,"pulse":0}
+steps: {"globe":0,"det":1,"lis":0,"pulse":0,"pq":0,"inside":0}
 ---
 
 <!-- lhcb-shaded@1.0.0 · side-approach: LPPM slide 12's 1.5 s key -->
 
 ---
 space: {"at":[211,-1.5,0],"dist":27,"yaw":1,"pitch":4,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":3,"lis":0,"pulse":0}
+steps: {"globe":0,"det":3,"lis":0,"pulse":0,"pq":0,"inside":0}
 ---
 
 <!-- lhcb-shaded@1.0.0 · scifi: LPPM slide 12's click: the SciFi white, the rest faint -->
 
 ---
 space: {"at":[399.4,0,0],"dist":7.5,"yaw":28,"pitch":10,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":1,"pulse":1}
+steps: {"globe":0,"det":0,"lis":1,"pulse":1,"pq":0,"inside":0}
 ---
 
 <!-- lis-module@1.0.0 · look: the station's look in LDFK and LPPM -->
 
 ---
 space: {"at":[401.14,0.03,0.95],"dist":6.9,"yaw":140,"pitch":14,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":1,"pulse":1}
+steps: {"globe":0,"det":0,"lis":1,"pulse":1,"pq":0,"inside":0}
 ---
 
 <!-- lis-module@1.0.0 · end: LPPM slide 13 (lis), where its path settles: the light injection block in front -->
 
 ---
 space: {"at":[401.14,0.03,0.95],"dist":9,"yaw":120,"pitch":18,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":1,"pulse":1}
+steps: {"globe":0,"det":0,"lis":1,"pulse":1,"pq":0,"inside":0}
 ---
 
 <!-- lis-module@1.0.0 · end-approach: LPPM slide 13's first key, 1.5 s -->
 
 ---
 space: {"at":[401.14,0.03,0.95],"dist":6.9,"yaw":140,"pitch":14,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[401.14,0.03,0.95],"dist":7.4,"yaw":115,"pitch":16}],[12,{"at":[401.14,0.03,0.95],"dist":6.6,"yaw":165,"pitch":12}]]}
-steps: {"globe":0,"det":0,"lis":1,"pulse":1}
+steps: {"globe":0,"det":0,"lis":1,"pulse":1,"pq":0,"inside":0}
 ---
 
 <!-- lis-module@1.0.0 · orbit: a placeholder for the owner's 'panning/orbiting' ask (13 Dec): a slow 50-degree orbit round the module end over 12 s. Fable designs the real one. -->
+
+---
+space: {"at":[596.4,0,0],"dist":10.8,"yaw":10,"pitch":3,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[596.4,0,0],"dist":28,"yaw":-30,"pitch":14}],[5,{"at":[596.4,0,0],"dist":11.5,"yaw":-12,"pitch":6}],[90,{"at":[596.4,0,0],"dist":10.8,"yaw":10,"pitch":3}]]}
+steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":1,"inside":0}
+---
+
+<!-- pentaquark@1.0.0 · cover: LPPM's cover (slide 1): from afar as it gathers, then a drift round it; shot where the 5 s key lands is not the end (the path holds to 90 s), so the frame is at the path's end -->
+
+---
+space: {"at":[600,0,0],"dist":11,"yaw":0,"pitch":2,"sway":0,"dim":0,"ambient":0}
+steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":1,"inside":0}
+---
+
+<!-- pentaquark@1.0.0 · close: the station's look in LPPM -->
+
+---
+space: {"at":[800,-1.3,0],"dist":20.5,"yaw":8,"pitch":26,"sway":0,"dim":0,"ambient":0}
+steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":0,"inside":1}
+---
+
+<!-- pentaquark-interiors@1.0.0 · three: LPPM's results slide (MasterTalk's pose, a little further and lower), where its path settles -->
+
+---
+space: {"at":[794.2,0,-3.4],"dist":6.5,"yaw":0,"pitch":10,"sway":0,"dim":0,"ambient":0}
+steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":0,"inside":1}
+---
+
+<!-- pentaquark-interiors@1.0.0 · molecule: one picture close: Tokyo's 'molecule rotating around eachother indicate some interaction in the middle' -->
+
+---
+space: {"at":[800,0,6.7],"dist":6.5,"yaw":0,"pitch":10,"sway":0,"dim":0,"ambient":0}
+steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":0,"inside":1}
+---
+
+<!-- pentaquark-interiors@1.0.0 · compact: one picture close -->
+
+---
+space: {"at":[805.8,0,-3.4],"dist":6.5,"yaw":0,"pitch":10,"sway":0,"dim":0,"ambient":0}
+steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":0,"inside":1}
+---
+
+<!-- pentaquark-interiors@1.0.0 · hadroquarkonium: one picture close: Tokyo's 'the shell is too static' -->
 

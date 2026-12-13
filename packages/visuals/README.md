@@ -1,0 +1,137 @@
+# slidev-addon-visuals
+
+The talks' 3D visuals as versioned units for
+[slidev-addon-stage](../stage/README.md). Each visual is a folder:
+
+- its inputs, pinned by sha256 with their licence and where they came from;
+- a bake that makes its data again from those inputs, byte for byte;
+- its data on a release, pinned by sha256;
+- the stage builder that draws it live on the GPU;
+- camera presets;
+- golden shots to check a change against.
+
+A talk pins the package by a tag and upgrades by moving the tag.
+
+The design, the inventory and the decisions are in
+`docs/superpowers/specs/2026-12-13-visual-library-design.md`.
+
+| visual | version | builders | what |
+|---|---|---|---|
+| `lis-module` | 1.0.0 | `lis-module`, `lis-pulse` | the end of a SciFi module and the light injection system's packets (LDFK, LPPM) |
+| `globe` | 1.0.0 | `globe` | the Earth with LHCb's institutes, Lithuania outlined, arcs from Vilnius (LPPM's) |
+| `lhcb-shaded` | 1.0.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
+| `pentaquark` | 1.0.0 | `pentaquark` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (LPPM's `pentaquark-cc`) |
+| `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (LPPM's `interior`) |
+
+## In a talk
+
+Once the first tag exists (13 Dec 2026: not yet):
+
+```json
+"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.1.0&path:/packages/visuals"
+```
+
+```yaml
+addons:
+  - slidev-addon-videos
+  - slidev-addon-stage
+  - slidev-addon-visuals
+```
+
+The addon registers every builder before the stage boots. Its vite plugin
+fetches, checks and serves the data each used type needs at `visual-data/`,
+and emits it into the build, so the venue zip carries it. In the deck's
+`space.json`:
+
+```json
+{ "type": "lis-module", "name": "lis", "pos": [0, 0, 0] },
+{ "type": "lis-pulse", "name": "pulse", "pos": [0, 0, 0] }
+```
+
+Every field of the visual's `object` in its `visual.json` is a default. The
+deck overrides only what it needs. A preset is a pose to copy into a slide's
+`space:`, with `at` relative to the object's station.
+
+**Upgrading:**
+
+1. Move the tag.
+2. `pnpm install`.
+3. `pnpm talk review NAME`.
+4. Look at the slides with the visual.
+
+To hold one visual's older data, name its file: `src:
+visual-data/lis-module-1.0.0.bin`. Published files are never replaced.
+
+**Moving a talk's own copy to the library:**
+
+1. Add the addon.
+2. Change the object's `type` (`collab-globe` → `globe`, `idetector` →
+   `lhcb-shaded`, `detector` with `src: data/lis-module.bin` → `lis-module`).
+3. Drop the copy's registration from `setup/main.ts` and its files from
+   `setup/` and `public/data/`.
+4. Shoot the slides before and after.
+
+A deck that needs a collision in `lhcb-shaded` installs it from its own
+setup: `installVisuals(registerBuilder, { only: ['lhcb-shaded'], options: {
+'lhcb-shaded': { event, trajectories } } })`.
+
+## Working on a visual
+
+```sh
+export PATH=~/micromamba/envs/outreach_talks/bin:$PATH
+cd packages/visuals
+node bin/visuals.mjs list                  # versions, data cached, inputs present
+node bin/visuals.mjs inputs globe          # fetch and check the public inputs
+node bin/visuals.mjs check globe           # bake twice: the same bytes, as pinned?
+pnpm preview:dev                           # the preview deck, live reload (every visual, every preset)
+node bin/visuals.mjs shot globe --gl d3d12 # build the preview and photograph globe's presets on the GPU
+node bin/visuals.mjs diff globe            # against golden/
+```
+
+A new version:
+
+1. Edit `builder.js`, `bake/` or `visual.json`.
+2. Bump `version` and add a `CHANGELOG.md` heading.
+3. Rename the data in `bake.outputs` (it carries `{version}`).
+4. `visuals bake ID --store --pin`; point the `object`'s `src` at the new
+   names.
+5. `visuals shot ID --gl d3d12`; look at the frames.
+6. `visuals golden ID`.
+7. `pnpm test`.
+
+`visuals publish ID` prints the upload commands. A release, a tag and a pin
+in a talk are the owner's call.
+
+A new visual:
+
+1. `visuals new ID` scaffolds the folder.
+2. Add its two lines to `index.js` and `package.json`.
+3. Fill in `visual.json`.
+
+**Bakes:**
+
+- Seeded, with their tools pinned:
+  - Blender 4.5.14 LTS (`~/.cache/outreach_talks/blender/`, or
+    `$SLIDEV_VISUALS_BLENDER`);
+  - FreeCAD 1.1.3 (micromamba env `visuals-freecad`, or
+    `$SLIDEV_VISUALS_FREECAD`);
+  - the `outreach_talks` env's Python.
+- A Blender or FreeCAD bake runs under `flock
+  /tmp/slidev-stage-shots.lock`.
+- Inputs live in `~/.cache/slidev-visuals/inputs/` (`$SLIDEV_VISUALS_INPUTS`).
+  A private input (the SciFi CAD) goes there by hand and never into git or
+  a release.
+- Data lives in `~/.cache/slidev-visuals/` (`$SLIDEV_VISUALS_CACHE`) as
+  `<sha256[0:16]>-<file>`.
+
+**Shots:**
+
+- The stage's `slidev-stage-shots` on the preview deck: seeded, on a driven
+  clock, each frame settled.
+- `--gl d3d12` draws on this workstation's GPU (Mesa d3d12 under WSL).
+  `shots.json` records the renderer.
+- Each visual is shot in a deck of its own: the world's seeded randomness is
+  shared by every form in a deck, so a frame must not depend on the others.
+  Two runs on d3d12 give the same pixels.
+- Goldens compare only with runs on the same renderer, by luma, within
+  `--max-mean 3` and `--max-share 0.02`.

@@ -23,7 +23,7 @@
         {
           "type": "globe",
           "src": "visual-data/globe-1.0.0.json",
-          "outline": "visual-data/globe-lithuania-1.0.0.json",
+          "outline": "visual-data/globe-1.0.0-lithuania.json",
           "radius": 3.8,
           "tilt": 26,
           "roll": -8,
@@ -108,13 +108,13 @@
       ],
       "look": {
         "target": [
-          200,
-          0,
+          211,
+          -1.5,
           0
         ],
-        "dist": 6,
-        "yaw": 60,
-        "pitch": 6,
+        "dist": 27,
+        "yaw": 1,
+        "pitch": 4,
         "sway": 0
       },
       "objects": [
@@ -311,6 +311,103 @@
           "speed": 0.25,
           "width": 0.008,
           "every": 1.6
+        }
+      ]
+    },
+    {
+      "id": "pentaquark",
+      "pos": [
+        600,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          596.4,
+          0,
+          0
+        ],
+        "dist": 10.8,
+        "yaw": 10,
+        "pitch": 3,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "pentaquark",
+          "spread": 2.9,
+          "radius": 1.05,
+          "heavy": 1.25,
+          "grains": 8000,
+          "gluon": 2800,
+          "loops": 4,
+          "sea": 12000,
+          "bag": 26000,
+          "size": 0.8,
+          "alpha": 0.7,
+          "gluonSize": 0.55,
+          "gluonAlpha": 0.9,
+          "spin": 0.16,
+          "tumble": 0.35,
+          "orbit": 1,
+          "crisp": true,
+          "name": "pq",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pentaquark-interiors",
+      "pos": [
+        800,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          800,
+          -1.3,
+          0
+        ],
+        "dist": 20.5,
+        "yaw": 8,
+        "pitch": 26,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "pentaquark-interior",
+          "kind": "compact",
+          "pos": [
+            0,
+            0,
+            6.7
+          ],
+          "name": "inside"
+        },
+        {
+          "pos": [
+            -5.8,
+            0,
+            -3.4
+          ],
+          "type": "pentaquark-interior",
+          "name": "inside",
+          "kind": "molecule"
+        },
+        {
+          "pos": [
+            5.8,
+            0,
+            -3.4
+          ],
+          "type": "pentaquark-interior",
+          "name": "inside",
+          "kind": "hadroquarkonium"
         }
       ]
     }

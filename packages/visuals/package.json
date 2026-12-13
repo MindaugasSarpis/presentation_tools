@@ -16,6 +16,8 @@
     "./lis-module": "./lis-module/builder.js",
     "./globe": "./globe/builder.js",
     "./lhcb-shaded": "./lhcb-shaded/builder.js",
+    "./pentaquark": "./pentaquark/builder.js",
+    "./pentaquark-interiors": "./pentaquark-interiors/builder.js",
     "./manifest": "./lib/manifest.mjs",
     "./package.json": "./package.json"
   },

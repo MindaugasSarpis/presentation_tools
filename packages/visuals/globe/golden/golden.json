@@ -1,0 +1,23 @@
+{
+  "id": "globe",
+  "version": "1.0.0",
+  "when": "2026-12-13T20:06:04.776Z",
+  "gl": "d3d12",
+  "frames": {
+    "arcs.png": {
+      "sha256": "1cd16d034038ab3bf7eab251248b1d10214a39fe6b179e3ecf889589d91a3e1b",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "europe.png": {
+      "sha256": "b31e5bfa3fd29760659214a41217acdd27cdf79e3de3afef0a08f661084cf695",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "wide.png": {
+      "sha256": "a9c3e9251105e0a3d003face8bf90c76b16f2cd00e79df8f163af5c3be71979d",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    }
+  }
+}

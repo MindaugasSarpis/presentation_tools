@@ -6,11 +6,15 @@
 import { install as lisModule, VERSION as lisModuleVersion } from './lis-module/builder.js'
 import { install as globe, VERSION as globeVersion } from './globe/builder.js'
 import { install as lhcbShaded, VERSION as lhcbShadedVersion } from './lhcb-shaded/builder.js'
+import { install as pentaquark, VERSION as pentaquarkVersion } from './pentaquark/builder.js'
+import { install as pentaquarkInteriors, VERSION as pentaquarkInteriorsVersion } from './pentaquark-interiors/builder.js'
 
 export const VISUALS = {
   'lis-module': { install: lisModule, version: lisModuleVersion },
   globe: { install: globe, version: globeVersion },
   'lhcb-shaded': { install: lhcbShaded, version: lhcbShadedVersion },
+  pentaquark: { install: pentaquark, version: pentaquarkVersion },
+  'pentaquark-interiors': { install: pentaquarkInteriors, version: pentaquarkInteriorsVersion },
 }
 
 // installVisuals(registerBuilder, { only?: [id], options?: { [id]: {…} } })

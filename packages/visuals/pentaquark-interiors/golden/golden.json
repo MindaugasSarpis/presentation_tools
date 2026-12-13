@@ -1,0 +1,28 @@
+{
+  "id": "pentaquark-interiors",
+  "version": "1.0.0",
+  "when": "2026-12-13T20:06:04.776Z",
+  "gl": "d3d12",
+  "frames": {
+    "compact.png": {
+      "sha256": "c35be84d681f0f418b7e120fe9ec2b6a608b05bbe28f2d06d253dfe2a01897e5",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "hadroquarkonium.png": {
+      "sha256": "002c44c94b35327786064008e95811a00fb92ef1c2bb2b7993b628fc419afce9",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "molecule.png": {
+      "sha256": "202a450077d9c06680a2dbba1d747b2b4f65e449a004f78c7ca519259a92fad9",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "three.png": {
+      "sha256": "a5b9302ac14ccb93fd813402572a6dc4860bd39077a72126b96ff8c6f78beed8",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    }
+  }
+}

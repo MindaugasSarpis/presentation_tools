@@ -1,0 +1,129 @@
+{
+  "id": "pentaquark-interiors",
+  "version": "1.0.0",
+  "title": "Three pictures of a pentaquark's inside: molecule, compact, hadroquarkonium",
+  "builders": [
+    "pentaquark-interior"
+  ],
+  "licence": "Procedural (no data). Code: MIT.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [],
+    "note": "procedural at run time: nothing to bake."
+  },
+  "data": {},
+  "object": {
+    "type": "pentaquark-interior",
+    "kind": "compact",
+    "pos": [
+      0,
+      0,
+      6.7
+    ]
+  },
+  "companions": [
+    {
+      "type": "pentaquark-interior",
+      "name": "inside",
+      "kind": "molecule",
+      "pos": [
+        -5.8,
+        0,
+        -3.4
+      ]
+    },
+    {
+      "type": "pentaquark-interior",
+      "name": "inside",
+      "kind": "hadroquarkonium",
+      "pos": [
+        5.8,
+        0,
+        -3.4
+      ]
+    }
+  ],
+  "name": "inside",
+  "steps": {
+    "inside": 1
+  },
+  "presets": {
+    "three": {
+      "at": [
+        0,
+        -1.3,
+        0
+      ],
+      "dist": 20.5,
+      "yaw": 8,
+      "pitch": 26,
+      "note": "LPPM's results slide (MasterTalk's pose, a little further and lower), where its path settles"
+    },
+    "molecule": {
+      "at": [
+        -5.8,
+        0,
+        -3.4
+      ],
+      "dist": 6.5,
+      "yaw": 0,
+      "pitch": 10,
+      "note": "one picture close: Tokyo's 'molecule rotating around eachother indicate some interaction in the middle'"
+    },
+    "compact": {
+      "at": [
+        0,
+        0,
+        6.7
+      ],
+      "dist": 6.5,
+      "yaw": 0,
+      "pitch": 10,
+      "note": "one picture close"
+    },
+    "hadroquarkonium": {
+      "at": [
+        5.8,
+        0,
+        -3.4
+      ],
+      "dist": 6.5,
+      "yaw": 0,
+      "pitch": 10,
+      "note": "one picture close: Tokyo's 'the shell is too static'"
+    }
+  },
+  "budget": {
+    "grains": 60000,
+    "drawCalls": 3,
+    "frameMs": 3,
+    "notes": "three forms; counted by stage:check only where their step is on. Fable: measure and correct."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_21_LPPM",
+      "branch": "talk/lppm",
+      "how": "setup/interiors.js (`interior`), the results slide",
+      "pin": "slidev-videos#v1.0.0-rc.8"
+    },
+    {
+      "talk": "2026_00_00_MasterTalk",
+      "branch": "talk/mastertalk",
+      "how": "setup/interiors.js, Act 4",
+      "pin": "slidev-videos#v1.0.0-rc.8"
+    },
+    {
+      "talk": "2026_12_02_LDFK",
+      "branch": "talk/ldfk",
+      "how": "setup/interiors.js (Tokyo's plus a header), the cover station `hero`",
+      "pin": "slidev-videos#v0.11.0"
+    },
+    {
+      "talk": "2026_11_18_Tokyo, 2026_12_02_Licejus",
+      "branch": "main / talk/licejus",
+      "how": "setup/interiors.js (the lineage's original)",
+      "pin": "slidev-videos#v0.11.0"
+    }
+  ]
+}

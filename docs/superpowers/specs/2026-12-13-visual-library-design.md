@@ -177,8 +177,11 @@ repo root):
 - `globe` (`check`: twice the same bytes, and the same as LPPM's `globe.json`).
 - `lhcb-shaded` (Innoday's two files, byte for byte, from the pinned Phoenix
   zip, the CC0 person and Blender 4.5.14).
-- `lis-module` cannot be re-baked here: the STEP file is missing (§10).
+- `lis-module` cannot be re-baked here: the STEP file is missing (§11).
   Its 1.0.0 data is LDFK's file, pinned by sha256.
+- **Shots:** `visuals shot --gl d3d12` twice gives the same pixels on every
+  golden frame of the five visuals (mean |Δluma| 0.00 on the RTX 5080
+  through Mesa d3d12; about 12 s for a visual's presets).
 
 ## 6. The preview deck
 
@@ -355,10 +358,22 @@ one, edit this list and the code.
     (`slidev-addon-stage/elements/takeover`, `<StageDepthGrains>`, which
     LDFK's LIS clip used) or a cross-fade onto a world posed at the clip's
     last view.
-11. **Pentaquark forms are left for after the first three** (time). They are
-    procedural (no bake). Their unit would be builder, presets and goldens
-    only, from LPPM's `pentaquarkcc.js` and `interiors.js` (MasterTalk's
-    lineage). The Tokyo lineage differs and is recorded in §1.
+11. **Pentaquark forms: MasterTalk's lineage**, as LPPM runs it, became
+    `pentaquark` (type `pentaquark`, the cover's colour-charge form) and
+    `pentaquark-interiors` (type `pentaquark-interior`; molecule, compact,
+    hadroquarkonium). They are procedural: no bake. Their check is their
+    goldens. The Tokyo lineage differs and is recorded in §1.
+12. **A visual's shots come from a deck of its own** (only its station). The
+    world's seeded random numbers and its clock are shared by every form in
+    a deck. On 13 Dec, adding the two pentaquark stations moved the other
+    visuals' frames by up to 10 % of pixels, while repeat runs of one deck
+    were exact. With one deck per visual, the goldens repeat exactly
+    (0.00 on d3d12) and do not depend on the rest of the library. The dev
+    preview still shows every visual.
+13. **Goldens are full-size PNGs** (1600×900, about 0.3–1.1 MB a frame;
+    10.5 MB for the 16 frames of 1.0.0), committed, because they are what
+    the owner and Fable look at. A version replaces its visual's frames
+    (git keeps the old ones).
 
 ## 11. Open questions for the owner
 

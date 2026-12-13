@@ -1,0 +1,115 @@
+{
+  "id": "pentaquark",
+  "version": "1.0.0",
+  "title": "A pentaquark in grains: five quarks in colour, gluon strings, the sea and the bag (the cover form)",
+  "builders": [
+    "pentaquark"
+  ],
+  "licence": "Procedural (no data). Code: MIT.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [],
+    "note": "procedural at run time: nothing to bake. The shape comes from Math.random, which the shots tool seeds, so shots repeat."
+  },
+  "data": {},
+  "object": {
+    "type": "pentaquark",
+    "spread": 2.9,
+    "radius": 1.05,
+    "heavy": 1.25,
+    "grains": 8000,
+    "gluon": 2800,
+    "loops": 4,
+    "sea": 12000,
+    "bag": 26000,
+    "size": 0.8,
+    "alpha": 0.7,
+    "gluonSize": 0.55,
+    "gluonAlpha": 0.9,
+    "spin": 0.16,
+    "tumble": 0.35,
+    "orbit": 1,
+    "crisp": true
+  },
+  "name": "pq",
+  "steps": {
+    "pq": 1
+  },
+  "presets": {
+    "cover": {
+      "at": [
+        -3.6,
+        0,
+        0
+      ],
+      "dist": 10.8,
+      "yaw": 10,
+      "pitch": 3,
+      "path": [
+        [
+          0,
+          {
+            "dist": 28,
+            "yaw": -30,
+            "pitch": 14
+          }
+        ],
+        [
+          5,
+          {
+            "dist": 11.5,
+            "yaw": -12,
+            "pitch": 6
+          }
+        ],
+        [
+          90,
+          {
+            "dist": 10.8,
+            "yaw": 10,
+            "pitch": 3
+          }
+        ]
+      ],
+      "note": "LPPM's cover (slide 1): from afar as it gathers, then a drift round it; shot where the 5 s key lands is not the end (the path holds to 90 s), so the frame is at the path's end"
+    },
+    "close": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 11,
+      "yaw": 0,
+      "pitch": 2,
+      "note": "the station's look in LPPM"
+    }
+  },
+  "budget": {
+    "grains": 69200,
+    "drawCalls": 4,
+    "frameMs": 3,
+    "notes": "5 × 8000 quark grains, 2800 gluon grains × 4 loops region, the sea 12 000, the bag 26 000 (LPPM's cover)."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_21_LPPM",
+      "branch": "talk/lppm",
+      "how": "setup/pentaquarkcc.js (`pentaquark-cc`), the cover",
+      "pin": "slidev-videos#v1.0.0-rc.8"
+    },
+    {
+      "talk": "2026_00_00_MasterTalk",
+      "branch": "talk/mastertalk",
+      "how": "setup/pentaquarkcc.js, Act 4",
+      "pin": "slidev-videos#v1.0.0-rc.8"
+    },
+    {
+      "talk": "2026_11_18_Tokyo, 2026_12_02_Licejus",
+      "branch": "main / talk/licejus",
+      "how": "setup/pentaquark.js (`pentaquark-cc`, the lineage's original, own bus and tick)",
+      "pin": "slidev-videos#v0.11.0"
+    }
+  ]
+}

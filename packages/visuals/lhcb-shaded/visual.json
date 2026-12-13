@@ -189,17 +189,6 @@
     "det": 1
   },
   "presets": {
-    "look": {
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "dist": 6,
-      "yaw": 60,
-      "pitch": 6,
-      "note": "the station's look (LPPM)"
-    },
     "side": {
       "at": [
         11,
@@ -212,7 +201,7 @@
       "steps": {
         "det": 1
       },
-      "note": "LPPM slide 12, where its path settles: the whole detector side on, the magnet left of the middle"
+      "note": "LPPM slide 12, where its path settles: the whole detector side on, the magnet left of the middle (the station's own look, dist 6 yaw 60 from its origin, is not a pose any slide uses)"
     },
     "side-approach": {
       "at": [
