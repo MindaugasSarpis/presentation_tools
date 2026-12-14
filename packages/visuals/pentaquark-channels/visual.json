@@ -1,0 +1,141 @@
+{
+  "id": "pentaquark-channels",
+  "version": "1.0.0",
+  "title": "The b-hadron decay channels in which hidden-charm pentaquarks are, or could be, searched for: a field of towers, height and colour by status",
+  "builders": [
+    "pentaquark-channels"
+  ],
+  "licence": "The table is compiled from published results and proposals (each channel's sources are in input/channels.json); nothing to license. A deck that shows it says what height and colour mean (the status classes) and the date.",
+  "credit": "Channels and their status: LHCb publications and the Particle Data Group's 2026 review of pentaquarks, as of 14 Dec 2026",
+  "inputs": [
+    {
+      "name": "channels.json",
+      "sha256": "e90f75ad89b6ef99c1cfbc23c92df1dc939201dd1aaefec689dfca2d97dc87e1",
+      "path": "input/channels.json",
+      "licence": "facts from published papers; the compilation is this project's",
+      "provenance": "Compiled on 14 Dec 2026 for LPPM's slide 10 (the owner: a heatmap of possible pentaquark channels where the AUGUSTAS schematic's output is): 25 b-hadron decay channels from LHCb's papers, the PDG's 2026 pentaquark review (Karliner, Skwarnicki) and the papers that propose the open channels, each with its sources, a confidence and a note. Status classes: observed (a candidate at 5σ or more), evidence (3 to 5σ), searched (a published search, no significant signal), decay_seen (the decay observed, no pentaquark search published), unexplored (no publication of the decay found; a published source names the channel). Absence was checked against the INSPIRE list of LHCb papers, the PDG review and web searches; conference notes were not checked. Three channels of the research were left out: two with no source naming them as a search channel, one open-charm search. The claims are in the talks' facts bank (lhcb-pentaquark-channels-observed, -evidence, -searched and the facts they cite)."
+    }
+  ],
+  "bake": {
+    "seed": 7,
+    "note": "Nothing to bake: the builder lays the towers out from input/channels.json (built into the package) and draws their grains from a seeded generator. The check is the goldens; the test checks the table."
+  },
+  "data": {},
+  "object": {
+    "type": "pentaquark-channels",
+    "pitch": [
+      1.9,
+      2.15
+    ],
+    "width": 0.8,
+    "heights": {
+      "observed": 1.6,
+      "evidence": 1.05,
+      "searched": 0.55,
+      "decay_seen": 0.22
+    },
+    "colors": {
+      "observed": "#ffffff",
+      "evidence": "#cfe2ff",
+      "searched": "#7fa9ff",
+      "decay_seen": "#8fb6ff",
+      "unexplored": "#9cc4ff"
+    },
+    "timing": {
+      "field": 1.8,
+      "known": 1.5,
+      "searched": 4.4,
+      "open": 6.2
+    },
+    "size": 0.5,
+    "alpha": 0.62,
+    "shade": 0.35,
+    "edge": 0.6,
+    "seed": 7,
+    "stagger": 0.5
+  },
+  "steps": {
+    "channels": 1
+  },
+  "name": "channels",
+  "presets": {
+    "look": {
+      "at": [
+        -0.75,
+        0.0,
+        0.75
+      ],
+      "dist": 11.3,
+      "yaw": 8,
+      "pitch": 52,
+      "note": "the whole field from above its front: every tile and the place for its label under it in view, the known channels (at the left of each row) not hiding the row behind"
+    },
+    "drift": {
+      "at": [
+        -0.75,
+        0.0,
+        0.75
+      ],
+      "dist": 11.3,
+      "yaw": 8,
+      "pitch": 52,
+      "path": [
+        [
+          0,
+          {
+            "dist": 11.6,
+            "yaw": 4,
+            "pitch": 54
+          }
+        ],
+        [
+          45,
+          {
+            "dist": 11.1,
+            "yaw": 13,
+            "pitch": 50
+          }
+        ],
+        [
+          100,
+          {
+            "dist": 11.5,
+            "yaw": 4,
+            "pitch": 53
+          }
+        ],
+        [
+          160,
+          {
+            "dist": 11.2,
+            "yaw": 12,
+            "pitch": 51
+          }
+        ],
+        [
+          230,
+          {
+            "dist": 11.3,
+            "yaw": 8,
+            "pitch": 52
+          }
+        ]
+      ],
+      "note": "a slow sweep of a few degrees to and fro over the field, for as long as a slide talks over it; the labels follow their tiles"
+    }
+  },
+  "budget": {
+    "grains": 80000,
+    "drawCalls": 1,
+    "frameMs": 3,
+    "notes": "About 80 000 grains at tier 0 (thinned in proportion to the tier's budget), one draw call, no texture."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_21_LPPM",
+      "branch": "talk/lppm",
+      "how": "slide 10, at the AUGUSTAS schematic's output; talk on 21 Dec 2026",
+      "pin": "slidev-videos#v1.0.0-rc.8"
+    }
+  ]
+}

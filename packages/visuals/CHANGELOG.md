@@ -1,5 +1,9 @@
 # slidev-addon-visuals
 
+## 0.5.0 (14 Dec 2026)
+
+- `pentaquark-channels` 1.0.0, new: the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status, from a sourced table of 25 channels; `<PentaquarkChannelLabels>` names them.
+
 ## 0.4.0 (14 Dec 2026)
 
 - `lis-module` 1.2.0: the grains sampled from the module's CAD itself (the owner's STEP file, private), with each face's own normal and the parts' real feature edges; an even spread. Same builder, presets and file format as 1.1.0.

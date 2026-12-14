@@ -9,6 +9,7 @@ import { install as lhcbShaded, VERSION as lhcbShadedVersion } from './lhcb-shad
 import { install as pentaquark, VERSION as pentaquarkVersion } from './pentaquark/builder.js'
 import { install as pentaquarkInteriors, VERSION as pentaquarkInteriorsVersion } from './pentaquark-interiors/builder.js'
 import { install as lhcFccRings, VERSION as lhcFccRingsVersion } from './lhc-fcc-rings/builder.js'
+import { install as pentaquarkChannels, VERSION as pentaquarkChannelsVersion } from './pentaquark-channels/builder.js'
 
 export const VISUALS = {
   'lis-module': { install: lisModule, version: lisModuleVersion },
@@ -17,6 +18,7 @@ export const VISUALS = {
   pentaquark: { install: pentaquark, version: pentaquarkVersion },
   'pentaquark-interiors': { install: pentaquarkInteriors, version: pentaquarkInteriorsVersion },
   'lhc-fcc-rings': { install: lhcFccRings, version: lhcFccRingsVersion },
+  'pentaquark-channels': { install: pentaquarkChannels, version: pentaquarkChannelsVersion },
 }
 
 // installVisuals(registerBuilder, { only?: [id], options?: { [id]: {…} } })

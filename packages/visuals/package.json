@@ -1,6 +1,6 @@
 {
   "name": "slidev-addon-visuals",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "description": "Slidev addon: the talks' 3D visuals as versioned units for slidev-addon-stage - each a folder with its pinned inputs, a reproducible bake, data on a release by sha256, a builder, camera presets and golden shots",
   "repository": {
@@ -23,6 +23,7 @@
     "./pentaquark": "./pentaquark/builder.js",
     "./pentaquark-interiors": "./pentaquark-interiors/builder.js",
     "./lhc-fcc-rings": "./lhc-fcc-rings/builder.js",
+    "./pentaquark-channels": "./pentaquark-channels/builder.js",
     "./pose": "./lib/pose.mjs",
     "./presets": "./lib/presets.js",
     "./manifest": "./lib/manifest.mjs",
@@ -41,7 +42,8 @@
     "scripts",
     "*/visual.json",
     "*/builder.js",
-    "*/input/accel_map.json",
+    "*/layout.js",
+    "*/input/*.json",
     "*/CHANGELOG.md",
     "README.md",
     "CHANGELOG.md"

@@ -1,0 +1,103 @@
+<script setup>
+// <PentaquarkChannelLabels of="channels" :pose="{ at: [0, 0.4, 0.3], dist: 13, yaw: 30, pitch: 36 }" :shown="$clicks > 0" />
+// The words of the `pentaquark-channels` field: under each tower its channel (the decaying hadron, then the
+// final state), at the left of each row the system a state would show in, and the legend that says what
+// height and colour mean. They read the same table as the builder (pentaquark-channels/input/channels.json).
+// Each label follows its tile on screen (the builder's pins) and comes up with its tower (the pin event's
+// `levels`): the known channels first, then the searched, then the open field.
+// Where no frame is drawn (the fallback's plate or still, print) they stand where `pose` puts them: give the
+// slide's settled camera (`at` relative to the object, as the visual's presets give it) and they match the still.
+// `legend`: false leaves the legend out. `shown`: false hides them all (a slide's click turns them on).
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import table from '../pentaquark-channels/input/channels.json'
+import { layout } from '../pentaquark-channels/layout.js'
+import meta from '../pentaquark-channels/visual.json'
+
+const props = defineProps({
+  of: { type: String, default: 'channels' },
+  pose: { type: Object, default: null },
+  legend: { type: Boolean, default: true },
+  shown: { type: Boolean, default: true },
+})
+const STAGE = { observed: 'known', evidence: 'known', searched: 'searched', decay_seen: 'open', unexplored: 'open' }
+// the table's markup → HTML: _x a subscript, ^x a superscript ({…} for more than one character), ~X an overline
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const html = (s) => esc(String(s))
+  .replace(/~([A-Za-zΑ-Ωα-ω])/g, '<span class="pcl-bar">$1</span>')
+  .replace(/_\{([^}]*)\}|_(\S)/g, (_, a, b) => `<sub>${a ?? b}</sub>`)
+  .replace(/\^\{([^}]*)\}|\^(\S)/g, (_, a, b) => `<sup>${a ?? b}</sup>`)
+const o = meta.object
+const L = layout(o)
+const half = (o.width ?? 0.8) / 2
+const items = table.families.flatMap((f, r) => f.channels.map((c, k) => ({ id: c.id, status: c.status, stage: STAGE[c.status], parent: html(c.parent), final: html(c.final), t: L.towers.find((t) => t.id === c.id) })))
+const rows = table.families.map((f, k) => ({ id: `row-${k}`, system: html(f.system), r: L.rows[k] }))
+const LEGEND = [['observed', 'state observed'], ['evidence', 'evidence'], ['searched', 'searched, no signal'], ['decay_seen', 'decay seen, no search yet'], ['unexplored', 'proposed, decay not yet seen']]
+
+// where a point of the field falls on screen for `pose` (the stage's camera: 50° high, 16:9)
+function project(p) {
+  const P = props.pose; if (!P) return null
+  const D = Math.PI / 180, y = (P.yaw || 0) * D, q = (P.pitch || 0) * D, at = P.at || [0, 0, 0]
+  const cam = [at[0] + P.dist * Math.sin(y) * Math.cos(q), at[1] + P.dist * Math.sin(q), at[2] + P.dist * Math.cos(y) * Math.cos(q)]
+  const f = [at[0] - cam[0], at[1] - cam[1], at[2] - cam[2]], fl = Math.hypot(...f); f.forEach((v, i) => { f[i] = v / fl })
+  const r = [f[2] * -1, 0, f[0]]; const rl = Math.hypot(...r) || 1; r[0] /= rl; r[2] /= rl   // f × up(0,1,0) = (−f.z, 0, f.x)
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]
+  const d = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]]
+  const z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; if (z <= 0.1) return null
+  const t = Math.tan(25 * D)
+  return [0.5 + (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / (z * t * 16 / 9) / 2, 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (z * t) / 2]
+}
+const still = {}
+for (const it of items) still[it.id] = project([it.t.x, 0, it.t.z + half + 0.1])
+for (const r of rows) still[r.id] = project([r.r.x, 0, r.r.z])
+
+const pins = reactive({ ...still })
+const levels = reactive({ field: 1, known: 1, searched: 1, open: 1 })
+const live = ref(false)
+let quiet = 0
+function onPin(e) {
+  const d = e.detail; if (d?.name !== props.of) return
+  for (const [id, p] of Object.entries(d.pins || {})) pins[id] = p
+  if (d.levels) Object.assign(levels, d.levels)
+  live.value = true
+  clearTimeout(quiet)
+  // no frame for a while (the world hidden, or resting under a plate): back to the still's places, all shown
+  quiet = setTimeout(() => { live.value = false; Object.assign(pins, still); Object.assign(levels, { field: 1, known: 1, searched: 1, open: 1 }) }, 1500)
+}
+onMounted(() => window.addEventListener('slidev-visuals:pin', onPin))
+onBeforeUnmount(() => { window.removeEventListener('slidev-visuals:pin', onPin); clearTimeout(quiet) })
+const place = (id) => { const p = pins[id]; return p ? { left: `${(p[0] * 100).toFixed(2)}%`, top: `${(p[1] * 100).toFixed(2)}%` } : { display: 'none' } }
+</script>
+
+<template>
+  <div class="pcl" :class="{ on: shown }">
+    <div v-for="r in rows" :key="r.id" class="pcl-row" :style="{ ...place(r.id), opacity: levels.field }" v-html="r.system" />
+    <div v-for="it in items" :key="it.id" class="pcl-ch" :class="`pcl-${it.status}`" :style="{ ...place(it.id), opacity: levels[it.stage] }">
+      <span v-html="it.parent" /> →<br><span v-html="it.final" />
+    </div>
+    <div v-if="legend" class="pcl-legend" :style="{ opacity: levels.field }">
+      <div v-for="[k, words] in LEGEND" :key="k" :class="`pcl-${k}`"><i />{{ words }}</div>
+      <div class="pcl-note">height and colour: status · LHCb, PDG 2026</div>
+    </div>
+  </div>
+</template>
+
+<style>
+.slidev-layout .pcl { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; text-transform: none; letter-spacing: 0; }
+.slidev-layout .pcl.on { opacity: 1; }
+.pcl-ch, .pcl-row { position: absolute; transform: translate(-50%, 0); white-space: nowrap; text-align: center; line-height: 1.15; text-shadow: 0 0 6px rgba(0, 2, 6, 0.95), 0 0 2px rgba(0, 2, 6, 1); }
+.pcl-ch { font-size: 0.64rem; color: #cfe2ff; }
+.pcl-ch.pcl-observed { font-size: 0.74rem; color: #fff; font-weight: 600; }
+.pcl-ch.pcl-evidence { font-size: 0.68rem; color: #e6efff; }
+.pcl-ch.pcl-decay_seen, .pcl-ch.pcl-unexplored { color: #9cc4ff; }
+.pcl-row { transform: translate(-100%, -50%); font-size: 0.74rem; font-weight: 600; color: #fff; }
+.pcl sub, .pcl sup { font-size: 0.72em; line-height: 0; }
+.pcl-bar { text-decoration: overline; }
+.pcl-legend { position: absolute; right: 1.8rem; bottom: 1.3rem; font-size: 0.66rem; line-height: 1.5; color: #cfe2ff; text-align: left; }
+.pcl-legend i { display: inline-block; width: 0.62rem; height: 0.62rem; margin-right: 0.45rem; vertical-align: -0.05rem; border: 1px solid currentColor; box-sizing: border-box; }
+.pcl-legend .pcl-observed { color: #fff; } .pcl-legend .pcl-observed i { background: #fff; height: 1.0rem; vertical-align: -0.1rem; }
+.pcl-legend .pcl-evidence { color: #e6efff; } .pcl-legend .pcl-evidence i { background: #cfe2ff; height: 0.8rem; }
+.pcl-legend .pcl-searched i { background: #7fa9ff; border-color: #7fa9ff; }
+.pcl-legend .pcl-decay_seen i { background: rgba(143, 182, 255, 0.45); height: 0.34rem; vertical-align: 0; }
+.pcl-legend .pcl-unexplored i { border-style: dashed; background: none; height: 0.34rem; vertical-align: 0; }
+.pcl-note { margin-top: 0.3rem; color: rgba(207, 226, 255, 0.7); font-size: 0.58rem; }
+</style>

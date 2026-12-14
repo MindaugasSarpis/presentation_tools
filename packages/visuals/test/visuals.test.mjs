@@ -189,3 +189,29 @@ test('lis-module: the camera\'s move keeps the fibre in the frame and ends where
   // the pulse and the module turn together
   assert.equal(v.companions[0].turn, undefined);
 });
+
+test('pentaquark-channels: every channel has a status of the five, a source with a URL, and the table is the pinned input', async () => {
+  const v = visuals.find((x) => x.id === 'pentaquark-channels');
+  const table = JSON.parse(readFileSync(join(v.dir, 'input', 'channels.json'), 'utf8'));
+  const STATUS = ['observed', 'evidence', 'searched', 'decay_seen', 'unexplored'];
+  assert.deepEqual(Object.keys(table.status), STATUS);
+  const all = table.families.flatMap((f) => f.channels);
+  assert.equal(new Set(all.map((c) => c.id)).size, all.length, 'ids are unique');
+  const count = Object.fromEntries(STATUS.map((s) => [s, 0]));
+  for (const c of all) {
+    assert.ok(STATUS.includes(c.status), `${c.id}: ${c.status}`);
+    count[c.status]++;
+    assert.ok(c.parent && c.final, c.id);
+    assert.ok(c.sources.length && c.sources.every((s) => /^https:\/\//.test(s.url || '') && s.accessed), `${c.id}: every source has a URL and the day it was read`);
+    // a state is claimed only where the status says one was seen; an unexplored channel names who proposed it
+    if (c.status === 'unexplored') assert.ok(c.proposed_by.length, `${c.id}: proposed by`);
+    if (['decay_seen', 'unexplored'].includes(c.status)) assert.equal(c.states.length, 0, `${c.id}: no state`);
+    if (['observed', 'evidence'].includes(c.status)) assert.ok(c.significance, `${c.id}: a significance`);
+  }
+  // the totals the changelog and the decks' notes state
+  assert.deepEqual(count, { observed: 2, evidence: 3, searched: 3, decay_seen: 9, unexplored: 8 });
+  // rows in the order of their status, so the known stand at the left
+  for (const f of table.families) { const k = f.channels.map((c) => STATUS.indexOf(c.status)); assert.deepEqual(k, [...k].sort((a, b) => a - b), f.system); }
+  const { layout } = await import('../pentaquark-channels/layout.js').catch(() => ({}));
+  if (layout) assert.equal(layout({}).towers.length, all.length);
+});

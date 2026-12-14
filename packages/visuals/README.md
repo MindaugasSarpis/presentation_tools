@@ -23,13 +23,14 @@ The design, the inventory and the decisions are in
 | `pentaquark` | 1.0.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
 | `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
 | `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
+| `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (25 sourced channels; LPPM's slide 10) |
 
 ## In a talk
 
-Pin a tag (the newest: `visuals-v0.4.0`; the package's `CHANGELOG.md` lists each tag's visuals):
+Pin a tag (the newest: `visuals-v0.5.0`; the package's `CHANGELOG.md` lists each tag's visuals):
 
 ```json
-"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.4.0&path:/packages/visuals"
+"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.5.0&path:/packages/visuals"
 ```
 
 ```yaml
@@ -64,7 +65,7 @@ types to the talk's `stage:check` script; `pnpm talk check` reads them from
 there:
 
 ```json
-"stage:check": "slidev-stage-check . --types globe,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-interior"
+"stage:check": "slidev-stage-check . --types globe,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-channels,pentaquark-colour,pentaquark-interior"
 ```
 
 `visuals types` prints the list. Without it, `talk check`, `review` and
@@ -87,6 +88,18 @@ so the word stays with its part while the camera or the form moves:
 `of` is the object's `name`, `dx` and `dy` are slide pixels off the anchor, and `left`, `top` are where it stands
 when no frame is drawn (the fallback's plates and stills, print). Put it straight in the slide (or in a full-frame
 wrapper), not inside a card: it is placed within its offset parent. A pose can name an anchor too: `at: lis-block`.
+
+**The channels' names.** `pentaquark-channels` draws towers; their words are the addon's component, which reads
+the same table and follows the builder's pins:
+
+```html
+<StageSteps :set="{ channels: 0 }" :clicks="{ 1: { channels: 1 } }" />
+<PentaquarkChannelLabels of="channels" :shown="$clicks > 0" :pose="{ at: [-0.75, 0, 0.75], dist: 11.3, yaw: 8, pitch: 52 }" />
+```
+
+`pose` is the slide's settled camera relative to the object (the preset `look`): where no frame is drawn (the
+fallback's plate or still, print) the labels stand where it puts them. The legend says what height and colour mean;
+a deck that shows the field keeps it (`:legend="false"` only if the deck words it itself).
 
 **From a clip to the live world.** On a slide whose clip ends on a view a visual can draw (lhc-fcc-rings and
 lhcb_to_fcc2.mp4), the slide stands at the preset of the clip's last frame, and `<VisualAfterClip>` hands over as
