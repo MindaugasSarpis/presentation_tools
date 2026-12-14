@@ -1,0 +1,361 @@
+// visuals export scienced: a library visual as a Scienced explainer folder (content/explainers/<slug>/ form):
+// explainer.json (manifest format 1), scene.glb, scene-contract.json, share.jpg, fallback/<preset>.jpg,
+// NOTICE.txt. The glb holds the grains the stage draws: this version's data, the stage's mapping, its
+// colours (linear, as glTF wants them) and each grain's brightness (its shader's alpha, lhcb-shaded's
+// lighting baked in), in metres, +Y up. docs/visuals/scienced-export.md is the contract with Scienced.
+//
+// Routes for the grains (Scienced's stock viewer has no point sprites):
+//   points     glTF POINTS, a node per group; extras.grains (size, sizeUnit, maxSize, blend, alphaScale,
+//              near, twinkle, cover, lod, mobile) for the viewer's grains hook; a viewer without the hook
+//              draws 1 px dots
+//   instanced  EXT_mesh_gpu_instancing (used, not required) of a small octahedron a grain, coloured per
+//              instance: the stock viewer, thinned to --max-grains
+// Themes: dark (default): additive grains on extras.stageBackground, as the talks draw them; light:
+// normal blending on the page's colour, the colours darkened (a different picture: say so to readers).
+// Deterministic: grains thinned and ordered by a seeded generator, positions quantised, the glb laid out
+// in a fixed order; the same visual version and options give the same bytes.
+import { mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { Glb, quantise, mortonOrder, rng, ready, r6 } from './glb.mjs';
+
+export const FOV = 50;            // the stage's vertical field of view; Scienced takes 15-90 per step
+export const BACKGROUND = '#050507';   // the stage's blue palette's base (stage/palette.js), behind the goldens
+const LIGHT_BODY = '#ece6da';         // the globe's inner sphere on the light theme: a shade under Scienced's cream page
+const CHUNKS = 16;                // LOD chunks: any prefix of a primitive at a chunk boundary is a uniform thinning
+const PARTS = ['velo', 'pipe', 'rich1', 'ut', 'magnet', 'scifi', 'rich2', 'ecal', 'hcal', 'muon'];
+const D2R = Math.PI / 180;
+const hex = (h) => { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+// three's Color(hex) under colour management: sRGB → linear
+const lin = (h) => hex(h).map((c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+const mix3 = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+// the shaders' hash(aSeed * 9.0) with aSeed a uniform random number: here, a seeded one
+const hashOf = (random) => () => { const x = Math.sin(random() * 9 * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+
+// Int16 [x, y, z, part] in mm (the lhcb plugin's format) → the stage's frame in metres: the stage draws
+// W(x, y, z) = [z·S, y·S·T, x·S·T] in its units (S units a metre); divided by S that is [z, y·T, x·T] m.
+function readBin(buf, T) {
+  const raw = new Int16Array(buf.buffer, buf.byteOffset, buf.byteLength / 2), n = raw.length / 4;
+  const pos = new Float32Array(n * 3), part = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = raw[i * 4] / 1000, y = raw[i * 4 + 1] / 1000, z = raw[i * 4 + 2] / 1000;
+    pos[i * 3] = z; pos[i * 3 + 1] = y * T; pos[i * 3 + 2] = x * T; part[i] = raw[i * 4 + 3];
+  }
+  return { n, pos, part };
+}
+
+// A grain's diameter in metres that matches the stage's look: the stage draws a grain size·72·(H/900)/depth
+// px wide; a world diameter d at that depth is d·H/(2·tan(fov/2)·depth) px, so d = size·72/900·2·tan(fov/2)
+// stage units, over S for metres.
+const grainMetres = (size, S) => r6(size * 72 / 900 * 2 * Math.tan(FOV / 2 * D2R) / S);
+
+// A recipe returns { S, pos (Float32, metres), groups, body? }. A group: { name, subs: [{ suffix, idx, size (m),
+// rgb(i) → linear [r, g, b], bright(i) → the shader's alpha (may pass 1) }], look: { maxSize, near (m), twinkle, cover } }.
+export const RECIPES = {
+  // the stage's lhcb `detector` on the module's grains (stage/plugins/lhcb.js, stage/grains.js):
+  // a = alpha·(0.55 + 0.45·hash)·partAlpha, one size, cap NEAR.size 48 px, near fade 1.5-5 units, twinkle 0.14
+  'lis-module': (v, data) => {
+    const o = v.object, S = o.scale ?? 8, T = o.stretch ?? 1, h = hashOf(rng(7));
+    const { n, pos, part } = readBin(data(o.src), T);
+    const seed = Float32Array.from({ length: n }, h);
+    const groups = new Map();
+    for (const [slot, g] of Object.entries(v.export.scienced.groups)) {
+      const k = PARTS.indexOf(slot), p = o.parts[slot] || {};
+      const rgb = lin(p.color || o.color || '#5b93ff'), pa = p.alpha ?? 1, alpha = o.alpha ?? 0.16;
+      groups.set(k, { name: g.name, look: { maxSize: 48, near: [1.5 / S, 5 / S], twinkle: 0.14, cover: false },
+        subs: [{ suffix: '', idx: [], size: grainMetres(o.size ?? 1, S), rgb: () => rgb, bright: (i) => alpha * (0.55 + 0.45 * seed[i]) * pa }] });
+    }
+    for (let i = 0; i < n; i++) groups.get(part[i])?.subs[0].idx.push(i);
+    return { S, pos, groups: [...groups.values()] };
+  },
+  // lhcb-shaded/builder.js's DET_VERT at rest (step 1, no collision): a = alpha·(0.55 + 0.45·hash)·w(part)
+  // (the person: gain·(1 − 0.6·edge)), lit: a·mix(shade, 1, |n·L|)·(1 + edgeGain·edge), col·mix(0.8, 1.05, |n·L|);
+  // edge grains 0.75 the size (a sub-node of their own); cap 10 px, near fade 2.5-7 units, twinkle 0.14, cover
+  'lhcb-shaded': (v, data) => {
+    const o = v.object, S = o.scale ?? 1.2, T = o.stretch ?? 1, h = hashOf(rng(7));
+    const { n, pos, part } = readBin(data(o.src), T);
+    const shape = data(o.shape), seed = Float32Array.from({ length: n }, h);
+    const L = o.light3 || [-0.35, 0.75, 0.55], ll = Math.hypot(...L), Ln = L.map((x) => x / ll);
+    const shade = o.shade ?? 0.45, edgeGain = o.edgeGain ?? 0.8, alpha = o.alpha ?? 0.5, person = o.person || {};
+    const lit = (i) => {
+      const nx = shape[i * 4 + 2] / 255 * 2 - 1, ny = shape[i * 4 + 1] / 255 * 2 - 1, nz = shape[i * 4] / 255 * 2 - 1, nn = nx * nx + ny * ny + nz * nz;
+      return nn > 0.25 ? Math.abs((nx * Ln[0] + ny * Ln[1] + nz * Ln[2]) / Math.sqrt(nn)) : null;
+    };
+    const edge = (i) => shape[i * 4 + 3] / 255;
+    const groups = new Map();
+    for (const [slot, g] of Object.entries(v.export.scienced.groups)) {
+      const k = slot === 'person' ? 10 : PARTS.indexOf(slot);
+      const w = k === 10 ? 1 : k === 1 ? 0 : k === 0 ? 0.25 : k >= 7 ? 1.4 : 1;
+      if (w === 0) continue;   // the beam pipe: not drawn (the builder's w = 0)
+      const base = lin(k === 10 ? (person.color || '#d6e8ff') : (o.parts?.[k] || o.color || '#5b93ff'));
+      const rgb = (i) => { const l = lit(i); return l == null ? base : base.map((c) => Math.min(1, c * (0.8 + 0.25 * l))); };
+      const bright = (i) => {
+        let a = alpha * (0.55 + 0.45 * seed[i]) * (k === 10 ? (person.gain ?? 1) * (1 - 0.6 * edge(i)) : w);
+        const l = lit(i);
+        if (l != null) a *= (shade + (1 - shade) * l) * (1 + edgeGain * edge(i) * (k === 10 ? 0 : 1));
+        return a;
+      };
+      const size = grainMetres(o.size ?? 1, S);
+      groups.set(k, { name: g.name, look: { maxSize: 10, near: [2.5 / S, 7 / S], twinkle: 0.14, cover: true },
+        subs: [{ suffix: '_faces', idx: [], size, rgb, bright }, { suffix: '_edges', idx: [], size: r6(size * 0.75), rgb, bright }] });
+    }
+    for (let i = 0; i < n; i++) { const g = groups.get(part[i]); if (g) g.subs[edge(i) > 0.5 ? 1 : 0].idx.push(i); }
+    return { S, pos, groups: [...groups.values()] };
+  },
+  // The globe as globe/builder.js lays it out at tier 0, seeded instead of Math.random, on a sphere of the
+  // object's radius in metres (S = 1), turned as the stage turns it at the object's `lon` (Rz(roll)·Rx(tilt)·
+  // Ry(−lon)). Each kind of grain is a group; the stage hides the far side in its shader, here a dark inner
+  // sphere (`globe_body`) does. GLOBE_VERT: cap 14 px, near fade 1.5-4 units, twinkle 0.14, coverage.
+  globe: (v, data) => {
+    const o = v.object, S = 1, R = o.radius ?? 3.8, random = rng(11), h = hashOf(rng(12));
+    const d = JSON.parse(data(o.src).toString('utf8'));
+    const ring = o.outline ? JSON.parse(data(o.outline).toString('utf8')).ring : null;
+    const dir = (lon, lat) => { const a = lon * D2R, b = lat * D2R; return [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)]; };
+    const tilt = (o.tilt ?? 26) * D2R, roll = (o.roll ?? -8) * D2R, C = (o.lon ?? 30) * D2R;
+    const rot = ([x, y, z]) => {
+      [x, z] = [x * Math.cos(-C) + z * Math.sin(-C), -x * Math.sin(-C) + z * Math.cos(-C)];
+      [y, z] = [y * Math.cos(tilt) - z * Math.sin(tilt), y * Math.sin(tilt) + z * Math.cos(tilt)];
+      [x, y] = [x * Math.cos(roll) - y * Math.sin(roll), x * Math.sin(roll) + y * Math.cos(roll)];
+      return [x, y, z];
+    };
+    const unit = (q) => { const l = Math.hypot(...q); return q.map((x) => x / l); };
+    const all = [];   // [x, y, z, rgb, bright]
+    const kinds = {};
+    const put = (kind, q, scale, rgb, bright) => { const r = rot(q); (kinds[kind] ||= []).push(all.length); all.push([r[0] * R * scale, r[1] * R * scale, r[2] * R * scale, rgb, bright]); };
+    const color = lin(o.color || '#9cc4ff'), hot = lin(o.hot || '#dfe8ff'), lit = lin(o.lit || '#ffffff');
+    const cs = d.scale || 10, sp = o.spacing ?? 0.3, cj = o.coastJitter ?? 0.0025;
+    for (const l of d.coast) for (let i = 2; i < l.length; i += 2) {
+      const a = dir(l[i - 2] / cs, l[i - 1] / cs), b = dir(l[i] / cs, l[i + 1] / cs);
+      let n = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) / D2R / sp; n = Math.floor(n) + (random() < n % 1 ? 1 : 0);
+      for (let k = 0; k < n; k++) { const t = random(); put('coast', unit([0, 1, 2].map((c) => a[c] + (b[c] - a[c]) * t + (random() - 0.5) * cj)), 1.003, color, o.coast ?? 1); }
+    }
+    const per = Math.max(1, Math.round(o.landPer ?? 2)), lj = o.landJitter ?? 1.6;
+    for (let i = 0; i < d.land.length; i += 2) for (let k = 0; k < per; k++)
+      put('land', dir(d.land[i] / cs + (random() - 0.5) * lj, d.land[i + 1] / cs + (random() - 0.5) * lj), 1, color, (o.land ?? 0.24) * (0.6 + 0.8 * h()));
+    for (const p of d.inst) {
+      const q = dir(p.p[0] / 100, p.p[1] / 100), n = p.n || 1, vil = p.v ? 1 : 0;
+      const rr = 0.012 * (o.instKnot ?? 1) * Math.sqrt(n) * (vil ? 1.6 : 1);
+      for (let k = 0; k < 48; k++) {
+        const z = 2 * random() - 1, ph = random() * Math.PI * 2, s = Math.sqrt(1 - z * z), r = rr * Math.cbrt(random());
+        put('knots', [q[0] * 1.008 + r * s * Math.cos(ph), q[1] * 1.008 + r * z, q[2] * 1.008 + r * s * Math.sin(ph)], 1, mix3(hot, lit, 0.4 + 0.6 * vil), (0.6 + 0.3 * vil) * (o.instAlpha ?? 1) * (o.knotAlpha ?? 1));
+      }
+      put('cores', q, 1.012, lit, (0.85 + 0.15 * vil) * (o.instAlpha ?? 1));
+    }
+    if (ring) for (let i = 2; i <= ring.length; i += 2) {
+      const j = i % ring.length, a = dir(ring[i - 2], ring[i - 1]), b = dir(ring[j], ring[j + 1]);
+      const n = Math.max(1, Math.round(Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) / D2R / (o.outlineSpacing ?? 0.04)));
+      for (let k = 0; k < n; k++) { const t = k / n; put('outline', unit([0, 1, 2].map((c) => a[c] + (b[c] - a[c]) * t)), 1.006, lit, o.outlineGain ?? 1.6); }
+    }
+    if (o.arcs?.length) {
+      const A = dir(...(o.from || [25.28, 54.69])), N = o.arcGrains ?? 700;
+      for (const arc of o.arcs) {
+        const B = dir(...arc.to), om = Math.acos(Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])), so = Math.sin(om) || 1;
+        for (let k = 0; k < N; k++) {
+          const t = k / (N - 1);
+          if (arc.dash && Math.floor(t * 24) % 2 === 1) continue;
+          const wa = Math.sin((1 - t) * om) / so, wb = Math.sin(t * om) / so, hh = 1.006 + (arc.lift ?? 0.16) * Math.sin(Math.PI * t);
+          put('arcs', [0, 1, 2].map((c) => A[c] * wa + B[c] * wb + (random() - 0.5) * 0.004 / hh), hh, lit, 0.9 * (1 - 0.55 * Math.max(0, (t - 0.85) / 0.15)));
+        }
+      }
+    }
+    const sz = o.size ?? 0.5;
+    const scale = { coast: 1, land: 0.9, knots: 0.95, cores: 2.8 * (o.instCore ?? 1) + 0.4, outline: 0.8, arcs: (o.arcSize ?? 0.55) / sz };
+    const groups = Object.entries(kinds).map(([kind, idx]) => ({
+      name: v.export.scienced.groups[kind]?.name || kind,
+      look: { maxSize: 14, near: [1.5 / S, 4 / S], twinkle: 0.14, cover: true },
+      subs: [{ suffix: '', idx, size: grainMetres(sz * scale[kind], S), rgb: (i) => all[i][3], bright: (i) => all[i][4] }],
+    }));
+    const pos = new Float32Array(all.length * 3);
+    all.forEach((g, i) => pos.set(g.slice(0, 3), i * 3));
+    return { S, pos, groups, body: { name: 'globe_body', radius: R * 0.99 } };
+  },
+};
+
+const camPoint = (p, S) => {
+  const at = p.at || [0, 0, 0], yaw = (p.yaw ?? 0) * D2R, pitch = (p.pitch ?? 0) * D2R, d = p.dist ?? 10;
+  const eye = [at[0] + d * Math.sin(yaw) * Math.cos(pitch), at[1] + d * Math.sin(pitch), at[2] + d * Math.cos(yaw) * Math.cos(pitch)];
+  return { eye: eye.map((x) => r6(x / S)), look: at.map((x) => r6(x / S)) };
+};
+
+// ---- the scene ------------------------------------------------------------------------------------
+
+export async function buildScene(v, { data, route = 'points', theme = 'dark', maxGrains = Infinity, mobileGrains = 120000, seed = 7, presets }) {
+  await ready();
+  const recipe = RECIPES[v.id];
+  if (!recipe) throw new Error(`${v.id}: no Scienced route (procedural, or not written yet); its fallback stills are what there is`);
+  const { S, pos, groups, body } = recipe(v, data);
+  const total = groups.reduce((s, g) => s + g.subs.reduce((t, x) => t + x.idx.length, 0), 0);
+  const keep = Math.min(1, maxGrains / total);
+  const mobileShare = Math.min(1, mobileGrains / Math.max(1, Math.min(total, maxGrains)));
+  const dark = theme !== 'light';
+  const glb = new Glb();
+  if (route === 'points') glb.ext('KHR_mesh_quantization', true);
+  glb.ext('KHR_materials_unlit');
+  const root = glb.node({ name: v.id.replace(/-/g, '_'), extras: dark ? { visual: `${v.id}@${v.version}`, stageBackground: BACKGROUND, fog: false } : { visual: `${v.id}@${v.version}` } });
+  const random = rng(seed);
+  const stats = { points: 0, groups: [] };
+  const octa = new Map();
+  for (const g of groups) {
+    const subs = g.subs.filter((s) => s.idx.length);
+    if (!subs.length) continue;
+    const parent = subs.length > 1 ? glb.node({ name: g.name }, root) : root;
+    let gm = 0, gmobile = 0;
+    const cen = [0, 0, 0];
+    for (const sub of subs) {
+      // a seeded shuffle, the kept share, then LOD chunks each Morton-sorted: a prefix at a chunk boundary is uniform
+      const idx = sub.idx.slice();
+      for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      const m = Math.max(1, Math.round(idx.length * keep)), kept = idx.slice(0, m);
+      const sp = new Float32Array(m * 3);
+      kept.forEach((i, j) => sp.set(pos.subarray(i * 3, i * 3 + 3), j * 3));
+      const qz = quantise(sp);
+      const order = [], lod = [];
+      for (let c = 0; c < CHUNKS; c++) {
+        const a = Math.floor(m * c / CHUNKS), b = Math.floor(m * (c + 1) / CHUNKS);
+        if (b > a) order.push(...mortonOrder(qz.q, Array.from({ length: b - a }, (_, k) => a + k)));
+        lod.push(b);
+      }
+      // brightness over alphaScale in COLOR_0.a: an additive grain may be brighter than 1
+      let top = 0; for (const i of kept) top = Math.max(top, sub.bright(i));
+      const alphaScale = dark ? Math.max(1, Math.ceil(top * 100) / 100) : 1;
+      const q = new Int16Array(m * 3), col = new Uint8Array(m * 4);
+      const to8 = (x) => Math.round(Math.max(0, Math.min(1, x)) * 255);
+      order.forEach((j, k) => {
+        const i = kept[j], c = sub.rgb(i), b = sub.bright(i);
+        q.set(qz.q.subarray(j * 3, j * 3 + 3), k * 3);
+        col.set(dark ? [to8(c[0]), to8(c[1]), to8(c[2]), to8(b / alphaScale)] : [to8(c[0] * 0.35), to8(c[1] * 0.35), to8(c[2] * 0.35), to8(Math.min(1, b * 1.6))], k * 4);
+      });
+      // the mobile prefix: the last chunk boundary within the budget's share (at least the first chunk)
+      const mobile = mobileShare >= 1 ? m : ([...lod].reverse().find((b) => b <= m * mobileShare) ?? lod[0]);
+      const name = subs.length > 1 ? g.name + sub.suffix : g.name;
+      const grains = { size: sub.size, sizeUnit: 'm', maxSize: g.look.maxSize, blend: dark ? 'additive' : 'normal', alphaScale, near: g.look.near.map(r6), twinkle: g.look.twinkle, cover: g.look.cover, lod, mobile };
+      const material = glb.material({ name, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1 }, alphaMode: 'BLEND', extensions: { KHR_materials_unlit: {} } });
+      if (route === 'points') {
+        const P = glb.accessor({ array: q, type: 'VEC3', normalized: true, min: qz.min, max: qz.max });
+        const Cc = glb.accessor({ array: col, type: 'VEC4', normalized: true });
+        const mesh = glb.mesh({ name, primitives: [{ attributes: { POSITION: P, COLOR_0: Cc }, mode: 0, material }] });
+        glb.node({ name, mesh, translation: qz.translation, scale: qz.scale, extras: { grains } }, parent);
+      } else {
+        // a small octahedron (the grain's diameter) per grain; translations float in metres (an instance
+        // takes no node dequantisation), compressed by meshopt
+        if (!octa.has(sub.size)) {
+          const r = sub.size / 2;
+          octa.set(sub.size, { P: glb.accessor({ array: new Float32Array([r, 0, 0, -r, 0, 0, 0, r, 0, 0, -r, 0, 0, 0, r, 0, 0, -r]), type: 'VEC3', min: [-r, -r, -r], max: [r, r, r] }),
+            I: glb.accessor({ array: new Uint16Array([0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5]), type: 'SCALAR', attribute: false }) });
+        }
+        const o8 = octa.get(sub.size);
+        const t = new Float32Array(m * 3);
+        for (let k = 0; k < m; k++) for (let a = 0; a < 3; a++) t[k * 3 + a] = qz.q[order[k] * 3 + a] / 32767 * qz.scale[a] + qz.translation[a];
+        const Tt = glb.accessor({ array: t, type: 'VEC3' });
+        const Cc = glb.accessor({ array: col, type: 'VEC4', normalized: true });
+        const mesh = glb.mesh({ name, primitives: [{ attributes: { POSITION: o8.P }, indices: o8.I, material }] });
+        glb.ext('EXT_mesh_gpu_instancing');
+        glb.node({ name, mesh, extensions: { EXT_mesh_gpu_instancing: { attributes: { TRANSLATION: Tt, _COLOR_0: Cc } } }, extras: { grains } }, parent);
+      }
+      for (let a = 0; a < 3; a++) { let s = 0; for (let k = 0; k < m; k++) s += sp[k * 3 + a]; cen[a] += s; }
+      gm += m; gmobile += mobile;
+      stats.groups.push({ name, points: m, mobile, alphaScale });
+    }
+    // an empty at the group's centre, for a label an author adds in Scienced
+    glb.node({ name: `label_${g.name}`, translation: cen.map((s) => r6(s / gm)) }, root);
+    stats.points += gm;
+  }
+  // a dark inner sphere where the stage hides the far side in its shader (the globe)
+  if (body) {
+    const seg = 48, rings = 24, vtx = [], nrm = [], tri = [], r = body.radius;
+    for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) {
+      const th = j / rings * Math.PI, ph = i / seg * Math.PI * 2, n3 = [Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph)];
+      vtx.push(...n3.map((x) => r6(x * r))); nrm.push(...n3.map(r6));
+    }
+    for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + seg + 1; tri.push(a, b, a + 1, b, b + 1, a + 1); }
+    const P = glb.accessor({ array: new Float32Array(vtx), type: 'VEC3', min: [-r, -r, -r], max: [r, r, r] });
+    const N = glb.accessor({ array: new Float32Array(nrm), type: 'VEC3' });
+    const I = glb.accessor({ array: new Uint16Array(tri), type: 'SCALAR', attribute: false });
+    const material = glb.material({ name: body.name, pbrMetallicRoughness: { baseColorFactor: [...lin(dark ? BACKGROUND : LIGHT_BODY).map(r6), 1], metallicFactor: 0, roughnessFactor: 1 }, extensions: { KHR_materials_unlit: {} } });
+    glb.node({ name: body.name, mesh: glb.mesh({ name: body.name, primitives: [{ attributes: { POSITION: P, NORMAL: N }, indices: I, material }] }), extras: { castShadow: false } }, root);
+    stats.groups.push({ name: body.name, points: 0, mobile: 0, mesh: true });
+  }
+  const shots = [];
+  for (const [pid, p] of Object.entries(v.presets)) {
+    if (presets && !presets.includes(pid)) continue;
+    const { eye, look } = camPoint(p, S);
+    const id = pid.replace(/[^A-Za-z0-9_.-]/g, '_');
+    glb.node({ name: `cam_${id}`, translation: eye }, root);
+    glb.node({ name: `look_${id}`, translation: look }, root);
+    shots.push({ preset: pid, id });
+  }
+  const toggles = groups.filter((g) => g.subs.some((s) => s.idx.length)).map((g) => g.name).concat(body ? [body.name] : []);
+  return { bytes: glb.bytes(), stats, shots, toggles, extensions: [...glb.used].sort(), S, size: groups[0]?.subs[0]?.size };
+}
+
+// ---- the folder -----------------------------------------------------------------------------------
+
+const sha = (b) => createHash('sha256').update(b).digest('hex');
+
+export async function exportScienced(v, opts) {
+  const { out, route = 'points', theme = 'dark', ffmpeg = 'ffmpeg' } = opts;
+  const scene = await buildScene(v, opts);
+  const ex = v.export?.scienced || {};
+  const slug = opts.slug || ex.slug || v.id;
+  const dir = join(out, slug);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(join(dir, 'fallback'), { recursive: true });
+  writeFileSync(join(dir, 'scene.glb'), scene.bytes);
+  const groupNames = scene.toggles;
+  const steps = scene.shots.map(({ preset, id }) => {
+    const p = v.presets[preset];
+    const show = ex.show?.[preset] || groupNames;
+    return {
+      id: id.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '').padEnd(3, '-x'),
+      title: `TODO: ${p.note ? p.note.split(/[:(;]/)[0].trim().slice(0, 100) : preset}`,
+      body: `TODO: the text for this view (preset \`${preset}\` of ${v.id}@${v.version}).`,
+      camera: { position: `cam_${id}`, target: `look_${id}`, fov: FOV },
+      show: show.filter((s) => groupNames.includes(s)), play: [], labels: [], facts: [],
+    };
+  });
+  steps.push({
+    id: 'credits', title: 'Credits', body: [ex.credits || v.credit || v.licence, `Made with slidev-addon-visuals ${v.id}@${v.version}.`].filter(Boolean).join('\n\n'),
+    camera: steps[0].camera, show: steps[0].show, play: [], labels: [], facts: [],
+  });
+  const manifest = {
+    format: 1,
+    title: ex.title || `TODO: ${v.title}`.slice(0, 120),
+    summary: ex.summary || `TODO: ${v.title}`.slice(0, 500).padEnd(10, '.'),
+    shareStep: steps[0].id,
+    scene: { model: './scene.glb', toggle: groupNames },
+    steps,
+    sources: (ex.sources || []).slice(0, 20),
+  };
+  writeFileSync(join(dir, 'explainer.json'), JSON.stringify(manifest, null, 2) + '\n');
+  const contract = {
+    file: 'scene.glb', units: 'metres', upAxis: '+Y (glTF)',
+    camera: { verticalFovDeg: FOV, aspect: '16:9 (the stage\'s framing; Scienced letterboxes into 16:10)', note: 'Each step has cam_<id> (camera position) and look_<id> (target point) empties.' },
+    stats: { bytes: scene.bytes.length, sha256: sha(scene.bytes), points: scene.stats.points, groups: scene.stats.groups, route, theme, extensions: scene.extensions },
+    hints: {
+      grains: 'node extras.grains { size (m), sizeUnit "m", maxSize (px at 900 high), blend, alphaScale (brightness = COLOR_0.a × alphaScale), near [m0, m1] (fade-in by camera distance), twinkle, cover, lod (counts at the LOD chunk boundaries), mobile (a count to draw on a weak device) }: the viewer\'s grains hook draws them; without it, POINTS are 1 px dots and instances flat octahedra',
+      stageBackground: 'root extras (dark theme): the colour the talks draw the grains on; fog: false',
+      labels: 'label_<group> empties at each group\'s centre, for anchors',
+    },
+    toggleNodes: groupNames,
+    steps: scene.shots.map(({ preset, id }, k) => ({ id: steps[k].id, preset, cam: `cam_${id}`, look: `look_${id}`, show: steps[k].show })),
+    source: { visual: v.id, version: v.version, data: v.data, inputs: (v.inputs || []).map(({ name, sha256, url, licence }) => ({ name, sha256, url, licence })) },
+  };
+  writeFileSync(join(dir, 'scene-contract.json'), JSON.stringify(contract, null, 2) + '\n');
+  // the stills: share.jpg (1200x630, the first preset) and fallback/<preset>.jpg (1600x900) from the goldens
+  for (const { preset } of scene.shots) {
+    const png = join(v.dir, 'golden', `${preset}.png`);
+    if (!existsSync(png)) continue;
+    jpeg(ffmpeg, png, join(dir, 'fallback', `${preset}.jpg`), null);
+    if (preset === scene.shots[0].preset) jpeg(ffmpeg, png, join(dir, 'share.jpg'), 'crop=iw:iw*630/1200,scale=1200:630');
+  }
+  const notice = Object.keys(v.data || {}).find((f) => /NOTICE/.test(f));
+  if (notice && opts.data) writeFileSync(join(dir, 'NOTICE.txt'), opts.data(notice));
+  return { dir, manifest, contract, scene };
+}
+
+function jpeg(ffmpeg, src, dst, vf) {
+  const args = ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, ...(vf ? ['-vf', vf] : []), '-q:v', '3', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', dst];
+  const r = spawnSync(ffmpeg, args, { stdio: 'inherit' });
+  if (r.status !== 0) throw new Error(`ffmpeg failed on ${src}`);
+}
