@@ -296,6 +296,10 @@ node bin/visuals.mjs shot pet-ring --probe --gl llvmpipe    # frame times on the
 - `--probe` times the 30 frames before each preset one by one, waiting for the GPU after each (a one-pixel
   read: Chromium's `finish()` only flushes). It does not change what is drawn.
 - Everything heavy holds `/tmp/slidev-stage-shots.lock` (the verbs take it themselves).
+- Two runs on llvmpipe give byte-identical frames. On d3d12 a few pixels of a few frames move between runs
+  (the GPU's rounding: mostly one level, up to 15 on dipole's thin far lines), so `check` allows up to 0.1 %
+  of a frame and 24 levels there and says how many; on a CPU renderer it wants every pixel the same. The
+  golden diff of two d3d12 runs is 0.00 (mean |Δluma|) and 0.00 % (spec, decisions 21-26).
 
 **A new version of a core:**
 

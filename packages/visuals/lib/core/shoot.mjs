@@ -8,6 +8,8 @@
 //     gl      the stage tools' backend (d3d12 on this workstation; $SLIDEV_STAGE_GL)
 //     probe   time the last `probe` frames before each preset, one by one, waiting for the GPU after each
 //             (the budget's frameMs). It does not change what is drawn
+//     capture 'screenshot' (the page's picture of the box, what the goldens are) or 'canvas' (the drawing
+//             buffer itself, read in the task that drew it: the same pixels, without the page's compositing)
 //
 // A preset is { t, note }: t in seconds of the story, shot at frame round(t * fps) after restart() and
 // setPaused(false). Cores whose loop starts with a frame of dt 0 are one frame behind that on their own
