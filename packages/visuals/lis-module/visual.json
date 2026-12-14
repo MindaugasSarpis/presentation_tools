@@ -1,6 +1,6 @@
 {
   "id": "lis-module",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "The end of a LHCb SciFi module: fibre mats, cold box and the light injection system, as grains",
   "builders": [
     "lis-module",
@@ -10,99 +10,163 @@
   "credit": "LHCb SciFi module geometry (CAD courtesy of the LHCb SciFi group)",
   "inputs": [
     {
-      "name": "module.stp",
-      "sha256": null,
-      "private": true,
-      "licence": "private: the owner's CAD of a SciFi module; never in git, never on a release",
-      "provenance": "the owner's SciFi module CAD (STEP), 27 Nov 2026, for LDFK; not on this machine on 13 Dec 2026, to be provided (the owner, 14 Dec). Put it at $SLIDEV_VISUALS_INPUTS/module.stp and record its sha256 here."
+      "name": "lis-module-1.0.0.bin",
+      "sha256": "08446ca64fc4b1c37b0fa3b571a84898393bdf8948deb1b7c2b896ea7901ce17",
+      "url": "https://github.com/MindaugasSarpis/slidev-videos/releases/download/visuals-data/lis-module-1.0.0.bin",
+      "licence": "public: grains derived from the module's CAD (LHCb SciFi), published with LDFK's deploy of 2 Dec 2026 and on the visuals-data release",
+      "provenance": "this visual's 1.0.0 data: LDFK's bake of 1 Dec 2026 (bake/lis_module.py, FreeCAD, on the owner's Mac) of the owner's SciFi module STEP file of 27 Nov 2026. 152 665 grains, Int16 [x, y, z, group] in mm."
     }
   ],
   "bake": {
     "cmd": [
-      "{freecadcmd}",
-      "{dir}/bake/lis_module.py"
+      "{python}",
+      "{dir}/bake/refine.py",
+      "{in:lis-module-1.0.0.bin}",
+      "{out:lis-module.bin}",
+      "{out:lis-module.shape.bin}"
     ],
-    "env": {
-      "STEP_IN": "{in:module.stp}",
-      "BIN_OUT": "{out:lis-module.bin}"
-    },
     "tools": {
-      "freecad": "1.1.3 (conda-forge, micromamba env visuals-freecad)"
+      "python": "3.14 (outreach_talks env)",
+      "numpy": "2.5.0",
+      "scipy": "1.18.0"
     },
     "seed": 7,
-    "note": "1.0.0's file was baked by LDFK on 1 Dec 2026 with an unrecorded FreeCAD on macOS; a re-bake with FreeCAD 1.1.3 is expected to differ in its tessellation, so it is a new version (1.1.0), not a check of 1.0.0.",
+    "note": "1.1.0 refines the published 1.0.0 grains (bake/refine.py): a plane through each grain's neighbours gives its normal and its rim mark, the millimetre lattice is jittered within that plane, and each grain gets children on its own plane, to 296 000 grains. It needs no CAD. The CAD route stays in bake/lis_module.py (FreeCAD 1.1.3, micromamba env visuals-freecad; STEP_IN the owner's private module.stp, never in git or on a release, BIN_OUT the grains): when the STEP file is on the machine, a bake from the surfaces themselves replaces the refinement as the next version.",
     "outputs": {
-      "lis-module.bin": "lis-module-{version}.bin"
+      "lis-module.bin": "lis-module-{version}.bin",
+      "lis-module.shape.bin": "lis-module-{version}.shape.bin"
     }
   },
   "data": {
-    "lis-module-1.0.0.bin": {
+    "lis-module-1.1.0.bin": {
       "release": "visuals-data",
-      "size": 1221320,
-      "sha256": "08446ca64fc4b1c37b0fa3b571a84898393bdf8948deb1b7c2b896ea7901ce17",
-      "from": "talks/2026_12_02_LDFK/public/data/lis-module.bin @ talk/ldfk (identical in talk/lppm)"
+      "size": 2368000,
+      "sha256": "b3ec3629f8be4e7bb29836e515163af7a1150d48d03ab0891746a4cfc4931f2f",
+      "from": "visuals bake lis-module, 2026-12-14"
+    },
+    "lis-module-1.1.0.shape.bin": {
+      "release": "visuals-data",
+      "size": 1184000,
+      "sha256": "f7b191158b41c6b211e8ccbe5af67606225178b1b76f108306f344af9bbae6ed",
+      "from": "visuals bake lis-module, 2026-12-14"
     }
   },
   "object": {
     "type": "lis-module",
     "scale": 8,
     "stretch": 1,
+    "unit": 0.1,
     "sweep": 2,
-    "alpha": 1,
-    "size": 1.2,
-    "color": "#5b93ff",
+    "alpha": 1.1,
+    "size": 0.34,
+    "color": "#9cc4ff",
     "hot": "#ffffff",
+    "shade": 0.3,
+    "graze": 0.12,
+    "edge": 0.9,
+    "gloss": 0.28,
+    "key": [
+      0.5,
+      0.45,
+      -0.74
+    ],
+    "lamp": [
+      -2.5,
+      3,
+      0
+    ],
+    "fog": [
+      2,
+      14,
+      0.3
+    ],
+    "turn": {
+      "deg": 4,
+      "period": 52,
+      "pivot": [
+        -0.214,
+        0,
+        0
+      ]
+    },
     "parts": {
       "velo": {
-        "color": "#9cc4ff",
-        "alpha": 0.9
+        "color": "#e6efff",
+        "alpha": 1,
+        "size": 1
       },
       "pipe": {
-        "color": "#5b93ff",
-        "alpha": 0.2
+        "color": "#8fb6ff",
+        "alpha": 0.3,
+        "size": 1
       },
       "rich1": {
-        "color": "#5b93ff",
-        "alpha": 0.28
+        "color": "#a9c8ff",
+        "alpha": 0.36,
+        "size": 1
       },
       "ut": {
-        "color": "#7fa9ff",
-        "alpha": 0.25
+        "color": "#cfe2ff",
+        "alpha": 0.55,
+        "size": 1
       },
       "magnet": {
-        "color": "#5b93ff",
-        "alpha": 0.35
+        "color": "#dbe8ff",
+        "alpha": 1,
+        "size": 1
       },
       "scifi": {
         "color": "#ffffff",
-        "alpha": 0.08
+        "alpha": 0.3,
+        "size": 1
       },
       "rich2": {
-        "color": "#6f9fe8",
-        "alpha": 0.8
+        "color": "#b8d2ff",
+        "alpha": 0.85,
+        "size": 1
       },
       "ecal": {
         "color": "#ffffff",
-        "alpha": 0.08
+        "alpha": 0.26,
+        "size": 1
       }
     },
-    "src": "visual-data/lis-module-1.0.0.bin"
+    "src": "visual-data/lis-module-1.1.0.bin",
+    "shape": "visual-data/lis-module-1.1.0.shape.bin",
+    "anchors": {
+      "block": [
+        0.137,
+        -1.248,
+        -0.135
+      ],
+      "fibre": [
+        -0.214,
+        -0.08,
+        0
+      ],
+      "top": [
+        -0.214,
+        1.2,
+        0
+      ]
+    }
   },
   "companions": [
     {
       "type": "lis-module-pulse",
       "name": "pulse",
-      "size": 0.8,
-      "alpha": 0.7,
+      "size": 0.6,
+      "alpha": 0.5,
       "color": "#ffffff",
       "speed": 0.25,
       "width": 0.008,
-      "every": 1.6
+      "every": 1.6,
+      "spill": 0.2
     }
   ],
   "steps": {
     "lis": 1,
-    "pulse": 1
+    "pulse": 2
   },
   "parts": "the builder's part slots name the module's groups: velo = fibre mats 1 and 3, pipe = honeycomb panels and end pieces, rich1 = the cold box, ut = flex circuits, connectors, electronics box, magnet = cooling, scifi = the light injection block (LEDs, sockets), rich2 = fibre mats 2 and 4, ecal = the injection fibres across the mats",
   "presets": {
@@ -119,54 +183,139 @@
     },
     "end": {
       "at": [
-        1.14,
-        0.03,
-        0.95
+        -0.214,
+        -0.25,
+        0
       ],
       "dist": 6.9,
       "yaw": 140,
       "pitch": 14,
-      "note": "LPPM slide 13 (lis), where its path settles: the light injection block in front"
+      "note": "LPPM slide 13, the pose the arrival lands on: the fibre up the middle of the frame, the light injection block at its foot, the mats to the right, the cold box to the left"
     },
     "end-approach": {
       "at": [
-        1.14,
-        0.03,
-        0.95
+        -0.214,
+        -0.25,
+        0
       ],
       "dist": 9,
       "yaw": 120,
       "pitch": 18,
-      "note": "LPPM slide 13's first key, 1.5 s"
+      "note": "LPPM slide 13s first key, 1.5 s"
     },
     "orbit": {
       "at": [
-        1.14,
-        0.03,
-        0.95
+        -0.214,
+        -0.25,
+        0
       ],
-      "dist": 6.9,
-      "yaw": 140,
-      "pitch": 14,
+      "dist": 6.6,
+      "yaw": 141,
+      "pitch": 13,
       "path": [
         [
           0,
           {
-            "dist": 7.4,
-            "yaw": 115,
-            "pitch": 16
+            "dist": 9,
+            "yaw": 120,
+            "pitch": 18
           }
         ],
         [
-          12,
+          5,
           {
+            "dist": 6.9,
+            "yaw": 140,
+            "pitch": 14
+          }
+        ],
+        [
+          32,
+          {
+            "at": [
+              -0.12,
+              -0.7,
+              -0.02
+            ],
+            "dist": 5,
+            "yaw": 153,
+            "pitch": 9
+          }
+        ],
+        [
+          64,
+          {
+            "at": [
+              -0.2,
+              0.15,
+              0
+            ],
+            "dist": 5.9,
+            "yaw": 127,
+            "pitch": 17
+          }
+        ],
+        [
+          100,
+          {
+            "at": [
+              -0.55,
+              -0.1,
+              0
+            ],
+            "dist": 7.5,
+            "yaw": 162,
+            "pitch": 7
+          }
+        ],
+        [
+          136,
+          {
+            "at": [
+              -0.214,
+              -0.25,
+              0
+            ],
             "dist": 6.6,
-            "yaw": 165,
-            "pitch": 12
+            "yaw": 141,
+            "pitch": 13
           }
         ]
       ],
-      "note": "a placeholder for the owner's 'panning/orbiting' ask (13 Dec): a slow 50-degree orbit round the module end over 12 s. Fable designs the real one."
+      "note": "the slow move for a few minutes of talking (the owner, 13 Dec: some panning, orbiting): in from the approach, closer on the block and the foot of the fibre, up and round toward the read-out end, low and wide along the mats, and back to rest near the end pose at 136 s; the fibre and its packets stay in the frame throughout. After it the form's own turn keeps the picture moving."
+    },
+    "block": {
+      "at": [
+        -0.05,
+        -0.85,
+        -0.05
+      ],
+      "dist": 4.6,
+      "yaw": 152,
+      "pitch": 9,
+      "note": "close on the light injection block and the foot of its fibre"
+    },
+    "along": {
+      "at": [
+        -0.6,
+        -0.1,
+        0
+      ],
+      "dist": 7.6,
+      "yaw": 163,
+      "pitch": 7,
+      "note": "low and nearly face on: the four mats, the fibre across them"
+    },
+    "box": {
+      "at": [
+        0.3,
+        -0.1,
+        0
+      ],
+      "dist": 6.2,
+      "yaw": 124,
+      "pitch": 17,
+      "note": "from the read-out end: the cold box and the electronics in front, the mats running away"
     }
   },
   "budget": {
@@ -227,10 +376,18 @@
       ],
       "credits": "Grains of the end of a LHCb SciFi tracker module, sampled from its CAD model (LHCb SciFi). Made with slidev-addon-visuals.",
       "sha256": {
-        "points-dark": "fa04e0452e36e93e4211a8ae9bb9fa557d8bd574efe8f07fe960654e75d3bb5f",
-        "instanced-dark": "3e595a216428a8bf47dfd2ac10f2e1ca0782df727d4317eb62e92b9c396e4b48",
-        "points-light": "8a6889867a32879a54f120bb5421dfda0889813305a53e19885fc6144a67749f"
+        "points-dark": "bbefca58dba6b1b225e9d86866007111176ebb722bc410711bfdf9b8cce3d3b8",
+        "instanced-dark": "05de96725d35d9336e67c41537d7b22b84a2b410ab607d94bdc747a2ac5e6ef8",
+        "points-light": "801adf7f5e8c8426fa665b6b26cc709f26c229b85d318b35c81d0702fb5ec037"
       }
+    }
+  },
+  "published": {
+    "lis-module-1.0.0.bin": {
+      "release": "visuals-data",
+      "size": 1221320,
+      "sha256": "08446ca64fc4b1c37b0fa3b571a84898393bdf8948deb1b7c2b896ea7901ce17",
+      "from": "talks/2026_12_02_LDFK/public/data/lis-module.bin @ talk/ldfk (identical in talk/lppm)"
     }
   }
 }

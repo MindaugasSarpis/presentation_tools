@@ -1,6 +1,6 @@
 {
   "id": "lhcb-shaded",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "LHCb's Run 3 detector as shaded grains (face normals, bright edges) with a person for scale: Innoday's",
   "builders": [
     "lhcb-shaded"
@@ -56,11 +56,11 @@
       "blender": "4.5.14 LTS (linux-x64, ~/.cache/outreach_talks/blender/blender-4.5.14-linux-x64)"
     },
     "seed": 7,
-    "note": "k 3.8 on the faces, 0.3 more along the feature edges (Innoday, 20 Oct 2026). Reproduced byte for byte on 13 Dec 2026 against Innoday's files (c1a826e), which LPPM, Karjera and Tokyo's takes carry unchanged.",
+    "note": "k 3.8 on the faces, 0.3 more along the feature edges (Innoday, 20 Oct 2026). Reproduced byte for byte on 13 Dec 2026 against Innoday's files (c1a826e), which LPPM, Karjera and Tokyo's takes carry unchanged. 1.1.0 changed the builder only (the SciFi focus): its data are 1.0.0's files, so the outputs keep those names.",
     "outputs": {
-      "grains.bin": "lhcb-shaded-{version}.bin",
-      "shape.bin": "lhcb-shaded-{version}.shape.bin",
-      "NOTICE.txt": "lhcb-shaded-{version}.NOTICE.txt"
+      "grains.bin": "lhcb-shaded-1.0.0.bin",
+      "shape.bin": "lhcb-shaded-1.0.0.shape.bin",
+      "NOTICE.txt": "lhcb-shaded-1.0.0.NOTICE.txt"
     }
   },
   "data": {
@@ -122,7 +122,15 @@
       "#5b8fe6",
       "#5487dc",
       "#4a78c8"
-    ]
+    ],
+    "focus": {
+      "gain": 1.05,
+      "size": 0.62,
+      "graze": 0.5,
+      "edge": 1,
+      "rest": 0.22,
+      "person": 0.5
+    }
   },
   "companions": [
     {
@@ -331,10 +339,10 @@
       ],
       "credits": "LHCb detector geometry: LHCb's DD4hep detector description, https://gitlab.cern.ch/lhcb/Detector, (c) Copyright CERN for the benefit of the LHCb Collaboration, licensed under the GNU General Public License, version 3. Converted to glTF by the HSF Phoenix project (Apache License 2.0). The grains in this scene are derived from it and distributed under the GPL-3.0. The person for scale: Blender Studio's Human Base Meshes (CC0).",
       "sha256": {
-        "points-dark": "61c3e2790cf655df3839a381414a76b154cc6c6f0a0cc0eb97a1f9aace1f48b5",
-        "instanced-dark": "33e1175b015233b60bd7b8ace23218fd2d491b7190ccf5102aa346bdc04fa132",
-        "points-light": "72c4e7586b49734756e53b81f66983476f85f34c6987fd7ce8c541b1ec982f2a",
-        "points-dark-nofocus": "8c02d1ed51b17fe5089c23f4a100254e6e39689b12e2a290940a20348bd4baac"
+        "points-dark": "f6cc89e08736dfb103b779ff4b127eff349d3588697c82058a31d2d5275c3576",
+        "instanced-dark": "1a226f663634524e1be34d813fc4b87f77a0d2e72724256577c6ebcd11ff7cd4",
+        "points-light": "094753dba0ae9213d40942d5424a5cb9eac4b57440cd2a3364002aace9dfec20",
+        "points-dark-nofocus": "fb5ed971b6d4e5a4149a6ca5652b2604cb42fe4a7c902aea75c3f558bb56eef5"
       },
       "focus": {
         "part": "scifi",

@@ -21,9 +21,16 @@ test('every visual.json is whole', () => {
   for (const v of visuals) assert.deepEqual(problems(v), [], v.id);
 });
 
-test('every data file carries its visual and version in its name, and its object names it', () => {
+test('every data file carries its visual and the version it was made at in its name, and its object names it', () => {
   for (const v of visuals) {
-    for (const f of Object.keys(v.data)) assert.ok(f.startsWith(`${v.id}-${v.version}`), f);
+    // this version's files, or an earlier version's that this one still draws (a version that changed only
+    // the builder bakes nothing new: lhcb-shaded 1.1.0 draws 1.0.0's grains)
+    for (const f of Object.keys(v.data)) {
+      const m = f.match(new RegExp(`^${v.id}-(\\d+)\\.(\\d+)\\.(\\d+)`));
+      assert.ok(m, f);
+      const [a, b] = [m.slice(1).map(Number), v.version.split('.').map(Number)];
+      assert.ok(a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] <= b[2]))), `${f} is not newer than ${v.version}`);
+    }
     const named = JSON.stringify(v.object).match(/visual-data\/[\w.-]+/g) || [];
     for (const n of named) assert.ok(v.data[n.slice('visual-data/'.length)], `${v.id}: ${n} is not one of its data files`);
   }
@@ -139,4 +146,43 @@ test('a deck object over a visual\'s defaults: its fields win, objects merge a l
 test('no library type is one a talk registers for itself', () => {
   const talkTypes = ['lis-pulse', 'pentaquark', 'pentaquark-cc', 'interior', 'collab-globe', 'idetector', 'detector', 'kpentaquark'];
   for (const v of visuals) for (const b of v.builders) assert.ok(!talkTypes.includes(b), `${v.id}: ${b}`);
+});
+
+test('a preset in a deck\'s world: the station\'s place added to it and to each key; a key\'s own `at` is a pan', async () => {
+  const { poseOf } = await import('../lib/pose.mjs');
+  assert.equal(poseOf(null), null);
+  const p = { at: [1, 2, 3], dist: 5, yaw: 10, pitch: 4, path: [[0, { dist: 9 }], [3, { at: [0, 1, 0], yaw: 20 }]] };
+  assert.deepEqual(poseOf(p, [100, 0, 0]), { at: [101, 2, 3], dist: 5, yaw: 10, pitch: 4, path: [[0, { at: [101, 2, 3], dist: 9, yaw: 10, pitch: 4 }], [3, { at: [100, 1, 0], dist: 5, yaw: 20, pitch: 4 }]] });
+  assert.deepEqual(poseOf({ at: [0, 0, 0], dist: 1, yaw: 0, pitch: 0 }), { at: [0, 0, 0], dist: 1, yaw: 0, pitch: 0 });
+});
+
+test('lhc-fcc-rings: the hand-off path starts on the clip\'s last frame, at speed, and comes to rest where `drift` stands', () => {
+  const v = visuals.find((x) => x.id === 'lhc-fcc-rings'), { 'clip-end': end, after, drift } = v.presets;
+  const [k0, k1] = after.path;
+  // two keys at 0 s: the stage starts on the second, and the first gives the curve its speed there
+  assert.equal(k0[0], 0); assert.equal(k1[0], 0);
+  assert.deepEqual(k1[1], { at: end.at, dist: end.dist, yaw: end.yaw, pitch: end.pitch });
+  assert.notDeepEqual(k0[1].at, k1[1].at);
+  // evenly spaced keys (the stage's curve takes no account of their times), ending at the rest pose
+  const ts = after.path.slice(1).map((k) => k[0]);
+  for (let i = 2; i < ts.length; i++) assert.ok(Math.abs((ts[i] - ts[i - 1]) - (ts[1] - ts[0])) < 1e-6, `key ${i}`);
+  const last = after.path.at(-1)[1];
+  for (const p of [after, drift]) assert.deepEqual({ at: p.at, dist: p.dist, yaw: p.yaw, pitch: p.pitch }, last);
+  assert.equal(end.path.length, 1);   // one key: the stage's idle breathing does not move it
+  assert.equal(after.steps.rings, 2);
+});
+
+test('lis-module: the camera\'s move keeps the fibre in the frame and ends where it rests', () => {
+  const v = visuals.find((x) => x.id === 'lis-module'), { orbit } = v.presets, fibre = v.object.anchors.fibre;
+  const last = orbit.path.at(-1);
+  assert.ok(last[0] >= 120, 'a move for a couple of minutes of talking');
+  assert.deepEqual({ dist: last[1].dist, yaw: last[1].yaw, pitch: last[1].pitch }, { dist: orbit.dist, yaw: orbit.yaw, pitch: orbit.pitch });
+  for (const [, k] of orbit.path) {
+    // on the mats' side with the fibre (yaw 90-180), never far off the fibre's axis
+    assert.ok(k.yaw > 100 && k.yaw < 175, `yaw ${k.yaw}`);
+    const at = k.at || orbit.at;
+    assert.ok(Math.hypot(at[0] - fibre[0], at[2] - fibre[2]) < 0.6, `at ${at}`);
+  }
+  // the pulse and the module turn together
+  assert.equal(v.companions[0].turn, undefined);
 });

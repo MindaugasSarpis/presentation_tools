@@ -1,11 +1,11 @@
 {
   "id": "lhcb-shaded",
-  "version": "1.0.0",
-  "when": "2026-12-13T20:06:04.776Z",
+  "version": "1.1.0",
+  "when": "2026-12-14T13:13:12.732Z",
   "gl": "d3d12",
   "frames": {
     "scifi.png": {
-      "sha256": "376105e8b7e3d94cadbf07f0689f6ecbff91a08bffb799817d5d86153ff2b8e2",
+      "sha256": "f3ef210672ea213dd601d6400b7a7a72670e28b933340bbecf72804d5d0790ce",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     },

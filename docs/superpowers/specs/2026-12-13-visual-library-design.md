@@ -396,6 +396,33 @@ one, edit this list and the code.
     the owner and Fable look at. A version replaces its visual's frames
     (git keeps the old ones).
 
+14. **A version that changes only its builder keeps its data files** (14 Dec, `lhcb-shaded` 1.1.0). Its `data`
+    are the earlier version's files under their own names, and `bake.outputs` names them without `{version}`,
+    so `visuals check` still compares a bake with them. Uploading the same bytes under a new name would only
+    add a second copy to the release. §4's "a new bake is a new version and a new file" stands.
+15. **`lis-module` 1.1.0 is refined from the published grains, not baked from the CAD** (14 Dec). The STEP
+    file was not on the machine. `bake/refine.py` fits a plane to each grain's neighbours (its normal, a
+    sheet's rim), jitters the stored millimetre lattice within that plane, adds grains on the same planes and
+    spreads a sheet's grains evenly. Nothing is placed where 1.0.0 had no surface. Its input is the public
+    1.0.0 file, by URL and sha256. A bake from the STEP (`bake/lis_module.py`) replaces it when the file
+    arrives, as the next version.
+16. **The camera's `path` ends; the form goes on** (14 Dec). A stage `path` holds still at its last key (and a
+    slide with a path has no idle sway). A visual that must never stand still turns a few degrees to and fro
+    by itself (`turn`: lis-module, about its fibre; lhc-fcc-rings on step 2), for ever. The presets' paths
+    carry the designed move; a path key may carry its own `at` (a pan).
+17. **Pins and the hand-off are components of the addon** (14 Dec): `<VisualPin>` follows an anchor's place
+    on screen, which the builder sends as each frame is drawn (`slidev-visuals:pin`); `<VisualAfterClip>`
+    hands a slide from its clip's last frame to the live world. The hand-off needs no engine change: the
+    slide stands at the clip's last view, the world rests under the clip as always, and at the clip's end
+    the component gives the stage a path whose first two keys are both at 0 s (the stage then starts on the
+    second, at the speed the first gives the curve), tells it the cover is off (`slidev-videos:cover`) and
+    fades the clip in 0.3 s. A longer cross-fade shows the standing last frame and the moving live picture
+    apart. An engine candidate could offer the same as its own API; until then this relies on rc.8's
+    `pathAt` and cover event, and `test/visuals.test.mjs` pins the path's shape.
+18. **`lhc-fcc-rings` is procedural from a committed map** (14 Dec): the map (6 kB) is built into the package
+    and the grains come from a seeded generator at build time, so there is no data file to publish. Its
+    orange FCC ring is the clip's: the hand-off needs the same picture.
+
 ## 11. The owner's answers (14 Dec 2026) and what is still open
 
 1. **The SciFi module STEP file**: the owner will provide it. It goes to

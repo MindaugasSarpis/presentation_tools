@@ -1,0 +1,28 @@
+{
+  "id": "lhc-fcc-rings",
+  "version": "1.0.0",
+  "when": "2026-12-14T13:13:12.732Z",
+  "gl": "d3d12",
+  "frames": {
+    "after.png": {
+      "sha256": "3b210ef29302e1619e52310578050dd2504bed1e755810c11d6ba31a8e08b177",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "clip-end.png": {
+      "sha256": "0d7dbc53e3ece36349d042d2f8d47bc0ad527e7b6cdd5da2ee9656f0b46352d6",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "drift.png": {
+      "sha256": "e1e15b33e9486e1bb91098939ae18e88420369d5d88aa31f7845c5d57b6fe1c2",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "look.png": {
+      "sha256": "79cfe5ff551f70d963234a9c08d8a7e5e341a6efb80e3eb4f30b69e7e7e0b734",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    }
+  }
+}

@@ -17,18 +17,19 @@ The design, the inventory and the decisions are in
 
 | visual | version | builders | what |
 |---|---|---|---|
-| `lis-module` | 1.0.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module and the light injection system's packets (LDFK, LPPM) |
+| `lis-module` | 1.1.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module, shaded grains, and the light injection system's packets (LDFK, LPPM) |
 | `globe` | 1.0.0 | `globe` | the Earth with LHCb's institutes, Lithuania outlined, arcs from Vilnius (LPPM's) |
-| `lhcb-shaded` | 1.0.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
+| `lhcb-shaded` | 1.1.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
 | `pentaquark` | 1.0.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
 | `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
+| `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
 
 ## In a talk
 
-Once the first tag exists (13 Dec 2026: not yet):
+Pin a tag (the newest: `visuals-v0.3.0`; the package's `CHANGELOG.md` lists each tag's visuals):
 
 ```json
-"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.1.0&path:/packages/visuals"
+"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.3.0&path:/packages/visuals"
 ```
 
 ```yaml
@@ -63,13 +64,42 @@ types to the talk's `stage:check` script; `pnpm talk check` reads them from
 there:
 
 ```json
-"stage:check": "slidev-stage-check . --types globe,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-interior"
+"stage:check": "slidev-stage-check . --types globe,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-interior"
 ```
 
 `visuals types` prints the list. Without it, `talk check`, `review` and
 `ready` report `unknown-type`. Grain budgets count only the objects that
 say `grains`. A preset is a pose to copy into a slide's
-`space:`, with `at` relative to the object's station.
+`space:`, with `at` relative to the object's station; a path key may carry an `at` of its own (a pan).
+
+**A word beside a part.** A visual with `anchors` (lis-module: `block`, `fibre`, `top`; lhc-fcc-rings: `lhc`,
+`fcc`, `p8`, `fccShaft`, `centre`) sends where they are on screen as each frame is drawn. `<VisualPin>` follows one,
+so the word stays with its part while the camera or the form moves:
+
+```html
+<VisualPin of="lis" anchor="block" :dx="14" :dy="-10" left="640px" top="410px" class="world-name">LIS</VisualPin>
+```
+
+`of` is the object's `name`, `dx` and `dy` are slide pixels off the anchor, and `left`, `top` are where it stands
+when no frame is drawn (the fallback's plates and stills, print). A pose can name an anchor too: `at: lis-block`.
+
+**From a clip to the live world.** On a slide whose clip ends on a view a visual can draw (lhc-fcc-rings and
+lhcb_to_fcc2.mp4), the slide stands at the preset of the clip's last frame, and `<VisualAfterClip>` hands over as
+the clip ends: the camera takes the preset's path, which goes on from the clip's last frame at the clip's speed, the
+world wakes, and the clip fades out.
+
+```yaml
+space: { at: [1010.41, -8.124, 35.181], dist: 70.114, yaw: 4.557, pitch: 47.576, sway: 0, dim: 0, ambient: 0,
+         path: [[0, { at: [1010.41, -8.124, 35.181], dist: 70.114, yaw: 4.557, pitch: 47.576 }]] }   # clip-end, the station at [1000, 0, 0]
+steps: { rings: 1 }
+```
+
+```html
+<VideoPlayer src="lhcb_to_fcc2.mp4" muted :controls="false" />
+<VisualAfterClip visual="lhc-fcc-rings" preset="after" :origin="[1000, 0, 0]" :steps="{ rings: 2 }" />
+```
+
+Without a running world (no WebGL, print) nothing happens and the clip holds its last frame.
 
 **Upgrading:**
 
@@ -112,7 +142,9 @@ A new version:
 
 1. Edit `builder.js`, `bake/` or `visual.json`.
 2. Bump `version` and add a `CHANGELOG.md` heading.
-3. Rename the data in `bake.outputs` (it carries `{version}`).
+3. Rename the data in `bake.outputs` (it carries `{version}`). A version that changes only the builder bakes
+   nothing: its `data` stay the earlier version's files, and `bake.outputs` names them without `{version}`
+   (lhcb-shaded 1.1.0).
 4. `visuals bake ID --store --pin`. The previous files move to
    `published`, still served to a deck that names them. Point the `object`'s
    `src` (and `shape`, `outline`) at the new names. `--pin` refuses a name

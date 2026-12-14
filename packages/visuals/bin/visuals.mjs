@@ -46,6 +46,7 @@ import { join, resolve, dirname, basename } from 'node:path';
 import { loadVisuals, problems, ROOT } from '../lib/manifest.mjs';
 import { cacheDir, cachedName, sha, store } from '../lib/data.mjs';
 import { decodePng, lumaDiff } from '../lib/png.mjs';
+import { poseOf } from '../lib/pose.mjs';
 import { ensure } from '../lib/data.mjs';
 
 const LOCK = '/tmp/slidev-stage-shots.lock';
@@ -223,9 +224,10 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
     const look = v.presets.look || Object.values(v.presets)[0];
     stations.push({ id: v.id, pos: [x, 0, 0], look: { target: [x + (look.at?.[0] || 0), look.at?.[1] || 0, look.at?.[2] || 0], dist: look.dist, yaw: look.yaw, pitch: look.pitch, sway: 0 }, objects });
     for (const [pid, p] of Object.entries(v.presets)) {
-      const at = [x + (p.at?.[0] || 0), p.at?.[1] || 0, p.at?.[2] || 0];
-      const space = { at, dist: p.dist, yaw: p.yaw, pitch: p.pitch, sway: 0, dim: 0, ambient: 0 };
-      if (p.path) space.path = p.path.map(([t, k]) => [t, { at, dist: k.dist ?? p.dist, yaw: k.yaw ?? p.yaw, pitch: k.pitch ?? p.pitch }]);
+      // the preset where the preview put the station (lib/pose.mjs: a key may carry an `at` of its own, a pan)
+      const { at, path, ...rest } = poseOf(p, [x, 0, 0]);
+      const space = { at, ...rest, sway: 0, dim: 0, ambient: 0 };
+      if (path) space.path = path;
       const steps = { ...allSteps, ...(v.steps || {}), ...(p.steps || {}) };
       slides.push({ space, steps, comment: `${v.id}@${v.version} · ${pid}: ${p.note || ''}` });
       index.push({ slide: slides.length, id: v.id, version: v.version, preset: pid });

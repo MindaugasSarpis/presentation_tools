@@ -35,13 +35,14 @@ const mix3 = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 // the shaders' hash(aSeed * 9.0) with aSeed a uniform random number: here, a seeded one
 const hashOf = (random) => () => { const x = Math.sin(random() * 9 * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
 
-// Int16 [x, y, z, part] in mm (the lhcb plugin's format) → the stage's frame in metres: the stage draws
-// W(x, y, z) = [z·S, y·S·T, x·S·T] in its units (S units a metre); divided by S that is [z, y·T, x·T] m.
-function readBin(buf, T) {
-  const raw = new Int16Array(buf.buffer, buf.byteOffset, buf.byteLength / 2), n = raw.length / 4;
+// Int16 [x, y, z, part] in mm (the lhcb plugin's format; `unit` mm a count: lis-module 1.1.0 stores tenths)
+// → the stage's frame in metres: the stage draws W(x, y, z) = [z·S, y·S·T, x·S·T] in its units (S units a
+// metre); divided by S that is [z, y·T, x·T] m.
+function readBin(buf, T, unit = 1) {
+  const raw = new Int16Array(buf.buffer, buf.byteOffset, buf.byteLength / 2), n = raw.length / 4, U = unit / 1000;
   const pos = new Float32Array(n * 3), part = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
-    const x = raw[i * 4] / 1000, y = raw[i * 4 + 1] / 1000, z = raw[i * 4 + 2] / 1000;
+    const x = raw[i * 4] * U, y = raw[i * 4 + 1] * U, z = raw[i * 4 + 2] * U;
     pos[i * 3] = z; pos[i * 3 + 1] = y * T; pos[i * 3 + 2] = x * T; part[i] = raw[i * 4 + 3];
   }
   return { n, pos, part };
@@ -55,29 +56,47 @@ const grainMetres = (size, S) => r6(size * 72 / 900 * 2 * Math.tan(FOV / 2 * D2R
 // A recipe returns { S, pos (Float32, metres), groups, body? }. A group: { name, subs: [{ suffix, idx, size (m),
 // rgb(i) → linear [r, g, b], bright(i) → the shader's alpha (may pass 1) }], look: { maxSize, near (m), twinkle, cover } }.
 export const RECIPES = {
-  // the stage's lhcb `detector` on the module's grains (stage/plugins/lhcb.js, stage/grains.js):
-  // a = alpha·(0.55 + 0.45·hash)·partAlpha, one size, cap NEAR.size 48 px, near fade 1.5-5 units, twinkle 0.14
+  // lis-module/builder.js's MODULE_VERT at rest (step 1, the front long past), without what depends on the
+  // view (a sheet seen edge-on stepping back, the lamp's glint, the far end's fog: Scienced's camera moves
+  // on its own): a = alpha·(0.86 + 0.14·hash)·partAlpha, times mix(shade, 1, |n·key|)·(1 + edge·rim) on a
+  // sheet with col·mix(0.82, 1.05, |n·key|), times (1 + 0.5·edge) on a line, times 0.62 where a grain has no
+  // face; size·partSize; cap 14 px, near fade 1-3 units, twinkle 0.14. A file without shapes (1.0.0's) is
+  // drawn as grains without faces.
   'lis-module': (v, data) => {
     const o = v.object, S = o.scale ?? 8, T = o.stretch ?? 1, h = hashOf(rng(7));
-    const { n, pos, part } = readBin(data(o.src), T);
+    const { n, pos, part } = readBin(data(o.src), T, o.unit ?? 1);
+    const shape = o.shape ? data(o.shape) : null;
     const seed = Float32Array.from({ length: n }, h);
+    const K = o.key || [0.5, 0.45, -0.74], kl = Math.hypot(...K), Kn = K.map((x) => x / kl);
+    const shade = o.shade ?? 0.3, edge = o.edge ?? 0.9, alpha = o.alpha ?? 0.5;
+    // → [gain, colour factor]: the shape's x, y, z are the stage's z, y, x (as the positions)
+    const face = (i) => {
+      if (!shape) return [0.62, 1];
+      const rim = shape[i * 4 + 3] / 255;
+      if (rim > 0.998) return [1 + 0.5 * edge, 1];
+      const nx = shape[i * 4 + 2] / 255 * 2 - 1, ny = shape[i * 4 + 1] / 255 * 2 - 1, nz = shape[i * 4] / 255 * 2 - 1, nn = nx * nx + ny * ny + nz * nz;
+      if (nn <= 0.25) return [0.62, 1];
+      const lit = Math.abs((nx * Kn[0] + ny * Kn[1] + nz * Kn[2]) / Math.sqrt(nn));
+      return [(shade + (1 - shade) * lit) * (1 + edge * rim), 0.82 + 0.23 * lit];
+    };
+    const look = { maxSize: o.near?.size ?? 14, near: [(o.near?.from ?? 1) / S, (o.near?.to ?? 3) / S], twinkle: 0.14, cover: false };
     const groups = new Map();
     for (const [slot, g] of Object.entries(v.export.scienced.groups)) {
       const k = PARTS.indexOf(slot), p = o.parts[slot] || {};
-      const rgb = lin(p.color || o.color || '#5b93ff'), pa = p.alpha ?? 1, alpha = o.alpha ?? 0.16;
-      groups.set(k, { name: g.name, look: { maxSize: 48, near: [1.5 / S, 5 / S], twinkle: 0.14, cover: false },
-        subs: [{ suffix: '', idx: [], size: grainMetres(o.size ?? 1, S), rgb: () => rgb, bright: (i) => alpha * (0.55 + 0.45 * seed[i]) * pa }] });
+      const base = lin(p.color || o.color || '#9cc4ff'), pa = p.alpha ?? 1;
+      groups.set(k, { name: g.name, look,
+        subs: [{ suffix: '', idx: [], size: grainMetres((o.size ?? 0.55) * (p.size ?? 1), S), rgb: (i) => { const f = face(i)[1]; return base.map((c) => Math.min(1, c * f)); }, bright: (i) => alpha * (0.86 + 0.14 * seed[i]) * pa * face(i)[0] }] });
     }
     for (let i = 0; i < n; i++) groups.get(part[i])?.subs[0].idx.push(i);
     const out = [...groups.values()];
     // the light injection system's light at rest (lis-module-pulse, step 1: the block and its fibre a faint
-    // white line, base 0.1 and 0.05 times its alpha; lib/grains.js's PLACE: cap 48, near 1.5-5 units)
+    // white line, base 0.07 times its alpha; cap 20 px, near 1-3 units)
     const pulse = v.companions?.find((c) => c.type === 'lis-module-pulse');
     if (pulse) {
       const idx = []; for (let i = 0; i < n; i++) if (part[i] === 5 || part[i] === 7) idx.push(i);
-      const pa = pulse.alpha ?? 0.9;
-      out.push({ name: 'lis_light', look: { maxSize: 48, near: [1.5 / S, 5 / S], twinkle: 0.14, cover: false },
-        subs: [{ suffix: '', idx, size: grainMetres(pulse.size ?? 1.6, S), rgb: () => lin(pulse.color || '#ffffff'), bright: (i) => pa * (part[i] === 5 ? 0.1 : 0.05) }] });
+      const pa = pulse.alpha ?? 0.8;
+      out.push({ name: 'lis_light', look: { maxSize: 20, near: [1 / S, 3 / S], twinkle: 0.14, cover: false },
+        subs: [{ suffix: '', idx, size: grainMetres(pulse.size ?? 0.7, S), rgb: () => lin(pulse.color || '#ffffff'), bright: () => pa * 0.07 }] });
     }
     return { S, pos, groups: out };
   },
@@ -114,22 +133,34 @@ export const RECIPES = {
     }
     for (let i = 0; i < n; i++) { const g = groups.get(part[i]); if (g) g.subs[edge(i) > 0.5 ? 1 : 0].idx.push(i); }
     const out = [...groups.values()];
-    // The step that focuses one part (LPPM's click, the builder's uFocus = 1): that part white and ×1.2, every
-    // other part ×0.12, the person ×0.5. Scienced shows and hides nodes but cannot change a node's colour, so
-    // the focus is nodes of its own, hidden on the other steps: `<part>_focus`, `context` (every 8th grain of
-    // the rest at 0.12 · 8^(1/2.2): a grain emits (rgb·a)^2.2, so the same light from fewer grains) and `person_dim`.
+    // The step that focuses one part (LPPM's click, the builder's uFocus = 1; lhcb-shaded 1.1.0's `focus`): that
+    // part white, weighed by focus.gain, a face seen edge-on from the focus preset's camera left focus.graze
+    // of its light (the builder takes each frame's view; an export is one set of colours, so it takes the
+    // preset's), its edges × (1 + focus.edge), its grains focus.size the size; every other part × focus.rest,
+    // the person × focus.person. Scienced shows and hides nodes but cannot change a node's colour, so the focus
+    // is nodes of its own, hidden on the other steps: `<part>_focus`, `context` (every 8th grain of the rest at
+    // rest · 8^(1/2.2): a grain emits (rgb·a)^2.2, so the same light from fewer grains) and `person_dim`.
     const fx = opts.focus === false ? null : v.export.scienced.focus;
     if (fx) {
       const k0 = PARTS.indexOf(fx.part), fg = groups.get(k0), pg = groups.get(10), look = fg.look;
       const sub = (suffix, idx, size, rgb, bright) => ({ suffix, idx, size, rgb, bright });
       const white = () => [1, 1, 1];
-      out.push({ name: `${fx.part}_focus`, hidden: true, look, subs: fg.subs.map((s0) => sub(s0.suffix, s0.idx, s0.size, white, (i) => s0.bright(i) * 1.2)) });
+      const F = { gain: 1, size: 0.5, graze: 0.3, edge: 1.2, rest: 0.12, person: 0.5, ...(o.focus || {}) };
+      const cam = v.presets[fx.preset] || {}, cy = (cam.yaw || 0) * D2R, cp = (cam.pitch || 0) * D2R;
+      const view = [Math.cos(cp) * Math.sin(cy), Math.sin(cp), Math.cos(cp) * Math.cos(cy)];
+      const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+      const facing = (i) => {
+        const nx = shape[i * 4 + 2] / 255 * 2 - 1, ny = shape[i * 4 + 1] / 255 * 2 - 1, nz = shape[i * 4] / 255 * 2 - 1, nn = nx * nx + ny * ny + nz * nz;
+        return nn > 0.25 ? Math.abs((nx * view[0] + ny * view[1] + nz * view[2]) / Math.sqrt(nn)) : 1;
+      };
+      out.push({ name: `${fx.part}_focus`, hidden: true, look, subs: fg.subs.map((s0) => sub(s0.suffix, s0.idx, r6(s0.size * F.size), white,
+        (i) => s0.bright(i) * F.gain * (F.graze + (1 - F.graze) * smooth(facing(i) / 0.6)) * (1 + F.edge * edge(i)))) });
       const ctx = [[], []];
       for (const [k, g] of groups) if (k !== k0 && k !== 10) g.subs.forEach((s0, e) => { for (const i of s0.idx) if (i % 8 === 0) ctx[e].push(i); });
       const brightOf = (i) => groups.get(part[i]).subs[edge(i) > 0.5 ? 1 : 0].bright(i);
       const rgbOf = (i) => groups.get(part[i]).subs[0].rgb(i);
-      out.push({ name: 'context', hidden: true, look, subs: fg.subs.map((s0, e) => sub(s0.suffix, ctx[e], s0.size, rgbOf, (i) => brightOf(i) * 0.12 * 8 ** (1 / 2.2))) });   // 1 grain in 8 carries the 8 grains' light: (a·k)^2.2 = 8·a^2.2
-      if (pg) out.push({ name: 'person_dim', hidden: true, look, subs: pg.subs.map((s0) => sub(s0.suffix, s0.idx, s0.size, s0.rgb, (i) => s0.bright(i) * 0.5)) });
+      out.push({ name: 'context', hidden: true, look, subs: fg.subs.map((s0, e) => sub(s0.suffix, ctx[e], s0.size, rgbOf, (i) => brightOf(i) * F.rest * 8 ** (1 / 2.2))) });   // 1 grain in 8 carries the 8 grains' light: (a·k)^2.2 = 8·a^2.2
+      if (pg) out.push({ name: 'person_dim', hidden: true, look, subs: pg.subs.map((s0) => sub(s0.suffix, s0.idx, s0.size, s0.rgb, (i) => s0.bright(i) * F.person)) });
     }
     return { S, pos, groups: out };
   },

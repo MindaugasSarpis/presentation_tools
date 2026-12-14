@@ -27,7 +27,7 @@ import { withDefaults } from '../lib/defaults.js'
 // to the stage's grain budget on a lower tier, the form hidden while it is not shown,
 // and its grains smaller and fading sooner near the camera (Innoday's close pulls back
 // past it).
-import { BufferGeometry, BufferAttribute, Points, Group, ShaderMaterial, AdditiveBlending, Color, Vector3, Vector4, Matrix4, Mesh, LineSegments, EdgesGeometry, DoubleSide } from 'three'
+import { BufferGeometry, BufferAttribute, Points, Group, ShaderMaterial, AdditiveBlending, Color, Vector2, Vector3, Vector4, Matrix4, Mesh, LineSegments, EdgesGeometry, DoubleSide } from 'three'
 let trajectories = null   // library: from install()
 // LPPM: no cover latch here; the grains build at once
 const places = { when: (fn) => { fn(); return () => {} } }
@@ -114,7 +114,9 @@ function geometry(n, attrs) {
 //     edgeGain?: 0.8, cascade?: { after: 7 (world-s after the crossing), rate: 0.28, speed: 12 },
 //     mesh?: 'data/lhcb-mesh.glb' (hero/export_mesh.py: each part a mesh named after it),
 //     meshLook?: { face: 0.03, rim: 0.5, lines: 0.35, angle: 25, gain?: [× 10], lineGain?: [× 10],
-//     person?: { color, face, rim, lines, angle } }, grains?: true }
+//     person?: { color, face, rim, lines, angle } }, grains?: true,
+//     focus?: { gain: 1, size: 0.5, graze: 0.3, edge: 1.2, rest: 0.12, person: 0.5 } (step 3: the SciFi's weight, its grains'
+//     size, the share left to a face seen edge-on, its edges' gain; the other parts' and the person's share) }
 // With `mesh` (owner, 20 Oct: "Doesn't have to be point cloud if that looks better") the
 // parts are also drawn as surfaces: faint faces, their silhouettes glowing (a rim by the
 // view angle) and their feature edges as fine lines, each part in its colour, added on as
@@ -143,6 +145,8 @@ uniform float uCrossT, uCrossHide, uLight;
 uniform vec3 uParts[10], uLight3, uPersonCol;
 uniform float uPersonGain;
 uniform float uShade, uEdgeGain, uCascT, uCascR, uCascV, uUseParts, uFocus;   // LPPM: uFocus
+uniform vec4 uFocusLook;   // library: the focused part's gain, size, edge-on share, edge gain
+uniform vec2 uFocusRest;   // library: the other parts' and the person's share in the focus
 uniform vec4 uHole;   // Innoday: a small disc on screen round this point (object space; w: radius, of the half-height) is left clear
 void main() {
   if (uShowT > 1e8) { hide(); return; }
@@ -169,13 +173,24 @@ void main() {
     a *= mix(uShade, 1.0, lit) * (1.0 + uEdgeGain * edge * (person ? 0.0 : 1.0));
     col *= mix(0.8, 1.05, lit);
   }
-  // LPPM: step 3, the SciFi (part 5) white and brighter, every other part faint, the person half
+  // LPPM: step 3, the SciFi (part 5) white, every other part faint, the person half.
+  // library 1.1.0: the SciFi no longer brighter (× 1.2): seen side on, its stations' great faces lie along
+  // the line of sight and all their grains fell in a few columns of pixels, a white bar with a halo. Now a
+  // grain of a face seen edge-on steps back (uFocusLook.z; by its normal against the view), the grains are
+  // finer (.y), the feature edges brighter (.w), and the whole is weighed by .x: three stations of four
+  // layers each, not a glow.
+  float fsize = 1.0;
   if (uFocus > 0.0) {
     bool sci = aPart > 4.5 && aPart < 5.5;
-    col = sci ? mix(col, vec3(1.0), uFocus) : col;
-    a *= sci ? mix(1.0, 1.2, uFocus) : mix(1.0, person ? 0.5 : 0.12, uFocus);
+    if (sci) {
+      col = mix(col, vec3(1.0), uFocus);
+      float facing = 1.0;
+      if (dot(nrm, nrm) > 0.25) facing = abs(dot(normalize(mat3(modelViewMatrix) * normalize(nrm)), normalize(-(modelViewMatrix * vec4(position, 1.0)).xyz)));
+      a *= mix(1.0, uFocusLook.x * mix(uFocusLook.z, 1.0, smoothstep(0.0, 0.6, facing)) * (1.0 + uFocusLook.w * edge), uFocus);
+      fsize = mix(1.0, uFocusLook.y, uFocus);
+    } else a *= mix(1.0, person ? uFocusRest.y : uFocusRest.x, uFocus);
   }   // the beam pipe (part 1) read as a stick when lit, then as a stray dash: not drawn; the VELO (0), its grains packed round the vertex, read as a white-hot blob: dimmed; the calorimeters and muon stations (7-9), spread over the widest walls, read as haze: doubled
-  float size = uSize * (1.0 - 0.25 * edge);
+  float size = uSize * (1.0 - 0.25 * edge) * fsize;
   if (uHitT < 1e8) {
     float h = uTime - uHitT;
     if (aHit > 0.5) {
@@ -294,6 +309,8 @@ function buildDetector(o, ctx) {
     uDim: { value: 1 }, uShade: { value: o.shade ?? 0.45 }, uEdgeGain: { value: o.edgeGain ?? 0.8 },
     uCascT: { value: 1e9 }, uCascR: { value: o.cascade?.rate ?? 0.28 }, uCascV: { value: o.cascade?.speed ?? 12 },
     uFocus: { value: 0 },   // LPPM
+    uFocusLook: { value: new Vector4(o.focus?.gain ?? 1, o.focus?.size ?? 0.5, o.focus?.graze ?? 0.3, o.focus?.edge ?? 1.2) },   // library
+    uFocusRest: { value: new Vector2(o.focus?.rest ?? 0.12, o.focus?.person ?? 0.5) },   // library
   })
   const u = mat.uniforms
   const build = (buf, ev, shapeBuf) => {

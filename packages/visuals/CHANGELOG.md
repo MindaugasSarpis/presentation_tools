@@ -1,5 +1,14 @@
 # slidev-addon-visuals
 
+## 0.3.0 (14 Dec 2026)
+
+- `lis-module` 1.1.0: finer grains with normals from the published ones (296 000), its own shader, a pulse with a head and a tail that spills into the mats, a slow camera move and a perpetual `turn` (the owner on LPPM slide 13: "more resolved and dynamic, some panning, orbitting").
+- `lhcb-shaded` 1.1.0: the SciFi focus reads as three stations, not a white glow.
+- `lhc-fcc-rings` 1.0.0, new: the LHC and FCC rings live, to take over from the clip lhcb_to_fcc2.mp4 at its last frame and keep moving.
+- Components (the addon now ships `components/`): `<VisualPin>` keeps a word beside a part while the camera moves (the builders send their anchors' places on screen, `slidev-visuals:pin`); `<VisualAfterClip>` hands a slide from its clip's last frame to the live world.
+- A preset's path key may carry its own `at` (a pan). A version that changes only its builder keeps its data files (lhcb-shaded 1.1.0 draws `lhcb-shaded-1.0.0.bin`).
+- `visuals export scienced` follows the new looks (lis-module's shading from its normals; the focus by lhcb-shaded's `focus`); pins renewed.
+
 ## 0.2.0 (14 Dec 2026, tag visuals-v0.2.0)
 
 - `visuals export scienced`: lis-module, lhcb-shaded and globe as Scienced explainer folders (manifest format 1; scene.glb with quantised, meshopt-compressed grains, LOD chunks and a mobile prefix; a points route for Scienced's grains hook and an instanced route for its stock viewer; dark and light themes), deterministic and pinned in each visual.json (`export.scienced`). `scripts/scienced-reference.mjs` renders an export with the hook. Contract: docs/visuals/scienced-export.md.
