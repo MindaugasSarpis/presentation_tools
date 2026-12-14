@@ -1,5 +1,9 @@
 # slidev-addon-visuals
 
+## 0.4.0 (14 Dec 2026)
+
+- `lis-module` 1.2.0: the grains sampled from the module's CAD itself (the owner's STEP file, private), with each face's own normal and the parts' real feature edges; an even spread. Same builder, presets and file format as 1.1.0.
+
 ## 0.3.0 (14 Dec 2026)
 
 - `lis-module` 1.1.0: finer grains with normals from the published ones (296 000), its own shader, a pulse with a head and a tail that spills into the mats, a slow camera move and a perpetual `turn` (the owner on LPPM slide 13: "more resolved and dynamic, some panning, orbitting").

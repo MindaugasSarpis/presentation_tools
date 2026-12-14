@@ -1,5 +1,15 @@
 # lis-module
 
+## 1.2.0 (14 Dec 2026)
+
+The owner gave the module's STEP file on 14 Dec, the day 1.1.0 was tagged.
+
+- **Grains from the CAD itself.** 1.1.0 refined the published 1.0.0 grains; 1.2.0 samples the surfaces. FreeCAD 1.1.3 tessellates each of the assembly's 7 236 parts to within 0.4 mm (about 6.2 million triangles; `bake/lis_module.py`), and `bake/sample.py` puts the grains on them: three times too many candidates thrown on the faces, the nearest of neighbours dropped until each part group's count is left, so the spread is even and every grain lies on a triangle; and grains along each part's feature edges (faces turning more than 32°), which are the outlines a drawing would have. Each grain carries its face's own normal. 296 000 grains, the same file format as 1.1.0 (`lis-module-1.2.0.bin`, `.shape.bin`); `visuals check lis-module` gives the same bytes twice. The STEP file is private: it is in no repository and on no release; only the grains are published.
+- What it changes on screen: the mats' real outlines (their tapered ends), the cold box, the pipes and the injection block with its fibre loops read as drawn parts; the sheets are even, without 1.1.0's mottling. The counts per part group are 1.1.0's, so the parts' weights hold.
+- Look: `edge` 0.45 (0.9: real edges are lines of grains, brighter by themselves), `gloss` 0.16 (0.28), the cold box 0.28 (0.36), cooling 0.55 (1), the block 0.26 (0.3). The builder, the pulse, the presets and the camera's move are 1.1.0's.
+- Budget as 1.1.0: 296 000 grains at tier 0, every second at tier 1, every fifth at tier 2. The probe on d3d12 (RTX 5080): 60 fps at tier 0 and tier 2.
+- `bake/refine.py` is gone with its purpose (it is at visuals-v0.3.0). 1.1.0's files stay on the release for a deck pinned to them.
+
 ## 1.1.0 (14 Dec 2026)
 
 The owner on LPPM's slide 13 (13 Dec): "could be more resolved and dynamic, some panning, orbitting".

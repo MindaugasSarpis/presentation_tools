@@ -1,14 +1,16 @@
-# Library copy of talks/2026_12_02_LDFK/bake/lis_module.py @ talk/ldfk (a86fa0f, 1 Dec 2026), unchanged but for
-# this header. Run it through `visuals bake lis-module` (packages/visuals/bin/visuals.mjs), which sets STEP_IN and
-# BIN_OUT and checks the output's sha256. Fixed seed (7): the same STEP and the same FreeCAD give the same file.
+# lis-module 1.2.0, stage 1 of 2 (FreeCAD): the module's CAD as triangles, part by part.
 #
-# Bakes public/data/lis-module.bin: the end of a SciFi module as grains, for the stage's
-# `detector` builder (slide „Šviesos įvedimo sistema modulio gale“, station `lis`).
+#   STEP_IN=module.stp BIN_OUT=… SHAPE_OUT=… PYTHON=python freecadcmd bake/lis_module.py
 #
-# The source is the module's CAD assembly as a STEP file (the owner's, 27 Nov 2026; it is not in
-# this repository and is not to be added to it). FreeCAD reads it with the part names, each
-# solid's surface is tessellated, and points are scattered over the triangles, more or fewer per
-# mm2 by the kind of part. A point carries the group of its part in the builder's fourth field:
+# Run through `visuals bake lis-module` (packages/visuals/bin/visuals.mjs), which sets those and checks the
+# outputs' sha256. FreeCAD 1.1.3 (micromamba env visuals-freecad) reads the STEP assembly with its part
+# names and tessellates each solid; the triangles go to a temporary .npz, and stage 2 (bake/sample.py, the
+# outreach_talks env's NumPy and SciPy, which FreeCAD's Python lacks) puts the grains on them.
+#
+# The source is the module's CAD assembly as a STEP file (the owner's; private: it is not in this repository
+# and is never to be added to it or to a release). It was LDFK's bake of 1 Dec 2026 (talks/2026_12_02_LDFK/
+# bake/lis_module.py @ a86fa0f) that first read it, on the owner's Mac, and made 1.0.0's grains; the part
+# rules below are that bake's. A grain carries the group of its part in the data's fourth field:
 #
 #   0 velo    fibre mats 1 and 3              4 magnet  cooling bars, thermal straps, lines
 #   1 pipe    honeycomb panels, end pieces    5 scifi   the light injection block (LEDs, sockets)
@@ -16,23 +18,19 @@
 #   3 ut      flex circuits, connectors,                four mats can be told apart)
 #             the electronics box             7 ecal    the light injection fibres across the mats
 #
-# (the names are the builder's part slots, `parts` in space.json sets their colours). Screws and
-# washers are left out. The mats and panels run 2,2 m from the box: only the last metre is kept,
-# thinning out over its far half. The file is little-endian Int16 [x, y, z, group] in mm, in the
-# builder's frame (z along the module, 0 at the plane of the light sensors; y across it; x through
-# its thickness), shuffled.
-#
-#   STEP_IN=/path/to/module.stp /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd bake/lis_module.py
-#
-# from the talk's directory; about a minute, 1,2 MB (the seed is fixed, so a re-run gives the same
-# file from the same STEP).
-import os, re, random, struct
+# (the names are the builder's part slots). Screws and washers are left out. The frame is the builder's: z
+# along the module, 0 at the plane of the light sensors; y across it; x through its thickness; millimetres.
+import os, re, subprocess, sys, tempfile
+import numpy as np
 import FreeCAD, Import
 
 SRC = os.environ['STEP_IN']
-OUT = os.environ.get('BIN_OUT', 'public/data/lis-module.bin')
+OUT, OUT_SHAPE = os.environ['BIN_OUT'], os.environ['SHAPE_OUT']
+PYTHON = os.environ.get('PYTHON', 'python3')
+HERE = os.path.dirname(os.path.abspath(__file__))
 
-# first match wins, on 'part/parent': [pattern, points per mm2, group]
+# first match wins, on 'part/parent': [pattern, weight of its area within its group, group]. The weights are
+# LDFK's densities (points per mm2): stage 2 keeps their ratios inside a group and sets each group's count.
 RULES = [
     (r'PROLONGEMENT FIBRE INJ', 3.0, 7),
     (r'INJ|LED_|DOUILLE|^FIls', 0.6, 5),
@@ -47,7 +45,7 @@ RULES = [
     (r'BARRETTE', 0.03, 1),
 ]
 Z0, Y0 = 150.0, -55.0        # the sensor plane and the module's middle, in the CAD's mm
-CUT, FADE = -1000.0, 500.0   # keep z > CUT; thin out over the first FADE mm
+DEFLECTION = 0.4             # mm: how far a triangle may lie off a curved surface (1.0.0: 1.5)
 
 
 def labels(o):
@@ -72,29 +70,36 @@ def rule(two):
 doc = FreeCAD.newDocument('m')
 Import.insert(SRC, 'm')
 doc.recompute()
-random.seed(7)
-rows = []
+verts, tris, part_of, dens_of, group_of, names = [], [], [], [], [], []
+base = 0
+# the document's own order is the STEP's: the same file gives the same parts in the same order
 for o in doc.Objects:
     if not o.isDerivedFrom('Part::Feature') or o.Shape.isNull() or not o.Shape.Faces:
         continue
-    dens, group = rule('/'.join(labels(o)[:2]))
+    two = '/'.join(labels(o)[:2])
+    dens, group = rule(two)
     if dens <= 0:
         continue
-    verts, tris = o.Shape.tessellate(1.5)
+    V, T = o.Shape.tessellate(DEFLECTION)
+    if not T:
+        continue
     m = o.getGlobalPlacement().multiply(o.Placement.inverse())   # the shape already carries o.Placement
-    V = [m.multVec(v) for v in verts]
-    for a, b, c in tris:
-        A, B, C = V[a], V[b], V[c]
-        n = (B - A).cross(C - A).Length * 0.5 * dens
-        for _ in range(int(n) + (1 if random.random() < n - int(n) else 0)):
-            u, v = random.random(), random.random()
-            if u + v > 1:
-                u, v = 1 - u, 1 - v
-            P = A + (B - A) * u + (C - A) * v
-            if random.random() < min(1.0, max(0.0, (P.z - CUT) / FADE)):
-                rows.append((round(P.x), round(P.y - Y0), round(P.z - Z0), group))
-random.shuffle(rows)
-with open(OUT, 'wb') as f:
-    for r in rows:
-        f.write(struct.pack('<4h', *r))
-print(len(rows), 'grains ->', OUT)
+    P = np.array([[p.x, p.y - Y0, p.z - Z0] for p in (m.multVec(v) for v in V)], dtype=np.float64)
+    verts.append(P)
+    tris.append(np.asarray(T, dtype=np.int64) + base)
+    part_of.append(np.full(len(T), len(names), dtype=np.int32))
+    dens_of.append(dens); group_of.append(group); names.append(two)
+    base += len(P)
+
+keep = os.environ.get('TRIANGLES_OUT')   # for work on stage 2: the triangles stay there, and stage 2 is not run
+tmp = keep or os.path.join(tempfile.mkdtemp(prefix='lis-module-'), 'triangles.npz')
+np.savez(tmp, verts=np.concatenate(verts), tris=np.concatenate(tris), part=np.concatenate(part_of),
+         dens=np.asarray(dens_of, dtype=np.float64), group=np.asarray(group_of, dtype=np.int32))
+print(len(names), 'parts,', base, 'vertices,', sum(len(t) for t in tris), 'triangles ->', tmp)
+sys.stdout.flush()
+if keep:
+    sys.exit(0)
+# stage 2 in a clean environment of its own interpreter (FreeCAD's PYTHONHOME and paths must not reach it)
+env = {k: v for k, v in os.environ.items() if not k.startswith('PYTHON') or k == 'PYTHONHASHSEED'}
+subprocess.check_call([PYTHON, os.path.join(HERE, 'sample.py'), tmp, OUT, OUT_SHAPE], env=env)
+os.remove(tmp)

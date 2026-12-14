@@ -17,7 +17,7 @@ The design, the inventory and the decisions are in
 
 | visual | version | builders | what |
 |---|---|---|---|
-| `lis-module` | 1.1.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module, shaded grains, and the light injection system's packets (LDFK, LPPM) |
+| `lis-module` | 1.2.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module, shaded grains, and the light injection system's packets (LDFK, LPPM) |
 | `globe` | 1.0.0 | `globe` | the Earth with LHCb's institutes, Lithuania outlined, arcs from Vilnius (LPPM's) |
 | `lhcb-shaded` | 1.1.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
 | `pentaquark` | 1.0.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
@@ -26,10 +26,10 @@ The design, the inventory and the decisions are in
 
 ## In a talk
 
-Pin a tag (the newest: `visuals-v0.3.0`; the package's `CHANGELOG.md` lists each tag's visuals):
+Pin a tag (the newest: `visuals-v0.4.0`; the package's `CHANGELOG.md` lists each tag's visuals):
 
 ```json
-"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.3.0&path:/packages/visuals"
+"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.4.0&path:/packages/visuals"
 ```
 
 ```yaml

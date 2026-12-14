@@ -423,6 +423,14 @@ one, edit this list and the code.
     and the grains come from a seeded generator at build time, so there is no data file to publish. Its
     orange FCC ring is the clip's: the hand-off needs the same picture.
 
+19. **`lis-module` 1.2.0 is baked from the CAD** (14 Dec, the evening: the owner gave the STEP file in the
+    session). Two stages, because FreeCAD's Python has no SciPy: `bake/lis_module.py` (FreeCAD 1.1.3) writes
+    each part's triangles, `bake/sample.py` (the outreach env) puts the grains on them. The spread is made
+    even by dropping candidates, not by moving grains, so every grain lies on a triangle. Feature edges come
+    from the welded triangles (faces turning more than 32 degrees). The STEP file is a private input with its
+    sha256 in the manifest; `visuals check lis-module` needs it on the machine. Decision 15's refinement
+    (1.1.0) is superseded; its files stay published.
+
 ## 11. The owner's answers (14 Dec 2026) and what is still open
 
 1. **The SciFi module STEP file**: the owner will provide it. It goes to

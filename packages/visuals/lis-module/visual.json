@@ -1,53 +1,57 @@
 {
   "id": "lis-module",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "title": "The end of a LHCb SciFi module: fibre mats, cold box and the light injection system, as grains",
   "builders": [
     "lis-module",
     "lis-module-pulse"
   ],
-  "licence": "Grains derived from the module's CAD (LHCb SciFi; the owner's STEP file, not published). The grains are public (LDFK's deploy, 2 Dec 2026; a denser bake may be published, the owner, 14 Dec 2026); the CAD stays private.",
+  "licence": "Grains sampled from the module's CAD (LHCb SciFi; the owner's STEP file, private: never in git, never on a release). The grains are public (LDFK's deploy, 2 Dec 2026; a denser cloud may be published: the owner, 14 Dec 2026).",
   "credit": "LHCb SciFi module geometry (CAD courtesy of the LHCb SciFi group)",
   "inputs": [
     {
-      "name": "lis-module-1.0.0.bin",
-      "sha256": "08446ca64fc4b1c37b0fa3b571a84898393bdf8948deb1b7c2b896ea7901ce17",
-      "url": "https://github.com/MindaugasSarpis/slidev-videos/releases/download/visuals-data/lis-module-1.0.0.bin",
-      "licence": "public: grains derived from the module's CAD (LHCb SciFi), published with LDFK's deploy of 2 Dec 2026 and on the visuals-data release",
-      "provenance": "this visual's 1.0.0 data: LDFK's bake of 1 Dec 2026 (bake/lis_module.py, FreeCAD, on the owner's Mac) of the owner's SciFi module STEP file of 27 Nov 2026. 152 665 grains, Int16 [x, y, z, group] in mm."
+      "name": "module.stp",
+      "sha256": "fb9b16eefecf0adebeb1337444023645064239fe9bc9b85b2bcfb8f27d40476a",
+      "private": true,
+      "licence": "private: the owner's CAD of a SciFi module; never in git, never on a release",
+      "provenance": "the owner's SciFi module CAD assembly (one STEP file, 40 429 719 B), given in the session on 14 Dec 2026; the file LDFK's bake of 1 Dec read for 1.0.0. Put it at $SLIDEV_VISUALS_INPUTS/module.stp."
     }
   ],
   "bake": {
     "cmd": [
-      "{python}",
-      "{dir}/bake/refine.py",
-      "{in:lis-module-1.0.0.bin}",
-      "{out:lis-module.bin}",
-      "{out:lis-module.shape.bin}"
+      "{freecadcmd}",
+      "{dir}/bake/lis_module.py"
     ],
+    "env": {
+      "STEP_IN": "{in:module.stp}",
+      "BIN_OUT": "{out:lis-module.bin}",
+      "SHAPE_OUT": "{out:lis-module.shape.bin}",
+      "PYTHON": "{python}"
+    },
     "tools": {
-      "python": "3.14 (outreach_talks env)",
-      "numpy": "2.5.0 (conda-forge, its OpenBLAS: another LAPACK may round eigenvectors otherwise and give other bytes; the pins are this env's)",
+      "freecad": "1.1.3 (conda-forge, micromamba env visuals-freecad): reads the STEP and tessellates each part (stage 1, bake/lis_module.py)",
+      "python": "3.14 (outreach_talks env): stage 2, bake/sample.py",
+      "numpy": "2.5.0",
       "scipy": "1.18.0"
     },
     "seed": 7,
-    "note": "1.1.0 refines the published 1.0.0 grains (bake/refine.py): a plane through each grain's neighbours gives its normal and its rim mark, the millimetre lattice is jittered within that plane, and each grain gets children on its own plane, to 296 000 grains. It needs no CAD. The CAD route stays in bake/lis_module.py (FreeCAD 1.1.3, micromamba env visuals-freecad; STEP_IN the owner's private module.stp, never in git or on a release, BIN_OUT the grains): when the STEP file is on the machine, a bake from the surfaces themselves replaces the refinement as the next version.",
+    "note": "Two stages. FreeCAD tessellates each of the CAD's parts to within 0.4 mm (7 236 parts, about 6.2 million triangles); bake/sample.py welds each part's triangles, finds its feature edges (faces turning more than 32 degrees), throws three times too many candidates on the faces and drops the nearest of neighbours until each group's count is left (an even spread, every grain on a triangle), and lays grains along the feature edges. 296 000 grains with their faces' own normals. 1.1.0 refined the published 1.0.0 grains instead (bake/refine.py at visuals-v0.3.0), for want of the STEP file.",
     "outputs": {
       "lis-module.bin": "lis-module-{version}.bin",
       "lis-module.shape.bin": "lis-module-{version}.shape.bin"
     }
   },
   "data": {
-    "lis-module-1.1.0.bin": {
+    "lis-module-1.2.0.bin": {
       "release": "visuals-data",
       "size": 2368000,
-      "sha256": "98b6dc47820ae8d8b31b234aaf4ed63805c62af9926b2b1382b7f47c22beb260",
+      "sha256": "a04027749372f6a6c69a16f9b65774e5986dfebc7010ee110ea3365a394180de",
       "from": "visuals bake lis-module, 2026-12-14"
     },
-    "lis-module-1.1.0.shape.bin": {
+    "lis-module-1.2.0.shape.bin": {
       "release": "visuals-data",
       "size": 1184000,
-      "sha256": "aac7186259097cb165e1db586aaae9212deec6368e4037196061b420757d7a0e",
+      "sha256": "42cc7c196904f9296d350a010c1a37e2a34f58ad69f0200595e8f1e86a1a0147",
       "from": "visuals bake lis-module, 2026-12-14"
     }
   },
@@ -63,8 +67,8 @@
     "hot": "#ffffff",
     "shade": 0.3,
     "graze": 0.12,
-    "edge": 0.9,
-    "gloss": 0.28,
+    "edge": 0.45,
+    "gloss": 0.16,
     "key": [
       0.5,
       0.45,
@@ -102,7 +106,7 @@
       },
       "rich1": {
         "color": "#a9c8ff",
-        "alpha": 0.36,
+        "alpha": 0.28,
         "size": 1
       },
       "ut": {
@@ -112,12 +116,12 @@
       },
       "magnet": {
         "color": "#dbe8ff",
-        "alpha": 1,
+        "alpha": 0.55,
         "size": 1
       },
       "scifi": {
         "color": "#ffffff",
-        "alpha": 0.3,
+        "alpha": 0.26,
         "size": 1
       },
       "rich2": {
@@ -131,8 +135,8 @@
         "size": 1
       }
     },
-    "src": "visual-data/lis-module-1.1.0.bin",
-    "shape": "visual-data/lis-module-1.1.0.shape.bin",
+    "src": "visual-data/lis-module-1.2.0.bin",
+    "shape": "visual-data/lis-module-1.2.0.shape.bin",
     "anchors": {
       "block": [
         0.137,
@@ -322,7 +326,7 @@
     "grains": 296000,
     "drawCalls": 2,
     "frameMs": 8,
-    "notes": "296 000 grains at tier 0 (under the stage's 300 000 for one form), every second at tier 1 (148 000), every fifth at tier 2 (59 200), each then larger and a little brighter; plus the pulse's block, fibre and the mats' grains beside the fibre (about 20 000, not thinned). Grains about 3.6 px wide at the `end` pose on a 900-line frame: about 3 million pixels of grains a frame (1.0.0: about 19 million). Target on a weak laptop GPU (Intel UHD 620 class, 1080p): the slide within 8 ms of GPU time."
+    "notes": "296 000 grains at tier 0, from the CAD's own surfaces (1.2.0) (under the stage's 300 000 for one form), every second at tier 1 (148 000), every fifth at tier 2 (59 200), each then larger and a little brighter; plus the pulse's block, fibre and the mats' grains beside the fibre (about 20 000, not thinned). Grains about 3.6 px wide at the `end` pose on a 900-line frame: about 3 million pixels of grains a frame (1.0.0: about 19 million). Target on a weak laptop GPU (Intel UHD 620 class, 1080p): the slide within 8 ms of GPU time."
   },
   "usedBy": [
     {
@@ -376,9 +380,9 @@
       ],
       "credits": "Grains of the end of a LHCb SciFi tracker module, sampled from its CAD model (LHCb SciFi). Made with slidev-addon-visuals.",
       "sha256": {
-        "points-dark": "b91b958db4a9505fa8528569fb2771473dae909ae415d462e68b2c0ec0961f12",
-        "instanced-dark": "92a2003e5ce0894db156e4060c8bf4520a9fbba8b6a659ba658b58f477ef074e",
-        "points-light": "4548822d32c26c412cfecef16eaebb1e707bfb45e4c2c0f08e8aaef9423b5444"
+        "points-dark": "53e3d0c81f7769e7ee68d434015583c0e4864d09fec67fda7a3bff4e4e719be2",
+        "instanced-dark": "3816f99dac2ece3db65eea31639499160723d38c02211503aa911fb5e6a42d2a",
+        "points-light": "e95f56fc796a62491086a50fbb9779e90b264c4d095a67cfa03071b3c805063a"
       }
     }
   },
@@ -388,6 +392,18 @@
       "size": 1221320,
       "sha256": "08446ca64fc4b1c37b0fa3b571a84898393bdf8948deb1b7c2b896ea7901ce17",
       "from": "talks/2026_12_02_LDFK/public/data/lis-module.bin @ talk/ldfk (identical in talk/lppm)"
+    },
+    "lis-module-1.1.0.bin": {
+      "release": "visuals-data",
+      "size": 2368000,
+      "sha256": "98b6dc47820ae8d8b31b234aaf4ed63805c62af9926b2b1382b7f47c22beb260",
+      "from": "visuals bake lis-module, 2026-12-14"
+    },
+    "lis-module-1.1.0.shape.bin": {
+      "release": "visuals-data",
+      "size": 1184000,
+      "sha256": "aac7186259097cb165e1db586aaae9212deec6368e4037196061b420757d7a0e",
+      "from": "visuals bake lis-module, 2026-12-14"
     }
   }
 }
