@@ -1,16 +1,16 @@
 {
   "id": "pentaquark-channels",
   "version": "1.0.0",
-  "when": "2026-12-14T20:25:34.098Z",
+  "when": "2026-12-14T21:09:52.401Z",
   "gl": "d3d12",
   "frames": {
     "drift.png": {
-      "sha256": "f913a938ea642eac72e667789b1d702b564fc2ed5e0d487d1b48bb1ea5c40522",
+      "sha256": "41a987ac7d0accf8e57ff77d525f37d34ac8be2530337b69970f94bad575bd41",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     },
     "look.png": {
-      "sha256": "19f1af6532cc1e47ab88cf28e2d633c16c6f6f85a21953945c0ad718f865abc3",
+      "sha256": "9975d069fb17a4f7e1ed05c5ae5ceabd8ca9c45b1b17c8cb562ea965a839c104",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     }

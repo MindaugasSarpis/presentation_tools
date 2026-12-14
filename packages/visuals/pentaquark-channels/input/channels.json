@@ -25,7 +25,7 @@
       "Pc(4457)+ = P_cc̄(4457)+",
       "Pc(4380)+ (2015, broad; PDG 2026 calls that amplitude analysis obsolete)"
      ],
-     "significance": "2015: Pc(4380)+ and Pc(4450)+ each > 9σ (Run 1, 3 fb-1); 2016: J/ψp contributions required at > 9σ, model-independent; 2019: Pc(4312)+ 7.3σ, two-peak structure of Pc(4450)+ 5.4σ (Run 1+2, 9 fb-1)",
+     "significance": "2015: Pc(4380)+ 9σ and Pc(4450)+ 12σ (Run 1, 3 fb-1); 2016: J/ψp contributions required at > 9σ, model-independent; 2019: Pc(4312)+ 7.3σ, two-peak structure of Pc(4450)+ 5.4σ (Run 1+2, 9 fb-1)",
      "sources": [
       {
        "collaboration": "LHCb",
@@ -135,6 +135,31 @@
      "proposed_by": [],
      "confidence": "high",
      "note": "797 ± 31 decays, 9 fb-1, flavour-untagged. PDG: mass incompatible with Pc(4312)+ at 3.1σ; 'more data are required before this state is considered experimentally established'."
+    },
+    {
+     "id": "lhcb-29",
+     "parent": "B^0",
+     "final": "J/ψ p ~p",
+     "status": "decay_seen",
+     "experiment": "LHCb",
+     "states": [],
+     "significance": null,
+     "sources": [
+      {
+       "collaboration": "LHCb",
+       "title": "Observation of B0(s)→J/ψpp̄ decays and precision measurements of the B0(s) masses",
+       "journal": "Phys. Rev. Lett. 122 (2019) 191804",
+       "arxiv": "1902.05588",
+       "year": 2019,
+       "url": "https://arxiv.org/abs/1902.05588",
+       "accessed": "2026-12-14"
+      }
+     ],
+     "proposed_by": [
+      "LHCb itself (arXiv:1902.05588): 'The decays B0(s)→J/ψpp̄ are sensitive to pentaquark searches in the J/ψp and J/ψp̄ components'; 'More data are needed for glueball and pentaquark searches through a full Dalitz plot analysis.'"
+     ],
+     "confidence": "high",
+     "note": "First observation, 5.2 fb-1; B(B0→J/ψpp̄) = (4.51 ± 0.40 ± 0.44) × 10^-7, Cabibbo suppressed. The 2022 amplitude analysis (arXiv:2108.04720) is of B_s0 only; there B0→J/ψpp̄ enters only as a component of the mass fit. No B0 pentaquark search found in LHCb's published list (INSPIRE, 2012–2026)."
     }
    ]
   },
@@ -197,6 +222,31 @@
      "proposed_by": [],
      "confidence": "high",
      "note": "Decay observed; the ψ(2S)p and ψ(2S)π− mass spectra were inspected (not a full amplitude analysis) and showed no evidence for exotic states. 7, 8 and 13 TeV, 4.9 fb-1 in total."
+    },
+    {
+     "id": "lhcb-30",
+     "parent": "Λ_b^0",
+     "final": "χ_{c1} p π^−",
+     "status": "searched",
+     "experiment": "LHCb",
+     "states": [],
+     "significance": "no evidence for contributions from exotic states (χc1p and χc1π− mass distributions consistent with phase space)",
+     "sources": [
+      {
+       "collaboration": "LHCb",
+       "title": "Observation of the decay Λb0→χc1pπ−",
+       "journal": "JHEP 05 (2021) 095",
+       "arxiv": "2103.04949",
+       "year": 2021,
+       "url": "https://arxiv.org/abs/2103.04949",
+       "accessed": "2026-12-14"
+      }
+     ],
+     "proposed_by": [
+      "LHCb itself (arXiv:2103.04949, introduction): 'Investigation of such resonances in other decay modes, such as ηcp, χc1p and χc2p could shed light on the nature of these exotic states.'"
+     ],
+     "confidence": "high",
+     "note": "First observation, 6 fb-1 at 13 TeV; B(Λb0→χc1pπ−)/B(Λb0→χc1pK−) = (6.59 ± 1.01 ± 0.22) × 10^-2. Conclusion of the paper: 'The background-subtracted χc1p and χc1π− mass distributions for the Λb0→χc1pπ− decay are investigated. With the present dataset, the results are consistent with a phase space model, and no evidence for contributions from exotic states is found.' Only evidence (not observation) for Λb0→χc2pπ−, so that mode is not listed."
     },
     {
      "id": "lhcb-10",
@@ -292,7 +342,7 @@
    ]
   },
   {
-   "system": "Σ_c ~D · Λ_c ~D",
+   "system": "Σ_c ~D · Λ_c ~D_{(s)}",
    "channels": [
     {
      "id": "lhcb-08",
@@ -358,7 +408,7 @@
      ],
      "proposed_by": [],
      "confidence": "high",
-     "note": "Observed in 5.4 fb-1 at 13 TeV; the paper says the branching fractions 'provide the normalization for future pentaquark searches' in these channels. PDG 2026: Pc+→Λc+D̄(*)0 is a channel to explore; 'larger data samples are needed to probe for Pc+ signals'. One of the two open-charm channels the owner's group works on (public LDFK deck), with Run 2 papers in preparation, not published."
+     "note": "Observed in 5.4 fb-1 at 13 TeV; the paper says the branching fractions 'provide the normalization for future pentaquark searches' in these channels. PDG 2026: Pc+→Λc+D̄(*)0 is a channel to explore; 'larger data samples are needed to probe for Pc+ signals'."
     },
     {
      "id": "lhcb-15",
@@ -393,7 +443,7 @@
       "PDG 2026: in one molecular model Pc(4312)+ decays are dominated by Λc+D̄*0"
      ],
      "confidence": "high",
-     "note": "D̄*0 is partially reconstructed (π0 or γ not reconstructed). Same paper and PDG note as Λc+D̄0K−."
+     "note": "D̄*0 is partially reconstructed (π0 or γ not reconstructed). Same paper and PDG note as Λc+D̄0K−. An analysis by the Vilnius LHCb group is in preparation (their public talk of 2 Dec 2026), not published."
     },
     {
      "id": "lhcb-16",
@@ -463,7 +513,7 @@
       "PDG 2026: Pc(4312)+ peaks right below the Σc+D̄0 threshold; molecular reading"
      ],
      "confidence": "medium",
-     "note": "The isospin partner of the observed Σc++D−K−. Σc+→Λc+π0 needs a π0; no publication of the decay found. One of the two open-charm channels the owner's group works on (public LDFK deck, Run 2 papers in preparation): status changes when they publish."
+     "note": "The isospin partner of the observed Σc++D−K−. Σc+→Λc+π0 needs a π0; no publication of the decay found. An analysis by the Vilnius LHCb group is in preparation (their public talk of 2 Dec 2026), not published: the status changes when it is."
     },
     {
      "id": "lhcb-22",
@@ -503,7 +553,7 @@
     {
      "id": "lhcb-23",
      "parent": "Λ_b^0",
-     "final": "Λ_c^+ D^− K^{*0}",
+     "final": "Λ_c^+ D^− ~K^{*0}",
      "status": "unexplored",
      "experiment": "LHCb",
      "states": [],
@@ -523,7 +573,7 @@
       "LHCb Upgrade II physics case §9.2.1: search for the neutral (I3 = −1/2) pentaquark partner in Λb0→Λc+D−K*0, resonances in the Λc+D− subsystem"
      ],
      "confidence": "medium",
-     "note": "Efficiency about 50 times lower than Λb0→J/ψpK− (Upgrade II estimate). No publication of the decay found."
+     "note": "Efficiency about 50 times lower than Λb0→J/ψpK− (Upgrade II estimate). No publication of the decay found. The source prints the kaon as K̄*0 (arXiv:1808.08865, §9.2.1)."
     }
    ]
   },
@@ -692,10 +742,19 @@
      "parent": "Λ_b^0",
      "final": "J/ψ Ξ^− K^+",
      "status": "decay_seen",
-     "experiment": "LHCb",
+     "experiment": "CMS, LHCb",
      "states": [],
      "significance": null,
      "sources": [
+      {
+       "collaboration": "CMS",
+       "title": "Observation of the Λb0→J/ψΞ−K+ decay",
+       "journal": "Eur. Phys. J. C 84 (2024) 1062",
+       "arxiv": "2401.16303",
+       "year": 2024,
+       "url": "https://arxiv.org/abs/2401.16303",
+       "accessed": "2026-12-14"
+      },
       {
        "collaboration": "LHCb",
        "title": "Observation of the Λb0→J/ψΞ−K+ and Ξb0→J/ψΞ−π+ decays",
@@ -711,7 +770,7 @@
       "Roca, Song, Oset, Eur. Phys. J. C 86 (2026) 100 (arXiv:2509.19840)"
      ],
      "confidence": "high",
-     "note": "Branching fraction measured (5.4 fb-1); m(J/ψΞ−) shown only for data-simulation comparison; no resonance search yet."
+     "note": "Branching fraction measured (5.4 fb-1); m(J/ψΞ−) shown only for data-simulation comparison; no resonance search yet. First observed by CMS (arXiv:2401.16303, 140 fb-1)."
     },
     {
      "id": "lhcb-18",
@@ -814,6 +873,28 @@
      "note": "The only Ωb− channel a source names. LHCb fully reconstructed a Ξ0 for the first time in 2026 (Ξb0→Ξ0J/ψ, arXiv:2609.15251). No publication of this decay found."
     }
    ]
+  }
+ ],
+ "not_listed": [
+  {
+   "decay": "Λ_b^0 → J/ψ π^+ π^− p K^−",
+   "why": "Observed (LHCb, arXiv:1603.06961), but its branching fraction includes Λb0→ψ(2S)pK− (listed) and no source names it as a pentaquark channel: not counted apart."
+  },
+  {
+   "decay": "Λ_b^0 → χ_{c1}(3872) p K^−",
+   "why": "Observed (LHCb, arXiv:1907.00954); χc1(3872) is itself an exotic candidate and no source found names χc1(3872)p as a pentaquark channel."
+  },
+  {
+   "decay": "Λ_b^0 → χ_{c2} p π^−",
+   "why": "Evidence only (LHCb, arXiv:2103.04949), not an observation."
+  },
+  {
+   "decay": "B^+ → J/ψ p ~p π^+",
+   "why": "Searched for, not observed (LHCb, arXiv:1306.4489)."
+  },
+  {
+   "decay": "two-body decays (Λb0→J/ψΛ, Λb0→Λc+Ds−, …) and Λc+Λ̄c− modes",
+   "why": "No charmonium-baryon or charmed-baryon-anticharm-meson pair apart from the whole final state."
   }
  ]
 }

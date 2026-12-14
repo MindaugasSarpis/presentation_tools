@@ -6,14 +6,14 @@
     "pentaquark-channels"
   ],
   "licence": "The table is compiled from published results and proposals (each channel's sources are in input/channels.json); nothing to license. A deck that shows it says what height and colour mean (the status classes) and the date.",
-  "credit": "Channels and their status: LHCb publications and the Particle Data Group's 2026 review of pentaquarks, as of 14 Dec 2026",
+  "credit": "Channels and their status: publications of LHCb and CMS, the Particle Data Group's 2026 review of pentaquarks and the papers that propose the open channels, as of 14 Dec 2026",
   "inputs": [
     {
       "name": "channels.json",
-      "sha256": "e90f75ad89b6ef99c1cfbc23c92df1dc939201dd1aaefec689dfca2d97dc87e1",
+      "sha256": "e7916088c5a8a185251bdfb1b2398bf2028297148504b23c26d5138caca3f35c",
       "path": "input/channels.json",
       "licence": "facts from published papers; the compilation is this project's",
-      "provenance": "Compiled on 14 Dec 2026 for LPPM's slide 10 (the owner: a heatmap of possible pentaquark channels where the AUGUSTAS schematic's output is): 25 b-hadron decay channels from LHCb's papers, the PDG's 2026 pentaquark review (Karliner, Skwarnicki) and the papers that propose the open channels, each with its sources, a confidence and a note. Status classes: observed (a candidate at 5σ or more), evidence (3 to 5σ), searched (a published search, no significant signal), decay_seen (the decay observed, no pentaquark search published), unexplored (no publication of the decay found; a published source names the channel). Absence was checked against the INSPIRE list of LHCb papers, the PDG review and web searches; conference notes were not checked. Three channels of the research were left out: two with no source naming them as a search channel, one open-charm search. The claims are in the talks' facts bank (lhcb-pentaquark-channels-observed, -evidence, -searched and the facts they cite)."
+      "provenance": "Compiled on 14 Dec 2026 for LPPM's slide 10 (the owner: a heatmap of possible pentaquark channels where the AUGUSTAS schematic's output is): 27 b-hadron decay channels from LHCb's and CMS's papers, the PDG's 2026 pentaquark review (Karliner, Skwarnicki) and the papers that propose the open channels, each with its sources, a confidence and a note. Status classes: observed (a candidate at 5σ or more), evidence (3 to 5σ), searched (a published search, no significant signal), decay_seen (the decay observed, no pentaquark search published), unexplored (no publication of the decay found; a published source names the channel). Absence was checked against the INSPIRE list of LHCb papers, the PDG review and web searches, and, in the review before the release, against a title scan of INSPIRE's published papers of LHCb, CMS, ATLAS, Belle, Belle II, CDF and D0 for 2012-2026 (two channels came in by it); conference notes and unpublished preprints were not checked. The table's `not_listed` names the decays considered and left out, each with the reason. Three channels of the research were left out: two with no source naming them as a search channel, one open-charm search. The claims are in the talks' facts bank (lhcb-pentaquark-channels-observed, -evidence, -searched and the facts they cite)."
     }
   ],
   "bake": {
@@ -31,7 +31,7 @@
     "heights": {
       "observed": 1.6,
       "evidence": 1.05,
-      "searched": 0.55,
+      "searched": 0.45,
       "decay_seen": 0.22
     },
     "colors": {
@@ -63,27 +63,27 @@
       "at": [
         -0.75,
         0.0,
-        0.75
+        1.35
       ],
-      "dist": 11.3,
+      "dist": 12.6,
       "yaw": 8,
       "pitch": 52,
-      "note": "the whole field from above its front: every tile and the place for its label under it in view, the known channels (at the left of each row) not hiding the row behind"
+      "note": "the whole field from above its front: every tile and the place for its label under it in view (the front row's labels end 5 % above the frame's bottom), the known channels (at the left of each row) not hiding the row behind"
     },
     "drift": {
       "at": [
         -0.75,
         0.0,
-        0.75
+        1.35
       ],
-      "dist": 11.3,
+      "dist": 12.6,
       "yaw": 8,
       "pitch": 52,
       "path": [
         [
           0,
           {
-            "dist": 11.6,
+            "dist": 12.9,
             "yaw": 4,
             "pitch": 54
           }
@@ -91,7 +91,7 @@
         [
           45,
           {
-            "dist": 11.1,
+            "dist": 12.4,
             "yaw": 13,
             "pitch": 50
           }
@@ -99,7 +99,7 @@
         [
           100,
           {
-            "dist": 11.5,
+            "dist": 12.8,
             "yaw": 4,
             "pitch": 53
           }
@@ -107,7 +107,7 @@
         [
           160,
           {
-            "dist": 11.2,
+            "dist": 12.5,
             "yaw": 12,
             "pitch": 51
           }
@@ -115,7 +115,7 @@
         [
           230,
           {
-            "dist": 11.3,
+            "dist": 12.6,
             "yaw": 8,
             "pitch": 52
           }
@@ -125,10 +125,10 @@
     }
   },
   "budget": {
-    "grains": 80000,
+    "grains": 105000,
     "drawCalls": 1,
     "frameMs": 3,
-    "notes": "About 80 000 grains at tier 0 (thinned in proportion to the tier's budget), one draw call, no texture."
+    "notes": "About 105 000 grains at tier 0 and tier 1; a weaker tier draws its budget's share of them (60 000, 30 000). One draw call, no texture."
   },
   "usedBy": [
     {

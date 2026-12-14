@@ -43,7 +43,8 @@
     "*/visual.json",
     "*/builder.js",
     "*/layout.js",
-    "*/input/*.json",
+    "lhc-fcc-rings/input/accel_map.json",
+    "pentaquark-channels/input/channels.json",
     "*/CHANGELOG.md",
     "README.md",
     "CHANGELOG.md"

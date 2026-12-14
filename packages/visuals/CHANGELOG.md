@@ -2,7 +2,7 @@
 
 ## 0.5.0 (14 Dec 2026)
 
-- `pentaquark-channels` 1.0.0, new: the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status, from a sourced table of 25 channels; `<PentaquarkChannelLabels>` names them.
+- `pentaquark-channels` 1.0.0, new: the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status, from a sourced table of 27 channels; `<PentaquarkChannelLabels>` names them.
 
 ## 0.4.0 (14 Dec 2026)
 

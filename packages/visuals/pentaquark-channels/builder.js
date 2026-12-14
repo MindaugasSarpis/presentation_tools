@@ -5,7 +5,8 @@
 //   evidence     evidence (3 to 5σ)                                        middle, pale blue
 //   searched     a published search found no significant signal            low, blue
 //   decay_seen   the decay is observed, no pentaquark search published     a low step, dim
-//   unexplored   proposed in print, the decay itself not yet published     an empty dashed tile, grains rising
+//   unexplored   proposed in print, the decay itself not yet published     an empty dashed tile, grains stirring
+//                                                                          just over it (lower than any step)
 //
 // The channels, their status and the source of each are input/channels.json (researched on 14 Dec 2026 from
 // LHCb's papers, the PDG's 2026 pentaquark review and the papers that propose the open channels; the talks'
@@ -14,30 +15,33 @@
 //
 //   { type: pentaquark-channels, name, pos, pitch?: [1.9, 2.15] (units between towers, between rows: room for a
 //     label under each tile), stagger?: 0.5 (every second row this share of a step to the right), width?: 0.8 (a tower's side), heights?: { observed: 1.6, evidence: 1.05, searched:
-//     0.55, decay_seen: 0.22 } (low enough that a tower does not stand over the label of the row behind),
-//     colors?: { observed, evidence, searched, decay_seen, unexplored }, from?: [x, y, z] (where the grains come
+//     0.45, decay_seen: 0.22 } (low enough that a tower does not stand over the label of the row behind),
+//     colors?: { observed, evidence, searched, decay_seen, unexplored }, dim?: { decay_seen: 0.62 } (a status's share
+//     of its colour's light), from?: [x, y, z] (where the grains come
 //     from as the field appears, the object's frame: a deck puts it where its schematic's output box is on screen),
 //     timing?: { field: 1.8, known: 1.5, searched: 4.4, open: 6.2 } (s after the step: the tiles are down, the
 //     known towers start, the searched, the open field), size?: 0.5, alpha?: 0.9, shade?, edge?, key?, seed?: 7 }
 // Steps: 0 hidden; 1 the field appears and plays its order: tiles, then the channels with a state observed or
-// with evidence (Λb⁰ → J/ψ p K⁻ first), then the searched ones, then everything still open. Reached at 1 from
-// another step than 0 it stands complete.
+// with evidence (Λb⁰ → J/ψ p K⁻ first), then the searched ones, then everything still open. Every arrival at
+// step 1 plays the order (about 10 s), also a slide opened at its last click or stepped back to.
 // Anchors (and pins, for the addon's <PentaquarkChannelLabels>): `<id>` at each tile's front edge, `row-<k>` at
-// the left of each row. The pin event also carries `levels` { field, known, searched, open } (0..1), so the
-// labels come up with their towers.
+// the left of each row. The pin event also carries `levels` { field, known, searched, open, ids: { <id> } }
+// (0..1, layout.js's levelsAt), so each label comes up with its own tower.
 import { Group, Color, Vector3, Vector4, BufferAttribute } from 'three'
 import { stepper, GRAIN_GLSL, grainMaterial, grainPoints, grainGeometry } from 'slidev-addon-stage'
 import meta from './visual.json'
 import { withDefaults } from '../lib/defaults.js'
-import { PIN_EVENT } from '../lib/pins.js'
-import { layout } from './layout.js'
+import { pinEvents } from '../lib/pins.js'
+import table from './input/channels.json'
+import { layout, levelsAt, span as spanOf, TIMING, HEIGHTS } from './layout.js'
 
-export { layout }
+export { layout, table }
 
 export const VERSION = meta.version
 const { type: _type, ...DEFAULTS } = meta.object
 const CLASS = ['observed', 'evidence', 'searched', 'decay_seen', 'unexplored']
-const STAGE_OF = { observed: 0, evidence: 0, searched: 1, decay_seen: 2, unexplored: 2 }   // known, searched, open
+// the grains of the whole field at tier 0, about: a weaker tier draws its budget's share of them, at most all
+const FULL = 105000
 
 const lin = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b] }
 function seeded(seed) {
@@ -88,10 +92,11 @@ void main() {
     a *= step(0.001, g) * mix(uShade, 1.0, lit) * mix(0.25, 1.0, smoothstep(0.0, 0.5, abs(dot(nv, v)))) * (1.0 + uEdge * aK.w) * (1.0 + 0.8 * rising);
     size *= 1.0 - 0.2 * aK.w;
   } else {
-    // an open tile's grains: they rise from it and fade, again and again, once the open field's turn has come
+    // an open tile's grains: they stir just over it and fade, again and again, once the open field's turn has
+    // come. They stay under the lowest step (decay_seen): height says status, and this tile has no tower
     float on = smoothstep(0.0, 1.5, e - stage - aK.z);
     float u = fract(uTime * (0.10 + 0.08 * aSeed) + aSeed * 7.0);
-    p.y = aHome.y + u * (0.9 + 0.7 * aSeed);
+    p.y = aHome.y + u * (0.08 + 0.08 * aSeed);
     a *= on * 0.9 * sin(3.14159 * u);
     size *= 0.85;
   }
@@ -103,18 +108,16 @@ function build(o, ctx) {
   const g = new Group(); g.name = 'pentaquark-channels:' + (o.name || '')
   g.position.set(o.pos?.[0] || 0, o.pos?.[1] || 0, o.pos?.[2] || 0)
   const random = seeded(o.seed ?? 7)
-  const L = layout(o), W = o.width ?? 0.8, hw = W / 2
-  const H = { observed: 1.6, evidence: 1.05, searched: 0.55, decay_seen: 0.22, unexplored: 0, ...(o.heights || {}) }
-  const COL = Object.fromEntries(CLASS.map((c) => [c, lin(o.colors?.[c] || '#9cc4ff')]))
-  const thin = Math.min(1, (ctx.budget || 300000) / 300000)
-  const T = { field: 1.8, known: 1.5, searched: 4.4, open: 6.2, ...(o.timing || {}) }
+  const L = layout(table, o), W = o.width ?? 0.8, hw = W / 2
+  const H = { ...HEIGHTS, ...(o.heights || {}) }
+  const DIM = { decay_seen: 0.62, ...(o.dim || {}) }
+  const COL = Object.fromEntries(CLASS.map((c) => [c, lin(o.colors?.[c] || '#9cc4ff').map((v) => v * (DIM[c] ?? 1))]))
+  const thin = Math.min(1, (ctx.budget || 300000) / FULL)
+  const T = { ...TIMING, ...(o.timing || {}) }
   const recs = []   // [x, y, z, nx, ny, nz, kind, stage, delay, edge, r, g, b]
   const put = (x, y, z, n, kind, stage, delay, edge, c) => recs.push([x, y, z, n[0], n[1], n[2], kind, stage, delay, edge, c[0], c[1], c[2]])
-  // the order within a stage: the known by their place in the table (Λb⁰ → J/ψ p K⁻ first), the others in a sweep
-  const order = { 0: 0, 1: 0, 2: 0 }
   for (const t of L.towers) {
-    const stage = STAGE_OF[t.status], c = COL[t.status], h = H[t.status]
-    const delay = stage === 0 ? 0.55 * order[0]++ : 0.14 * order[stage]++
+    const { stage, delay } = t, c = COL[t.status], h = H[t.status]
     const tileDelay = (t.row * 0.16 + t.col * 0.05) * Math.max(T.field, 0.5) / 1.8   // the tiles land row by row, from the far row on
     // the tile: a faint fill and its outline (an unexplored tile's outline is dashed)
     const nFill = Math.round(260 * thin), nEdge = Math.round(240 * thin)
@@ -157,7 +160,10 @@ function build(o, ctx) {
   const home = new Float32Array(n * 3), nrm = new Float32Array(n * 3), k4 = new Float32Array(n * 4), col = new Float32Array(n * 3), seed = new Float32Array(n)
   recs.forEach((r, i) => { home.set(r.slice(0, 3), i * 3); nrm.set(r.slice(3, 6), i * 3); k4.set(r.slice(6, 10), i * 4); col.set(r.slice(10, 13), i * 3); seed[i] = random() })
   const mat = grainMaterial(VERT, {
-    uT0: { value: 1e9 }, uHideT: { value: 1e9 }, uSize: { value: o.size ?? 0.5 }, uAlpha: { value: o.alpha ?? 0.9 },
+    uT0: { value: 1e9 }, uHideT: { value: 1e9 },
+    // fewer grains on a weak tier: each a little larger and brighter, so the field keeps its light (light goes
+    // as a grain's area times alpha^2.2: k^0.6 times k^0.4 makes up for 1/k of the grains)
+    uSize: { value: (o.size ?? 0.5) * thin ** -0.3 }, uAlpha: { value: (o.alpha ?? 0.9) * thin ** -0.18 },
     uShade: { value: o.shade ?? 0.35 }, uEdge: { value: o.edge ?? 0.8 },
     uFrom: { value: new Vector3(...(o.from || [L.size[0] / 2 + 3, 2, 0])) },
     uKey: { value: new Vector3(...(o.key || [0.45, 0.6, 0.66])).normalize() },
@@ -173,25 +179,20 @@ function build(o, ctx) {
   const pins = [...L.towers.map((t) => [t.id, new Vector3(t.x, 0, t.z + hw + 0.1)]), ...L.rows.map((r, k) => [`row-${k}`, new Vector3(r.x, 0, r.z)])]
   const s = stepper(o.name || 'channels')
   let now = 0, warm = 3
-  const span = T.open + 0.14 * L.towers.length + 2.4   // the whole order has played
+  const span = spanOf(L, T)   // the whole order has played
+  // how far each label has come up: with its tower, and out with the field as it hides
   const levels = () => {
-    const e = now - u.uT0.value, f = (t0, d) => Math.min(1, Math.max(0, (e - t0) / d))
+    const lv = levelsAt(now - u.uT0.value, L, T)
     const out = u.uHideT.value > 1e8 ? 1 : Math.max(0, 1 - (now - u.uHideT.value))
-    return { field: f(T.field * 0.6, 0.8) * out, known: f(T.known + 0.6, 1.0) * out, searched: f(T.searched + 0.5, 1.0) * out, open: f(T.open + 0.6, 1.4) * out }
+    if (out < 1) { for (const k of ['field', 'known', 'searched', 'open']) lv[k] *= out; for (const id in lv.ids) lv.ids[id] *= out }
+    return lv
   }
-  if (typeof window !== 'undefined') {
-    const v = new Vector3()
-    pts.onBeforeRender = (_r, _s, camera) => {
-      if (u.uT0.value > 1e8) return   // hidden (or only drawn to warm its buffers): nothing to pin
-      const out = {}
-      for (const [id, p] of pins) { v.copy(p).applyMatrix4(g.matrixWorld).project(camera); if (v.z < 1) out[id] = [v.x * 0.5 + 0.5, 0.5 - v.y * 0.5] }
-      window.dispatchEvent(new CustomEvent(PIN_EVENT, { detail: { name: o.name, pins: out, levels: levels() } }))
-    }
-  }
+  // nothing to pin while hidden (or only drawn to warm its buffers)
+  pinEvents(pts, g, o.name || 'channels', pins, () => u.uT0.value < 1e8, () => ({ levels: levels() }))
   const apply = () => {
     if (s.step <= 0) { if (u.uT0.value < 1e8 && u.uHideT.value > 1e8) u.uHideT.value = now; return }
     u.uHideT.value = 1e9
-    u.uT0.value = s.prev === 0 ? now : now - 100   // in order from hidden; from elsewhere it stands complete
+    u.uT0.value = now   // every arrival plays the order
   }
   return {
     group: g, labels: [], frameScale: u.uPixelRatio,

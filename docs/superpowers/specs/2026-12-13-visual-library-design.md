@@ -433,6 +433,15 @@ one, edit this list and the code.
     sha256 in the manifest; `visuals check lis-module` needs it on the machine. Decision 15's refinement
     (1.1.0) is superseded; its files stay published.
 
+20. **`pentaquark-channels` draws a sourced table, and only its status** (14 Dec, night; the owner on LPPM's
+    slide 10: "show like a heatmap with possible pentaquark channels in 3d where the output is"). The input is
+    a committed table (`input/channels.json`, pinned by sha256, built into the package): each channel with its
+    status of five and its sources. Height and colour say the status and nothing else: no public source gives
+    a sensitivity per channel, so none is drawn. Nothing to bake; the grains come from a seeded generator. The
+    places and the turns are `layout.js` (no imports), shared by the builder, the labels' component and the
+    test. The words are HTML (`<PentaquarkChannelLabels>`), placed by the builder's pins, each coming up with
+    its own tower; the legend's words are the table's status classes and its date.
+
 ## 11. The owner's answers (14 Dec 2026) and what is still open
 
 1. **The SciFi module STEP file**: the owner will provide it. It goes to

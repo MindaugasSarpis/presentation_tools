@@ -209,9 +209,20 @@ test('pentaquark-channels: every channel has a status of the five, a source with
     if (['observed', 'evidence'].includes(c.status)) assert.ok(c.significance, `${c.id}: a significance`);
   }
   // the totals the changelog and the decks' notes state
-  assert.deepEqual(count, { observed: 2, evidence: 3, searched: 3, decay_seen: 9, unexplored: 8 });
+  assert.deepEqual(count, { observed: 2, evidence: 3, searched: 4, decay_seen: 10, unexplored: 8 });
   // rows in the order of their status, so the known stand at the left
   for (const f of table.families) { const k = f.channels.map((c) => STATUS.indexOf(c.status)); assert.deepEqual(k, [...k].sort((a, b) => a - b), f.system); }
-  const { layout } = await import('../pentaquark-channels/layout.js').catch(() => ({}));
-  if (layout) assert.equal(layout({}).towers.length, all.length);
+  // the layout: a tower a channel, no two on one place, each with its turn; the levels end at 1 for every label
+  const { layout, levelsAt, span } = await import('../pentaquark-channels/layout.js');
+  const L = layout(table, {});
+  assert.equal(L.towers.length, all.length);
+  assert.equal(new Set(L.towers.map((t) => `${t.x.toFixed(3)},${t.z.toFixed(3)}`)).size, all.length);
+  assert.equal(L.rows.length, table.families.length);
+  const start = levelsAt(0, L), end = levelsAt(span(L), L);
+  assert.ok([start.field, start.known, start.searched, start.open, ...Object.values(start.ids)].every((v) => v === 0));
+  assert.ok([end.field, end.known, end.searched, end.open, ...Object.values(end.ids)].every((v) => v === 1));
+  // the first known tower's label is up before the last one's starts: each comes with its own tower
+  const known = L.towers.filter((t) => t.stage === 0), mid = levelsAt(1.5 + 0.6 + 1.0, L);
+  assert.equal(mid.ids[known[0].id], 1);
+  assert.equal(mid.ids[known.at(-1).id], 0);
 });

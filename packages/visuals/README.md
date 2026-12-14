@@ -23,7 +23,7 @@ The design, the inventory and the decisions are in
 | `pentaquark` | 1.0.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
 | `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
 | `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
-| `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (25 sourced channels; LPPM's slide 10) |
+| `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
 
 ## In a talk
 
@@ -65,7 +65,7 @@ types to the talk's `stage:check` script; `pnpm talk check` reads them from
 there:
 
 ```json
-"stage:check": "slidev-stage-check . --types globe,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-channels,pentaquark-colour,pentaquark-interior"
+"stage:check": "slidev-stage-check . --types globe,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-channels,pentaquark-interior"
 ```
 
 `visuals types` prints the list. Without it, `talk check`, `review` and
@@ -94,12 +94,15 @@ the same table and follows the builder's pins:
 
 ```html
 <StageSteps :set="{ channels: 0 }" :clicks="{ 1: { channels: 1 } }" />
-<PentaquarkChannelLabels of="channels" :shown="$clicks > 0" :pose="{ at: [-0.75, 0, 0.75], dist: 11.3, yaw: 8, pitch: 52 }" />
+<PentaquarkChannelLabels of="channels" :shown="$clicks > 0" :pose="{ at: [-0.75, 0, 1.35], dist: 12.6, yaw: 8, pitch: 52 }" />
 ```
 
 `pose` is the slide's settled camera relative to the object (the preset `look`): where no frame is drawn (the
-fallback's plate or still, print) the labels stand where it puts them. The legend says what height and colour mean;
-a deck that shows the field keeps it (`:legend="false"` only if the deck words it itself).
+fallback's plate or still, print) the labels stand where it puts them, and come up in the builder's order by the
+clock. They do not follow a plate's moving camera: give the pose the plate ends on. A deck that sets `pitch`,
+`stagger`, `width` or `timing` on the object hands the same to `:object`; a slide that is not 16:9 gives `:aspect`.
+Each label comes up with its own tower. The legend says what height and colour mean, the table's date and its
+sources; a deck that shows the field keeps it (`:legend="false"` only if the deck words it itself).
 
 **From a clip to the live world.** On a slide whose clip ends on a view a visual can draw (lhc-fcc-rings and
 lhcb_to_fcc2.mp4), the slide stands at the preset of the clip's last frame, and `<VisualAfterClip>` hands over as
