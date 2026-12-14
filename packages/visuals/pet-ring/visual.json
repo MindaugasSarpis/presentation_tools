@@ -5,16 +5,39 @@
   "title": "A PET ring of 6720 crystals: annihilations send two 511 keV photons back to back, each line between two hit crystals stays, and the image of a hot spot builds from the lines",
   "module": "pet-ring.js",
   "entry": "createPetScene",
-  "licence": "MIT (the owner's code; outreach_talks has no licence file, this package is MIT)",
-  "credit": "Scene core from the owner's World of Particles / Smart Tech lecture (outreach_talks, talk/smarttech)",
+  "aliases": [
+    "createPetRing"
+  ],
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
     "repo": "MindaugasSarpis/outreach_talks",
     "branch": "talk/smarttech",
     "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
     "path": "components/scenes/pet-ring.js",
     "sha256": "46d53e2e3862b05e652b318928de4b960be463fafee067ef009a505785ba12ae",
-    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 (seven more 3D explainers as portable cores)",
-    "changes": "a marked capture hook (scenes, camera, renderer, lineEnds, t, lineCount, lineHead, gain, advance(dt), render()) in the returned object; nothing else"
+    "introduced": "136d455a6e79bde7228a367736ad1c216cdb31ae feat(kit): three 3D scenes, Timepix, PET and the Bragg peak, with detector clicks",
+    "lastChanged": "a1de41294346bcb2e1a354f5a16fd7a4a69fd44b refactor(kit): 3D scenes as framework-free cores with thin Slidev wrappers",
+    "changes": "none to what it draws. One marked block before its return, the capture hook of the parked Scienced port (canvas.__capture: its scenes, camera, line ends and state, advance(dt), render()); stripCaptureHook() gives the talk's file back byte for byte. The goldens do not use it.",
+    "wrapper": {
+      "path": "components/PetScene.vue",
+      "sha256": "859d40b6e0166584a95c80a400ef9f3f634bd2077bb1505d081ef1a37427f27f",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/pet-ring.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/pet-ring.js",
+        "same": true
+      }
+    ]
   },
   "imports": [
     "three"
@@ -22,7 +45,7 @@
   "inputs": [],
   "presets": {
     "ring": {
-      "t": 1.0,
+      "t": 1,
       "note": "the scanner from outside and above, before the first event"
     },
     "positron": {
@@ -34,7 +57,7 @@
       "note": "two 511 keV photons flying apart back to back"
     },
     "line": {
-      "t": 4.0,
+      "t": 4,
       "note": "the two crystals flash; the line of response between them"
     },
     "first-lines": {
@@ -55,15 +78,28 @@
     }
   },
   "budget": {
-    "drawCalls": 8,
-    "frameMs": 6,
-    "notes": "6720 instanced crystals; up to 6000 lines summed in a half-float target (all of them while the camera moves, only the changes once it stands), then one full-screen tone-map pass"
+    "drawCalls": 0,
+    "instances": 0,
+    "frameMs": 0,
+    "gpuFrameMs": 0,
+    "proxy": "not measured yet",
+    "notes": "6720 instanced crystals; up to 6000 lines summed in a half-float target (all of them while the camera moves, only the changes once it stands), then one full-screen tone-map pass; its own seeded random stream (mulberry32(511))"
   },
   "usedBy": [
     {
       "talk": "2026_12_10_SmartTechCERN",
       "branch": "talk/smarttech",
-      "how": "<PetScene fallback=\"/figures/pet-ct-scanner-cermep.jpg\" />"
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<PetScene fallback=\"/figures/pet-ct-scanner-cermep.jpg\" /> with <BigNumber value=\"511 keV\" unit=\"two photons\" at=\"br\" />; the picture stands left of the middle for the number",
+      "slide": "3D: PET. A positron meets an electron; two photons leave back to back and hit the ring of crystals; the lines between the hits cross at the source, and the image builds up from them",
+      "narration": "(~2 min) Each annihilation sends two 511 keV photons in opposite directions; the scanner draws a line between the two hits; many lines cross at the tracer.",
+      "facts": [
+        "pet-511-kev"
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Electron%E2%80%93positron_annihilation"
+      ]
     }
   ],
   "export": {
@@ -76,7 +112,7 @@
       "steps": [
         {
           "id": "ring",
-          "t": 1.0,
+          "t": 1,
           "title": "A ring of crystals",
           "body": "A PET scanner's detector: 6720 small scintillator crystals in modules around a bore 82 cm across, a photosensor board behind each block of crystals.",
           "facts": [
@@ -111,7 +147,7 @@
         },
         {
           "id": "line",
-          "t": 4.0,
+          "t": 4,
           "title": "A line between two hits",
           "body": "Each photon stops in a crystal, which flashes. The scanner draws a line between the two crystals: the annihilation happened somewhere on it."
         },

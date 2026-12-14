@@ -1,0 +1,91 @@
+{
+  "id": "web",
+  "kind": "core",
+  "version": "1.0.0",
+  "title": "The Web: a link clicked on a page, a request to a far server, the page coming back; pages linked across many servers",
+  "module": "web.js",
+  "entry": "createWebScene",
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/web.js",
+    "sha256": "b90766c89a937e1e99617a8046aff42863f12cafa2d2d29a9ceddfa347894670",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "lastChanged": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "changes": "none: byte for byte the talk's file",
+    "wrapper": {
+      "path": "components/WebScene.vue",
+      "sha256": "c5860d24827df0d44b2f36629ddf1ff3269574390ff622498d127159af2a7d61",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/web.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/web.js",
+        "same": true
+      }
+    ]
+  },
+  "imports": [
+    "three",
+    "../kit/sound.js"
+  ],
+  "inputs": [],
+  "presets": {
+    "page": {
+      "t": 1,
+      "note": "one page over one machine (the NeXT cube), its links in light blue, the network's fibres on the floor"
+    },
+    "click": {
+      "t": 3,
+      "note": "a link clicked (2.4 s): the request leaves along the fibres"
+    },
+    "server": {
+      "t": 6.5,
+      "note": "the page lifts off the far server that holds it"
+    },
+    "back": {
+      "t": 9,
+      "note": "its copy comes back and is shown beside the reader's page; the thread from link to page stays"
+    },
+    "busy": {
+      "t": 20,
+      "note": "clicks faster and faster, threads gathering between servers"
+    },
+    "web": {
+      "t": 34,
+      "note": "the whole field (34 s): the threads together are the Web"
+    }
+  },
+  "budget": {
+    "drawCalls": 0,
+    "instances": 0,
+    "frameMs": 0,
+    "gpuFrameMs": 0,
+    "proxy": "not measured yet",
+    "notes": "servers, sheets and threads instanced; the story seeded inside the module; a very soft click per request unless sound is off"
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<WebScene fallback=\"/figures/first-web-server-1990.jpg\" />",
+      "slide": "3D: the Web. Documents on servers in different places, joined by links; a click sends a request to a far server and the page comes back",
+      "narration": "(~1 min) Three pieces from 1990: addresses (URL), a way to ask for a page (HTTP), and pages with links (HTML).",
+      "facts": [],
+      "sources": []
+    }
+  ]
+}

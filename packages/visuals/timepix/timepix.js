@@ -561,16 +561,17 @@ export function createTimepixScene(canvasEl, container, { onLost, sound = true, 
     renderer.forceContextLoss()
   }
 
-  // ---- capture hook (slidev-addon-visuals; the only change to the talk's core) ----
-  // A headless harness drives the story clock without the rAF loop: advance(dt) is one tick of the
-  // loop's state (no drawing), render() draws the current state with the core's own renderer.
-  const capture = {
+  reset()
+  // ---- capture hook (slidev-addon-visuals; the only change to the talk's file) ----
+  // For the parked Scienced port (scripts/scienced-port.mjs, timepix/scienced-port.js): it steps the story
+  // and reads its state. advance(dt) is one tick of the loop's state (no drawing); render() draws it.
+  // A handle on the canvas, set once; a talk never reads it. The goldens do not use it: they drive the
+  // core's own loop through the page's clock (lib/core/). Delete this block and the file is the talk's again.
+  canvasEl.__capture = {
     scene, camera, renderer, charge, cam, get t() { return t },
     advance(dt) { t += dt; spawn(); integrate(dt); camState(t, cam) },
     render() { resize(); frame() },
   }
   // ---- end of the capture hook ----
-
-  reset()
-  return { setPaused: (p) => setRunning(!p), restart, dispose, capture }
+  return { setPaused: (p) => setRunning(!p), restart, dispose }
 }

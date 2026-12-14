@@ -1,0 +1,21 @@
+{
+  "about": "The talks' kit files the scene cores import (as ../kit/<file>), byte for byte as the talk has them. A core's visual.json lists them under imports.",
+  "files": {
+    "sound.js": {
+      "repo": "MindaugasSarpis/outreach_talks",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "path": "components/kit/sound.js",
+      "sha256": "9ad1c82ae865e790e4c72dc7d2a2b4e9cc8b1ee428791842951271930ff89b7e",
+      "introduced": "e04fb9a7bdcb4f22aa40c7b58e3babf5c31c9104 feat(kit): photo-and-number kit, a talk-long hum and the drift transition; smarttech on it",
+      "lastChanged": "136d455a6e79bde7228a367736ad1c216cdb31ae feat(kit): three 3D scenes, Timepix, PET and the Bragg peak, with detector clicks",
+      "what": "Web Audio voices synthesised in the page (a talk-long hum, a swell, a detector tick), no sound files; muted() and the AudioContext are module state, so a talk's wrapper and the core must import the same copy (slidev-addon-visuals/kit/sound)",
+      "usedBy": [
+        "timepix",
+        "touch",
+        "trigger",
+        "web"
+      ]
+    }
+  }
+}

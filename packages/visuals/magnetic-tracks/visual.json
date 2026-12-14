@@ -1,0 +1,97 @@
+{
+  "id": "magnetic-tracks",
+  "kind": "core",
+  "version": "1.0.0",
+  "title": "Tracks in a magnetic field: an electron-positron pair curling apart, curvature by momentum, then a particle crossing a lead plate and curving tighter after it (Anderson 1932)",
+  "module": "magnetic-tracks.js",
+  "entry": "createMagneticTracksScene",
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/magnetic-tracks.js",
+    "sha256": "c05bd89dd3d999dd86283c7c1a98efeb439b7f586ee1b4dc01a4b0f9f9f0e233",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "lastChanged": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "changes": "none: byte for byte the talk's file",
+    "wrapper": {
+      "path": "components/MagneticTracksScene.vue",
+      "sha256": "efefb612629ac6724eb2c6d5f30caa7b91320d16c4ffdf546ea66dc4f2a204c5",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/magnetic-tracks.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/magnetic-tracks.js",
+        "same": true
+      }
+    ]
+  },
+  "imports": [
+    "three"
+  ],
+  "inputs": [],
+  "physics": [
+    "Anderson's track: 63 MeV below the plate and 23 MeV above it in his 1.5 T field"
+  ],
+  "presets": {
+    "chamber": {
+      "t": 0.8,
+      "note": "a close oblique look under the 6 mm lead plate, before the first track"
+    },
+    "pair": {
+      "t": 2.5,
+      "note": "a photon converts below the plate: an electron and a positron start to curl opposite ways"
+    },
+    "spirals": {
+      "t": 5,
+      "note": "the pair's two helices complete, each ending on a window"
+    },
+    "momentum": {
+      "t": 18,
+      "note": "three negative particles the same way: a fast one barely bent, a slower one on a quarter circle, a slow electron spiralling inward"
+    },
+    "anderson": {
+      "t": 30,
+      "note": "Anderson's track: up from below on a 14 cm radius, through the plate, on above on a 5 cm radius"
+    },
+    "photograph": {
+      "t": 36,
+      "note": "the whole chamber face-on, like the 1932 photograph (34 s); the last track stays"
+    }
+  },
+  "budget": {
+    "drawCalls": 0,
+    "instances": 0,
+    "frameMs": 0,
+    "gpuFrameMs": 0,
+    "proxy": "not measured yet",
+    "notes": "every track computed at creation; the picture is a function of the story time"
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<MagneticTracksScene fallback=\"/figures/anderson-positron-1932.jpg\" />",
+      "slide": "3D: tracks in a magnetic field. Opposite charges curl opposite ways; fast particles curve less; a lead plate slows a particle and its curve tightens: that gives the direction and the sign",
+      "narration": "(~1 min) How Anderson read his photograph: the track curves more above the lead plate, so the particle came from below and lost energy in the plate; for that direction the curl means a positive charge, with the electron's mass.",
+      "facts": [
+        "anderson-positron-1932"
+      ],
+      "sources": [
+        "https://www.nobelprize.org/prizes/physics/1936/anderson/facts/"
+      ]
+    }
+  ]
+}

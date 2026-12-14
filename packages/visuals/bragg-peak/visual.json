@@ -1,0 +1,89 @@
+{
+  "id": "bragg-peak",
+  "kind": "core",
+  "version": "1.0.0",
+  "title": "One block of tissue, X-rays in the upper lane and protons in the lower: the X-ray dose highest under the surface and leaving through the far side, the protons' Bragg peak in the tumour 16 cm deep",
+  "module": "bragg-peak.js",
+  "entry": "createBraggScene",
+  "aliases": [
+    "createScene"
+  ],
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/bragg-peak.js",
+    "sha256": "d16eeffc2b3fbe6fdb957f67b7fad71f5c75483046c92ff5f330970cc4debd4a",
+    "introduced": "136d455a6e79bde7228a367736ad1c216cdb31ae feat(kit): three 3D scenes, Timepix, PET and the Bragg peak, with detector clicks",
+    "lastChanged": "a1de41294346bcb2e1a354f5a16fd7a4a69fd44b refactor(kit): 3D scenes as framework-free cores with thin Slidev wrappers",
+    "changes": "none: byte for byte the talk's file",
+    "wrapper": {
+      "path": "components/BraggScene.vue",
+      "sha256": "e25c57a05385641c8a0cde2d8dd08e3e34923f41e05d34d12cbf9d30bc36a5b6",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/bragg-peak.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/bragg-peak.js",
+        "same": true
+      }
+    ]
+  },
+  "imports": [
+    "three"
+  ],
+  "inputs": [],
+  "physics": [
+    "X-ray lane: a 6 MV photon beam in water, build-up over the first 1.5 cm, then mu = 0.0554 /cm (about 46 % at 16 cm)",
+    "proton lane: Bortfeld's analytic Bragg curve (Med. Phys. 24 (1997) 2024; p = 1.77, beta = 0.012 /cm, gamma = 0.6) folded with a Gaussian for range straggling, range 16 cm"
+  ],
+  "presets": {
+    "block": {
+      "t": 0.5,
+      "note": "the block of tissue (24 cm along the beam) and the two tumours 16 cm deep, before the beams switch on (1 s)"
+    },
+    "beams": {
+      "t": 4,
+      "note": "both beams entering from the left, the dose starting to build in each lane"
+    },
+    "building": {
+      "t": 12,
+      "note": "half the dose delivered; the camera turning to face the block"
+    },
+    "dose": {
+      "t": 28,
+      "note": "the dose delivered (27 s), the camera arrived (25 s): the X-ray dose highest under the surface and on through the far side, the protons' peak in the tumour and nothing beyond it"
+    }
+  },
+  "budget": {
+    "drawCalls": 0,
+    "instances": 0,
+    "frameMs": 0,
+    "gpuFrameMs": 0,
+    "proxy": "not measured yet",
+    "notes": "the whole picture is a function of the story time (no simulation state): one full-screen volume pass and 940 instanced streaks (520 photons, 420 protons); its frame-rate guard reads Date.now"
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<BraggScene fallback=\"/figures/medaustron-synchrotron.jpg\" /> with two kit-labels over it, \"X-rays\" at top 22 % and \"protons\" at top 66 %",
+      "slide": "3D: X-rays and protons into tissue, side by side. The X-ray dose is highest near the skin and goes on past the tumour; the protons give most of their dose at the end of their range, in the tumour, and stop",
+      "narration": "(~2 min) The Bragg peak: protons and ions deposit most of their energy just before they stop, so the dose lands in the tumour and not behind it.",
+      "facts": [],
+      "sources": []
+    }
+  ]
+}

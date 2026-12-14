@@ -5,35 +5,100 @@
   "title": "A Timepix chip (256 x 256 pixels of 55 um) recording a gamma, an electron, a muon and an alpha, then random hits, as the camera pulls up from a grazing close-up to the whole matrix",
   "module": "timepix.js",
   "entry": "createTimepixScene",
-  "licence": "MIT (the owner's code; outreach_talks has no licence file, this package is MIT)",
-  "credit": "Scene core from the owner's World of Particles / Smart Tech lecture (outreach_talks, talk/smarttech)",
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
     "repo": "MindaugasSarpis/outreach_talks",
     "branch": "talk/smarttech",
     "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
     "path": "components/scenes/timepix.js",
     "sha256": "0947c7a6f16f2efe16e9e3ef98ba1c939bc0a72305c077119827e119fb0af117",
-    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 (seven more 3D explainers as portable cores)",
-    "changes": "a marked capture hook (scene, camera, renderer, charge, cam, t, advance(dt), render()) returned as `capture`; nothing else"
+    "introduced": "a1de41294346bcb2e1a354f5a16fd7a4a69fd44b refactor(kit): 3D scenes as framework-free cores with thin Slidev wrappers",
+    "lastChanged": "a1de41294346bcb2e1a354f5a16fd7a4a69fd44b refactor(kit): 3D scenes as framework-free cores with thin Slidev wrappers",
+    "changes": "none to what it draws. One marked block before its return, the capture hook of the parked Scienced port (canvas.__capture: scene, camera, charge, cam, t, advance(dt), render()); stripCaptureHook() gives the talk's file back byte for byte. The goldens do not use it.",
+    "wrapper": {
+      "path": "components/TimepixScene.vue",
+      "sha256": "ad35f7759e7d6201226f64c31c22470caf5712c27775d8b15f575e5023bf03e0",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/timepix.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/timepix.js",
+        "same": true
+      }
+    ]
   },
-  "imports": ["three", "../kit/sound.js"],
+  "imports": [
+    "three",
+    "../kit/sound.js"
+  ],
   "inputs": [],
   "presets": {
-    "pixels": { "t": 0.5, "note": "the grazing close-up of the pixel matrix before the first hit" },
-    "gamma": { "t": 1.3, "note": "the scripted gamma (0.7 s) has landed: 1-4 pixels" },
-    "electron": { "t": 2.9, "note": "the scripted electron (2.3 s): a thin curly track, densest where it stops" },
-    "muon": { "t": 5.1, "note": "the scripted muon (4.3 s): a long straight line, nearly parallel to the surface" },
-    "alpha": { "t": 7.0, "note": "the scripted alpha (6.4 s): a round saturated blob" },
-    "many": { "t": 15, "note": "random hits at a rising rate, the camera halfway up" },
-    "matrix": { "t": 30, "note": "the move is over (28 s): the whole matrix almost top-down, the frame of fading hits" }
+    "pixels": {
+      "t": 0.5,
+      "note": "the grazing close-up of the pixel matrix before the first hit"
+    },
+    "gamma": {
+      "t": 1.3,
+      "note": "the scripted gamma (0.7 s) has landed: 1-4 pixels"
+    },
+    "electron": {
+      "t": 2.9,
+      "note": "the scripted electron (2.3 s): a thin curly track, densest where it stops"
+    },
+    "muon": {
+      "t": 5.1,
+      "note": "the scripted muon (4.3 s): a long straight line, nearly parallel to the surface"
+    },
+    "alpha": {
+      "t": 7,
+      "note": "the scripted alpha (6.4 s): a round saturated blob"
+    },
+    "many": {
+      "t": 15,
+      "note": "random hits at a rising rate, the camera halfway up"
+    },
+    "matrix": {
+      "t": 30,
+      "note": "the move is over (28 s): the whole matrix almost top-down, the frame of fading hits"
+    }
   },
   "budget": {
-    "drawCalls": 6,
-    "frameMs": 4,
-    "notes": "one sensor shader over 256 x 256 pixels, a 256 x 256 R8 texture updated each frame, 32 streak quads; the CPU integrates the frame (65 536 floats) each frame"
+    "drawCalls": 0,
+    "instances": 0,
+    "frameMs": 0,
+    "gpuFrameMs": 0,
+    "proxy": "not measured yet",
+    "notes": "one sensor shader over 256 x 256 pixels, a 256 x 256 R8 texture updated each frame, 32 streak quads; the CPU integrates the frame (65 536 floats) each frame; Math.random drives the hits (seeded by the harness); a click per hit unless sound is off"
   },
   "usedBy": [
-    { "talk": "2026_12_10_SmartTechCERN", "branch": "talk/smarttech", "how": "<TimepixScene fallback=\"/figures/lhcb-velo-install-2022-b.jpg\" />" }
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<TimepixScene fallback=\"/figures/lhcb-velo-install-2022-b.jpg\" /> with <BigNumber value=\"2006\" unit=\"Timepix\" at=\"tl\" /> and <BigNumber value=\"30\" unit=\"licences\" at=\"br\" count />; the wrapper passes a veil that darkens those two corners early on",
+      "slide": "3D: a Timepix chip, 256 x 256 pixels, lighting up as an alpha, an electron and a muon cross it: the cloud chamber's tracks, now in silicon",
+      "narration": "(~2 min) The Medipix collaborations; a chip that counts and measures each X-ray photon. Timepix monitors on the ISS since 2012 and on Orion.",
+      "facts": [
+        "gave-timepix-2006",
+        "ktbest-medipix-licences",
+        "gave-timepix-iss-orion"
+      ],
+      "sources": [
+        "https://medipix.web.cern.ch/medipix2",
+        "https://kt-report-2025.web.cern.ch/wp-content/uploads/2026/04/CERN-socio-economic-final.pdf",
+        "https://kt.cern/?p=1312"
+      ]
+    }
   ],
   "export": {
     "scienced": {
@@ -44,54 +109,85 @@
       "summary": "A Timepix chip: 256 x 256 silicon pixels, each 55 micrometres, each with its own electronics. A gamma, an electron, a muon and an alpha cross it, and each leaves its own pattern of lit pixels, as tracks once did in a cloud chamber.",
       "steps": [
         {
-          "id": "pixels", "t": 0.5,
+          "id": "pixels",
+          "t": 0.5,
           "title": "A matrix of pixels",
           "body": "A Timepix chip, seen from just above its surface. The sensor is a layer of silicon 300 micrometres thick, divided into 256 x 256 pixels of 55 micrometres. Under each pixel, bump-bonded to it, is the pixel's own electronics on the readout chip.",
           "facts": [
-            { "label": "Pixels", "value": "256 x 256" },
-            { "label": "Pixel pitch", "value": "55 um" },
-            { "label": "Sensor", "value": "300 um of silicon" }
+            {
+              "label": "Pixels",
+              "value": "256 x 256"
+            },
+            {
+              "label": "Pixel pitch",
+              "value": "55 um"
+            },
+            {
+              "label": "Sensor",
+              "value": "300 um of silicon"
+            }
           ]
         },
         {
-          "id": "gamma", "t": 1.3,
+          "id": "gamma",
+          "t": 1.3,
           "title": "A gamma",
           "body": "A gamma ray or X-ray gives up its energy in one place: one to four pixels light up."
         },
         {
-          "id": "electron", "t": 2.9,
+          "id": "electron",
+          "t": 2.9,
           "title": "An electron",
           "body": "An electron scatters as it slows down: a thin, curly track that is densest where it stops."
         },
         {
-          "id": "muon", "t": 5.1,
+          "id": "muon",
+          "t": 5.1,
           "title": "A muon",
           "body": "A muon crosses the sensor almost parallel to its surface: a long straight line, with now and then a short spur where it knocked out an electron."
         },
         {
-          "id": "alpha", "t": 7.0,
+          "id": "alpha",
+          "t": 7,
           "title": "An alpha",
           "body": "An alpha particle stops within a few micrometres and leaves a lot of charge: a round blob, every pixel in it saturated."
         },
         {
-          "id": "many", "t": 15,
+          "id": "many",
+          "t": 15,
           "title": "Particle after particle",
           "body": "TODO (no narration in the lecture for this moment): particles arrive at random; each pixel holds its charge for a few seconds, so the frame shows the last ones."
         },
         {
-          "id": "matrix", "t": 30,
+          "id": "matrix",
+          "t": 30,
           "title": "The whole chip",
           "body": "The whole matrix, 14 mm across. The cloud chamber's tracks, now in silicon and read out electronically. Timepix chips have measured radiation on the International Space Station since 2012 and on NASA's Orion.",
           "facts": [
-            { "label": "Timepix", "value": "2006" },
-            { "label": "Matrix", "value": "14.08 mm x 14.08 mm" }
+            {
+              "label": "Timepix",
+              "value": "2006"
+            },
+            {
+              "label": "Matrix",
+              "value": "14.08 mm x 14.08 mm"
+            }
           ]
         }
       ],
       "sources": [
-        { "title": "Medipix2 and Timepix (Medipix collaborations, CERN)", "url": "https://medipix.web.cern.ch/medipix2" },
-        { "title": "CERN socio-economic impact report 2025 (KT)", "url": "https://kt-report-2025.web.cern.ch/wp-content/uploads/2026/04/CERN-socio-economic-final.pdf" },
-        { "title": "CERN Knowledge Transfer: Timepix in space", "url": "https://kt.cern/?p=1312" }
+        {
+          "title": "Medipix2 and Timepix (Medipix collaborations, CERN)",
+          "url": "https://medipix.web.cern.ch/medipix2"
+        },
+        {
+          "title": "CERN socio-economic impact report 2025 (KT)",
+          "url": "https://kt-report-2025.web.cern.ch/wp-content/uploads/2026/04/CERN-socio-economic-final.pdf"
+        },
+        {
+          "title": "CERN Knowledge Transfer: Timepix in space",
+          "url": "https://kt.cern/?p=1312"
+        }
       ]
     }
   }

@@ -13,17 +13,20 @@
 //
 // A scene core (`kind: "core"`) is a different unit: a talk's framework-free 3D explainer module
 // (components/scenes/ in outreach_talks: create<Name>Scene(canvas, container, opts) → { setPaused,
-// restart, dispose }), kept as it was in the talk except a marked capture hook. It has no builder and no
-// space.json object: the stage does not draw it. Its fields:
-//   id, kind: "core", version, title, module (the file), entry (the exported function), licence, credit,
-//   provenance: { repo, branch, commit, path, sha256 (the talk's file), changes }
-//   imports: what the module imports (three, ../kit/sound.js)
-//   inputs:  [] (figures or data it loads, as above)
-//   presets: { <moment>: { t, note } }   the story's key moments, in seconds of its own clock
-//   budget:  { drawCalls, frameMs, notes }
-//   export.scienced: the port (scripts/scienced-port.mjs): recipe, seed, slug, title, summary, steps, sources
+// restart, dispose }, its own rAF loop), kept byte for byte as the talk has it, but for an optional capture
+// hook between two marked lines (stripCaptureHook). It has no builder, data or space.json object: the stage
+// does not draw it, and the addon registers nothing for it. Its fields:
+//   id, kind: "core", version, title, module (<id>.js), entry (the exported create<Name>), licence, credit
+//   provenance: { repo, branch, commit, path, sha256 (the talk's file), introduced, changes, wrapper, copies }
+//   imports: what the module imports: three, and ../kit/sound.js (kit/, the talk's components/kit/)
+//   inputs:  figures, data or sounds it loads ({ name, licence, provenance }); none so far
+//   presets: { <moment>: { t, note } }   the story's moments, in seconds of its own clock (lib/core/shoot.mjs)
+//   budget:  { drawCalls, instances, frameMs, gpuFrameMs, proxy, notes }
+//   usedBy:  [{ talk, branch, how, slide, narration, sources }]
+//   export.scienced: the parked Scienced port (scripts/scienced-port.mjs): recipe, seed, slug, steps, sources
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -72,20 +75,55 @@ export function problems(v) {
   return p;
 }
 
+// The module as the talk has it: the lines from `---- capture hook` to `---- end of the capture hook ----`
+// taken out (both included).
+export function stripCaptureHook(src) {
+  const out = [];
+  let skip = false;
+  for (const line of String(src).split('\n')) {
+    if (!skip && line.includes('---- capture hook')) { skip = true; continue; }
+    if (skip) { if (line.includes('---- end of the capture hook ----')) skip = false; continue; }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+// the module specifiers a core imports
+export const importsOf = (src) => [...String(src).matchAll(/^\s*import\s[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
+export const CORE_IMPORTS = ['three', '../kit/sound.js'];
+
 function coreProblems(v) {
   const p = [];
   if (v.builders || v.object) p.push('a core has no builders and no object (the stage does not draw it)');
-  if (!v.module || !/^[\w.-]+\.js$/.test(v.module)) p.push('no module');
-  else if (v.dir && !existsSync(join(v.dir, v.module))) p.push(`module ${v.module} is missing`);
-  if (!/^create[A-Z]\w*$/.test(v.entry || '')) p.push(`entry '${v.entry}' is not create<Name>`);
+  if (!v.title) p.push('no title');
+  if (!v.credit) p.push('no credit');
+  if (v.module !== `${v.id}.js`) p.push(`module '${v.module}' is not ${v.id}.js`);
+  if (!/^create[A-Z]\w*Scene$/.test(v.entry || '')) p.push(`entry '${v.entry}' is not create<Name>Scene`);
   const pr = v.provenance || {};
-  for (const k of ['repo', 'branch', 'commit', 'path']) if (!pr[k]) p.push(`provenance has no ${k}`);
+  for (const k of ['repo', 'branch', 'commit', 'path', 'changes']) if (!pr[k]) p.push(`provenance has no ${k}`);
   if (!/^[0-9a-f]{40}$/.test(pr.commit || '')) p.push('provenance.commit is not a full sha');
   if (!/^[0-9a-f]{64}$/.test(pr.sha256 || '')) p.push('provenance has no sha256 of the talk\'s file');
+  const file = v.dir && v.module ? join(v.dir, v.module) : null;
+  if (file && !existsSync(file)) p.push(`module ${v.module} is missing`);
+  else if (file) {
+    const src = readFileSync(file, 'utf8');
+    // byte for byte the talk's file, but for the marked capture hook
+    if (createHash('sha256').update(stripCaptureHook(src)).digest('hex') !== pr.sha256) p.push(`${v.module} without its capture hook is not the talk's file (provenance.sha256)`);
+    const got = importsOf(src);
+    if (JSON.stringify(got) !== JSON.stringify(v.imports || [])) p.push(`imports are ${JSON.stringify(got)}, the manifest says ${JSON.stringify(v.imports)}`);
+    for (const i of got) if (!CORE_IMPORTS.includes(i)) p.push(`imports ${i}: a core imports only ${CORE_IMPORTS.join(' and ')}`);
+    if (!new RegExp(`export function ${v.entry}\\(`).test(src)) p.push(`${v.module} exports no function ${v.entry}`);
+  }
   for (const i of v.inputs || []) if (!i.name || !i.licence || !i.provenance) p.push(`input ${i.name}: name, licence and provenance`);
   if (!v.presets || !Object.keys(v.presets).length) p.push('no presets (the story\'s key moments)');
-  for (const [k, m] of Object.entries(v.presets || {})) if (typeof m.t !== 'number' || !m.note) p.push(`preset ${k}: t and note`);
+  for (const [k, m] of Object.entries(v.presets || {})) {
+    if (!/^[a-z][a-z0-9-]*$/.test(k)) p.push(`preset '${k}' is not kebab-case`);
+    if (typeof m.t !== 'number' || !(m.t >= 0) || !m.note) p.push(`preset ${k}: t (seconds, ≥ 0) and note`);
+  }
+  const b = v.budget || {};
   if (!v.budget) p.push('no budget');
+  else for (const k of ['drawCalls', 'instances', 'frameMs']) if (typeof b[k] !== 'number') p.push(`budget.${k} is not a number`);
+  if (!Array.isArray(v.usedBy) || !v.usedBy.length || v.usedBy.some((u) => !u.talk || !u.branch || !u.how)) p.push('usedBy: each { talk, branch, how }');
   return p;
 }
 

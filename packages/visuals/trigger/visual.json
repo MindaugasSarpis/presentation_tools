@@ -1,0 +1,97 @@
+{
+  "id": "trigger",
+  "kind": "core",
+  "version": "1.0.0",
+  "title": "LHCb's trigger: bunch crossings at the collision point, event packets through a filter plane, almost all dissolving, a few into the store; the clicks speed up",
+  "module": "trigger.js",
+  "entry": "createTriggerScene",
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/trigger.js",
+    "sha256": "5fc168bf38dc3e01d9eba85c7538178f25a09d80b4b16594910eaca9f46af652",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "lastChanged": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "changes": "none: byte for byte the talk's file",
+    "wrapper": {
+      "path": "components/TriggerScene.vue",
+      "sha256": "2ff991ab687774029c4eec61d136468f534a5f1c34981db67046a38b5d31e9df",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/trigger.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/trigger.js",
+        "same": true
+      }
+    ]
+  },
+  "imports": [
+    "three",
+    "../kit/sound.js"
+  ],
+  "inputs": [],
+  "presets": {
+    "crossing": {
+      "t": 1,
+      "note": "the first crossing (1 s): two bunches meeting head-on, the flash of their collisions"
+    },
+    "tracks": {
+      "t": 1.5,
+      "note": "that crossing's particles leaving forward, one way along the beam"
+    },
+    "rate": {
+      "t": 9.5,
+      "note": "the crossings coming faster (the rate grows from 4.5 s to 24 s)"
+    },
+    "filter": {
+      "t": 14,
+      "note": "the events as packets flowing to the trigger plane, almost all ending on it as dust"
+    },
+    "kept": {
+      "t": 18.5,
+      "note": "the first kept event through the plane (at 18 s), on to the store"
+    },
+    "store": {
+      "t": 28,
+      "note": "the whole line from the camera's end point (26 s): a thousand crossings a second drawn, the store filling one light at a time"
+    }
+  },
+  "budget": {
+    "drawCalls": 0,
+    "instances": 0,
+    "frameMs": 0,
+    "gpuFrameMs": 0,
+    "proxy": "not measured yet",
+    "notes": "one in 400 events kept (drawn); its own seeded random stream (mulberry32(2022)); clicks, a tone and a bell unless sound is off"
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<TriggerScene fallback=\"/figures/lhcb-cavern-2024.jpg\" /> with <BigNumber value=\"40 million\" unit=\"bunch crossings per second\" at=\"tl\" count /> and <BigNumber value=\"10 GB/s\" unit=\"kept\" at=\"br\" count />",
+      "slide": "3D: 40 million crossings a second into LHCb's trigger; almost all discarded, a few kept; the clicks fuse into a tone",
+      "narration": "(~2 min) Too much to keep. Since 2022 LHCb reads out all 30 million non-empty crossings a second into software on about 500 GPUs; 10 GB/s is kept.",
+      "facts": [
+        "lhcb-hlt1-30mhz",
+        "lhcb-trigger-5tbs-10gbs"
+      ],
+      "sources": [
+        "https://lhcb-starterkit-run3.docs.cern.ch/first-analysis-steps/dataflow",
+        "https://arxiv.org/abs/2412.05041"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "id": "spectral-xray",
+  "kind": "core",
+  "version": "1.0.0",
+  "title": "Colour X-ray: photons through a wrist-like object onto a pixel chip; first a grey shadow, then each photon's energy sorted into colours, bone, tissue and contrast agent apart (Medipix3, MARS)",
+  "module": "spectral-xray.js",
+  "entry": "createSpectralXrayScene",
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/spectral-xray.js",
+    "sha256": "85055e2b3b075c9ffcddf105d0d33a9efc5d892b5f3bc5b4900f47619b068f77",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "lastChanged": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "changes": "none: byte for byte the talk's file",
+    "wrapper": {
+      "path": "components/SpectralXrayScene.vue",
+      "sha256": "5b6cd7fd16b640e810fd813730a12c62c9e2c43726c1bdd5a161e126df50aa92",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/spectral-xray.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/spectral-xray.js",
+        "same": true
+      }
+    ]
+  },
+  "imports": [
+    "three"
+  ],
+  "inputs": [],
+  "presets": {
+    "setup": {
+      "t": 0.3,
+      "note": "the X-ray tube, the wrist-like object (soft tissue, two bones, a vessel with contrast agent) and the pixel detector, before the first photon (0.4 s)"
+    },
+    "shadow": {
+      "t": 9,
+      "note": "every photon adds the same to its pixel: a grey shadow builds"
+    },
+    "energies": {
+      "t": 17,
+      "note": "from 12 s each pixel sorts its photons into three energy bands, drawn as three bars"
+    },
+    "materials": {
+      "t": 28,
+      "note": "the three counts compared in each pixel: tissue a muted red, bone white, the contrast agent cyan (from 20.5 s, settled by 26.5 s)"
+    }
+  },
+  "budget": {
+    "drawCalls": 0,
+    "instances": 0,
+    "frameMs": 0,
+    "gpuFrameMs": 0,
+    "proxy": "not measured yet",
+    "notes": "a 48 x 48 pixel detector drawn; counters computed for the photons not drawn too; Math.random drives the photons (seeded by the harness)"
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<SpectralXrayScene fallback=\"/figures/mars-scanner-hug-geneva.jpg\" />",
+      "slide": "3D: colour X-ray. Each photon's energy measured in its pixel; low, middle and high energies sorted into colours; bone, soft tissue and a contrast agent come apart",
+      "narration": "(~1 min) An ordinary X-ray counts how much light arrives; a Medipix pixel also measures each photon's energy, so materials can be told apart.",
+      "facts": [
+        "gave-medipix-mars-2018"
+      ],
+      "sources": [
+        "https://kt.cern/?p=1333"
+      ]
+    }
+  ]
+}

@@ -60,7 +60,7 @@ window.H = {
     const canvas = document.getElementById('cv')
     state.core = mod[entry](canvas, box, { sound: false, onLost: () => { window.__lost = true }, ...options })
     state.core.restart()
-    state.cap = state.core.capture
+    state.cap = state.core.capture ?? canvas.__capture   // 1.0.0's hook: a handle on the canvas
     if (!state.cap) throw new Error(`${id}: the core has no capture hook`)
     state.ctx = { THREE, kit, id, width, height, scale: state.recipe.SCALE ?? 1 }
     return own(() => this._initStatic(id))

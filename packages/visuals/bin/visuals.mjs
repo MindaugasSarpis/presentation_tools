@@ -2,7 +2,7 @@
 // visuals: the library's verbs. Node built-ins only; the bakes run their own tools (Python,
 // Blender, FreeCAD), the shots run the stage's slidev-stage-shots on the preview deck.
 //
-//   visuals list                      every visual: version, data cached, inputs present
+//   visuals list                      every visual: version, data cached, inputs present; every scene core
 //   visuals types                     every builder type, comma-separated, for a talk's stage:check --types
 //   visuals pose ID PRESET [--origin x,y,z]
 //                                     a camera preset as a slide's `space:` (and `steps:`), in the deck's world:
@@ -14,13 +14,17 @@
 //                                     shows them), --pin writes their sha256 and size into visual.json
 //                                     under this version's names (a new version: bump first)
 //   visuals check ID                  bake twice; exit 0 only if both runs give the same bytes and
-//                                     those match the pins
+//                                     those match the pins. A scene core: shoot it twice; exit 0 only if
+//                                     the two runs give the same pixels and match its golden/
 //   visuals preview [--tier N]        write preview/slides.md and preview/public/data/space.json:
 //                                     a station per visual, a slide per camera preset
 //   visuals shot [ID…] [--gl B] [--out DIR] [--dev] [--tier N] [--probe]
 //                                     build the preview deck and photograph its slides (the stage's
 //                                     shots, on the GPU when it is reached: --gl d3d12 here); the
-//                                     frames land as DIR/<id>/<preset>.png (default preview/shots)
+//                                     frames land as DIR/<id>/<preset>.png (default preview/shots).
+//                                     A scene core (kind core) is mounted alone in a page and driven
+//                                     frame by frame to each preset on a seeded clock (lib/core/);
+//                                     --probe times its frames before each preset (shots.json `ms`)
 //   visuals golden ID [--from DIR]    take the last shots as the visual's golden/ (look at them first);
 //                                     built, on d3d12, unless --any-renderer
 //   visuals diff [ID…] [--from DIR] [--max-mean N] [--max-share F]
@@ -39,6 +43,9 @@
 // Placeholders in a bake's cmd and env: {dir} the visual's folder, {in:NAME} an input's path,
 // {indir} the folder holding every input by its plain name, {out:NAME} an output's path, and the
 // tools {python} {blender} {freecadcmd} ($SLIDEV_VISUALS_PYTHON, _BLENDER, _FREECAD override them).
+// Scene cores (`kind: "core"`, lib/core/) have no builder, data or bake: shot, golden, diff, check, list and
+// validate take them; the stage's verbs (types, preview, pose, inputs, bake, export, publish) do not.
+//
 // A shot run, and a Blender or FreeCAD bake, hold flock /tmp/slidev-stage-shots.lock (the machine's render
 // slot) once for the whole run; under a parent that already holds it they take nothing.
 import { spawnSync } from 'node:child_process';
@@ -48,7 +55,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join, resolve, dirname, basename } from 'node:path';
 import { loadVisuals, problems, ROOT } from '../lib/manifest.mjs';
 import { cacheDir, cachedName, sha, store } from '../lib/data.mjs';
-import { decodePng, lumaDiff } from '../lib/png.mjs';
+import { decodePng, lumaDiff, samePixels } from '../lib/png.mjs';
 import { poseOf } from '../lib/pose.mjs';
 import { ensure } from '../lib/data.mjs';
 
@@ -120,8 +127,12 @@ function underLock() {
   process.exit(r.status ?? 1);
 }
 
-const visuals = loadVisuals();
-const byId = (id) => visuals.find((v) => v.id === id) || fail(`no visual '${id}' (${visuals.map((v) => v.id).join(', ')})`, 2);
+const visuals = loadVisuals();                          // the stage visuals (builders)
+const cores = loadVisuals(ROOT, { kind: 'core' });      // the scene cores
+const everything = [...visuals, ...cores].sort((a, b) => a.id.localeCompare(b.id));
+const byId = (id) => everything.find((v) => v.id === id) || fail(`no visual '${id}' (${everything.map((v) => v.id).join(', ')})`, 2);
+const isCore = (v) => v.kind === 'core';
+const stageOnly = (v, verb) => { if (isCore(v)) fail(`${v.id} is a scene core: \`visuals ${verb}\` is for the stage visuals (a core has no builder, data or camera poses)`, 2); return v; };
 const fileSha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
 // ---- inputs -------------------------------------------------------------------------------------
@@ -283,9 +294,7 @@ function writePreview(list = visuals, dir = PREVIEW) {
 
 // Each visual is shot in a deck of its own (only its station): the world's seeded random numbers and its
 // clock are shared by every form in a deck, so a visual's frames must not depend on which others are in it.
-function shoot(ids, { gl, out, dev }) {
-  const list = visuals.filter((v) => !ids.length || ids.includes(v.id));
-  if (!list.length) fail('no visual ' + ids.join(', '), 2);
+function shoot(list, { gl, out, dev }) {
   const deckDir = mkdtempSync(join(ROOT, '.shot-'));   // this run's own deck: the committed preview/ is never touched
   const stageBin = join(ROOT, 'node_modules', 'slidev-addon-stage', 'bin', 'shots.mjs');
   const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
@@ -328,10 +337,29 @@ function shoot(ids, { gl, out, dev }) {
       rmSync(raw, { recursive: true, force: true });
     }
   } finally { rmSync(deckDir, { recursive: true, force: true }); }
+  return { done, report, failed };
+}
+
+// The shot verb: the stage visuals through the preview deck, the scene cores through their own page; one
+// shots.json for the run. No ids: every visual and every core.
+async function shotRun(ids, { gl, out, dev, probe = 0, quiet = false }) {
+  for (const id of ids) byId(id);
+  const pick = (list) => list.filter((v) => !ids.length || ids.includes(v.id));
+  const stage = pick(visuals), core = pick(cores);
+  const outDir = out || join(PREVIEW, 'shots');
+  const res = { done: [], report: [], failed: 0, harness: {} };
+  if (stage.length) { const r = shoot(stage, { gl, out: outDir, dev }); res.done.push(...r.done); res.report.push(...r.report); res.failed += r.failed; }
+  if (core.length) {
+    if (dev) say('  (the scene cores have no dev server: shot from their own page)');
+    const { shootCores } = await import('../lib/core/shoot.mjs');
+    try {
+      const r = await shootCores(core, { gl, out: outDir, probe, log: quiet ? () => {} : say });
+      res.done.push(...r.frames); Object.assign(res.harness, r.harness);
+    } catch (e) { res.failed++; say(`  ${e.message}`); }
+  }
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ when: new Date().toISOString(), gl: gl || 'auto', dev: !!dev, frames: done, report }, null, 2) + '\n');
-  if (failed) fail(`${failed} problem(s); see above`);
-  return { outDir, done };
+  writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ when: new Date().toISOString(), gl: gl || 'auto', dev: !!dev && !!stage.length, frames: res.done, report: res.report, harness: res.harness }, null, 2) + '\n');
+  return { outDir, ...res };
 }
 
 function golden(id, from) {
@@ -346,19 +374,28 @@ function golden(id, from) {
   if (backends.some((b) => b !== 'd3d12') && !flag('--any-renderer')) fail(`shot on ${backends.join(', ')}, not d3d12 (the GPU); --any-renderer to keep them anyway`);
   const gdir = join(v.dir, 'golden'); mkdirSync(gdir, { recursive: true });
   for (const f of readdirSync(gdir)) if (f.endsWith('.png')) rmSync(join(gdir, f));   // a preset renamed or dropped leaves no stale frame
+  if (isCore(v)) {
+    // a core's golden is every preset of this version, shot by this version's module
+    const want = Object.keys(v.presets).map((p) => `${p}.png`).sort(), have = readdirSync(src).filter((f) => f.endsWith('.png')).sort();
+    if (want.join() !== have.join()) fail(`the shots of ${id} are ${have.join(', ') || 'none'}, its presets ${want.join(', ')}: visuals shot ${id} again`);
+    const h = meta.harness?.[id];
+    if (!h || h.version !== v.version || h.moduleSha256 !== fileSha(join(v.dir, v.module))) fail(`these shots of ${id} are not of its module as it is now: visuals shot ${id} again`);
+  }
   const frames = {};
   for (const f of readdirSync(src).filter((f) => f.endsWith('.png'))) {
     copyFileSync(join(src, f), join(gdir, f));
     const fr = meta.frames.find((x) => x.file === `${id}/${f}`) || {};
-    frames[f] = { sha256: fileSha(join(gdir, f)), renderer: fr.renderer, backend: fr.backend };
+    frames[f] = { sha256: fileSha(join(gdir, f)), renderer: fr.renderer, backend: fr.backend, ...(isCore(v) ? { t: fr.t, frame: fr.frame } : {}) };
   }
-  writeFileSync(join(gdir, 'golden.json'), JSON.stringify({ id, version: v.version, when: meta.when, gl: meta.gl, frames }, null, 2) + '\n');
+  const extra = isCore(v) ? { kind: 'core', harness: meta.harness[id] } : {};
+  writeFileSync(join(gdir, 'golden.json'), JSON.stringify({ id, version: v.version, ...extra, when: meta.when, gl: meta.gl, frames }, null, 2) + '\n');
   say(`golden of ${id}@${v.version}: ${Object.keys(frames).length} frames in ${gdir}`);
 }
 
 function diff(ids, from, maxMean, maxShare) {
   let bad = 0;
-  for (const v of visuals.filter((v) => !ids.length || ids.includes(v.id))) {
+  for (const id of ids) byId(id);
+  for (const v of everything.filter((v) => !ids.length || ids.includes(v.id))) {
     const gdir = join(v.dir, 'golden');
     if (!existsSync(join(gdir, 'golden.json'))) { say(`${v.id}: no golden`); continue; }
     const gold = JSON.parse(readFileSync(join(gdir, 'golden.json'), 'utf8'));
@@ -378,6 +415,33 @@ function diff(ids, from, maxMean, maxShare) {
   return bad;
 }
 
+// A scene core's check: two runs from scratch, each in a browser of its own; every frame the same pixels in
+// both, and within the golden's tolerances (the same renderer only).
+const PROBE_FRAMES = 30;
+async function checkCore(v, gl) {
+  const dirs = [];
+  try {
+    for (const k of [1, 2]) {
+      const dir = mkdtempSync(join(tmpdir(), `visuals-check-${v.id}-`)); dirs.push(dir);
+      const r = await shotRun([v.id], { gl, out: dir, quiet: true });
+      if (r.failed) { say(`${v.id}@${v.version}: run ${k} failed`); return false; }
+    }
+    let same = true;
+    for (const p of Object.keys(v.presets)) {
+      const [a, b] = dirs.map((d) => readFileSync(join(d, v.id, `${p}.png`)));
+      const [da, db] = [decodePng(a), decodePng(b)];
+      const eq = samePixels(da, db), d = lumaDiff(da, db);
+      if (!eq) same = false;
+      say(`  ${p}: run 1 ${sha(a).slice(0, 12)}…, run 2 ${sha(b).slice(0, 12)}…  ${eq ? 'the same pixels' : `NOT THE SAME: mean |Δluma| ${d.mean.toFixed(3)}, ${(d.share * 100).toFixed(2)} % over 24`}`);
+    }
+    if (!existsSync(join(v.dir, 'golden', 'golden.json'))) { say(`${v.id}@${v.version}: ${same ? 'reproducible' : 'NOT reproducible'}; no golden yet (visuals shot ${v.id} && visuals golden ${v.id})`); return false; }
+    say('  against golden/:');
+    const bad = diff([v.id], dirs[0], Number(opt('--max-mean', 3)), Number(opt('--max-share', 0.02)));
+    say(same && !bad ? `${v.id}@${v.version}: reproducible, and matches its golden` : `${v.id}@${v.version}: NOT reproducible or not as its golden`);
+    return same && !bad;
+  } finally { for (const d of dirs) rmSync(d, { recursive: true, force: true }); }
+}
+
 // ---- main ---------------------------------------------------------------------------------------
 
 const MAIN = !!process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
@@ -389,16 +453,20 @@ if (MAIN) {
       const ins = (v.inputs || []).map((i) => `${i.name}${inputPath(v, i).path ? '' : ' (missing)'}`);
       say(`${v.id}@${v.version}  builders: ${v.builders.join(', ')}\n  data: ${data.join(', ')}\n  inputs: ${ins.join(', ')}`);
     }
+    for (const v of cores) {
+      const g = existsSync(join(v.dir, 'golden', 'golden.json')) ? JSON.parse(readFileSync(join(v.dir, 'golden', 'golden.json'), 'utf8')) : null;
+      say(`${v.id}@${v.version}  core: ${v.module} (${v.entry}), slidev-addon-visuals/${v.id}\n  presets: ${Object.entries(v.presets).map(([k, p]) => `${k} ${p.t} s`).join(', ')}\n  golden: ${g ? `${Object.keys(g.frames).length} frames at ${g.version}` : 'none'}`);
+    }
   } else if (verb === 'validate') {
     let n = 0;
-    for (const v of visuals) { const p = problems(v); n += p.length; say(`${v.id}@${v.version}: ${p.length ? p.join('; ') : 'ok'}`); }
+    for (const v of everything) { const p = problems(v); n += p.length; say(`${v.id}@${v.version}${isCore(v) ? ' (core)' : ''}: ${p.length ? p.join('; ') : 'ok'}`); }
     process.exit(n ? 1 : 0);
   } else if (verb === 'inputs') {
     const [id] = positional(); if (!id) fail('visuals inputs ID', 2);
-    process.exit((await fetchInputs(byId(id))) ? 0 : 1);
+    process.exit((await fetchInputs(stageOnly(byId(id), 'inputs'))) ? 0 : 1);
   } else if (verb === 'bake') {
     const [id] = positional(); if (!id) fail('visuals bake ID', 2);
-    const v = byId(id);
+    const v = stageOnly(byId(id), 'bake');
     if (heavyBake(v)) underLock();
     let res;
     try { res = bakeOnce(v); } catch (e) { fail(e.message); }
@@ -424,6 +492,10 @@ if (MAIN) {
   } else if (verb === 'check') {
     const [id] = positional(); if (!id) fail('visuals check ID', 2);
     const v = byId(id);
+    if (isCore(v)) {
+      underLock();
+      process.exit(await checkCore(v, opt('--gl', process.env.SLIDEV_STAGE_GL)) ? 0 : 1);
+    }
     if (!v.bake?.cmd?.length) { say(`${id}@${v.version}: procedural, nothing to bake (its shots are its check: visuals shot ${id} && visuals diff ${id})`); process.exit(0); }
     if (heavyBake(v)) underLock();
     let a, b;
@@ -445,7 +517,7 @@ if (MAIN) {
   } else if (verb === 'pose') {
     // a preset as a slide's `space:` takes it, every key with its own `at`, in the deck's world
     const [id, preset] = positional();
-    const v = byId(id || fail('visuals pose ID PRESET [--origin x,y,z]', 2));
+    const v = stageOnly(byId(id || fail('visuals pose ID PRESET [--origin x,y,z]', 2)), 'pose');
     const p = v.presets[preset] || fail(`${id} has no preset '${preset}' (${Object.keys(v.presets).join(', ')})`, 2);
     const origin = String(opt('--origin', '0,0,0')).split(',').map(Number);
     const pose = poseOf(p, origin), flow = (k) => `{ at: [${k.at.join(', ')}], dist: ${k.dist}, yaw: ${k.yaw}, pitch: ${k.pitch} }`;
@@ -459,7 +531,9 @@ if (MAIN) {
     say(visuals.flatMap((v) => v.builders).join(','));
   } else if (verb === 'shot') {
     underLock();
-    try { shoot(positional(), { gl: opt('--gl', process.env.SLIDEV_STAGE_GL), out: opt('--out'), dev: flag('--dev') }); } catch (e) { if (e instanceof Stop) fail(e.message); throw e; }
+    let r;
+    try { r = await shotRun(positional(), { gl: opt('--gl', process.env.SLIDEV_STAGE_GL), out: opt('--out'), dev: flag('--dev'), probe: flag('--probe') ? PROBE_FRAMES : 0 }); } catch (e) { if (e instanceof Stop) fail(e.message); throw e; }
+    if (r.failed) fail(`${r.failed} problem(s); see above`);
   } else if (verb === 'golden') {
     const [id] = positional(); if (!id) fail('visuals golden ID', 2);
     golden(id, opt('--from', join(PREVIEW, 'shots')));
@@ -485,7 +559,7 @@ if (MAIN) {
   } else if (verb === 'export') {
     const [target, id] = positional();
     if (target !== 'scienced' || !id) fail('visuals export scienced ID [--route points|instanced] [--out DIR] [--presets a,b] [--max-grains N] [--mobile-grains N]', 2);
-    const v = byId(id);
+    const v = stageOnly(byId(id), 'export');
     const { exportScienced } = await import('../lib/export/scienced.mjs');
     const bytes = new Map();
     for (const f of Object.keys(v.data || {})) bytes.set(f, await ensure(f));
@@ -521,7 +595,7 @@ if (MAIN) {
     say(`  ${res.manifest.steps.length} steps: ${res.manifest.steps.map((s) => s.id).join(', ')}`);
   } else if (verb === 'publish') {
     const [id] = positional(); if (!id) fail('visuals publish ID', 2);
-    const v = byId(id);
+    const v = stageOnly(byId(id), 'publish');
     say(`# ${id}@${v.version}: upload its data (needs Home's grant; never replaces a published asset)`);
     const rel = [...new Set(Object.values(v.data).map((m) => m.release))];
     for (const r of rel) say(`gh release view ${r} --repo MindaugasSarpis/slidev-videos >/dev/null 2>&1 || gh release create ${r} --repo MindaugasSarpis/slidev-videos --title ${r} --notes 'Data of slidev-addon-visuals (packages/visuals); each file pinned by sha256 in its visual.json. Assets are never replaced: a new bake is a new version and a new file name.'`);

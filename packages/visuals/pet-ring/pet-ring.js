@@ -759,22 +759,24 @@ export function createPetScene(canvas, container, { onLost, onHit } = {}) {
 
   resize(true)
   restart()
+  // ---- capture hook (slidev-addon-visuals; the only change to the talk's file) ----
+  // For the parked Scienced port (scripts/scienced-port.mjs, pet-ring/scienced-port.js): it steps the story
+  // and reads its state. advance(dt) is one tick of the loop's state (no drawing); render() draws it.
+  // A handle on the canvas, set once; a talk never reads it. The goldens do not use it: they drive the
+  // core's own loop through the page's clock (lib/core/). Delete this block and the file is the talk's again.
+  canvas.__capture = {
+    scene: ringScene, scenes: { ring: ringScene, lines: lineScene, comp: compScene, fx: fxScene }, camera, renderer, lineEnds,
+    get t() { return t }, get lineCount() { return lineCount }, get lineHead() { return lineHead }, get gain() { return gain },
+    advance(dt) { step(dt); placeCamera() },
+    render() { resize(); draw(0) },
+  }
+  // ---- end of the capture hook ----
 
   return {
     restart,
     setPaused: (p) => setRunning(!p),
     get time() { return t },
     get lines() { return lineCount },
-    // ---- capture hook (slidev-addon-visuals; the only change to the talk's core) ----
-    // A headless harness drives the story clock without the rAF loop: advance(dt) is one tick of the
-    // loop's state (no drawing), render() draws the current state with the core's own renderer.
-    capture: {
-      scene: ringScene, scenes: { ring: ringScene, lines: lineScene, comp: compScene, fx: fxScene }, camera, renderer, lineEnds,
-      get t() { return t }, get lineCount() { return lineCount }, get lineHead() { return lineHead }, get gain() { return gain },
-      advance(dt) { step(dt); placeCamera() },
-      render() { resize(); draw(0) },
-    },
-    // ---- end of the capture hook ----
     dispose() {
       if (disposed) return
       setRunning(false)

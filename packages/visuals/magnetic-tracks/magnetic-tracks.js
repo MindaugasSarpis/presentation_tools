@@ -482,15 +482,5 @@ export function createMagneticTracksScene(canvasEl, container, { onLost } = {}) 
     renderer.forceContextLoss()
   }
 
-  // ---- capture hook (slidev-addon-visuals; the only change to the talk's core) ----
-  // A headless harness drives the story clock without the rAF loop: advance(dt) is one tick of the
-  // loop's state (no drawing), render() draws the current state with the core's own renderer.
-  const capture = {
-    scene, camera, renderer, cam, get t() { return t },
-    advance(dt) { t += dt; camState(t, cam) },
-    render() { resize(); frame() },
-  }
-  // ---- end of the capture hook ----
-
-  return { setPaused: (p) => setRunning(!p), restart, dispose, capture }
+  return { setPaused: (p) => setRunning(!p), restart, dispose }
 }
