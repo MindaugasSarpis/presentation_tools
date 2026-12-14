@@ -25,12 +25,20 @@ The design, the inventory and the decisions are in
 | `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
 | `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
 
+**Scienced explainers** (kind `scienced`): built from source in the unit for [Scienced](https://scienced.org), the build's bytes pinned in `build.outputs`, where each is published in `scienced`. They register no builder; `visuals check ID` rebuilds them (with a Scienced checkout at the pinned commit in `$SLIDEV_VISUALS_SCIENCED`, default `/tmp/scienced-prod`), `visuals shot ID` photographs their steps in Scienced's own runtime on the GPU.
+
+| unit | version | on Scienced | what |
+|---|---|---|---|
+| `bubble-chamber` | 1.0.0 | [@mindaugas/explainers/bubble-chamber](https://scienced.org/@mindaugas/explainers/bubble-chamber) v1 | how a bubble chamber photographs particles, 14 steps (a Scienced draft: `make_draft.py`, `text.json`) |
+| `pet-scanner` | 1.0.0 | [@mindaugas/explainers/pet-scanner](https://scienced.org/@mindaugas/explainers/pet-scanner) v1 | the PET scanner, 15 steps: the body scene and World of Particles' pet-ring in one glb (`build.mjs`) |
+| `lhcb-mesh` | 1.0.0 | [@mindaugas/explainers/lhcb-detector](https://scienced.org/@mindaugas/explainers/lhcb-detector) v3–v4 | LHCb's Run 3 geometry as plain meshes, from Phoenix's geometry through Blender, `build_mesh.py` and gltfpack (GPL-3.0) |
+
 ## In a talk
 
-Pin a tag (the newest: `visuals-v0.5.0`; the package's `CHANGELOG.md` lists each tag's visuals):
+Pin a tag (the newest: `visuals-v0.6.0`; the package's `CHANGELOG.md` lists each tag's visuals):
 
 ```json
-"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.5.0&path:/packages/visuals"
+"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.6.0&path:/packages/visuals"
 ```
 
 ```yaml
