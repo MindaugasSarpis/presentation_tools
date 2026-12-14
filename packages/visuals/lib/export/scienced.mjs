@@ -20,7 +20,9 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { Glb, quantise, mortonOrder, rng, ready, r6 } from './glb.mjs';
 
-export const FOV = 50;            // the stage's vertical field of view; Scienced takes 15-90 per step
+export const FOV = 50;            // the stage's vertical field of view (its frames are 16:9)
+// Scienced frames 16:10 and keeps a step's fov vertical: the fov that keeps the stage's 16:9 width
+export const STEP_FOV = Math.round(2 * Math.atan(Math.tan(FOV / 2 * Math.PI / 180) * (16 / 9) / (16 / 10)) * 180 / Math.PI * 10) / 10;
 export const BACKGROUND = '#050507';   // the stage's blue palette's base (stage/palette.js), behind the goldens
 const LIGHT_BODY = '#ece6da';         // the globe's inner sphere on the light theme: a shade under Scienced's cream page
 const CHUNKS = 16;                // LOD chunks: any prefix of a primitive at a chunk boundary is a uniform thinning
@@ -67,7 +69,17 @@ export const RECIPES = {
         subs: [{ suffix: '', idx: [], size: grainMetres(o.size ?? 1, S), rgb: () => rgb, bright: (i) => alpha * (0.55 + 0.45 * seed[i]) * pa }] });
     }
     for (let i = 0; i < n; i++) groups.get(part[i])?.subs[0].idx.push(i);
-    return { S, pos, groups: [...groups.values()] };
+    const out = [...groups.values()];
+    // the light injection system's light at rest (lis-module-pulse, step 1: the block and its fibre a faint
+    // white line, base 0.1 and 0.05 times its alpha; lib/grains.js's PLACE: cap 48, near 1.5-5 units)
+    const pulse = v.companions?.find((c) => c.type === 'lis-module-pulse');
+    if (pulse) {
+      const idx = []; for (let i = 0; i < n; i++) if (part[i] === 5 || part[i] === 7) idx.push(i);
+      const pa = pulse.alpha ?? 0.9;
+      out.push({ name: 'lis_light', look: { maxSize: 48, near: [1.5 / S, 5 / S], twinkle: 0.14, cover: false },
+        subs: [{ suffix: '', idx, size: grainMetres(pulse.size ?? 1.6, S), rgb: () => lin(pulse.color || '#ffffff'), bright: (i) => pa * (part[i] === 5 ? 0.1 : 0.05) }] });
+    }
+    return { S, pos, groups: out };
   },
   // lhcb-shaded/builder.js's DET_VERT at rest (step 1, no collision): a = alpha·(0.55 + 0.45·hash)·w(part)
   // (the person: gain·(1 − 0.6·edge)), lit: a·mix(shade, 1, |n·L|)·(1 + edgeGain·edge), col·mix(0.8, 1.05, |n·L|);
@@ -105,7 +117,7 @@ export const RECIPES = {
     // The step that focuses one part (LPPM's click, the builder's uFocus = 1): that part white and ×1.2, every
     // other part ×0.12, the person ×0.5. Scienced shows and hides nodes but cannot change a node's colour, so
     // the focus is nodes of its own, hidden on the other steps: `<part>_focus`, `context` (every 8th grain of
-    // the rest at 8 × 0.12, the same light from fewer grains) and `person_dim`.
+    // the rest at 0.12 · 8^(1/2.2): a grain emits (rgb·a)^2.2, so the same light from fewer grains) and `person_dim`.
     const fx = opts.focus === false ? null : v.export.scienced.focus;
     if (fx) {
       const k0 = PARTS.indexOf(fx.part), fg = groups.get(k0), pg = groups.get(10), look = fg.look;
@@ -116,7 +128,7 @@ export const RECIPES = {
       for (const [k, g] of groups) if (k !== k0 && k !== 10) g.subs.forEach((s0, e) => { for (const i of s0.idx) if (i % 8 === 0) ctx[e].push(i); });
       const brightOf = (i) => groups.get(part[i]).subs[edge(i) > 0.5 ? 1 : 0].bright(i);
       const rgbOf = (i) => groups.get(part[i]).subs[0].rgb(i);
-      out.push({ name: 'context', hidden: true, look, subs: fg.subs.map((s0, e) => sub(s0.suffix, ctx[e], s0.size, rgbOf, (i) => brightOf(i) * 0.12 * 8)) });
+      out.push({ name: 'context', hidden: true, look, subs: fg.subs.map((s0, e) => sub(s0.suffix, ctx[e], s0.size, rgbOf, (i) => brightOf(i) * 0.12 * 8 ** (1 / 2.2))) });   // 1 grain in 8 carries the 8 grains' light: (a·k)^2.2 = 8·a^2.2
       if (pg) out.push({ name: 'person_dim', hidden: true, look, subs: pg.subs.map((s0) => sub(s0.suffix, s0.idx, s0.size, s0.rgb, (i) => s0.bright(i) * 0.5)) });
     }
     return { S, pos, groups: out };
@@ -138,6 +150,7 @@ export const RECIPES = {
       return [x, y, z];
     };
     const unit = (q) => { const l = Math.hypot(...q); return q.map((x) => x / l); };
+    const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const all = [];   // [x, y, z, rgb, bright]
     const kinds = {};
     const put = (kind, q, scale, rgb, bright) => { const r = rot(q); (kinds[kind] ||= []).push(all.length); all.push([r[0] * R * scale, r[1] * R * scale, r[2] * R * scale, rgb, bright]); };
@@ -173,12 +186,14 @@ export const RECIPES = {
           const t = k / (N - 1);
           if (arc.dash && Math.floor(t * 24) % 2 === 1) continue;
           const wa = Math.sin((1 - t) * om) / so, wb = Math.sin(t * om) / so, hh = 1.006 + (arc.lift ?? 0.16) * Math.sin(Math.PI * t);
-          put('arcs', [0, 1, 2].map((c) => A[c] * wa + B[c] * wb + (random() - 0.5) * 0.004 / hh), hh, lit, 0.9 * (1 - 0.55 * Math.max(0, (t - 0.85) / 0.15)));
+          put('arcs', [0, 1, 2].map((c) => A[c] * wa + B[c] * wb + (random() - 0.5) * 0.004 / hh), hh, lit, 0.55 * (1 - 0.55 * smooth(0.85, 1, t)));   // the shader's 0.5 + 0.8·pk at its mean, dimmer at the far end
         }
       }
     }
     const sz = o.size ?? 0.5;
-    const scale = { coast: 1, land: 0.9, knots: 0.95, cores: 2.8 * (o.instCore ?? 1) + 0.4, outline: 0.8, arcs: (o.arcSize ?? 0.55) / sz };
+    // the cores: the shader's (2.8 + 0.4·√n)·instCore, one size a node, so at the institutes' mean √n
+    const meanRootN = d.inst.reduce((s, p) => s + Math.sqrt(p.n || 1), 0) / Math.max(1, d.inst.length);
+    const scale = { coast: 1, land: 0.9, knots: 0.95, cores: (2.8 + 0.4 * meanRootN) * (o.instCore ?? 1), outline: 0.8, arcs: (o.arcSize ?? 0.55) / sz };
     const groups = Object.entries(kinds).map(([kind, idx]) => ({
       name: v.export.scienced.groups[kind]?.name || kind,
       look: { maxSize: 14, near: [1.5 / S, 4 / S], twinkle: 0.14, cover: true },
@@ -210,7 +225,7 @@ export async function buildScene(v, { data, route = 'points', theme = 'dark', ma
   const glb = new Glb();
   if (route === 'points') glb.ext('KHR_mesh_quantization', true);
   glb.ext('KHR_materials_unlit');
-  const root = glb.node({ name: v.id.replace(/-/g, '_'), extras: dark ? { visual: `${v.id}@${v.version}`, stageBackground: BACKGROUND, fog: false, toneMapping: 'aces', exposure: 1.05 } : { visual: `${v.id}@${v.version}` } });
+  const root = glb.node({ name: v.id.replace(/-/g, '_'), extras: dark ? { visual: `${v.id}@${v.version}`, castShadow: false, stageBackground: BACKGROUND, fog: false, toneMapping: 'aces', exposure: 1.05 } : { visual: `${v.id}@${v.version}`, castShadow: false } });
   const random = rng(seed);
   const stats = { points: 0, groups: [] };
   const octa = new Map();
@@ -242,13 +257,16 @@ export async function buildScene(v, { data, route = 'points', theme = 'dark', ma
       order.forEach((j, k) => {
         const i = kept[j], c = sub.rgb(i), b = sub.bright(i);
         q.set(qz.q.subarray(j * 3, j * 3 + 3), k * 3);
-        col.set(dark ? [to8(c[0]), to8(c[1]), to8(c[2]), to8(b / alphaScale)] : [to8(c[0] * 0.35), to8(c[1] * 0.35), to8(c[2] * 0.35), to8(Math.min(1, b * 1.6))], k * 4);
+        // the instanced route draws opaque octahedra and three's instanceColor drops alpha: the brightness goes
+        // into the colour (an approximation of added light: the stage's overlapping grains sum)
+        if (route === 'instanced') { const f = dark ? Math.min(1, b) : 0.35; col.set([to8(c[0] * f), to8(c[1] * f), to8(c[2] * f), 255], k * 4); }
+        else col.set(dark ? [to8(c[0]), to8(c[1]), to8(c[2]), to8(b / alphaScale)] : [to8(c[0] * 0.35), to8(c[1] * 0.35), to8(c[2] * 0.35), to8(Math.min(1, b * 1.6))], k * 4);
       });
       // the mobile prefix: the last chunk boundary within the budget's share (at least the first chunk)
-      const mobile = mobileShare >= 1 ? m : ([...lod].reverse().find((b) => b <= m * mobileShare) ?? lod[0]);
+      const mobile = mobileShare >= 1 ? m : ([...lod].reverse().find((b) => b > 0 && b <= m * mobileShare) ?? lod.find((b) => b > 0) ?? m);
       const name = subs.length > 1 ? g.name + sub.suffix : g.name;
       const grains = { size: sub.size, sizeUnit: 'm', maxSize: g.look.maxSize, blend: dark ? 'additive' : 'normal', alphaScale, near: g.look.near.map(r6), twinkle: g.look.twinkle, cover: g.look.cover, lod, mobile };
-      const material = glb.material({ name, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1 }, alphaMode: 'BLEND', extensions: { KHR_materials_unlit: {} } });
+      const material = glb.material({ name, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1 }, ...(route === 'points' ? { alphaMode: 'BLEND' } : {}), extensions: { KHR_materials_unlit: {} } });
       if (route === 'points') {
         const P = glb.accessor({ array: q, type: 'VEC3', normalized: true, min: qz.min, max: qz.max });
         const Cc = glb.accessor({ array: col, type: 'VEC4', normalized: true });
@@ -298,7 +316,7 @@ export async function buildScene(v, { data, route = 'points', theme = 'dark', ma
   for (const [pid, p] of Object.entries(v.presets)) {
     if (presets && !presets.includes(pid)) continue;
     const { eye, look } = camPoint(p, S);
-    const id = pid.replace(/[^A-Za-z0-9_.-]/g, '_');
+    const id = pid.replace(/[^A-Za-z0-9_-]/g, '_');   // no '.': three's sanitizeNodeName strips it
     glb.node({ name: `cam_${id}`, translation: eye }, root);
     glb.node({ name: `look_${id}`, translation: look }, root);
     shots.push({ preset: pid, id });
@@ -324,14 +342,22 @@ export async function exportScienced(v, opts) {
   mkdirSync(join(dir, 'fallback'), { recursive: true });
   writeFileSync(join(dir, 'scene.glb'), scene.bytes);
   const groupNames = scene.toggles;
+  const ids = new Set(['credits']);
+  const stepId = (s) => {
+    let x = s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'view';
+    while (x.length < 3) x += 'x';
+    x = x.slice(0, 80);
+    let y = x, k = 2; while (ids.has(y)) y = `${x.slice(0, 76)}-${k++}`;
+    ids.add(y); return y;
+  };
   const steps = scene.shots.map(({ preset, id }) => {
     const p = v.presets[preset];
     const show = (focusOff(opts) && ex.focus?.preset === preset ? null : ex.show?.[preset]) || scene.shown;
     return {
-      id: id.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '').padEnd(3, '-x'),
+      id: stepId(preset),
       title: `TODO: ${p.note ? p.note.split(/[:(;]/)[0].trim().slice(0, 100) : preset}`,
       body: `TODO: the text for this view (preset \`${preset}\` of ${v.id}@${v.version}).`,
-      camera: { position: `cam_${id}`, target: `look_${id}`, fov: FOV },
+      camera: { position: `cam_${id}`, target: `look_${id}`, fov: STEP_FOV },
       show: show.filter((s) => groupNames.includes(s)), play: [], labels: [], facts: [],
     };
   });
@@ -354,7 +380,7 @@ export async function exportScienced(v, opts) {
     camera: { verticalFovDeg: FOV, aspect: '16:9 (the stage\'s framing; Scienced letterboxes into 16:10)', note: 'Each step has cam_<id> (camera position) and look_<id> (target point) empties.' },
     stats: { bytes: scene.bytes.length, sha256: sha(scene.bytes), points: scene.stats.points, groups: scene.stats.groups, route, theme, extensions: scene.extensions },
     hints: {
-      grains: 'node extras.grains { size (m), sizeUnit "m", maxSize (px at 900 high), blend, alphaScale (brightness = COLOR_0.a × alphaScale), near [m0, m1] (fade-in by camera distance), twinkle, cover, lod (counts at the LOD chunk boundaries), mobile (a count to draw on a weak device) }: the viewer\'s grains hook draws them; without it, POINTS are 1 px dots and instances flat octahedra',
+      grains: 'node extras.grains { size (m), sizeUnit "m", maxSize (px at 900 high), blend, alphaScale (brightness = COLOR_0.a × alphaScale), near [m0, m1] (fade-in by camera distance), twinkle (tw = 1 − twinkle + twinkle·sin, held at 1 − twinkle when still; scales size and brightness), cover, lod (counts at the LOD chunk boundaries), mobile (a count to draw on a weak device) }; depthTest on, depthWrite off: the viewer\'s grains hook draws them; without it, POINTS are 1 px dots and instances flat octahedra',
       stageBackground: 'root extras (dark theme): the colour the talks draw the grains on; fog: false; toneMapping "aces" and exposure 1.05, the stage\'s',
       labels: 'label_<group> empties at each group\'s centre, for anchors',
     },

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The exporter's reference render: an exported Scienced folder drawn by three.js with the grains hook as
+// The exporter's reference render (run it under the render lock: flock /tmp/slidev-stage-shots.lock node …): an exported Scienced folder drawn by three.js with the grains hook as
 // docs/visuals/scienced-export.md specifies it (round point sprites sized in metres, capped at maxSize px on
 // a frame 900 high, additive or normal, brightness = COLOR_0.a × alphaScale, the near fade, cover; no
 // twinkle), from each step's cam_/look_ empties at its fov, on stageBackground, accumulated in linear light
@@ -8,7 +8,7 @@
 //
 //   node scripts/scienced-reference.mjs <export-dir> <out-dir> [--gl d3d12] [--size 1600x900]
 //
-// Writes <out-dir>/<step>.png and reference.json (renderer). Runs under the shared render lock.
+// Writes <out-dir>/<step>.png and reference.json (renderer).
 import { createServer } from 'node:http';
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, extname, dirname, resolve } from 'node:path';
@@ -39,15 +39,15 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(FOV_DEFAULT, ${W} / ${H}, 0.01, 500);
 const VERT = \`
 attribute vec4 color;
-uniform float uSize, uMaxSize, uAlphaScale, uNear0, uNear1, uCover, uFocal, uH;
+uniform float uSize, uMaxSize, uAlphaScale, uNear0, uNear1, uCover, uFocal, uH, uTw;
 varying vec3 vColor; varying float vAlpha;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  float ps = uSize * uFocal / max(-mv.z, 1e-3);          // the grain's diameter on screen, px
+  float ps = uTw * uSize * uFocal / max(-mv.z, 1e-3);    // the grain's diameter on screen, px (twinkle held still: 1 - amplitude)
   gl_PointSize = clamp(ps, 1.0, max(uMaxSize * uH / 900.0, 1.0));
   vColor = color.rgb;
-  vAlpha = color.a * uAlphaScale * smoothstep(uNear0, uNear1, -mv.z) * mix(1.0, min(1.0, ps * ps), uCover);
+  vAlpha = uTw * color.a * uAlphaScale * smoothstep(uNear0, uNear1, -mv.z) * mix(1.0, min(1.0, ps * ps), uCover);
 }\`;
 const FRAG_ADD = \`varying vec3 vColor; varying float vAlpha;
 void main() { float d = length(gl_PointCoord - 0.5); float a = (1.0 - smoothstep(0.04, 0.5, d)) * vAlpha; gl_FragColor = vec4(pow(vColor * a, vec3(2.2)), 1.0); }\`;
@@ -65,9 +65,9 @@ window.run = async (steps) => {
     const g = o.userData.grains || o.parent?.userData?.grains;
     if (!g || g.sizeUnit !== 'm') return;
     const add = g.blend === 'additive';
-    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: add ? FRAG_ADD : FRAG_NORMAL, transparent: true, depthWrite: false, depthTest: !add,
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: add ? FRAG_ADD : FRAG_NORMAL, transparent: true, depthWrite: false, depthTest: true,
       blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
-      uniforms: { uSize: { value: g.size }, uMaxSize: { value: g.maxSize ?? 10 }, uAlphaScale: { value: g.alphaScale ?? 1 }, uNear0: { value: g.near?.[0] ?? 0 }, uNear1: { value: g.near?.[1] ?? 0 }, uCover: { value: g.cover === false ? 0 : 1 }, uFocal: { value: 1 }, uH: { value: ${H} } } });
+      uniforms: { uSize: { value: g.size }, uMaxSize: { value: g.maxSize ?? 10 }, uAlphaScale: { value: g.alphaScale ?? 1 }, uNear0: { value: g.near?.[0] ?? 0 }, uNear1: { value: g.near?.[1] ?? 0 }, uCover: { value: g.cover === false ? 0 : 1 }, uFocal: { value: 1 }, uH: { value: ${H} }, uTw: { value: 1 - (g.twinkle ?? 0) } } });
     o.material = m; mats.push(m); o.frustumCulled = true;
   });
   let tm = null, exposure = 1;
@@ -84,7 +84,9 @@ window.run = async (steps) => {
     gltf.scene.traverse((o) => { if (toggle.has(o.name)) o.visible = show.has(o.name); });
     const p = gltf.scene.getObjectByName(s.position).getWorldPosition(new THREE.Vector3());
     const t = gltf.scene.getObjectByName(s.target).getWorldPosition(new THREE.Vector3());
-    camera.fov = s.fov ?? FOV_DEFAULT; camera.position.copy(p); camera.lookAt(t); camera.updateProjectionMatrix();
+    // a step's fov is vertical in Scienced's 16:10 frame; this frame is ${W}:${H}, the same width
+    const h = Math.tan((s.fov ?? FOV_DEFAULT) * Math.PI / 360) * 1.6;
+    camera.fov = Math.atan(h / (${W} / ${H})) * 360 / Math.PI; camera.position.copy(p); camera.lookAt(t); camera.updateProjectionMatrix();
     const focal = ${H} / (2 * Math.tan(camera.fov * Math.PI / 360));
     for (const m of mats) m.uniforms.uFocal.value = focal;
     // as Scienced's grains hook: additive grains accumulate in linear light in a HalfFloat target (4x MSAA);

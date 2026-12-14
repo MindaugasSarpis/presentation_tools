@@ -471,13 +471,16 @@ if (MAIN) {
     for (const f of Object.keys(v.data || {})) bytes.set(f, await ensure(f));
     const data = (name) => { const f = String(name).replace(/^\/?visual-data\//, ''); const b = bytes.get(f); if (!b) throw new Error(`${id}: no data file ${f}`); return b; };
     const route = opt('--route', 'points'), theme = opt('--theme', 'dark');
+    const presets = opt('--presets') ? opt('--presets').split(',') : undefined;
+    for (const p of presets || []) if (!v.presets[p]) fail(`${id} has no preset '${p}' (${Object.keys(v.presets).join(', ')})`, 2);
+    const num = (name, dflt) => { const x = opt(name); if (x == null) return dflt; const n = Number(x); if (!(n > 0)) fail(`${name} takes a positive number`, 2); return n; };
+    const maxGrains = num('--max-grains', route === 'instanced' ? 36000 : Infinity), mobileGrains = num('--mobile-grains', 120000);
     if (!['dark', 'light'].includes(theme)) fail('--theme dark|light', 2);
     if (!['points', 'instanced'].includes(route)) fail('--route points|instanced', 2);
     let res;
     try {
       res = await exportScienced(v, { data, route, theme, out: opt('--out', join(ROOT, 'export', 'scienced', route + (theme === 'light' ? '-light' : ''))), slug: opt('--slug'),
-        presets: opt('--presets') ? opt('--presets').split(',') : undefined,
-        maxGrains: Number(opt('--max-grains', route === 'instanced' ? 36000 : Infinity)), mobileGrains: Number(opt('--mobile-grains', 120000)), focus: !flag('--no-focus'),
+        presets, maxGrains, mobileGrains, focus: !flag('--no-focus'),
         ffmpeg: existsSync(join(ENV_BIN, 'ffmpeg')) ? join(ENV_BIN, 'ffmpeg') : 'ffmpeg' });
     } catch (e) { fail(e.message); }
     const st = res.contract.stats;

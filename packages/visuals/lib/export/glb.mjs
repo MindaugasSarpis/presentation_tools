@@ -76,7 +76,8 @@ export class Glb {
     if (this.required.size) this.json.extensionsRequired = [...this.required].sort();
     for (const k of ['materials', 'meshes']) if (!this.json[k].length) delete this.json[k];
     let text = JSON.stringify(this.json);
-    text += ' '.repeat(pad4(text.length) - text.length);
+    const n8 = Buffer.byteLength(text, 'utf8');   // pad the UTF-8 bytes, not the string's UTF-16 units
+    text += ' '.repeat(pad4(n8) - n8);
     const jsonBytes = Buffer.from(text, 'utf8');
     const total = 12 + 8 + jsonBytes.length + 8 + bin.length;
     const out = Buffer.alloc(total);

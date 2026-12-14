@@ -20,7 +20,7 @@ node bin/visuals.mjs export scienced lhcb-shaded                      # → expo
 node bin/visuals.mjs export scienced lhcb-shaded --route instanced    # the stock viewer, no hook needed
 node bin/visuals.mjs export scienced globe --theme light              # normal blending on Scienced's cream page
 node bin/visuals.mjs export scienced lis-module --check               # the scene.glb's sha256 against its pin
-node scripts/scienced-reference.mjs export/scienced/points/lhcb-detector /tmp/ref --gl d3d12   # a render of it
+flock /tmp/slidev-stage-shots.lock node scripts/scienced-reference.mjs export/scienced/points/lhcb-detector /tmp/ref --gl d3d12   # a render of it
 ```
 
 | option | default | |
@@ -55,13 +55,19 @@ groups, show per preset, sources, credits).
 - `scene.model: "./scene.glb"`.
 - `scene.toggle`: one node per group.
 - One step per camera preset:
-  - `camera { position: "cam_<preset>", target: "look_<preset>", fov: 50 }` (the stage's vertical field;
-    Scienced takes 15–90 and letterboxes into 16:10);
+  - `camera { position: "cam_<preset>", target: "look_<preset>", fov: 54.8 }`. The stage frames 16:9 at a
+    vertical 50°; Scienced frames 16:10 and keeps a step's fov vertical, so 54.8° keeps the stage's width.
   - `show`, the groups lit there.
 - Then a closing `credits` step whose body is the attribution.
 - `sources` hold the data's upstreams, with the licences in their titles. Scienced has no licence field, so
   credits go in both places.
 - Titles, the summary and the step bodies are marked TODO: the text is written in Scienced.
+- `shareStep` (the first step) is a source-folder key, not part of format 1:
+  - zod drops it silently;
+  - Scienced's publish script reads it only when there is no `share.jpg`;
+  - the upload API takes it as a separate form field.
+- Step ids are slugs of the preset names, unique, never `credits`. Node names have no `.` (three's
+  `sanitizeNodeName` strips it).
 
 ## The scene.glb
 
@@ -72,6 +78,9 @@ groups, show per preset, sources, credits).
 - Grains are thinned (if asked) and ordered with a seeded generator. Positions are quantised. Every attribute
   is meshopt-compressed. The same visual version and options give the same bytes, and the tests check each
   pinned export.
+  - The pins hold across Node majors: made on Node 24, checked by CI on Node 22.
+  - meshoptimizer is pinned exactly (0.25.0).
+  - The stills (`share.jpg`, `fallback/`) are not pinned: ffmpeg's scaler may differ across CPUs.
 - `extensionsRequired` holds only what Scienced allows: `EXT_meshopt_compression`, `KHR_mesh_quantization`.
   `KHR_materials_unlit` and, on the instanced route, `EXT_mesh_gpu_instancing` are used, not required.
 - **points route:**
@@ -93,9 +102,17 @@ groups, show per preset, sources, credits).
 
     They cost about 1 MB; `--no-focus` leaves them out (`visual.json` `export.scienced.focus`).
   - The beam pipe is left out, as the stage leaves it out.
+  - lis-module's `lis_light` is the light injection system's light at rest, the `lis-module-pulse`
+    companion's still: the block and its fibre a faint white line. The goldens include it.
 - **instanced route:** each grain is an instance of an 8-triangle octahedron of the grain's diameter, with
-  instance `_COLOR_0`. Thinned to 36 000 instances (288 000 triangles). Scienced's stock viewer draws it as
-  it is.
+  instance `_COLOR_0`.
+  - three reads `_COLOR_0` as an RGB instance colour, so the grain's brightness goes into the colour
+    (capped at 1: an approximation, since the stage's overlapping grains add up).
+  - The material is unlit and opaque.
+  - Thinned to 36 000 instances (288 000 triangles).
+  - Scienced's stock viewer draws it as it is.
+- The root has `extras.castShadow: false` (Scienced's stage honours it for the whole subtree), so no grain
+  goes through the shadow pass.
 - **Empties:** `cam_<preset>`, `look_<preset>`, and `label_<group>` at each group's centre for anchors an
   author adds.
 - **LOD:**
@@ -114,10 +131,10 @@ On a POINTS node (or its parent, when a mesh loads as a group), `extras.grains`:
 | `size` | the grain's diameter in metres (world space, size-attenuated): the stage's `size·72/900·2·tan(fov/2)/scale` |
 | `sizeUnit` | `"m"`, the only unit; anything else falls back to the stock look |
 | `maxSize` | the stage's cap in px on a frame 900 high (lis-module 48, lhcb-shaded 10, globe 14) |
-| `blend` | `additive`: `(rgb·a·disc)^2.2` as linear light, One/One, no depth test (the stage's FRAG); `normal`: rgb as colour, a·disc as opacity, depth test |
+| `blend` | `additive`: `(rgb·a·disc)^2.2` as linear light, One/One (the stage's FRAG); `normal`: rgb as colour, a·disc as opacity. Both with depthTest on and depthWrite off: the stage draws additive grains without a depth test, but in the export the globe's inner sphere has to hide the far side |
 | `alphaScale` | brightness = COLOR_0.a × alphaScale (an additive grain may pass 1) |
 | `near` | `[m0, m1]`: grains fade in over this camera distance, the stage's near fade in metres |
-| `twinkle` | the stage's amplitude (0.14); its seed from `gl_VertexID`; off under reduced motion |
+| `twinkle` | the stage's amplitude a (0.14): tw = 1 − a + a·sin(t·(0.6 + 1.2·seed) + 40·seed), its seed from `gl_VertexID`; tw scales both size and brightness; still (reduced motion, paused) it holds at 1 − a, not 1 |
 | `cover` | the stage's `min(1, ps²)` sub-pixel dimming |
 | `lod`, `mobile` | above |
 
@@ -150,9 +167,9 @@ On the root node, `extras`:
     table above.
   - It applies `stageBackground` and `fog: false`.
   - It calls `setDrawRange(0, mobile)` on iOS.
-  - `scripts/scienced-reference.mjs` is this repository's reference of the same hook (no twinkle, no fog, no
-    tone mapping): the renders it makes match the talks' goldens in framing and structure, without the
-    stage's bloom.
+  - `scripts/scienced-reference.mjs` is this repository's reference of the same hook. It has no fog and
+    holds the twinkle still. Its renders match the talks' goldens in framing, structure and, where the
+    stage has no bloom, brightness.
 - **Light theme:** Scienced's page is cream (#faf7f0) or dark (#12110e), and its fog fades to it. Additive
   grains on cream do not read. `--theme light` writes normal blending with the colours darkened (LHCb reads
   as an ink drawing; the globe's inner sphere turns a shade under the page). It is a different picture from
@@ -162,14 +179,14 @@ On the root node, `extras`:
 
 | visual (slug) | route | scene.glb | grains | mobile prefix (decoded) |
 |---|---|---|---|---|
-| lhcb-shaded (lhcb-detector) | points, dark | 4.76 MB | 582 855 (with the focus nodes) | 109 278 (1.31 MB) |
+| lhcb-shaded (lhcb-detector) | points, dark | 4.75 MB | 582 855 (with the focus nodes) | 109 278 (1.31 MB) |
 | | points, dark, `--no-focus` | 3.74 MB | 451 360 | 112 840 (1.35 MB) |
-| | points, light | 4.58 MB | 582 855 | 109 278 (1.31 MB) |
-| | instanced | 0.48 MB | 36 002 (288k triangles) | all |
-| lis-module (scifi-light-injection) | points, dark | 0.91 MB | 152 665 | 114 497 (1.37 MB) |
-| | instanced | 0.38 MB | 35 999 | all |
+| | points, light | 4.57 MB | 582 855 | 109 278 (1.31 MB) |
+| | instanced | 0.48 MB | 35 999 (288k triangles) | all |
+| lis-module (scifi-light-injection) | points, dark | 0.97 MB | 165 781 (with the LIS light, `lis_light`) | 113 970 (1.37 MB) |
+| | instanced | 0.42 MB | 36 001 | all |
 | globe (lhcb-collaboration-globe) | points, dark | 0.38 MB | 62 267 + inner sphere | all (0.75 MB) |
-| | instanced | 0.40 MB | 36 000 | all |
+| | instanced | 0.42 MB | 36 000 | all |
 
 Scienced's limits:
 - 12 MB is the hard cap on a model;
@@ -185,10 +202,12 @@ Scienced's limits:
     is framed differently.
 - **The stage's render chain:** bloom, vignette and grading. On d3d12, with the reference hook, mean luma
   (golden against export):
-  - LHCb side: 3.8 against 7.3;
-  - the SciFi focus: 11.8 against 3.2 (the golden's glow is bloom);
-  - the LIS end: 12.4 against 18.2;
-  - the globe's Europe: 11.8 against 7.4 (its halo is bloom).
+  - LHCb side: 3.8 against 4.7;
+  - the LIS end: 12.4 against 12.2;
+  - the SciFi focus: 11.8 against 2.0 (the golden's glow is bloom);
+  - the globe's Europe: 11.8 against 3.9 (its halo is bloom).
+- **The globe's ocean:** the stage's faint body lattice with its rim glow (`ocean` 0.06) is replaced by the
+  dark inner sphere.
 
   Scienced's study measured the same in its own runtime.
 - **The lhcb plugin's companions:** the cradles (`supports`) and the cavern floor are procedural builders
