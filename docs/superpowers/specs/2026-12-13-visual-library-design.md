@@ -427,7 +427,9 @@ one, edit this list and the code.
     session). Two stages, because FreeCAD's Python has no SciPy: `bake/lis_module.py` (FreeCAD 1.1.3) writes
     each part's triangles, `bake/sample.py` (the outreach env) puts the grains on them. The spread is made
     even by dropping candidates, not by moving grains, so every grain lies on a triangle. Feature edges come
-    from the welded triangles (faces turning more than 32 degrees). The STEP file is a private input with its
+    from the welded triangles (two faces whose normals differ by more than 32 degrees). freecadcmd exits 0
+    even when its script raises, so stage 1 ends the process itself with a status, and `visuals bake`
+    refuses a bake that wrote none of its declared outputs. The STEP file is a private input with its
     sha256 in the manifest; `visuals check lis-module` needs it on the machine. Decision 15's refinement
     (1.1.0) is superseded; its files stay published.
 

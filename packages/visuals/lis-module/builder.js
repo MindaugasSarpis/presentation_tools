@@ -30,7 +30,9 @@
 //   the module (an earlier version's data, another turn) gives the pulse the same.
 //
 // The data: <id>-<version>.bin, Int16 [x, y, z, group] (1.1.0: tenths of a millimetre; 1.0.0: mm, `unit:
-// 1`), and .shape.bin, Uint8 [nx, ny, nz, rim] (bake/refine.py). A deck that holds 1.0.0's file (`src:
+// 1`), and .shape.bin, Uint8 [nx, ny, nz, rim]: the face's normal; rim 254 on a feature edge, 0 on a face (1.2.0,
+// bake/sample.py). 1.1.0's files, refined from 1.0.0's grains, also hold rim 255 (a line: the normal is its
+// direction) and a zero normal (no face); the shader still reads both. A deck that holds 1.0.0's file (`src:
 // visual-data/lis-module-1.0.0.bin, unit: 1, shape: null`) gets the same shader, unshaded.
 import { stepper, eventLatch, OFF, GRAIN_GLSL, grainMaterial, grainPoints, grainGeometry } from 'slidev-addon-stage'
 import { Group, Color, Vector3, BufferAttribute } from 'three'

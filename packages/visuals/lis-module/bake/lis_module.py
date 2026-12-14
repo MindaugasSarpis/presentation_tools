@@ -18,9 +18,12 @@
 #   3 ut      flex circuits, connectors,                four mats can be told apart)
 #             the electronics box             7 ecal    the light injection fibres across the mats
 #
+# freecadcmd runs a script that raises a second time and then exits 0, so a failed bake would look like a
+# good one: everything below runs inside main(), and any failure ends the process with status 1 at once.
+#
 # (the names are the builder's part slots). Screws and washers are left out. The frame is the builder's: z
 # along the module, 0 at the plane of the light sensors; y across it; x through its thickness; millimetres.
-import os, re, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile, traceback
 import numpy as np
 import FreeCAD, Import
 
@@ -67,39 +70,52 @@ def rule(two):
     return 0.0, 9
 
 
-doc = FreeCAD.newDocument('m')
-Import.insert(SRC, 'm')
-doc.recompute()
-verts, tris, part_of, dens_of, group_of, names = [], [], [], [], [], []
-base = 0
-# the document's own order is the STEP's: the same file gives the same parts in the same order
-for o in doc.Objects:
-    if not o.isDerivedFrom('Part::Feature') or o.Shape.isNull() or not o.Shape.Faces:
-        continue
-    two = '/'.join(labels(o)[:2])
-    dens, group = rule(two)
-    if dens <= 0:
-        continue
-    V, T = o.Shape.tessellate(DEFLECTION)
-    if not T:
-        continue
-    m = o.getGlobalPlacement().multiply(o.Placement.inverse())   # the shape already carries o.Placement
-    P = np.array([[p.x, p.y - Y0, p.z - Z0] for p in (m.multVec(v) for v in V)], dtype=np.float64)
-    verts.append(P)
-    tris.append(np.asarray(T, dtype=np.int64) + base)
-    part_of.append(np.full(len(T), len(names), dtype=np.int32))
-    dens_of.append(dens); group_of.append(group); names.append(two)
-    base += len(P)
+def main():
+    doc = FreeCAD.newDocument('m')
+    Import.insert(SRC, 'm')
+    doc.recompute()
+    verts, tris, part_of, dens_of, group_of, names = [], [], [], [], [], []
+    base = 0
+    # the document's own order is the STEP's: the same file gives the same parts in the same order
+    for o in doc.Objects:
+        if not o.isDerivedFrom('Part::Feature') or o.Shape.isNull() or not o.Shape.Faces:
+            continue
+        two = '/'.join(labels(o)[:2])
+        dens, group = rule(two)
+        if dens <= 0:
+            continue
+        V, T = o.Shape.tessellate(DEFLECTION)
+        if not T:
+            continue
+        m = o.getGlobalPlacement().multiply(o.Placement.inverse())   # the shape already carries o.Placement
+        P = np.array([[p.x, p.y - Y0, p.z - Z0] for p in (m.multVec(v) for v in V)], dtype=np.float64)
+        verts.append(P)
+        tris.append(np.asarray(T, dtype=np.int64) + base)
+        part_of.append(np.full(len(T), len(names), dtype=np.int32))
+        dens_of.append(dens); group_of.append(group); names.append(two)
+        base += len(P)
+    if not names:
+        raise RuntimeError('no part of the CAD matches the rules')
+    # TRIANGLES_ONLY=file.npz (for work on stage 2): the triangles are left there and nothing is baked; the
+    # process then ends with status 3, so `visuals bake` cannot take it for a bake
+    only = os.environ.get('TRIANGLES_ONLY')
+    with tempfile.TemporaryDirectory(prefix='lis-module-') as work:
+        tmp = only or os.path.join(work, 'triangles.npz')
+        np.savez(tmp, verts=np.concatenate(verts), tris=np.concatenate(tris), part=np.concatenate(part_of),
+                 dens=np.asarray(dens_of, dtype=np.float64), group=np.asarray(group_of, dtype=np.int32))
+        print(len(names), 'parts,', base, 'vertices,', sum(len(t) for t in tris), 'triangles ->', tmp)
+        sys.stdout.flush()
+        if only:
+            return 3
+        # stage 2 in its own interpreter's environment (FreeCAD's PYTHONHOME and paths must not reach it)
+        env = {k: v for k, v in os.environ.items() if not k.startswith('PYTHON') or k == 'PYTHONHASHSEED'}
+        return subprocess.call([PYTHON, os.path.join(HERE, 'sample.py'), tmp, OUT, OUT_SHAPE], env=env)
 
-keep = os.environ.get('TRIANGLES_OUT')   # for work on stage 2: the triangles stay there, and stage 2 is not run
-tmp = keep or os.path.join(tempfile.mkdtemp(prefix='lis-module-'), 'triangles.npz')
-np.savez(tmp, verts=np.concatenate(verts), tris=np.concatenate(tris), part=np.concatenate(part_of),
-         dens=np.asarray(dens_of, dtype=np.float64), group=np.asarray(group_of, dtype=np.int32))
-print(len(names), 'parts,', base, 'vertices,', sum(len(t) for t in tris), 'triangles ->', tmp)
-sys.stdout.flush()
-if keep:
-    sys.exit(0)
-# stage 2 in a clean environment of its own interpreter (FreeCAD's PYTHONHOME and paths must not reach it)
-env = {k: v for k, v in os.environ.items() if not k.startswith('PYTHON') or k == 'PYTHONHASHSEED'}
-subprocess.check_call([PYTHON, os.path.join(HERE, 'sample.py'), tmp, OUT, OUT_SHAPE], env=env)
-os.remove(tmp)
+
+try:
+    code = main()
+except BaseException:
+    traceback.print_exc()
+    code = 1
+sys.stdout.flush(); sys.stderr.flush()
+os._exit(code)

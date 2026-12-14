@@ -197,6 +197,10 @@ export function bakeOnce(v, { quiet = false } = {}) {
     const p = join(outdir, f);
     outputs[dataName(v, f)] = { path: p, sha256: fileSha(p), size: statSync(p).size };
   }
+  // a tool that fails and still exits 0 (freecadcmd does) must not pass for a bake: every output the manifest
+  // declares has to be there, with something in it
+  const unwritten = Object.keys(v.bake.outputs || {}).filter((f) => !existsSync(join(outdir, f)) || statSync(join(outdir, f)).size === 0);
+  if (unwritten.length) throw new Error(`bake of ${v.id} wrote no ${unwritten.join(', ')} (the tool exited 0: look at its output above)`);
   return { work, outputs };
 }
 
