@@ -457,3 +457,12 @@ one, edit this list and the code.
    it starts from that bake, with the table's CSV as a pinned input.
    MasterTalk's and Karjera's Table 2 file (`jpsip-2019.json`) is not
    carried forward.
+
+## 12. Open engine items (from LPPM, 15 Dec 2026)
+
+- **Plates on a click:** plates are recorded per slide before any click, so a world that appears on a
+  click has no plate. LPPM worked around it with a picture. The recorder could record one plate per
+  click state (`NN-cK-plate.mp4`), and the fallback could pick the plate of the slide's current click.
+- **A slow first frame:** entering an SVG-heavy slide took 267 ms on the first frame (LPPM's
+  AugustasFlow). Rasterising or warming the slide's SVG on the slide before would take it out of the
+  transition.
