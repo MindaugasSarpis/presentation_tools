@@ -69,6 +69,18 @@ def lerp(a, b, t):
     return [x + (y - x) * t for x, y in zip(a, b)]
 
 
+def laid(frm, to):
+    """An arrow from `frm` to `to`, drawn along its own y axis and turned into place.
+
+    Scienced pins a label to the top of a part's own box, so this arrow's label sits on its tail
+    rather than beside the middle of a slanted box. Returns the part's fields.
+    """
+    length = dist(frm, to)
+    u = mul(sub(frm, to), 1 / length)  # where the part's +y must point
+    turn = [math.degrees(math.atan2(u[2], u[1])), 0, -math.degrees(math.asin(u[0]))]
+    return {"at": lerp(frm, to, 0.5), "turn": turn, "from": [0, length / 2, 0], "to": [0, -length / 2, 0]}
+
+
 def timeline(start, segs):
     """A straight travel path that keeps a schedule.
 
@@ -121,37 +133,39 @@ def comb(lines, lo, hi, place):
 # 1 mm of the real module is 0.125 m here: the 14.08 mm pixel matrix is 1.76 m across.
 BOARD_TOP = 0.12
 CHIP_TOP = BOARD_TOP + 0.09
-P("board", "box", size=[3.0, 0.12, 3.4], at=[0, 0.06, 0.35], color="bone", finish="matte")
-P("chip", "box", size=[1.76, 0.09, 2.02], at=[0, BOARD_TOP + 0.045, 0.03], color="graphite", finish="satin")
+P("module", "group")  # shown in every step but the one-pixel inset's, whose wide frame it would cut into
+P("board", "box", parent="module", size=[3.0, 0.12, 3.4], at=[0, 0.06, 0.35], color="bone", finish="matte")
+P("chip", "box", parent="module", size=[1.76, 0.09, 2.02], at=[0, BOARD_TOP + 0.045, 0.03], color="graphite", finish="satin")
 MX0, MX1, MZ0, MZ1 = -0.88, 0.88, -0.98, 0.78  # the pixel matrix on the chip
 cells = [MX0 + 0.11 * i for i in range(1, 16)]
-P("chip_grid_a", "tube", path=comb(cells, MZ0, MZ1, lambda c, a: [c, CHIP_TOP, a]), radius=0.005,
+P("chip_grid_a", "tube", parent="module", path=comb(cells, MZ0, MZ1, lambda c, a: [c, CHIP_TOP, a]), radius=0.005,
   straight=True, color="bone", finish="matte")
-P("chip_grid_b", "tube", path=comb([MZ0 + 0.11 * i for i in range(1, 16)], MX0, MX1, lambda c, a: [a, CHIP_TOP, c]),
+P("chip_grid_b", "tube", parent="module", path=comb([MZ0 + 0.11 * i for i in range(1, 16)], MX0, MX1, lambda c, a: [a, CHIP_TOP, c]),
   radius=0.005, straight=True, color="bone", finish="matte")
-P("chip_pads", "box", size=[1.4, 0.012, 0.07], at=[0, CHIP_TOP + 0.004, 0.93], color="brass", finish="metal")
-P("board_pads", "box", size=[1.5, 0.014, 0.09], at=[0, BOARD_TOP + 0.005, 1.3], color="brass", finish="metal")
+P("chip_pads", "box", parent="module", size=[1.4, 0.012, 0.07], at=[0, CHIP_TOP + 0.004, 0.93], color="brass", finish="metal")
+P("board_pads", "box", parent="module", size=[1.5, 0.014, 0.09], at=[0, BOARD_TOP + 0.005, 1.3], color="brass", finish="metal")
 bonds = []
 for i in range(8):
     x = -0.56 + 0.16 * i
     arch = [[x, CHIP_TOP - 0.02, 0.93], [x, CHIP_TOP + 0.13, 0.99], [x, CHIP_TOP + 0.09, 1.18], [x, BOARD_TOP - 0.03, 1.3]]
     bonds += arch if i % 2 == 0 else arch[::-1]
-P("wire_bonds", "tube", path=bonds, radius=0.011, straight=True, color="copper", finish="metal")
-P("traces", "tube",
+P("wire_bonds", "tube", parent="module", path=bonds, radius=0.011, straight=True, color="copper", finish="metal")
+P("traces", "tube", parent="module",
   path=comb(list(range(16)), 0, 1, lambda c, a: [(-0.675 + 0.09 * c) if a == 0 else (-0.45 + 0.06 * c), BOARD_TOP, 1.31 if a == 0 else 1.7]),
   radius=0.009, straight=True, color="copper", finish="metal")
-P("connector", "box", size=[1.2, 0.2, 0.34], at=[0, BOARD_TOP + 0.1, 1.8], color="graphite", finish="satin")
+P("connector", "box", parent="module", size=[1.2, 0.2, 0.34], at=[0, BOARD_TOP + 0.1, 1.8], color="graphite", finish="satin")
 # the matrix is 14 mm across: a dimension bar beside it
 DX = -1.2
-P("dim_14", "tube", straight=True, radius=0.009, color="ink", finish="matte",
+P("dim_14", "tube", parent="module", straight=True, radius=0.009, color="ink", finish="matte",
   path=[[DX - 0.07, BOARD_TOP + 0.01, MZ0], [DX + 0.07, BOARD_TOP + 0.01, MZ0], [DX, BOARD_TOP + 0.01, MZ0],
         [DX, BOARD_TOP + 0.01, MZ1], [DX - 0.07, BOARD_TOP + 0.01, MZ1], [DX + 0.07, BOARD_TOP + 0.01, MZ1]])
 
 SENSOR_Y = CHIP_TOP + 0.012 + 0.0225
 LIFT = 1.15
-for name, lift in (("mod_closed", 0.0), ("mod_open", LIFT)):
-    P(name, "group")
-    tag = "on" if lift == 0 else "up"
+for name, lift in (("mod_closed", 0.0), (None, LIFT)):
+    if name:
+        P(name, "group")
+    tag = "on" if lift == 0 else "up"  # sensor_up, the lifted one, is shown on its own
     P(f"sensor_{tag}", "box", parent=name, size=[1.84, 0.045, 1.84], at=[0, SENSOR_Y + lift, -0.1], color="steel", finish="metal")
     top = SENSOR_Y + lift + 0.0225
     if lift == 0:  # the bias wire to the sensor's back; the lifted sensor is shown without it
@@ -182,7 +196,8 @@ Y_SENS1 = Y_SENS0 + SENS_T
 col = lambda i: (i - (N - 1) / 2) * PITCH
 
 P("patch", "group", at=[PX, 0, PZ])
-P("p_chip", "box", parent="patch", size=[W, Y_CHIP1 - Y_CHIP0, W], at=[0, (Y_CHIP0 + Y_CHIP1) / 2, 0], color="graphite", finish="satin")
+# a label sits at the top of its part's own box: the chip is turned so that top is the face toward the reader
+P("p_chip", "box", parent="patch", size=[W, W, Y_CHIP1 - Y_CHIP0], at=[0, (Y_CHIP0 + Y_CHIP1) / 2, 0], turn=[90, 0, 0], color="graphite", finish="satin")
 edges = [-W / 2 + PITCH * i for i in range(N + 1)]
 P("p_chip_grid_a", "tube", parent="patch", path=comb(edges, -W / 2, W / 2, lambda c, a: [c, Y_CHIP1, a]), radius=0.008,
   straight=True, color="bone", finish="matte")
@@ -397,16 +412,18 @@ for k, ang in enumerate([45, 135, 225, 315]):
       color="graphite", finish="gloss")
 P("cap_det", "box", parent="capsule", size=[0.16, 0.05, 0.16], at=[0.3, -0.08, 0.0], color="steel", finish="metal")
 P("cap_stand", "cylinder", parent="space", radius=0.3, radiusTop=0.05, height=1.3, at=[3.6, 0.65, -3.5], color="graphite", finish="satin")
-P("ray_a", "arrow", parent="capsule", **{"from": [0.75, 1.5, -0.5], "to": [0.02, -1.15, 0.33]}, radius=0.02, color="vermilion", finish="satin")
+RAY_A = laid([0.75, 1.5, -0.5], [0.02, -1.15, 0.33])
+P("ray_a", "arrow", parent="capsule", **RAY_A, radius=0.02, color="vermilion", finish="satin")
 P("ray_b", "arrow", parent="capsule", **{"from": [-1.6, 1.2, 1.0], "to": [0.6, -0.9, -0.6]}, radius=0.02, color="vermilion", finish="satin")
-M("cosmic_rays", 2.6, [travel("ray_a", [[0.2, 0.75, -0.24], [-0.2, -0.75, 0.24]]), travel("ray_b", [[-0.5, 0.48, 0.36], [0.5, -0.48, -0.36]])])
+M("cosmic_rays", 2.6, [travel("ray_a", [add(RAY_A["at"], [0.2, 0.75, -0.24]), add(RAY_A["at"], [-0.2, -0.75, 0.24])]), travel("ray_b", [[-0.5, 0.48, 0.36], [0.5, -0.48, -0.36]])])
 
 # ───────────────────────────── LHCb's VELO: pixel modules around the beams ─────────────────────────────
 P("velo", "group", at=[-4.9, 0, -3.7], turn=[0, -6, 0])
 BY = 1.3
 for side, sx in (("l", -1), ("r", 1)):
     P(f"velo_rail_{side}", "box", parent="velo", size=[0.07, 0.1, 3.7], at=[sx * 1.355, BY, 0], color="bone", finish="satin")
-P("velo_beam", "tube", parent="velo", straight=True, radius=0.016, color="ink", finish="matte", path=[[0, BY, -2.7], [0, BY, 2.6]])
+P("velo_beam", "tube", parent="velo", at=[0, BY, -0.05], turn=[90, 0, 0], straight=True, radius=0.016, color="ink", finish="matte",
+  path=[[0, -2.65, 0], [0, 2.65, 0]])  # along z; its label sits at the near end
 for k, z in enumerate([-1.5, -0.5, 0.5, 1.5]):
     for side, sx in (("l", -1), ("r", 1)):
         zz = z + (0.12 if sx > 0 else 0)
@@ -436,38 +453,39 @@ def cam(target, azimuth, elevation, distance):
     return {"position": r4(add(target, mul(d, distance))), "target": r4(list(target))}
 
 
-OPEN = ["mod_open", "zoomg", "patch"]
+MOD = ["module", "mod_closed"]
+OPEN = ["module", "sensor_up", "zoomg", "patch"]
 PC = [PX, 0, PZ]
-S("overview", cam([0.05, 0.1, 0.4], 34, 30, 4.7), ["mod_closed"],
+S("overview", cam([0.05, 0.1, 0.4], 34, 30, 5.3), MOD,
   labels=[("sensor_on", "Sensor"), ("chip_pads", "Readout chip"), ("wire_bonds", "Wire bonds"), ("connector", "Connector"), ("dim_14", "14 millimetres")])
 S("two-layers", {"focus": ["board", "sensor_up", "patch"], "view": "three-quarter", "orbit": -18, "zoom": 1.0}, OPEN + ["p_sensor"], play=["sensor_lowers"],
   labels=[("sensor_up", "Sensor"), ("chip", "Readout chip"), ("p_glass", "Sensor"), ("bump_44", "Bump bonds"), ("p_chip", "Readout chip")])
-S("pixels", cam([2.75, 0.55, 0.1], 10, 44, 6.4), ["zoomg", "patch", "dim_55"],
+S("pixels", cam([2.1, 0.55, 0.1], 10, 44, 7.6), ["module", "zoomg", "patch", "dim_55"],
   labels=[("chip_grid_a", "256 × 256 pixels"), ("p_plate", "Pixels"), ("dim_55", "55 micrometres"), ("bump_04", "Bump bonds")])
 S("a-particle-crosses", {"focus": ["p_glass", "p_plate", "p_chip"], "view": "front", "orbit": 22, "zoom": 0.82}, OPEN + ["p_sensor", "particle"],
   play=["particle_crosses"], labels=[("p_bead", "Charged particle"), ("p_backside", "Sensor"), ("p_plate", "Pixels")])
 S("charge-drifts", {"focus": ["p_glass", "p_plate"], "view": "front", "orbit": -16, "zoom": 0.92}, OPEN + ["p_sensor", "particle", "charge"],
   play=["particle_crosses", "charge_drifts"],
   labels=[("q_1", "Freed charge"), ("p_backside", "Bias voltage"), ("hit_2", "Pixel"), ("dim_300", "300 micrometres")])
-S("bump-bonds", cam([PX + 0.15, 1.32, 0.6], 24, 19, 3.3), OPEN + ["p_sensor", "particle", "charge", "bump_sig"],
+S("bump-bonds", cam([PX + 0.15, 1.2, 0.6], 24, 12, 3.2), OPEN + ["p_sensor", "particle", "charge", "bump_sig"],
   play=["charge_drifts", "bump_pulse"], labels=[("hit_0", "Sensor pixel"), ("bump_34", "Bump bond"), ("cell_1", "Readout pixel")])
-S("one-pixel", {"focus": ["px_cell", "px_counter"], "view": "three-quarter", "orbit": -28, "zoom": 1.0}, ["mod_closed", "px"], play=["signal_flows"],
+S("one-pixel", {"focus": ["px_cell", "px_counter", "px_out"], "view": "three-quarter", "orbit": -28, "zoom": 1.0}, ["px"], play=["signal_flows"],
   labels=[("px_bump", "Bump bond"), ("px_amp", "Amplifier"), ("px_thr", "Threshold"), ("px_comp", "Comparator"), ("px_counter", "Counter")])
-S("time-over-threshold", {"focus": ["g_panel", "px_cell"], "view": "front", "orbit": 8, "zoom": 1.0}, ["mod_closed", "px", "graph"],
+S("time-over-threshold", {"focus": ["g_panel", "px_cell"], "view": "front", "orbit": 8, "zoom": 1.0}, ["px", "graph"],
   play=["pixel_pulse", "clock_ticks"],
   labels=[("g_pulse_bead", "Pulse"), ("g_thr", "Threshold"), ("g_tot_big", "Time over threshold"), ("g_small", "Smaller charge"), ("g_clock", "Clock")])
-S("time-of-arrival", {"focus": ["g_panel", "px_cell", "px_out"], "view": "three-quarter", "orbit": -14, "zoom": 1.0}, ["mod_closed", "px", "graph", "toa"],
+S("time-of-arrival", {"focus": ["g_panel", "px_cell", "px_out"], "view": "three-quarter", "orbit": -14, "zoom": 1.0}, ["px", "graph", "toa"],
   play=["clock_ticks", "packet_leaves"], labels=[("toa_mark", "Arrival time"), ("g_clock", "Clock"), ("px_counter", "Counter"), ("packet", "Hit data")])
-S("tracks", {"focus": ["f_panel", "board"], "view": "front", "orbit": 16, "zoom": 1.0}, ["mod_closed", "frame"], play=["tracks_appear"],
+S("tracks", {"focus": ["f_panel", "board"], "view": "front", "orbit": 16, "zoom": 1.0}, MOD + ["frame"], play=["tracks_appear"],
   labels=[("f_muon", "Muon"), ("f_electron", "Electron"), ("f_alpha", "Alpha particle")])
-S("medipix-family", {"focus": ["family"], "view": "three-quarter", "orbit": -30, "zoom": 1.0}, ["mod_closed", "family"],
+S("medipix-family", cam([0, 0.1, 3.2], -25, 38, 6.6), MOD + ["family"],
   labels=[("fam_medipix1", "Medipix1"), ("fam_medipix2", "Medipix2"), ("fam_timepix", "Timepix"), ("fam_timepix3", "Timepix3"), ("fam_timepix4", "Timepix4")])
-S("in-space", {"focus": ["space"], "view": "front", "orbit": 4, "zoom": 1.0}, ["mod_closed", "space"], play=["cosmic_rays"],
+S("in-space", {"focus": ["space"], "view": "front", "orbit": 4, "zoom": 1.2}, MOD + ["space"], play=["cosmic_rays"],
   labels=[("cap_nose", "Orion capsule"), ("cap_det", "Timepix detector"), ("ray_a", "Cosmic radiation")])
-S("lhcb-velopix", {"focus": ["velo"], "view": "three-quarter", "orbit": 0, "zoom": 1.05}, ["mod_closed", "velo"], play=["velo_tracks"],
+S("lhcb-velopix", {"focus": ["velo"], "view": "three-quarter", "orbit": 0, "zoom": 1.05}, MOD + ["velo"], play=["velo_tracks"],
   labels=[("velo_tile_r3", "VeloPix modules"), ("velo_beam", "Beam line"), ("velo_pv", "Collision"), ("velo_track_0", "Particle tracks")])
 S("today", {"focus": ["board", "frame", "family", "space", "velo"], "view": "three-quarter", "orbit": -8, "zoom": 0.88},
-  ["mod_closed", "frame", "family", "space", "velo"], play=["tracks_appear", "cosmic_rays", "velo_tracks"],
+  MOD + ["frame", "family", "space", "velo"], play=["tracks_appear", "cosmic_rays", "velo_tracks"],
   labels=[("sensor_on", "Timepix"), ("f_panel", "Particle tracks"), ("cap_cabin", "Radiation in space"), ("velo_rail_r", "LHCb vertex detector"), ("fam_plinth", "X-ray imaging")])
 
 draft = {
