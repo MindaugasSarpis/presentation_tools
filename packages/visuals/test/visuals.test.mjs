@@ -30,6 +30,9 @@ test('every data file carries its visual and the version it was made at in its n
       assert.ok(m, f);
       const [a, b] = [m.slice(1).map(Number), v.version.split('.').map(Number)];
       assert.ok(a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] <= b[2]))), `${f} is not newer than ${v.version}`);
+      // an earlier version's name is one the bake is told to write as it is (no {version}): a bump that forgot to
+      // rename its outputs, or to re-bake, does not pass
+      if (m.slice(1).join('.') !== v.version) assert.ok(Object.values(v.bake?.outputs || {}).includes(f), `${f}: ${v.id}@${v.version} keeps an earlier file its bake.outputs does not name`);
     }
     const named = JSON.stringify(v.object).match(/visual-data\/[\w.-]+/g) || [];
     for (const n of named) assert.ok(v.data[n.slice('visual-data/'.length)], `${v.id}: ${n} is not one of its data files`);

@@ -1,41 +1,41 @@
 {
   "id": "lis-module",
   "version": "1.1.0",
-  "when": "2026-12-14T13:13:12.732Z",
+  "when": "2026-12-14T16:36:01.448Z",
   "gl": "d3d12",
   "frames": {
     "along.png": {
-      "sha256": "18b446e9c7a2a92c0d70f1d320845a1afc5ae154cbce2b07ab1f7d72a494c787",
+      "sha256": "4ca98477c69180cc4e3fc0900d4941c2b01d2088b8b186bbb8b8c0ad2941d62c",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     },
     "block.png": {
-      "sha256": "b9b795d9cbd6f78f18c4adfaf2b614889edf1677ecd065b3ee70b7b17836836d",
+      "sha256": "f8cfbd7ebd6a3e2fc478ad74665709b93eb2134329a0ee005443e9b7b18e346b",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     },
     "box.png": {
-      "sha256": "0d9b3ff6d388ec76278a2abc3f0728ce366511bc99ff226b731a33b810f76eb1",
+      "sha256": "edfe01875006a97e9b8d06d7735e747bc43a1bc987357a8b88f525f38881cae0",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     },
     "end-approach.png": {
-      "sha256": "8078921ed68367998ffc31537e3fc277e213392b7d58ad54b407cdca42e6cbc1",
+      "sha256": "09b0f71ddecbdf1d3870319712b73e7205defa39b00aad95e34df3cbd4b1459f",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     },
     "end.png": {
-      "sha256": "310b02a912207850a13c949aa8fb7a8db6f866b2102fc144597af4be89f808d5",
+      "sha256": "4507ed8e87f2a75181e706f8e5ab7b6367a8551652804cf81e01cdedc67ecbdb",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     },
     "look.png": {
-      "sha256": "43dfc98c9f1558b99b9e59712ad211943054c0cc812ee53653759e01c2f645d5",
+      "sha256": "2b5f8a10d771c0cdf6aa5fcd2f4e64f45ba8460862699a1906229aa9406bbdff",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     },
     "orbit.png": {
-      "sha256": "9ba006ec54958d0e958ee09e12e3ca490a4f8aab4d27b6c8ecba4fbe25fb71ae",
+      "sha256": "996b6354ef688f18b9a38c4f484e2e2de2fe589d930b833f59b2f6220cd73f62",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12"
     }

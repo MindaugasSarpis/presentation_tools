@@ -4,6 +4,9 @@
 //
 //   visuals list                      every visual: version, data cached, inputs present
 //   visuals types                     every builder type, comma-separated, for a talk's stage:check --types
+//   visuals pose ID PRESET [--origin x,y,z]
+//                                     a camera preset as a slide's `space:` (and `steps:`), in the deck's world:
+//                                     --origin is the station's pos; every path key gets its own `at`
 //   visuals validate                  every visual.json whole (exit 1 if not)
 //   visuals inputs ID                 fetch the public inputs into the inputs cache, check every sha256
 //   visuals bake ID [--store] [--pin] bake into a temp dir and compare with visual.json's data pins;
@@ -435,6 +438,17 @@ if (MAIN) {
     const index = writePreview();
     say(`preview: ${index.length} slides, ${visuals.length} stations → ${PREVIEW}/slides.md`);
     for (const e of index) say(`  ${String(e.slide).padStart(2)}  ${e.id}@${e.version} ${e.preset}`);
+  } else if (verb === 'pose') {
+    // a preset as a slide's `space:` takes it, every key with its own `at`, in the deck's world
+    const [id, preset] = positional();
+    const v = byId(id || fail('visuals pose ID PRESET [--origin x,y,z]', 2));
+    const p = v.presets[preset] || fail(`${id} has no preset '${preset}' (${Object.keys(v.presets).join(', ')})`, 2);
+    const origin = String(opt('--origin', '0,0,0')).split(',').map(Number);
+    const pose = poseOf(p, origin), flow = (k) => `{ at: [${k.at.join(', ')}], dist: ${k.dist}, yaw: ${k.yaw}, pitch: ${k.pitch} }`;
+    say(`# ${id}@${v.version} · ${preset}${p.note ? ': ' + p.note : ''}`);
+    if (!pose.path) say(`space: { ${flow(pose).slice(2, -2)}, sway: 0 }`);
+    else { say('space:\n  sway: 0\n  path:'); for (const [t, k] of pose.path) say(`    - [${t}, ${flow(k)}]`); }
+    if (p.steps) say(`steps: { ${Object.entries(p.steps).map(([k, n]) => `${k}: ${n}`).join(', ')} }`);
   } else if (verb === 'types') {
     // for a talk's stage:check script (`slidev-stage-check . --types …`): the engine's check knows its own
     // types and the deck's setup/ registrations, not an addon's

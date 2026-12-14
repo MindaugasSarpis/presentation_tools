@@ -27,7 +27,7 @@
     ],
     "tools": {
       "python": "3.14 (outreach_talks env)",
-      "numpy": "2.5.0",
+      "numpy": "2.5.0 (conda-forge, its OpenBLAS: another LAPACK may round eigenvectors otherwise and give other bytes; the pins are this env's)",
       "scipy": "1.18.0"
     },
     "seed": 7,
@@ -41,13 +41,13 @@
     "lis-module-1.1.0.bin": {
       "release": "visuals-data",
       "size": 2368000,
-      "sha256": "b3ec3629f8be4e7bb29836e515163af7a1150d48d03ab0891746a4cfc4931f2f",
+      "sha256": "98b6dc47820ae8d8b31b234aaf4ed63805c62af9926b2b1382b7f47c22beb260",
       "from": "visuals bake lis-module, 2026-12-14"
     },
     "lis-module-1.1.0.shape.bin": {
       "release": "visuals-data",
       "size": 1184000,
-      "sha256": "f7b191158b41c6b211e8ccbe5af67606225178b1b76f108306f344af9bbae6ed",
+      "sha256": "aac7186259097cb165e1db586aaae9212deec6368e4037196061b420757d7a0e",
       "from": "visuals bake lis-module, 2026-12-14"
     }
   },
@@ -319,10 +319,10 @@
     }
   },
   "budget": {
-    "grains": 152665,
+    "grains": 296000,
     "drawCalls": 2,
     "frameMs": 8,
-    "notes": "152 665 grains in 1.0.0 (the detector thins to its tier's budget). Target on a weak laptop GPU (Intel UHD 620 class, 1080p): the slide within 8 ms of GPU time with the dust; at most 300 000 grains for the module."
+    "notes": "296 000 grains at tier 0 (under the stage's 300 000 for one form), every second at tier 1 (148 000), every fifth at tier 2 (59 200), each then larger and a little brighter; plus the pulse's block, fibre and the mats' grains beside the fibre (about 20 000, not thinned). Grains about 3.6 px wide at the `end` pose on a 900-line frame: about 3 million pixels of grains a frame (1.0.0: about 19 million). Target on a weak laptop GPU (Intel UHD 620 class, 1080p): the slide within 8 ms of GPU time."
   },
   "usedBy": [
     {
@@ -376,9 +376,9 @@
       ],
       "credits": "Grains of the end of a LHCb SciFi tracker module, sampled from its CAD model (LHCb SciFi). Made with slidev-addon-visuals.",
       "sha256": {
-        "points-dark": "bbefca58dba6b1b225e9d86866007111176ebb722bc410711bfdf9b8cce3d3b8",
-        "instanced-dark": "05de96725d35d9336e67c41537d7b22b84a2b410ab607d94bdc747a2ac5e6ef8",
-        "points-light": "801adf7f5e8c8426fa665b6b26cc709f26c229b85d318b35c81d0702fb5ec037"
+        "points-dark": "b91b958db4a9505fa8528569fb2771473dae909ae415d462e68b2c0ec0961f12",
+        "instanced-dark": "92a2003e5ce0894db156e4060c8bf4520a9fbba8b6a659ba658b58f477ef074e",
+        "points-light": "4548822d32c26c412cfecef16eaebb1e707bfb45e4c2c0f08e8aaef9423b5444"
       }
     }
   },

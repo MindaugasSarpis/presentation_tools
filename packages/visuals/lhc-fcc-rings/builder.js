@@ -140,13 +140,13 @@ function build(o, ctx) {
   const pts = new Points(geo, mat); pts.frustumCulled = false
   g.add(pts); g.userData.grains = n
   const pins = Object.entries(anchors)
-  pinEvents(pts, g, o.name, pins)
+  pinEvents(pts, g, o.name, pins, () => u.uShow.value > 0.002)
 
   // library: the step and the swing
   const s = stepper(o.name || 'rings')
   const T = o.turn || {}, deg = Number(T.deg) || 0, period = Number(T.period) || 96, ease = Number(T.ease) || 12
   const pv = T.pivot ? new Vector3(...T.pivot) : anchors.centre.clone()
-  let last = null, swingFrom = null, warm = 3   // warm: drawn hidden for its first frames, so its buffers and program are ready before its slide
+  let last = null, swingFrom = null, amp = 0, warm = 3   // warm: drawn hidden for its first frames, so its buffers and program are ready before its slide
   return {
     group: g, labels: [], frameScale: u.uPixelRatio,
     anchors: new Map(pins.map(([id, p]) => [`${o.name || 'rings'}-${id}`, p.clone()])),
@@ -156,16 +156,17 @@ function build(o, ctx) {
       u.uTime.value = t
       if (s.fresh) {
         s.fresh = false
-        if (s.step >= 2 && swingFrom == null) swingFrom = t
-        if (s.step < 2) swingFrom = null
+        if (s.step >= 2 && amp <= 0) swingFrom = t   // from rest: the swing starts at the pose it was at
         if (s.step >= 2 && s.prev === 1) u.uShow.value = 1   // the hand-off: whole at once, whatever its fade-in had reached under the clip
       }
       u.uShow.value = s.step > 0 ? Math.min(1, u.uShow.value + dt / 0.8) : Math.max(0, u.uShow.value - dt / 0.8)
       g.visible = u.uShow.value > 0.002 || warm > 0
       if (warm > 0) warm--
       // the swing starts from rest at the pose it was at (the clip's last frame) and grows over `ease` s
+      // (and dies away over 3 s when step 2 is left: no snap back)
+      amp = s.step >= 2 ? Math.min(1, amp + dt / ease) : Math.max(0, amp - dt / 3)
       let a = 0
-      if (swingFrom != null && deg) { const e = t - swingFrom, k = Math.min(1, e / ease); a = deg * Math.PI / 180 * Math.sin(e / period * Math.PI * 2) * k * k * (3 - 2 * k) }
+      if (swingFrom != null && deg && amp > 0) a = deg * Math.PI / 180 * Math.sin((t - swingFrom) / period * Math.PI * 2) * amp * amp * (3 - 2 * amp)
       const c = Math.cos(a), sn = Math.sin(a)
       g.rotation.y = a
       g.position.set(base[0] + pv.x - (c * pv.x + sn * pv.z), base[1], base[2] + pv.z - (-sn * pv.x + c * pv.z))

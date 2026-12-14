@@ -147,6 +147,7 @@ uniform float uPersonGain;
 uniform float uShade, uEdgeGain, uCascT, uCascR, uCascV, uUseParts, uFocus;   // LPPM: uFocus
 uniform vec4 uFocusLook;   // library: the focused part's gain, size, edge-on share, edge gain
 uniform vec2 uFocusRest;   // library: the other parts' and the person's share in the focus
+uniform float uThin;       // library: every uThin-th grain is drawn (the tier's thinning)
 uniform vec4 uHole;   // Innoday: a small disc on screen round this point (object space; w: radius, of the half-height) is left clear
 void main() {
   if (uShowT > 1e8) { hide(); return; }
@@ -189,6 +190,11 @@ void main() {
       a *= mix(1.0, uFocusLook.x * mix(uFocusLook.z, 1.0, smoothstep(0.0, 0.6, facing)) * (1.0 + uFocusLook.w * edge), uFocus);
       fsize = mix(1.0, uFocusLook.y, uFocus);
     } else a *= mix(1.0, person ? uFocusRest.y : uFocusRest.x, uFocus);
+    // on a lower tier every uThin-th grain is drawn. In the focus every grain (the SciFi, the faint rest, the
+    // person) is then larger and a little brighter, so the focus picture and its balance are the same on every
+    // tier (a grain's light is its area times alpha^2.2: 0.6 + 2.2 · 0.18 = 1). At tier 0 uThin is 1. Steps 1
+    // and 2 are thinned as in 1.0.0, without it.
+    a *= mix(1.0, pow(uThin, 0.18), uFocus); fsize *= mix(1.0, pow(uThin, 0.3), uFocus);
   }   // the beam pipe (part 1) read as a stick when lit, then as a stray dash: not drawn; the VELO (0), its grains packed round the vertex, read as a white-hot blob: dimmed; the calorimeters and muon stations (7-9), spread over the widest walls, read as haze: doubled
   float size = uSize * (1.0 - 0.25 * edge) * fsize;
   if (uHitT < 1e8) {
@@ -311,6 +317,7 @@ function buildDetector(o, ctx) {
     uFocus: { value: 0 },   // LPPM
     uFocusLook: { value: new Vector4(o.focus?.gain ?? 1, o.focus?.size ?? 0.5, o.focus?.graze ?? 0.3, o.focus?.edge ?? 1.2) },   // library
     uFocusRest: { value: new Vector2(o.focus?.rest ?? 0.12, o.focus?.person ?? 0.5) },   // library
+    uThin: { value: 1 },   // library
   })
   const u = mat.uniforms
   const build = (buf, ev, shapeBuf) => {
@@ -318,6 +325,7 @@ function buildDetector(o, ctx) {
     // them at tier 0 (the file has 446 400 since the re-bake)
     const all = new Int16Array(buf), k = (ctx.tier ?? 0) === 0 ? 1 : Math.max(1, Math.ceil(all.length / 4 / (ctx.budget || 300000)))
     const raw = k === 1 ? all : all.filter((_, j) => ((j >> 2) % k) === 0), n = raw.length / 4
+    u.uThin.value = k   // library
     // the event's paths, binned every 5 cm along the beam: a grain is a hit when a track passes within hitR of it
     const bins = new Map(), R = o.hitR ?? 0.035
     if (ev && trajectories) for (const t of trajectories(ev).tracks) for (const p of t.pts) {

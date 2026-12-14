@@ -23,6 +23,8 @@
     "./pentaquark": "./pentaquark/builder.js",
     "./pentaquark-interiors": "./pentaquark-interiors/builder.js",
     "./lhc-fcc-rings": "./lhc-fcc-rings/builder.js",
+    "./pose": "./lib/pose.mjs",
+    "./presets": "./lib/presets.js",
     "./manifest": "./lib/manifest.mjs",
     "./package.json": "./package.json"
   },

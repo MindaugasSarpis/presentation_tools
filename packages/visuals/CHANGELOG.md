@@ -6,7 +6,7 @@
 - `lhcb-shaded` 1.1.0: the SciFi focus reads as three stations, not a white glow.
 - `lhc-fcc-rings` 1.0.0, new: the LHC and FCC rings live, to take over from the clip lhcb_to_fcc2.mp4 at its last frame and keep moving.
 - Components (the addon now ships `components/`): `<VisualPin>` keeps a word beside a part while the camera moves (the builders send their anchors' places on screen, `slidev-visuals:pin`); `<VisualAfterClip>` hands a slide from its clip's last frame to the live world.
-- A preset's path key may carry its own `at` (a pan). A version that changes only its builder keeps its data files (lhcb-shaded 1.1.0 draws `lhcb-shaded-1.0.0.bin`).
+- `visuals pose ID PRESET --origin x,y,z` prints a preset as a slide's `space:`. A preset's path key may carry its own `at` (a pan). A version that changes only its builder keeps its data files (lhcb-shaded 1.1.0 draws `lhcb-shaded-1.0.0.bin`).
 - `visuals export scienced` follows the new looks (lis-module's shading from its normals; the focus by lhcb-shaded's `focus`); pins renewed.
 
 ## 0.2.0 (14 Dec 2026, tag visuals-v0.2.0)

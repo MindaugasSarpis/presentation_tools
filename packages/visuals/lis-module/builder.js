@@ -13,9 +13,9 @@
 //     along itself is a line, not a white bar), its rims brighter, a glint from a lamp beside the camera
 //     that moves over the sheets as the camera does, and the far end stepping back. Steps as before:
 //     0 hidden; 1 lit behind a front, which now runs from the read-out end down the mats.
-//   { type: lis-module-pulse, name, pos, src?, unit?, scale?, stretch?, size?: 0.7, alpha?: 0.8,
-//     color?: '#ffffff', speed?: 0.25 (m/s), width?: 0.008 (m), every?: 1.6 (s), delay?: 0.8, spill?: 0.5,
-//     turn? }
+//   { type: lis-module-pulse, name, pos, src?, unit?, scale?, stretch?, size?: 0.6, alpha?: 0.5,
+//     color?: '#ffffff', speed?: 0.25 (m/s), width?: 0.008 (m), every?: 1.6 (s), delay?: 0.8, spill?: 0.2,
+//     turn? } (the defaults: visual.json `companions`)
 //     LPPM's packets (its `lis-pulse` of 7 Dec 2026). Steps: 0 hidden; 1 the block and its fibre a faint
 //     white line; 2 a packet of light leaves the block every `every` s and runs along the fibre across the
 //     mats. 1.1.0: a packet has a head and a short tail, and the mats' own grains beside the fibre light
@@ -25,7 +25,9 @@
 //   detail { name, pins: { id: [x, y] in shares of the frame } }), which <VisualPin of="lis" anchor="block">
 //   follows, so a word stays beside its part while the camera moves.
 //   `turn` (both, the same values): the form swings ±deg about the vertical through `pivot`, once a
-//   `period` s, for ever, so the picture is never still once the camera's `path` has ended.
+//   `period` s, for ever, so the picture is never still once the camera's `path` has ended. The pulse takes
+//   the module's default `turn`, `src`, `unit`, `scale` and `stretch`: a deck that changes one of them on
+//   the module (an earlier version's data, another turn) gives the pulse the same.
 //
 // The data: <id>-<version>.bin, Int16 [x, y, z, group] (1.1.0: tenths of a millimetre; 1.0.0: mm, `unit:
 // 1`), and .shape.bin, Uint8 [nx, ny, nz, rim] (bake/refine.py). A deck that holds 1.0.0's file (`src:
@@ -99,6 +101,7 @@ void main() {
     float lit = abs(dot(n, uKey));
     vec3 h = normalize(normalize(uLamp - mv.xyz) + v);
     float glint = pow(abs(dot(nv, h)), 48.0);
+    // (the glint comes in as a factor too, weighed by the part's alpha once more: a faint part glints faintly)
     a *= mix(uShade, 1.0, lit) * mix(uGraze, 1.0, smoothstep(0.0, 0.55, facing)) * (1.0 + uEdge * rim) + uGloss * glint * uAlpha * uPartLook[pi].x;
     col = mix(col * mix(0.82, 1.05, lit), uHot, min(1.0, 0.6 * glint));
     size *= 1.0 - 0.2 * rim;
@@ -157,7 +160,7 @@ function buildLisModule(o, ctx) {
     const geo = grainGeometry(n, { position: pos, aAlong: [along, 1], aSeed: [seed, 1], aPart: [part, 1] })
     geo.setAttribute('aShape', new BufferAttribute(sh, 4, true))
     const pts = grainPoints(geo, mat)
-    pinEvents(pts, g, o.name, pins)   // where the anchors are on screen, for <VisualPin>
+    pinEvents(pts, g, o.name, pins, () => u.uShowT.value < 1e8)   // where the anchors are on screen, for <VisualPin>
     g.add(pts); grains = n; g.userData.grains = n; warm = 3
   }).catch((e) => console.warn('stage: lis-module grains failed', o.src, e))
 
@@ -167,7 +170,7 @@ function buildLisModule(o, ctx) {
   let now = 0
   const apply = () => {
     if (s.step <= 0) { ev.stop(now); return }
-    ev.start(now, s.step === 1 && s.prev === 0 ? now : now - 100)   // arriving at it lit (a jump, a back-step): whole at once
+    ev.start(now, s.step === 1 && s.prev === 0 ? now : now - 100)   // from hidden: behind the front (so on a back-step from a slide that hid it, too); from a later step: whole at once
   }
   return {
     group: g, labels: [], frameScale: u.uPixelRatio,
@@ -210,7 +213,8 @@ void main() {
     if (aKind < 0.5) glow = 0.3 * exp(-t * 8.0);                 // a brief flash at the block as a packet leaves it
     else if (aKind < 1.5) {
       // the packet: a sharp head, and a short tail of the light still in the fibre behind it
-      float hd = exp(-pow((aD - head) / uWidth, 2.0));
+      float q = (aD - head) / uWidth;                           // (q * q, not pow(q, 2.0): pow of a negative number is undefined in GLSL, NaN on some drivers)
+      float hd = exp(-q * q);
       glow = (hd + 0.22 * step(aD, head) * exp(-behind / (5.0 * uWidth))) * on;
       size *= 1.0 + 0.6 * hd * on;
     } else {

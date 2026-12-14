@@ -5,6 +5,8 @@
 // [x, y] } }, shares of the frame); this follows `anchor` of the object named `of`, `dx`, `dy` slide
 // pixels off it. Where no frame is drawn (the fallback's plates and stills, print, the presenter's
 // preview) it stands at `left`, `top`: give it the place the slide's settled pose puts the part.
+// It is placed within its offset parent, which must be the slide (the layout, or a full-frame wrapper such as
+// <AtClipEnd>): not inside a card or another positioned box. Its `transform` is its own (no CSS transform on its class).
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = defineProps({

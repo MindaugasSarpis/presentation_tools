@@ -69,11 +69,15 @@ there:
 
 `visuals types` prints the list. Without it, `talk check`, `review` and
 `ready` report `unknown-type`. Grain budgets count only the objects that
-say `grains`. A preset is a pose to copy into a slide's
-`space:`, with `at` relative to the object's station; a path key may carry an `at` of its own (a pan).
+say `grains`. A preset is a pose for a slide's `space:`, with `at` relative to the
+object's station; a path key may carry an `at` of its own (a pan). `visuals pose ID PRESET --origin x,y,z` prints
+it for a deck (`--origin`: the station's `pos`), every key with its own `at`: the stage reads a key without one
+against the deck's first station, not the slide's. A path whose first key is at 0 s starts there with a cut; give
+the slide an earlier key of its own (the pose it comes from, or a first key later than 0 for a flight in), as LPPM's
+slide 13 does. `slidev-addon-visuals/pose` (`poseOf`) and `/presets` (`presetPose`) do the same in code.
 
 **A word beside a part.** A visual with `anchors` (lis-module: `block`, `fibre`, `top`; lhc-fcc-rings: `lhc`,
-`fcc`, `p8`, `fccShaft`, `centre`) sends where they are on screen as each frame is drawn. `<VisualPin>` follows one,
+`lhcEast`, `fcc`, `p8`, `fccShaft`, `centre`) sends where they are on screen as each frame is drawn. `<VisualPin>` follows one,
 so the word stays with its part while the camera or the form moves:
 
 ```html
@@ -81,7 +85,8 @@ so the word stays with its part while the camera or the form moves:
 ```
 
 `of` is the object's `name`, `dx` and `dy` are slide pixels off the anchor, and `left`, `top` are where it stands
-when no frame is drawn (the fallback's plates and stills, print). A pose can name an anchor too: `at: lis-block`.
+when no frame is drawn (the fallback's plates and stills, print). Put it straight in the slide (or in a full-frame
+wrapper), not inside a card: it is placed within its offset parent. A pose can name an anchor too: `at: lis-block`.
 
 **From a clip to the live world.** On a slide whose clip ends on a view a visual can draw (lhc-fcc-rings and
 lhcb_to_fcc2.mp4), the slide stands at the preset of the clip's last frame, and `<VisualAfterClip>` hands over as
@@ -99,7 +104,13 @@ steps: { rings: 1 }
 <VisualAfterClip visual="lhc-fcc-rings" preset="after" :origin="[1000, 0, 0]" :steps="{ rings: 2 }" />
 ```
 
-Without a running world (no WebGL, print) nothing happens and the clip holds its last frame.
+Put `<VisualAfterClip>` before the `<VideoPlayer>`: until the hand-off it lays a black ground under the clip.
+
+- **No clicks on that slide** (`clicks:`, v-click, `<StageSteps :clicks>`): on a click the stage gives the camera
+  the slide's own `space:` again, and the picture would cut back to the clip's last view.
+- Where the world does not run (no WebGL, the stage's recorded and light modes, a plate standing in, print) nothing
+  happens and the clip holds its last frame. A clip that cannot load is handed over at once.
+- The clip comes back when the slide is entered again.
 
 **Upgrading:**
 
@@ -109,7 +120,8 @@ Without a running world (no WebGL, print) nothing happens and the clip holds its
 4. Look at the slides with the visual.
 
 To hold one visual's older data, name its file: `src:
-visual-data/lis-module-1.0.0.bin`. Published files are never replaced.
+visual-data/lis-module-1.0.0.bin` (for lis-module also `unit: 1, shape: null`, and the same `src` and `unit` on
+its `lis-module-pulse`). Published files are never replaced.
 
 **Moving a talk's own copy to the library:**
 
