@@ -124,6 +124,11 @@ A new version:
 `visuals publish ID` prints the upload commands. A release, a tag and a pin
 in a talk are the owner's call.
 
+**To Scienced:** `visuals export scienced ID [--route points|instanced] [--theme dark|light]` writes an
+explainer folder (manifest format 1, a meshopt-compressed glb of the same grains, the contract, the stills).
+It is deterministic and pinned (`--pin`, `--check`; the tests check every pin). The contract and the viewer
+hook it needs are in `docs/visuals/scienced-export.md`.
+
 A new visual:
 
 1. `visuals new ID` scaffolds the folder.

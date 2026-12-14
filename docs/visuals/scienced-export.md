@@ -1,0 +1,168 @@
+# Exporting a visual to Scienced
+
+`visuals export scienced <id>` turns a library visual into a Scienced explainer folder: the same grains the
+talks draw, as a glTF Scienced's viewer loads. It is the presentation_tools side of the study "can the talks'
+explainers go on Scienced" (owner, 14 Dec 2026). The contract was agreed with the Scienced study session
+against Scienced `origin/main` 3eab8c4.
+
+Nothing here publishes to Scienced or changes it. A folder goes there through Scienced's own routes:
+- staff: `pnpm explainer:publish content/explainers/<slug> --owner <user>`, then Scienced's deploy;
+- an owner's agent: `POST /api/v1/explainers` with `manifest` and `model`.
+
+Both are Antanas's call.
+
+## Commands
+
+```sh
+export PATH=~/micromamba/envs/outreach_talks/bin:$PATH
+cd packages/visuals
+node bin/visuals.mjs export scienced lhcb-shaded                      # → export/scienced/points/lhcb-detector/
+node bin/visuals.mjs export scienced lhcb-shaded --route instanced    # the stock viewer, no hook needed
+node bin/visuals.mjs export scienced globe --theme light              # normal blending on Scienced's cream page
+node bin/visuals.mjs export scienced lis-module --check               # the scene.glb's sha256 against its pin
+node scripts/scienced-reference.mjs export/scienced/points/lhcb-detector /tmp/ref --gl d3d12   # a render of it
+```
+
+| option | default | |
+|---|---|---|
+| `--route points\|instanced` | points | how the grains are stored (below) |
+| `--theme dark\|light` | dark | additive grains on the talks' black, or normal blending on the page |
+| `--out DIR` | `export/scienced/<route>[-light]` | the folder's parent (gitignored) |
+| `--presets a,b` | every preset | which camera presets become steps |
+| `--max-grains N` | all (points), 36 000 (instanced) | a uniform thinning |
+| `--mobile-grains N` | 120 000 | the `mobile` prefix's budget |
+| `--slug S` | `visual.json` `export.scienced.slug` | the folder's name |
+| `--pin`, `--check` | | record or compare the scene.glb's sha256 (`export.scienced.sha256["<route>-<theme>"]`) |
+
+Routes exist for the data-driven visuals: `lis-module`, `lhcb-shaded`, `globe`. The pentaquark forms are
+procedural (shader-animated). They have no route yet: their goldens are the stills. A visual gets a route by
+adding a recipe to `lib/export/scienced.mjs` and an `export.scienced` block to its `visual.json` (slug, title,
+groups, show per preset, sources, credits).
+
+## The folder
+
+| file | |
+|---|---|
+| `explainer.json` | manifest format 1 (see below) |
+| `scene.glb` | the grains, the camera and label empties (see below) |
+| `scene-contract.json` | the human-readable summary Scienced keeps beside hand-made scenes (no code reads it): stats, the hints below, toggle nodes, steps, the visual's version and its data and inputs with their sha256 |
+| `share.jpg` | 1200×630, the first preset's golden (the stage's render on the GPU), for the directory card |
+| `fallback/<preset>.jpg` | each preset's golden at 1600×900: for the talks, and for a viewer feature that does not exist yet (Scienced has no per-step image) |
+| `NOTICE.txt` | the GPL-3.0 notice (lhcb-shaded); Scienced does not serve it, so the credits step carries it |
+
+**The manifest:**
+
+- `scene.model: "./scene.glb"`.
+- `scene.toggle`: one node per group.
+- One step per camera preset:
+  - `camera { position: "cam_<preset>", target: "look_<preset>", fov: 50 }` (the stage's vertical field;
+    Scienced takes 15–90 and letterboxes into 16:10);
+  - `show`, the groups lit there.
+- Then a closing `credits` step whose body is the attribution.
+- `sources` hold the data's upstreams, with the licences in their titles. Scienced has no licence field, so
+  credits go in both places.
+- Titles, the summary and the step bodies are marked TODO: the text is written in Scienced.
+
+## The scene.glb
+
+- Binary glTF 2.0, metres, +Y up, the stage's frame divided by the visual's `scale`:
+  - LHCb is real size, about 20 m along the beam;
+  - the SciFi module end is about 0.75 m;
+  - the globe has the object's radius in metres.
+- Grains are thinned (if asked) and ordered with a seeded generator. Positions are quantised. Every attribute
+  is meshopt-compressed. The same visual version and options give the same bytes, and the tests check each
+  pinned export.
+- `extensionsRequired` holds only what Scienced allows: `EXT_meshopt_compression`, `KHR_mesh_quantization`.
+  `KHR_materials_unlit` and, on the instanced route, `EXT_mesh_gpu_instancing` are used, not required.
+- **points route:**
+  - Each group is a node with one POINTS primitive.
+  - POSITION is int16, normalised, with the node's translation and scale restoring metres. Its min and max
+    are in int16 units: three scales a normalised accessor's bounds itself, and normalised bounds would
+    shrink its bounding sphere 32 767 times and cull the cloud.
+  - COLOR_0 is RGBA uint8: rgb the stage's colour in linear light (as three's `Color(hex)`), a the grain's
+    brightness over `alphaScale`.
+  - lhcb-shaded's lighting is baked into both: brightness ·mix(shade, 1, |n·L|)·(1 + edgeGain·edge),
+    colour ·mix(0.8, 1.05, |n·L|). Edge grains are a sub-node of their own (`<part>_edges`, 0.75 the size)
+    under the toggled `<part>` node.
+  - The beam pipe is left out, as the stage leaves it out.
+- **instanced route:** each grain is an instance of an 8-triangle octahedron of the grain's diameter, with
+  instance `_COLOR_0`. Thinned to 36 000 instances (288 000 triangles). Scienced's stock viewer draws it as
+  it is.
+- **Empties:** `cam_<preset>`, `look_<preset>`, and `label_<group>` at each group's centre for anchors an
+  author adds.
+- **LOD:**
+  - Each primitive's grains are in 16 chunks. Each chunk is a uniform random subsample, Morton-sorted inside
+    for compression.
+  - So any prefix at a chunk boundary is a uniform thinning. `lod` lists the boundaries.
+  - `mobile` is the last one within the `--mobile-grains` budget's share; a viewer calls
+    `setDrawRange(0, mobile)`.
+
+### The extras the viewer's grains hook reads (agreed spelling)
+
+On a POINTS node (or its parent, when a mesh loads as a group), `extras.grains`:
+
+| key | |
+|---|---|
+| `size` | the grain's diameter in metres (world space, size-attenuated): the stage's `size·72/900·2·tan(fov/2)/scale` |
+| `sizeUnit` | `"m"`, the only unit; anything else falls back to the stock look |
+| `maxSize` | the stage's cap in px on a frame 900 high (lis-module 48, lhcb-shaded 10, globe 14) |
+| `blend` | `additive`: `(rgb·a·disc)^2.2` as linear light, One/One, no depth test (the stage's FRAG); `normal`: rgb as colour, a·disc as opacity, depth test |
+| `alphaScale` | brightness = COLOR_0.a × alphaScale (an additive grain may pass 1) |
+| `near` | `[m0, m1]`: grains fade in over this camera distance, the stage's near fade in metres |
+| `twinkle` | the stage's amplitude (0.14); its seed from `gl_VertexID`; off under reduced motion |
+| `cover` | the stage's `min(1, ps²)` sub-pixel dimming |
+| `lod`, `mobile` | above |
+
+On the root node, `extras`:
+- `stageBackground` (`#050507`, dark theme only): the stage's background instead of the page colour;
+- `fog: false`;
+- `visual: "<id>@<version>"`.
+
+## What Scienced's viewer needs
+
+- **Today's viewer** (stock three r186 `GLTFLoader` + `MeshoptDecoder`, no custom shaders):
+  - The **instanced route** loads and draws as is: small flat octahedra in the stage's colours, under
+    Scienced's lighting, fog and page colour.
+  - The **points route** loads, but as 1 px dots (`PointsMaterial`, `sizeAttenuation: false`). That is
+    degraded, but it loads, and it is what shipped iOS builds will show.
+- **The grains hook** is a small change in `packages/explainer-scene/src/stage.ts`, `setModel`, and the fog
+  and background. The Scienced study prototypes it locally. Nothing lands without Antanas.
+  - It swaps each `THREE.Points` that has `userData.grains` for a round point-sprite `ShaderMaterial` per the
+    table above.
+  - It applies `stageBackground` and `fog: false`.
+  - It calls `setDrawRange(0, mobile)` on iOS.
+  - `scripts/scienced-reference.mjs` is this repository's reference of the same hook (no twinkle, no fog, no
+    tone mapping): the renders it makes match the talks' goldens in framing and structure, without the
+    stage's bloom.
+- **Light theme:** Scienced's page is cream (#faf7f0) or dark (#12110e), and its fog fades to it. Additive
+  grains on cream do not read. `--theme light` writes normal blending with the colours darkened (LHCb reads
+  as an ink drawing; the globe's inner sphere turns a shade under the page). It is a different picture from
+  the talks'.
+
+## Sizes (14 Dec 2026, 1.0.0 of each visual)
+
+| visual (slug) | route | scene.glb | grains | mobile prefix (decoded) |
+|---|---|---|---|---|
+| lhcb-shaded (lhcb-detector) | points, dark | 3.74 MB | 451 360 | 112 840 (1.35 MB) |
+| | points, light | 3.59 MB | 451 360 | 112 840 (1.35 MB) |
+| | instanced | 0.48 MB | 36 002 (288k triangles) | all |
+| lis-module (scifi-light-injection) | points, dark | 0.91 MB | 152 665 | 114 497 (1.37 MB) |
+| | instanced | 0.38 MB | 35 999 | all |
+| globe (lhcb-collaboration-globe) | points, dark | 0.38 MB | 62 267 + inner sphere | all (0.75 MB) |
+| | instanced | 0.40 MB | 36 000 | all |
+
+Scienced's limits:
+- 12 MB is the hard cap on a model;
+- authored scenes are 0.6–4.6 MB, and the study suggests ≤ 4 MB;
+- a mobile prefix of ≤ ~1.5 MB decoded.
+
+## Not carried over
+
+- **Animation:** the stage's forms move in shaders: the detector's light front, the LIS pulses, the globe's
+  spin and arcs drawing, the twinkle. A glTF clip can move nodes, not grains.
+  - The export is the settled picture of each preset.
+  - The globe is held at the object's `lon`, so the `arcs` preset, where the stage turns it to `focusLon`,
+    is framed differently.
+- **The stage's render chain:** bloom and grading. The exported grains are dimmer and crisper.
+- **Text:** labels, counters, facts. These are authored in Scienced (the `label_<group>` empties are
+  there for them).

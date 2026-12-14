@@ -262,7 +262,12 @@ record NAME --plates`): ≤ 30 MB and ≤ 30 s a plate.
 - 13 Dec 2026: nothing is published yet. The 1.0.0 files are in this
   machine's cache, and `visuals publish ID` prints the upload commands.
 
-## 9. Export to Scienced (designed, not built)
+## 9. Export to Scienced
+
+Built on 14 Dec 2026 as `visuals export scienced` (0.2.0); the contract agreed with the Scienced study and the
+sizes are in `docs/visuals/scienced-export.md`, which supersedes the design below where they differ (the
+routes, the viewer hook's extras, additive grains on `stageBackground`). The design of 13 Dec, kept for the
+record:
 
 Scienced (`AntanasMisiunas/scienced`) has explainers in
 `content/explainers/<slug>/`:

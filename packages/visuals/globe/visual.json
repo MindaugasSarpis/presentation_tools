@@ -138,8 +138,8 @@
         "delay": 1.6
       }
     ],
-    "vilGlow": 0.0,
-    "instAlpha": 1.0,
+    "vilGlow": 0,
+    "instAlpha": 1,
     "instKnot": 0.35,
     "instCore": 0.42,
     "knotAlpha": 0.5,
@@ -220,5 +220,65 @@
       "how": "their own copy (Tokyo's: a tour, a strand, a pentaquark) and Innoday's globe.json with 3 cities and Japan at 1:10m",
       "pin": "slidev-videos#v0.11.0"
     }
-  ]
+  ],
+  "export": {
+    "scienced": {
+      "slug": "lhcb-collaboration-globe",
+      "title": "TODO: where LHCb's institutes are",
+      "groups": {
+        "coast": {
+          "name": "coasts"
+        },
+        "land": {
+          "name": "land"
+        },
+        "knots": {
+          "name": "institutes"
+        },
+        "cores": {
+          "name": "institute_cores"
+        },
+        "outline": {
+          "name": "lithuania"
+        },
+        "arcs": {
+          "name": "arcs"
+        }
+      },
+      "show": {
+        "wide": [
+          "coasts",
+          "land",
+          "institutes",
+          "institute_cores",
+          "lithuania",
+          "globe_body"
+        ],
+        "europe": [
+          "coasts",
+          "land",
+          "institutes",
+          "institute_cores",
+          "lithuania",
+          "globe_body"
+        ]
+      },
+      "sources": [
+        {
+          "title": "Natural Earth (public domain): coastlines and land",
+          "url": "https://www.naturalearthdata.com/"
+        },
+        {
+          "title": "LHCb institutes: CERN Greybook (city level)",
+          "url": "https://greybook.cern.ch/"
+        }
+      ],
+      "credits": "Coastlines and land: Natural Earth (public domain). The places of LHCb's institutes: CERN Greybook, at city level (Natural Earth populated places and OpenStreetMap Nominatim, © OpenStreetMap contributors). Made with slidev-addon-visuals.",
+      "sha256": {
+        "points-dark": "6d8e9792cac0bebde66d5a4bef8851b672a45189df021fb884244162ba757e6f",
+        "instanced-dark": "ee1240b93e3ebb3571d1cedc10f4700eaa64bf8ee4fae91b9c33a5d03c29449a",
+        "points-light": "8af1a0628884966a2823b613494392504189b548600d6f799c1feb72da90cd29"
+      }
+    }
+  }
 }

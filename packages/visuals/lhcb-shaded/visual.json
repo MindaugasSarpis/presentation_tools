@@ -98,8 +98,8 @@
       0
     ],
     "scale": 1.2,
-    "stretch": 1.0,
-    "light": 4.0,
+    "stretch": 1,
+    "light": 4,
     "light3": [
       -0.35,
       0.75,
@@ -138,7 +138,7 @@
         [
           3.32,
           9.12,
-          4.0,
+          4,
           -3.61
         ],
         [
@@ -264,5 +264,77 @@
       "how": "setup/takes/detector.js (Karjera's), only for recording plates and clips",
       "pin": "slidev-videos#v0.11.0"
     }
-  ]
+  ],
+  "export": {
+    "scienced": {
+      "slug": "lhcb-detector",
+      "title": "TODO: the LHCb detector",
+      "groups": {
+        "velo": {
+          "name": "velo"
+        },
+        "pipe": {
+          "name": "beam_pipe"
+        },
+        "rich1": {
+          "name": "rich1"
+        },
+        "ut": {
+          "name": "ut"
+        },
+        "magnet": {
+          "name": "magnet"
+        },
+        "scifi": {
+          "name": "scifi"
+        },
+        "rich2": {
+          "name": "rich2"
+        },
+        "ecal": {
+          "name": "ecal"
+        },
+        "hcal": {
+          "name": "hcal"
+        },
+        "muon": {
+          "name": "muon"
+        },
+        "person": {
+          "name": "person"
+        }
+      },
+      "show": {
+        "scifi": [
+          "scifi",
+          "person",
+          "magnet"
+        ]
+      },
+      "sources": [
+        {
+          "title": "LHCb detector geometry (DD4hep), GPL-3.0, (c) CERN for the benefit of the LHCb Collaboration",
+          "url": "https://gitlab.cern.ch/lhcb/Detector"
+        },
+        {
+          "title": "Converted to glTF by the HSF Phoenix project (Apache-2.0)",
+          "url": "https://github.com/HSF/phoenix"
+        },
+        {
+          "title": "Person for scale: Blender Studio Human Base Meshes (CC0)",
+          "url": "https://studio.blender.org/"
+        },
+        {
+          "title": "GNU General Public License, version 3",
+          "url": "https://www.gnu.org/licenses/gpl-3.0.html"
+        }
+      ],
+      "credits": "LHCb detector geometry: LHCb's DD4hep detector description, https://gitlab.cern.ch/lhcb/Detector, (c) Copyright CERN for the benefit of the LHCb Collaboration, licensed under the GNU General Public License, version 3. Converted to glTF by the HSF Phoenix project (Apache License 2.0). The grains in this scene are derived from it and distributed under the GPL-3.0. The person for scale: Blender Studio's Human Base Meshes (CC0).",
+      "sha256": {
+        "points-dark": "dafb0c6d22982a891fafebba389005407fcb3ebe32c291d00c6371f648d0313c",
+        "instanced-dark": "18bac53974a4449a3717d3f33371a1f749d29faa7fdec38a1b516edccce51c75",
+        "points-light": "4dd39c16122010c30f78a5b7af59e207545b71e49913433c1ebd86be3f6a2a2a"
+      }
+    }
+  }
 }

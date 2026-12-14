@@ -25,6 +25,11 @@
 //                                     of pixels off by more than 24 levels; exit 1 over the limits
 //   visuals new ID                    scaffold <id>/ (visual.json, CHANGELOG.md, builder.js, bake/, golden/)
 //                                     and print the two lines index.js and package.json need
+//   visuals export scienced ID [--route points|instanced] [--theme dark|light] [--out DIR] [--presets a,b] [--max-grains N]
+//                                     [--mobile-grains N] [--slug S]: the visual as a Scienced explainer folder
+//                                     (explainer.json, scene.glb, scene-contract.json, share.jpg, fallback/);
+//                                     deterministic: --pin records scene.glb's sha256, --check compares
+//                                     (docs/visuals/scienced-export.md)
 //   visuals publish ID                print the commands that upload this version's data to its
 //                                     release (it never runs them: a release is the owner's call)
 //
@@ -41,6 +46,7 @@ import { join, resolve, dirname, basename } from 'node:path';
 import { loadVisuals, problems, ROOT } from '../lib/manifest.mjs';
 import { cacheDir, cachedName, sha, store } from '../lib/data.mjs';
 import { decodePng, lumaDiff } from '../lib/png.mjs';
+import { ensure } from '../lib/data.mjs';
 
 const LOCK = '/tmp/slidev-stage-shots.lock';
 const ENV_BIN = join(homedir(), 'micromamba', 'envs', 'outreach_talks', 'bin');
@@ -62,7 +68,7 @@ const SPACING = 200;   // world units between the preview's stations
 
 // Arguments: `--name value` or `--name=value`; the flags below take no value; a bare `--` (pnpm
 // forwards one to scripts) is dropped.
-const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer']);
+const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check']);
 const argv = [];
 for (const a of process.argv.slice(2)) {
   if (a === '--') continue;
@@ -456,6 +462,40 @@ if (MAIN) {
     writeFileSync(join(dir, 'builder.js'), `// ${id}: TODO what it shows.\n//   { type: ${id}, name, pos, … }\n// Steps: 0 hidden; 1 shown.\nimport { Group } from 'three'\nimport { stepper } from 'slidev-addon-stage'\nimport meta from './visual.json'\n\nexport const VERSION = meta.version\nconst { type: _type, ...DEFAULTS } = meta.object\n\nfunction build(o, ctx) {\n  o = { ...DEFAULTS, ...o }\n  const group = new Group()\n  group.position.set(...(o.pos || [0, 0, 0]))\n  const s = stepper(o.name || '${id}')\n  return { group, update(t) { group.visible = s.step > 0 }, dispose() { s.off() } }\n}\n\nexport function install(registerBuilder) {\n  registerBuilder('${id}', build, { fields: ['pos', 'name'] })\n}\n`);
     const camel = id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
     say(`scaffolded ${dir}. Add to index.js:\n  import { install as ${camel}, VERSION as ${camel}Version } from './${id}/builder.js'\n  '${id}': { install: ${camel}, version: ${camel}Version },\nand to package.json's exports: "./${id}": "./${id}/builder.js"`);
+  } else if (verb === 'export') {
+    const [target, id] = positional();
+    if (target !== 'scienced' || !id) fail('visuals export scienced ID [--route points|instanced] [--out DIR] [--presets a,b] [--max-grains N] [--mobile-grains N]', 2);
+    const v = byId(id);
+    const { exportScienced } = await import('../lib/export/scienced.mjs');
+    const bytes = new Map();
+    for (const f of Object.keys(v.data || {})) bytes.set(f, await ensure(f));
+    const data = (name) => { const f = String(name).replace(/^\/?visual-data\//, ''); const b = bytes.get(f); if (!b) throw new Error(`${id}: no data file ${f}`); return b; };
+    const route = opt('--route', 'points'), theme = opt('--theme', 'dark');
+    if (!['dark', 'light'].includes(theme)) fail('--theme dark|light', 2);
+    if (!['points', 'instanced'].includes(route)) fail('--route points|instanced', 2);
+    let res;
+    try {
+      res = await exportScienced(v, { data, route, theme, out: opt('--out', join(ROOT, 'export', 'scienced', route + (theme === 'light' ? '-light' : ''))), slug: opt('--slug'),
+        presets: opt('--presets') ? opt('--presets').split(',') : undefined,
+        maxGrains: Number(opt('--max-grains', route === 'instanced' ? 36000 : Infinity)), mobileGrains: Number(opt('--mobile-grains', 120000)),
+        ffmpeg: existsSync(join(ENV_BIN, 'ffmpeg')) ? join(ENV_BIN, 'ffmpeg') : 'ffmpeg' });
+    } catch (e) { fail(e.message); }
+    const st = res.contract.stats;
+    // the export's pin: the scene.glb's sha256 for this route and theme (visual.json export.scienced.sha256)
+    const key = `${route}-${theme}`;
+    const pinned = v.export?.scienced?.sha256?.[key];
+    if (flag('--pin')) {
+      const f = join(v.dir, 'visual.json'), j = JSON.parse(readFileSync(f, 'utf8'));
+      j.export.scienced.sha256 = { ...(j.export.scienced.sha256 || {}), [key]: st.sha256 };
+      writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
+      say(`  pinned ${key} ${st.sha256.slice(0, 16)}… in ${f}`);
+    } else if (flag('--check')) {
+      if (pinned !== st.sha256) fail(`${id} ${key}: scene.glb ${st.sha256.slice(0, 16)}…, pinned ${pinned ? pinned.slice(0, 16) + '…' : 'nothing'}`);
+      say(`  ${key}: matches its pin`);
+    }
+    say(`${res.dir}\n  scene.glb ${st.bytes} B (sha256 ${st.sha256.slice(0, 16)}…), ${st.points} grains in ${st.groups.length} groups, route ${route}`);
+    say(`  mobile prefix: ${st.groups.reduce((s, g) => s + g.mobile, 0)} grains · theme ${theme} · ${st.extensions.join(', ')}`);
+    say(`  ${res.manifest.steps.length} steps: ${res.manifest.steps.map((s) => s.id).join(', ')}`);
   } else if (verb === 'publish') {
     const [id] = positional(); if (!id) fail('visuals publish ID', 2);
     const v = byId(id);

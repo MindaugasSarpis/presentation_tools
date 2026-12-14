@@ -56,6 +56,10 @@ importers:
         version: 3.5.42(typescript@6.0.3)
 
   packages/visuals:
+    dependencies:
+      meshoptimizer:
+        specifier: 0.25.0
+        version: 0.25.0
     devDependencies:
       '@slidev/cli':
         specifier: ^52.1.0
@@ -63,6 +67,9 @@ importers:
       '@slidev/theme-default':
         specifier: 0.25.0
         version: 0.25.0
+      gltf-validator:
+        specifier: 2.0.0-dev.3.10
+        version: 2.0.0-dev.3.10
       playwright-chromium:
         specifier: ~1.59.1
         version: 1.59.1
@@ -1741,6 +1748,9 @@ packages:
     resolution: {integrity: sha512-1pgFdhK3J2LeM+dVf2Pd424yHx2ou338lC0ErNP2hPx4j8eW1Sp0XqSjNxtk6Tc4Kr5wlWtSvz8cn2yb7/SG/w==}
     engines: {node: '>=20'}
 
+  gltf-validator@2.0.0-dev.3.10:
+    resolution: {integrity: sha512-odJ4k0tRkGXiDGn78yDBg+fBbAIvBnXxh3RwAta0emSxGtyagFE8B4xELB1oYe3S5RD8Ci3uZAsZaascH2LAEQ==}
+
   gray-matter@4.0.3:
     resolution: {integrity: sha512-5v6yZd4JK3eMI3FqqCouswVqwugaA9r4dNZB1wwcmrD02QkV5H0y7XBQW8QwQqEaZY1pM9aqORSORhJRdNK44Q==}
     engines: {node: '>=6.0'}
@@ -2145,6 +2155,9 @@ packages:
 
   mermaid@11.17.2:
     resolution: {integrity: sha512-V6K3C8EBdEsPFZXSKMJe6ppQOENxuHARr9GvHX4hh47lAbhMRD9qf4oEK7LoaRQxULMa80/qt5gHO73aCleBBg==}
+
+  meshoptimizer@0.25.0:
+    resolution: {integrity: sha512-ewwuAo3ujPZ7T3Y2oTkEoLlXvNOqnr0cjyAxfv5djXJqwD9QlxDDO0qGtsqB4Z9QUVvhruKXg9q/xfK9I5S1xQ==}
 
   micromark-core-commonmark@2.0.3:
     resolution: {integrity: sha512-RDBrHEMSxVFLg6xvnXmb1Ayr2WzLAWjeSATAoxwKYJV94TeNavgoIdA0a9ytzDSVzBy2YKFK+emCPOEibLeCrg==}
@@ -5029,6 +5042,8 @@ snapshots:
     dependencies:
       ini: 6.0.0
 
+  gltf-validator@2.0.0-dev.3.10: {}
+
   gray-matter@4.0.3:
     dependencies:
       js-yaml: 3.15.2
@@ -5479,6 +5494,8 @@ snapshots:
       stylis: 4.4.0
       ts-dedent: 2.3.0
       uuid: 14.0.2
+
+  meshoptimizer@0.25.0: {}
 
   micromark-core-commonmark@2.0.3:
     dependencies:

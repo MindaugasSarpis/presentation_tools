@@ -47,8 +47,8 @@
     "type": "lis-module",
     "scale": 8,
     "stretch": 1,
-    "sweep": 2.0,
-    "alpha": 1.0,
+    "sweep": 2,
+    "alpha": 1,
     "size": 1.2,
     "color": "#5b93ff",
     "hot": "#ffffff",
@@ -188,5 +188,49 @@
       "how": "the same file and `detector`, plus setup/lispulse.js (`lis-pulse`), slide 13; talk on 21 Dec 2026",
       "pin": "slidev-videos#v1.0.0-rc.8"
     }
-  ]
+  ],
+  "export": {
+    "scienced": {
+      "slug": "scifi-light-injection",
+      "title": "TODO: the end of a LHCb SciFi module and its light injection system",
+      "groups": {
+        "velo": {
+          "name": "mats_1_3"
+        },
+        "rich2": {
+          "name": "mats_2_4"
+        },
+        "pipe": {
+          "name": "panels"
+        },
+        "rich1": {
+          "name": "cold_box"
+        },
+        "ut": {
+          "name": "electronics"
+        },
+        "magnet": {
+          "name": "cooling"
+        },
+        "scifi": {
+          "name": "lis_block"
+        },
+        "ecal": {
+          "name": "lis_fibres"
+        }
+      },
+      "sources": [
+        {
+          "title": "The LHCb experiment at CERN (the SciFi tracker is one of its detectors)",
+          "url": "https://home.cern/science/experiments/lhcb"
+        }
+      ],
+      "credits": "Grains of the end of a LHCb SciFi tracker module, sampled from its CAD model (LHCb SciFi). Made with slidev-addon-visuals.",
+      "sha256": {
+        "points-dark": "5833b5d05b20da53a6a1c08936772661e510aca4d136fd5431967c21d46d73f2",
+        "instanced-dark": "00af0151716429da59440d67950f1e3bf16e9966cb1636b092fc0c7a16148eb9",
+        "points-light": "51e5adff542bf956c6d82edcd238105a1701b1f4aad68d3cc28f995be2b02499"
+      }
+    }
+  }
 }
