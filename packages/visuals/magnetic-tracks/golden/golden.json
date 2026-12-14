@@ -1,0 +1,75 @@
+{
+  "id": "magnetic-tracks",
+  "version": "1.0.0",
+  "kind": "core",
+  "harness": {
+    "kind": "core",
+    "version": "1.0.0",
+    "module": "magnetic-tracks.js",
+    "moduleSha256": "c05bd89dd3d999dd86283c7c1a98efeb439b7f586ee1b4dc01a4b0f9f9f0e233",
+    "entry": "createMagneticTracksScene",
+    "seed": 1,
+    "fps": 60,
+    "frame": [
+      1600,
+      900
+    ],
+    "canvas": [
+      1600,
+      900
+    ],
+    "three": "0.185.1",
+    "maxCalls": {
+      "draws": 7,
+      "instances": 7
+    },
+    "page": "lib/core/page.html",
+    "clock": "lib/core/clock.mjs"
+  },
+  "when": "2026-12-14T23:36:02.765Z",
+  "gl": "d3d12",
+  "frames": {
+    "anderson.png": {
+      "sha256": "b4eef181ddafda241cb346e13cac16adf23024432b08d955398ed26c251972d2",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 30,
+      "frame": 1800
+    },
+    "chamber.png": {
+      "sha256": "13e0f89351dd5d288348e15717eb57b2fb1d258a0d734c02553a2fd28b6b5c63",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 0.8,
+      "frame": 48
+    },
+    "momentum.png": {
+      "sha256": "7e6f40a9bcaa19910fcfd73858990a09cbddfcf7b3beafa69601dc528a31bd13",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 18,
+      "frame": 1080
+    },
+    "pair.png": {
+      "sha256": "cf07483e4383895ffa441c409c76cba6721fff4444135e7b0125cc326e85f62b",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 2.5,
+      "frame": 150
+    },
+    "photograph.png": {
+      "sha256": "3acd15881f5d54ec51b92b71bacb139e5d4215444c1bed9eccd368e155e4decf",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 36,
+      "frame": 2160
+    },
+    "spirals.png": {
+      "sha256": "a7550fefb4d30f84715b2bc918f3a77e69b3105130d8e112a66622e0b01c7e70",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 5,
+      "frame": 300
+    }
+  }
+}

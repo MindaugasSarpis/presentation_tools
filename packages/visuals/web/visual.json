@@ -5,6 +5,7 @@
   "title": "The Web: a link clicked on a page, a request to a far server, the page coming back; pages linked across many servers",
   "module": "web.js",
   "entry": "createWebScene",
+  "sha256": "b90766c89a937e1e99617a8046aff42863f12cafa2d2d29a9ceddfa347894670",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
@@ -13,6 +14,7 @@
     "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
     "path": "components/scenes/web.js",
     "sha256": "b90766c89a937e1e99617a8046aff42863f12cafa2d2d29a9ceddfa347894670",
+    "version": "1.0.0",
     "introduced": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
     "lastChanged": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
     "changes": "none: byte for byte the talk's file",
@@ -68,11 +70,37 @@
     }
   },
   "budget": {
-    "drawCalls": 0,
-    "instances": 0,
-    "frameMs": 0,
-    "gpuFrameMs": 0,
-    "proxy": "not measured yet",
+    "drawCalls": 6,
+    "instances": 3235,
+    "frameMs": 5.7,
+    "gpuFrameMs": 1.5,
+    "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
+    "perPreset": {
+      "page": {
+        "d3d12": 1.5,
+        "llvmpipe": 4.1
+      },
+      "click": {
+        "d3d12": 1.4,
+        "llvmpipe": 4.3
+      },
+      "server": {
+        "d3d12": 1.4,
+        "llvmpipe": 4.5
+      },
+      "back": {
+        "d3d12": 1.4,
+        "llvmpipe": 4.4
+      },
+      "busy": {
+        "d3d12": 1.3,
+        "llvmpipe": 4.2
+      },
+      "web": {
+        "d3d12": 1.3,
+        "llvmpipe": 5.7
+      }
+    },
     "notes": "servers, sheets and threads instanced; the story seeded inside the module; a very soft click per request unless sound is off"
   },
   "usedBy": [

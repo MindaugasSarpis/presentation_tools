@@ -17,7 +17,8 @@
 // hook between two marked lines (stripCaptureHook). It has no builder, data or space.json object: the stage
 // does not draw it, and the addon registers nothing for it. Its fields:
 //   id, kind: "core", version, title, module (<id>.js), entry (the exported create<Name>), licence, credit
-//   provenance: { repo, branch, commit, path, sha256 (the talk's file), introduced, changes, wrapper, copies }
+//   sha256:  the module's, as this version's goldens were shot (`visuals golden` pins it; an edit is a new version)
+//   provenance: { repo, branch, commit, path, sha256 (the talk's file), version (the one that is it), introduced, changes, wrapper, copies }
 //   imports: what the module imports: three, and ../kit/sound.js (kit/, the talk's components/kit/)
 //   inputs:  figures, data or sounds it loads ({ name, licence, provenance }); none so far
 //   presets: { <moment>: { t, note } }   the story's moments, in seconds of its own clock (lib/core/shoot.mjs)
@@ -107,8 +108,13 @@ function coreProblems(v) {
   if (file && !existsSync(file)) p.push(`module ${v.module} is missing`);
   else if (file) {
     const src = readFileSync(file, 'utf8');
-    // byte for byte the talk's file, but for the marked capture hook
-    if (createHash('sha256').update(stripCaptureHook(src)).digest('hex') !== pr.sha256) p.push(`${v.module} without its capture hook is not the talk's file (provenance.sha256)`);
+    const sha = (x) => createHash('sha256').update(x).digest('hex');
+    // the module this version's goldens were shot from (`visuals golden` pins it): an edit is a new version
+    if (!/^[0-9a-f]{64}$/.test(v.sha256 || '')) p.push('no sha256 of the module (visuals golden pins it)');
+    else if (sha(src) !== v.sha256) p.push(`${v.module} is not the module of ${v.version} (sha256): a change is a new version (README, "A new version of a core")`);
+    // the version taken from the talk: byte for byte the talk's file, but for the marked capture hook
+    if (!SEMVER.test(pr.version || '')) p.push('provenance has no version (the version that is the talk\'s file)');
+    else if (v.version === pr.version && sha(stripCaptureHook(src)) !== pr.sha256) p.push(`${v.module} without its capture hook is not the talk's file (provenance.sha256)`);
     const got = importsOf(src);
     if (JSON.stringify(got) !== JSON.stringify(v.imports || [])) p.push(`imports are ${JSON.stringify(got)}, the manifest says ${JSON.stringify(v.imports)}`);
     for (const i of got) if (!CORE_IMPORTS.includes(i)) p.push(`imports ${i}: a core imports only ${CORE_IMPORTS.join(' and ')}`);

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { loadVisuals, problems, stripCaptureHook, importsOf, ROOT } from '../lib/manifest.mjs';
-import { decodePng, samePixels } from '../lib/png.mjs';
+import { decodePng, samePixels, pixelDelta } from '../lib/png.mjs';
 import { installClock } from '../lib/core/clock.mjs';
 import { frameOf, presetOrder, FRAME } from '../lib/core/shoot.mjs';
 
@@ -39,9 +39,11 @@ test('problems() still holds a stage visual to its own rules, and a core to its'
   assert.ok(problems({ ...c, budget: { drawCalls: 1 } }).some((p) => /budget\.instances/.test(p)));
 });
 
-test('each module is the talk\'s file: byte for byte, or but for one marked capture hook', () => {
+test('each module is the talk\'s file: byte for byte, or but for one marked capture hook; and pinned', () => {
   for (const v of cores) {
     const src = readFileSync(join(v.dir, v.module), 'utf8');
+    assert.equal(sha(src), v.sha256, `${v.id}: the module as pinned at ${v.version}`);
+    if (v.version !== v.provenance.version) continue;   // a later version is the library's own
     assert.equal(sha(stripCaptureHook(src)), v.provenance.sha256, v.id);
     const hooked = src.includes('---- capture hook');
     assert.equal(hooked, ['pet-ring', 'timepix'].includes(v.id), `${v.id}: only the parked Scienced port's two cores carry a hook`);
@@ -117,6 +119,7 @@ test('each core\'s golden is every preset, shot by this version of its module, a
     const g = JSON.parse(readFileSync(join(gdir, 'golden.json'), 'utf8'));
     assert.equal(g.id, v.id); assert.equal(g.version, v.version); assert.equal(g.kind, 'core');
     assert.equal(g.harness.moduleSha256, sha(readFileSync(join(v.dir, v.module))), `${v.id}: shot by the module as it is`);
+    assert.equal(g.harness.moduleSha256, v.sha256, `${v.id}: shot by the module as pinned`);
     assert.deepEqual(g.harness.frame, [FRAME.width, FRAME.height]);
     assert.equal(g.harness.seed, 1); assert.equal(g.harness.fps, 60);
     const pngs = readdirSync(gdir).filter((f) => f.endsWith('.png')).sort();
@@ -179,10 +182,12 @@ test('the page clock: seeded randomness, frames on a clock that moves only when 
   assert.deepEqual(calls.length, 63);
 });
 
-test('samePixels: the picture, not the encoding', () => {
+test('samePixels and pixelDelta: the picture, not the encoding', () => {
   const a = { w: 2, h: 1, ch: 3, px: Buffer.from([1, 2, 3, 4, 5, 6]) };
   assert.ok(samePixels(a, { ...a, px: Buffer.from(a.px) }));
   assert.ok(samePixels(a, { w: 2, h: 1, ch: 4, px: Buffer.from([1, 2, 3, 255, 4, 5, 6, 255]) }));
   assert.ok(!samePixels(a, { ...a, px: Buffer.from([1, 2, 3, 4, 5, 7]) }));
   assert.ok(!samePixels(a, { ...a, w: 1, h: 2 }));
+  assert.deepEqual(pixelDelta(a, a), { count: 0, max: 0 });
+  assert.deepEqual(pixelDelta(a, { ...a, px: Buffer.from([1, 2, 4, 4, 5, 9]) }), { count: 2, max: 3 });
 });

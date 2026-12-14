@@ -25,6 +25,24 @@ The design, the inventory and the decisions are in
 | `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
 | `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
 
+The package also keeps the **scene cores** (`kind: "core"`): the talks' framework-free 3D explainers,
+each one module the talk mounts in a wrapper of its own. They are not stage builders: nothing registers them
+with the stage. Their 1.0.0 are World of Particles' ten (Smart technologies from CERN, 10 Dec 2026), from
+outreach_talks `components/scenes/` at f20af9e (talk/smarttech).
+
+| core | version | `create…` | what |
+|---|---|---|---|
+| `bragg-peak` | 1.0.0 | `createBraggScene` | X-rays and protons into one block of tissue: the X-ray dose under the surface and on through it, the protons' Bragg peak in the tumour |
+| `cloud-chamber` | 1.0.0 | `createCloudChamberScene` | supersaturated vapour, ions along a particle's path, droplets into a track; alpha, electron and muon tracks in the whole chamber |
+| `dipole` | 1.0.0 | `createDipoleScene` | an LHC dipole cut across (coils, yoke, two pipes, opposite fields), bunches both ways, the pull-back to the ring's arc |
+| `magnetic-tracks` | 1.0.0 | `createMagneticTracksScene` | a pair curling apart, curvature by momentum, Anderson's 1932 track through the lead plate |
+| `pet-ring` | 1.0.0 | `createPetScene` | a PET ring of 6720 crystals: back-to-back photons, lines of response, the image building from them |
+| `spectral-xray` | 1.0.0 | `createSpectralXrayScene` | photons through a wrist onto a pixel chip: a grey shadow, then energies sorted into colours, then the materials apart |
+| `timepix` | 1.0.0 | `createTimepixScene` | a Timepix chip recording a gamma, an electron, a muon and an alpha, then random hits |
+| `touch` | 1.0.0 | `createTouchScene` | a capacitive touchscreen: the electrode grid, a finger bending the field, two fingers, the whole panel |
+| `trigger` | 1.0.0 | `createTriggerScene` | LHCb's trigger: crossings, event packets through the filter plane, a few kept |
+| `web` | 1.0.0 | `createWebScene` | a link clicked, a request to a far server, the page back; pages linked across many servers |
+
 ## In a talk
 
 Pin a tag (the newest: `visuals-v0.5.0`; the package's `CHANGELOG.md` lists each tag's visuals):
@@ -153,6 +171,30 @@ A deck that needs a collision in `lhcb-shaded` installs it from its own
 setup: `installVisuals(registerBuilder, { only: ['lhcb-shaded'], options: {
 'lhcb-shaded': { event, trajectories } } })`.
 
+## A scene core in a talk
+
+A core is a module, not a stage type. The talk keeps its own thin wrapper (outreach_talks
+`components/<Name>Scene.vue`: it pauses the scene off its slide, restarts it on entry, shows a still without
+WebGL2 or under reduced motion) and imports the core from the package:
+
+```js
+import { createPetScene } from 'slidev-addon-visuals/pet-ring'
+import { tick } from 'slidev-addon-visuals/kit/sound'
+```
+
+- `create<Name>Scene(canvas, container, opts)` → `{ setPaused, restart, dispose }`; it starts paused. The
+  options are the talk's (`onLost`, `sound`, and per core `onHit`, `veil`); each module's header lists them.
+- The cores that sound (timepix, touch, trigger, web) import the package's `kit/sound.js`. The mute and the
+  audio context are that module's state, so the talk's `<SoundBed>` and wrappers import
+  `slidev-addon-visuals/kit/sound` too, not their own copy.
+- `CORES` in `index.js` lists each core's version and entry. It imports nothing: a deck carries only the cores
+  it imports.
+- **Moving a talk's copy to the library:** point the wrapper's import at `slidev-addon-visuals/<id>` (and
+  the kit's sound, above), delete `components/scenes/<id>.js`, look at the slide. 1.0.0 is the talk's file at
+  f20af9e byte for byte (pet-ring and timepix: plus a marked block, the parked Scienced port's capture hook,
+  which a talk never reads), so the picture does not change.
+- An edit starts from the library's module, never from a talk's copy (below, "A new version of a core").
+
 ## Working on a visual
 
 ```sh
@@ -224,3 +266,46 @@ A new visual:
   `--max-mean 3` and `--max-share 0.02`, and only with built decks:
   `shot --dev` (the dev server) is for a quick look. Its frames differ from
   a build's by a few percent of pixels.
+
+## Working on a scene core
+
+```sh
+export PATH=~/micromamba/envs/outreach_talks/bin:$PATH
+cd packages/visuals
+node bin/visuals.mjs shot pet-ring --gl d3d12               # every preset → preview/shots/pet-ring/<preset>.png
+node bin/visuals.mjs diff pet-ring                          # against golden/
+node bin/visuals.mjs check pet-ring --gl d3d12              # two runs from scratch, compared with each other and with golden/
+node bin/visuals.mjs shot pet-ring --probe --gl llvmpipe    # frame times on the weak-GPU proxy (shots.json `ms`)
+```
+
+**The capture** (`lib/core/`):
+
+- `page.html` mounts the core alone in a 1600×900 box as its wrapper does: create, `restart()`,
+  `setPaused(false)`, `sound: false`, no other option.
+- `clock.mjs`, installed before any page code: `Math.random` seeded (mulberry32, seed 1, as the stage's shots
+  tool), and `performance.now`, `Date.now` and every rAF timestamp on one clock that moves only by whole frames
+  of 1/60 s. The core's own rAF callbacks wait in a queue; the harness runs them frame by frame as fast as
+  the GPU draws. The picture at a preset is what the core's own loop drew at that frame, as on a 60 Hz
+  screen, never a jump: state that builds up (pet-ring's lines, timepix's charge) builds up as live.
+- A preset `{ t, note }` is shot at frame `round(t · 60)`. The cores whose loop starts with a frame of dt 0
+  are one frame behind on their own clock; pet-ring, dipole and trigger say theirs (`time`), which
+  shots.json records.
+- The frame is the page's screenshot of the box (the canvas on black). `shots.json` records the renderer,
+  the backend, the frame, the draw calls of that frame and the module's sha256; `visuals golden` keeps them
+  in `golden/golden.json` and pins the module's sha256 in `visual.json`.
+- `--probe` times the 30 frames before each preset one by one, waiting for the GPU after each (a one-pixel
+  read: Chromium's `finish()` only flushes). It does not change what is drawn.
+- Everything heavy holds `/tmp/slidev-stage-shots.lock` (the verbs take it themselves).
+
+**A new version of a core:**
+
+1. Edit `<id>/<id>.js` here, never a talk's copy. Keep the core contract (outreach_talks
+   `components/scenes/README.md`): imports only `three` and `../kit/sound.js`, `create<Name>Scene(canvas,
+   container, opts)` → `{ setPaused, restart, dispose }`, its own rAF loop.
+2. Bump `version` and add a `CHANGELOG.md` heading; move or add presets if the story moved.
+3. `visuals shot ID --gl d3d12`; look at the frames. `--probe` (d3d12 and llvmpipe) if it draws more.
+4. `visuals golden ID` (it pins the module's sha256 for the new version), `visuals check ID`, `pnpm test`.
+5. A talk takes it with the package's tag (the owner's call) and points its wrapper at the package.
+
+`provenance` stays the 1.0.0 talk file; `validate` compares the module with it only while `version` is
+`provenance.version`. From then on `sha256` is the check: a module that changed under the same version fails.

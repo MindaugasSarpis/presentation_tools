@@ -5,6 +5,7 @@
   "title": "One block of tissue, X-rays in the upper lane and protons in the lower: the X-ray dose highest under the surface and leaving through the far side, the protons' Bragg peak in the tumour 16 cm deep",
   "module": "bragg-peak.js",
   "entry": "createBraggScene",
+  "sha256": "d16eeffc2b3fbe6fdb957f67b7fad71f5c75483046c92ff5f330970cc4debd4a",
   "aliases": [
     "createScene"
   ],
@@ -16,6 +17,7 @@
     "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
     "path": "components/scenes/bragg-peak.js",
     "sha256": "d16eeffc2b3fbe6fdb957f67b7fad71f5c75483046c92ff5f330970cc4debd4a",
+    "version": "1.0.0",
     "introduced": "136d455a6e79bde7228a367736ad1c216cdb31ae feat(kit): three 3D scenes, Timepix, PET and the Bragg peak, with detector clicks",
     "lastChanged": "a1de41294346bcb2e1a354f5a16fd7a4a69fd44b refactor(kit): 3D scenes as framework-free cores with thin Slidev wrappers",
     "changes": "none: byte for byte the talk's file",
@@ -66,11 +68,29 @@
     }
   },
   "budget": {
-    "drawCalls": 0,
-    "instances": 0,
-    "frameMs": 0,
-    "gpuFrameMs": 0,
-    "proxy": "not measured yet",
+    "drawCalls": 2,
+    "instances": 941,
+    "frameMs": 9.6,
+    "gpuFrameMs": 1.6,
+    "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
+    "perPreset": {
+      "block": {
+        "d3d12": 1.6,
+        "llvmpipe": 5.5
+      },
+      "beams": {
+        "d3d12": 1.5,
+        "llvmpipe": 6.1
+      },
+      "building": {
+        "d3d12": 1.5,
+        "llvmpipe": 7.8
+      },
+      "dose": {
+        "d3d12": 1.6,
+        "llvmpipe": 9.6
+      }
+    },
     "notes": "the whole picture is a function of the story time (no simulation state): one full-screen volume pass and 940 instanced streaks (520 photons, 420 protons); its frame-rate guard reads Date.now"
   },
   "usedBy": [

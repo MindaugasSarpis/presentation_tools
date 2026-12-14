@@ -5,6 +5,7 @@
   "title": "An LHC two-in-one dipole: the cross-section (coils, yoke, two pipes, opposite fields), counter-running bunches, then the pull-back to the ring's arc",
   "module": "dipole.js",
   "entry": "createDipoleScene",
+  "sha256": "66af15dd691c62442f0f0fda9b2778deb740d5f620549f81f67f600542870105",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
@@ -13,6 +14,7 @@
     "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
     "path": "components/scenes/dipole.js",
     "sha256": "66af15dd691c62442f0f0fda9b2778deb740d5f620549f81f67f600542870105",
+    "version": "1.0.0",
     "introduced": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
     "lastChanged": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
     "changes": "none: byte for byte the talk's file",
@@ -67,11 +69,37 @@
     }
   },
   "budget": {
-    "drawCalls": 0,
-    "instances": 0,
-    "frameMs": 0,
-    "gpuFrameMs": 0,
-    "proxy": "not measured yet",
+    "drawCalls": 9,
+    "instances": 2470,
+    "frameMs": 16.1,
+    "gpuFrameMs": 1,
+    "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
+    "perPreset": {
+      "cut": {
+        "d3d12": 1,
+        "llvmpipe": 16.1
+      },
+      "field": {
+        "d3d12": 1,
+        "llvmpipe": 15.7
+      },
+      "bunches": {
+        "d3d12": 0.9,
+        "llvmpipe": 15
+      },
+      "tube": {
+        "d3d12": 0.9,
+        "llvmpipe": 13.7
+      },
+      "neighbours": {
+        "d3d12": 0.9,
+        "llvmpipe": 9.4
+      },
+      "arc": {
+        "d3d12": 1,
+        "llvmpipe": 11.3
+      }
+    },
     "notes": "the field lines traced once at creation; the ring bent onto its circle in the vertex shader; also exports traceField and has seek(time) and a time getter"
   },
   "usedBy": [

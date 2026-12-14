@@ -5,6 +5,7 @@
   "title": "A PET ring of 6720 crystals: annihilations send two 511 keV photons back to back, each line between two hit crystals stays, and the image of a hot spot builds from the lines",
   "module": "pet-ring.js",
   "entry": "createPetScene",
+  "sha256": "091b6b83da64b1a3fc9213bcdf6aeb6e7e8078bd3114472da41f9a5a97ecd5cd",
   "aliases": [
     "createPetRing"
   ],
@@ -16,6 +17,7 @@
     "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
     "path": "components/scenes/pet-ring.js",
     "sha256": "46d53e2e3862b05e652b318928de4b960be463fafee067ef009a505785ba12ae",
+    "version": "1.0.0",
     "introduced": "136d455a6e79bde7228a367736ad1c216cdb31ae feat(kit): three 3D scenes, Timepix, PET and the Bragg peak, with detector clicks",
     "lastChanged": "a1de41294346bcb2e1a354f5a16fd7a4a69fd44b refactor(kit): 3D scenes as framework-free cores with thin Slidev wrappers",
     "changes": "none to what it draws. One marked block before its return, the capture hook of the parked Scienced port (canvas.__capture: its scenes, camera, line ends and state, advance(dt), render()); stripCaptureHook() gives the talk's file back byte for byte. The goldens do not use it.",
@@ -78,11 +80,45 @@
     }
   },
   "budget": {
-    "drawCalls": 0,
-    "instances": 0,
-    "frameMs": 0,
-    "gpuFrameMs": 0,
-    "proxy": "not measured yet",
+    "drawCalls": 17,
+    "instances": 20410,
+    "frameMs": 50.8,
+    "gpuFrameMs": 1.7,
+    "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
+    "perPreset": {
+      "ring": {
+        "d3d12": 1.7,
+        "llvmpipe": 32
+      },
+      "positron": {
+        "d3d12": 1.6,
+        "llvmpipe": 32.3
+      },
+      "photons": {
+        "d3d12": 1.5,
+        "llvmpipe": 32.2
+      },
+      "line": {
+        "d3d12": 1.6,
+        "llvmpipe": 32.4
+      },
+      "first-lines": {
+        "d3d12": 1.5,
+        "llvmpipe": 33.3
+      },
+      "many-lines": {
+        "d3d12": 1.6,
+        "llvmpipe": 32.7
+      },
+      "building": {
+        "d3d12": 1.7,
+        "llvmpipe": 35.1
+      },
+      "image": {
+        "d3d12": 1.3,
+        "llvmpipe": 50.8
+      }
+    },
     "notes": "6720 instanced crystals; up to 6000 lines summed in a half-float target (all of them while the camera moves, only the changes once it stands), then one full-screen tone-map pass; its own seeded random stream (mulberry32(511))"
   },
   "usedBy": [

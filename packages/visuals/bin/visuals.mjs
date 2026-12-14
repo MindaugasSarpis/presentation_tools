@@ -55,7 +55,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join, resolve, dirname, basename } from 'node:path';
 import { loadVisuals, problems, ROOT } from '../lib/manifest.mjs';
 import { cacheDir, cachedName, sha, store } from '../lib/data.mjs';
-import { decodePng, lumaDiff, samePixels } from '../lib/png.mjs';
+import { decodePng, lumaDiff, pixelDelta } from '../lib/png.mjs';
 import { poseOf } from '../lib/pose.mjs';
 import { ensure } from '../lib/data.mjs';
 
@@ -378,8 +378,16 @@ function golden(id, from) {
     // a core's golden is every preset of this version, shot by this version's module
     const want = Object.keys(v.presets).map((p) => `${p}.png`).sort(), have = readdirSync(src).filter((f) => f.endsWith('.png')).sort();
     if (want.join() !== have.join()) fail(`the shots of ${id} are ${have.join(', ') || 'none'}, its presets ${want.join(', ')}: visuals shot ${id} again`);
-    const h = meta.harness?.[id];
-    if (!h || h.version !== v.version || h.moduleSha256 !== fileSha(join(v.dir, v.module))) fail(`these shots of ${id} are not of its module as it is now: visuals shot ${id} again`);
+    const h = meta.harness?.[id], mod = fileSha(join(v.dir, v.module));
+    if (!h || h.version !== v.version || h.moduleSha256 !== mod) fail(`these shots of ${id} are not of its module as it is now: visuals shot ${id} again`);
+    // the module is pinned with its goldens; a pinned version's module does not change under the same number
+    if (v.sha256 && v.sha256 !== mod) fail(`${id}/${v.module} is not the module pinned at ${v.version}: bump the version (and its CHANGELOG) first`);
+    if (!v.sha256) {
+      const f = join(v.dir, 'visual.json'), j = JSON.parse(readFileSync(f, 'utf8'));
+      j.sha256 = mod;
+      writeFileSync(f, JSON.stringify(Object.fromEntries(Object.entries(j).flatMap(([k, x]) => k === 'sha256' ? [] : k === 'entry' ? [[k, x], ['sha256', mod]] : [[k, x]])), null, 2) + '\n');
+      say(`  pinned ${v.module} ${mod.slice(0, 16)}… in ${f}`);
+    }
   }
   const frames = {};
   for (const f of readdirSync(src).filter((f) => f.endsWith('.png'))) {
@@ -415,29 +423,43 @@ function diff(ids, from, maxMean, maxShare) {
   return bad;
 }
 
-// A scene core's check: two runs from scratch, each in a browser of its own; every frame the same pixels in
-// both, and within the golden's tolerances (the same renderer only).
+// A scene core's check: two runs from scratch, each in a browser of its own, compared pixel for pixel, then
+// with the golden (its tolerances, the same renderer only). On llvmpipe two runs are byte for byte the same,
+// and must be. On a GPU (d3d12) the driver's rounding moves a few pixels, in different frames each run: mostly
+// by one level; in dipole's far view, where the vertex shader bends the magnets onto a 2.9 km circle, by up to 15
+// levels on the edges of thin lines. There a frame passes with at most 0.1 % of its pixels apart and none by
+// more than 24 levels (the golden diff's own step), and the count is reported.
 const PROBE_FRAMES = 30;
+const SOFTWARE = /llvmpipe|swiftshader|softpipe|lavapipe/i;
+const GPU_ROUNDING = { share: 0.001, levels: 24 };
 async function checkCore(v, gl) {
   const dirs = [];
   try {
+    let renderer = '';
     for (const k of [1, 2]) {
       const dir = mkdtempSync(join(tmpdir(), `visuals-check-${v.id}-`)); dirs.push(dir);
       const r = await shotRun([v.id], { gl, out: dir, quiet: true });
       if (r.failed) { say(`${v.id}@${v.version}: run ${k} failed`); return false; }
+      renderer = r.done[0]?.renderer || '';
     }
-    let same = true;
+    const exact = SOFTWARE.test(renderer);
+    say(`  ${renderer}`);
+    let same = true, rounded = 0;
     for (const p of Object.keys(v.presets)) {
       const [a, b] = dirs.map((d) => readFileSync(join(d, v.id, `${p}.png`)));
-      const [da, db] = [decodePng(a), decodePng(b)];
-      const eq = samePixels(da, db), d = lumaDiff(da, db);
-      if (!eq) same = false;
-      say(`  ${p}: run 1 ${sha(a).slice(0, 12)}…, run 2 ${sha(b).slice(0, 12)}…  ${eq ? 'the same pixels' : `NOT THE SAME: mean |Δluma| ${d.mean.toFixed(3)}, ${(d.share * 100).toFixed(2)} % over 24`}`);
+      const A = decodePng(a), d = pixelDelta(A, decodePng(b));
+      const within = d.count <= GPU_ROUNDING.share * A.w * A.h && d.max <= GPU_ROUNDING.levels;
+      const ok = d.count === 0 || (!exact && within);
+      if (!ok) same = false;
+      if (d.count && ok) rounded++;
+      const what = `${d.count} pixel(s) apart, by at most ${d.max} level(s)`;
+      say(`  ${p}: ${d.count === 0 ? 'the same pixels' : ok ? `${what} (the GPU's rounding)` : `NOT THE SAME: ${what}${exact && within ? ' (a CPU renderer is exact)' : ''}`}`);
     }
-    if (!existsSync(join(v.dir, 'golden', 'golden.json'))) { say(`${v.id}@${v.version}: ${same ? 'reproducible' : 'NOT reproducible'}; no golden yet (visuals shot ${v.id} && visuals golden ${v.id})`); return false; }
+    const how = rounded ? `the same pixels but for the GPU's rounding in ${rounded} of ${Object.keys(v.presets).length} frames` : 'the same pixels in every frame';
+    if (!existsSync(join(v.dir, 'golden', 'golden.json'))) { say(`${v.id}@${v.version}: ${same ? `reproducible (${how})` : 'NOT reproducible'}; no golden yet (visuals shot ${v.id} && visuals golden ${v.id})`); return false; }
     say('  against golden/:');
     const bad = diff([v.id], dirs[0], Number(opt('--max-mean', 3)), Number(opt('--max-share', 0.02)));
-    say(same && !bad ? `${v.id}@${v.version}: reproducible, and matches its golden` : `${v.id}@${v.version}: NOT reproducible or not as its golden`);
+    say(same && !bad ? `${v.id}@${v.version}: reproducible (${how}), and matches its golden` : `${v.id}@${v.version}: NOT reproducible or not as its golden`);
     return same && !bad;
   } finally { for (const d of dirs) rmSync(d, { recursive: true, force: true }); }
 }

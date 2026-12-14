@@ -54,3 +54,15 @@ export function lumaDiff(a, b, tol = 24) {
   for (let i = 0; i < a.l.length; i++) { const d = Math.abs(a.l[i] - b.l[i]); s += d; if (d > tol) n++; }
   return { mean: s / a.l.length, share: n / a.l.length };
 }
+
+// how far apart two pictures are, channel by channel: the pixels that differ at all and the largest step
+export function pixelDelta(a, b) {
+  if (a.w !== b.w || a.h !== b.h) return { count: a.w * a.h, max: 255 };
+  let count = 0, max = 0;
+  for (let i = 0; i < a.w * a.h; i++) {
+    let d = 0;
+    for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(a.px[i * a.ch + Math.min(c, a.ch - 1)] - b.px[i * b.ch + Math.min(c, b.ch - 1)]));
+    if (d) { count++; if (d > max) max = d; }
+  }
+  return { count, max };
+}

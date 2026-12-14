@@ -1,0 +1,75 @@
+{
+  "id": "touch",
+  "version": "1.0.0",
+  "kind": "core",
+  "harness": {
+    "kind": "core",
+    "version": "1.0.0",
+    "module": "touch.js",
+    "moduleSha256": "850fe8e8f6a482d9cbd7e23625246c527cfb7e1f01352554a05c967a9be114de",
+    "entry": "createTouchScene",
+    "seed": 1,
+    "fps": 60,
+    "frame": [
+      1600,
+      900
+    ],
+    "canvas": [
+      1600,
+      900
+    ],
+    "three": "0.185.1",
+    "maxCalls": {
+      "draws": 9,
+      "instances": 3127
+    },
+    "page": "lib/core/page.html",
+    "clock": "lib/core/clock.mjs"
+  },
+  "when": "2026-12-14T23:36:02.765Z",
+  "gl": "d3d12",
+  "frames": {
+    "field.png": {
+      "sha256": "c83e594951f506befb5aca3252e10fe02a1803914a45274c87bb3eee497ad2b6",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 2,
+      "frame": 120
+    },
+    "panel.png": {
+      "sha256": "2c7cb7dfd7eb3994bdc26d33b9a88a945cf9751eb7683db9765b2596d0c9def4",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 30,
+      "frame": 1800
+    },
+    "slide.png": {
+      "sha256": "add205f616e6a264ef5d577a82e348ee9b8fbf78e4f7d1c18391f7bd0f3a33a2",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 14,
+      "frame": 840
+    },
+    "steady.png": {
+      "sha256": "8ac533a5cbaeb1e76bbec573459d51c1c8e03a84ce2757f79520225b25189772",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 36,
+      "frame": 2160
+    },
+    "touch.png": {
+      "sha256": "d7365e84ea186a7d4a7f3ea18bdea355d29fe1d924720d73b71f5dc8e658fa29",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 9.5,
+      "frame": 570
+    },
+    "two-fingers.png": {
+      "sha256": "2d6a220158300bb43ef17a977d749a4178805406375e329a769e994f53b7df77",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 21,
+      "frame": 1260
+    }
+  }
+}

@@ -1,5 +1,10 @@
 # slidev-addon-visuals
 
+## 0.6.0 (15 Dec 2026, not tagged)
+
+- Scene cores, a second kind of unit (`kind: "core"`): the talks' framework-free 3D explainers, kept as modules with their presets (story moments in seconds), budgets and goldens. Not stage builders: nothing registers them; a talk imports one as `slidev-addon-visuals/<id>` into its own wrapper. 1.0.0 of World of Particles' ten, from outreach_talks talk/smarttech f20af9e: `bragg-peak`, `cloud-chamber`, `dipole`, `magnetic-tracks`, `pet-ring`, `spectral-xray`, `timepix`, `touch`, `trigger`, `web`; and `kit/sound.js`, the sound they import.
+- `lib/core/`: the cores' capture. A page mounts a core as its wrapper does and runs the core's own loop on a clock the harness moves frame by frame (seeded `Math.random`; `performance.now`, `Date.now` and the rAF timestamps virtual), at 1600×900 on the GPU (the stage's launcher, d3d12). `visuals shot`, `golden`, `diff` and `check` take cores; `--probe` times their frames.
+
 ## 0.5.0 (14 Dec 2026)
 
 - `pentaquark-channels` 1.0.0, new: the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status, from a sourced table of 27 channels; `<PentaquarkChannelLabels>` names them.
