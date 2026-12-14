@@ -1,0 +1,198 @@
+{
+  "format": 1,
+  "title": "How a Timepix chip sees single particles",
+  "summary": "A Timepix chip: 256 x 256 silicon pixels, each 55 micrometres, each with its own electronics. A gamma, an electron, a muon and an alpha cross it, and each leaves its own pattern of lit pixels, as tracks once did in a cloud chamber.",
+  "scene": {
+    "model": "./scene.glb",
+    "toggle": [
+      "s_pixels",
+      "bg_pixels",
+      "s_gamma",
+      "bg_gamma",
+      "s_electron",
+      "bg_electron",
+      "s_muon",
+      "bg_muon",
+      "s_alpha",
+      "bg_alpha",
+      "s_many",
+      "bg_many",
+      "s_matrix",
+      "bg_matrix"
+    ]
+  },
+  "steps": [
+    {
+      "id": "pixels",
+      "title": "A matrix of pixels",
+      "body": "A Timepix chip, seen from just above its surface. The sensor is a layer of silicon 300 micrometres thick, divided into 256 x 256 pixels of 55 micrometres. Under each pixel, bump-bonded to it, is the pixel's own electronics on the readout chip.",
+      "camera": {
+        "position": "cam_pixels",
+        "target": "look_pixels",
+        "fov": 33.16
+      },
+      "show": [
+        "s_pixels",
+        "bg_pixels"
+      ],
+      "facts": [
+        {
+          "label": "Pixels",
+          "value": "256 x 256"
+        },
+        {
+          "label": "Pixel pitch",
+          "value": "55 um"
+        },
+        {
+          "label": "Sensor",
+          "value": "300 um of silicon"
+        }
+      ]
+    },
+    {
+      "id": "gamma",
+      "title": "A gamma",
+      "body": "A gamma ray or X-ray gives up its energy in one place: one to four pixels light up.",
+      "camera": {
+        "position": "cam_gamma",
+        "target": "look_gamma",
+        "fov": 33.16
+      },
+      "show": [
+        "s_gamma",
+        "bg_gamma"
+      ],
+      "play": [
+        "gamma_hit"
+      ],
+      "labels": [
+        {
+          "anchor": "at_gamma",
+          "text": "gamma"
+        }
+      ]
+    },
+    {
+      "id": "electron",
+      "title": "An electron",
+      "body": "An electron scatters as it slows down: a thin, curly track that is densest where it stops.",
+      "camera": {
+        "position": "cam_electron",
+        "target": "look_electron",
+        "fov": 33.16
+      },
+      "show": [
+        "s_electron",
+        "bg_electron"
+      ],
+      "play": [
+        "electron_hit"
+      ],
+      "labels": [
+        {
+          "anchor": "at_electron",
+          "text": "electron"
+        }
+      ]
+    },
+    {
+      "id": "muon",
+      "title": "A muon",
+      "body": "A muon crosses the sensor almost parallel to its surface: a long straight line, with now and then a short spur where it knocked out an electron.",
+      "camera": {
+        "position": "cam_muon",
+        "target": "look_muon",
+        "fov": 33.16
+      },
+      "show": [
+        "s_muon",
+        "bg_muon"
+      ],
+      "play": [
+        "muon_hit"
+      ],
+      "labels": [
+        {
+          "anchor": "at_muon",
+          "text": "muon"
+        }
+      ]
+    },
+    {
+      "id": "alpha",
+      "title": "An alpha",
+      "body": "An alpha particle stops within a few micrometres and leaves a lot of charge: a round blob, every pixel in it saturated.",
+      "camera": {
+        "position": "cam_alpha",
+        "target": "look_alpha",
+        "fov": 33.16
+      },
+      "show": [
+        "s_alpha",
+        "bg_alpha"
+      ],
+      "play": [
+        "alpha_hit"
+      ],
+      "labels": [
+        {
+          "anchor": "at_alpha",
+          "text": "alpha"
+        }
+      ]
+    },
+    {
+      "id": "many",
+      "title": "Particle after particle",
+      "body": "TODO (no narration in the lecture for this moment): particles arrive at random; each pixel holds its charge for a few seconds, so the frame shows the last ones.",
+      "camera": {
+        "position": "cam_many",
+        "target": "look_many",
+        "fov": 33.16
+      },
+      "show": [
+        "s_many",
+        "bg_many"
+      ]
+    },
+    {
+      "id": "matrix",
+      "title": "The whole chip",
+      "body": "The whole matrix, 14 mm across. The cloud chamber's tracks, now in silicon and read out electronically. Timepix chips have measured radiation on the International Space Station since 2012 and on NASA's Orion.",
+      "camera": {
+        "position": "cam_matrix",
+        "target": "look_matrix",
+        "fov": 33.16
+      },
+      "show": [
+        "s_matrix",
+        "bg_matrix"
+      ],
+      "facts": [
+        {
+          "label": "Timepix",
+          "value": "2006"
+        },
+        {
+          "label": "Matrix",
+          "value": "14.08 mm x 14.08 mm"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Medipix2 and Timepix (Medipix collaborations, CERN)",
+      "url": "https://medipix.web.cern.ch/medipix2"
+    },
+    {
+      "title": "CERN socio-economic impact report 2025 (KT)",
+      "url": "https://kt-report-2025.web.cern.ch/wp-content/uploads/2026/04/CERN-socio-economic-final.pdf"
+    },
+    {
+      "title": "CERN Knowledge Transfer: Timepix in space",
+      "url": "https://kt.cern/?p=1312"
+    }
+  ]
+}
