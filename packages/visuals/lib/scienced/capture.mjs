@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCI = process.env.SCIENCED || '/tmp/scienced-main';
 const WEB = join(SCI, 'apps/web');
-const TOOLKIT = resolve(HERE, '../../packages');
+const TOOLKIT = resolve(HERE, '../../..');   // packages/
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const folder = resolve(args[0]);

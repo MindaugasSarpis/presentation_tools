@@ -33,7 +33,7 @@ export const cachedName = (file, sha256) => `${sha256.slice(0, 16)}-${file}`;
 export function usedFiles(root, visuals = loadVisuals()) {
   const files = dataFiles(visuals);
   const byType = new Map();
-  for (const v of visuals) for (const b of v.builders) byType.set(b, Object.keys(v.data || {}));   // this version's
+  for (const v of visuals) for (const b of v.builders || []) byType.set(b, Object.keys(v.data || {}));   // this version's
   const found = new Set();
   const types = /["']?type["']?\s*:\s*["']?([a-z][a-z0-9-]*)["']?/g;
   const named = /visual-data\/([\w.-]+)/g;

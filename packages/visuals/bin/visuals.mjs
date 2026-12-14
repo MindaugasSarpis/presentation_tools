@@ -46,7 +46,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve, dirname, basename } from 'node:path';
-import { loadVisuals, problems, ROOT } from '../lib/manifest.mjs';
+import { loadVisuals, problems, ROOT, isBuilder, kindOf } from '../lib/manifest.mjs';
 import { cacheDir, cachedName, sha, store } from '../lib/data.mjs';
 import { decodePng, lumaDiff } from '../lib/png.mjs';
 import { poseOf } from '../lib/pose.mjs';
@@ -181,7 +181,7 @@ export function bakeOnce(v, { quiet = false } = {}) {
   }
   if (missing.length) throw new Error(`inputs missing for ${v.id}: ${missing.join('; ')}`);
   const sub = (s) => String(s)
-    .replace(/\{dir\}/g, v.dir).replace(/\{indir\}/g, indir)
+    .replace(/\{dir\}/g, v.dir).replace(/\{indir\}/g, indir).replace(/\{outdir\}/g, outdir)
     .replace(/\{in:([^}]+)\}/g, (_, n) => join(indir, n)).replace(/\{out:([^}]+)\}/g, (_, n) => join(outdir, n))
     .replace(/\{(python|blender|freecadcmd)\}/g, (_, t) => TOOLS[t]);
   const cmd = v.bake.cmd.map(sub);
@@ -207,18 +207,18 @@ export function bakeOnce(v, { quiet = false } = {}) {
 function compare(v, outputs) {
   let same = true;
   for (const [name, o] of Object.entries(outputs)) {
-    const pin = v.data?.[name];
+    const pin = (kindOf(v) === 'scienced' ? v.build?.outputs : v.data)?.[name];
     const verdict = !pin ? 'NEW (not pinned)' : pin.sha256 === o.sha256 ? 'matches its pin' : `DIFFERS from its pin ${pin.sha256.slice(0, 12)}…`;
     if (!pin || pin.sha256 !== o.sha256) same = false;
     say(`  ${name}  ${o.size} B  ${o.sha256.slice(0, 16)}…  ${verdict}`);
   }
-  for (const name of Object.keys(v.data || {})) if (!outputs[name]) { same = false; say(`  ${name}  pinned, but the bake did not write it`); }
+  for (const name of Object.keys((kindOf(v) === 'scienced' ? v.build?.outputs : v.data) || {})) if (!outputs[name]) { same = false; say(`  ${name}  pinned, but the bake did not write it`); }
   return same;
 }
 
 // ---- preview ------------------------------------------------------------------------------------
 
-export function previewDeck(list = visuals, { tier = null } = {}) {
+export function previewDeck(list = visuals.filter(isBuilder), { tier = null } = {}) {
   const stations = [], slides = [], index = [];
   const plugins = new Set();
   const allSteps = {};
@@ -270,7 +270,7 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
 
 // A deck lives in a folder directly under the package, so its `addons: [./]` is the package (Slidev
 // resolves a relative addon against the parent of the deck's folder).
-function writePreview(list = visuals, dir = PREVIEW) {
+function writePreview(list = visuals.filter(isBuilder), dir = PREVIEW) {
   const { md, space, index } = previewDeck(list, { tier: opt('--tier', null) });
   mkdirSync(join(dir, 'public', 'data'), { recursive: true });
   writeFileSync(join(dir, 'slides.md'), md + '\n');
@@ -283,8 +283,39 @@ function writePreview(list = visuals, dir = PREVIEW) {
 
 // Each visual is shot in a deck of its own (only its station): the world's seeded random numbers and its
 // clock are shared by every form in a deck, so a visual's frames must not depend on which others are in it.
+// A Scienced unit is shot in Scienced's own runtime (lib/scienced/capture.mjs): its build, the steps listed in
+// `goldens`, at 1600×1000 (Scienced's 16:10) with labels, on the GPU.
+function shootScienced(v, { gl, outDir }) {
+  const res = bakeOnce(v, { quiet: true });
+  const folder = join(res.work, 'folder'); mkdirSync(folder);
+  for (const [name, o] of Object.entries(res.outputs)) {
+    if (name.endsWith('.explainer.json')) copyFileSync(o.path, join(folder, 'explainer.json'));
+    if (name.endsWith('.glb')) copyFileSync(o.path, join(folder, 'scene.glb'));
+  }
+  const steps = v.goldens || Object.keys(v.presets).slice(0, 4);
+  const raw = join(res.work, 'shots');
+  const r = spawnSync(process.execPath, [join(ROOT, 'lib/scienced/capture.mjs'), folder, '--steps', steps.join(','), '--out', raw, '--mode', 'still', '--gl', gl || 'd3d12'], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` } });
+  if (r.status !== 0) throw new Stop(`capture of ${v.id} failed`);
+  const rep = JSON.parse(readFileSync(join(raw, 'still.json'), 'utf8'));
+  mkdirSync(join(outDir, v.id), { recursive: true });
+  const frames = steps.map((s) => { copyFileSync(join(raw, `${s}.png`), join(outDir, v.id, `${s}.png`)); say(`  ${v.id}/${s}.png`); return { id: v.id, preset: s, file: `${v.id}/${s}.png`, renderer: rep.renderer, backend: rep.backend }; });
+  rmSync(res.work, { recursive: true, force: true });
+  return frames;
+}
+
 function shoot(ids, { gl, out, dev }) {
-  const list = visuals.filter((v) => !ids.length || ids.includes(v.id));
+  const sci = visuals.filter((v) => kindOf(v) === 'scienced' && (!ids.length || ids.includes(v.id)));
+  let pre = [];   // the Scienced units' frames, kept in the same shots.json as the builders'
+  if (sci.length) {
+    const outDir = out || join(PREVIEW, 'shots');
+    const frames = pre = sci.flatMap((v) => shootScienced(v, { gl, outDir }));
+    if (!visuals.some((v) => isBuilder(v) && (!ids.length || ids.includes(v.id)))) {
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ when: new Date().toISOString(), gl: gl || 'd3d12', dev: false, frames, report: [] }, null, 2) + '\n');
+      return { outDir, done: frames };
+    }
+  }
+  const list = visuals.filter((v) => isBuilder(v) && (!ids.length || ids.includes(v.id)));
   if (!list.length) fail('no visual ' + ids.join(', '), 2);
   const deckDir = mkdtempSync(join(ROOT, '.shot-'));   // this run's own deck: the committed preview/ is never touched
   const stageBin = join(ROOT, 'node_modules', 'slidev-addon-stage', 'bin', 'shots.mjs');
@@ -329,7 +360,7 @@ function shoot(ids, { gl, out, dev }) {
     }
   } finally { rmSync(deckDir, { recursive: true, force: true }); }
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ when: new Date().toISOString(), gl: gl || 'auto', dev: !!dev, frames: done, report }, null, 2) + '\n');
+  writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ when: new Date().toISOString(), gl: gl || 'auto', dev: !!dev, frames: [...pre, ...done], report }, null, 2) + '\n');
   if (failed) fail(`${failed} problem(s); see above`);
   return { outDir, done };
 }
@@ -387,7 +418,7 @@ if (MAIN) {
     for (const v of visuals) {
       const data = Object.entries(v.data || {}).map(([f, m]) => `${f}${existsSync(join(cacheDir(), cachedName(f, m.sha256))) ? '' : ' (not cached)'}`);
       const ins = (v.inputs || []).map((i) => `${i.name}${inputPath(v, i).path ? '' : ' (missing)'}`);
-      say(`${v.id}@${v.version}  builders: ${v.builders.join(', ')}\n  data: ${data.join(', ')}\n  inputs: ${ins.join(', ')}`);
+      say(`${v.id}@${v.version}  ${isBuilder(v) ? `builders: ${v.builders.join(', ')}` : `kind: ${kindOf(v)}`}\n  data: ${data.join(', ')}\n  inputs: ${ins.join(', ')}`);
     }
   } else if (verb === 'validate') {
     let n = 0;
@@ -407,6 +438,13 @@ if (MAIN) {
     if (flag('--pin')) {
       const f = join(v.dir, 'visual.json');
       const j = JSON.parse(readFileSync(f, 'utf8'));
+      if (kindOf(j) === 'scienced') {   // a Scienced unit's build is pinned in build.outputs, its files hosted by Scienced
+        const clash = Object.entries(res.outputs).filter(([name, o]) => j.build?.outputs?.[name] && j.build.outputs[name].sha256 !== o.sha256).map(([name]) => name);
+        if (clash.length) { rmSync(res.work, { recursive: true, force: true }); fail(`${clash.join(', ')} already pinned to other bytes: bump ${id}'s version before --pin`); }
+        j.build = { ...(j.build || {}), outputs: Object.fromEntries(Object.entries(res.outputs).map(([name, o]) => [name, { sha256: o.sha256, size: o.size }])) };
+        writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
+        say(`  pinned the build in ${f}`); rmSync(res.work, { recursive: true, force: true }); process.exit(0);
+      }
       // a name already pinned (or published) to other bytes is a published file: never re-pinned, bump the version
       const known = { ...(j.published || {}), ...(j.data || {}) };
       const clash = Object.entries(res.outputs).filter(([name, o]) => known[name] && known[name].sha256 !== o.sha256).map(([name]) => name);
@@ -456,7 +494,7 @@ if (MAIN) {
   } else if (verb === 'types') {
     // for a talk's stage:check script (`slidev-stage-check . --types …`): the engine's check knows its own
     // types and the deck's setup/ registrations, not an addon's
-    say(visuals.flatMap((v) => v.builders).join(','));
+    say(visuals.flatMap((v) => v.builders || []).join(','));
   } else if (verb === 'shot') {
     underLock();
     try { shoot(positional(), { gl: opt('--gl', process.env.SLIDEV_STAGE_GL), out: opt('--out'), dev: flag('--dev') }); } catch (e) { if (e instanceof Stop) fail(e.message); throw e; }
@@ -522,6 +560,7 @@ if (MAIN) {
   } else if (verb === 'publish') {
     const [id] = positional(); if (!id) fail('visuals publish ID', 2);
     const v = byId(id);
+    if (kindOf(v) === 'scienced') { say(`${id} is published on Scienced through its upload API by the owner's publisher session, not to a release: ${v.scienced?.url || '(not yet)'}`); process.exit(0); }
     say(`# ${id}@${v.version}: upload its data (needs Home's grant; never replaces a published asset)`);
     const rel = [...new Set(Object.values(v.data).map((m) => m.release))];
     for (const r of rel) say(`gh release view ${r} --repo MindaugasSarpis/slidev-videos >/dev/null 2>&1 || gh release create ${r} --repo MindaugasSarpis/slidev-videos --title ${r} --notes 'Data of slidev-addon-visuals (packages/visuals); each file pinned by sha256 in its visual.json. Assets are never replaced: a new bake is a new version and a new file name.'`);

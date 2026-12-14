@@ -2,11 +2,14 @@
 """Writes draft.json, the Scienced draft of "How a bubble chamber photographs particles".
 
 The scene's curves (helical tracks, spirals, the row of bubbles) are computed here; everything
-else is plain parts. Titles, bodies, facts, the summary and the sources already in draft.json
-are kept when this runs again (labels too with KEEP_LABELS=1), so the narration can be edited
-in draft.json.
+else is plain parts. The narration (title, summary, step titles, bodies, facts, sources) comes from
+text.json beside this file; labels are set here with their anchors.
 
-    python3 make_draft.py && ../render-steps.sh bubble-chamber
+    python3 make_draft.py [OUT]        # OUT defaults to draft.json beside this file
+    visuals check bubble-chamber       # draft → Scienced's compiler (pinned commit) → pinned bytes, twice
+
+Library unit bubble-chamber (packages/visuals/bubble-chamber); history: scienced/bubble-chamber on
+presentation_tools feat/scienced-explainers (Fable, 14 Dec 2026).
 
 Conventions: the beam runs along +x at y = 1.6; the field points up (+y), so seen from above a
 positive track turns clockwise and a negative one anticlockwise. An id starting `at_` is an
@@ -27,7 +30,9 @@ import math
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "draft.json")
+import sys
+OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, "draft.json")
+TEXT = os.path.join(HERE, "text.json")
 
 parts, motions, steps = [], [], []
 
@@ -676,21 +681,13 @@ draft = {
     "sources": [],
 }
 
-if os.path.exists(OUT):                                 # keep the narration already written
-    old = json.load(open(OUT))
-    for key in ("title", "summary", "sources"):
-        if old.get(key) and not str(old[key]).startswith("TODO"):
-            draft[key] = old[key]
-    written = {s["id"]: s for s in old.get("steps", [])}
-    ids = {p["id"] for p in parts}
-    for s in steps:
-        was = written.get(s["id"], {})
-        for key in ("title", "body", "facts"):
-            if was.get(key) and was[key] != "TODO":
-                s[key] = was[key]
-        if os.environ.get("KEEP_LABELS") and was.get("labels") is not None \
-                and all(l["part"] in ids for l in was["labels"]):
-            s["labels"] = was["labels"]
+# the narration, from text.json (the source of truth; nothing is read back from an earlier draft)
+text = json.load(open(TEXT))
+draft["title"], draft["summary"] = text["title"], text["summary"]
+draft["sources"] = [{"title": t, "url": u} for t, u in text["sources"]]
+for s in steps:
+    title, body, facts = text["steps"][s["id"]]
+    s["title"], s["body"], s["facts"] = title, body, [{"label": a, "value": v} for a, v in facts]
 
 toggled = {p for s in steps for p in s["show"]}
 assert len(parts) <= 160, len(parts)

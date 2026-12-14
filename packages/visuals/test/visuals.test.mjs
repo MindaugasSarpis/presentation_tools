@@ -8,17 +8,19 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
-import { loadVisuals, problems, dataFiles, ROOT } from '../lib/manifest.mjs';
+import { loadVisuals, problems, dataFiles, ROOT, isBuilder, kindOf } from '../lib/manifest.mjs';
 import { usedFiles, ensure, cachedName, store } from '../lib/data.mjs';
 import { decodePng, lumaDiff } from '../lib/png.mjs';
 import { previewDeck } from '../bin/visuals.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'visuals-'));
-const visuals = loadVisuals();
+// the stage builders; a `scienced` unit (an explainer built for Scienced) has no builder, object or station
+const all = loadVisuals();
+const visuals = all.filter(isBuilder);
 
 test('every visual.json is whole', () => {
   assert.ok(visuals.length >= 3);
-  for (const v of visuals) assert.deepEqual(problems(v), [], v.id);
+  for (const v of all) assert.deepEqual(problems(v), [], v.id);
 });
 
 test('every data file carries its visual and the version it was made at in its name, and its object names it', () => {
@@ -225,4 +227,17 @@ test('pentaquark-channels: every channel has a status of the five, a source with
   const known = L.towers.filter((t) => t.stage === 0), mid = levelsAt(1.5 + 0.6 + 1.0, L);
   assert.equal(mid.ids[known[0].id], 1);
   assert.equal(mid.ids[known.at(-1).id], 0);
+});
+
+test('a Scienced unit: its build is pinned, it says where it is published, and it is not a stage builder', () => {
+  const sci = all.filter((v) => kindOf(v) === 'scienced');
+  assert.ok(sci.length >= 1);
+  for (const v of sci) {
+    assert.deepEqual(problems(v), [], v.id);
+    assert.ok(!v.builders?.length, `${v.id} registers no builder`);
+    for (const [f, m] of Object.entries(v.build.outputs)) assert.match(m.sha256, /^[0-9a-f]{64}$/, f);
+    const glb = Object.entries(v.build.outputs).find(([f]) => f.endsWith('.glb'))?.[1];
+    for (const pub of v.scienced.published || []) if (pub.visual === v.version) assert.equal(pub.model_sha256, glb.sha256, `${v.id}: the published model is this version's build`);
+    assert.match(v.scienced.url, /^https:\/\/scienced\.org\/@[\w-]+\/explainers\//);
+  }
 });

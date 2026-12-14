@@ -31,13 +31,28 @@ export function loadVisuals(root = ROOT) {
 }
 
 // What is wrong with one manifest: a list of sentences, empty when it is whole.
+// A unit's kind: `builder` (the default: a stage builder with data, presets on its station), `scienced` (an
+// explainer built for Scienced from a source in the unit, its build pinned in `build.outputs`, its publications
+// in `scienced`).
+export const kindOf = (v) => v.kind || 'builder';
+export const isBuilder = (v) => kindOf(v) === 'builder';
+
 export function problems(v) {
   const p = [];
+  const kind = kindOf(v);
   if (!/^[a-z][a-z0-9-]*$/.test(v.id || '')) p.push(`id '${v.id}' is not kebab-case`);
   if (v.dir && !v.dir.endsWith('/' + v.id)) p.push(`folder ${v.dir} is not named after id ${v.id}`);
   if (!SEMVER.test(v.version || '')) p.push(`version '${v.version}' is not semver`);
   if (!v.licence) p.push('no licence');
-  if (!Array.isArray(v.builders) || !v.builders.length) p.push('no builders');
+  if (kind === 'builder' && (!Array.isArray(v.builders) || !v.builders.length)) p.push('no builders');
+  if (kind === 'scienced') {
+    const outs = Object.entries(v.build?.outputs || {});
+    if (!outs.length) p.push('no build.outputs (the pinned bytes of the build)');
+    for (const [f, m] of outs) { if (!/^[0-9a-f]{64}$/.test(m.sha256 || '')) p.push(`build ${f}: no sha256`); if (!f.includes(v.id)) p.push(`build ${f}: the file name must carry the id`); }
+    if (!v.bake?.cmd?.length) p.push('no bake.cmd (how the build runs)');
+    if (!v.scienced?.slug) p.push('no scienced.slug');
+    for (const x of v.scienced?.published || []) if (!/^https:\/\/scienced\.org\//.test(v.scienced.url || '') || !x.version || !/^[0-9a-f]{64}$/.test(x.model_sha256 || '')) p.push('a scienced.published entry needs the url, version and model_sha256');
+  }
   for (const i of v.inputs || []) {
     if (!i.name) p.push('an input has no name');
     if (!i.private && !i.manual && !i.path && !i.url) p.push(`input ${i.name}: no url, path, private or manual`);
@@ -51,7 +66,7 @@ export function problems(v) {
     if (!f.includes(v.id)) p.push(`data ${f}: the file name must carry the id`);
   }
   if (!v.presets || !Object.keys(v.presets).length) p.push('no camera presets');
-  if (!v.object?.type) p.push('no object (the space.json object the preview and talks start from)');
+  if (kind === 'builder' && !v.object?.type) p.push('no object (the space.json object the preview and talks start from)');
   if (!v.budget) p.push('no budget');
   return p;
 }

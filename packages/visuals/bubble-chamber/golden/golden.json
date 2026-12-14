@@ -1,0 +1,28 @@
+{
+  "id": "bubble-chamber",
+  "version": "1.0.0",
+  "when": "2026-12-14T22:23:18.229Z",
+  "gl": "d3d12",
+  "frames": {
+    "an-event.png": {
+      "sha256": "46698fda2cc06f600d9525d6d255b0223b8b3b6b4d91c82f8552e323e560fa53",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "legacy.png": {
+      "sha256": "ac748ac2f839ecbcaf5da8afb1c077a2994077b54b13770705919b0d69245c00",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "magnetic-field.png": {
+      "sha256": "069071874a9f139c3b9802d1e661f7db0ccc8e2beed2cd7a4ab853a82d8da902",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "overview.png": {
+      "sha256": "87ff98f5db973c64eb81cd1a54d07a6e047b4e3782cff9004e628d4fdf38aef0",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    }
+  }
+}
