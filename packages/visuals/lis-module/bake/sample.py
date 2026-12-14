@@ -149,6 +149,8 @@ for g in sorted(COUNT):
         cand[np.argpartition(dn, r - 1)[:r]] = True
         me, nb = np.arange(len(alive)), j[:, 1]
         drop = cand & ((me < nb) | ~cand[nb])             # of two that are each other's nearest, one goes
+        if not drop.any():                                # (two candidates on one spot can each be the other's "neighbour")
+            drop = cand
         alive = alive[~drop]
     out_p.append(X[alive]); out_n.append(nn[ti[alive]]); out_e.append(np.zeros(len(alive), np.uint8)); out_g.append(np.full(len(alive), g))
     # ---- 3. edges: evenly along the feature edges

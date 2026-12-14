@@ -381,9 +381,9 @@
       ],
       "credits": "Grains of the end of a LHCb SciFi tracker module, sampled from its CAD model (LHCb SciFi). Made with slidev-addon-visuals.",
       "sha256": {
-        "points-dark": "44d36037939d12e22d2d0d85fcb6ed6a933288162aeb12e1342d9fd82267544e",
-        "instanced-dark": "c3efdd6963ba6f1fc10043cd1463f5d79a7c0dca782d5187c8d58117aed67dab",
-        "points-light": "9db9595e14ed9f137214c1f5cb8a26aa7e47c17515a05909e2a682189db91c28"
+        "points-dark": "2eb5ec7e636b846d320d26d0cc6e029dc61f4090247fc6c27c4210b25d410bae",
+        "instanced-dark": "95703b3dc9d33dc2276e50dcbbc5421f5cd4bcccaf702619f772b5f4f9dc7d32",
+        "points-light": "2abf1150e5ad3bebc2331f6acbb2b0db4da1102290d8df2f9dcd64225856371f"
       }
     }
   },

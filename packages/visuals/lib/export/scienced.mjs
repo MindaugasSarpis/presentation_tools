@@ -67,6 +67,23 @@ export const RECIPES = {
     const { n, pos, part } = readBin(data(o.src), T, o.unit ?? 1);
     const shape = o.shape ? data(o.shape) : null;
     const seed = Float32Array.from({ length: n }, h);
+    // the builder's `dither` (a file in whole millimetres: each grain spread within its face's plane, an edge's
+    // across its mean normal; here in metres, from a seeded generator, so the export stays the same bytes)
+    const Dm = (Number(o.dither) || 0) / 1000;
+    if (Dm > 0 && shape) {
+      const rd = rng(11);
+      for (let i = 0; i < n; i++) {
+        if (shape[i * 4 + 3] === 255) continue;
+        const nx = shape[i * 4 + 2] / 127.5 - 1, ny = shape[i * 4 + 1] / 127.5 - 1, nz = shape[i * 4] / 127.5 - 1;
+        if (nx * nx + ny * ny + nz * nz <= 0.25) continue;
+        const ax = Math.abs(nx) <= Math.abs(ny) && Math.abs(nx) <= Math.abs(nz) ? [1, 0, 0] : Math.abs(ny) <= Math.abs(nz) ? [0, 1, 0] : [0, 0, 1];
+        let ux = ny * ax[2] - nz * ax[1], uy = nz * ax[0] - nx * ax[2], uz = nx * ax[1] - ny * ax[0];
+        const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+        const vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
+        const a = (rd() * 2 - 1) * Dm, b = (rd() * 2 - 1) * Dm;
+        pos[i * 3] += a * ux + b * vx; pos[i * 3 + 1] += (a * uy + b * vy) * T; pos[i * 3 + 2] += (a * uz + b * vz) * T;
+      }
+    }
     const K = o.key || [0.5, 0.45, -0.74], kl = Math.hypot(...K), Kn = K.map((x) => x / kl);
     const shade = o.shade ?? 0.3, edge = o.edge ?? 0.9, alpha = o.alpha ?? 0.5;
     // → [gain, colour factor]: the shape's x, y, z are the stage's z, y, x (as the positions)

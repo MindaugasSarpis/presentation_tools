@@ -27,7 +27,7 @@
 //   follows, so a word stays beside its part while the camera moves.
 //   `turn` (both, the same values): the form swings ±deg about the vertical through `pivot`, once a
 //   `period` s, for ever, so the picture is never still once the camera's `path` has ended. The pulse takes
-//   the module's default `turn`, `src`, `unit`, `scale` and `stretch`: a deck that changes one of them on
+//   the module's default `turn`, `src`, `unit`, `scale`, `stretch` and `dither`: a deck that changes one of them on
 //   the module (an earlier version's data, another turn) gives the pulse the same.
 //
 // The data: <id>-<version>.bin, Int16 [x, y, z, group] (1.1.0: tenths of a millimetre; 1.0.0: mm, `unit:
@@ -157,8 +157,10 @@ function buildLisModule(o, ctx) {
       part[i] = all[j * 4 + 3]; seed[i] = Math.random()
       if (shAll) sh.set(shAll.subarray(j * 4, j * 4 + 4), i * 4); else sh[i * 4 + 3] = 0
       // `dither`: 1.2.0's file holds whole millimetres (bake/sample.py says why), which a sheet shows as a
-      // lattice: a face's grain is spread within its face's plane, up to `dither` mm each way (an edge's stays)
-      if (D > 0 && shAll && sh[i * 4 + 3] < 128) {
+      // lattice and an outline as beads (several grains on one point, their light added): a grain is spread
+      // within its face's plane, up to `dither` mm each way; an edge's within the plane across its mean normal,
+      // which holds the edge. Not a line's (1.1.0's rim 255), whose "normal" is its direction.
+      if (D > 0 && shAll && sh[i * 4 + 3] < 255) {
         const nx = sh[i * 4 + 2] / 127.5 - 1, ny = sh[i * 4 + 1] / 127.5 - 1, nz = sh[i * 4] / 127.5 - 1   // the world's axes
         if (nx * nx + ny * ny + nz * nz > 0.25) {
           // two directions in the plane: n × the axis it leans on least, and n × that
@@ -167,7 +169,7 @@ function buildLisModule(o, ctx) {
           const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul
           const vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux
           const a = (Math.random() * 2 - 1) * D, b = (Math.random() * 2 - 1) * D
-          pos[i * 3] += a * ux + b * vx; pos[i * 3 + 1] += a * uy + b * vy; pos[i * 3 + 2] += a * uz + b * vz
+          pos[i * 3] += a * ux + b * vx; pos[i * 3 + 1] += (a * uy + b * vy) * T; pos[i * 3 + 2] += (a * uz + b * vz) * T
         }
       }
       x1 = Math.max(x1, pos[i * 3]); x0 = Math.min(x0, pos[i * 3])
@@ -245,7 +247,7 @@ void main() {
 }`
 
 function buildLisPulse(o, ctx) {
-  o = withDefaults({ ...PULSE, src: DATA, unit: DEFAULTS.unit, scale: DEFAULTS.scale, stretch: DEFAULTS.stretch, turn: DEFAULTS.turn }, o)
+  o = withDefaults({ ...PULSE, src: DATA, unit: DEFAULTS.unit, scale: DEFAULTS.scale, stretch: DEFAULTS.stretch, turn: DEFAULTS.turn, dither: DEFAULTS.dither }, o)
   const g = new Group(); g.name = 'lis-pulse:' + (o.name || ''); g.position.set(...at3(o.pos))
   const S = o.scale ?? 8, T = o.stretch ?? 1, U = (o.unit ?? 1) / 1000
   const mat = grainMaterial(PULSE_VERT, {
@@ -265,6 +267,7 @@ function buildLisPulse(o, ctx) {
     fz /= nf || 1
     u.uLen.value = (y1 - y0) * U
     const reach = 0.035 / U   // the mats' grains within 35 mm of the fibre along the module take its light
+    const Dp = (Number(o.dither) || 0) / 1000 * S
     const spill = (o.spill ?? 0.5) > 0
     const keep = []
     for (let i = 0; i < n; i++) {
@@ -275,7 +278,9 @@ function buildLisPulse(o, ctx) {
     const m = keep.length, pos = new Float32Array(m * 3), d = new Float32Array(m), seed = new Float32Array(m), kind = new Float32Array(m), off = new Float32Array(m)
     keep.forEach((i, j) => {
       const x = raw[i * 4] * U, y = raw[i * 4 + 1] * U, z = raw[i * 4 + 2] * U, k = raw[i * 4 + 3]
-      pos.set([z * S, y * S * T, x * S * T], j * 3)
+      // `dither`, as the module's: off the file's millimetre lattice, where a fibre's grains lie several to a point
+      // and the line and its packet would be beads (any way: a fibre is thinner than the step)
+      pos.set([z * S + (Math.random() * 2 - 1) * Dp, (y * S + (Math.random() * 2 - 1) * Dp) * T, (x * S + (Math.random() * 2 - 1) * Dp) * T], j * 3)
       kind[j] = k === 5 ? 0 : k === 7 ? 1 : 2
       d[j] = kind[j] ? y - y0 * U : 0
       off[j] = kind[j] === 2 ? Math.abs(z - fz * U) : 0

@@ -121,7 +121,7 @@ Put `<VisualAfterClip>` before the `<VideoPlayer>`: until the hand-off it lays a
 
 To hold one visual's older data, name its file: `src:
 visual-data/lis-module-1.0.0.bin` (for lis-module also `unit: 1, shape: null`, and the same `src` and `unit` on
-its `lis-module-pulse`). Published files are never replaced.
+its `lis-module-pulse`; for 1.1.0's file, which is not in whole millimetres, `dither: 0`). Published files are never replaced.
 
 **Moving a talk's own copy to the library:**
 
