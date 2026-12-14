@@ -11,6 +11,16 @@ in draft.json.
 Conventions: the beam runs along +x at y = 1.6; the field points up (+y), so seen from above a
 positive track turns clockwise and a negative one anticlockwise. An id starting `at_` is an
 empty group: a point for a label to sit on.
+
+Shadows: Scienced's compiler lets a glass part and everything parented to it cast none, and a
+draft has no other switch. So the tracks hang on `liquid`, and the steps that look straight down
+swap the standing ironwork (`beam_magnet` carries the coils, the posts and the beam line) for
+`plan_magnet`, a copy of the coils and the beam line that hangs on `liquid` too: seen from
+above they would otherwise throw a fan of shadows across the floor and the piston.
+
+Cameras: every step but BEBC's places its own with fit() or cam() ("cameras" below), from a
+direction, a lens and the parts the frame must hold. Scienced takes a lens of 15 to 90 degrees;
+outside that it silently falls back to its default camera.
 """
 import json
 import math
@@ -51,6 +61,132 @@ def polar(r, deg, y=0.0):
 
 def anchor(id, parent, at):
     return P(id, "group", parent=parent, at=at)
+
+
+def sub(a, b):
+    return [a[k] - b[k] for k in range(3)]
+
+
+# ---------------------------------------------------------------- cameras
+# Scienced places a camera from `focus` and a named view; these place one from a direction, a
+# lens and the parts that must fit, so a frame holds what the step is about and nothing is cut
+# by accident. Azimuth is in degrees from +x toward +z, like polar(); the frame is 16:10.
+ASPECT = 16 / 10
+
+
+def _rot(turn):
+    """The matrix of a `turn` (degrees about x, then y, then z, as Scienced composes them)."""
+    (cx, sx), (cy, sy), (cz, sz) = ((math.cos(math.radians(t)), math.sin(math.radians(t)))
+                                    for t in turn)
+    rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]]
+    ry = [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]
+    rz = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]]
+
+    def mul(a, b):
+        return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+    return mul(mul(rx, ry), rz)
+
+
+def _outline(part):
+    """Points on the outside of a part, in its own space."""
+    shape, ring = part["shape"], [math.radians(15 * k) for k in range(24)]
+    if shape == "box":
+        w, h, d = (v / 2 for v in part["size"])
+        return [[sx * w, sy * h, sz * d] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    if shape in ("cylinder", "cone", "capsule"):
+        r, h = part["radius"], part["height"] / 2
+        top = 0 if shape == "cone" else part.get("radiusTop", r)
+        cap = r if shape == "capsule" else 0         # a capsule's height includes its round ends
+        return ([[r * math.cos(a), cap - h, r * math.sin(a)] for a in ring]
+                + [[top * math.cos(a), h - cap, top * math.sin(a)] for a in ring]
+                + [[0, -h, 0], [0, h, 0]])
+    if shape == "sphere":
+        r = part["radius"]
+        return ([[r * math.cos(a), 0, r * math.sin(a)] for a in ring]
+                + [[r * math.cos(a), r * math.sin(a), 0] for a in ring]
+                + [[0, r * math.cos(a), r * math.sin(a)] for a in ring])
+    if shape == "torus":
+        r, t = part["radius"] + part["tube"], part["tube"]
+        return [[r * math.cos(a), y, r * math.sin(a)] for a in ring for y in (-t, t)]
+    if shape == "tube":
+        return [list(q) for q in part["path"]]
+    if shape == "arrow":
+        return [list(part["from"]), list(part["to"])]
+    return []
+
+
+def points_of(*ids):
+    """World points on the outside of the named parts and of everything they carry."""
+    by_id = {q["id"]: q for q in parts}
+
+    def to_world(part, pts):
+        while part:
+            m, at = _rot(part.get("turn", [0, 0, 0])), part.get("at", [0, 0, 0])
+            sc = part.get("scale", 1)
+            sc = [sc] * 3 if isinstance(sc, (int, float)) else sc
+            pts = [[sum(m[i][k] * q[k] * sc[k] for k in range(3)) + at[i] for i in range(3)]
+                   for q in pts]
+            part = by_id.get(part.get("parent"))
+        return pts
+
+    def carried(id):
+        out = [id]
+        for q in parts:
+            if q.get("parent") == id:
+                out += carried(q["id"])
+        return out
+
+    out = []
+    for id in ids:
+        for name in carried(id):
+            out += to_world(by_id[name], _outline(by_id[name]))
+    return out
+
+
+def view(az, el):
+    """The unit vectors of a view: toward the camera, to the frame's right, up the frame."""
+    a, e = math.radians(az), math.radians(el)
+    back = [math.cos(e) * math.cos(a), math.sin(e), math.cos(e) * math.sin(a)]
+    right = [math.sin(a), 0.0, -math.cos(a)]
+    up = [back[1] * right[2] - back[2] * right[1], back[2] * right[0] - back[0] * right[2],
+          back[0] * right[1] - back[1] * right[0]]
+    return back, right, up
+
+
+def cam(center, half, az, el, fov=20):
+    """The camera that looks at `center` with `half` metres of it above and below mid-frame."""
+    assert 15 <= fov <= 90, fov      # outside this Scienced drops the camera for its default
+    back = view(az, el)[0]
+    away = half / math.tan(math.radians(fov) / 2)
+    return {"position": [center[k] + back[k] * away for k in range(3)], "target": list(center),
+            "fov": fov}
+
+
+def fit(points, az, el, fov=20, room=(0.06, 0.06, 0.06, 0.06)):
+    """The camera at azimuth `az` and elevation `el` whose frame just holds `points`, with
+    `room` left free at the left, right, top and bottom edges (fractions of the frame)."""
+    assert 15 <= fov <= 90, fov      # outside this Scienced drops the camera for its default
+    back, right, up = view(az, el)
+    dot = lambda u, v: sum(u[k] * v[k] for k in range(3))
+    tan_v = math.tan(math.radians(fov) / 2)
+    tan_h = tan_v * ASPECT
+    # How far from the camera's axis a point may sit, per unit of depth, toward each edge.
+    r, l, t, b = (tan * (1 - 2 * free) for tan, free in zip((tan_h, tan_h, tan_v, tan_v),
+                                                             (room[1], room[0], room[2], room[3])))
+    xyz = [(dot(q, right), dot(q, up), dot(q, back)) for q in points]
+    R = max(x + r * z for x, y, z in xyz)       # each edge's plane, pushed out by its far point
+    L = max(-x + l * z for x, y, z in xyz)
+    T = max(y + t * z for x, y, z in xyz)
+    B = max(-y + b * z for x, y, z in xyz)
+    away = max((R + L) / (r + l), (T + B) / (t + b))
+    ax = ((R - r * away) + (l * away - L)) / 2  # the looser pair of edges shares its slack
+    ay = ((T - t * away) + (b * away - B)) / 2
+    depths = [z for x, y, z in xyz]
+    middle = (min(depths) + max(depths)) / 2
+    return {"position": [right[k] * ax + up[k] * ay + back[k] * away for k in range(3)],
+            "target": [right[k] * ax + up[k] * ay + back[k] * middle for k in range(3)],
+            "fov": fov}
 
 
 # ---------------------------------------------------------------- dimensions
@@ -124,33 +260,44 @@ P("plinth", "cylinder", parent="machine", radius=1.8, height=0.1, at=[0, 0.05, 0
 P("drive", "cylinder", parent="machine", radius=0.4, height=0.24, at=[0, 0.22, 0], color="paper")
 P("drive_cap", "cylinder", parent="machine", radius=0.19, height=0.06, at=[0, 0.37, 0],
   color="graphite")
-for i, deg in enumerate(POSTS):
-    P(f"post_{i + 1}", "box", parent="machine", size=[0.12, 2.2, 0.12],
-      at=polar(1.47, deg, 1.2), turn=[0, -deg, 0], color="bone")
+anchor("at_drive", "machine", polar(0.4, 62, 0.25))
 for i, deg in enumerate((30, 150, 270)):
     P(f"foot_{i + 1}", "box", parent="machine", size=[0.14, 0.4, 0.14],
       at=polar(0.8, deg, 0.3), turn=[0, -deg, 0], color="graphite")
-for name, sign in (("coil_lower", -1), ("coil_upper", 1)):
-    P(name, "torus", parent="machine", radius=COIL_R, tube=COIL_TUBE,
-      at=[0, BEAM_Y + sign * COIL_DY, 0], scale=[1, 1.4, 1], color="copper", finish="metal")
-anchor("at_coil", "machine", polar(COIL_R, 75, BEAM_Y + COIL_DY + 0.14))
+anchor("at_coil", "machine", polar(COIL_R, 10, BEAM_Y + COIL_DY + 0.14))
 anchor("at_vessel", "machine", polar(VES_R, 62, 1.72))
+anchor("at_wall", "machine", polar(VES_R, -5, 1.4))
 
-# The beam line, arriving along +x and fanning out through a flat window.
-P("beam_pipe", "cylinder", parent="machine", radius=0.085, height=1.75, at=[-2.45, BEAM_Y, 0],
-  turn=[0, 0, -90], color="steel", finish="metal")
-P("beam_window", "cylinder", parent="machine", radius=0.09, radiusTop=0.46, height=0.64,
-  at=[-1.28, BEAM_Y, 0], turn=[0, 0, -90], scale=[0.25, 1, 1], color="steel", finish="metal")
-P("pipe_flange_a", "cylinder", parent="machine", radius=0.15, height=0.06, at=[-1.6, BEAM_Y, 0],
-  turn=[0, 0, -90], color="graphite")
-P("pipe_flange_b", "cylinder", parent="machine", radius=0.15, height=0.06, at=[-2.45, BEAM_Y, 0],
-  turn=[0, 0, -90], color="graphite")
-P("beam_magnet", "box", parent="machine", size=[0.55, 0.46, 0.46], at=[-3.05, BEAM_Y, 0],
-  color="bone")
-P("magnet_stand", "box", parent="machine", size=[0.34, 1.37, 0.34], at=[-3.05, 0.685, 0],
-  color="graphite")
-P("pipe_stand", "box", parent="machine", size=[0.09, 1.52, 0.09], at=[-2.0, 0.76, 0],
-  color="graphite")
+# The magnet coils and the beam line, arriving along +x and fanning out through a flat window.
+# Built twice: `beam_magnet` stands on the plinth with the posts, `plan_magnet` hangs on the
+# liquid (made further down) and casts no shadow. Each magnet box carries its set.
+MAGNET = [-3.2, BEAM_Y, 0]
+
+
+def coils_and_beam_line(magnet, parent, origin, tag=""):
+    P(magnet, "box", parent=parent, size=[0.55, 0.46, 0.46], at=sub(MAGNET, origin), color="bone")
+
+    def C(id, shape, at, **kw):
+        return P(id + tag, shape, parent=magnet, at=sub(at, MAGNET), **kw)
+
+    for name, sign in (("coil_lower", -1), ("coil_upper", 1)):
+        C(name, "torus", [0, BEAM_Y + sign * COIL_DY, 0], radius=COIL_R, tube=COIL_TUBE,
+          scale=[1, 1.4, 1], color="copper", finish="metal")
+    C("beam_pipe", "cylinder", [-2.525, BEAM_Y, 0], radius=0.085, height=1.9, turn=[0, 0, -90],
+      color="steel", finish="metal")
+    C("beam_window", "cylinder", [-1.28, BEAM_Y, 0], radius=0.09, radiusTop=0.46, height=0.64,
+      turn=[0, 0, -90], scale=[0.25, 1, 1], color="steel", finish="metal")
+    C("pipe_flange_a", "cylinder", [-1.6, BEAM_Y, 0], radius=0.15, height=0.06, turn=[0, 0, -90],
+      color="graphite")
+    return C
+
+
+C = coils_and_beam_line("beam_magnet", "machine", [0, 0, 0])
+for i, deg in enumerate(POSTS):
+    C(f"post_{i + 1}", "box", polar(1.47, deg, 1.2), size=[0.12, 2.2, 0.12], turn=[0, -deg, 0],
+      color="bone")
+C("magnet_stand", "box", [MAGNET[0], 0.685, 0], size=[0.34, 1.37, 0.34], color="graphite")
+C("pipe_stand", "box", [-2.0, 0.76, 0], size=[0.09, 1.52, 0.09], color="graphite")
 
 # The expansion piston: the floor of the liquid, on a rod from the drive below.
 P("piston", "cylinder", parent="machine", radius=0.9, height=PISTON_H, at=[0, PISTON_Y, 0],
@@ -182,11 +329,14 @@ P("vessel_glass", "cylinder", radius=VES_R, height=VES_Y1 - VES_Y0, at=[0, mid, 
 liq = (LIQ_Y0 + LIQ_Y1) / 2
 P("liquid", "cylinder", radius=LIQ_R, height=LIQ_Y1 - LIQ_Y0, at=[0, liq, 0], color="sky",
   finish="glass")
-P("rim_bottom", "torus", parent="liquid", radius=VES_R, tube=0.028, at=[0, VES_Y0 - liq, 0],
+P("rims", "group", parent="liquid")       # the vessel's edges, for when the vessel is hidden
+P("rim_bottom", "torus", parent="rims", radius=VES_R, tube=0.028, at=[0, VES_Y0 - liq, 0],
   color="steel", finish="metal")
-P("rim_top", "torus", parent="liquid", radius=VES_R, tube=0.028, at=[0, VES_Y1 - liq, 0],
+P("rim_top", "torus", parent="rims", radius=VES_R, tube=0.028, at=[0, VES_Y1 - liq, 0],
   color="steel", finish="metal")
-anchor("at_liquid", "liquid", polar(LIQ_R, 105, 1.42 - liq))
+anchor("at_liquid", "liquid", polar(LIQ_R, 105, BEAM_Y - liq))
+IN_LIQUID = [0, -liq, 0]                 # `at` of a part on the liquid that keeps floor coordinates
+coils_and_beam_line("plan_magnet", "liquid", [0, liq, 0], "_plan")
 
 # ---------------------------------------------------------------- cameras and flash, on the lid
 P("top_gear", "group", at=[0, LID_TOP, 0])
@@ -214,30 +364,35 @@ def beam_track(z, y):
 BEAMS = [(-0.5, 1.53), (-0.25, 1.66), (0.25, 1.55), (0.5, 1.67)]
 beam_paths = [beam_track(z, y) for z, y in BEAMS]
 for i, path in enumerate(beam_paths):                   # beam_1 carries the other three
-    P(f"beam_{i + 1}", "tube", parent="beam_1" if i else None, path=path, radius=0.013,
-      color="cobalt")
+    P(f"beam_{i + 1}", "tube", parent="beam_1" if i else "liquid", at=None if i else IN_LIQUID,
+      path=path, radius=0.013, color="cobalt")
+anchor("at_fast", "beam_1", [-0.62, BEAMS[3][1] + 0.013, BEAMS[3][0]])
 mid_path = beam_track(0.0, BEAM_Y)
-P("beam_mid", "tube", path=mid_path, radius=0.013, color="cobalt")
+P("beam_mid", "tube", parent="liquid", at=IN_LIQUID, path=mid_path, radius=0.013, color="cobalt")
 
 # Beads that ride the beam line into the liquid; at rest they sit inside the pipe.
 tracks = []
-for i, (path, x_start) in enumerate(((beam_paths[0], -3.1), (mid_path, -2.6), (beam_paths[3], -2.1))):
-    start = [x_start, BEAM_Y, 0]
-    P(f"beam_bead_{i + 1}", "sphere", parent="machine", radius=0.03, at=start, color="cobalt",
+for i, (path, x_start) in enumerate(((beam_paths[0], -3.2), (mid_path, -2.7),
+                                     (beam_paths[3], -2.2))):
+    way = [sub(p, MAGNET) for p in [[x_start, BEAM_Y, 0], [-1.65, BEAM_Y, 0]] + path]
+    P(f"beam_bead_{i + 1}", "sphere", parent="beam_magnet", radius=0.03, at=way[0], color="cobalt",
       finish="glow")
-    tracks.append(travel(f"beam_bead_{i + 1}", [start, [-1.65, BEAM_Y, 0]] + path, straight=True))
+    tracks.append(travel(f"beam_bead_{i + 1}", way, straight=True))
 M("beam_arrives", 2.6, tracks)
 
 # ---------------------------------------------------------------- one track as bubbles
-P("bubbles", "group")
-N_BUBBLES = 28
+P("bubbles", "group", parent="liquid", at=IN_LIQUID)
+N_BUBBLES = 20
 bubble_ids = []
 for i in range(N_BUBBLES):
     bubble_ids.append(P(f"bubble_{i + 1:02d}", "sphere", parent="bubbles", radius=0.02,
                         at=along(mid_path, (i + 0.5) / N_BUBBLES), color="steel", finish="metal"))
 half = N_BUBBLES // 2
-P("particle", "sphere", radius=0.034, at=mid_path[0], color="cobalt", finish="glow")
-M("particle_passes", 2.4, [travel("particle", mid_path)])
+MID_BUBBLE = bubble_ids[half]
+particle_path = [sub(p, [0, liq, 0]) for p in mid_path]
+P("particle", "sphere", parent="liquid", radius=0.034, at=particle_path[0], color="cobalt",
+  finish="glow")
+M("particle_passes", 2.4, [travel("particle", particle_path)])
 for name, to, seconds in (("bubbles_swell", 1.7, 2.4), ("bubbles_collapse", 0.05, 3.2)):
     M(f"{name}_a", seconds, [{"kind": "pulse", "part": b, "to": to} for b in bubble_ids[:half]])
     M(f"{name}_b", seconds, [{"kind": "pulse", "part": b, "to": to} for b in bubble_ids[half:]])
@@ -246,7 +401,8 @@ for name, to, seconds in (("bubbles_swell", 1.7, 2.4), ("bubbles_collapse", 0.05
 # Each camera's line of sight to one bubble; sight_1 carries the others and the lit lamp.
 SEEN = along(mid_path, (half + 0.5) / N_BUBBLES)
 for i, deg in enumerate(CAMERAS):
-    P(f"sight_{i + 1}", "tube", parent="sight_1" if i else None, radius=0.007, straight=True,
+    P(f"sight_{i + 1}", "tube", parent="sight_1" if i else "liquid",
+      at=None if i else IN_LIQUID, radius=0.007, straight=True,
       path=[polar(0.5, deg, LID_TOP - 0.1), SEEN], color="graphite", finish="matte")
 P("flash_glow", "torus", parent="sight_1", radius=0.17, tube=0.045, at=[0, LID_TOP - 0.17, 0],
   color="glass", finish="glow")
@@ -255,24 +411,26 @@ M("flash_fires", 1.6, [{"kind": "pulse", "part": "flash_glow", "to": 1.45}])
 # ================================================================ the event
 # A negative beam particle meets a proton: one positive and one negative track leave the
 # vertex, with a neutral particle that decays further on.
-VTX = [-0.2, BEAM_Y, 0.03]
+VTX = [-0.05, BEAM_Y, 0.03]
 beam_in = track(VTX, 180, 12.0, +1, n=6)[::-1]          # traced back from the vertex
 pos_path = track(VTX, 30, 1.0, +1, slope=0.16, n=14)
 neg_path = track(VTX, -40, 0.65, -1, slope=-0.2, n=14)
-P("beam_in", "tube", path=beam_in, radius=0.016, color="cobalt")
+P("beam_in", "tube", parent="liquid", at=IN_LIQUID, path=beam_in, radius=0.016, color="cobalt")
 P("track_pos", "tube", parent="beam_in", path=pos_path, radius=0.018, color="vermilion")
 P("track_neg", "tube", parent="beam_in", path=neg_path, radius=0.018, color="cobalt")
-anchor("at_beam", "beam_in", along(beam_in, 0.5))
-anchor("at_pos", "beam_in", along(pos_path, 0.6))
+anchor("at_beam", "beam_in", along(beam_in, 0.04))
+anchor("at_pos", "beam_in", along(pos_path, 0.9))
 anchor("at_neg", "beam_in", along(neg_path, 0.6))
 bead("bead_pos", "beam_in", pos_path, "vermilion")
 bead("bead_neg", "beam_in", neg_path, "cobalt")
 M("pair_flies", 2.6, [travel("bead_pos", pos_path), travel("bead_neg", neg_path)])
 
-# A knock-on electron: it starts on the beam track and winds inward as it slows.
-spiral = track(along(beam_in, 0.38), 82, 0.125, -1, slope=0.012, length=1.7, radius_end=0.012,
+# A knock-on electron: it leaves a beam track along it and winds inward as it slows. It curls
+# to the far side of the track, where its label fits between two beam tracks.
+spiral = track(along(beam_paths[1], 0.14), -4, 0.09, -1, slope=0.012, length=1.2, radius_end=0.012,
                n=32, by_angle=True, clip=False)
-P("electron", "tube", path=spiral, radius=0.011, color="cobalt")
+P("electron", "tube", parent="liquid", at=IN_LIQUID, path=spiral, radius=0.011, color="cobalt")
+anchor("at_electron", "electron", min(spiral, key=lambda q: q[2]))
 bead("bead_electron", "electron", spiral, "cobalt", 0.022)
 M("electron_spirals", 3.0, [travel("bead_electron", spiral)])
 
@@ -283,7 +441,8 @@ DECAY = [VTX[0] + NEUTRAL_LEN * math.cos(a), BEAM_Y - 0.04, VTX[2] + NEUTRAL_LEN
 neutral = [VTX, DECAY]
 vee_pos = track(DECAY, NEUTRAL_DEG + 12, 2.6, +1, slope=0.05, n=8)
 vee_neg = track(DECAY, NEUTRAL_DEG - 24, 0.48, -1, slope=-0.12, n=14)
-P("vee_pos", "tube", path=vee_pos, radius=0.018, color="vermilion")
+P("vee_pos", "tube", parent="liquid", at=IN_LIQUID, path=vee_pos, radius=0.018,
+  color="vermilion")
 P("vee_neg", "tube", parent="vee_pos", path=vee_neg, radius=0.018, color="cobalt")
 anchor("at_vee_pos", "vee_pos", along(vee_pos, 0.6))
 anchor("at_vee_neg", "vee_pos", along(vee_neg, 0.55))
@@ -297,8 +456,8 @@ M("vee_decays", 2.6, [travel("bead_neutral", neutral, straight=True),
                       travel("bead_vee_pos", vee_pos), travel("bead_vee_neg", vee_neg)])
 
 # A photon turning into an electron and a positron: two opposite spirals from one point.
-GAMMA = [0.38, BEAM_Y + 0.1, 0.4]
-P("pair_electron", "tube", color="cobalt", radius=0.011,
+GAMMA = [0.62, BEAM_Y + 0.1, 0.38]
+P("pair_electron", "tube", parent="liquid", at=IN_LIQUID, color="cobalt", radius=0.011,
   path=track(GAMMA, 18, 0.1, -1, slope=0.01, length=1.1, radius_end=0.012, n=28, by_angle=True,
              clip=False))
 P("pair_positron", "tube", parent="pair_electron", color="vermilion", radius=0.011,
@@ -399,16 +558,17 @@ P("figure_head", "sphere", parent="figure", radius=0.105, at=[0, 0.665, 0], colo
   finish="matte")
 
 # ================================================================ Glaser's first chamber (enlarged)
-P("glaser", "group", at=[3.75, 0, 3.4])
-P("pedestal", "box", parent="glaser", size=[0.42, 1.1, 0.42], at=[0, 0.55, 0], color="paper")
-P("vial_base", "cylinder", parent="glaser", radius=0.15, height=0.035, at=[0, 1.1175, 0],
+# Real: a few centimetres across. Drawn about 25 times too large, to stand beside the machine.
+P("glaser", "group", at=[2.9, 0, -0.75])
+P("pedestal", "box", parent="glaser", size=[0.7, 0.7, 0.7], at=[0, 0.35, 0], color="bone")
+P("vial_base", "cylinder", parent="glaser", radius=0.3, height=0.06, at=[0, 0.73, 0],
   color="graphite")
-P("vial", "capsule", parent="glaser", radius=0.12, height=0.46, at=[0, 1.365, 0], color="glass",
+P("vial", "capsule", parent="glaser", radius=0.25, height=1.3, at=[0, 1.41, 0], color="glass",
   finish="glass")
-P("vial_ether", "capsule", parent="glaser", radius=0.095, height=0.3, at=[0, 1.31, 0], color="sky",
+P("vial_ether", "capsule", parent="glaser", radius=0.2, height=0.9, at=[0, 1.26, 0], color="sky",
   finish="glass")
-P("vial_track", "tube", parent="glaser", radius=0.008, color="cobalt",
-  path=[[-0.085, 1.36, 0.02], [0.0, 1.31, 0.0], [0.085, 1.25, -0.02]])
+P("vial_track", "tube", parent="glaser", radius=0.014, color="cobalt",
+  path=[[-0.17, 1.42, 0.04], [0.0, 1.29, 0.0], [0.17, 1.12, -0.04]])
 
 
 # ================================================================ steps
@@ -421,67 +581,75 @@ def step(id, camera, show, play=(), labels=()):
     })
 
 
-SOLID = ["machine", "vessel", "top_gear"]
-INSIDE = ["machine", "liquid"]                       # the liquid alone: nothing veils the tracks
-OPEN = INSIDE + ["vessel_glass", "top_gear"]
+# What a step shows of the chamber. The cameras and the lid (`top_gear`) come with the solid
+# vessel, with the flash and at the end; the low views of the piston frame the vessel to its rim.
+BARE = ["machine", "liquid"]                         # the liquid on its piston, nothing around it
+STANDING = BARE + ["rims", "beam_magnet"]            # with the coils, the posts and the beam line
+PLAN = BARE + ["rims", "plan_magnet"]                # the same seen from above: see "Shadows"
+SOLID = ["machine", "beam_magnet", "vessel", "top_gear"]
+GLASS = STANDING + ["vessel_glass"]
+OPEN = GLASS + ["top_gear"]
 EVENT = ["beam_in", "vee_pos", "electron", "pair_electron", "beam_1"]
 EVENT_PLAYS = ["pair_flies", "vee_decays", "electron_spirals"]
-TOP = {"position": [0, 12.5, 0.25], "target": [0, 1.6, 0.0], "fov": 15}
 
-step("overview", {"focus": [], "view": "three-quarter", "orbit": -62, "zoom": 1.15}, SOLID,
+POSTS_AND_COILS = points_of("coil_lower", "coil_upper", *(f"post_{i + 1}" for i in range(4)))
+MACHINE = points_of("machine")                       # with the beam line
+TOWER = points_of("plinth") + POSTS_AND_COILS        # without it
+TOP = fit(points_of("plinth"), 90, 88.8, fov=15, room=(0.03, 0.03, 0.03, 0.03))   # the plan view
+
+step("overview", fit(MACHINE + points_of("vessel", "top_gear"), 114, 11, fov=20), SOLID,
      labels=[("at_vessel", "Chamber"), ("at_coil", "Magnet coils"), ("camera_2", "Cameras"),
-             ("beam_pipe", "Beam pipe"), ("window", "Window"), ("drive", "Expansion drive")])
+             ("beam_pipe", "Beam pipe"), ("window", "Window"), ("at_drive", "Expansion drive")])
 
-step("superheated", {"focus": ["liquid", "piston"], "view": "front", "orbit": 28, "zoom": 0.85},
-     OPEN + ["mark_up"],
-     labels=[("at_liquid", "Liquid hydrogen"), ("at_vessel", "Pressure vessel"),
+step("superheated", fit(MACHINE + points_of("top_gear"), 62, 26, fov=24), OPEN + ["mark_up"],
+     labels=[("at_liquid", "Liquid hydrogen"), ("at_wall", "Pressure vessel"),
              ("piston", "Piston")])
 
-step("expansion", {"position": [0.5, 0.95, 4.6], "target": [0, 1.15, 0], "fov": 32},
-     OPEN + ["mark_down"], play=["piston_drops"],
-     labels=[("piston", "Piston"), ("drive", "Expansion drive"), ("at_liquid", "Liquid hydrogen")])
+step("expansion", fit(TOWER + points_of("vessel_glass"), 80, 5, fov=15), GLASS + ["mark_down"],
+     play=["piston_drops"],
+     labels=[("piston", "Piston"), ("at_drive", "Expansion drive"),
+             ("at_liquid", "Liquid hydrogen")])
 
-step("the-beam", {"position": [-2.5, 4.7, 3.9], "target": [-0.7, 1.4, 0], "fov": 45},
-     OPEN + ["beam_1", "beam_mid"], play=["beam_arrives"],
+step("the-beam", fit(MACHINE, 135, 38, fov=28), GLASS + ["beam_1", "beam_mid"],
+     play=["beam_arrives"],
      labels=[("beam_pipe", "Beam pipe"), ("beam_window", "Beam window"),
              ("beam_4", "Beam tracks")])
 
-step("bubbles", {"position": [0.12, 2.95, 0.42], "target": [0.0, 1.6, 0.0], "fov": 30},
-     INSIDE + ["beam_1", "bubbles", "particle"],
+step("bubbles", fit(points_of("bubbles"), 110, 88.8, fov=15, room=(0.08, 0.17, 0.2, 0.2)),
+     BARE + ["beam_1", "bubbles", "particle"],
      play=["bubbles_swell_a", "bubbles_swell_b", "particle_passes"],
-     labels=[("bubble_15", "Bubbles"), ("particle", "Charged particle")])
+     labels=[(MID_BUBBLE, "Bubbles"), ("particle", "Charged particle")])
 
-step("flash-and-photo", {"focus": ["top_gear", "liquid"], "view": "three-quarter", "orbit": -44,
-                         "zoom": 1.2},
+step("flash-and-photo", fit(MACHINE + points_of("top_gear"), 70, 45, fov=26),
      OPEN + ["beam_1", "bubbles", "sight_1"], play=["flash_fires"],
      labels=[("camera_1", "Camera"), ("film_2", "Film"), ("flash_lamp", "Flash lamp"),
-             ("bubble_15", "Bubble track")])
+             (MID_BUBBLE, "Bubble track")])
 
-step("recompress", {"position": [-1.0, 1.15, 4.5], "target": [0, 1.15, 0], "fov": 32},
-     OPEN + ["bubbles", "mark_up"],
+step("recompress", fit(TOWER + points_of("vessel_glass"), 100, 5, fov=15),
+     GLASS + ["bubbles", "mark_up"],
      play=["piston_recompresses", "bubbles_collapse_a", "bubbles_collapse_b"],
-     labels=[("piston", "Piston"), ("bubble_15", "Bubbles")])
+     labels=[("piston", "Piston"), (MID_BUBBLE, "Bubbles")])
 
-step("magnetic-field", {"position": [1.5, 4.6, 3.0], "target": [0, 1.8, 0], "fov": 40},
-     INSIDE + ["beam_in", "field_arrow"], play=["pair_flies"],
+step("magnetic-field", fit(MACHINE + points_of("field_arrow"), 63, 40, fov=30),
+     STANDING + ["beam_in", "field_arrow"], play=["pair_flies"],
      labels=[("at_coil", "Magnet coil"), ("field_arrow", "Magnetic field"),
              ("at_pos", "Positive"), ("at_neg", "Negative"), ("at_beam", "Beam particle")])
 
-step("momentum", TOP, INSIDE + ["beam_in", "electron", "beam_1"],
+step("momentum", TOP, PLAN + ["beam_in", "electron", "beam_1"],
      play=["pair_flies", "electron_spirals"],
-     labels=[("beam_3", "High momentum"), ("at_pos", "Lower momentum"),
-             ("electron", "Slow electron")])
+     labels=[("at_fast", "High momentum"), ("at_pos", "Lower momentum"),
+             ("at_electron", "Slow electron")])
 
-step("neutral-vees", {"position": [0.25, 8.0, 0.2], "target": [0.25, 1.6, -0.1], "fov": 15},
-     INSIDE + ["beam_in", "vee_pos"], play=["pair_flies", "vee_decays"],
+step("neutral-vees", cam([0.2, BEAM_Y, 0.0], 0.62, 90, 88.8, fov=15),
+     BARE + ["beam_in", "vee_pos"], play=["pair_flies", "vee_decays"],
      labels=[("neutral_2", "No track"), ("at_vee_pos", "Positive"), ("at_vee_neg", "Negative")])
 
-step("an-event", TOP, INSIDE + EVENT, play=EVENT_PLAYS,
+step("an-event", TOP, PLAN + EVENT, play=EVENT_PLAYS,
      labels=[("at_beam", "Beam particle"), ("at_pos", "Positive"), ("at_neg", "Negative"),
-             ("at_vee_pos", "Neutral decay"), ("electron", "Knock-on electron"),
+             ("at_vee_pos", "Neutral decay"), ("at_electron", "Knock-on electron"),
              ("pair_positron", "Electron and positron")])
 
-step("gargamelle", {"focus": [], "view": "front", "orbit": 24, "zoom": 1.0},
+step("gargamelle", fit(points_of("gargamelle", "figure"), 112, 10, fov=24),
      ["gargamelle", "figure"], play=["garg_electron_winds"],
      labels=[("at_freon", "Freon"), ("garg_coil_front", "Magnet coil"),
              ("garg_port_2", "Camera ports"), ("neutrino_beam", "Neutrinos"),
@@ -492,7 +660,8 @@ step("bebc-and-the-end", {"focus": [], "view": "three-quarter", "orbit": -8, "zo
      labels=[("bebc_dome", "BEBC"), ("at_bebc_coil", "Superconducting coils"),
              ("wire_plane_2", "Wire chambers"), ("crate", "Electronics")])
 
-step("legacy", {"position": [4.3, 1.75, 5.2], "target": [1.1, 1.25, 0.9], "fov": 42},
+step("legacy", fit(MACHINE + points_of("top_gear", "glaser"), 50, 8, fov=24,
+                   room=(0.05, 0.14, 0.06, 0.06)),
      OPEN + EVENT + ["glaser"], play=EVENT_PLAYS,
      labels=[("vial", "First chamber, 1952"), ("at_vessel", "Bubble chamber"),
              ("camera_1", "Cameras"), ("at_coil", "Magnet coils")])

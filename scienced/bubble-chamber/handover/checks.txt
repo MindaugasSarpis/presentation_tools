@@ -1,0 +1,7 @@
+draft: ok (Scienced's draft reader)
+manifest: ok (format 1, "How a bubble chamber photographs particles", 14 steps, 24 toggled, 9 sources)
+text: no TODO
+glb: ok (inspectGlb)
+references: ok (every toggle, camera, label and clip is in the model)
+size: ok, 1.11 MB (limit 12 MB)
+ALL CHECKS PASS

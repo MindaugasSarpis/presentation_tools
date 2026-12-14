@@ -1,0 +1,5598 @@
+{
+ "draft": 1,
+ "title": "How a bubble chamber photographs particles",
+ "summary": "A bubble chamber turns the path of a charged particle into a line of bubbles in a superheated liquid. A piston, a flash, cameras and a magnet together made the photographs from which physicists read each particle's charge and momentum, and in 1973 found the weak neutral current.",
+ "scene": {
+  "ground": "floor",
+  "parts": [
+   {
+    "id": "machine",
+    "shape": "group"
+   },
+   {
+    "id": "plinth",
+    "shape": "cylinder",
+    "parent": "machine",
+    "radius": 1.8,
+    "height": 0.1,
+    "at": [
+     0,
+     0.05,
+     0
+    ],
+    "color": "graphite",
+    "finish": "matte"
+   },
+   {
+    "id": "drive",
+    "shape": "cylinder",
+    "parent": "machine",
+    "radius": 0.4,
+    "height": 0.24,
+    "at": [
+     0,
+     0.22,
+     0
+    ],
+    "color": "paper"
+   },
+   {
+    "id": "drive_cap",
+    "shape": "cylinder",
+    "parent": "machine",
+    "radius": 0.19,
+    "height": 0.06,
+    "at": [
+     0,
+     0.37,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "at_drive",
+    "shape": "group",
+    "parent": "machine",
+    "at": [
+     0.1878,
+     0.25,
+     0.3532
+    ]
+   },
+   {
+    "id": "foot_1",
+    "shape": "box",
+    "parent": "machine",
+    "size": [
+     0.14,
+     0.4,
+     0.14
+    ],
+    "at": [
+     0.6928,
+     0.3,
+     0.4
+    ],
+    "turn": [
+     0,
+     -30,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "foot_2",
+    "shape": "box",
+    "parent": "machine",
+    "size": [
+     0.14,
+     0.4,
+     0.14
+    ],
+    "at": [
+     -0.6928,
+     0.3,
+     0.4
+    ],
+    "turn": [
+     0,
+     -150,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "foot_3",
+    "shape": "box",
+    "parent": "machine",
+    "size": [
+     0.14,
+     0.4,
+     0.14
+    ],
+    "at": [
+     -0.0,
+     0.3,
+     -0.8
+    ],
+    "turn": [
+     0,
+     -270,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "at_coil",
+    "shape": "group",
+    "parent": "machine",
+    "at": [
+     1.2803,
+     2.2,
+     0.2257
+    ]
+   },
+   {
+    "id": "at_vessel",
+    "shape": "group",
+    "parent": "machine",
+    "at": [
+     0.4695,
+     1.72,
+     0.8829
+    ]
+   },
+   {
+    "id": "at_wall",
+    "shape": "group",
+    "parent": "machine",
+    "at": [
+     0.9962,
+     1.4,
+     -0.0872
+    ]
+   },
+   {
+    "id": "beam_magnet",
+    "shape": "box",
+    "parent": "machine",
+    "size": [
+     0.55,
+     0.46,
+     0.46
+    ],
+    "at": [
+     -3.2,
+     1.6,
+     0
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "coil_lower",
+    "shape": "torus",
+    "parent": "beam_magnet",
+    "at": [
+     3.2,
+     -0.46,
+     0
+    ],
+    "radius": 1.3,
+    "tube": 0.1,
+    "scale": [
+     1,
+     1.4,
+     1
+    ],
+    "color": "copper",
+    "finish": "metal"
+   },
+   {
+    "id": "coil_upper",
+    "shape": "torus",
+    "parent": "beam_magnet",
+    "at": [
+     3.2,
+     0.46,
+     0
+    ],
+    "radius": 1.3,
+    "tube": 0.1,
+    "scale": [
+     1,
+     1.4,
+     1
+    ],
+    "color": "copper",
+    "finish": "metal"
+   },
+   {
+    "id": "beam_pipe",
+    "shape": "cylinder",
+    "parent": "beam_magnet",
+    "at": [
+     0.675,
+     0.0,
+     0
+    ],
+    "radius": 0.085,
+    "height": 1.9,
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "beam_window",
+    "shape": "cylinder",
+    "parent": "beam_magnet",
+    "at": [
+     1.92,
+     0.0,
+     0
+    ],
+    "radius": 0.09,
+    "radiusTop": 0.46,
+    "height": 0.64,
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "scale": [
+     0.25,
+     1,
+     1
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "pipe_flange_a",
+    "shape": "cylinder",
+    "parent": "beam_magnet",
+    "at": [
+     1.6,
+     0.0,
+     0
+    ],
+    "radius": 0.15,
+    "height": 0.06,
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "post_1",
+    "shape": "box",
+    "parent": "beam_magnet",
+    "at": [
+     4.4731,
+     -0.4,
+     0.735
+    ],
+    "size": [
+     0.12,
+     2.2,
+     0.12
+    ],
+    "turn": [
+     0,
+     -30,
+     0
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "post_2",
+    "shape": "box",
+    "parent": "beam_magnet",
+    "at": [
+     1.9269,
+     -0.4,
+     0.735
+    ],
+    "size": [
+     0.12,
+     2.2,
+     0.12
+    ],
+    "turn": [
+     0,
+     -150,
+     0
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "post_3",
+    "shape": "box",
+    "parent": "beam_magnet",
+    "at": [
+     1.9269,
+     -0.4,
+     -0.735
+    ],
+    "size": [
+     0.12,
+     2.2,
+     0.12
+    ],
+    "turn": [
+     0,
+     -210,
+     0
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "post_4",
+    "shape": "box",
+    "parent": "beam_magnet",
+    "at": [
+     4.4731,
+     -0.4,
+     -0.735
+    ],
+    "size": [
+     0.12,
+     2.2,
+     0.12
+    ],
+    "turn": [
+     0,
+     -330,
+     0
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "magnet_stand",
+    "shape": "box",
+    "parent": "beam_magnet",
+    "at": [
+     0.0,
+     -0.915,
+     0
+    ],
+    "size": [
+     0.34,
+     1.37,
+     0.34
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "pipe_stand",
+    "shape": "box",
+    "parent": "beam_magnet",
+    "at": [
+     1.2,
+     -0.84,
+     0
+    ],
+    "size": [
+     0.09,
+     1.52,
+     0.09
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "piston",
+    "shape": "cylinder",
+    "parent": "machine",
+    "radius": 0.9,
+    "height": 0.1,
+    "at": [
+     0,
+     0.69,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "piston_rod",
+    "shape": "cylinder",
+    "parent": "piston",
+    "radius": 0.07,
+    "height": 0.44,
+    "at": [
+     0,
+     -0.27,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "vessel",
+    "shape": "cylinder",
+    "radius": 1.0,
+    "height": 1.78,
+    "at": [
+     0,
+     1.39,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "flange_bottom",
+    "shape": "cylinder",
+    "parent": "vessel",
+    "radius": 1.07,
+    "height": 0.07,
+    "at": [
+     0,
+     -0.87,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "flange_top",
+    "shape": "cylinder",
+    "parent": "vessel",
+    "radius": 1.07,
+    "height": 0.07,
+    "at": [
+     0,
+     0.875,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "lid",
+    "shape": "cylinder",
+    "parent": "vessel",
+    "radius": 1.0,
+    "radiusTop": 0.86,
+    "height": 0.12,
+    "at": [
+     0,
+     0.97,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "window_neck",
+    "shape": "cylinder",
+    "parent": "vessel",
+    "radius": 0.26,
+    "height": 0.16,
+    "at": [
+     0,
+     0.21,
+     1.02
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "window",
+    "shape": "cylinder",
+    "parent": "vessel",
+    "radius": 0.2,
+    "height": 0.02,
+    "at": [
+     0,
+     0.21,
+     1.1
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "color": "sky",
+    "finish": "gloss"
+   },
+   {
+    "id": "vessel_glass",
+    "shape": "cylinder",
+    "radius": 1.0,
+    "height": 1.78,
+    "at": [
+     0,
+     1.39,
+     0
+    ],
+    "color": "glass",
+    "finish": "glass"
+   },
+   {
+    "id": "liquid",
+    "shape": "cylinder",
+    "radius": 0.92,
+    "height": 1.59,
+    "at": [
+     0,
+     1.405,
+     0
+    ],
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "rims",
+    "shape": "group",
+    "parent": "liquid"
+   },
+   {
+    "id": "rim_bottom",
+    "shape": "torus",
+    "parent": "rims",
+    "radius": 1.0,
+    "tube": 0.028,
+    "at": [
+     0,
+     -0.905,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "rim_top",
+    "shape": "torus",
+    "parent": "rims",
+    "radius": 1.0,
+    "tube": 0.028,
+    "at": [
+     0,
+     0.875,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "at_liquid",
+    "shape": "group",
+    "parent": "liquid",
+    "at": [
+     -0.2381,
+     0.195,
+     0.8887
+    ]
+   },
+   {
+    "id": "plan_magnet",
+    "shape": "box",
+    "parent": "liquid",
+    "size": [
+     0.55,
+     0.46,
+     0.46
+    ],
+    "at": [
+     -3.2,
+     0.195,
+     0
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "coil_lower_plan",
+    "shape": "torus",
+    "parent": "plan_magnet",
+    "at": [
+     3.2,
+     -0.46,
+     0
+    ],
+    "radius": 1.3,
+    "tube": 0.1,
+    "scale": [
+     1,
+     1.4,
+     1
+    ],
+    "color": "copper",
+    "finish": "metal"
+   },
+   {
+    "id": "coil_upper_plan",
+    "shape": "torus",
+    "parent": "plan_magnet",
+    "at": [
+     3.2,
+     0.46,
+     0
+    ],
+    "radius": 1.3,
+    "tube": 0.1,
+    "scale": [
+     1,
+     1.4,
+     1
+    ],
+    "color": "copper",
+    "finish": "metal"
+   },
+   {
+    "id": "beam_pipe_plan",
+    "shape": "cylinder",
+    "parent": "plan_magnet",
+    "at": [
+     0.675,
+     0.0,
+     0
+    ],
+    "radius": 0.085,
+    "height": 1.9,
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "beam_window_plan",
+    "shape": "cylinder",
+    "parent": "plan_magnet",
+    "at": [
+     1.92,
+     0.0,
+     0
+    ],
+    "radius": 0.09,
+    "radiusTop": 0.46,
+    "height": 0.64,
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "scale": [
+     0.25,
+     1,
+     1
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "pipe_flange_a_plan",
+    "shape": "cylinder",
+    "parent": "plan_magnet",
+    "at": [
+     1.6,
+     0.0,
+     0
+    ],
+    "radius": 0.15,
+    "height": 0.06,
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "top_gear",
+    "shape": "group",
+    "at": [
+     0,
+     2.42,
+     0
+    ]
+   },
+   {
+    "id": "lid_glass",
+    "shape": "cylinder",
+    "parent": "top_gear",
+    "radius": 0.99,
+    "radiusTop": 0.85,
+    "height": 0.112,
+    "at": [
+     0,
+     -0.06,
+     0
+    ],
+    "color": "glass",
+    "finish": "glass"
+   },
+   {
+    "id": "lens_1",
+    "shape": "cylinder",
+    "parent": "top_gear",
+    "radius": 0.09,
+    "height": 0.14,
+    "at": [
+     0.433,
+     0.07,
+     0.25
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "camera_1",
+    "shape": "box",
+    "parent": "top_gear",
+    "size": [
+     0.3,
+     0.22,
+     0.3
+    ],
+    "at": [
+     0.433,
+     0.25,
+     0.25
+    ],
+    "turn": [
+     0,
+     -30,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "film_1",
+    "shape": "cylinder",
+    "parent": "top_gear",
+    "radius": 0.115,
+    "height": 0.07,
+    "at": [
+     0.433,
+     0.44,
+     0.25
+    ],
+    "turn": [
+     0,
+     60,
+     90
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "lens_2",
+    "shape": "cylinder",
+    "parent": "top_gear",
+    "radius": 0.09,
+    "height": 0.14,
+    "at": [
+     -0.433,
+     0.07,
+     0.25
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "camera_2",
+    "shape": "box",
+    "parent": "top_gear",
+    "size": [
+     0.3,
+     0.22,
+     0.3
+    ],
+    "at": [
+     -0.433,
+     0.25,
+     0.25
+    ],
+    "turn": [
+     0,
+     -150,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "film_2",
+    "shape": "cylinder",
+    "parent": "top_gear",
+    "radius": 0.115,
+    "height": 0.07,
+    "at": [
+     -0.433,
+     0.44,
+     0.25
+    ],
+    "turn": [
+     0,
+     -60,
+     90
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "lens_3",
+    "shape": "cylinder",
+    "parent": "top_gear",
+    "radius": 0.09,
+    "height": 0.14,
+    "at": [
+     -0.0,
+     0.07,
+     -0.5
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "camera_3",
+    "shape": "box",
+    "parent": "top_gear",
+    "size": [
+     0.3,
+     0.22,
+     0.3
+    ],
+    "at": [
+     -0.0,
+     0.25,
+     -0.5
+    ],
+    "turn": [
+     0,
+     -270,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "film_3",
+    "shape": "cylinder",
+    "parent": "top_gear",
+    "radius": 0.115,
+    "height": 0.07,
+    "at": [
+     -0.0,
+     0.44,
+     -0.5
+    ],
+    "turn": [
+     0,
+     -180,
+     90
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "flash_lamp",
+    "shape": "cylinder",
+    "parent": "top_gear",
+    "radius": 0.14,
+    "height": 0.18,
+    "at": [
+     0,
+     0.09,
+     0
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "flash_tube",
+    "shape": "torus",
+    "parent": "top_gear",
+    "radius": 0.17,
+    "tube": 0.028,
+    "at": [
+     0,
+     -0.17,
+     0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "beam_1",
+    "shape": "tube",
+    "parent": "liquid",
+    "at": [
+     0,
+     -1.405,
+     0
+    ],
+    "path": [
+     [
+      -0.7373,
+      1.53,
+      -0.5
+     ],
+     [
+      -0.5333,
+      1.53,
+      -0.5018
+     ],
+     [
+      -0.3314,
+      1.53,
+      -0.5069
+     ],
+     [
+      -0.1296,
+      1.53,
+      -0.5155
+     ],
+     [
+      0.0741,
+      1.53,
+      -0.5275
+     ],
+     [
+      0.2755,
+      1.53,
+      -0.5429
+     ],
+     [
+      0.4766,
+      1.53,
+      -0.5617
+     ],
+     [
+      0.6774,
+      1.53,
+      -0.5838
+     ]
+    ],
+    "radius": 0.013,
+    "color": "cobalt"
+   },
+   {
+    "id": "beam_2",
+    "shape": "tube",
+    "parent": "beam_1",
+    "path": [
+     [
+      -0.8544,
+      1.66,
+      -0.25
+     ],
+     [
+      -0.6144,
+      1.66,
+      -0.2524
+     ],
+     [
+      -0.3745,
+      1.66,
+      -0.2596
+     ],
+     [
+      -0.1348,
+      1.66,
+      -0.2717
+     ],
+     [
+      0.1026,
+      1.66,
+      -0.2883
+     ],
+     [
+      0.3416,
+      1.66,
+      -0.3099
+     ],
+     [
+      0.5802,
+      1.66,
+      -0.3362
+     ],
+     [
+      0.8162,
+      1.66,
+      -0.367
+     ]
+    ],
+    "radius": 0.013,
+    "color": "cobalt"
+   },
+   {
+    "id": "beam_3",
+    "shape": "tube",
+    "parent": "beam_1",
+    "path": [
+     [
+      -0.8544,
+      1.55,
+      0.25
+     ],
+     [
+      -0.6044,
+      1.55,
+      0.2474
+     ],
+     [
+      -0.3545,
+      1.55,
+      0.2395
+     ],
+     [
+      -0.1049,
+      1.55,
+      0.2265
+     ],
+     [
+      0.1425,
+      1.55,
+      0.2084
+     ],
+     [
+      0.3914,
+      1.55,
+      0.1851
+     ],
+     [
+      0.6397,
+      1.55,
+      0.1565
+     ],
+     [
+      0.8855,
+      1.55,
+      0.1231
+     ]
+    ],
+    "radius": 0.013,
+    "color": "cobalt"
+   },
+   {
+    "id": "beam_4",
+    "shape": "tube",
+    "parent": "beam_1",
+    "path": [
+     [
+      -0.7373,
+      1.67,
+      0.5
+     ],
+     [
+      -0.5173,
+      1.67,
+      0.498
+     ],
+     [
+      -0.2974,
+      1.67,
+      0.4919
+     ],
+     [
+      -0.0776,
+      1.67,
+      0.4818
+     ],
+     [
+      0.1419,
+      1.67,
+      0.4677
+     ],
+     [
+      0.3611,
+      1.67,
+      0.4495
+     ],
+     [
+      0.58,
+      1.67,
+      0.4274
+     ],
+     [
+      0.7985,
+      1.67,
+      0.4012
+     ]
+    ],
+    "radius": 0.013,
+    "color": "cobalt"
+   },
+   {
+    "id": "at_fast",
+    "shape": "group",
+    "parent": "beam_1",
+    "at": [
+     -0.62,
+     1.683,
+     0.5
+    ]
+   },
+   {
+    "id": "beam_mid",
+    "shape": "tube",
+    "parent": "liquid",
+    "at": [
+     0,
+     -1.405,
+     0
+    ],
+    "path": [
+     [
+      -0.89,
+      1.6,
+      0.0
+     ],
+     [
+      -0.634,
+      1.6,
+      -0.0028
+     ],
+     [
+      -0.3802,
+      1.6,
+      -0.0109
+     ],
+     [
+      -0.1265,
+      1.6,
+      -0.0244
+     ],
+     [
+      0.1268,
+      1.6,
+      -0.0432
+     ],
+     [
+      0.3796,
+      1.6,
+      -0.0675
+     ],
+     [
+      0.6319,
+      1.6,
+      -0.097
+     ],
+     [
+      0.8835,
+      1.6,
+      -0.1319
+     ]
+    ],
+    "radius": 0.013,
+    "color": "cobalt"
+   },
+   {
+    "id": "beam_bead_1",
+    "shape": "sphere",
+    "parent": "beam_magnet",
+    "radius": 0.03,
+    "at": [
+     0.0,
+     0.0,
+     0
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "beam_bead_2",
+    "shape": "sphere",
+    "parent": "beam_magnet",
+    "radius": 0.03,
+    "at": [
+     0.5,
+     0.0,
+     0
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "beam_bead_3",
+    "shape": "sphere",
+    "parent": "beam_magnet",
+    "radius": 0.03,
+    "at": [
+     1.0,
+     0.0,
+     0
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "bubbles",
+    "shape": "group",
+    "parent": "liquid",
+    "at": [
+     0,
+     -1.405,
+     0
+    ]
+   },
+   {
+    "id": "bubble_01",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.8455,
+     1.6,
+     -0.0005
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_02",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.7565,
+     1.6,
+     -0.0014
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_03",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.6675,
+     1.6,
+     -0.0024
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_04",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.5785,
+     1.6,
+     -0.0045
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_05",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.4896,
+     1.6,
+     -0.0074
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_06",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.4006,
+     1.6,
+     -0.0102
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_07",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.3118,
+     1.6,
+     -0.0145
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_08",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.2229,
+     1.6,
+     -0.0192
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_09",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.134,
+     1.6,
+     -0.024
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_10",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     -0.0452,
+     1.6,
+     -0.0304
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_11",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.0435,
+     1.6,
+     -0.037
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_12",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.1323,
+     1.6,
+     -0.0438
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_13",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.2208,
+     1.6,
+     -0.0522
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_14",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.3094,
+     1.6,
+     -0.0607
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_15",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.398,
+     1.6,
+     -0.0696
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_16",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.4864,
+     1.6,
+     -0.08
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_17",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.5748,
+     1.6,
+     -0.0903
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_18",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.6631,
+     1.6,
+     -0.1014
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_19",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.7512,
+     1.6,
+     -0.1136
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bubble_20",
+    "shape": "sphere",
+    "parent": "bubbles",
+    "radius": 0.02,
+    "at": [
+     0.8394,
+     1.6,
+     -0.1258
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "particle",
+    "shape": "sphere",
+    "parent": "liquid",
+    "radius": 0.034,
+    "at": [
+     -0.89,
+     0.195,
+     0.0
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "sight_1",
+    "shape": "tube",
+    "parent": "liquid",
+    "at": [
+     0,
+     -1.405,
+     0
+    ],
+    "radius": 0.007,
+    "straight": true,
+    "path": [
+     [
+      0.433,
+      2.32,
+      0.25
+     ],
+     [
+      0.0435,
+      1.6,
+      -0.037
+     ]
+    ],
+    "color": "graphite",
+    "finish": "matte"
+   },
+   {
+    "id": "sight_2",
+    "shape": "tube",
+    "parent": "sight_1",
+    "radius": 0.007,
+    "straight": true,
+    "path": [
+     [
+      -0.433,
+      2.32,
+      0.25
+     ],
+     [
+      0.0435,
+      1.6,
+      -0.037
+     ]
+    ],
+    "color": "graphite",
+    "finish": "matte"
+   },
+   {
+    "id": "sight_3",
+    "shape": "tube",
+    "parent": "sight_1",
+    "radius": 0.007,
+    "straight": true,
+    "path": [
+     [
+      -0.0,
+      2.32,
+      -0.5
+     ],
+     [
+      0.0435,
+      1.6,
+      -0.037
+     ]
+    ],
+    "color": "graphite",
+    "finish": "matte"
+   },
+   {
+    "id": "flash_glow",
+    "shape": "torus",
+    "parent": "sight_1",
+    "radius": 0.17,
+    "tube": 0.045,
+    "at": [
+     0,
+     2.25,
+     0
+    ],
+    "color": "glass",
+    "finish": "glow"
+   },
+   {
+    "id": "beam_in",
+    "shape": "tube",
+    "parent": "liquid",
+    "at": [
+     0,
+     -1.405,
+     0
+    ],
+    "path": [
+     [
+      -0.8933,
+      1.6,
+      0.0003
+     ],
+     [
+      -0.7256,
+      1.6,
+      0.0109
+     ],
+     [
+      -0.5578,
+      1.6,
+      0.0192
+     ],
+     [
+      -0.388,
+      1.6,
+      0.0252
+     ],
+     [
+      -0.22,
+      1.6,
+      0.0288
+     ],
+     [
+      -0.05,
+      1.6,
+      0.03
+     ]
+    ],
+    "radius": 0.016,
+    "color": "cobalt"
+   },
+   {
+    "id": "track_pos",
+    "shape": "tube",
+    "parent": "beam_in",
+    "path": [
+     [
+      -0.05,
+      1.6,
+      0.03
+     ],
+     [
+      0.011,
+      1.6115,
+      0.0683
+     ],
+     [
+      0.069,
+      1.623,
+      0.1108
+     ],
+     [
+      0.1239,
+      1.6346,
+      0.1575
+     ],
+     [
+      0.1738,
+      1.6458,
+      0.2065
+     ],
+     [
+      0.2215,
+      1.6573,
+      0.2604
+     ],
+     [
+      0.2652,
+      1.6688,
+      0.3176
+     ],
+     [
+      0.3036,
+      1.68,
+      0.3761
+     ],
+     [
+      0.3388,
+      1.6915,
+      0.4389
+     ],
+     [
+      0.3693,
+      1.703,
+      0.5041
+     ],
+     [
+      0.3945,
+      1.7142,
+      0.5694
+     ],
+     [
+      0.4155,
+      1.7258,
+      0.6383
+     ],
+     [
+      0.4315,
+      1.7373,
+      0.7084
+     ],
+     [
+      0.4422,
+      1.7485,
+      0.7776
+     ]
+    ],
+    "radius": 0.018,
+    "color": "vermilion"
+   },
+   {
+    "id": "track_neg",
+    "shape": "tube",
+    "parent": "beam_in",
+    "path": [
+     [
+      -0.05,
+      1.6,
+      0.03
+     ],
+     [
+      0.0079,
+      1.584,
+      -0.0251
+     ],
+     [
+      0.0586,
+      1.568,
+      -0.087
+     ],
+     [
+      0.1013,
+      1.552,
+      -0.1546
+     ],
+     [
+      0.1346,
+      1.5364,
+      -0.225
+     ],
+     [
+      0.1598,
+      1.5204,
+      -0.3009
+     ],
+     [
+      0.1754,
+      1.5044,
+      -0.3793
+     ],
+     [
+      0.1813,
+      1.4888,
+      -0.4571
+     ],
+     [
+      0.1777,
+      1.4728,
+      -0.5369
+     ],
+     [
+      0.1642,
+      1.4568,
+      -0.6157
+     ],
+     [
+      0.1419,
+      1.4412,
+      -0.6904
+     ],
+     [
+      0.1099,
+      1.4252,
+      -0.7637
+     ],
+     [
+      0.0691,
+      1.4092,
+      -0.8325
+     ],
+     [
+      0.0216,
+      1.3936,
+      -0.8942
+     ]
+    ],
+    "radius": 0.018,
+    "color": "cobalt"
+   },
+   {
+    "id": "at_beam",
+    "shape": "group",
+    "parent": "beam_in",
+    "at": [
+     -0.8596,
+     1.6,
+     0.0024
+    ]
+   },
+   {
+    "id": "at_pos",
+    "shape": "group",
+    "parent": "beam_in",
+    "at": [
+     0.4264,
+     1.7336,
+     0.6862
+    ]
+   },
+   {
+    "id": "at_neg",
+    "shape": "group",
+    "parent": "beam_in",
+    "at": [
+     0.1785,
+     1.4762,
+     -0.5201
+    ]
+   },
+   {
+    "id": "bead_pos",
+    "shape": "sphere",
+    "parent": "beam_in",
+    "radius": 0.032,
+    "at": [
+     -0.05,
+     1.6,
+     0.03
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "bead_neg",
+    "shape": "sphere",
+    "parent": "beam_in",
+    "radius": 0.032,
+    "at": [
+     -0.05,
+     1.6,
+     0.03
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "electron",
+    "shape": "tube",
+    "parent": "liquid",
+    "at": [
+     0,
+     -1.405,
+     0
+    ],
+    "path": [
+     [
+      -0.6198,
+      1.66,
+      -0.2524
+     ],
+     [
+      -0.5492,
+      1.6611,
+      -0.2986
+     ],
+     [
+      -0.5506,
+      1.662,
+      -0.3772
+     ],
+     [
+      -0.6126,
+      1.663,
+      -0.4155
+     ],
+     [
+      -0.6749,
+      1.6638,
+      -0.3858
+     ],
+     [
+      -0.6832,
+      1.6646,
+      -0.3229
+     ],
+     [
+      -0.6364,
+      1.6654,
+      -0.2834
+     ],
+     [
+      -0.5832,
+      1.6661,
+      -0.2997
+     ],
+     [
+      -0.5686,
+      1.6667,
+      -0.3513
+     ],
+     [
+      -0.602,
+      1.6674,
+      -0.3883
+     ],
+     [
+      -0.6475,
+      1.6679,
+      -0.381
+     ],
+     [
+      -0.665,
+      1.6685,
+      -0.3405
+     ],
+     [
+      -0.6426,
+      1.669,
+      -0.307
+     ],
+     [
+      -0.6043,
+      1.6695,
+      -0.3075
+     ],
+     [
+      -0.5853,
+      1.6699,
+      -0.3385
+     ],
+     [
+      -0.5993,
+      1.6703,
+      -0.368
+     ],
+     [
+      -0.6315,
+      1.6708,
+      -0.3721
+     ],
+     [
+      -0.6499,
+      1.6711,
+      -0.3499
+     ],
+     [
+      -0.641,
+      1.6715,
+      -0.3227
+     ],
+     [
+      -0.6168,
+      1.6718,
+      -0.3164
+     ],
+     [
+      -0.5984,
+      1.6721,
+      -0.3332
+     ],
+     [
+      -0.6028,
+      1.6724,
+      -0.3558
+     ],
+     [
+      -0.6225,
+      1.6726,
+      -0.3636
+     ],
+     [
+      -0.6384,
+      1.6729,
+      -0.3527
+     ],
+     [
+      -0.638,
+      1.6731,
+      -0.3336
+     ],
+     [
+      -0.6232,
+      1.6733,
+      -0.3246
+     ],
+     [
+      -0.6079,
+      1.6736,
+      -0.3324
+     ],
+     [
+      -0.6067,
+      1.6738,
+      -0.3477
+     ],
+     [
+      -0.6192,
+      1.6739,
+      -0.3565
+     ],
+     [
+      -0.6315,
+      1.6741,
+      -0.351
+     ],
+     [
+      -0.6337,
+      1.6743,
+      -0.3396
+     ],
+     [
+      -0.6259,
+      1.6744,
+      -0.3311
+     ]
+    ],
+    "radius": 0.011,
+    "color": "cobalt"
+   },
+   {
+    "id": "at_electron",
+    "shape": "group",
+    "parent": "electron",
+    "at": [
+     -0.6126,
+     1.663,
+     -0.4155
+    ]
+   },
+   {
+    "id": "bead_electron",
+    "shape": "sphere",
+    "parent": "electron",
+    "radius": 0.022,
+    "at": [
+     -0.6198,
+     1.66,
+     -0.2524
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "vee_pos",
+    "shape": "tube",
+    "parent": "liquid",
+    "at": [
+     0,
+     -1.405,
+     0
+    ],
+    "path": [
+     [
+      0.4488,
+      1.56,
+      -0.0049
+     ],
+     [
+      0.514,
+      1.5633,
+      0.0052
+     ],
+     [
+      0.577,
+      1.5665,
+      0.0165
+     ],
+     [
+      0.6397,
+      1.5697,
+      0.0293
+     ],
+     [
+      0.704,
+      1.573,
+      0.0442
+     ],
+     [
+      0.766,
+      1.5762,
+      0.0602
+     ],
+     [
+      0.8275,
+      1.5794,
+      0.0777
+     ],
+     [
+      0.8886,
+      1.5826,
+      0.0967
+     ]
+    ],
+    "radius": 0.018,
+    "color": "vermilion"
+   },
+   {
+    "id": "vee_neg",
+    "shape": "tube",
+    "parent": "vee_pos",
+    "path": [
+     [
+      0.4488,
+      1.56,
+      -0.0049
+     ],
+     [
+      0.4949,
+      1.5535,
+      -0.033
+     ],
+     [
+      0.536,
+      1.5473,
+      -0.0647
+     ],
+     [
+      0.5735,
+      1.541,
+      -0.1007
+     ],
+     [
+      0.6068,
+      1.5348,
+      -0.1406
+     ],
+     [
+      0.6357,
+      1.5286,
+      -0.1838
+     ],
+     [
+      0.6597,
+      1.5223,
+      -0.2299
+     ],
+     [
+      0.6792,
+      1.5158,
+      -0.2803
+     ],
+     [
+      0.6925,
+      1.5096,
+      -0.3305
+     ],
+     [
+      0.7003,
+      1.5034,
+      -0.3819
+     ],
+     [
+      0.7025,
+      1.4971,
+      -0.4338
+     ],
+     [
+      0.6991,
+      1.4909,
+      -0.4857
+     ],
+     [
+      0.6901,
+      1.4846,
+      -0.5369
+     ],
+     [
+      0.6756,
+      1.4784,
+      -0.5868
+     ]
+    ],
+    "radius": 0.018,
+    "color": "cobalt"
+   },
+   {
+    "id": "at_vee_pos",
+    "shape": "group",
+    "parent": "vee_pos",
+    "at": [
+     0.7148,
+     1.5736,
+     0.047
+    ]
+   },
+   {
+    "id": "at_vee_neg",
+    "shape": "group",
+    "parent": "vee_pos",
+    "at": [
+     0.6807,
+     1.5151,
+     -0.2861
+    ]
+   },
+   {
+    "id": "neutral_1",
+    "shape": "tube",
+    "parent": "vee_pos",
+    "path": [
+     [
+      0.0198,
+      1.5944,
+      0.0251
+     ],
+     [
+      0.0996,
+      1.588,
+      0.0195
+     ]
+    ],
+    "radius": 0.008,
+    "straight": true,
+    "color": "paper",
+    "finish": "matte"
+   },
+   {
+    "id": "neutral_2",
+    "shape": "tube",
+    "parent": "vee_pos",
+    "path": [
+     [
+      0.1695,
+      1.5824,
+      0.0147
+     ],
+     [
+      0.2493,
+      1.576,
+      0.0091
+     ]
+    ],
+    "radius": 0.008,
+    "straight": true,
+    "color": "paper",
+    "finish": "matte"
+   },
+   {
+    "id": "neutral_3",
+    "shape": "tube",
+    "parent": "vee_pos",
+    "path": [
+     [
+      0.3191,
+      1.5704,
+      0.0042
+     ],
+     [
+      0.3989,
+      1.564,
+      -0.0014
+     ]
+    ],
+    "radius": 0.008,
+    "straight": true,
+    "color": "paper",
+    "finish": "matte"
+   },
+   {
+    "id": "bead_neutral",
+    "shape": "sphere",
+    "parent": "vee_pos",
+    "radius": 0.028,
+    "at": [
+     -0.05,
+     1.6,
+     0.03
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "bead_vee_pos",
+    "shape": "sphere",
+    "parent": "vee_pos",
+    "radius": 0.032,
+    "at": [
+     0.4488,
+     1.56,
+     -0.0049
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "bead_vee_neg",
+    "shape": "sphere",
+    "parent": "vee_pos",
+    "radius": 0.032,
+    "at": [
+     0.4488,
+     1.56,
+     -0.0049
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "pair_electron",
+    "shape": "tube",
+    "parent": "liquid",
+    "at": [
+     0,
+     -1.405,
+     0
+    ],
+    "color": "cobalt",
+    "radius": 0.011,
+    "path": [
+     [
+      0.62,
+      1.7,
+      0.38
+     ],
+     [
+      0.7104,
+      1.701,
+      0.3627
+     ],
+     [
+      0.7425,
+      1.7018,
+      0.2865
+     ],
+     [
+      0.7009,
+      1.7026,
+      0.2219
+     ],
+     [
+      0.628,
+      1.7034,
+      0.221
+     ],
+     [
+      0.5912,
+      1.7041,
+      0.2751
+     ],
+     [
+      0.6139,
+      1.7047,
+      0.3321
+     ],
+     [
+      0.6684,
+      1.7053,
+      0.3441
+     ],
+     [
+      0.7069,
+      1.7058,
+      0.3067
+     ],
+     [
+      0.6977,
+      1.7063,
+      0.2595
+     ],
+     [
+      0.657,
+      1.7068,
+      0.2421
+     ],
+     [
+      0.6218,
+      1.7072,
+      0.2653
+     ],
+     [
+      0.6221,
+      1.7076,
+      0.3037
+     ],
+     [
+      0.6509,
+      1.708,
+      0.3229
+     ],
+     [
+      0.6812,
+      1.7083,
+      0.3106
+     ],
+     [
+      0.6872,
+      1.7087,
+      0.2805
+     ],
+     [
+      0.6682,
+      1.7089,
+      0.2613
+     ],
+     [
+      0.6419,
+      1.7092,
+      0.2665
+     ],
+     [
+      0.6331,
+      1.7095,
+      0.2878
+     ],
+     [
+      0.646,
+      1.7097,
+      0.3068
+     ],
+     [
+      0.6653,
+      1.7099,
+      0.3067
+     ],
+     [
+      0.6762,
+      1.7101,
+      0.2909
+     ],
+     [
+      0.6697,
+      1.7103,
+      0.2749
+     ],
+     [
+      0.6528,
+      1.7105,
+      0.272
+     ],
+     [
+      0.6429,
+      1.7106,
+      0.2836
+     ],
+     [
+      0.6467,
+      1.7108,
+      0.2965
+     ],
+     [
+      0.6577,
+      1.7109,
+      0.3005
+     ],
+     [
+      0.6673,
+      1.711,
+      0.2942
+     ]
+    ]
+   },
+   {
+    "id": "pair_positron",
+    "shape": "tube",
+    "parent": "pair_electron",
+    "color": "vermilion",
+    "radius": 0.011,
+    "path": [
+     [
+      0.62,
+      1.7,
+      0.38
+     ],
+     [
+      0.6919,
+      1.6989,
+      0.4548
+     ],
+     [
+      0.6712,
+      1.6979,
+      0.5486
+     ],
+     [
+      0.5907,
+      1.697,
+      0.5804
+     ],
+     [
+      0.5239,
+      1.6962,
+      0.5352
+     ],
+     [
+      0.5236,
+      1.6954,
+      0.4621
+     ],
+     [
+      0.5807,
+      1.6947,
+      0.4232
+     ],
+     [
+      0.6379,
+      1.6941,
+      0.446
+     ],
+     [
+      0.6507,
+      1.6935,
+      0.5022
+     ],
+     [
+      0.6137,
+      1.6929,
+      0.5411
+     ],
+     [
+      0.5663,
+      1.6924,
+      0.5331
+     ],
+     [
+      0.5474,
+      1.6919,
+      0.4931
+     ],
+     [
+      0.5692,
+      1.6915,
+      0.4569
+     ],
+     [
+      0.6058,
+      1.6911,
+      0.4549
+     ],
+     [
+      0.6277,
+      1.6907,
+      0.4839
+     ],
+     [
+      0.6175,
+      1.6904,
+      0.513
+     ],
+     [
+      0.5879,
+      1.6901,
+      0.5208
+     ],
+     [
+      0.568,
+      1.6898,
+      0.5027
+     ],
+     [
+      0.5716,
+      1.6896,
+      0.478
+     ],
+     [
+      0.5924,
+      1.6893,
+      0.4681
+     ],
+     [
+      0.6105,
+      1.6891,
+      0.479
+     ],
+     [
+      0.6115,
+      1.6889,
+      0.4982
+     ],
+     [
+      0.5978,
+      1.6887,
+      0.5089
+     ],
+     [
+      0.5815,
+      1.6885,
+      0.5033
+     ],
+     [
+      0.5777,
+      1.6884,
+      0.4902
+     ],
+     [
+      0.5875,
+      1.6882,
+      0.4785
+     ],
+     [
+      0.599,
+      1.6881,
+      0.4798
+     ],
+     [
+      0.6049,
+      1.688,
+      0.4897
+     ]
+    ]
+   },
+   {
+    "id": "field_arrow",
+    "shape": "arrow",
+    "from": [
+     0,
+     2.32,
+     0
+    ],
+    "to": [
+     0,
+     3.15,
+     0
+    ],
+    "radius": 0.035,
+    "color": "graphite"
+   },
+   {
+    "id": "mark_down",
+    "shape": "arrow",
+    "from": [
+     0.5352,
+     0.92,
+     1.0066
+    ],
+    "to": [
+     0.5352,
+     0.56,
+     1.0066
+    ],
+    "radius": 0.022,
+    "color": "graphite"
+   },
+   {
+    "id": "mark_up",
+    "shape": "arrow",
+    "from": [
+     0.5352,
+     0.56,
+     1.0066
+    ],
+    "to": [
+     0.5352,
+     0.92,
+     1.0066
+    ],
+    "radius": 0.022,
+    "color": "graphite"
+   },
+   {
+    "id": "gargamelle",
+    "shape": "group"
+   },
+   {
+    "id": "garg_body",
+    "shape": "cylinder",
+    "parent": "gargamelle",
+    "radius": 0.75,
+    "height": 2.85,
+    "at": [
+     0,
+     1.2,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     90
+    ],
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "at_freon",
+    "shape": "group",
+    "parent": "gargamelle",
+    "at": [
+     0.75,
+     0.9,
+     0.69
+    ]
+   },
+   {
+    "id": "garg_cap_1",
+    "shape": "sphere",
+    "parent": "gargamelle",
+    "radius": 0.76,
+    "at": [
+     -1.425,
+     1.2,
+     0
+    ],
+    "scale": [
+     0.5,
+     1,
+     1
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "garg_cap_2",
+    "shape": "sphere",
+    "parent": "gargamelle",
+    "radius": 0.76,
+    "at": [
+     1.425,
+     1.2,
+     0
+    ],
+    "scale": [
+     0.5,
+     1,
+     1
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "garg_coil_front",
+    "shape": "tube",
+    "parent": "gargamelle",
+    "path": [
+     [
+      0.0,
+      0.65,
+      0.9
+     ],
+     [
+      0.3,
+      0.65,
+      0.9
+     ],
+     [
+      0.95,
+      0.65,
+      0.9
+     ],
+     [
+      1.1605,
+      0.6919,
+      0.9
+     ],
+     [
+      1.3389,
+      0.8111,
+      0.9
+     ],
+     [
+      1.4581,
+      0.9895,
+      0.9
+     ],
+     [
+      1.5,
+      1.2,
+      0.9
+     ],
+     [
+      1.4581,
+      1.4105,
+      0.9
+     ],
+     [
+      1.3389,
+      1.5889,
+      0.9
+     ],
+     [
+      1.1605,
+      1.7081,
+      0.9
+     ],
+     [
+      0.95,
+      1.75,
+      0.9
+     ],
+     [
+      0.3,
+      1.75,
+      0.9
+     ],
+     [
+      -0.3,
+      1.75,
+      0.9
+     ],
+     [
+      -0.95,
+      1.75,
+      0.9
+     ],
+     [
+      -1.1605,
+      1.7081,
+      0.9
+     ],
+     [
+      -1.3389,
+      1.5889,
+      0.9
+     ],
+     [
+      -1.4581,
+      1.4105,
+      0.9
+     ],
+     [
+      -1.5,
+      1.2,
+      0.9
+     ],
+     [
+      -1.4581,
+      0.9895,
+      0.9
+     ],
+     [
+      -1.3389,
+      0.8111,
+      0.9
+     ],
+     [
+      -1.1605,
+      0.6919,
+      0.9
+     ],
+     [
+      -0.95,
+      0.65,
+      0.9
+     ],
+     [
+      -0.3,
+      0.65,
+      0.9
+     ],
+     [
+      0.0,
+      0.65,
+      0.9
+     ]
+    ],
+    "radius": 0.1,
+    "color": "copper",
+    "finish": "metal"
+   },
+   {
+    "id": "garg_coil_back",
+    "shape": "tube",
+    "parent": "gargamelle",
+    "path": [
+     [
+      0.0,
+      0.65,
+      -0.9
+     ],
+     [
+      0.3,
+      0.65,
+      -0.9
+     ],
+     [
+      0.95,
+      0.65,
+      -0.9
+     ],
+     [
+      1.1605,
+      0.6919,
+      -0.9
+     ],
+     [
+      1.3389,
+      0.8111,
+      -0.9
+     ],
+     [
+      1.4581,
+      0.9895,
+      -0.9
+     ],
+     [
+      1.5,
+      1.2,
+      -0.9
+     ],
+     [
+      1.4581,
+      1.4105,
+      -0.9
+     ],
+     [
+      1.3389,
+      1.5889,
+      -0.9
+     ],
+     [
+      1.1605,
+      1.7081,
+      -0.9
+     ],
+     [
+      0.95,
+      1.75,
+      -0.9
+     ],
+     [
+      0.3,
+      1.75,
+      -0.9
+     ],
+     [
+      -0.3,
+      1.75,
+      -0.9
+     ],
+     [
+      -0.95,
+      1.75,
+      -0.9
+     ],
+     [
+      -1.1605,
+      1.7081,
+      -0.9
+     ],
+     [
+      -1.3389,
+      1.5889,
+      -0.9
+     ],
+     [
+      -1.4581,
+      1.4105,
+      -0.9
+     ],
+     [
+      -1.5,
+      1.2,
+      -0.9
+     ],
+     [
+      -1.4581,
+      0.9895,
+      -0.9
+     ],
+     [
+      -1.3389,
+      0.8111,
+      -0.9
+     ],
+     [
+      -1.1605,
+      0.6919,
+      -0.9
+     ],
+     [
+      -0.95,
+      0.65,
+      -0.9
+     ],
+     [
+      -0.3,
+      0.65,
+      -0.9
+     ],
+     [
+      0.0,
+      0.65,
+      -0.9
+     ]
+    ],
+    "radius": 0.1,
+    "color": "copper",
+    "finish": "metal"
+   },
+   {
+    "id": "garg_saddle_1",
+    "shape": "box",
+    "parent": "gargamelle",
+    "size": [
+     0.4,
+     0.56,
+     1.5
+    ],
+    "at": [
+     -1.0,
+     0.28,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "garg_saddle_2",
+    "shape": "box",
+    "parent": "gargamelle",
+    "size": [
+     0.4,
+     0.56,
+     1.5
+    ],
+    "at": [
+     1.0,
+     0.28,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "garg_port_1",
+    "shape": "cylinder",
+    "parent": "gargamelle",
+    "radius": 0.085,
+    "height": 0.24,
+    "at": [
+     -0.9,
+     1.5,
+     0.78
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "garg_port_2",
+    "shape": "cylinder",
+    "parent": "gargamelle",
+    "radius": 0.085,
+    "height": 0.24,
+    "at": [
+     -0.3,
+     1.5,
+     0.78
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "garg_port_3",
+    "shape": "cylinder",
+    "parent": "gargamelle",
+    "radius": 0.085,
+    "height": 0.24,
+    "at": [
+     0.3,
+     1.5,
+     0.78
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "garg_port_4",
+    "shape": "cylinder",
+    "parent": "gargamelle",
+    "radius": 0.085,
+    "height": 0.24,
+    "at": [
+     0.9,
+     1.5,
+     0.78
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "neutrino_beam",
+    "shape": "arrow",
+    "parent": "gargamelle",
+    "from": [
+     -3.1,
+     1.2,
+     0
+    ],
+    "to": [
+     -2.05,
+     1.2,
+     0
+    ],
+    "radius": 0.05,
+    "color": "bone"
+   },
+   {
+    "id": "garg_electron",
+    "shape": "tube",
+    "parent": "gargamelle",
+    "path": [
+     [
+      -0.5,
+      0.78,
+      0.05
+     ],
+     [
+      -0.3619,
+      0.8152,
+      0.05
+     ],
+     [
+      -0.265,
+      0.9057,
+      0.05
+     ],
+     [
+      -0.2269,
+      1.0203,
+      0.05
+     ],
+     [
+      -0.2469,
+      1.1313,
+      0.05
+     ],
+     [
+      -0.313,
+      1.2127,
+      0.05
+     ],
+     [
+      -0.4009,
+      1.2488,
+      0.05
+     ],
+     [
+      -0.4894,
+      1.239,
+      0.05
+     ],
+     [
+      -0.556,
+      1.1925,
+      0.05
+     ],
+     [
+      -0.5897,
+      1.1253,
+      0.05
+     ],
+     [
+      -0.587,
+      1.0541,
+      0.05
+     ],
+     [
+      -0.5544,
+      0.9998,
+      0.05
+     ],
+     [
+      -0.5034,
+      0.9694,
+      0.05
+     ],
+     [
+      -0.448,
+      0.9674,
+      0.05
+     ],
+     [
+      -0.4021,
+      0.9907,
+      0.05
+     ],
+     [
+      -0.3755,
+      1.03,
+      0.05
+     ],
+     [
+      -0.3712,
+      1.0714,
+      0.05
+     ],
+     [
+      -0.3873,
+      1.1097,
+      0.05
+     ],
+     [
+      -0.4151,
+      1.1319,
+      0.05
+     ],
+     [
+      -0.4502,
+      1.138,
+      0.05
+     ],
+     [
+      -0.4801,
+      1.1275,
+      0.05
+     ],
+     [
+      -0.4988,
+      1.107,
+      0.05
+     ],
+     [
+      -0.5056,
+      1.0802,
+      0.05
+     ],
+     [
+      -0.4987,
+      1.0554,
+      0.05
+     ],
+     [
+      -0.4836,
+      1.0397,
+      0.05
+     ],
+     [
+      -0.4629,
+      1.033,
+      0.05
+     ],
+     [
+      -0.4435,
+      1.037,
+      0.05
+     ],
+     [
+      -0.4298,
+      1.0484,
+      0.05
+     ],
+     [
+      -0.4236,
+      1.0651,
+      0.05
+     ],
+     [
+      -0.4255,
+      1.0788,
+      0.05
+     ]
+    ],
+    "radius": 0.016,
+    "color": "cobalt"
+   },
+   {
+    "id": "garg_bead",
+    "shape": "sphere",
+    "parent": "gargamelle",
+    "radius": 0.04,
+    "at": [
+     -0.5,
+     0.78,
+     0.05
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "bebc",
+    "shape": "group"
+   },
+   {
+    "id": "bebc_base",
+    "shape": "cylinder",
+    "parent": "bebc",
+    "radius": 1.55,
+    "height": 0.35,
+    "at": [
+     0,
+     0.175,
+     0
+    ],
+    "color": "graphite",
+    "finish": "matte"
+   },
+   {
+    "id": "bebc_vessel",
+    "shape": "cylinder",
+    "parent": "bebc",
+    "radius": 1.39,
+    "height": 2.3,
+    "at": [
+     0,
+     1.5,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bebc_dome",
+    "shape": "sphere",
+    "parent": "bebc",
+    "radius": 1.39,
+    "at": [
+     0,
+     2.65,
+     0
+    ],
+    "scale": [
+     1,
+     0.5,
+     1
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "bebc_coil_lower",
+    "shape": "torus",
+    "parent": "bebc",
+    "radius": 1.72,
+    "tube": 0.27,
+    "at": [
+     0,
+     1.1,
+     0
+    ],
+    "color": "copper",
+    "finish": "metal"
+   },
+   {
+    "id": "bebc_coil_upper",
+    "shape": "torus",
+    "parent": "bebc",
+    "radius": 1.72,
+    "tube": 0.27,
+    "at": [
+     0,
+     2.0,
+     0
+    ],
+    "color": "copper",
+    "finish": "metal"
+   },
+   {
+    "id": "at_bebc_coil",
+    "shape": "group",
+    "parent": "bebc",
+    "at": [
+     0.86,
+     2.27,
+     1.4896
+    ]
+   },
+   {
+    "id": "bebc_port_1",
+    "shape": "cylinder",
+    "parent": "bebc",
+    "radius": 0.13,
+    "height": 0.34,
+    "at": [
+     0.0,
+     3.3,
+     0.62
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "bebc_port_2",
+    "shape": "cylinder",
+    "parent": "bebc",
+    "radius": 0.13,
+    "height": 0.34,
+    "at": [
+     -0.5369,
+     3.3,
+     -0.31
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "bebc_port_3",
+    "shape": "cylinder",
+    "parent": "bebc",
+    "radius": 0.13,
+    "height": 0.34,
+    "at": [
+     0.5369,
+     3.3,
+     -0.31
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "wire_base",
+    "shape": "box",
+    "parent": "bebc",
+    "size": [
+     1.5,
+     0.1,
+     1.3
+    ],
+    "at": [
+     3.9,
+     0.05,
+     0.3
+    ],
+    "color": "graphite",
+    "finish": "matte"
+   },
+   {
+    "id": "wire_plane_1",
+    "shape": "box",
+    "parent": "bebc",
+    "size": [
+     0.05,
+     1.15,
+     1.15
+    ],
+    "at": [
+     3.45,
+     0.675,
+     0.3
+    ],
+    "color": "paper"
+   },
+   {
+    "id": "wire_plane_2",
+    "shape": "box",
+    "parent": "bebc",
+    "size": [
+     0.05,
+     1.15,
+     1.15
+    ],
+    "at": [
+     3.75,
+     0.675,
+     0.3
+    ],
+    "color": "paper"
+   },
+   {
+    "id": "wire_plane_3",
+    "shape": "box",
+    "parent": "bebc",
+    "size": [
+     0.05,
+     1.15,
+     1.15
+    ],
+    "at": [
+     4.05,
+     0.675,
+     0.3
+    ],
+    "color": "paper"
+   },
+   {
+    "id": "wire_plane_4",
+    "shape": "box",
+    "parent": "bebc",
+    "size": [
+     0.05,
+     1.15,
+     1.15
+    ],
+    "at": [
+     4.35,
+     0.675,
+     0.3
+    ],
+    "color": "paper"
+   },
+   {
+    "id": "wire_track",
+    "shape": "tube",
+    "parent": "bebc",
+    "path": [
+     [
+      2.85,
+      0.62,
+      0.42
+     ],
+     [
+      4.95,
+      0.86,
+      0.2
+     ]
+    ],
+    "radius": 0.012,
+    "straight": true,
+    "color": "cobalt"
+   },
+   {
+    "id": "wire_bead",
+    "shape": "sphere",
+    "parent": "bebc",
+    "radius": 0.04,
+    "at": [
+     2.85,
+     0.62,
+     0.42
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "crate",
+    "shape": "box",
+    "parent": "bebc",
+    "size": [
+     0.5,
+     1.0,
+     0.45
+    ],
+    "at": [
+     3.9,
+     0.5,
+     -1.0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "cable",
+    "shape": "tube",
+    "parent": "bebc",
+    "radius": 0.022,
+    "color": "ink",
+    "finish": "matte",
+    "path": [
+     [
+      3.9,
+      1.25,
+      0.3
+     ],
+     [
+      3.9,
+      1.5,
+      -0.1
+     ],
+     [
+      3.9,
+      1.35,
+      -0.7
+     ],
+     [
+      3.9,
+      1.0,
+      -0.95
+     ]
+    ]
+   },
+   {
+    "id": "figure",
+    "shape": "capsule",
+    "radius": 0.12,
+    "height": 1.07,
+    "at": [
+     2.45,
+     0.535,
+     0.25
+    ],
+    "color": "bone",
+    "finish": "matte"
+   },
+   {
+    "id": "figure_head",
+    "shape": "sphere",
+    "parent": "figure",
+    "radius": 0.105,
+    "at": [
+     0,
+     0.665,
+     0
+    ],
+    "color": "bone",
+    "finish": "matte"
+   },
+   {
+    "id": "glaser",
+    "shape": "group",
+    "at": [
+     2.9,
+     0,
+     -0.75
+    ]
+   },
+   {
+    "id": "pedestal",
+    "shape": "box",
+    "parent": "glaser",
+    "size": [
+     0.7,
+     0.7,
+     0.7
+    ],
+    "at": [
+     0,
+     0.35,
+     0
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "vial_base",
+    "shape": "cylinder",
+    "parent": "glaser",
+    "radius": 0.3,
+    "height": 0.06,
+    "at": [
+     0,
+     0.73,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "vial",
+    "shape": "capsule",
+    "parent": "glaser",
+    "radius": 0.25,
+    "height": 1.3,
+    "at": [
+     0,
+     1.41,
+     0
+    ],
+    "color": "glass",
+    "finish": "glass"
+   },
+   {
+    "id": "vial_ether",
+    "shape": "capsule",
+    "parent": "glaser",
+    "radius": 0.2,
+    "height": 0.9,
+    "at": [
+     0,
+     1.26,
+     0
+    ],
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "vial_track",
+    "shape": "tube",
+    "parent": "glaser",
+    "radius": 0.014,
+    "color": "cobalt",
+    "path": [
+     [
+      -0.17,
+      1.42,
+      0.04
+     ],
+     [
+      0.0,
+      1.29,
+      0.0
+     ],
+     [
+      0.17,
+      1.12,
+      -0.04
+     ]
+    ]
+   }
+  ],
+  "motions": [
+   {
+    "id": "piston_drops",
+    "duration": 3.2,
+    "tracks": [
+     {
+      "kind": "bob",
+      "part": "piston",
+      "offset": [
+       0,
+       -0.12,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "id": "piston_recompresses",
+    "duration": 3.2,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "piston",
+      "path": [
+       [
+        0,
+        0.57,
+        0
+       ],
+       [
+        0,
+        0.69,
+        0
+       ]
+      ],
+      "mode": "pingpong",
+      "straight": true
+     }
+    ]
+   },
+   {
+    "id": "beam_arrives",
+    "duration": 2.6,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "beam_bead_1",
+      "path": [
+       [
+        0.0,
+        0.0,
+        0
+       ],
+       [
+        1.5500000000000003,
+        0.0,
+        0
+       ],
+       [
+        2.462689418100483,
+        -0.07000000000000006,
+        -0.5
+       ],
+       [
+        2.6666794472737485,
+        -0.07000000000000006,
+        -0.5017509574170671
+       ],
+       [
+        2.8686113916439595,
+        -0.07000000000000006,
+        -0.5069013383919805
+       ],
+       [
+        3.0704280328743527,
+        -0.07000000000000006,
+        -0.5154500168748577
+       ],
+       [
+        3.2740676082966518,
+        -0.07000000000000006,
+        -0.5275298006399628
+       ],
+       [
+        3.475479576239401,
+        -0.07000000000000006,
+        -0.542900413859667
+       ],
+       [
+        3.676604282259841,
+        -0.07000000000000006,
+        -0.561659124090184
+       ],
+       [
+        3.8773847367835392,
+        -0.07000000000000006,
+        -0.5838006159680545
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "travel",
+      "part": "beam_bead_2",
+      "path": [
+       [
+        0.5,
+        0.0,
+        0
+       ],
+       [
+        1.5500000000000003,
+        0.0,
+        0
+       ],
+       [
+        2.31,
+        0.0,
+        0.0
+       ],
+       [
+        2.565980354228318,
+        0.0,
+        -0.002751894814052586
+       ],
+       [
+        2.819845578445926,
+        0.0,
+        -0.010878356010483172
+       ],
+       [
+        3.0734819381992304,
+        0.0,
+        -0.024376076178205183
+       ],
+       [
+        3.326775801596222,
+        0.0,
+        -0.04323900818942519
+       ],
+       [
+        3.579613690187044,
+        0.0,
+        -0.06745870124215497
+       ],
+       [
+        3.8318823298035936,
+        0.0,
+        -0.09702430464626423
+       ],
+       [
+        4.083468701307598,
+        0.0,
+        -0.13192257268471003
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "travel",
+      "part": "beam_bead_3",
+      "path": [
+       [
+        1.0,
+        0.0,
+        0
+       ],
+       [
+        1.5500000000000003,
+        0.0,
+        0
+       ],
+       [
+        2.462689418100483,
+        0.06999999999999984,
+        0.5
+       ],
+       [
+        2.6826769256734413,
+        0.06999999999999984,
+        0.49796505751636383
+       ],
+       [
+        2.9025901589700895,
+        0.06999999999999984,
+        0.49189757862576594
+       ],
+       [
+        3.1223552047795264,
+        0.06999999999999984,
+        0.48179960261815746
+       ],
+       [
+        3.3418981996969146,
+        0.06999999999999984,
+        0.46767452344041144
+       ],
+       [
+        3.5611453549490997,
+        0.06999999999999984,
+        0.44952708855560913
+       ],
+       [
+        3.780022981195141,
+        0.06999999999999984,
+        0.42736339734741163
+       ],
+       [
+        3.998457513293422,
+        0.06999999999999984,
+        0.40119089907004574
+       ]
+      ],
+      "straight": true
+     }
+    ]
+   },
+   {
+    "id": "particle_passes",
+    "duration": 2.4,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "particle",
+      "path": [
+       [
+        -0.89,
+        0.19500000000000006,
+        0.0
+       ],
+       [
+        -0.6340196457716823,
+        0.19500000000000006,
+        -0.002751894814052586
+       ],
+       [
+        -0.38015442155407414,
+        0.19500000000000006,
+        -0.010878356010483172
+       ],
+       [
+        -0.12651806180076983,
+        0.19500000000000006,
+        -0.024376076178205183
+       ],
+       [
+        0.1267758015962216,
+        0.19500000000000006,
+        -0.04323900818942519
+       ],
+       [
+        0.379613690187044,
+        0.19500000000000006,
+        -0.06745870124215497
+       ],
+       [
+        0.6318823298035935,
+        0.19500000000000006,
+        -0.09702430464626423
+       ],
+       [
+        0.8834687013075975,
+        0.19500000000000006,
+        -0.13192257268471003
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "bubbles_swell_a",
+    "duration": 2.4,
+    "tracks": [
+     {
+      "kind": "pulse",
+      "part": "bubble_01",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_02",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_03",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_04",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_05",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_06",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_07",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_08",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_09",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_10",
+      "to": 1.7
+     }
+    ]
+   },
+   {
+    "id": "bubbles_swell_b",
+    "duration": 2.4,
+    "tracks": [
+     {
+      "kind": "pulse",
+      "part": "bubble_11",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_12",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_13",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_14",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_15",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_16",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_17",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_18",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_19",
+      "to": 1.7
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_20",
+      "to": 1.7
+     }
+    ]
+   },
+   {
+    "id": "bubbles_collapse_a",
+    "duration": 3.2,
+    "tracks": [
+     {
+      "kind": "pulse",
+      "part": "bubble_01",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_02",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_03",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_04",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_05",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_06",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_07",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_08",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_09",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_10",
+      "to": 0.05
+     }
+    ]
+   },
+   {
+    "id": "bubbles_collapse_b",
+    "duration": 3.2,
+    "tracks": [
+     {
+      "kind": "pulse",
+      "part": "bubble_11",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_12",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_13",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_14",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_15",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_16",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_17",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_18",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_19",
+      "to": 0.05
+     },
+     {
+      "kind": "pulse",
+      "part": "bubble_20",
+      "to": 0.05
+     }
+    ]
+   },
+   {
+    "id": "flash_fires",
+    "duration": 1.6,
+    "tracks": [
+     {
+      "kind": "pulse",
+      "part": "flash_glow",
+      "to": 1.45
+     }
+    ]
+   },
+   {
+    "id": "pair_flies",
+    "duration": 2.6,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "bead_pos",
+      "path": [
+       [
+        -0.05,
+        1.6,
+        0.03
+       ],
+       [
+        0.010966296094572808,
+        1.6115200000000036,
+        0.06827366414011804
+       ],
+       [
+        0.06902131229746733,
+        1.6230400000000071,
+        0.11083394750246585
+       ],
+       [
+        0.1238642213957356,
+        1.6345600000000107,
+        0.1574603128748683
+       ],
+       [
+        0.17383416138827373,
+        1.645760000000014,
+        0.20646037637737638
+       ],
+       [
+        0.22152635723315262,
+        1.6572800000000176,
+        0.2603789917314024
+       ],
+       [
+        0.2652162012946652,
+        1.6688000000000212,
+        0.317588782432666
+       ],
+       [
+        0.30364012922355843,
+        1.6800000000000246,
+        0.37608325130471315
+       ],
+       [
+        0.33879371549446835,
+        1.6915200000000281,
+        0.4389003508755736
+       ],
+       [
+        0.36933729857025055,
+        1.7030400000000316,
+        0.5040835707952315
+       ],
+       [
+        0.3944622574465992,
+        1.714240000000035,
+        0.5694038399891761
+       ],
+       [
+        0.41547347502623866,
+        1.7257600000000386,
+        0.6382536138597036
+       ],
+       [
+        0.43147735323106806,
+        1.7372800000000421,
+        0.7084365071358195
+       ],
+       [
+        0.442157104899845,
+        1.7484800000000456,
+        0.7776025683971124
+       ]
+      ]
+     },
+     {
+      "kind": "travel",
+      "part": "bead_neg",
+      "path": [
+       [
+        -0.05,
+        1.6,
+        0.03
+       ],
+       [
+        0.007883699380333918,
+        1.5840000000000019,
+        -0.02514895802919803
+       ],
+       [
+        0.058559102030074,
+        1.5680000000000036,
+        -0.08698692203146634
+       ],
+       [
+        0.10125954905610489,
+        1.5520000000000054,
+        -0.15457835676573017
+       ],
+       [
+        0.13459652937458452,
+        1.536400000000007,
+        -0.22504361942027049
+       ],
+       [
+        0.1597730701437912,
+        1.5204000000000089,
+        -0.3009255805214149
+       ],
+       [
+        0.1754434076878006,
+        1.5044000000000106,
+        -0.3793243735409245
+       ],
+       [
+        0.18134206311754422,
+        1.4888000000000123,
+        -0.4570541192104507
+       ],
+       [
+        0.17768190042404702,
+        1.472800000000014,
+        -0.5369198404850768
+       ],
+       [
+        0.16424459508934924,
+        1.4568000000000159,
+        -0.6157320797059062
+       ],
+       [
+        0.14192289693337337,
+        1.4412000000000176,
+        -0.6904210968982722
+       ],
+       [
+        0.10991128581470333,
+        1.4252000000000193,
+        -0.7636821846546397
+       ],
+       [
+        0.06914782128126985,
+        1.409200000000021,
+        -0.8324591443496613
+       ],
+       [
+        0.021565123367118973,
+        1.3936000000000228,
+        -0.8942053536012315
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "electron_spirals",
+    "duration": 3.0,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "bead_electron",
+      "path": [
+       [
+        -0.6197505927181249,
+        1.66,
+        -0.25236587399795285
+       ],
+       [
+        -0.5492490740280663,
+        1.661056000000001,
+        -0.29859766816738414
+       ],
+       [
+        -0.5506107249919074,
+        1.662040000000002,
+        -0.37718046817481893
+       ],
+       [
+        -0.6126256143173804,
+        1.6629520000000029,
+        -0.4155250217812197
+       ],
+       [
+        -0.6748973808745469,
+        1.6638160000000037,
+        -0.3857801997329861
+       ],
+       [
+        -0.6831827604542995,
+        1.6646080000000045,
+        -0.3229449886882275
+       ],
+       [
+        -0.6364108380478067,
+        1.6653760000000053,
+        -0.28335001899565543
+       ],
+       [
+        -0.5831727075024907,
+        1.666072000000006,
+        -0.29970554152813733
+       ],
+       [
+        -0.5686212818660953,
+        1.6667440000000067,
+        -0.3513326490346489
+       ],
+       [
+        -0.6020193783225056,
+        1.6673680000000073,
+        -0.38833296751038193
+       ],
+       [
+        -0.6474956890586091,
+        1.6679440000000079,
+        -0.3809632904593381
+       ],
+       [
+        -0.6650498939110734,
+        1.6684960000000084,
+        -0.3405443099302329
+       ],
+       [
+        -0.6426331537189567,
+        1.669000000000009,
+        -0.30702593343606527
+       ],
+       [
+        -0.6042828436782683,
+        1.6694800000000094,
+        -0.30749589252856663
+       ],
+       [
+        -0.5852646393308013,
+        1.6699360000000099,
+        -0.3385221751123948
+       ],
+       [
+        -0.5992897748760858,
+        1.6703440000000103,
+        -0.3680487045862041
+       ],
+       [
+        -0.6315411579481651,
+        1.6707520000000107,
+        -0.3721269217686509
+       ],
+       [
+        -0.6499163566905406,
+        1.671112000000011,
+        -0.34990965405252245
+       ],
+       [
+        -0.6410056393560378,
+        1.6714720000000114,
+        -0.3226593318283989
+       ],
+       [
+        -0.6167830260148007,
+        1.6717840000000117,
+        -0.31641961228909626
+       ],
+       [
+        -0.5984451044155279,
+        1.672096000000012,
+        -0.3332328698107485
+       ],
+       [
+        -0.6028202197420304,
+        1.6723840000000123,
+        -0.3558067276643759
+       ],
+       [
+        -0.6224546950583798,
+        1.6726480000000126,
+        -0.3635818618276157
+       ],
+       [
+        -0.638353602814114,
+        1.6728880000000128,
+        -0.35273181713386415
+       ],
+       [
+        -0.6379842442948707,
+        1.673128000000013,
+        -0.33358910647990037
+       ],
+       [
+        -0.6232178861535546,
+        1.6733440000000133,
+        -0.32459129993630437
+       ],
+       [
+        -0.6078832189815628,
+        1.6735600000000135,
+        -0.3323662115439023
+       ],
+       [
+        -0.6067132450286348,
+        1.6737520000000137,
+        -0.3476752837463135
+       ],
+       [
+        -0.6191812247986824,
+        1.6739440000000139,
+        -0.35647771230208564
+       ],
+       [
+        -0.6314520327339241,
+        1.674112000000014,
+        -0.35100405563195874
+       ],
+       [
+        -0.6336990434410742,
+        1.6742560000000142,
+        -0.3396235855326317
+       ],
+       [
+        -0.6258728281985988,
+        1.6744000000000143,
+        -0.33113092970705194
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "vee_decays",
+    "duration": 2.6,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "bead_neutral",
+      "path": [
+       [
+        -0.05,
+        1.6,
+        0.03
+       ],
+       [
+        0.4487820251299121,
+        1.56,
+        -0.004878236872062652
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "travel",
+      "part": "bead_vee_pos",
+      "path": [
+       [
+        0.4487820251299121,
+        1.56,
+        -0.004878236872062652
+       ],
+       [
+        0.5140122660033841,
+        1.5632999999999997,
+        0.005160786283945899
+       ],
+       [
+        0.5770028232401565,
+        1.5664999999999993,
+        0.01647374723218363
+       ],
+       [
+        0.6396958531469144,
+        1.569699999999999,
+        0.029333661210348635
+       ],
+       [
+        0.7039962243130027,
+        1.5729999999999986,
+        0.044207415889022196
+       ],
+       [
+        0.7659681764398059,
+        1.5761999999999983,
+        0.06018460387717295
+       ],
+       [
+        0.8275281096676991,
+        1.579399999999998,
+        0.07768226107443246
+       ],
+       [
+        0.8886387256601517,
+        1.5825999999999976,
+        0.09668978588537278
+       ]
+      ]
+     },
+     {
+      "kind": "travel",
+      "part": "bead_vee_neg",
+      "path": [
+       [
+        0.4487820251299121,
+        1.56,
+        -0.004878236872062652
+       ],
+       [
+        0.49487781651918994,
+        1.5535199999999996,
+        -0.03295149922118121
+       ],
+       [
+        0.5360187311533453,
+        1.547279999999999,
+        -0.06471288377191978
+       ],
+       [
+        0.5734843743238714,
+        1.5410399999999986,
+        -0.10073629265189073
+       ],
+       [
+        0.6068354749430768,
+        1.5347999999999982,
+        -0.14059936444775742
+       ],
+       [
+        0.6356810034434707,
+        1.5285599999999977,
+        -0.18383471909008384
+       ],
+       [
+        0.6596827564577243,
+        1.5223199999999972,
+        -0.22993543771525862
+       ],
+       [
+        0.6791797869026813,
+        1.5158399999999967,
+        -0.2802623276107677
+       ],
+       [
+        0.6925006331417484,
+        1.5095999999999963,
+        -0.330500912990831
+       ],
+       [
+        0.7003115143293124,
+        1.5033599999999958,
+        -0.3818852543857399
+       ],
+       [
+        0.7025208507143073,
+        1.4971199999999953,
+        -0.4338128890156044
+       ],
+       [
+        0.6991027386283376,
+        1.4908799999999949,
+        -0.4856749841842584
+       ],
+       [
+        0.6900972541968025,
+        1.4846399999999944,
+        -0.5368634756219651
+       ],
+       [
+        0.6756099834608494,
+        1.478399999999994,
+        -0.586778196818602
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "garg_electron_winds",
+    "duration": 3.0,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "garg_bead",
+      "path": [
+       [
+        -0.5,
+        0.78,
+        0.05
+       ],
+       [
+        -0.3619086228487968,
+        0.8152106332257332,
+        0.05
+       ],
+       [
+        -0.26496514068832017,
+        0.9056683714850738,
+        0.05
+       ],
+       [
+        -0.22693285058730234,
+        1.020277378326911,
+        0.05
+       ],
+       [
+        -0.24693187994837967,
+        1.1313001435824959,
+        0.05
+       ],
+       [
+        -0.3130024424065677,
+        1.2127490465958721,
+        0.05
+       ],
+       [
+        -0.4009295354262452,
+        1.2487776508356838,
+        0.05
+       ],
+       [
+        -0.48944722213130487,
+        1.2389990186739532,
+        0.05
+       ],
+       [
+        -0.5560027320041288,
+        1.192546101015239,
+        0.05
+       ],
+       [
+        -0.5897301776472522,
+        1.1253110308860481,
+        0.05
+       ],
+       [
+        -0.5869803420601898,
+        1.0541418967626348,
+        0.05
+       ],
+       [
+        -0.5544276919799808,
+        0.9997842507802615,
+        0.05
+       ],
+       [
+        -0.5033944589392889,
+        0.969421347776894,
+        0.05
+       ],
+       [
+        -0.44801885289753335,
+        0.9674224836803156,
+        0.05
+       ],
+       [
+        -0.4021209514781442,
+        0.9906645196780157,
+        0.05
+       ],
+       [
+        -0.375480851698569,
+        1.0299779834852132,
+        0.05
+       ],
+       [
+        -0.371236675660257,
+        1.071360907634951,
+        0.05
+       ],
+       [
+        -0.3872731770436734,
+        1.1096714923654425,
+        0.05
+       ],
+       [
+        -0.4151396733800733,
+        1.131913025220089,
+        0.05
+       ],
+       [
+        -0.4502056353069578,
+        1.138026107217287,
+        0.05
+       ],
+       [
+        -0.48006000745911453,
+        1.1274710372326076,
+        0.05
+       ],
+       [
+        -0.49879226069976196,
+        1.1070133659828363,
+        0.05
+       ],
+       [
+        -0.5055610980570193,
+        1.0801593758699786,
+        0.05
+       ],
+       [
+        -0.49871533179145155,
+        1.055375967885681,
+        0.05
+       ],
+       [
+        -0.4835937609652763,
+        1.0396791310933224,
+        0.05
+       ],
+       [
+        -0.46287271356984505,
+        1.0330319760594315,
+        0.05
+       ],
+       [
+        -0.44347609326888765,
+        1.0369547568497723,
+        0.05
+       ],
+       [
+        -0.4298400112039245,
+        1.048427470574814,
+        0.05
+       ],
+       [
+        -0.42361167448417936,
+        1.0650901200686946,
+        0.05
+       ],
+       [
+        -0.42549535734617194,
+        1.0788462551495697,
+        0.05
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "wire_chamber_hit",
+    "duration": 1.4,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "wire_bead",
+      "path": [
+       [
+        2.85,
+        0.62,
+        0.42
+       ],
+       [
+        4.95,
+        0.86,
+        0.2
+       ]
+      ],
+      "straight": true
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "overview",
+   "title": "A machine that makes particle paths visible",
+   "body": "A bubble chamber is a tank of liquid that turns the path of a charged particle into a line of tiny bubbles, which cameras photograph. From the 1950s to the mid-1980s more than 100 bubble chambers were built, and they took more than 100 million stereo pictures.\n\nThe model shows the main parts: the pressure vessel that holds the liquid, the magnet coils around it, cameras on the lid, a beam pipe that brings particles in, and the expansion drive below.",
+   "camera": {
+    "position": [
+     -5.415259268265952,
+     3.4225288502054636,
+     9.94316307122349
+    ],
+    "target": [
+     -0.7682310774976912,
+     1.2017041675252556,
+     -0.4942331346115998
+    ],
+    "fov": 20
+   },
+   "show": [
+    "machine",
+    "beam_magnet",
+    "vessel",
+    "top_gear"
+   ],
+   "play": [],
+   "labels": [
+    {
+     "part": "at_vessel",
+     "text": "Chamber"
+    },
+    {
+     "part": "at_coil",
+     "text": "Magnet coils"
+    },
+    {
+     "part": "camera_2",
+     "text": "Cameras"
+    },
+    {
+     "part": "beam_pipe",
+     "text": "Beam pipe"
+    },
+    {
+     "part": "window",
+     "text": "Window"
+    },
+    {
+     "part": "at_drive",
+     "text": "Expansion drive"
+    }
+   ],
+   "facts": [
+    {
+     "label": "Chambers built",
+     "value": "more than 100"
+    },
+    {
+     "label": "Stereo pictures",
+     "value": "more than 100 million"
+    }
+   ]
+  },
+  {
+   "id": "superheated",
+   "title": "A liquid on the edge of boiling",
+   "body": "The vessel holds a liquid kept under pressure close to its boiling point. In the large hydrogen chambers the liquid is hydrogen, held about 20 degrees above absolute zero, which gives incoming particles a target of pure protons.\n\nAs long as the pressure stays high the liquid stays quiet. A piston forms the floor of the liquid; moving it changes the pressure in the whole volume at once.",
+   "camera": {
+    "position": [
+     3.9535012202696755,
+     5.724491287235584,
+     8.666835535405063
+    ],
+    "target": [
+     -0.5838167709061687,
+     1.0106853309163133,
+     0.13338150770859925
+    ],
+    "fov": 24
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "rims",
+    "beam_magnet",
+    "vessel_glass",
+    "top_gear",
+    "mark_up"
+   ],
+   "play": [],
+   "labels": [
+    {
+     "part": "at_liquid",
+     "text": "Liquid hydrogen"
+    },
+    {
+     "part": "at_wall",
+     "text": "Pressure vessel"
+    },
+    {
+     "part": "piston",
+     "text": "Piston"
+    }
+   ],
+   "facts": [
+    {
+     "label": "Liquid hydrogen",
+     "value": "\u2248 20 K (\u2212253 \u00b0C)"
+    }
+   ]
+  },
+  {
+   "id": "expansion",
+   "title": "The piston makes it superheated",
+   "body": "Just before particles arrive, the piston drops and the pressure falls. The liquid is now superheated: hotter than its boiling point at the new pressure, but not yet boiling. In this unstable state the smallest disturbance can start a bubble.\n\nThe model's piston moves much farther than a real one. In BEBC, the largest chamber at CERN, a piston weighing 2 tonnes drove each expansion.",
+   "camera": {
+    "position": [
+     2.0099022843248204,
+     2.004540293695584,
+     11.374959423411951
+    ],
+    "target": [
+     -0.010168014444615119,
+     0.9867740663601097,
+     -0.08142853634885909
+    ],
+    "fov": 15
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "rims",
+    "beam_magnet",
+    "vessel_glass",
+    "mark_down"
+   ],
+   "play": [
+    "piston_drops"
+   ],
+   "labels": [
+    {
+     "part": "piston",
+     "text": "Piston"
+    },
+    {
+     "part": "at_drive",
+     "text": "Expansion drive"
+    },
+    {
+     "part": "at_liquid",
+     "text": "Liquid hydrogen"
+    }
+   ],
+   "facts": [
+    {
+     "label": "BEBC piston",
+     "value": "2 tonnes"
+    }
+   ]
+  },
+  {
+   "id": "the-beam",
+   "title": "Particles enter",
+   "body": "While the liquid is superheated, a pulse of particles from an accelerator enters through a thin window in the side of the vessel. Most pass straight through; a few collide with a proton in the liquid and produce new particles.\n\nEvery charged particle, incoming or newly made, ionises the atoms along its path: it knocks electrons out of them and leaves a trail of charged ions behind.",
+   "camera": {
+    "position": [
+     -6.474414001363008,
+     6.995138127607727,
+     5.256717476270347
+    ],
+    "target": [
+     -0.9263151355756545,
+     0.86501745332399,
+     -0.2913813895170075
+    ],
+    "fov": 28
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "rims",
+    "beam_magnet",
+    "vessel_glass",
+    "beam_1",
+    "beam_mid"
+   ],
+   "play": [
+    "beam_arrives"
+   ],
+   "labels": [
+    {
+     "part": "beam_pipe",
+     "text": "Beam pipe"
+    },
+    {
+     "part": "beam_window",
+     "text": "Beam window"
+    },
+    {
+     "part": "beam_4",
+     "text": "Beam tracks"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "bubbles",
+   "title": "Bubbles grow on the ions",
+   "body": "The ions along a particle's path act as seeds. Within a few milliseconds bubbles grow on them, and the path appears as a fine line of bubbles in the clear liquid.\n\nThe model draws the bubbles far too large and far apart; real tracks look like thin threads. The coloured lines in this explainer stand for these threads. The bubbles themselves have no colour.",
+   "camera": {
+    "position": [
+     0.04894232913271021,
+     6.60119334287358,
+     0.0679030955422534
+    ],
+    "target": [
+     0.0847724731714602,
+     1.599987287882497,
+     -0.030539416140018823
+    ],
+    "fov": 15
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "beam_1",
+    "bubbles",
+    "particle"
+   ],
+   "play": [
+    "bubbles_swell_a",
+    "bubbles_swell_b",
+    "particle_passes"
+   ],
+   "labels": [
+    {
+     "part": "bubble_11",
+     "text": "Bubbles"
+    },
+    {
+     "part": "particle",
+     "text": "Charged particle"
+    }
+   ],
+   "facts": [
+    {
+     "label": "Bubbles form",
+     "value": "within a few milliseconds"
+    }
+   ]
+  },
+  {
+   "id": "flash-and-photo",
+   "title": "A flash and several cameras",
+   "body": "A flash lights the chamber and the bubbles are photographed at once, before they grow and the track blurs. Several cameras look into the chamber from slightly different angles.\n\nWith pictures from more than one direction each track can be rebuilt in three dimensions, the way two eyes judge depth. The model has three cameras; real chambers differed.",
+   "camera": {
+    "position": [
+     1.7049602919210138,
+     8.019612352505067,
+     6.939799918164232
+    ],
+    "target": [
+     -0.7273605616160832,
+     0.9079819383248704,
+     0.2570532962024668
+    ],
+    "fov": 26
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "rims",
+    "beam_magnet",
+    "vessel_glass",
+    "top_gear",
+    "beam_1",
+    "bubbles",
+    "sight_1"
+   ],
+   "play": [
+    "flash_fires"
+   ],
+   "labels": [
+    {
+     "part": "camera_1",
+     "text": "Camera"
+    },
+    {
+     "part": "film_2",
+     "text": "Film"
+    },
+    {
+     "part": "flash_lamp",
+     "text": "Flash lamp"
+    },
+    {
+     "part": "bubble_11",
+     "text": "Bubble track"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "recompress",
+   "title": "Reset for the next pulse",
+   "body": "After the photograph the piston rises and the pressure returns. The bubbles collapse, the liquid is no longer superheated, and the chamber is ready for the next expansion.\n\nExpansion, flash and recompression repeat for every pulse of particles. Each cycle gives one set of pictures, so bubble chambers collected data slowly. Late chambers used electronic triggers to fire the flash only for interesting events.",
+   "camera": {
+    "position": [
+     -2.009902284324819,
+     2.004540293695584,
+     11.374959423411951
+    ],
+    "target": [
+     0.010168014444615108,
+     0.9867740663601097,
+     -0.08142853634885909
+    ],
+    "fov": 15
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "rims",
+    "beam_magnet",
+    "vessel_glass",
+    "bubbles",
+    "mark_up"
+   ],
+   "play": [
+    "piston_recompresses",
+    "bubbles_collapse_a",
+    "bubbles_collapse_b"
+   ],
+   "labels": [
+    {
+     "part": "piston",
+     "text": "Piston"
+    },
+    {
+     "part": "bubble_11",
+     "text": "Bubbles"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "magnetic-field",
+   "title": "A magnet bends the tracks",
+   "body": "Magnet coils around the chamber send a magnetic field through the liquid. A charged particle moving through the field is pushed sideways, so its track curves.\n\nThe sense of the curve depends on the sign of the charge: positive particles bend one way and negative particles the other. Here vermilion marks positive tracks and cobalt marks negative ones. BEBC's superconducting magnet gave 3.5 tesla.",
+   "camera": {
+    "position": [
+     2.498450498178962,
+     6.497405527854881,
+     6.186231890268168
+    ],
+    "target": [
+     -0.5317490229467519,
+     0.896761236776406,
+     0.23913047633016654
+    ],
+    "fov": 30
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "rims",
+    "beam_magnet",
+    "beam_in",
+    "field_arrow"
+   ],
+   "play": [
+    "pair_flies"
+   ],
+   "labels": [
+    {
+     "part": "at_coil",
+     "text": "Magnet coil"
+    },
+    {
+     "part": "field_arrow",
+     "text": "Magnetic field"
+    },
+    {
+     "part": "at_pos",
+     "text": "Positive"
+    },
+    {
+     "part": "at_neg",
+     "text": "Negative"
+    },
+    {
+     "part": "at_beam",
+     "text": "Beam particle"
+    }
+   ],
+   "facts": [
+    {
+     "label": "BEBC field",
+     "value": "3.5 T"
+    }
+   ]
+  },
+  {
+   "id": "momentum",
+   "title": "The curve gives the momentum",
+   "body": "How tightly a track curves gives the particle's momentum. Particles with high momentum travel in almost straight lines; those with very little curl into tight spirals.\n\nThe beam particles cross the chamber nearly straight. The particles made in the collision curve more, and a slow electron spirals inward as it loses energy in the liquid. Measuring each track's radius on the photographs gives its momentum.",
+   "camera": {
+    "position": [
+     1.8933406753200878e-17,
+     14.638584124590803,
+     0.3092059974579291
+    ],
+    "target": [
+     2.214856865579564e-19,
+     0.04992423180691201,
+     0.0036171357604847924
+    ],
+    "fov": 15
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "rims",
+    "plan_magnet",
+    "beam_in",
+    "electron",
+    "beam_1"
+   ],
+   "play": [
+    "pair_flies",
+    "electron_spirals"
+   ],
+   "labels": [
+    {
+     "part": "at_fast",
+     "text": "High momentum"
+    },
+    {
+     "part": "at_pos",
+     "text": "Lower momentum"
+    },
+    {
+     "part": "at_electron",
+     "text": "Slow electron"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "neutral-vees",
+   "title": "Neutral particles leave no track",
+   "body": "A particle without electric charge does not ionise the liquid, so it leaves no bubbles. It shows itself only through the charged particles it sets moving.\n\nHere a neutral particle travels unseen from the collision, marked by a dashed guide, and decays into one positive and one negative particle. Their tracks start in empty liquid and open into a V that points back to the collision.",
+   "camera": {
+    "position": [
+     0.2,
+     6.308334707762876,
+     0.0986255526148443
+    ],
+    "target": [
+     0.2,
+     1.6,
+     0.0
+    ],
+    "fov": 15
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "beam_in",
+    "vee_pos"
+   ],
+   "play": [
+    "pair_flies",
+    "vee_decays"
+   ],
+   "labels": [
+    {
+     "part": "neutral_2",
+     "text": "No track"
+    },
+    {
+     "part": "at_vee_pos",
+     "text": "Positive"
+    },
+    {
+     "part": "at_vee_neg",
+     "text": "Negative"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "an-event",
+   "title": "Reading a whole event",
+   "body": "One photograph holds the whole event: the incoming beam particle, the collision point, the curved tracks of new particles, the V of a neutral decay, a knock-on electron and the two opposite spirals of an electron and a positron.\n\nPeople searched such pictures by eye and measured every track to work out which particles had been made. In 1964 a team at Brookhaven found the omega-minus particle this way, in the 80-inch chamber.",
+   "camera": {
+    "position": [
+     1.8933406753200878e-17,
+     14.638584124590803,
+     0.3092059974579291
+    ],
+    "target": [
+     2.214856865579564e-19,
+     0.04992423180691201,
+     0.0036171357604847924
+    ],
+    "fov": 15
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "rims",
+    "plan_magnet",
+    "beam_in",
+    "vee_pos",
+    "electron",
+    "pair_electron",
+    "beam_1"
+   ],
+   "play": [
+    "pair_flies",
+    "vee_decays",
+    "electron_spirals"
+   ],
+   "labels": [
+    {
+     "part": "at_beam",
+     "text": "Beam particle"
+    },
+    {
+     "part": "at_pos",
+     "text": "Positive"
+    },
+    {
+     "part": "at_neg",
+     "text": "Negative"
+    },
+    {
+     "part": "at_vee_pos",
+     "text": "Neutral decay"
+    },
+    {
+     "part": "at_electron",
+     "text": "Knock-on electron"
+    },
+    {
+     "part": "pair_positron",
+     "text": "Electron and positron"
+    }
+   ],
+   "facts": [
+    {
+     "label": "Omega-minus found",
+     "value": "1964, Brookhaven"
+    }
+   ]
+  },
+  {
+   "id": "gargamelle",
+   "title": "Gargamelle and the neutral current",
+   "body": "Gargamelle, at CERN, was 4.8 metres long and held nearly 12 cubic metres of freon, a heavy liquid in which neutrinos interact more often than in hydrogen. Neutrinos have no charge and leave no tracks; the freon showed the charged particles they set moving.\n\nIn July 1973 the Gargamelle team presented the first direct evidence of the weak neutral current: neutrinos that interact without turning into a muon. One event showed a lone electron set in motion.",
+   "camera": {
+    "position": [
+     -3.8462055067070455,
+     2.4119761593623905,
+     8.262131126788804
+    ],
+    "target": [
+     -0.4619533425749349,
+     0.8190117627241008,
+     -0.11418691330022987
+    ],
+    "fov": 24
+   },
+   "show": [
+    "gargamelle",
+    "figure"
+   ],
+   "play": [
+    "garg_electron_winds"
+   ],
+   "labels": [
+    {
+     "part": "at_freon",
+     "text": "Freon"
+    },
+    {
+     "part": "garg_coil_front",
+     "text": "Magnet coil"
+    },
+    {
+     "part": "garg_port_2",
+     "text": "Camera ports"
+    },
+    {
+     "part": "neutrino_beam",
+     "text": "Neutrinos"
+    },
+    {
+     "part": "garg_electron",
+     "text": "Electron"
+    }
+   ],
+   "facts": [
+    {
+     "label": "Length",
+     "value": "4.8 m"
+    },
+    {
+     "label": "Freon",
+     "value": "\u2248 12 m\u00b3"
+    },
+    {
+     "label": "Weight",
+     "value": "1000 tonnes"
+    },
+    {
+     "label": "Neutral currents",
+     "value": "July 1973"
+    }
+   ]
+  },
+  {
+   "id": "bebc-and-the-end",
+   "title": "BEBC and the end of an era",
+   "body": "BEBC, the Big European Bubble Chamber, was 3.7 metres across and held 35 cubic metres of liquid inside the largest superconducting magnet of its day. From 1973 to 1984 it took 6.3 million photographs on 3000 kilometres of film.\n\nBy the mid-1980s electronic detectors had taken over. Georges Charpak's multiwire chamber, published at CERN in 1968, sent signals straight to a computer and recorded tracks about a thousand times faster.",
+   "camera": {
+    "focus": [],
+    "view": "three-quarter",
+    "orbit": -8,
+    "zoom": 1.0
+   },
+   "show": [
+    "bebc",
+    "figure"
+   ],
+   "play": [
+    "wire_chamber_hit"
+   ],
+   "labels": [
+    {
+     "part": "bebc_dome",
+     "text": "BEBC"
+    },
+    {
+     "part": "at_bebc_coil",
+     "text": "Superconducting coils"
+    },
+    {
+     "part": "wire_plane_2",
+     "text": "Wire chambers"
+    },
+    {
+     "part": "crate",
+     "text": "Electronics"
+    }
+   ],
+   "facts": [
+    {
+     "label": "Photographs",
+     "value": "6.3 million"
+    },
+    {
+     "label": "Film",
+     "value": "3000 km"
+    },
+    {
+     "label": "In use",
+     "value": "1973\u20131984"
+    }
+   ]
+  },
+  {
+   "id": "legacy",
+   "title": "From a glass vial to giant chambers",
+   "body": "Donald Glaser built the first bubble chamber in 1952: a glass vessel a few centimetres across, filled with ether, shown here enlarged. Berkeley Lab's history tells that the idea took shape in a saloon, when someone noticed that a stream of beer bubbles made a nice track.\n\nGlaser received the 1960 Nobel Prize in Physics. Luis Alvarez's liquid-hydrogen chambers followed, and for three decades bubble chambers led particle physics.",
+   "camera": {
+    "position": [
+     7.304080806859905,
+     2.681830537767995,
+     7.225461519425595
+    ],
+    "target": [
+     0.4872314936452439,
+     1.1913760266942504,
+     -0.898543139771349
+    ],
+    "fov": 24
+   },
+   "show": [
+    "machine",
+    "liquid",
+    "rims",
+    "beam_magnet",
+    "vessel_glass",
+    "top_gear",
+    "beam_in",
+    "vee_pos",
+    "electron",
+    "pair_electron",
+    "beam_1",
+    "glaser"
+   ],
+   "play": [
+    "pair_flies",
+    "vee_decays",
+    "electron_spirals"
+   ],
+   "labels": [
+    {
+     "part": "vial",
+     "text": "First chamber, 1952"
+    },
+    {
+     "part": "at_vessel",
+     "text": "Bubble chamber"
+    },
+    {
+     "part": "camera_1",
+     "text": "Cameras"
+    },
+    {
+     "part": "at_coil",
+     "text": "Magnet coils"
+    }
+   ],
+   "facts": [
+    {
+     "label": "Invented",
+     "value": "1952"
+    },
+    {
+     "label": "Nobel Prize",
+     "value": "1960"
+    }
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "title": "NobelPrize.org: The Nobel Prize in Physics 1960, presentation speech",
+   "url": "https://www.nobelprize.org/prizes/physics/1960/ceremony-speech/"
+  },
+  {
+   "title": "NobelPrize.org: Donald A. Glaser, facts",
+   "url": "https://www.nobelprize.org/prizes/physics/1960/glaser/facts/"
+  },
+  {
+   "title": "CERN Courier: In the tracks of the bubble chamber",
+   "url": "https://cerncourier.com/a/in-the-tracks-of-the-bubble-chamber/"
+  },
+  {
+   "title": "CERN: Gargamelle",
+   "url": "https://home.cern/science/experiments/gargamelle"
+  },
+  {
+   "title": "CERN: How a detector works",
+   "url": "https://home.cern/science/experiments/how-detector-works"
+  },
+  {
+   "title": "CERN Archives: Big European Bubble Chamber (BEBC)",
+   "url": "https://library.cern/archives/CERN_archive/guide/experimental_physics/SPS/isabebc"
+  },
+  {
+   "title": "Berkeley Lab: Lawrence and His Laboratory, chapter 6",
+   "url": "https://www2.lbl.gov/Science-Articles/Research-Review/Magazine/1981/81fchp6.html"
+  },
+  {
+   "title": "Brookhaven National Laboratory: accelerator history",
+   "url": "https://www.bnl.gov/about/history/accelerators.php"
+  },
+  {
+   "title": "NobelPrize.org: The Nobel Prize in Physics 1992, press release",
+   "url": "https://www.nobelprize.org/prizes/physics/1992/press-release/"
+  }
+ ]
+}
