@@ -1,0 +1,212 @@
+{
+ "title": "How a Timepix chip sees single particles",
+ "summary": "A Timepix chip is a camera for single particles: a silicon sensor bump-bonded to a readout chip whose 65,536 pixels each measure the charge a particle leaves and when it arrived. Developed at CERN, it now measures radiation in space, sorts X-ray colours and reads out LHCb's vertex detector.",
+ "steps": {
+  "overview": {
+   "title": "A camera for single particles",
+   "body": "Timepix is a pixel chip developed at CERN by the Medipix collaborations. It sees single particles: each of its 65,536 pixels can record the charge a particle leaves and when it arrived.\n\nThe model shows a Timepix module greatly enlarged: a thin silicon sensor on top of the readout chip, wire bonds to the board, and a connector that carries the data away. The sensitive area is about 14 millimetres square.",
+   "facts": [
+    {
+     "label": "Pixels",
+     "value": "256 × 256"
+    },
+    {
+     "label": "Pixel size",
+     "value": "55 µm"
+    },
+    {
+     "label": "Sensitive area",
+     "value": "≈ 14 × 14 mm"
+    }
+   ]
+  },
+  "two-layers": {
+   "title": "Two layers, joined pixel by pixel",
+   "body": "Timepix is a hybrid pixel detector. A sensor layer, usually silicon, turns a passing particle into electric charge; a separate readout chip underneath measures that charge.\n\nThe two layers are made separately and then joined pixel by pixel: each sensor pixel sits on its own readout pixel and is connected to it by a tiny bump bond. The magnified patch shows a few of these pairs.",
+   "facts": []
+  },
+  "pixels": {
+   "title": "65,536 pixels of 55 micrometres",
+   "body": "The readout chip is a grid of 256 by 256 pixels, each 55 micrometres across. Every pixel has its own electronics, so all 65,536 of them can register a particle at the same time and independently of one another.\n\nOn the magnified patch the sensor has been lifted away to show the pixel cells and the bump bonds that connect them to the sensor above.",
+   "facts": [
+    {
+     "label": "Pixels",
+     "value": "65,536"
+    },
+    {
+     "label": "Pitch",
+     "value": "55 µm"
+    }
+   ]
+  },
+  "a-particle-crosses": {
+   "title": "A charged particle crosses the sensor",
+   "body": "A fast charged particle, such as a cosmic muon, crosses the sensor. On its way it knocks electrons out of the silicon atoms and leaves positively charged holes behind.\n\nIn silicon, freeing one electron–hole pair takes 3.65 electronvolts. A fast particle crossing 300 micrometres of silicon frees about 23,000 electrons: a tiny charge, but enough for the pixel electronics to measure.",
+   "facts": [
+    {
+     "label": "Energy per pair",
+     "value": "3.65 eV"
+    },
+    {
+     "label": "Electrons in 300 µm",
+     "value": "≈ 23,000"
+    }
+   ]
+  },
+  "charge-drifts": {
+   "title": "The charge drifts to the pixels",
+   "body": "A bias voltage across the sensor pulls the freed electrons down towards the pixels and the holes the other way. The charge arrives at the pixels directly beneath the particle's path, so the pixels that are hit trace where the particle went.\n\nSilicon sensors like this one are typically 100 to 300 micrometres thick.",
+   "facts": [
+    {
+     "label": "Sensor thickness",
+     "value": "100–300 µm"
+    }
+   ]
+  },
+  "bump-bonds": {
+   "title": "One bump bond per pixel",
+   "body": "Each sensor pixel passes its charge through its own bump bond, a tiny ball of metal, into the readout pixel below. On a Medipix3 chip the bumps are 30 micrometres across.\n\nBecause every pixel has its own connection and its own electronics, a hit in one pixel never waits for another. Pixels that receive no charge send nothing.",
+   "facts": [
+    {
+     "label": "Bump size (Medipix3)",
+     "value": "30 µm"
+    }
+   ]
+  },
+  "one-pixel": {
+   "title": "Inside one pixel",
+   "body": "Every readout pixel holds a small circuit of its own. An amplifier turns the charge into a voltage pulse, and a comparator checks the pulse against a threshold set for that pixel. The noise is below about 100 electrons, so a signal above about 500 electrons is recognised cleanly.\n\nWhat the counter does next depends on the mode: count hits, measure how much charge arrived, or record when it arrived.",
+   "facts": [
+    {
+     "label": "Noise",
+     "value": "< 100 electrons"
+    },
+    {
+     "label": "Threshold",
+     "value": "≈ 500 electrons"
+    }
+   ]
+  },
+  "time-over-threshold": {
+   "title": "Charge from time over threshold",
+   "body": "To measure the charge, the pixel counts clock ticks for as long as its pulse stays above the threshold. A larger charge makes a taller pulse that stays above the threshold longer, so this count, the time over threshold, measures the energy the particle left in that pixel.\n\nThe smaller pulse beside it crosses the threshold only briefly and gives a smaller count.",
+   "facts": []
+  },
+  "time-of-arrival": {
+   "title": "When each hit arrived",
+   "body": "The pixel can also record the moment its pulse first crosses the threshold: the time of arrival. Timepix3 keeps both numbers for every hit, with time stamps in steps of 1.56 nanoseconds.\n\nTimepix3 needs no trigger. Each hit leaves the chip at once as a packet holding its pixel address, its time and its charge, up to 40 million hits per square centimetre per second.",
+   "facts": [
+    {
+     "label": "Time step (Timepix3)",
+     "value": "1.56 ns"
+    },
+    {
+     "label": "Hit rate",
+     "value": "up to 40 million / cm² / s"
+    }
+   ]
+  },
+  "tracks": {
+   "title": "What a frame of hits shows",
+   "body": "Together, the hit pixels draw the particle's track. A cosmic muon leaves a straight line, an electron a curly track, and an alpha particle a round blob of charge.\n\nThe shape of the track and the energy measured in each pixel together tell which kind of radiation passed through: the picture a cloud chamber shows, recorded electronically, pixel by pixel.",
+   "facts": []
+  },
+  "medipix-family": {
+   "title": "A family of chips",
+   "body": "Timepix grew out of the Medipix chips, made to take the pixel detectors built for the LHC into other fields. Medipix1 arrived in 1997 with 64 by 64 pixels; Medipix2 counted X-ray photons on 256 by 256 pixels of 55 micrometres.\n\nTimepix, a modified Medipix2, followed in 2006. Timepix3 added data-driven readout, and Timepix4, from 2019, has 448 by 512 pixels and time stamps finer than 200 picoseconds.",
+   "facts": [
+    {
+     "label": "Medipix1",
+     "value": "1997"
+    },
+    {
+     "label": "Timepix",
+     "value": "2006"
+    },
+    {
+     "label": "Timepix4",
+     "value": "2019"
+    }
+   ]
+  },
+  "in-space": {
+   "title": "Measuring radiation in space",
+   "body": "A Timepix chip is small and light and tells kinds of radiation apart, which suits it to space. Timepix detectors have measured radiation on the International Space Station since 2012, and one flew on Orion's first test flight in 2014.\n\nOn Artemis II, the first crewed flight to the Moon since 1972, launched in April 2026, six Timepix chips in NASA's HERA system measured the radiation inside the Orion capsule.",
+   "facts": [
+    {
+     "label": "On the ISS since",
+     "value": "2012"
+    },
+    {
+     "label": "Chips on Artemis II",
+     "value": "6"
+    }
+   ]
+  },
+  "lhcb-velopix": {
+   "title": "Back to particle physics",
+   "body": "The technology returned to where it began. LHCb's upgraded vertex detector, which sits right next to the colliding beams, reads out its pixels with VeloPix, a chip based on Timepix3.\n\nVeloPix measures where each particle passes close to the collision point. From those points LHCb tells particles made in the collision itself from those made by the decay of a short-lived particle a short distance away.",
+   "facts": []
+  },
+  "today": {
+   "title": "One chip, many uses",
+   "body": "One family of chips now measures radiation on the space station and on Artemis, reads out the vertex detector of LHCb, and makes colour X-ray images, in which each pixel sorts photons by energy so that bone and soft tissue show as different colours.\n\nIn 2018 MARS Bioimaging made the first 3D colour X-ray scan of a human with a Medipix3 chip. ADVACAM, founded in Prague in 2013, grew out of the same work at CERN.",
+   "facts": [
+    {
+     "label": "First colour X-ray of a human",
+     "value": "2018"
+    },
+    {
+     "label": "ADVACAM founded",
+     "value": "2013"
+    }
+   ]
+  }
+ },
+ "sources": [
+  {
+   "title": "CERN Courier: Watch out for hybrid pixels",
+   "url": "https://cerncourier.com/a/watch-out-for-hybrid-pixels/"
+  },
+  {
+   "title": "Medipix Collaboration: Medipix1",
+   "url": "https://medipix.web.cern.ch/medipix1"
+  },
+  {
+   "title": "Medipix Collaboration: Medipix2 and Timepix",
+   "url": "https://medipix.web.cern.ch/medipix2/"
+  },
+  {
+   "title": "Medipix Collaboration: Medipix3 and Timepix3",
+   "url": "https://medipix.web.cern.ch/medipix3"
+  },
+  {
+   "title": "Medipix Collaboration: Medipix4 and Timepix4",
+   "url": "https://medipix.web.cern.ch/medipix4"
+  },
+  {
+   "title": "Medipix Collaboration: High-energy physics",
+   "url": "https://medipix.web.cern.ch/high-energy-physics/"
+  },
+  {
+   "title": "Particle Data Group: Particle detectors at accelerators (2024)",
+   "url": "https://pdg.lbl.gov/2024/reviews/rpp2024-rev-particle-detectors-accel.pdf"
+  },
+  {
+   "title": "CERN: CERN Timepix chips fly to the Moon",
+   "url": "https://home.cern/cern-timepix-chips-fly-moon/"
+  },
+  {
+   "title": "CERN ITT: NASA, CERN Timepix technology advances miniaturized radiation detection",
+   "url": "https://itt.cern/nasa-cern-timepix-technology-advances-miniaturized-radiation-detection/"
+  },
+  {
+   "title": "CERN ITT: First 3D colour X-ray of a human using CERN technology",
+   "url": "https://itt.cern/first-3d-colour-x-ray-of-a-human-using-cern-technology/"
+  },
+  {
+   "title": "ADVACAM: Company",
+   "url": "https://advacam.com/company/"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+/* A live view of Scienced's own explainer runtime (time running, labels on), for local comparisons only. */
+@import "../../src/styles/tokens.css";
+@import "../../src/styles/explainers.css";
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--lab-bg-deepest); }
+.stage { position: fixed; inset: 0; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.labels { position: absolute; inset: 0; pointer-events: none; }
