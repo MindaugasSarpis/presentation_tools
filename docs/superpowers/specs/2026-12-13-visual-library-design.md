@@ -358,11 +358,19 @@ one, edit this list and the code.
     (`slidev-addon-stage/elements/takeover`, `<StageDepthGrains>`, which
     LDFK's LIS clip used) or a cross-fade onto a world posed at the clip's
     last view.
-11. **Pentaquark forms: MasterTalk's lineage**, as LPPM runs it, became
-    `pentaquark` (type `pentaquark`, the cover's colour-charge form) and
-    `pentaquark-interiors` (type `pentaquark-interior`; molecule, compact,
-    hadroquarkonium). They are procedural: no bake. Their check is their
-    goldens. The Tokyo lineage differs and is recorded in §1.
+11. **Pentaquark forms: Tokyo's are canonical** (the owner, 14 Dec). The
+    library's `pentaquark` (type `pentaquark`, the cover's colour-charge
+    form) and `pentaquark-interiors` (type `pentaquark-interior`; molecule,
+    compact, hadroquarkonium) are Tokyo's forms and Tokyo's grain drawing
+    (`setup/pentaquark.js`, `interiors.js`, `grains.js` @ 238c22d), byte for
+    byte. They are taken through MasterTalk's copies, which change only the
+    plumbing:
+    - the engine's step bus instead of Tokyo's own (engine v1 drives steps
+      from `steps:`);
+    - no tick of their own;
+    - an optional `name` step with a 1.5 s fade for the interiors.
+
+    They are procedural: no bake. Their check is their goldens.
 12. **A visual's shots come from a deck of its own** (only its station). The
     world's seeded random numbers and its clock are shared by every form in
     a deck. On 13 Dec, adding the two pentaquark stations moved the other
@@ -375,17 +383,18 @@ one, edit this list and the code.
     the owner and Fable look at. A version replaces its visual's frames
     (git keeps the old ones).
 
-## 11. Open questions for the owner
+## 11. The owner's answers (14 Dec 2026) and what is still open
 
-1. **The SciFi module STEP file** (27 Nov). It is not on this machine, in
-   Drive or in mail. Without it there are no finer LIS grains from the real
-   CAD. Drop it at `~/.cache/slidev-visuals/inputs/module.stp` (it stays
-   private).
-2. Publishing a denser point cloud of the module: is that fine? (The current
-   one has been public since 2 Dec.)
-3. The `visuals-data` release and the first `visuals-v0.1.0` tag: when this
-   branch is reviewed.
-4. Which pentaquark lineage is canonical: Tokyo's (the Licėjus and LDFK copy)
-   or MasterTalk's (LPPM's)?
-5. The spectrum: Table 2 or Table 3 of HEPData ins1728691 as the one
-   lineage?
+1. **The SciFi module STEP file**: the owner will provide it. It goes to
+   `~/.cache/slidev-visuals/inputs/module.stp` (private). Then `visuals bake
+   lis-module` makes 1.1.0.
+2. **A denser point cloud of the module may be published**: "fine".
+3. **The `visuals-data` release and the first `visuals-v0.1.0` tag**: "now".
+   Made on 14 Dec, after a review and green CI on the tagged commit.
+4. **Pentaquark lineage**: Tokyo's (decision 11).
+5. **Spectrum lineage**: Tokyo's. HEPData ins1728691 **Table 3**
+   (cos θ-weighted), fitted by Tokyo's `bake/fit_2019.py` (3 Breit-Wigners
+   plus a Chebyshev of order 6). When the spectrum becomes a library unit,
+   it starts from that bake, with the table's CSV as a pinned input.
+   MasterTalk's and Karjera's Table 2 file (`jpsip-2019.json`) is not
+   carried forward.

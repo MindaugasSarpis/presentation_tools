@@ -20,8 +20,8 @@ The design, the inventory and the decisions are in
 | `lis-module` | 1.0.0 | `lis-module`, `lis-pulse` | the end of a SciFi module and the light injection system's packets (LDFK, LPPM) |
 | `globe` | 1.0.0 | `globe` | the Earth with LHCb's institutes, Lithuania outlined, arcs from Vilnius (LPPM's) |
 | `lhcb-shaded` | 1.0.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
-| `pentaquark` | 1.0.0 | `pentaquark` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (LPPM's `pentaquark-cc`) |
-| `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (LPPM's `interior`) |
+| `pentaquark` | 1.0.0 | `pentaquark` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
+| `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
 
 ## In a talk
 

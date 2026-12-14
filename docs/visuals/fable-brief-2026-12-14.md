@@ -136,7 +136,8 @@ smoothly, never stop with a jerk.
 **Data and the blocker:**
 
 - Finer grains from the real geometry need the owner's STEP file. On
-  13 Dec it was **not on this machine**; Home asked the owner for it. When
+  13 Dec it was **not on this machine**; the owner will provide it (14 Dec).
+  A denser published point cloud is fine (the owner, 14 Dec). When
   it is at `~/.cache/slidev-visuals/inputs/module.stp`:
   1. Record its sha256 in `inputs`.
   2. Run `visuals bake lis-module --store --pin` (FreeCAD 1.1.3 is in the
@@ -253,8 +254,8 @@ the same step; make it read as three stations.
 - on the three pictures: "molecule rotating around eachother indicate some
   interaction in the middle, the other ones the shell is too static".
 
-**Today (1.0.0):** MasterTalk's copies of Tokyo's forms, as LPPM runs them
-(cover; results slide). Presets: `cover`, `close`; `three`, `molecule`,
+**Today (1.0.0):** Tokyo's forms (canonical, the owner, 14 Dec) on the kit's
+step bus, as LPPM runs them (cover; results slide). Presets: `cover`, `close`; `three`, `molecule`,
 `compact`, `hadroquarkonium`.
 
 **Files:** `pentaquark/builder.js`, `pentaquark-interiors/builder.js`,

@@ -111,5 +111,6 @@
       "how": "setup/pentaquark.js (`pentaquark-cc`, the lineage's original, own bus and tick)",
       "pin": "slidev-videos#v0.11.0"
     }
-  ]
+  ],
+  "provenance": "Tokyo's forms and grain drawing (talks/2026_11_18_Tokyo/setup/pentaquark.js, interiors.js, grains.js @ 238c22d), the canonical lineage (the owner, 14 Dec 2026), byte for byte; through MasterTalk's copies (@ ac2a62b, as LPPM runs them), which put them on the kit's step bus"
 }
