@@ -20,8 +20,8 @@
 #   4. As 1.0.0: the mats and panels run 2.2 m from the cold box; only z > CUT is kept (the same place as
 #      1.0.0's cut), thinning out over the first FADE mm.
 #
-# Out, as 1.1.0's: OUT.bin, little-endian Int16 [x, y, z, group] in TENTHS of a millimetre, shuffled (every
-# k-th grain is an even thinning); OUT.shape.bin, Uint8 [nx, ny, nz, edge] (the normal as 127.5 + 127.5 n;
+# Out, as 1.1.0's: OUT.bin, little-endian Int16 [x, y, z, group] in TENTHS of a millimetre, rounded to whole
+# millimetres (STEP, below), shuffled (every k-th grain is an even thinning); OUT.shape.bin, Uint8 [nx, ny, nz, edge] (the normal as 127.5 + 127.5 n;
 # edge 254 on a feature edge, where the normal is the mean of the faces that meet there, 0 on a face).
 import sys
 import numpy as np
@@ -39,6 +39,12 @@ WELD = 0.02                  # mm
 SHARP = 32.0                 # degrees between two faces' normals: a feature edge
 CUT, FADE = -1150.0, 500.0   # keep z > CUT; thin out over the first FADE mm (1.0.0's -1000 in the CAD's own z, whose sensor plane is at 150)
 PIECE = 4.0                  # mm: a feature edge is laid out in pieces no longer than this
+# The published grains carry positions in whole millimetres, the precision 1.0.0's grains have had in public
+# since 2 Dec 2026, not the 0.1 mm the file format could hold: the CAD is the LHCb SciFi project's, and grains
+# at 0.1 mm on the parts' outlines would come close to publishing its geometry (Home for the owner, 14 Dec
+# 2026). The builder spreads each grain within its face's plane by up to half a step as it draws (`dither`),
+# so the lattice does not show. A finer file can follow if the owner and the group agree.
+STEP = 1.0                   # mm: positions are rounded to this
 
 rng = np.random.default_rng(SEED)
 D = np.load(SRC)
@@ -172,7 +178,7 @@ P = np.concatenate(out_p); N = np.concatenate(out_n); E = np.concatenate(out_e);
 order = rng.permutation(len(P))
 P, N, E, G = P[order], N[order], E[order], G[order]
 q = np.empty((len(P), 4), dtype='<i2')
-q[:, :3] = np.clip(np.round(P * 10), -32767, 32767)
+q[:, :3] = np.clip(np.round(P / STEP) * (STEP * 10), -32767, 32767)
 q[:, 3] = G
 q.tofile(OUT)
 s = np.empty((len(P), 4), dtype=np.uint8)

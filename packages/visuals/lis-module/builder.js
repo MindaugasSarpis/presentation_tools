@@ -7,7 +7,8 @@
 //     key?: [x, y, z] (the light the faces turn to, the object's frame), shade?: 0.3 (a face edge-on to it),
 //     graze?: 0.12 (a sheet seen edge-on), edge?: 0.9 (a sheet's rim, brighter), gloss?: 0.5, lamp?: [x, y, z]
 //     (the glint's lamp, units from the camera), fog?: [from, to, least] (units beyond the nearest grain),
-//     turn?: { deg, period, pivot }, anchors?: { block, fibre, top: [x, y, z] } }
+//     turn?: { deg, period, pivot }, anchors?: { block, fibre, top: [x, y, z] }, dither?: 0.5 (mm: a face's
+//     grain is spread this far each way within its face's plane; for a file that holds whole millimetres) }
 //     1.1.0 draws the grains itself (1.0.0 was the stage's lhcb `detector` on the same file): each grain
 //     of a sheet lit by its normal against a key light, dimmed as its sheet turns edge-on (so a sheet seen
 //     along itself is a line, not a white bar), its rims brighter, a glint from a lamp beside the camera
@@ -148,12 +149,27 @@ function buildLisModule(o, ctx) {
     const all = new Int16Array(buf), total = all.length / 4, k = Math.max(1, Math.ceil(total / (ctx.budget || 300000))), n = Math.ceil(total / k)
     const shAll = shapeBuf && shapeBuf.byteLength === total * 4 ? new Uint8Array(shapeBuf) : null
     const pos = new Float32Array(n * 3), along = new Float32Array(n), seed = new Float32Array(n), part = new Float32Array(n), sh = new Uint8Array(n * 4).fill(128)
+    const D = (Number(o.dither) || 0) / 1000 * S   // mm → units
     let x1 = -Infinity, x0 = Infinity
     for (let i = 0, j = 0; j < total; j += k, i++) {
       const x = all[j * 4] * U, y = all[j * 4 + 1] * U, z = all[j * 4 + 2] * U
       pos[i * 3] = z * S; pos[i * 3 + 1] = y * S * T; pos[i * 3 + 2] = x * S * T
       part[i] = all[j * 4 + 3]; seed[i] = Math.random()
       if (shAll) sh.set(shAll.subarray(j * 4, j * 4 + 4), i * 4); else sh[i * 4 + 3] = 0
+      // `dither`: 1.2.0's file holds whole millimetres (bake/sample.py says why), which a sheet shows as a
+      // lattice: a face's grain is spread within its face's plane, up to `dither` mm each way (an edge's stays)
+      if (D > 0 && shAll && sh[i * 4 + 3] < 128) {
+        const nx = sh[i * 4 + 2] / 127.5 - 1, ny = sh[i * 4 + 1] / 127.5 - 1, nz = sh[i * 4] / 127.5 - 1   // the world's axes
+        if (nx * nx + ny * ny + nz * nz > 0.25) {
+          // two directions in the plane: n × the axis it leans on least, and n × that
+          const ax = Math.abs(nx) <= Math.abs(ny) && Math.abs(nx) <= Math.abs(nz) ? [1, 0, 0] : Math.abs(ny) <= Math.abs(nz) ? [0, 1, 0] : [0, 0, 1]
+          let ux = ny * ax[2] - nz * ax[1], uy = nz * ax[0] - nx * ax[2], uz = nx * ax[1] - ny * ax[0]
+          const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul
+          const vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux
+          const a = (Math.random() * 2 - 1) * D, b = (Math.random() * 2 - 1) * D
+          pos[i * 3] += a * ux + b * vx; pos[i * 3 + 1] += a * uy + b * vy; pos[i * 3 + 2] += a * uz + b * vz
+        }
+      }
       x1 = Math.max(x1, pos[i * 3]); x0 = Math.min(x0, pos[i * 3])
     }
     for (let i = 0; i < n; i++) along[i] = x1 - pos[i * 3]

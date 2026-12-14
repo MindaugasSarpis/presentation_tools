@@ -6,7 +6,7 @@
     "lis-module",
     "lis-module-pulse"
   ],
-  "licence": "Grains sampled from the module's CAD (LHCb SciFi; the owner's STEP file, private: never in git, never on a release). The grains are public (LDFK's deploy, 2 Dec 2026; a denser cloud may be published: the owner, 14 Dec 2026).",
+  "licence": "Grains sampled from the module's CAD (LHCb SciFi; the owner's STEP file, private: never in git, never on a release). The grains are public, at the precision 1.0.0's have had since LDFK's deploy of 2 Dec 2026: positions in whole millimetres (Home for the owner, 14 Dec 2026: the CAD is the LHCb SciFi project's, and 0.1 mm grains on the parts' outlines would come close to publishing its geometry; a finer file can follow if the owner and the group agree).",
   "credit": "LHCb SciFi module geometry (CAD courtesy of the LHCb SciFi group)",
   "inputs": [
     {
@@ -14,7 +14,7 @@
       "sha256": "fb9b16eefecf0adebeb1337444023645064239fe9bc9b85b2bcfb8f27d40476a",
       "private": true,
       "licence": "private: the owner's CAD of a SciFi module; never in git, never on a release",
-      "provenance": "the owner's SciFi module CAD assembly (one STEP file, 40 429 719 B), given in the session on 14 Dec 2026; the file LDFK's bake of 1 Dec read for 1.0.0. Put it at $SLIDEV_VISUALS_INPUTS/module.stp."
+      "provenance": "the owner's SciFi module CAD assembly (one STEP file, 40 429 719 B), given in the session on 14 Dec 2026; the file LDFK's bake of 1 Dec read for 1.0.0. Put it at $SLIDEV_VISUALS_INPUTS/module.stp. The published grains are rounded to whole millimetres (bake/sample.py, STEP); the unrounded samples exist only during a bake."
     }
   ],
   "bake": {
@@ -35,7 +35,7 @@
       "scipy": "1.18.0"
     },
     "seed": 7,
-    "note": "Two stages. FreeCAD tessellates each of the CAD's parts to within 0.4 mm (7 236 parts, about 6.5 million triangles, 6.2 million once welded); bake/sample.py welds each part's triangles, finds its feature edges (two faces whose normals differ by more than 32 degrees, or a face's open side), throws three times too many candidates on the faces and drops the nearest of same-part neighbours until each group's count is left (an even spread, every grain on a triangle, the parts' weights kept), and lays grains evenly along the feature edges. 296 000 grains with their faces' own normals. A failed stage ends the bake with a non-zero status (freecadcmd by itself would exit 0). 1.1.0 refined the published 1.0.0 grains instead (bake/refine.py at visuals-v0.3.0), for want of the STEP file.",
+    "note": "Two stages. FreeCAD tessellates each of the CAD's parts to within 0.4 mm (7 236 parts, about 6.5 million triangles, 6.2 million once welded); bake/sample.py welds each part's triangles, finds its feature edges (two faces whose normals differ by more than 32 degrees, or a face's open side), throws three times too many candidates on the faces and drops the nearest of same-part neighbours until each group's count is left (an even spread, every grain on a triangle, the parts' weights kept), and lays grains evenly along the feature edges. 296 000 grains with their faces' own normals. A failed stage ends the bake with a non-zero status (freecadcmd by itself would exit 0). 1.1.0 refined the published 1.0.0 grains instead (bake/refine.py at visuals-v0.3.0), for want of the STEP file. Positions are rounded to whole millimetres before they are written (the precision of the grains public since 2 Dec 2026); the builder's `dither` spreads a face's grain within its face's plane as it draws.",
     "outputs": {
       "lis-module.bin": "lis-module-{version}.bin",
       "lis-module.shape.bin": "lis-module-{version}.shape.bin"
@@ -45,7 +45,7 @@
     "lis-module-1.2.0.bin": {
       "release": "visuals-data",
       "size": 2368000,
-      "sha256": "0ca8217fc3821831fc311c5ccba0d9eb9edaaf381e15819f89a44ccd93b2f889",
+      "sha256": "5e54a598eae0e5abb6a263e51bb8cce89582a4dc17c63383f1b0bbffa378d3c9",
       "from": "visuals bake lis-module, 2026-12-14"
     },
     "lis-module-1.2.0.shape.bin": {
@@ -153,7 +153,8 @@
         1.2,
         0
       ]
-    }
+    },
+    "dither": 0.5
   },
   "companions": [
     {
@@ -380,9 +381,9 @@
       ],
       "credits": "Grains of the end of a LHCb SciFi tracker module, sampled from its CAD model (LHCb SciFi). Made with slidev-addon-visuals.",
       "sha256": {
-        "points-dark": "2bc93c8c8fa18d5143aceb795d4a8385d402f3382fcf4dc17c8a8a83d9c513ad",
-        "instanced-dark": "45a3727a69f9959e90486177ae27279e64afbf4ea59cbe6d1b92ebf865161509",
-        "points-light": "ca3db49a5bde017ff9d998a784522a57621e433352e0927ec26457071c3f156a"
+        "points-dark": "44d36037939d12e22d2d0d85fcb6ed6a933288162aeb12e1342d9fd82267544e",
+        "instanced-dark": "c3efdd6963ba6f1fc10043cd1463f5d79a7c0dca782d5187c8d58117aed67dab",
+        "points-light": "9db9595e14ed9f137214c1f5cb8a26aa7e47c17515a05909e2a682189db91c28"
       }
     }
   },
