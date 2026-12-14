@@ -166,7 +166,7 @@ async function fetchInputs(v) {
 // The data file name an output gets: bake.outputs maps output → name with {version}.
 const dataName = (v, out) => (v.bake.outputs?.[out] || `${v.id}-{version}-${out}`).replace('{version}', v.version);
 
-export const heavyBake = (v) => /\{(blender|freecadcmd)\}/.test(v.bake?.cmd?.[0] || '');
+export const heavyBake = (v) => !!v.bake?.heavy || /\{(blender|freecadcmd)\}/.test(v.bake?.cmd?.[0] || '');   // `heavy`: a build script that runs Blender itself
 
 export function bakeOnce(v, { quiet = false } = {}) {
   if (!v.bake?.cmd?.length) throw new Error(`${v.id} is procedural: nothing to bake (${v.bake?.note || 'no bake.cmd'})`);

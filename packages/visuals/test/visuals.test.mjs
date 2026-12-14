@@ -236,7 +236,7 @@ test('a Scienced unit: its build is pinned, it says where it is published, and i
     assert.deepEqual(problems(v), [], v.id);
     assert.ok(!v.builders?.length, `${v.id} registers no builder`);
     for (const [f, m] of Object.entries(v.build.outputs)) assert.match(m.sha256, /^[0-9a-f]{64}$/, f);
-    const glb = Object.entries(v.build.outputs).find(([f]) => f.endsWith('.glb'))?.[1];
+    const glb = v.build.outputs[`${v.id}-${v.version}.glb`];   // the model (a unit may pin intermediates too)
     for (const pub of v.scienced.published || []) if (pub.visual === v.version) assert.equal(pub.model_sha256, glb.sha256, `${v.id}: the published model is this version's build`);
     assert.match(v.scienced.url, /^https:\/\/scienced\.org\/@[\w-]+\/explainers\//);
   }

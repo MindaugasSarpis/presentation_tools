@@ -51,7 +51,8 @@ export function problems(v) {
     for (const [f, m] of outs) { if (!/^[0-9a-f]{64}$/.test(m.sha256 || '')) p.push(`build ${f}: no sha256`); if (!f.includes(v.id)) p.push(`build ${f}: the file name must carry the id`); }
     if (!v.bake?.cmd?.length) p.push('no bake.cmd (how the build runs)');
     if (!v.scienced?.slug) p.push('no scienced.slug');
-    for (const x of v.scienced?.published || []) if (!/^https:\/\/scienced\.org\//.test(v.scienced.url || '') || !x.version || !/^[0-9a-f]{64}$/.test(x.model_sha256 || '')) p.push('a scienced.published entry needs the url, version and model_sha256');
+    // an entry for an earlier version made outside this unit may carry only the hash's prefix it was reported with
+    for (const x of v.scienced?.published || []) if (!/^https:\/\/scienced\.org\//.test(v.scienced.url || '') || !x.version || !(/^[0-9a-f]{64}$/.test(x.model_sha256 || '') || /^[0-9a-f]{8,63}$/.test(x.model_sha256_prefix || ''))) p.push('a scienced.published entry needs the url, version and model_sha256 (or model_sha256_prefix)');
   }
   for (const i of v.inputs || []) {
     if (!i.name) p.push('an input has no name');

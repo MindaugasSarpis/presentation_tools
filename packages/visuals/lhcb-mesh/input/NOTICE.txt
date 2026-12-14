@@ -1,0 +1,14 @@
+scene.glb (published as @mindaugas/explainers/lhcb-detector, v3-v4; not
+committed here, it is served from Scienced's model store): LHCb's Run 3
+detector as decimated surfaces, made by build_mesh.py from lhcb-mesh.glb
+(cern_outreach_talks, talks/2026_10_23_Innoday/hero/export_mesh.py).
+
+Source geometry: LHCb's DD4hep detector description, https://gitlab.cern.ch/lhcb/Detector
+  (c) Copyright CERN for the benefit of the LHCb Collaboration.
+  Licensed under the GNU General Public License, version 3: https://www.gnu.org/licenses/gpl-3.0.html
+Converted to glTF (LHCb.glb) by the HSF Phoenix project, https://github.com/HSF/phoenix
+  Licensed under the Apache License, version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+The person for scale: Blender Studio's Human Base Meshes v1.4.1, CC0.
+The derived model is distributed under the GPL-3.0, with these notices kept.
+Its source: lhcb-mesh.glb and export_mesh.py (public, cern_outreach_talks),
+build_mesh.py and anchors.json (this folder).

@@ -1,0 +1,202 @@
+{
+  "format": 1,
+  "title": "The LHCb detector",
+  "summary": "LHCb's Run 3 detector as simplified surfaces, with a person for scale. Its sub-detectors stand one behind another along the beam over about 20 metres.",
+  "shareStep": "side",
+  "scene": {
+    "model": "./scene.glb",
+    "toggle": [
+      "velo",
+      "rich1",
+      "ut",
+      "magnet",
+      "scifi",
+      "rich2",
+      "ecal",
+      "hcal",
+      "muon",
+      "person",
+      "scifi_focus"
+    ]
+  },
+  "steps": [
+    {
+      "id": "side",
+      "title": "A forward spectrometer",
+      "body": "LHCb records the particles thrown forward on one side of a proton collision. Its sub-detectors stand one behind another over about 20 metres, from the vertex locator at the collision point to the muon walls at the far end.\n\nThe figure on the right is a person, for scale.",
+      "camera": {
+        "position": "cam_side",
+        "target": "look_side",
+        "fov": 54.8
+      },
+      "show": [
+        "velo",
+        "rich1",
+        "ut",
+        "magnet",
+        "scifi",
+        "rich2",
+        "ecal",
+        "hcal",
+        "muon",
+        "person"
+      ],
+      "play": [],
+      "labels": [
+        {
+          "anchor": "label_velo",
+          "text": "Vertex locator"
+        },
+        {
+          "anchor": "label_rich1",
+          "text": "RICH1"
+        },
+        {
+          "anchor": "label_magnet",
+          "text": "Dipole magnet"
+        },
+        {
+          "anchor": "label_scifi",
+          "text": "SciFi tracker"
+        },
+        {
+          "anchor": "label_rich2",
+          "text": "RICH2"
+        },
+        {
+          "anchor": "label_ecal",
+          "text": "Calorimeters"
+        },
+        {
+          "anchor": "label_muon",
+          "text": "Muon stations"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Length",
+          "value": "21 m"
+        },
+        {
+          "label": "Height",
+          "value": "10 m"
+        },
+        {
+          "label": "Width",
+          "value": "13 m"
+        },
+        {
+          "label": "Weight",
+          "value": "5600 tonnes"
+        }
+      ]
+    },
+    {
+      "id": "side-approach",
+      "title": "From the collision point",
+      "body": "Closer to the collision point. Protons collide inside the vertex locator, which finds where each collision happened and where short-lived particles decayed. RICH1 tells particle types apart by the Cherenkov light they give off, and the upstream tracker measures tracks before the magnet bends them.",
+      "camera": {
+        "position": "cam_side-approach",
+        "target": "look_side-approach",
+        "fov": 54.8
+      },
+      "show": [
+        "velo",
+        "rich1",
+        "ut",
+        "magnet",
+        "scifi",
+        "rich2",
+        "ecal",
+        "hcal",
+        "muon",
+        "person"
+      ],
+      "play": [],
+      "labels": [
+        {
+          "anchor": "label_velo",
+          "text": "Vertex locator"
+        },
+        {
+          "anchor": "label_rich1",
+          "text": "RICH1"
+        },
+        {
+          "anchor": "label_ut",
+          "text": "Upstream tracker"
+        },
+        {
+          "anchor": "label_magnet",
+          "text": "Dipole magnet"
+        }
+      ],
+      "facts": []
+    },
+    {
+      "id": "scifi",
+      "title": "The SciFi tracker",
+      "body": "Behind the magnet, in orange, stand the three stations of the Scintillating Fibre tracker: 12 layers built from more than 11,000 km of plastic fibre 250 micrometres thick, about 8 to 9.3 m from the collision point.",
+      "camera": {
+        "position": "cam_scifi",
+        "target": "look_scifi",
+        "fov": 54.8
+      },
+      "show": [
+        "velo",
+        "rich1",
+        "ut",
+        "magnet",
+        "rich2",
+        "ecal",
+        "hcal",
+        "muon",
+        "person",
+        "scifi_focus"
+      ],
+      "play": [],
+      "labels": [
+        {
+          "anchor": "label_scifi_focus",
+          "text": "SciFi tracker"
+        },
+        {
+          "anchor": "label_magnet",
+          "text": "Dipole magnet"
+        },
+        {
+          "anchor": "label_rich2",
+          "text": "RICH2"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Fibre",
+          "value": "11,000+ km"
+        },
+        {
+          "label": "Layers",
+          "value": "12 in 3 stations"
+        },
+        {
+          "label": "Readout channels",
+          "value": "524,288"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "CERN · LHCb (size, weight, layout)",
+      "url": "https://home.cern/science/experiments/lhcb"
+    },
+    {
+      "title": "LHCb Collaboration · The LHCb Upgrade I (SciFi tracker)",
+      "url": "https://arxiv.org/abs/2305.10515"
+    },
+    {
+      "title": "3D model: LHCb geometry © CERN for the LHCb Collaboration, GPL-3.0, via HSF Phoenix; person CC0",
+      "url": "https://github.com/MindaugasSarpis/cern_outreach_talks/blob/main/talks/2026_10_23_Innoday/hero/export_mesh.py"
+    }
+  ]
+}

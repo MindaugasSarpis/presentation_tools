@@ -1,0 +1,151 @@
+{
+  "id": "lhcb-mesh",
+  "version": "1.0.0",
+  "kind": "scienced",
+  "title": "The LHCb detector as plain meshes: a Scienced explainer that every shipped Scienced viewer draws (3 steps)",
+  "licence": "GPL-3.0 (the model: derived from LHCb's DD4hep geometry, (c) CERN for the benefit of the LHCb Collaboration, through HSF Phoenix's glTF, Apache-2.0; the person: Blender Human Base Meshes, CC0); see input/NOTICE.txt. The model is not committed or hosted here: Scienced stores the published one. Code: MIT.",
+  "credit": "LHCb detector geometry (c) CERN for the benefit of the LHCb Collaboration, GPL-3.0, via HSF Phoenix",
+  "inputs": [
+    {
+      "name": "LHCb_light-draco.glb",
+      "sha256": "3562547e6b128623f7f60ef260429872f97383d6196f387f84a444b24e5ce620",
+      "url": "https://raw.githubusercontent.com/HSF/phoenix/6b8bb197e871bf0384b2c534eaf62f3d10d78ee1/packages/phoenix-ng/projects/phoenix-app/src/assets/geometry/LHCb/LHCb.glb.zip",
+      "unzip": {
+        "sha256": "379e948aebe84e76b3e6cb5a72ac9267b2552088650d1685841b2a718d6a6d9d",
+        "member": "home/sponce/Downloads/LHCb_light-draco.glb"
+      },
+      "licence": "GPL-3.0 (LHCb DD4hep geometry) through Apache-2.0 (Phoenix)",
+      "provenance": "HSF Phoenix, LHCb.glb.zip at commit 6b8bb19 (25 Jul 2025, the last change to that folder on 13 Dec 2026); its one member"
+    },
+    {
+      "name": "human_base_meshes_bundle.blend",
+      "sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "licence": "CC0 (Blender Studio, Human Base Meshes v1.4.1)",
+      "provenance": "Blender Studio's Human Base Meshes bundle v1.4.1 (hbm.zip, sha256 811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515, 50 643 039 B), unpacked; downloaded for Innoday in Oct 2026 (~/.cache/outreach_talks/humans). No stable URL recorded: put it at $SLIDEV_VISUALS_INPUTS by hand.",
+      "manual": true
+    },
+    {
+      "name": "anchors.json",
+      "path": "input/anchors.json",
+      "sha256": "7dd9ea77d82dd0dc492ffeab2900be2eb5f4afca84632d5a51348bcd6180ca29",
+      "licence": "MIT (camera and label points)",
+      "provenance": "Scienced branch explainers/sync-published f4936ec content/explainers/lhcb-detector/anchors.json: the cam_/look_/label_ empties of `visuals export scienced lhcb-shaded` at visuals-v0.3.0"
+    },
+    {
+      "name": "explainer.json",
+      "path": "input/explainer.json",
+      "sha256": "5dac4c096e01314ca084394a5ae64c46180767671203dfcb3722c15665222208",
+      "licence": "text: as the repository",
+      "provenance": "the v4 manifest as uploaded (Scienced branch explainers/sync-published f4936ec)"
+    },
+    {
+      "name": "NOTICE.txt",
+      "path": "input/NOTICE.txt",
+      "sha256": "b5f7e3fe7cb7292cd51f3cc7dff5b7287ba3ceb66c4cd5ff6be6323596debbc8",
+      "licence": "the notice the GPL-3.0 asks to keep",
+      "provenance": "Scienced branch explainers/sync-published f4936ec"
+    }
+  ],
+  "bake": {
+    "cmd": [
+      "bash",
+      "{dir}/build.sh",
+      "{outdir}",
+      "{indir}"
+    ],
+    "heavy": true,
+    "outputs": {
+      "lhcb-mesh.glb": "lhcb-mesh-{version}.decimated.glb",
+      "scene.glb": "lhcb-mesh-{version}.glb",
+      "explainer.json": "lhcb-mesh-{version}.explainer.json"
+    },
+    "tools": {
+      "blender": "4.5.14 LTS",
+      "python": "3 (stdlib)",
+      "gltfpack": "0.25.0 (npx)"
+    },
+    "note": "Blender's decimation of Phoenix's geometry gives Innoday's lhcb-mesh.glb (talks/2026_10_23_Innoday, cern_outreach_talks 404f3a7) byte for byte; build_mesh.py and gltfpack give the published model byte for byte."
+  },
+  "data": {},
+  "build": {
+    "outputs": {
+      "lhcb-mesh-1.0.0.decimated.glb": {
+        "sha256": "4281faee127f02014f7ab7cb02cb8753a6751e93923716fadb37162c1f455a77",
+        "size": 5878932
+      },
+      "lhcb-mesh-1.0.0.glb": {
+        "sha256": "fbf53fd256f267bf1814fb5bf7463c408208a1bf2be9210ce195f98fbc587910",
+        "size": 1284332
+      },
+      "lhcb-mesh-1.0.0.explainer.json": {
+        "sha256": "5dac4c096e01314ca084394a5ae64c46180767671203dfcb3722c15665222208",
+        "size": 5014
+      }
+    }
+  },
+  "scienced": {
+    "slug": "lhcb-detector",
+    "url": "https://scienced.org/@mindaugas/explainers/lhcb-detector",
+    "published": [
+      {
+        "version": 1,
+        "visual": "lhcb-shaded 1.1.0 (grains, visuals export scienced at visuals-v0.3.0)",
+        "note": "582,855 grains, a credits step; 4.75 MB. Not this unit: the grain export of lhcb-shaded (only the sha256 prefix was reported)",
+        "model_sha256_prefix": "f6cc89e0"
+      },
+      {
+        "version": 2,
+        "visual": "lhcb-shaded (grains, --max-grains 150000 --mobile-grains 100000, alphaScale ×1.853)",
+        "note": "1.32 MB, no credits step (only the sha256 prefix was reported)",
+        "model_sha256_prefix": "188a615a"
+      },
+      {
+        "version": 3,
+        "visual": "1.0.0",
+        "model_sha256": "fbf53fd256f267bf1814fb5bf7463c408208a1bf2be9210ce195f98fbc587910",
+        "note": "meshes, so released iOS builds run it smoothly; the scifi step shows scifi_focus"
+      },
+      {
+        "version": 4,
+        "visual": "1.0.0",
+        "model_sha256": "fbf53fd256f267bf1814fb5bf7463c408208a1bf2be9210ce195f98fbc587910",
+        "note": "the same model; labels on the sub-detectors, more text in side-approach, sources down to 3 with the one-line credit"
+      }
+    ],
+    "publisher": "the Scienced session, through the owner's agent token"
+  },
+  "presets": {
+    "side": {
+      "step": "side"
+    },
+    "side-approach": {
+      "step": "side-approach"
+    },
+    "scifi": {
+      "step": "scifi"
+    }
+  },
+  "goldens": [
+    "side",
+    "side-approach",
+    "scifi"
+  ],
+  "budget": {
+    "nodes": 31,
+    "triangles": 144355,
+    "bytes": 1284332,
+    "notes": "after gltfpack; KHR_mesh_quantization and EXT_meshopt_compression required (Scienced allows both)"
+  },
+  "usedBy": [
+    {
+      "talk": "scienced.org",
+      "how": "published explainer, v3-v4, public",
+      "pin": "visual 1.0.0"
+    },
+    {
+      "talk": "2026_10_23_Innoday",
+      "how": "the decimated mesh (its lhcb-mesh.glb) in its close",
+      "pin": "slidev-videos#v0.8.3"
+    }
+  ]
+}
