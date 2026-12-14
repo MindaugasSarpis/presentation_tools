@@ -1,0 +1,12 @@
+/* Scienced's explainer runtime stepped through a whole manifest, for local clips and timed stills only. */
+@import "../../src/styles/tokens.css";
+@import "../../src/styles/explainers.css";
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--lab-bg-deepest); }
+.stage { position: fixed; inset: 0; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.labels { position: absolute; inset: 0; pointer-events: none; }
+.caption { position: fixed; left: 28px; bottom: 24px; display: flex; gap: 12px; align-items: baseline; padding: 8px 14px;
+  background: var(--lab-bg-card); border: 1.5px solid var(--lab-ink-system); color: var(--lab-ink-system);
+  font-family: var(--font-body); font-size: 20px; font-weight: 600; }
+.caption .n { font-size: 13px; letter-spacing: 0.08em; color: var(--lab-cobalt); }
+.caption[hidden] { display: none; }

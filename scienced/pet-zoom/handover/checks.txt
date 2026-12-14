@@ -1,0 +1,6 @@
+manifest: ok (format 1, "How a PET scanner builds a picture from pairs of photons", 15 steps, 21 toggled, 12 sources)
+text: no TODO
+glb: ok (inspectGlb)
+references: ok (every toggle, camera, label and clip is in the model)
+size: ok, 0.84 MB (limit 12 MB)
+ALL CHECKS PASS
