@@ -84,6 +84,14 @@ groups, show per preset, sources, credits).
   - lhcb-shaded's lighting is baked into both: brightness ·mix(shade, 1, |n·L|)·(1 + edgeGain·edge),
     colour ·mix(0.8, 1.05, |n·L|). Edge grains are a sub-node of their own (`<part>_edges`, 0.75 the size)
     under the toggled `<part>` node.
+  - A step that focuses one part: lhcb-shaded's `scifi`, LPPM's click; in the builder, uFocus = 1, which turns
+    that part white at ×1.2, every other part ×0.12 and the person ×0.5. Scienced can show and hide nodes but
+    not recolour them, so the focus is nodes of its own, hidden on the other steps:
+    - `scifi_focus`;
+    - `context`: every 8th grain of the rest at 8 × 0.12, the same light from fewer grains;
+    - `person_dim`.
+
+    They cost about 1 MB; `--no-focus` leaves them out (`visual.json` `export.scienced.focus`).
   - The beam pipe is left out, as the stage leaves it out.
 - **instanced route:** each grain is an instance of an 8-triangle octahedron of the grain's diameter, with
   instance `_COLOR_0`. Thinned to 36 000 instances (288 000 triangles). Scienced's stock viewer draws it as
@@ -116,7 +124,18 @@ On a POINTS node (or its parent, when a mesh loads as a group), `extras.grains`:
 On the root node, `extras`:
 - `stageBackground` (`#050507`, dark theme only): the stage's background instead of the page colour;
 - `fog: false`;
+- `toneMapping: "aces"`, `exposure: 1.05` (dark theme only): the stage's renderer (space.js), in place of
+  Scienced's Neutral;
 - `visual: "<id>@<version>"`.
+
+**How the hook draws them** (as prototyped in Scienced's spike):
+- Additive grains accumulate in linear light in a HalfFloat target (4× MSAA). Tone mapping and sRGB are
+  applied once, on a full-screen quad. Encoding each grain before blending made the picture about 3× too
+  bright.
+- With a `mobile` prefix drawn, each grain's brightness is multiplied by (total/drawn)^(1/2.2), since a grain
+  emits (rgb·a)^2.2. Then the thinned cloud keeps its light: LHCb's prefix gives a mean luma of 6.2 against
+  7.2 in full, and 2.7 without the factor.
+- `scripts/scienced-reference.mjs` does the same accumulation and tone mapping.
 
 ## What Scienced's viewer needs
 
@@ -143,8 +162,9 @@ On the root node, `extras`:
 
 | visual (slug) | route | scene.glb | grains | mobile prefix (decoded) |
 |---|---|---|---|---|
-| lhcb-shaded (lhcb-detector) | points, dark | 3.74 MB | 451 360 | 112 840 (1.35 MB) |
-| | points, light | 3.59 MB | 451 360 | 112 840 (1.35 MB) |
+| lhcb-shaded (lhcb-detector) | points, dark | 4.76 MB | 582 855 (with the focus nodes) | 109 278 (1.31 MB) |
+| | points, dark, `--no-focus` | 3.74 MB | 451 360 | 112 840 (1.35 MB) |
+| | points, light | 4.58 MB | 582 855 | 109 278 (1.31 MB) |
 | | instanced | 0.48 MB | 36 002 (288k triangles) | all |
 | lis-module (scifi-light-injection) | points, dark | 0.91 MB | 152 665 | 114 497 (1.37 MB) |
 | | instanced | 0.38 MB | 35 999 | all |
@@ -163,6 +183,15 @@ Scienced's limits:
   - The export is the settled picture of each preset.
   - The globe is held at the object's `lon`, so the `arcs` preset, where the stage turns it to `focusLon`,
     is framed differently.
-- **The stage's render chain:** bloom and grading. The exported grains are dimmer and crisper.
+- **The stage's render chain:** bloom, vignette and grading. On d3d12, with the reference hook, mean luma
+  (golden against export):
+  - LHCb side: 3.8 against 7.3;
+  - the SciFi focus: 11.8 against 3.2 (the golden's glow is bloom);
+  - the LIS end: 12.4 against 18.2;
+  - the globe's Europe: 11.8 against 7.4 (its halo is bloom).
+
+  Scienced's study measured the same in its own runtime.
+- **The lhcb plugin's companions:** the cradles (`supports`) and the cavern floor are procedural builders
+  with no recipe yet. They are not in the export.
 - **Text:** labels, counters, facts. These are authored in Scienced (the `label_<group>` empties are
   there for them).
