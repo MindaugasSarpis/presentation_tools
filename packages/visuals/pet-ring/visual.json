@@ -1,0 +1,157 @@
+{
+  "id": "pet-ring",
+  "kind": "core",
+  "version": "1.0.0",
+  "title": "A PET ring of 6720 crystals: annihilations send two 511 keV photons back to back, each line between two hit crystals stays, and the image of a hot spot builds from the lines",
+  "module": "pet-ring.js",
+  "entry": "createPetScene",
+  "licence": "MIT (the owner's code; outreach_talks has no licence file, this package is MIT)",
+  "credit": "Scene core from the owner's World of Particles / Smart Tech lecture (outreach_talks, talk/smarttech)",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/pet-ring.js",
+    "sha256": "46d53e2e3862b05e652b318928de4b960be463fafee067ef009a505785ba12ae",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 (seven more 3D explainers as portable cores)",
+    "changes": "a marked capture hook (scenes, camera, renderer, lineEnds, t, lineCount, lineHead, gain, advance(dt), render()) in the returned object; nothing else"
+  },
+  "imports": [
+    "three"
+  ],
+  "inputs": [],
+  "presets": {
+    "ring": {
+      "t": 1.0,
+      "note": "the scanner from outside and above, before the first event"
+    },
+    "positron": {
+      "t": 2.2,
+      "note": "the first, slow event: the positron (warm dot) before it annihilates"
+    },
+    "photons": {
+      "t": 3.1,
+      "note": "two 511 keV photons flying apart back to back"
+    },
+    "line": {
+      "t": 4.0,
+      "note": "the two crystals flash; the line of response between them"
+    },
+    "first-lines": {
+      "t": 18,
+      "note": "faster events: a few dozen lines, crossing near the tracer"
+    },
+    "many-lines": {
+      "t": 23.5,
+      "note": "a couple of hundred lines, the camera swinging round to the axis"
+    },
+    "building": {
+      "t": 28,
+      "note": "the camera on the axis; two thousand lines and the picture forming"
+    },
+    "image": {
+      "t": 36,
+      "note": "6000 lines seen along the axis: the plain backprojection, the hot spot"
+    }
+  },
+  "budget": {
+    "drawCalls": 8,
+    "frameMs": 6,
+    "notes": "6720 instanced crystals; up to 6000 lines summed in a half-float target (all of them while the camera moves, only the changes once it stands), then one full-screen tone-map pass"
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "how": "<PetScene fallback=\"/figures/pet-ct-scanner-cermep.jpg\" />"
+    }
+  ],
+  "export": {
+    "scienced": {
+      "recipe": "scienced-port.js",
+      "seed": 1,
+      "slug": "pet-ring-port",
+      "title": "How a PET scanner builds an image from pairs of photons",
+      "summary": "A ring of scintillator crystals around a patient. Each positron from the tracer annihilates with an electron and sends two 511 keV photons in opposite directions; the scanner draws a line between the two crystals they hit. Thousands of lines cross where the tracer is.",
+      "steps": [
+        {
+          "id": "ring",
+          "t": 1.0,
+          "title": "A ring of crystals",
+          "body": "A PET scanner's detector: 6720 small scintillator crystals in modules around a bore 82 cm across, a photosensor board behind each block of crystals.",
+          "facts": [
+            {
+              "label": "Crystals",
+              "value": "6720"
+            },
+            {
+              "label": "Bore",
+              "value": "82 cm"
+            }
+          ]
+        },
+        {
+          "id": "positron",
+          "t": 2.2,
+          "title": "A positron",
+          "body": "The tracer sends out positrons. A positron travels a short way before it meets an electron."
+        },
+        {
+          "id": "photons",
+          "t": 3.1,
+          "clip": "first-event",
+          "title": "Two photons, back to back",
+          "body": "The positron and the electron annihilate. Two photons of 511 keV each leave in opposite directions.",
+          "facts": [
+            {
+              "label": "Each photon",
+              "value": "511 keV"
+            }
+          ]
+        },
+        {
+          "id": "line",
+          "t": 4.0,
+          "title": "A line between two hits",
+          "body": "Each photon stops in a crystal, which flashes. The scanner draws a line between the two crystals: the annihilation happened somewhere on it."
+        },
+        {
+          "id": "first-lines",
+          "t": 18,
+          "title": "More lines",
+          "body": "Event after event, each line stays. The lines cross where the tracer is."
+        },
+        {
+          "id": "many-lines",
+          "t": 23.5,
+          "title": "Hundreds of lines",
+          "body": "TODO (no narration in the lecture for this moment): events come faster; a couple of hundred lines, each still visible on its own."
+        },
+        {
+          "id": "building",
+          "t": 28,
+          "title": "The picture forms",
+          "body": "TODO (no narration in the lecture for this moment): seen along the scanner's axis, thousands of lines stop being read one by one and add up to a picture."
+        },
+        {
+          "id": "image",
+          "t": 36,
+          "title": "The image",
+          "body": "Six thousand lines, seen along the scanner's axis. Summed, they show a bright spot where the tracer is: the plain backprojection of the lines, and nothing else. The tracer itself is never drawn.",
+          "facts": [
+            {
+              "label": "Lines",
+              "value": "6000"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "Electron-positron annihilation (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Electron%E2%80%93positron_annihilation"
+        }
+      ]
+    }
+  }
+}

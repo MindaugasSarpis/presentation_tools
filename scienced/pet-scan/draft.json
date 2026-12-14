@@ -1,0 +1,3715 @@
+{
+ "draft": 1,
+ "title": "How a PET scanner sees where cells burn sugar",
+ "summary": "A sugar that carries radioactive fluorine collects where cells use the most glucose. Each decay ends in two photons flying apart, and a ring of crystals that catches both draws a line through the place they came from.",
+ "scene": {
+  "ground": "floor",
+  "parts": [
+   {
+    "id": "cradle",
+    "shape": "box",
+    "size": [
+     0.9,
+     0.6,
+     0.44
+    ],
+    "at": [
+     0,
+     0.3,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "housing",
+    "shape": "group",
+    "at": [
+     0,
+     0,
+     0.25
+    ]
+   },
+   {
+    "id": "housing_ring",
+    "shape": "torus",
+    "parent": "housing",
+    "radius": 0.8,
+    "tube": 0.38,
+    "at": [
+     0,
+     1.3,
+     0
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     2.0526,
+     1
+    ],
+    "color": "paper",
+    "finish": "gloss"
+   },
+   {
+    "id": "housing_base",
+    "shape": "box",
+    "parent": "housing",
+    "size": [
+     1.9,
+     0.46,
+     1.5
+    ],
+    "at": [
+     0,
+     0.23,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "housing_bezel",
+    "shape": "torus",
+    "parent": "housing",
+    "radius": 0.5,
+    "tube": 0.016,
+    "at": [
+     0,
+     1.3,
+     0.479
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "ring",
+    "shape": "group",
+    "at": [
+     0,
+     1.3,
+     0
+    ]
+   },
+   {
+    "id": "ring_band",
+    "shape": "torus",
+    "parent": "ring",
+    "radius": 0.705,
+    "tube": 0.05,
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     3.8,
+     1
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "block_00",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.58,
+     0.0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -90.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_01",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.5602,
+     0.1501,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -75.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_02",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.5023,
+     0.29,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -60.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_03",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.4101,
+     0.4101,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -45.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_04",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.29,
+     0.5023,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -30.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_05",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.1501,
+     0.5602,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -15.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_06",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.0,
+     0.58,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_07",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.1501,
+     0.5602,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     15.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_08",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.29,
+     0.5023,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     30.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_09",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.4101,
+     0.4101,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     45.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_10",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.5023,
+     0.29,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     60.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_11",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.5602,
+     0.1501,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     75.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_12",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.58,
+     0.0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     90.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_13",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.5602,
+     -0.1501,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     105.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_14",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.5023,
+     -0.29,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     120.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_15",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.4101,
+     -0.4101,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     135.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_16",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.29,
+     -0.5023,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     150.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_17",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     -0.1501,
+     -0.5602,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     165.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_18",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.0,
+     -0.58,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     180.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_19",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.1501,
+     -0.5602,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     195.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_20",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.29,
+     -0.5023,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     210.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_21",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.4101,
+     -0.4101,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     225.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_22",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.5023,
+     -0.29,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     240.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "block_23",
+    "shape": "box",
+    "parent": "ring",
+    "size": [
+     0.122,
+     0.16,
+     0.36
+    ],
+    "at": [
+     0.5602,
+     -0.1501,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     255.0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "bed_base",
+    "shape": "box",
+    "size": [
+     0.4,
+     0.92,
+     1.5
+    ],
+    "at": [
+     0,
+     0.46,
+     2.2
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "bed_top",
+    "shape": "box",
+    "size": [
+     0.62,
+     0.14,
+     2.2
+    ],
+    "at": [
+     0,
+     0.99,
+     2.2
+    ],
+    "color": "paper"
+   },
+   {
+    "id": "couch_out",
+    "shape": "group",
+    "at": [
+     0,
+     1.22,
+     1.95
+    ]
+   },
+   {
+    "id": "pallet_out",
+    "shape": "box",
+    "parent": "couch_out",
+    "size": [
+     0.52,
+     0.05,
+     2.3
+    ],
+    "at": [
+     0,
+     -0.135,
+     0.33
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "body_solid",
+    "shape": "group",
+    "parent": "couch_out"
+   },
+   {
+    "id": "solid_torso",
+    "shape": "capsule",
+    "radius": 0.15,
+    "height": 0.66,
+    "at": [
+     0,
+     0,
+     -0.13
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1.27,
+     1,
+     0.73
+    ],
+    "parent": "body_solid",
+    "color": "sky",
+    "finish": "satin"
+   },
+   {
+    "id": "solid_head",
+    "shape": "sphere",
+    "radius": 0.105,
+    "at": [
+     0,
+     0.01,
+     -0.6
+    ],
+    "scale": [
+     0.9,
+     1.0,
+     1.1
+    ],
+    "parent": "body_solid",
+    "color": "sky",
+    "finish": "satin"
+   },
+   {
+    "id": "solid_leg_l",
+    "shape": "capsule",
+    "at": [
+     0.09,
+     -0.03,
+     0.62
+    ],
+    "radius": 0.07,
+    "height": 0.94,
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "body_solid",
+    "color": "sky",
+    "finish": "satin"
+   },
+   {
+    "id": "solid_leg_r",
+    "shape": "capsule",
+    "at": [
+     -0.09,
+     -0.03,
+     0.62
+    ],
+    "radius": 0.07,
+    "height": 0.94,
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "body_solid",
+    "color": "sky",
+    "finish": "satin"
+   },
+   {
+    "id": "solid_arm_l",
+    "shape": "capsule",
+    "radius": 0.045,
+    "height": 0.6,
+    "at": [
+     0.245,
+     -0.04,
+     -0.1
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "body_solid",
+    "color": "sky",
+    "finish": "satin"
+   },
+   {
+    "id": "solid_arm_r",
+    "shape": "capsule",
+    "radius": 0.045,
+    "height": 0.6,
+    "at": [
+     -0.245,
+     -0.04,
+     -0.1
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "body_solid",
+    "color": "sky",
+    "finish": "satin"
+   },
+   {
+    "id": "body_glass",
+    "shape": "group",
+    "parent": "couch_out"
+   },
+   {
+    "id": "glass_torso",
+    "shape": "capsule",
+    "radius": 0.15,
+    "height": 0.66,
+    "at": [
+     0,
+     0,
+     -0.13
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1.27,
+     1,
+     0.73
+    ],
+    "parent": "body_glass",
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "glass_head",
+    "shape": "sphere",
+    "radius": 0.105,
+    "at": [
+     0,
+     0.01,
+     -0.6
+    ],
+    "scale": [
+     0.9,
+     1.0,
+     1.1
+    ],
+    "parent": "body_glass",
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "glass_leg_l",
+    "shape": "capsule",
+    "at": [
+     0.09,
+     -0.03,
+     0.62
+    ],
+    "radius": 0.07,
+    "height": 0.94,
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "body_glass",
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "glass_leg_r",
+    "shape": "capsule",
+    "at": [
+     -0.09,
+     -0.03,
+     0.62
+    ],
+    "radius": 0.07,
+    "height": 0.94,
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "body_glass",
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "glass_arm_l",
+    "shape": "capsule",
+    "radius": 0.045,
+    "height": 0.6,
+    "at": [
+     0.245,
+     -0.04,
+     -0.1
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "body_glass",
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "glass_arm_r",
+    "shape": "capsule",
+    "radius": 0.045,
+    "height": 0.6,
+    "at": [
+     -0.245,
+     -0.04,
+     -0.1
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "body_glass",
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "hot_brain",
+    "shape": "sphere",
+    "parent": "body_glass",
+    "radius": 0.07,
+    "at": [
+     0,
+     0.015,
+     -0.6
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "hot_heart",
+    "shape": "sphere",
+    "parent": "body_glass",
+    "radius": 0.05,
+    "at": [
+     0.035,
+     0.02,
+     -0.27
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "hot_tumour",
+    "shape": "sphere",
+    "parent": "body_glass",
+    "radius": 0.04,
+    "at": [
+     0.08,
+     0.03,
+     0.0
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "couch_in",
+    "shape": "group",
+    "at": [
+     0,
+     1.22,
+     0
+    ]
+   },
+   {
+    "id": "pallet_in",
+    "shape": "box",
+    "parent": "couch_in",
+    "size": [
+     0.52,
+     0.05,
+     1.45
+    ],
+    "at": [
+     0,
+     -0.135,
+     0.755
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "scan_cut",
+    "shape": "cylinder",
+    "parent": "couch_in",
+    "radius": 0.153,
+    "height": 0.17,
+    "at": [
+     0,
+     0,
+     0.115
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1.27,
+     1,
+     0.73
+    ],
+    "color": "sky"
+   },
+   {
+    "id": "scan_leg_l",
+    "shape": "capsule",
+    "at": [
+     0.09,
+     -0.03,
+     0.62
+    ],
+    "radius": 0.07,
+    "height": 0.94,
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "couch_in",
+    "color": "sky"
+   },
+   {
+    "id": "scan_leg_r",
+    "shape": "capsule",
+    "at": [
+     -0.09,
+     -0.03,
+     0.62
+    ],
+    "radius": 0.07,
+    "height": 0.94,
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "parent": "couch_in",
+    "color": "sky"
+   },
+   {
+    "id": "src_tumour",
+    "shape": "sphere",
+    "parent": "couch_in",
+    "radius": 0.032,
+    "at": [
+     0.08,
+     0.03,
+     0.0
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "ghost",
+    "shape": "group",
+    "parent": "couch_in"
+   },
+   {
+    "id": "ghost_pallet",
+    "shape": "box",
+    "parent": "ghost",
+    "size": [
+     0.52,
+     0.05,
+     0.85
+    ],
+    "at": [
+     0,
+     -0.135,
+     -0.395
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "ghost_torso",
+    "shape": "capsule",
+    "parent": "ghost",
+    "radius": 0.15,
+    "height": 0.66,
+    "at": [
+     0,
+     0,
+     -0.13
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1.27,
+     1,
+     0.73
+    ],
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "ghost_head",
+    "shape": "sphere",
+    "parent": "ghost",
+    "radius": 0.105,
+    "at": [
+     0,
+     0.01,
+     -0.6
+    ],
+    "scale": [
+     0.9,
+     1.0,
+     1.1
+    ],
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "src_brain",
+    "shape": "sphere",
+    "parent": "ghost",
+    "radius": 0.07,
+    "at": [
+     0,
+     0.015,
+     -0.6
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "src_heart",
+    "shape": "sphere",
+    "parent": "ghost",
+    "radius": 0.05,
+    "at": [
+     0.035,
+     0.02,
+     -0.27
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "syringe",
+    "shape": "group",
+    "at": [
+     -0.4497,
+     1.4297,
+     2.2006
+    ],
+    "scale": 1.4,
+    "turn": [
+     39.8056,
+     0,
+     37.5322
+    ]
+   },
+   {
+    "id": "syringe_needle",
+    "shape": "cylinder",
+    "parent": "syringe",
+    "radius": 0.005,
+    "height": 0.12,
+    "at": [
+     0,
+     -0.18,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "syringe_barrel",
+    "shape": "cylinder",
+    "parent": "syringe",
+    "radius": 0.03,
+    "height": 0.2,
+    "at": [
+     0,
+     -0.02,
+     0
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "syringe_dose",
+    "shape": "cylinder",
+    "parent": "syringe",
+    "radius": 0.0315,
+    "height": 0.1,
+    "at": [
+     0,
+     -0.065,
+     0
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "syringe_plunger",
+    "shape": "cylinder",
+    "parent": "syringe",
+    "radius": 0.007,
+    "height": 0.1,
+    "at": [
+     0,
+     0.13,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "syringe_thumb",
+    "shape": "cylinder",
+    "parent": "syringe",
+    "radius": 0.026,
+    "height": 0.012,
+    "at": [
+     0,
+     0.186,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "pair",
+    "shape": "group",
+    "parent": "ring",
+    "at": [
+     0.08,
+     -0.05,
+     0
+    ]
+   },
+   {
+    "id": "photon_a",
+    "shape": "arrow",
+    "parent": "pair",
+    "from": [
+     -0.0604,
+     0.0353,
+     0.0
+    ],
+    "to": [
+     -0.1986,
+     0.116,
+     0.0
+    ],
+    "radius": 0.014,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "photon_b",
+    "shape": "arrow",
+    "parent": "pair",
+    "from": [
+     0.0604,
+     -0.0353,
+     0.0
+    ],
+    "to": [
+     0.1986,
+     -0.116,
+     0.0
+    ],
+    "radius": 0.014,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "hits",
+    "shape": "group",
+    "parent": "ring"
+   },
+   {
+    "id": "hit_a",
+    "shape": "box",
+    "parent": "hits",
+    "size": [
+     0.1342,
+     0.1696,
+     0.3744
+    ],
+    "at": [
+     -0.5023,
+     0.29,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     60.0
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "hit_b",
+    "shape": "box",
+    "parent": "hits",
+    "size": [
+     0.1342,
+     0.1696,
+     0.3744
+    ],
+    "at": [
+     0.5023,
+     -0.29,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     240.0
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "lor",
+    "shape": "tube",
+    "parent": "ring",
+    "path": [
+     [
+      0.4389,
+      -0.2597,
+      0.0
+     ],
+     [
+      -0.4417,
+      0.2549,
+      0.0
+     ]
+    ],
+    "radius": 0.009,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "lines",
+    "shape": "group",
+    "parent": "ring",
+    "at": [
+     0.08,
+     -0.05,
+     0
+    ]
+   },
+   {
+    "id": "line_0",
+    "shape": "tube",
+    "parent": "lines",
+    "path": [
+     [
+      0.4086,
+      -0.056,
+      0
+     ],
+     [
+      -0.5791,
+      0.0793,
+      0
+     ]
+    ],
+    "radius": 0.006,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "line_1",
+    "shape": "tube",
+    "parent": "lines",
+    "path": [
+     [
+      0.4165,
+      0.1093,
+      0
+     ],
+     [
+      -0.5416,
+      -0.1421,
+      0
+     ]
+    ],
+    "radius": 0.006,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "line_2",
+    "shape": "tube",
+    "parent": "lines",
+    "path": [
+     [
+      0.3653,
+      0.2773,
+      0
+     ],
+     [
+      -0.4187,
+      -0.3178,
+      0
+     ]
+    ],
+    "radius": 0.006,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "line_3",
+    "shape": "tube",
+    "parent": "lines",
+    "path": [
+     [
+      0.2492,
+      0.4264,
+      0
+     ],
+     [
+      -0.2463,
+      -0.4215,
+      0
+     ]
+    ],
+    "radius": 0.006,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "line_4",
+    "shape": "tube",
+    "parent": "lines",
+    "path": [
+     [
+      0.0721,
+      0.5263,
+      0
+     ],
+     [
+      -0.0616,
+      -0.4497,
+      0
+     ]
+    ],
+    "radius": 0.006,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "line_5",
+    "shape": "tube",
+    "parent": "lines",
+    "path": [
+     [
+      -0.1432,
+      0.546,
+      0
+     ],
+     [
+      0.1084,
+      -0.4132,
+      0
+     ]
+    ],
+    "radius": 0.006,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "line_6",
+    "shape": "tube",
+    "parent": "lines",
+    "path": [
+     [
+      -0.3549,
+      0.4676,
+      0
+     ],
+     [
+      0.2483,
+      -0.3271,
+      0
+     ]
+    ],
+    "radius": 0.006,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "pair_c",
+    "shape": "group",
+    "parent": "ring",
+    "at": [
+     0.08,
+     -0.05,
+     0
+    ]
+   },
+   {
+    "id": "photon_c_a",
+    "shape": "arrow",
+    "parent": "pair_c",
+    "from": [
+     -0.0353,
+     -0.0604,
+     0.0
+    ],
+    "to": [
+     -0.116,
+     -0.1986,
+     0.0
+    ],
+    "radius": 0.014,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "photon_c_b",
+    "shape": "arrow",
+    "parent": "pair_c",
+    "from": [
+     0.0353,
+     0.0604,
+     0.0
+    ],
+    "to": [
+     0.116,
+     0.1986,
+     0.0
+    ],
+    "radius": 0.014,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "tof",
+    "shape": "tube",
+    "parent": "ring",
+    "path": [
+     [
+      0.1232,
+      -0.0752,
+      0.0
+     ],
+     [
+      0.0368,
+      -0.0248,
+      0.0
+     ]
+    ],
+    "radius": 0.02,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "panel",
+    "shape": "group",
+    "at": [
+     -1.25,
+     0,
+     -1.3
+    ],
+    "turn": [
+     0,
+     140,
+     0
+    ]
+   },
+   {
+    "id": "panel_post",
+    "shape": "box",
+    "parent": "panel",
+    "size": [
+     0.2,
+     0.9,
+     0.14
+    ],
+    "at": [
+     0,
+     0.45,
+     -0.02
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "panel_frame",
+    "shape": "box",
+    "parent": "panel",
+    "size": [
+     1.24,
+     0.94,
+     0.07
+    ],
+    "at": [
+     0,
+     1.36,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "panel_screen",
+    "shape": "box",
+    "parent": "panel",
+    "size": [
+     1.14,
+     0.84,
+     0.02
+    ],
+    "at": [
+     0,
+     1.36,
+     0.03
+    ],
+    "color": "ink",
+    "finish": "matte"
+   },
+   {
+    "id": "slice",
+    "shape": "cylinder",
+    "parent": "panel",
+    "radius": 0.2,
+    "height": 0.012,
+    "at": [
+     0,
+     1.36,
+     0.046
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1.9,
+     1,
+     1.1
+    ],
+    "color": "sky",
+    "finish": "matte"
+   },
+   {
+    "id": "slice_spot",
+    "shape": "sphere",
+    "parent": "panel",
+    "radius": 0.07,
+    "at": [
+     -0.16,
+     1.42,
+     0.052
+    ],
+    "scale": [
+     1,
+     1,
+     0.2
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "anatomy",
+    "shape": "group",
+    "parent": "panel",
+    "at": [
+     0,
+     1.36,
+     0.054
+    ]
+   },
+   {
+    "id": "anatomy_skin",
+    "shape": "torus",
+    "parent": "anatomy",
+    "radius": 0.2,
+    "tube": 0.012,
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1.9,
+     0.5,
+     1.1
+    ],
+    "color": "paper",
+    "finish": "matte"
+   },
+   {
+    "id": "anatomy_spine",
+    "shape": "cylinder",
+    "parent": "anatomy",
+    "radius": 0.05,
+    "height": 0.01,
+    "at": [
+     0,
+     -0.12,
+     0
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "color": "paper",
+    "finish": "matte"
+   },
+   {
+    "id": "anatomy_organ",
+    "shape": "cylinder",
+    "parent": "anatomy",
+    "radius": 0.1,
+    "height": 0.008,
+    "at": [
+     0.16,
+     0.02,
+     0
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1.35,
+     1,
+     0.9
+    ],
+    "color": "bone",
+    "finish": "matte"
+   },
+   {
+    "id": "ct",
+    "shape": "group",
+    "at": [
+     0,
+     1.3,
+     0.62
+    ]
+   },
+   {
+    "id": "ct_cradle",
+    "shape": "box",
+    "parent": "ct",
+    "size": [
+     0.9,
+     0.56,
+     0.2
+    ],
+    "at": [
+     0,
+     -1.02,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "ct_rotor",
+    "shape": "group",
+    "parent": "ct"
+   },
+   {
+    "id": "ct_ring",
+    "shape": "torus",
+    "parent": "ct_rotor",
+    "radius": 0.68,
+    "tube": 0.045,
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1.8,
+     1
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "ct_tube",
+    "shape": "box",
+    "parent": "ct_rotor",
+    "size": [
+     0.24,
+     0.16,
+     0.18
+    ],
+    "at": [
+     0,
+     0.6,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "ct_detector",
+    "shape": "box",
+    "parent": "ct_rotor",
+    "size": [
+     0.56,
+     0.07,
+     0.16
+    ],
+    "at": [
+     0,
+     -0.61,
+     0
+    ],
+    "color": "paper"
+   },
+   {
+    "id": "atom",
+    "shape": "group",
+    "at": [
+     0,
+     16,
+     0
+    ]
+   },
+   {
+    "id": "tissue",
+    "shape": "box",
+    "parent": "atom",
+    "size": [
+     2.5,
+     1.2,
+     0.9
+    ],
+    "at": [
+     0.05,
+     0,
+     0
+    ],
+    "color": "sky",
+    "finish": "glass"
+   },
+   {
+    "id": "nucleon_0",
+    "shape": "sphere",
+    "parent": "atom",
+    "radius": 0.08,
+    "at": [
+     -0.855,
+     0.05,
+     0.04
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "nucleon_1",
+    "shape": "sphere",
+    "parent": "atom",
+    "radius": 0.08,
+    "at": [
+     -0.985,
+     0.05,
+     -0.04
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "nucleon_2",
+    "shape": "sphere",
+    "parent": "atom",
+    "radius": 0.08,
+    "at": [
+     -0.92,
+     -0.065,
+     0.06
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "nucleon_3",
+    "shape": "sphere",
+    "parent": "atom",
+    "radius": 0.08,
+    "at": [
+     -0.92,
+     -0.05,
+     -0.065
+    ],
+    "color": "bone"
+   },
+   {
+    "id": "track",
+    "shape": "tube",
+    "parent": "atom",
+    "path": [
+     [
+      -0.8,
+      0.04,
+      0.02
+     ],
+     [
+      -0.52,
+      0.27,
+      0.1
+     ],
+     [
+      -0.33,
+      0.03,
+      -0.1
+     ],
+     [
+      -0.1,
+      0.3,
+      0.06
+     ],
+     [
+      0.08,
+      0.1,
+      0.16
+     ],
+     [
+      0.2,
+      -0.23,
+      0.02
+     ],
+     [
+      0.42,
+      -0.08,
+      -0.12
+     ],
+     [
+      0.47,
+      0.17,
+      0.02
+     ],
+     [
+      0.6,
+      0.2,
+      0.1
+     ],
+     [
+      0.62,
+      -0.16,
+      0.0
+     ],
+     [
+      0.86,
+      0.04,
+      0.04
+     ]
+    ],
+    "radius": 0.011,
+    "straight": true,
+    "color": "vermilion",
+    "finish": "matte"
+   },
+   {
+    "id": "positron",
+    "shape": "sphere",
+    "parent": "atom",
+    "radius": 0.055,
+    "at": [
+     -0.8,
+     0.04,
+     0.02
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "electron",
+    "shape": "sphere",
+    "parent": "atom",
+    "radius": 0.055,
+    "at": [
+     0.9133,
+     0.0845,
+     0.0489
+    ],
+    "color": "ink",
+    "finish": "gloss"
+   },
+   {
+    "id": "annihilation",
+    "shape": "group",
+    "parent": "atom",
+    "at": [
+     0.86,
+     0.04,
+     0.04
+    ]
+   },
+   {
+    "id": "positron_end",
+    "shape": "sphere",
+    "parent": "annihilation",
+    "radius": 0.055,
+    "at": [
+     -0.1829,
+     -0.1524,
+     -0.0305
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "flash",
+    "shape": "sphere",
+    "parent": "annihilation",
+    "radius": 0.075,
+    "at": [
+     0.0114,
+     0.0095,
+     0.0019
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "gamma_a",
+    "shape": "arrow",
+    "parent": "annihilation",
+    "from": [
+     -0.0892,
+     0.107,
+     0.014
+    ],
+    "to": [
+     -0.2548,
+     0.3057,
+     0.0401
+    ],
+    "radius": 0.022,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "gamma_b",
+    "shape": "arrow",
+    "parent": "annihilation",
+    "from": [
+     0.0892,
+     -0.107,
+     -0.014
+    ],
+    "to": [
+     0.2548,
+     -0.3057,
+     -0.0401
+    ],
+    "radius": 0.022,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "blk",
+    "shape": "group",
+    "at": [
+     -14,
+     0,
+     -6
+    ]
+   },
+   {
+    "id": "blk_board",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     1.7,
+     0.08,
+     1.7
+    ],
+    "at": [
+     0,
+     0.04,
+     0
+    ],
+    "color": "bone",
+    "finish": "matte"
+   },
+   {
+    "id": "blk_cable",
+    "shape": "tube",
+    "parent": "blk",
+    "path": [
+     [
+      0.8,
+      0.05,
+      -0.35
+     ],
+     [
+      1.15,
+      0.05,
+      -0.4
+     ],
+     [
+      1.45,
+      0.05,
+      -0.15
+     ]
+    ],
+    "radius": 0.035,
+    "color": "copper",
+    "finish": "metal"
+   },
+   {
+    "id": "blk_sensor",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     1.14,
+     0.14,
+     1.14
+    ],
+    "at": [
+     0,
+     0.15,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "crystal_00",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     -0.405,
+     0.77,
+     -0.405
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_01",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     -0.405,
+     0.77,
+     -0.135
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_02",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     -0.405,
+     0.77,
+     0.135
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_03",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     -0.405,
+     0.77,
+     0.405
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_10",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     -0.135,
+     0.77,
+     -0.405
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_11",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     -0.135,
+     0.77,
+     -0.135
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_12",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     -0.135,
+     0.77,
+     0.135
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_13",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     -0.135,
+     0.77,
+     0.405
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_20",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     0.135,
+     0.77,
+     -0.405
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_21",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     0.135,
+     0.77,
+     -0.135
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_22",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     0.135,
+     0.77,
+     0.135
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_23",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     0.135,
+     0.77,
+     0.405
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_30",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     0.405,
+     0.77,
+     -0.405
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_31",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     0.405,
+     0.77,
+     -0.135
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_32",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     0.405,
+     0.77,
+     0.135
+    ],
+    "color": "glass",
+    "finish": "gloss"
+   },
+   {
+    "id": "crystal_hit",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     1.1,
+     0.215
+    ],
+    "at": [
+     0.405,
+     0.77,
+     0.405
+    ],
+    "color": "glass",
+    "finish": "glass"
+   },
+   {
+    "id": "blk_flash",
+    "shape": "sphere",
+    "parent": "blk",
+    "radius": 0.08,
+    "at": [
+     0.405,
+     0.92,
+     0.405
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "blk_pixel",
+    "shape": "box",
+    "parent": "blk",
+    "size": [
+     0.215,
+     0.03,
+     0.215
+    ],
+    "at": [
+     0.405,
+     0.225,
+     0.405
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "blk_photon",
+    "shape": "arrow",
+    "parent": "blk",
+    "from": [
+     0.405,
+     1.98,
+     0.405
+    ],
+    "to": [
+     0.405,
+     1.62,
+     0.405
+    ],
+    "radius": 0.03,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "blk_light_a",
+    "shape": "sphere",
+    "parent": "blk",
+    "radius": 0.028,
+    "at": [
+     0.405,
+     0.92,
+     0.405
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "blk_light_b",
+    "shape": "sphere",
+    "parent": "blk",
+    "radius": 0.028,
+    "at": [
+     0.405,
+     0.92,
+     0.405
+    ],
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "cern",
+    "shape": "group",
+    "at": [
+     14,
+     0,
+     -6
+    ]
+   },
+   {
+    "id": "bench",
+    "shape": "box",
+    "parent": "cern",
+    "size": [
+     1.9,
+     0.2,
+     1.0
+    ],
+    "at": [
+     0,
+     0.1,
+     0
+    ],
+    "color": "graphite"
+   },
+   {
+    "id": "plane_a",
+    "shape": "box",
+    "parent": "cern",
+    "size": [
+     0.12,
+     0.9,
+     0.9
+    ],
+    "at": [
+     -0.68,
+     0.65,
+     0
+    ],
+    "color": "paper"
+   },
+   {
+    "id": "plane_a_face",
+    "shape": "box",
+    "parent": "cern",
+    "size": [
+     0.02,
+     0.76,
+     0.76
+    ],
+    "at": [
+     -0.61,
+     0.65,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "plane_b",
+    "shape": "box",
+    "parent": "cern",
+    "size": [
+     0.12,
+     0.9,
+     0.9
+    ],
+    "at": [
+     0.68,
+     0.65,
+     0
+    ],
+    "color": "paper"
+   },
+   {
+    "id": "plane_b_face",
+    "shape": "box",
+    "parent": "cern",
+    "size": [
+     0.02,
+     0.76,
+     0.76
+    ],
+    "at": [
+     0.61,
+     0.65,
+     0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "mouse",
+    "shape": "sphere",
+    "parent": "cern",
+    "radius": 0.15,
+    "at": [
+     0,
+     0.3425,
+     0
+    ],
+    "scale": [
+     1.0,
+     0.95,
+     2.0
+    ],
+    "color": "sky"
+   },
+   {
+    "id": "mouse_head",
+    "shape": "sphere",
+    "parent": "cern",
+    "radius": 0.1,
+    "at": [
+     0,
+     0.3225,
+     0.35
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     1.2
+    ],
+    "color": "sky"
+   },
+   {
+    "id": "mouse_ear_l",
+    "shape": "sphere",
+    "parent": "cern",
+    "radius": 0.05,
+    "at": [
+     0.08,
+     0.4225,
+     0.31
+    ],
+    "color": "sky"
+   },
+   {
+    "id": "mouse_ear_r",
+    "shape": "sphere",
+    "parent": "cern",
+    "radius": 0.05,
+    "at": [
+     -0.08,
+     0.4225,
+     0.31
+    ],
+    "color": "sky"
+   },
+   {
+    "id": "mouse_tail",
+    "shape": "tube",
+    "parent": "cern",
+    "path": [
+     [
+      0,
+      0.2825,
+      -0.29
+     ],
+     [
+      0.08,
+      0.2325,
+      -0.45
+     ],
+     [
+      -0.04,
+      0.2225,
+      -0.62
+     ]
+    ],
+    "radius": 0.014,
+    "color": "sky"
+   },
+   {
+    "id": "mouse_lor",
+    "shape": "tube",
+    "parent": "cern",
+    "path": [
+     [
+      -0.6,
+      0.2105,
+      -0.102
+     ],
+     [
+      0.6,
+      0.4745,
+      0.042
+     ]
+    ],
+    "radius": 0.008,
+    "straight": true,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "mouse_pair",
+    "shape": "group",
+    "parent": "cern",
+    "at": [
+     0.0,
+     0.3425,
+     -0.03
+    ]
+   },
+   {
+    "id": "mouse_photon_a",
+    "shape": "arrow",
+    "parent": "mouse_pair",
+    "from": [
+     0.1164,
+     0.0256,
+     0.014
+    ],
+    "to": [
+     0.291,
+     0.064,
+     0.0349
+    ],
+    "radius": 0.016,
+    "color": "cobalt",
+    "finish": "glow"
+   },
+   {
+    "id": "mouse_photon_b",
+    "shape": "arrow",
+    "parent": "mouse_pair",
+    "from": [
+     -0.1164,
+     -0.0256,
+     -0.014
+    ],
+    "to": [
+     -0.291,
+     -0.064,
+     -0.0349
+    ],
+    "radius": 0.016,
+    "color": "cobalt",
+    "finish": "glow"
+   }
+  ],
+  "motions": [
+   {
+    "id": "tracer_glows",
+    "duration": 3,
+    "tracks": [
+     {
+      "kind": "pulse",
+      "part": "hot_brain",
+      "to": 1.25,
+      "cycles": 1
+     },
+     {
+      "kind": "pulse",
+      "part": "hot_heart",
+      "to": 1.25,
+      "cycles": 1
+     },
+     {
+      "kind": "pulse",
+      "part": "hot_tumour",
+      "to": 1.25,
+      "cycles": 1
+     },
+     {
+      "kind": "pulse",
+      "part": "src_brain",
+      "to": 1.25,
+      "cycles": 1
+     },
+     {
+      "kind": "pulse",
+      "part": "src_heart",
+      "to": 1.25,
+      "cycles": 1
+     },
+     {
+      "kind": "pulse",
+      "part": "src_tumour",
+      "to": 1.25,
+      "cycles": 1
+     }
+    ]
+   },
+   {
+    "id": "positron_wanders",
+    "duration": 3.6,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "positron",
+      "path": [
+       [
+        -0.8,
+        0.04,
+        0.02
+       ],
+       [
+        -0.52,
+        0.27,
+        0.1
+       ],
+       [
+        -0.33,
+        0.03,
+        -0.1
+       ],
+       [
+        -0.1,
+        0.3,
+        0.06
+       ],
+       [
+        0.08,
+        0.1,
+        0.16
+       ],
+       [
+        0.2,
+        -0.23,
+        0.02
+       ],
+       [
+        0.42,
+        -0.08,
+        -0.12
+       ],
+       [
+        0.47,
+        0.17,
+        0.02
+       ],
+       [
+        0.6,
+        0.2,
+        0.1
+       ],
+       [
+        0.62,
+        -0.16,
+        0.0
+       ],
+       [
+        0.86,
+        0.04,
+        0.04
+       ]
+      ],
+      "straight": true
+     }
+    ]
+   },
+   {
+    "id": "annihilate",
+    "duration": 2.4,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "positron_end",
+      "path": [
+       [
+        -0.1829,
+        -0.1524,
+        -0.0305
+       ],
+       [
+        -0.0305,
+        -0.0254,
+        -0.0051
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "pulse",
+      "part": "flash",
+      "to": 0.2,
+      "cycles": 1
+     },
+     {
+      "kind": "travel",
+      "part": "gamma_a",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        -0.3503,
+        0.4204,
+        0.0552
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "travel",
+      "part": "gamma_b",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0.3503,
+        -0.4204,
+        -0.0552
+       ]
+      ],
+      "straight": true
+     }
+    ]
+   },
+   {
+    "id": "photons_fly",
+    "duration": 2.0,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "photon_a",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        -0.3404,
+        0.1989,
+        0.0
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "travel",
+      "part": "photon_b",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0.3404,
+        -0.1989,
+        0.0
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "pulse",
+      "part": "hit_a",
+      "to": 0.92,
+      "cycles": 1
+     },
+     {
+      "kind": "pulse",
+      "part": "hit_b",
+      "to": 0.92,
+      "cycles": 1
+     }
+    ]
+   },
+   {
+    "id": "photons_fly_c",
+    "duration": 2.7,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "photon_c_a",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        -0.1482,
+        -0.2537,
+        0.0
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "travel",
+      "part": "photon_c_b",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0.1482,
+        0.2537,
+        0.0
+       ]
+      ],
+      "straight": true
+     }
+    ]
+   },
+   {
+    "id": "scintillate",
+    "duration": 2.6,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "blk_photon",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        -0.66,
+        0
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "pulse",
+      "part": "blk_flash",
+      "to": 0.3,
+      "cycles": 1
+     },
+     {
+      "kind": "pulse",
+      "part": "blk_pixel",
+      "to": 0.6,
+      "cycles": 1
+     },
+     {
+      "kind": "travel",
+      "part": "blk_light_a",
+      "straight": true,
+      "path": [
+       [
+        0.405,
+        0.92,
+        0.405
+       ],
+       [
+        0.315,
+        0.74,
+        0.465
+       ],
+       [
+        0.495,
+        0.56,
+        0.355
+       ],
+       [
+        0.335,
+        0.38,
+        0.435
+       ],
+       [
+        0.405,
+        0.25,
+        0.405
+       ]
+      ]
+     },
+     {
+      "kind": "travel",
+      "part": "blk_light_b",
+      "straight": true,
+      "path": [
+       [
+        0.405,
+        0.92,
+        0.405
+       ],
+       [
+        0.485,
+        0.8,
+        0.325
+       ],
+       [
+        0.325,
+        0.62,
+        0.385
+       ],
+       [
+        0.465,
+        0.42,
+        0.485
+       ],
+       [
+        0.405,
+        0.25,
+        0.405
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "ct_spins",
+    "duration": 6,
+    "tracks": [
+     {
+      "kind": "spin",
+      "part": "ct_rotor",
+      "axis": "z",
+      "turns": 3
+     }
+    ]
+   },
+   {
+    "id": "bed_slides",
+    "duration": 10,
+    "tracks": [
+     {
+      "kind": "bob",
+      "part": "couch_out",
+      "offset": [
+       0,
+       0,
+       -1.95
+      ]
+     }
+    ]
+   },
+   {
+    "id": "mouse_photons",
+    "duration": 2.2,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "mouse_photon_a",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0.309,
+        0.068,
+        0.0371
+       ]
+      ],
+      "straight": true
+     },
+     {
+      "kind": "travel",
+      "part": "mouse_photon_b",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        -0.309,
+        -0.068,
+        -0.0371
+       ]
+      ],
+      "straight": true
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "overview",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [],
+    "view": "three-quarter",
+    "orbit": 8,
+    "zoom": 1.1
+   },
+   "show": [
+    "housing",
+    "couch_out",
+    "body_solid"
+   ],
+   "play": [],
+   "labels": [
+    {
+     "part": "housing",
+     "text": "Gantry"
+    },
+    {
+     "part": "solid_torso",
+     "text": "Patient"
+    },
+    {
+     "part": "bed_top",
+     "text": "Bed"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "the-tracer",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "position": [
+     1.6,
+     2.95,
+     2.67
+    ],
+    "target": [
+     0.02,
+     1.22,
+     2.28
+    ]
+   },
+   "show": [
+    "housing",
+    "couch_out",
+    "body_glass",
+    "syringe"
+   ],
+   "play": [
+    "tracer_glows"
+   ],
+   "labels": [
+    {
+     "part": "syringe_dose",
+     "text": "Tracer dose"
+    },
+    {
+     "part": "hot_brain",
+     "text": "Brain"
+    },
+    {
+     "part": "hot_heart",
+     "text": "Heart"
+    },
+    {
+     "part": "hot_tumour",
+     "text": "Tumour"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "a-positron",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "atom"
+    ],
+    "view": "front",
+    "orbit": -18,
+    "zoom": 1.0
+   },
+   "show": [
+    "atom",
+    "positron"
+   ],
+   "play": [
+    "positron_wanders"
+   ],
+   "labels": [
+    {
+     "part": "nucleon_0",
+     "text": "Fluorine-18 nucleus"
+    },
+    {
+     "part": "positron",
+     "text": "Positron"
+    },
+    {
+     "part": "track",
+     "text": "Under one millimetre"
+    },
+    {
+     "part": "electron",
+     "text": "Electron"
+    },
+    {
+     "part": "tissue",
+     "text": "Tissue"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "annihilation",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "annihilation",
+     "electron"
+    ],
+    "view": "front",
+    "orbit": 22,
+    "zoom": 1.0
+   },
+   "show": [
+    "atom",
+    "annihilation"
+   ],
+   "play": [
+    "annihilate"
+   ],
+   "labels": [
+    {
+     "part": "positron_end",
+     "text": "Positron"
+    },
+    {
+     "part": "electron",
+     "text": "Electron"
+    },
+    {
+     "part": "flash",
+     "text": "Annihilation"
+    },
+    {
+     "part": "gamma_a",
+     "text": "Photon"
+    },
+    {
+     "part": "gamma_b",
+     "text": "511 kiloelectronvolts"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "the-ring",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "ring"
+    ],
+    "view": "front",
+    "orbit": 152,
+    "zoom": 1.0
+   },
+   "show": [
+    "couch_in",
+    "ghost",
+    "pair",
+    "hits"
+   ],
+   "play": [
+    "photons_fly",
+    "tracer_glows"
+   ],
+   "labels": [
+    {
+     "part": "ring",
+     "text": "Detector ring"
+    },
+    {
+     "part": "block_07",
+     "text": "Scintillator block"
+    },
+    {
+     "part": "src_tumour",
+     "text": "Tumour"
+    },
+    {
+     "part": "photon_a",
+     "text": "Photon"
+    },
+    {
+     "part": "hit_a",
+     "text": "Hit crystal"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "a-crystal",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "blk"
+    ],
+    "view": "three-quarter",
+    "orbit": 6,
+    "zoom": 1.0
+   },
+   "show": [
+    "blk"
+   ],
+   "play": [
+    "scintillate"
+   ],
+   "labels": [
+    {
+     "part": "blk_photon",
+     "text": "Photon"
+    },
+    {
+     "part": "crystal_03",
+     "text": "Scintillator crystals"
+    },
+    {
+     "part": "blk_flash",
+     "text": "Flash of light"
+    },
+    {
+     "part": "blk_pixel",
+     "text": "Photodetector"
+    },
+    {
+     "part": "blk_cable",
+     "text": "Electrical signal"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "coincidence",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "ring"
+    ],
+    "view": "front",
+    "orbit": 170,
+    "zoom": 1.05
+   },
+   "show": [
+    "couch_in",
+    "pair",
+    "hits",
+    "lor"
+   ],
+   "play": [
+    "photons_fly"
+   ],
+   "labels": [
+    {
+     "part": "hit_a",
+     "text": "First hit"
+    },
+    {
+     "part": "hit_b",
+     "text": "Second hit"
+    },
+    {
+     "part": "lor",
+     "text": "Line of response"
+    },
+    {
+     "part": "src_tumour",
+     "text": "Tumour"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "many-lines",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "ring"
+    ],
+    "view": "front",
+    "orbit": 178,
+    "zoom": 1.12
+   },
+   "show": [
+    "couch_in",
+    "lor",
+    "lines",
+    "pair",
+    "pair_c"
+   ],
+   "play": [
+    "photons_fly",
+    "photons_fly_c",
+    "tracer_glows"
+   ],
+   "labels": [
+    {
+     "part": "line_2",
+     "text": "Lines of response"
+    },
+    {
+     "part": "src_tumour",
+     "text": "Hot spot"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "reconstruction",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "ring",
+     "panel"
+    ],
+    "view": "front",
+    "orbit": 158,
+    "zoom": 1.0
+   },
+   "show": [
+    "couch_in",
+    "lor",
+    "lines",
+    "pair",
+    "pair_c",
+    "panel"
+   ],
+   "play": [
+    "photons_fly",
+    "photons_fly_c"
+   ],
+   "labels": [
+    {
+     "part": "line_2",
+     "text": "Lines of response"
+    },
+    {
+     "part": "panel_frame",
+     "text": "Reconstructed slice"
+    },
+    {
+     "part": "slice_spot",
+     "text": "Hot spot"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "time-of-flight",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "lor",
+     "hit_a",
+     "hit_b"
+    ],
+    "view": "front",
+    "orbit": 164,
+    "zoom": 0.74
+   },
+   "show": [
+    "couch_in",
+    "pair",
+    "hits",
+    "lor",
+    "tof"
+   ],
+   "play": [
+    "photons_fly"
+   ],
+   "labels": [
+    {
+     "part": "hit_a",
+     "text": "Earlier hit"
+    },
+    {
+     "part": "hit_b",
+     "text": "Later hit"
+    },
+    {
+     "part": "tof",
+     "text": "Likely origin"
+    },
+    {
+     "part": "lor",
+     "text": "Line of response"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "pet-ct",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "ring",
+     "ct",
+     "couch_out",
+     "panel"
+    ],
+    "view": "three-quarter",
+    "orbit": 75,
+    "zoom": 1.0
+   },
+   "show": [
+    "couch_out",
+    "body_glass",
+    "ct",
+    "panel",
+    "anatomy"
+   ],
+   "play": [
+    "ct_spins",
+    "bed_slides"
+   ],
+   "labels": [
+    {
+     "part": "ct_ring",
+     "text": "CT ring"
+    },
+    {
+     "part": "ct_tube",
+     "text": "X-ray tube"
+    },
+    {
+     "part": "ring",
+     "text": "PET ring"
+    },
+    {
+     "part": "panel_frame",
+     "text": "Fused image"
+    },
+    {
+     "part": "pallet_out",
+     "text": "Bed"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "cern-1977",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [
+     "plane_a",
+     "plane_b",
+     "mouse"
+    ],
+    "view": "three-quarter",
+    "orbit": -14,
+    "zoom": 0.95
+   },
+   "show": [
+    "cern"
+   ],
+   "play": [
+    "mouse_photons"
+   ],
+   "labels": [
+    {
+     "part": "plane_a",
+     "text": "Detector plane"
+    },
+    {
+     "part": "plane_b",
+     "text": "Detector plane"
+    },
+    {
+     "part": "mouse",
+     "text": "Mouse"
+    },
+    {
+     "part": "mouse_lor",
+     "text": "Line of response"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "today",
+   "title": "TODO",
+   "body": "TODO",
+   "camera": {
+    "focus": [],
+    "view": "low",
+    "orbit": -12,
+    "zoom": 1.0
+   },
+   "show": [
+    "housing",
+    "couch_out",
+    "body_solid"
+   ],
+   "play": [
+    "bed_slides"
+   ],
+   "labels": [
+    {
+     "part": "housing",
+     "text": "PET/CT scanner"
+    },
+    {
+     "part": "solid_torso",
+     "text": "Patient"
+    }
+   ],
+   "facts": []
+  }
+ ],
+ "sources": []
+}

@@ -1,0 +1,215 @@
+{
+  "format": 1,
+  "title": "How a PET scanner builds an image from pairs of photons",
+  "summary": "A ring of scintillator crystals around a patient. Each positron from the tracer annihilates with an electron and sends two 511 keV photons in opposite directions; the scanner draws a line between the two crystals they hit. Thousands of lines cross where the tracer is.",
+  "scene": {
+    "model": "./scene.glb",
+    "toggle": [
+      "s_ring",
+      "bg_ring",
+      "s_positron",
+      "bg_positron",
+      "s_photons",
+      "bg_photons",
+      "s_line",
+      "bg_line",
+      "s_first-lines",
+      "bg_first-lines",
+      "s_many-lines",
+      "bg_many-lines",
+      "s_building",
+      "bg_building",
+      "s_image",
+      "bg_image"
+    ]
+  },
+  "steps": [
+    {
+      "id": "ring",
+      "title": "A ring of crystals",
+      "body": "A PET scanner's detector: 6720 small scintillator crystals in modules around a bore 82 cm across, a photosensor board behind each block of crystals.",
+      "camera": {
+        "position": "cam_ring",
+        "target": "look_ring",
+        "fov": 44.04
+      },
+      "show": [
+        "s_ring",
+        "bg_ring"
+      ],
+      "facts": [
+        {
+          "label": "Crystals",
+          "value": "6720"
+        },
+        {
+          "label": "Bore",
+          "value": "82 cm"
+        }
+      ]
+    },
+    {
+      "id": "positron",
+      "title": "A positron",
+      "body": "The tracer sends out positrons. A positron travels a short way before it meets an electron.",
+      "camera": {
+        "position": "cam_positron",
+        "target": "look_positron",
+        "fov": 44.04
+      },
+      "show": [
+        "s_positron",
+        "bg_positron"
+      ],
+      "labels": [
+        {
+          "anchor": "at_positron_positron",
+          "text": "positron"
+        }
+      ]
+    },
+    {
+      "id": "photons",
+      "title": "Two photons, back to back",
+      "body": "The positron and the electron annihilate. Two photons of 511 keV each leave in opposite directions.",
+      "camera": {
+        "position": "cam_photons",
+        "target": "look_photons",
+        "fov": 44.04
+      },
+      "show": [
+        "s_photons",
+        "bg_photons"
+      ],
+      "play": [
+        "photons_event"
+      ],
+      "labels": [
+        {
+          "anchor": "at_photons_photon0",
+          "text": "511 keV photon"
+        },
+        {
+          "anchor": "at_photons_photon1",
+          "text": "511 keV photon"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Each photon",
+          "value": "511 keV"
+        }
+      ]
+    },
+    {
+      "id": "line",
+      "title": "A line between two hits",
+      "body": "Each photon stops in a crystal, which flashes. The scanner draws a line between the two crystals: the annihilation happened somewhere on it.",
+      "camera": {
+        "position": "cam_line",
+        "target": "look_line",
+        "fov": 44.04
+      },
+      "show": [
+        "s_line",
+        "bg_line"
+      ],
+      "labels": [
+        {
+          "anchor": "at_line_line",
+          "text": "line of response"
+        }
+      ]
+    },
+    {
+      "id": "first-lines",
+      "title": "More lines",
+      "body": "Event after event, each line stays. The lines cross where the tracer is.",
+      "camera": {
+        "position": "cam_first-lines",
+        "target": "look_first-lines",
+        "fov": 44.04
+      },
+      "show": [
+        "s_first-lines",
+        "bg_first-lines"
+      ],
+      "labels": [
+        {
+          "anchor": "at_first-lines_photon0",
+          "text": "511 keV photon"
+        },
+        {
+          "anchor": "at_first-lines_photon1",
+          "text": "511 keV photon"
+        }
+      ]
+    },
+    {
+      "id": "many-lines",
+      "title": "Hundreds of lines",
+      "body": "TODO (no narration in the lecture for this moment): events come faster; a couple of hundred lines, each still visible on its own.",
+      "camera": {
+        "position": "cam_many-lines",
+        "target": "look_many-lines",
+        "fov": 44.04
+      },
+      "show": [
+        "s_many-lines",
+        "bg_many-lines"
+      ]
+    },
+    {
+      "id": "building",
+      "title": "The picture forms",
+      "body": "TODO (no narration in the lecture for this moment): seen along the scanner's axis, thousands of lines stop being read one by one and add up to a picture.",
+      "camera": {
+        "position": "cam_building",
+        "target": "look_building",
+        "fov": 44.04
+      },
+      "show": [
+        "s_building",
+        "bg_building"
+      ],
+      "labels": [
+        {
+          "anchor": "at_building_hot",
+          "text": "where the lines cross"
+        }
+      ]
+    },
+    {
+      "id": "image",
+      "title": "The image",
+      "body": "Six thousand lines, seen along the scanner's axis. Summed, they show a bright spot where the tracer is: the plain backprojection of the lines, and nothing else. The tracer itself is never drawn.",
+      "camera": {
+        "position": "cam_image",
+        "target": "look_image",
+        "fov": 44.04
+      },
+      "show": [
+        "s_image",
+        "bg_image"
+      ],
+      "labels": [
+        {
+          "anchor": "at_image_hot",
+          "text": "where the lines cross"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Lines",
+          "value": "6000"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Electron-positron annihilation (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Electron%E2%80%93positron_annihilation"
+    }
+  ]
+}
