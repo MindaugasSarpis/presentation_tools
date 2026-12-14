@@ -25,7 +25,8 @@ The design, the inventory and the decisions are in
 
 ## In a talk
 
-Once the first tag exists (13 Dec 2026: not yet):
+Tagged `visuals-v0.1.0` (14 Dec 2026). Pin it beside the stage (it needs
+`slidev-addon-stage` >= 1.0.0-rc.7 as a peer; a talk already pins that):
 
 ```json
 "slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.1.0&path:/packages/visuals"
