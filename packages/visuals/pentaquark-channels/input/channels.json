@@ -570,7 +570,7 @@
       }
      ],
      "proposed_by": [
-      "LHCb Upgrade II physics case §9.2.1: search for the neutral (I3 = −1/2) pentaquark partner in Λb0→Λc+D−K*0, resonances in the Λc+D− subsystem"
+      "LHCb Upgrade II physics case §9.2.1: search for the neutral (I3 = −1/2) pentaquark partner in Λb0→Λc+D−K̄*0, resonances in the Λc+D− subsystem"
      ],
      "confidence": "medium",
      "note": "Efficiency about 50 times lower than Λb0→J/ψpK− (Upgrade II estimate). No publication of the decay found. The source prints the kaon as K̄*0 (arXiv:1808.08865, §9.2.1)."

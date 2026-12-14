@@ -176,7 +176,7 @@ function build(o, ctx) {
   g.add(pts); g.userData.grains = n
 
   // anchors and pins: each tile's front edge, each row's left end
-  const pins = [...L.towers.map((t) => [t.id, new Vector3(t.x, 0, t.z + hw + 0.1)]), ...L.rows.map((r, k) => [`row-${k}`, new Vector3(r.x, 0, r.z)])]
+  const pins = [...L.towers.map((t) => [t.id, new Vector3(t.x, 0, t.z + hw + 0.04)]), ...L.rows.map((r, k) => [`row-${k}`, new Vector3(r.x, 0, r.z)])]
   const s = stepper(o.name || 'channels')
   let now = 0, warm = 3
   const span = spanOf(L, T)   // the whole order has played

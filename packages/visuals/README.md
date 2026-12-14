@@ -94,7 +94,7 @@ the same table and follows the builder's pins:
 
 ```html
 <StageSteps :set="{ channels: 0 }" :clicks="{ 1: { channels: 1 } }" />
-<PentaquarkChannelLabels of="channels" :shown="$clicks > 0" :pose="{ at: [-0.75, 0, 1.35], dist: 12.6, yaw: 8, pitch: 52 }" />
+<PentaquarkChannelLabels of="channels" :shown="$clicks > 0" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
 ```
 
 `pose` is the slide's settled camera relative to the object (the preset `look`): where no frame is drawn (the

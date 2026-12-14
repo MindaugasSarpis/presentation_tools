@@ -15,7 +15,7 @@
 // places and turns then match). `aspect`: the slide's width over its height (16/9; 9/5 on an LED wall).
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import table from '../pentaquark-channels/input/channels.json'
-import { layout, levelsAt, STAGES } from '../pentaquark-channels/layout.js'
+import { layout, levelsAt, span, STAGES } from '../pentaquark-channels/layout.js'
 import meta from '../pentaquark-channels/visual.json'
 
 const props = defineProps({
@@ -35,6 +35,7 @@ const html = (s) => esc(String(s))
 const o = { ...meta.object, ...(props.object || {}) }
 const L = layout(table, o)
 const half = (o.width ?? 0.8) / 2
+const END = Math.max(0, span(L, o.timing))
 const items = table.families.flatMap((f) => f.channels.map((c) => { const t = L.towers.find((t) => t.id === c.id); return { id: c.id, status: c.status, stage: STAGES[t.stage], parent: html(c.parent), final: html(c.final), t } }))
 const rows = table.families.map((f, k) => ({ id: `row-${k}`, system: html(f.system), r: L.rows[k] }))
 // the legend's words are the table's status classes, no more: what is published, as of the table's date
@@ -56,7 +57,7 @@ function project(p) {
   return [0.5 + (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / (z * t * props.aspect) / 2, 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (z * t) / 2]
 }
 const still = {}
-for (const it of items) still[it.id] = project([it.t.x, 0, it.t.z + half + 0.1])
+for (const it of items) still[it.id] = project([it.t.x, 0, it.t.z + half + 0.04])
 for (const r of rows) still[r.id] = project([r.r.x, 0, r.r.z])
 
 const pins = reactive({ ...still })
@@ -77,13 +78,13 @@ function onPin(e) {
 // turned on with no frame drawn (a plate plays the order): the labels come up by the clock, as the builder would
 watch(() => props.shown, (on) => {
   cancelAnimationFrame(clock)
-  if (!on || live.value || typeof performance === 'undefined') return
+  if (!on || live.value || typeof requestAnimationFrame !== 'function') return
   const t0 = performance.now()
   const tick = () => {
     if (live.value) return
-    const lv = levelsAt((performance.now() - t0) / 1000, L, o.timing)
-    Object.assign(levels, lv)
-    if (lv.open < 1) clock = requestAnimationFrame(tick)
+    const e = (performance.now() - t0) / 1000
+    Object.assign(levels, levelsAt(e, L, o.timing))
+    if (e < END) clock = requestAnimationFrame(tick)   // until the whole order has played, whatever the timing
   }
   tick()
 })
@@ -108,7 +109,7 @@ const place = (id) => { const p = pins[id]; return p ? { left: `${(p[0] * 100).t
 <style>
 .slidev-layout .pcl { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; text-transform: none; letter-spacing: 0; }
 .slidev-layout .pcl.on { opacity: 1; }
-.pcl-ch, .pcl-row { position: absolute; transform: translate(-50%, 0); white-space: nowrap; text-align: center; line-height: 1.15; text-shadow: 0 0 6px rgba(0, 2, 6, 0.95), 0 0 2px rgba(0, 2, 6, 1); }
+.pcl-ch, .pcl-row { position: absolute; transform: translate(-50%, 0); white-space: nowrap; text-align: center; line-height: 1.08; text-shadow: 0 0 6px rgba(0, 2, 6, 0.95), 0 0 2px rgba(0, 2, 6, 1); }
 .pcl-ch { font-size: 0.64rem; color: #cfe2ff; }
 .pcl-ch.pcl-observed { font-size: 0.74rem; color: #fff; font-weight: 600; }
 .pcl-ch.pcl-evidence { font-size: 0.68rem; color: #e6efff; }

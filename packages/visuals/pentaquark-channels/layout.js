@@ -15,15 +15,15 @@ export const HEIGHTS = { observed: 1.6, evidence: 1.05, searched: 0.45, decay_se
 export function layout(table, o = {}) {
   const [dx, dz] = o.pitch || [1.9, 2.15]
   const H = { ...HEIGHTS, ...(o.heights || {}) }
-  const fams = table.families, cols = Math.max(...fams.map((f) => f.channels.length))
+  const fams = table.families || [], cols = Math.max(1, ...fams.map((f) => f.channels.length))
   // a row with tall towers stands further from the row behind it: seen from the front and above, a tower's top
   // reaches back over the floor by about 0.6 of its height, and the row behind has its labels there
   const zs = []
   fams.forEach((f, r) => {
     const tall = Math.max(...f.channels.map((c) => H[c.status] || 0))
-    zs.push(r ? zs[r - 1] + dz + Math.max(0, 0.6 * tall - 0.15) : 0)
+    zs.push(r ? zs[r - 1] + dz + Math.max(0, 0.6 * tall - 0.05) : 0)
   })
-  const w = (cols - 1) * dx, d = zs.at(-1)
+  const w = (cols - 1) * dx, d = zs.at(-1) ?? 0
   const towers = [], rows = [], order = [0, 0, 0]
   fams.forEach((f, r) => {
     const z = -d / 2 + zs[r]
@@ -55,4 +55,4 @@ export function levelsAt(e, L, timing = {}) {
 }
 
 // the whole order has played, s after the step
-export const span = (L, timing = {}) => { const T = { ...TIMING, ...timing }; return Math.max(...L.towers.map((t) => T[STAGES[t.stage]] + t.delay)) + 2.4 }
+export const span = (L, timing = {}) => { const T = { ...TIMING, ...timing }; return Math.max(T.field, ...L.towers.map((t) => T[STAGES[t.stage]] + t.delay)) + 2.4 }

@@ -10,10 +10,10 @@
   "inputs": [
     {
       "name": "channels.json",
-      "sha256": "e7916088c5a8a185251bdfb1b2398bf2028297148504b23c26d5138caca3f35c",
+      "sha256": "f4a325f213988875f1f2666d01c41c5f6ae55236f30ebe8484b759c9aa14f7c1",
       "path": "input/channels.json",
       "licence": "facts from published papers; the compilation is this project's",
-      "provenance": "Compiled on 14 Dec 2026 for LPPM's slide 10 (the owner: a heatmap of possible pentaquark channels where the AUGUSTAS schematic's output is): 27 b-hadron decay channels from LHCb's and CMS's papers, the PDG's 2026 pentaquark review (Karliner, Skwarnicki) and the papers that propose the open channels, each with its sources, a confidence and a note. Status classes: observed (a candidate at 5σ or more), evidence (3 to 5σ), searched (a published search, no significant signal), decay_seen (the decay observed, no pentaquark search published), unexplored (no publication of the decay found; a published source names the channel). Absence was checked against the INSPIRE list of LHCb papers, the PDG review and web searches, and, in the review before the release, against a title scan of INSPIRE's published papers of LHCb, CMS, ATLAS, Belle, Belle II, CDF and D0 for 2012-2026 (two channels came in by it); conference notes and unpublished preprints were not checked. The table's `not_listed` names the decays considered and left out, each with the reason. Three channels of the research were left out: two with no source naming them as a search channel, one open-charm search. The claims are in the talks' facts bank (lhcb-pentaquark-channels-observed, -evidence, -searched and the facts they cite)."
+      "provenance": "Compiled on 14 Dec 2026 for LPPM's slide 10 (the owner: a heatmap of possible pentaquark channels where the AUGUSTAS schematic's output is): 27 b-hadron decay channels from LHCb's and CMS's papers, the PDG's 2026 pentaquark review (Karliner, Skwarnicki) and the papers that propose the open channels, each with its sources, a confidence and a note. Status classes: observed (a candidate at 5σ or more), evidence (3 to 5σ), searched (a published search, no significant signal), decay_seen (the decay observed, no pentaquark search published), unexplored (no publication of the decay found; a published source names the channel). Absence was checked against the INSPIRE list of LHCb papers, the PDG review and web searches, and, in the review before the release, against a title scan of INSPIRE's published papers of LHCb, CMS, ATLAS, Belle, Belle II, CDF and D0 for 2012-2026 (two channels came in by it); conference notes and unpublished preprints were not checked. The table's `not_listed` names the decays considered and left out, each with the reason. The claims are in the talks' facts bank (lhcb-pentaquark-channels-observed, -evidence, -searched and the facts they cite)."
     }
   ],
   "bake": {
@@ -63,9 +63,9 @@
       "at": [
         -0.75,
         0.0,
-        1.35
+        1.45
       ],
-      "dist": 12.6,
+      "dist": 12.8,
       "yaw": 8,
       "pitch": 52,
       "note": "the whole field from above its front: every tile and the place for its label under it in view (the front row's labels end 5 % above the frame's bottom), the known channels (at the left of each row) not hiding the row behind"
@@ -74,16 +74,16 @@
       "at": [
         -0.75,
         0.0,
-        1.35
+        1.45
       ],
-      "dist": 12.6,
+      "dist": 12.8,
       "yaw": 8,
       "pitch": 52,
       "path": [
         [
           0,
           {
-            "dist": 12.9,
+            "dist": 13.1,
             "yaw": 4,
             "pitch": 54
           }
@@ -91,7 +91,7 @@
         [
           45,
           {
-            "dist": 12.4,
+            "dist": 12.6,
             "yaw": 13,
             "pitch": 50
           }
@@ -99,7 +99,7 @@
         [
           100,
           {
-            "dist": 12.8,
+            "dist": 13.0,
             "yaw": 4,
             "pitch": 53
           }
@@ -107,7 +107,7 @@
         [
           160,
           {
-            "dist": 12.5,
+            "dist": 12.7,
             "yaw": 12,
             "pitch": 51
           }
@@ -115,7 +115,7 @@
         [
           230,
           {
-            "dist": 12.6,
+            "dist": 12.8,
             "yaw": 8,
             "pitch": 52
           }
