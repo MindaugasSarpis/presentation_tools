@@ -195,6 +195,7 @@ export function bakeOnce(v, { quiet = false } = {}) {
   const outputs = {};
   for (const f of readdirSync(outdir)) {
     const p = join(outdir, f);
+    if (f.startsWith('.') || statSync(p).isDirectory()) continue;   // a build's own work folders (.body, .bake) are not outputs
     outputs[dataName(v, f)] = { path: p, sha256: fileSha(p), size: statSync(p).size };
   }
   // a tool that fails and still exits 0 (freecadcmd does) must not pass for a bake: every output the manifest

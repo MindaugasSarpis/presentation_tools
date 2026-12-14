@@ -45,18 +45,23 @@ const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const OUT = resolve(opt('--out', join(HERE, 'build')));
-const SCIENCED = process.env.SCIENCED || '/tmp/scienced-main';
+// a detached Scienced checkout at the pinned commit (visual.json bake.tools.scienced), dependencies installed
+const SCIENCED = process.env.SCIENCED || process.env.SLIDEV_VISUALS_SCIENCED || '/tmp/scienced-prod';
+const SCIENCED_PIN = 'da3c6b3';
+{ const have = execFileSync('git', ['-C', SCIENCED, 'rev-parse', '--short=7', 'HEAD']).toString().trim(); if (have !== SCIENCED_PIN) throw new Error(`the Scienced checkout at ${SCIENCED} is at ${have}, not ${SCIENCED_PIN}`); }
 const ENV_BIN = join(homedir(), 'micromamba/envs/outreach_talks/bin');
 const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
-const req = createRequire(resolve(HERE, '../../packages/visuals/package.json'));
+const req = createRequire(resolve(HERE, '../package.json'));   // library unit: packages/visuals/pet-scanner
 const { MeshoptEncoder } = await import(req.resolve('meshoptimizer'));
 mkdirSync(join(OUT, '.body'), { recursive: true });
 mkdirSync(join(OUT, '.bake'), { recursive: true });
 
 // ---------------------------------------------------------------- the body scene, compiled by Scienced
 if (!flag('--skip-body') || !existsSync(join(OUT, '.body/scene.glb'))) {
-  execFileSync('python3', [join(HERE, 'body/make_draft.py')], { env, stdio: ['ignore', 'pipe', 'inherit'] });
-  const log = execFileSync('pnpm', ['-s', 'explainer:compile', join(HERE, 'body/draft.json'), '--out', join(OUT, '.body')], { cwd: SCIENCED, env }).toString();
+  // the body draft goes into this build's own output (library: the source tree stays untouched)
+  mkdirSync(join(OUT, '.body'), { recursive: true });
+  execFileSync('python3', [join(HERE, 'body/make_draft.py'), join(OUT, '.body', 'draft.json')], { env, stdio: ['ignore', 'pipe', 'inherit'] });
+  const log = execFileSync('pnpm', ['-s', 'explainer:compile', join(OUT, '.body', 'draft.json'), '--out', join(OUT, '.body')], { cwd: SCIENCED, env }).toString();
   console.log(log.trim().split('\n').pop());
 }
 const body = JSON.parse(readFileSync(join(OUT, '.body/explainer.json'), 'utf8'));

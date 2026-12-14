@@ -1,0 +1,139 @@
+{
+  "id": "pet-scanner",
+  "version": "1.0.0",
+  "kind": "scienced",
+  "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). No third-party geometry.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [
+      "node",
+      "{dir}/build.mjs",
+      "--out",
+      "{outdir}"
+    ],
+    "outputs": {
+      "explainer.json": "pet-scanner-{version}.explainer.json",
+      "scene.glb": "pet-scanner-{version}.glb",
+      "stats.json": "pet-scanner-{version}.stats.json"
+    },
+    "tools": {
+      "node": "24",
+      "python": "3 (body/make_draft.py, lib/bake.py: numpy, Pillow)",
+      "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile for the body draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default /tmp/scienced-prod)",
+      "meshoptimizer": "0.25.0 (packages/visuals)"
+    },
+    "note": "body/make_draft.py → Scienced's compiler (the body scene) + the ring from lib/pet-ring.mjs (pet-ring.js's numbers and events) + lib/bake.py (the line sum and the reconstruction, WebP) → one glb. Deterministic (seeded); two builds give the same bytes."
+  },
+  "data": {},
+  "build": {
+    "outputs": {
+      "pet-scanner-1.0.0.explainer.json": {
+        "sha256": "b091568adc19f016b54bdb37694ccbe0fb4d8d6538a072a093acfdd69a9f93bd",
+        "size": 24761
+      },
+      "pet-scanner-1.0.0.glb": {
+        "sha256": "3576adf3b965c180415d27f9562520ea40b93e65157dad888740d674c4ab49df",
+        "size": 881956
+      },
+      "pet-scanner-1.0.0.stats.json": {
+        "sha256": "66acc0fdc104ae2ec938e862da8e03bcc26710b6ded73761a9865186b1b8ecb5",
+        "size": 1626
+      }
+    }
+  },
+  "scienced": {
+    "slug": "pet-scanner",
+    "url": "https://scienced.org/@mindaugas/explainers/pet-scanner",
+    "published": [
+      {
+        "version": 1,
+        "date": "2026-12-15",
+        "visual": "1.0.0",
+        "route": "manifest + model (authored)",
+        "model_sha256": "3576adf3b965c180415d27f9562520ea40b93e65157dad888740d674c4ab49df",
+        "visibility": "public",
+        "publisher": "the Scienced session, through the owner's agent token"
+      }
+    ]
+  },
+  "presets": {
+    "overview": {
+      "step": "overview"
+    },
+    "the-tracer": {
+      "step": "the-tracer"
+    },
+    "a-positron": {
+      "step": "a-positron"
+    },
+    "annihilation": {
+      "step": "annihilation"
+    },
+    "the-ring": {
+      "step": "the-ring"
+    },
+    "a-module": {
+      "step": "a-module"
+    },
+    "crystals": {
+      "step": "crystals"
+    },
+    "photodetector": {
+      "step": "photodetector"
+    },
+    "coincidence": {
+      "step": "coincidence"
+    },
+    "many-lines": {
+      "step": "many-lines"
+    },
+    "reconstruction": {
+      "step": "reconstruction"
+    },
+    "time-of-flight": {
+      "step": "time-of-flight"
+    },
+    "pet-ct": {
+      "step": "pet-ct"
+    },
+    "cern-1977": {
+      "step": "cern-1977"
+    },
+    "today": {
+      "step": "today"
+    }
+  },
+  "goldens": [
+    "overview",
+    "a-module",
+    "photodetector",
+    "many-lines",
+    "reconstruction",
+    "pet-ct"
+  ],
+  "budget": {
+    "nodes": 306,
+    "meshNodes": 210,
+    "instances": 238,
+    "trianglesPerStep": [
+      36568,
+      51148
+    ],
+    "bytes": 881956,
+    "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 18–45 ms light and dark, d3d12 1.6–3.6 ms."
+  },
+  "usedBy": [
+    {
+      "talk": "scienced.org",
+      "how": "published explainer, v1, public",
+      "pin": "visual 1.0.0"
+    },
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "how": "the lecture's own pet-ring.js (<PetScene>) is this explainer's ring",
+      "pin": "talk/smarttech f20af9e"
+    }
+  ]
+}
