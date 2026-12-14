@@ -72,7 +72,7 @@ export const RECIPES = {
   // lhcb-shaded/builder.js's DET_VERT at rest (step 1, no collision): a = alpha·(0.55 + 0.45·hash)·w(part)
   // (the person: gain·(1 − 0.6·edge)), lit: a·mix(shade, 1, |n·L|)·(1 + edgeGain·edge), col·mix(0.8, 1.05, |n·L|);
   // edge grains 0.75 the size (a sub-node of their own); cap 10 px, near fade 2.5-7 units, twinkle 0.14, cover
-  'lhcb-shaded': (v, data) => {
+  'lhcb-shaded': (v, data, opts = {}) => {
     const o = v.object, S = o.scale ?? 1.2, T = o.stretch ?? 1, h = hashOf(rng(7));
     const { n, pos, part } = readBin(data(o.src), T);
     const shape = data(o.shape), seed = Float32Array.from({ length: n }, h);
@@ -101,7 +101,25 @@ export const RECIPES = {
         subs: [{ suffix: '_faces', idx: [], size, rgb, bright }, { suffix: '_edges', idx: [], size: r6(size * 0.75), rgb, bright }] });
     }
     for (let i = 0; i < n; i++) { const g = groups.get(part[i]); if (g) g.subs[edge(i) > 0.5 ? 1 : 0].idx.push(i); }
-    return { S, pos, groups: [...groups.values()] };
+    const out = [...groups.values()];
+    // The step that focuses one part (LPPM's click, the builder's uFocus = 1): that part white and ×1.2, every
+    // other part ×0.12, the person ×0.5. Scienced shows and hides nodes but cannot change a node's colour, so
+    // the focus is nodes of its own, hidden on the other steps: `<part>_focus`, `context` (every 8th grain of
+    // the rest at 8 × 0.12, the same light from fewer grains) and `person_dim`.
+    const fx = opts.focus === false ? null : v.export.scienced.focus;
+    if (fx) {
+      const k0 = PARTS.indexOf(fx.part), fg = groups.get(k0), pg = groups.get(10), look = fg.look;
+      const sub = (suffix, idx, size, rgb, bright) => ({ suffix, idx, size, rgb, bright });
+      const white = () => [1, 1, 1];
+      out.push({ name: `${fx.part}_focus`, hidden: true, look, subs: fg.subs.map((s0) => sub(s0.suffix, s0.idx, s0.size, white, (i) => s0.bright(i) * 1.2)) });
+      const ctx = [[], []];
+      for (const [k, g] of groups) if (k !== k0 && k !== 10) g.subs.forEach((s0, e) => { for (const i of s0.idx) if (i % 8 === 0) ctx[e].push(i); });
+      const brightOf = (i) => groups.get(part[i]).subs[edge(i) > 0.5 ? 1 : 0].bright(i);
+      const rgbOf = (i) => groups.get(part[i]).subs[0].rgb(i);
+      out.push({ name: 'context', hidden: true, look, subs: fg.subs.map((s0, e) => sub(s0.suffix, ctx[e], s0.size, rgbOf, (i) => brightOf(i) * 0.12 * 8)) });
+      if (pg) out.push({ name: 'person_dim', hidden: true, look, subs: pg.subs.map((s0) => sub(s0.suffix, s0.idx, s0.size, s0.rgb, (i) => s0.bright(i) * 0.5)) });
+    }
+    return { S, pos, groups: out };
   },
   // The globe as globe/builder.js lays it out at tier 0, seeded instead of Math.random, on a sphere of the
   // object's radius in metres (S = 1), turned as the stage turns it at the object's `lon` (Rz(roll)·Rx(tilt)·
@@ -180,11 +198,11 @@ const camPoint = (p, S) => {
 
 // ---- the scene ------------------------------------------------------------------------------------
 
-export async function buildScene(v, { data, route = 'points', theme = 'dark', maxGrains = Infinity, mobileGrains = 120000, seed = 7, presets }) {
+export async function buildScene(v, { data, route = 'points', theme = 'dark', maxGrains = Infinity, mobileGrains = 120000, seed = 7, presets, focus = true }) {
   await ready();
   const recipe = RECIPES[v.id];
   if (!recipe) throw new Error(`${v.id}: no Scienced route (procedural, or not written yet); its fallback stills are what there is`);
-  const { S, pos, groups, body } = recipe(v, data);
+  const { S, pos, groups, body } = recipe(v, data, { focus });
   const total = groups.reduce((s, g) => s + g.subs.reduce((t, x) => t + x.idx.length, 0), 0);
   const keep = Math.min(1, maxGrains / total);
   const mobileShare = Math.min(1, mobileGrains / Math.max(1, Math.min(total, maxGrains)));
@@ -192,7 +210,7 @@ export async function buildScene(v, { data, route = 'points', theme = 'dark', ma
   const glb = new Glb();
   if (route === 'points') glb.ext('KHR_mesh_quantization', true);
   glb.ext('KHR_materials_unlit');
-  const root = glb.node({ name: v.id.replace(/-/g, '_'), extras: dark ? { visual: `${v.id}@${v.version}`, stageBackground: BACKGROUND, fog: false } : { visual: `${v.id}@${v.version}` } });
+  const root = glb.node({ name: v.id.replace(/-/g, '_'), extras: dark ? { visual: `${v.id}@${v.version}`, stageBackground: BACKGROUND, fog: false, toneMapping: 'aces', exposure: 1.05 } : { visual: `${v.id}@${v.version}` } });
   const random = rng(seed);
   const stats = { points: 0, groups: [] };
   const octa = new Map();
@@ -285,13 +303,16 @@ export async function buildScene(v, { data, route = 'points', theme = 'dark', ma
     glb.node({ name: `look_${id}`, translation: look }, root);
     shots.push({ preset: pid, id });
   }
-  const toggles = groups.filter((g) => g.subs.some((s) => s.idx.length)).map((g) => g.name).concat(body ? [body.name] : []);
-  return { bytes: glb.bytes(), stats, shots, toggles, extensions: [...glb.used].sort(), S, size: groups[0]?.subs[0]?.size };
+  const live = groups.filter((g) => g.subs.some((s) => s.idx.length));
+  const toggles = live.map((g) => g.name).concat(body ? [body.name] : []);
+  const shown = live.filter((g) => !g.hidden).map((g) => g.name).concat(body ? [body.name] : []);
+  return { bytes: glb.bytes(), stats, shots, toggles, shown, extensions: [...glb.used].sort(), S, size: groups[0]?.subs[0]?.size };
 }
 
 // ---- the folder -----------------------------------------------------------------------------------
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
+const focusOff = (opts) => opts.focus === false;
 
 export async function exportScienced(v, opts) {
   const { out, route = 'points', theme = 'dark', ffmpeg = 'ffmpeg' } = opts;
@@ -305,7 +326,7 @@ export async function exportScienced(v, opts) {
   const groupNames = scene.toggles;
   const steps = scene.shots.map(({ preset, id }) => {
     const p = v.presets[preset];
-    const show = ex.show?.[preset] || groupNames;
+    const show = (focusOff(opts) && ex.focus?.preset === preset ? null : ex.show?.[preset]) || scene.shown;
     return {
       id: id.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '').padEnd(3, '-x'),
       title: `TODO: ${p.note ? p.note.split(/[:(;]/)[0].trim().slice(0, 100) : preset}`,
@@ -334,7 +355,7 @@ export async function exportScienced(v, opts) {
     stats: { bytes: scene.bytes.length, sha256: sha(scene.bytes), points: scene.stats.points, groups: scene.stats.groups, route, theme, extensions: scene.extensions },
     hints: {
       grains: 'node extras.grains { size (m), sizeUnit "m", maxSize (px at 900 high), blend, alphaScale (brightness = COLOR_0.a × alphaScale), near [m0, m1] (fade-in by camera distance), twinkle, cover, lod (counts at the LOD chunk boundaries), mobile (a count to draw on a weak device) }: the viewer\'s grains hook draws them; without it, POINTS are 1 px dots and instances flat octahedra',
-      stageBackground: 'root extras (dark theme): the colour the talks draw the grains on; fog: false',
+      stageBackground: 'root extras (dark theme): the colour the talks draw the grains on; fog: false; toneMapping "aces" and exposure 1.05, the stage\'s',
       labels: 'label_<group> empties at each group\'s centre, for anchors',
     },
     toggleNodes: groupNames,

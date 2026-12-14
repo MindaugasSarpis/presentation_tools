@@ -2,9 +2,9 @@
 // The exporter's reference render: an exported Scienced folder drawn by three.js with the grains hook as
 // docs/visuals/scienced-export.md specifies it (round point sprites sized in metres, capped at maxSize px on
 // a frame 900 high, additive or normal, brightness = COLOR_0.a × alphaScale, the near fade, cover; no
-// twinkle), from each step's cam_/look_ empties at its fov, on stageBackground. Not Scienced's stage (no
-// fog, no environment, no tone mapping): a check that the glb carries the talks' picture, and the
-// exporter's golden.
+// twinkle), from each step's cam_/look_ empties at its fov, on stageBackground, accumulated in linear light
+// and tone-mapped once (the root's toneMapping/exposure), as Scienced's hook does. Not Scienced's stage (no
+// fog, no environment): a check that the glb carries the talks' picture.
 //
 //   node scripts/scienced-reference.mjs <export-dir> <out-dir> [--gl d3d12] [--size 1600x900]
 //
@@ -70,6 +70,14 @@ window.run = async (steps) => {
       uniforms: { uSize: { value: g.size }, uMaxSize: { value: g.maxSize ?? 10 }, uAlphaScale: { value: g.alphaScale ?? 1 }, uNear0: { value: g.near?.[0] ?? 0 }, uNear1: { value: g.near?.[1] ?? 0 }, uCover: { value: g.cover === false ? 0 : 1 }, uFocal: { value: 1 }, uH: { value: ${H} } } });
     o.material = m; mats.push(m); o.frustumCulled = true;
   });
+  let tm = null, exposure = 1;
+  gltf.scene.traverse((o) => { if (o.userData?.toneMapping) { tm = o.userData.toneMapping; exposure = o.userData.exposure ?? 1; } });
+  const rt = new THREE.WebGLRenderTarget(${W}, ${H}, { type: THREE.HalfFloatType, samples: 4 });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = tm === 'aces' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  renderer.toneMappingExposure = exposure;
+  const post = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  post.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: true })));
   const shots = [];
   for (const s of steps) {
     const show = new Set(s.show), toggle = new Set(s.toggle);
@@ -79,7 +87,10 @@ window.run = async (steps) => {
     camera.fov = s.fov ?? FOV_DEFAULT; camera.position.copy(p); camera.lookAt(t); camera.updateProjectionMatrix();
     const focal = ${H} / (2 * Math.tan(camera.fov * Math.PI / 360));
     for (const m of mats) m.uniforms.uFocal.value = focal;
-    renderer.render(scene, camera);
+    // as Scienced's grains hook: additive grains accumulate in linear light in a HalfFloat target (4x MSAA);
+    // tone mapping (the root's toneMapping/exposure, else none) and sRGB happen once, on a full-screen quad
+    renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
+    renderer.render(post, postCam);
     shots.push(renderer.domElement.toDataURL('image/png'));
   }
   return { shots, renderer: renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? 0x1F01) };

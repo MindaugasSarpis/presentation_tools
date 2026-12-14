@@ -26,7 +26,7 @@
 //   visuals new ID                    scaffold <id>/ (visual.json, CHANGELOG.md, builder.js, bake/, golden/)
 //                                     and print the two lines index.js and package.json need
 //   visuals export scienced ID [--route points|instanced] [--theme dark|light] [--out DIR] [--presets a,b] [--max-grains N]
-//                                     [--mobile-grains N] [--slug S]: the visual as a Scienced explainer folder
+//                                     [--mobile-grains N] [--slug S] [--no-focus]: the visual as a Scienced explainer folder
 //                                     (explainer.json, scene.glb, scene-contract.json, share.jpg, fallback/);
 //                                     deterministic: --pin records scene.glb's sha256, --check compares
 //                                     (docs/visuals/scienced-export.md)
@@ -68,7 +68,7 @@ const SPACING = 200;   // world units between the preview's stations
 
 // Arguments: `--name value` or `--name=value`; the flags below take no value; a bare `--` (pnpm
 // forwards one to scripts) is dropped.
-const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check']);
+const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus']);
 const argv = [];
 for (const a of process.argv.slice(2)) {
   if (a === '--') continue;
@@ -477,12 +477,12 @@ if (MAIN) {
     try {
       res = await exportScienced(v, { data, route, theme, out: opt('--out', join(ROOT, 'export', 'scienced', route + (theme === 'light' ? '-light' : ''))), slug: opt('--slug'),
         presets: opt('--presets') ? opt('--presets').split(',') : undefined,
-        maxGrains: Number(opt('--max-grains', route === 'instanced' ? 36000 : Infinity)), mobileGrains: Number(opt('--mobile-grains', 120000)),
+        maxGrains: Number(opt('--max-grains', route === 'instanced' ? 36000 : Infinity)), mobileGrains: Number(opt('--mobile-grains', 120000)), focus: !flag('--no-focus'),
         ffmpeg: existsSync(join(ENV_BIN, 'ffmpeg')) ? join(ENV_BIN, 'ffmpeg') : 'ffmpeg' });
     } catch (e) { fail(e.message); }
     const st = res.contract.stats;
     // the export's pin: the scene.glb's sha256 for this route and theme (visual.json export.scienced.sha256)
-    const key = `${route}-${theme}`;
+    const key = `${route}-${theme}${flag('--no-focus') ? '-nofocus' : ''}`;
     const pinned = v.export?.scienced?.sha256?.[key];
     if (flag('--pin')) {
       const f = join(v.dir, 'visual.json'), j = JSON.parse(readFileSync(f, 'utf8'));

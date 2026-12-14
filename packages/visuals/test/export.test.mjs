@@ -70,8 +70,8 @@ for (const v of visuals) {
   test(`${v.id}: every export matches its pin, and is a glb Scienced accepts`, async () => {
     for (const f of Object.keys(v.data)) bytes.set(f, await ensure(f));
     for (const [key, pin] of Object.entries(v.export.scienced.sha256 || {})) {
-      const [route, theme] = key.split('-');
-      const scene = await buildScene(v, { data, route, theme, maxGrains: route === 'instanced' ? 36000 : Infinity });
+      const [route, theme, nofocus] = key.split('-');
+      const scene = await buildScene(v, { data, route, theme, focus: nofocus !== 'nofocus', maxGrains: route === 'instanced' ? 36000 : Infinity });
       assert.equal(createHash('sha256').update(scene.bytes).digest('hex'), pin, `${v.id} ${key}`);
       const { json } = parseGlb(scene.bytes);
       for (const e of json.extensionsRequired || []) assert.match(e, ALLOWED_REQUIRED, `${key}: ${e} must not be required`);

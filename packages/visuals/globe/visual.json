@@ -275,8 +275,8 @@
       ],
       "credits": "Coastlines and land: Natural Earth (public domain). The places of LHCb's institutes: CERN Greybook, at city level (Natural Earth populated places and OpenStreetMap Nominatim, © OpenStreetMap contributors). Made with slidev-addon-visuals.",
       "sha256": {
-        "points-dark": "6d8e9792cac0bebde66d5a4bef8851b672a45189df021fb884244162ba757e6f",
-        "instanced-dark": "ee1240b93e3ebb3571d1cedc10f4700eaa64bf8ee4fae91b9c33a5d03c29449a",
+        "points-dark": "9c64ac90caac10f3a515e73791be3889170f30fcb52faf94cf7c36834ec9a3e4",
+        "instanced-dark": "7c67c07565303957541415293356156a61086d1914988ccc3a1c39887f4188a3",
         "points-light": "8af1a0628884966a2823b613494392504189b548600d6f799c1feb72da90cd29"
       }
     }

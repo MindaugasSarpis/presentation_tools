@@ -306,9 +306,9 @@
       },
       "show": {
         "scifi": [
-          "scifi",
-          "person",
-          "magnet"
+          "scifi_focus",
+          "context",
+          "person_dim"
         ]
       },
       "sources": [
@@ -331,9 +331,14 @@
       ],
       "credits": "LHCb detector geometry: LHCb's DD4hep detector description, https://gitlab.cern.ch/lhcb/Detector, (c) Copyright CERN for the benefit of the LHCb Collaboration, licensed under the GNU General Public License, version 3. Converted to glTF by the HSF Phoenix project (Apache License 2.0). The grains in this scene are derived from it and distributed under the GPL-3.0. The person for scale: Blender Studio's Human Base Meshes (CC0).",
       "sha256": {
-        "points-dark": "dafb0c6d22982a891fafebba389005407fcb3ebe32c291d00c6371f648d0313c",
-        "instanced-dark": "18bac53974a4449a3717d3f33371a1f749d29faa7fdec38a1b516edccce51c75",
-        "points-light": "4dd39c16122010c30f78a5b7af59e207545b71e49913433c1ebd86be3f6a2a2a"
+        "points-dark": "e9e453aab1046225e8dee69f64b866994a7aeac72da099f07c8cc6a885b347ef",
+        "instanced-dark": "c079fb8513fa08a1ad329272440f12c6bff8284ecdd3cc7df047dd5837d05d17",
+        "points-light": "1f699fba0c2def4c5b3e6e4c64f303ee5c3a244f86c12671252e3b6aeb6e5397",
+        "points-dark-nofocus": "6cac9642d10aa2716918b490e53efe5fc932c1d16091a007bd9b094d340bd374"
+      },
+      "focus": {
+        "part": "scifi",
+        "preset": "scifi"
       }
     }
   }
