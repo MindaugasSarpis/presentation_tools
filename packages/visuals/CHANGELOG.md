@@ -1,6 +1,6 @@
 # slidev-addon-visuals
 
-## 0.2.0 (unreleased)
+## 0.2.0 (14 Dec 2026, tag visuals-v0.2.0)
 
 - `visuals export scienced`: lis-module, lhcb-shaded and globe as Scienced explainer folders (manifest format 1; scene.glb with quantised, meshopt-compressed grains, LOD chunks and a mobile prefix; a points route for Scienced's grains hook and an instanced route for its stock viewer; dark and light themes), deterministic and pinned in each visual.json (`export.scienced`). `scripts/scienced-reference.mjs` renders an export with the hook. Contract: docs/visuals/scienced-export.md.
 - meshoptimizer 0.25.0 (exact) as a dependency.
