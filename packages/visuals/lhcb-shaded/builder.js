@@ -5,6 +5,7 @@
 // visual-data/; the bus is lib/bus.js; an event's tracks come with install(registerBuilder, { event,
 // trajectories }) (the talks' components/lhc-opening/event.js), none by default, as in LPPM.
 import meta from './visual.json'
+import { withDefaults } from '../lib/defaults.js'
 // Lifted 2026-12-08 from talks/2026_10_23_Innoday/setup/detector.js @ c1a826e as `idetector` (LPPM slides 8-9; the owner, 8 Dec: "slide 8 LHCb magnet is not
 // visible, person looks a bit funny, the previous version was better in innoday"): Innoday's shaded LHCb, each grain lit by its
 // face's normal (data/lhcb-grains.shape.bin) and the person baked in as part 10, with its data (data/lhcb-grains.bin and its
@@ -275,7 +276,7 @@ void main() {
 }`
 
 function buildDetector(o, ctx) {
-  o = { ...DEFAULTS, ...o }   // library: this version's data and look, the deck's fields over them
+  o = withDefaults(DEFAULTS, o)   // library: this version's data and look, the deck's fields over them (lib/defaults.js)
   const g = new Group(); g.position.set(...at3(o.pos)); g.name = 'detector:' + (o.name || '')
   const S = o.scale ?? 0.5, T = o.stretch ?? 2.4
   const W = (x, y, z) => [z * S, y * S * T, x * S * T]   // LHCb metres -> world, as the collision draws it

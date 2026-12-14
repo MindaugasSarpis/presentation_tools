@@ -4,9 +4,12 @@
 // the pin, cached, and served or emitted at visual-data/<file>. The same scheme as
 // slidev-addon-stage's stage/data.mjs (geometry-lhcb), over the library's manifests.
 //
-// Which files a deck gets: those of every visual whose builder type the deck's
-// markdown or its public JSON names (`type: lis-module`), and any file it names
-// as visual-data/<file>.
+// Which files a deck gets: this version's files of every visual whose builder type
+// the deck names (`type: lis-module`), and any file, of any published version, it
+// names as visual-data/<file>. Where it looks: the markdown at the deck's root (not
+// CLAUDE.md or README.md: notes are not slides), the JSON under public/ (two levels
+// deep), and setup/ (a type registered or placed from code). The dev server serves
+// only what that finds, so dev and the build agree.
 //
 // The cache: $SLIDEV_VISUALS_CACHE, else $XDG_CACHE_HOME/slidev-visuals, else
 // ~/.cache/slidev-visuals, a file stored as <sha256[0:16]>-<file>. `visuals bake`
@@ -30,7 +33,7 @@ export const cachedName = (file, sha256) => `${sha256.slice(0, 16)}-${file}`;
 export function usedFiles(root, visuals = loadVisuals()) {
   const files = dataFiles(visuals);
   const byType = new Map();
-  for (const v of visuals) for (const b of v.builders) byType.set(b, Object.keys(v.data || {}));
+  for (const v of visuals) for (const b of v.builders) byType.set(b, Object.keys(v.data || {}));   // this version's
   const found = new Set();
   const types = /["']?type["']?\s*:\s*["']?([a-z][a-z0-9-]*)["']?/g;
   const named = /visual-data\/([\w.-]+)/g;
@@ -49,8 +52,10 @@ export function usedFiles(root, visuals = loadVisuals()) {
       else if (/\.json$/.test(n) && st.size < 5e6) scan(readFileSync(p, 'utf8'));
     }
   };
-  for (const n of (() => { try { return readdirSync(root); } catch { return []; } })()) if (/\.md$/.test(n)) scan(readFileSync(join(root, n), 'utf8'));
+  const ls = (d) => { try { return readdirSync(d); } catch { return []; } };
+  for (const n of ls(root)) if (/\.md$/.test(n) && !/^(CLAUDE|README)\.md$/i.test(n)) scan(readFileSync(join(root, n), 'utf8'));
   walk(join(root, 'public'), 2);
+  for (const n of ls(join(root, 'setup'))) if (/\.(ts|js|mjs|vue)$/.test(n)) scan(readFileSync(join(root, 'setup', n), 'utf8'));
   return [...found].sort();
 }
 
@@ -109,6 +114,11 @@ export function visualData() {
         if (!url.startsWith(prefix) && !url.startsWith('/' + PREFIX)) return next();
         const f = decodeURIComponent(url.slice(url.lastIndexOf('/') + 1));
         if (!dataFiles()[f]) return next();
+        if (!usedFiles(root).includes(f)) {   // what a build would not carry is not served in dev either
+          res.statusCode = 404;
+          res.end(`slidev-addon-visuals: ${f} is not used by this deck as the build sees it (name its type in the deck's markdown, public/ JSON or setup/, or write visual-data/${f})`);
+          return;
+        }
         try {
           const buf = bytes.get(f) || await ensure(f);
           bytes.set(f, buf);

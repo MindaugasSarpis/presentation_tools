@@ -6,28 +6,30 @@
 //     The grains, drawn by slidev-addon-stage's lhcb `detector` (the same builder LDFK and LPPM
 //     use with `type: detector`), with this visual's defaults (visual.json `object`). Steps as
 //     the detector's: 0 hidden; 1 lit behind a front.
-//   { type: lis-pulse, name, pos, src?, scale?: 8, stretch?: 1, size?: 1.6, alpha?: 0.9,
-//     color?: '#ffffff', speed?: 0.25, width?: 0.04, every?: 2.5, delay?: 0.8 }
-//     LPPM's packets (below, unchanged from talks/2026_12_21_LPPM/setup/lispulse.js @ bbc3b18).
+//   { type: lis-module-pulse, name, pos, src?, scale?: 8, stretch?: 1, size?: 0.8, alpha?: 0.7,
+//     color?: '#ffffff', speed?: 0.25, width?: 0.008, every?: 1.6, delay?: 0.8 }
+//     LPPM's packets (below, from talks/2026_12_21_LPPM/setup/lispulse.js @ bbc3b18, its `lis-pulse`), with
+//     LPPM's values as defaults (visual.json `companions`); library: the type `lis-module-pulse`.
 //
 // The data: lis-module.bin, LDFK's bake (bake/lis_module.py) of the module's CAD, little-endian
 // Int16 [x, y, z, group] in mm. Version 1.0.0 is LDFK's file of 1 Dec 2026 as it is.
 import { install as installLhcb } from 'slidev-addon-stage/plugins/lhcb'
 import meta from './visual.json'
+import { withDefaults } from '../lib/defaults.js'
 import { Group, Points, BufferGeometry, BufferAttribute, Color } from 'three'
 import { state, listen, material, PLACE } from '../lib/grains.js'
 
 export const VERSION = meta.version
-export const DATA = 'visual-data/' + Object.keys(meta.data)[0]
-const DEFAULTS = meta.object
+export const DATA = meta.object.src   // this version's grains (visual.json names it; never a guess from `data`'s order)
+const { type: _type, ...DEFAULTS } = meta.object
+const { type: _ptype, name: _pname, ...PULSE } = meta.companions.find((c) => c.type === 'lis-module-pulse')
 
 // the lhcb plugin's detector builder, taken from its install() (the plugin exports no builder by name)
 let detector = null
 installLhcb({ registerBuilder: (type, fn) => { if (type === 'detector') detector = fn } })
 
 function buildLisModule(o, ctx) {
-  const { type, ...defaults } = DEFAULTS
-  return detector({ ...defaults, ...o, parts: o.parts || defaults.parts, src: o.src || DATA }, ctx)
+  return detector(withDefaults(DEFAULTS, o), ctx)
 }
 
 
@@ -51,6 +53,7 @@ void main() {
 }`
 
 function buildLisPulse(o, ctx) {
+  o = withDefaults({ ...PULSE, src: DATA }, o)   // library
   const g = new Group(); g.name = 'lis-pulse:' + (o.name || '')
   g.position.set(o.pos?.[0] || 0, o.pos?.[1] || 0, o.pos?.[2] || 0)
   const S = o.scale ?? 8, T = o.stretch ?? 1
@@ -113,5 +116,5 @@ function buildLisPulse(o, ctx) {
 
 export function install(registerBuilder) {
   registerBuilder('lis-module', buildLisModule, { fields: ['pos', 'name'] })
-  registerBuilder('lis-pulse', buildLisPulse, { fields: ['pos', 'name'] })
+  registerBuilder('lis-module-pulse', buildLisPulse, { fields: ['pos', 'name'] })
 }

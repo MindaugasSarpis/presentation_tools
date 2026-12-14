@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "title": "A pentaquark in grains: five quarks in colour, gluon strings, the sea and the bag (the cover form)",
   "builders": [
-    "pentaquark"
+    "pentaquark-colour"
   ],
   "licence": "Procedural (no data). Code: MIT.",
   "credit": "",
@@ -14,7 +14,7 @@
   },
   "data": {},
   "object": {
-    "type": "pentaquark",
+    "type": "pentaquark-colour",
     "spread": 2.9,
     "radius": 1.05,
     "heavy": 1.25,

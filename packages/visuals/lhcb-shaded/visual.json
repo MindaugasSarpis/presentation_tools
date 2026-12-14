@@ -23,7 +23,8 @@
       "name": "human_base_meshes_bundle.blend",
       "sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
       "licence": "CC0 (Blender Studio, Human Base Meshes v1.4.1)",
-      "provenance": "Blender Studio's Human Base Meshes bundle v1.4.1 (hbm.zip, sha256 811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515, 50 643 039 B), unpacked; downloaded for Innoday in Oct 2026 (~/.cache/outreach_talks/humans). No stable URL recorded: put it at $SLIDEV_VISUALS_INPUTS by hand."
+      "provenance": "Blender Studio's Human Base Meshes bundle v1.4.1 (hbm.zip, sha256 811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515, 50 643 039 B), unpacked; downloaded for Innoday in Oct 2026 (~/.cache/outreach_talks/humans). No stable URL recorded: put it at $SLIDEV_VISUALS_INPUTS by hand.",
+      "manual": true
     },
     {
       "name": "NOTICE.txt",

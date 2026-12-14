@@ -121,7 +121,7 @@ smoothly, never stop with a jerk.
 - 152 665 grains from LDFK's CAD bake (`lis-module/bake/lis_module.py`,
   FreeCAD, density per part kind in `RULES`).
 - Drawn by the stage's lhcb `detector` with the defaults in `visual.json`
-  `object`; the pulses by `lis-pulse` (in `builder.js`).
+  `object`; the pulses by `lis-module-pulse` (in `builder.js`).
 - Presets `look`, `end` (LPPM's pose), `end-approach`, and `orbit`, a
   placeholder 50° orbit over 12 s for you to replace.
 
@@ -152,8 +152,8 @@ injection block is group 5 (`scifi` slot), its fibres group 7 (`ecal` slot).
 **How LPPM then takes it:**
 
 1. Its slide 13's station uses `{ "type": "lis-module" }` and `{ "type":
-   "lis-pulse" }` instead of `detector` with `data/lis-module.bin` and its
-   own `lis-pulse`.
+   "lis-module-pulse" }` instead of `detector` with `data/lis-module.bin`
+   and its own `lis-pulse`.
 2. The slide's `space:` takes your preset (`at` plus the station's
    position).
 3. It adds `slidev-addon-visuals` at the tag the owner grants.

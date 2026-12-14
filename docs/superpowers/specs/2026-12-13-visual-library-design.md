@@ -87,11 +87,12 @@ pinned by SHA-256, a deterministic `make`, a committed `golden.svg`,
 |---|---|
 | `id` | kebab-case; the folder's name; part of every data file's name |
 | `version` | semver of the visual (§4) |
-| `builders` | the stage types it registers (`lis-module`, `lis-pulse`) |
+| `builders` | the stage types it registers (`lis-module`, `lis-module-pulse`) |
 | `licence`, `credit` | what a deck that shows it must carry (the credit goes in the last slide's small print) |
 | `inputs` | `{ name, sha256, url? \| path?, unzip?, private?, licence, provenance }`: every file the bake reads. A `url` is fetched and checked by `visuals inputs`. A `path` is committed under the folder. A `private` input is put in the inputs cache by hand, never in git or on a release |
 | `bake` | `cmd` (argv with placeholders), `env`, `outputs` (output → data file name with `{version}`), `copy` (an input passed through as an output), `tools` (pinned versions), `seed`, `note` |
 | `data` | `{ <file>: { release, size, sha256, from } }`: this version's files, as published |
+| `published` | an earlier version's files, still served to a deck that names them (`visual-data/<file>`); `visuals bake --pin` moves the old `data` here |
 | `object` | the space.json object a talk starts from: `type` and every parameter, with this version's data as `src` |
 | `companions` | other objects that belong with it (the pulses, the cradles) |
 | `steps`, `name`, `plugins` | the step names it listens to, the object's usual name, engine plugins it needs |
@@ -321,13 +322,20 @@ one, edit this list and the code.
    tag.** Per-visual git tags would let one talk mix code versions, at the
    cost of a tag line per visual. Not needed yet: holding back data by file
    name covers most cases (§4).
-3. **New type names** (`lis-module`, `globe`, `lhcb-shaded`), so the
-   library and a talk's own copy can sit side by side during a migration.
+3. **New type names** (`lis-module`, `lis-module-pulse`, `globe`,
+   `lhcb-shaded`, `pentaquark-colour`, `pentaquark-interior`), none of which a
+   talk registers itself, so the library and a talk's own copy can sit side by
+   side during a migration. The review of 14 Dec caught `pentaquark` (which
+   Karjera registers) and `lis-pulse` (LPPM's). Since the engine's
+   `slidev-stage-check` knows only its own types and the deck's `setup/`
+   registrations, a talk lists the library's types in its `stage:check
+   --types` (README). A later engine candidate can read
+   `slidev-addon-visuals/manifest` when a deck lists the addon.
 4. **Builders are moved, not rewritten.** 1.0.0 of each is the code a talk
    runs today:
    - `lis-module` wraps the stage's lhcb `detector` (taken from the plugin's
      `install`; the plugin exports no builder by name) with LDFK's and
-     LPPM's parameters as defaults; `lis-pulse` is LPPM's file;
+     LPPM's parameters as defaults; `lis-module-pulse` is LPPM's `lis-pulse`;
    - `globe` is LPPM's `collab-globe`;
    - `lhcb-shaded` is LPPM's `idetector`, so Innoday's shading with LPPM's
      SciFi focus (step 3) and its immediate build.

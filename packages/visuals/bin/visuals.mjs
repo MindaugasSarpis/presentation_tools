@@ -3,6 +3,7 @@
 // Blender, FreeCAD), the shots run the stage's slidev-stage-shots on the preview deck.
 //
 //   visuals list                      every visual: version, data cached, inputs present
+//   visuals types                     every builder type, comma-separated, for a talk's stage:check --types
 //   visuals validate                  every visual.json whole (exit 1 if not)
 //   visuals inputs ID                 fetch the public inputs into the inputs cache, check every sha256
 //   visuals bake ID [--store] [--pin] bake into a temp dir and compare with visual.json's data pins;
@@ -17,7 +18,8 @@
 //                                     build the preview deck and photograph its slides (the stage's
 //                                     shots, on the GPU when it is reached: --gl d3d12 here); the
 //                                     frames land as DIR/<id>/<preset>.png (default preview/shots)
-//   visuals golden ID [--from DIR]    take the last shots as the visual's golden/ (look at them first)
+//   visuals golden ID [--from DIR]    take the last shots as the visual's golden/ (look at them first);
+//                                     built, on d3d12, unless --any-renderer
 //   visuals diff [ID…] [--from DIR] [--max-mean N] [--max-share F]
 //                                     compare the last shots with golden/: mean |Δluma| and the share
 //                                     of pixels off by more than 24 levels; exit 1 over the limits
@@ -29,7 +31,8 @@
 // Placeholders in a bake's cmd and env: {dir} the visual's folder, {in:NAME} an input's path,
 // {indir} the folder holding every input by its plain name, {out:NAME} an output's path, and the
 // tools {python} {blender} {freecadcmd} ($SLIDEV_VISUALS_PYTHON, _BLENDER, _FREECAD override them).
-// A Blender or FreeCAD bake runs under flock /tmp/slidev-stage-shots.lock, the machine's render slot.
+// A shot run, and a Blender or FreeCAD bake, hold flock /tmp/slidev-stage-shots.lock (the machine's render
+// slot) once for the whole run; under a parent that already holds it they take nothing.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -57,18 +60,55 @@ if (existsSync(SETTINGS)) for (const line of readFileSync(SETTINGS, 'utf8').spli
 }
 const SPACING = 200;   // world units between the preview's stations
 
-const argv = process.argv.slice(2);
+// Arguments: `--name value` or `--name=value`; the flags below take no value; a bare `--` (pnpm
+// forwards one to scripts) is dropped.
+const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer']);
+const argv = [];
+for (const a of process.argv.slice(2)) {
+  if (a === '--') continue;
+  const m = a.match(/^(--[\w-]+)=(.*)$/);
+  if (m) argv.push(m[1], m[2]); else argv.push(a);
+}
 const verb = argv[0];
 const flag = (name) => argv.includes(name);
-const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };
+const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : dflt; };
 const positional = () => {
   const out = [];
-  for (let i = 1; i < argv.length; i++) { if (argv[i].startsWith('--')) { if (!['--store', '--pin', '--dev', '--probe'].includes(argv[i])) i++; continue; } out.push(argv[i]); }
+  for (let i = 1; i < argv.length; i++) { if (argv[i].startsWith('--')) { if (!FLAGS.has(argv[i])) i++; continue; } out.push(argv[i]); }
   return out;
 };
 process.stdout.on('error', (e) => { if (e.code !== 'EPIPE') throw e; });
 const say = (s) => process.stdout.write(s + '\n');
 const fail = (s, code = 1) => { process.stderr.write('visuals: ' + s + '\n'); process.exit(code); };
+class Stop extends Error {}   // thrown inside a try whose finally must still run; main() turns it into exit 1
+
+// ---- the render slot ----------------------------------------------------------------------------
+// One machine-wide lock (the stage tools' /tmp/slidev-stage-shots.lock) for a whole bake or shot run,
+// taken once: if this process or an ancestor already holds it (`flock <lock> visuals …`, `pnpm talk
+// render -- …`), nothing is taken again; else the run re-executes itself under flock. The children
+// (slidev-stage-shots) see SLIDEV_STAGE_SHOTS_LOCKED and do not wait on it either.
+const onPath = (b) => (process.env.PATH || '').split(':').some((d) => d && existsSync(join(d, b)));
+function lockHeldByAncestor(lock) {
+  let ino; try { ino = statSync(lock).ino; } catch { return false; }
+  let locks; try { locks = readFileSync('/proc/locks', 'utf8'); } catch { return false; }
+  const holders = new Set();
+  for (const line of locks.split('\n')) {
+    const m = line.match(/^\d+:\s+FLOCK\s+\S+\s+\S+\s+(\d+)\s+[0-9a-f]+:[0-9a-f]+:(\d+)/i);
+    if (m && Number(m[2]) === ino) holders.add(Number(m[1]));
+  }
+  for (let pid = process.pid, n = 0; pid > 1 && n < 64; n++) {
+    if (holders.has(pid)) return true;
+    try { pid = Number(readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /s, '').split(' ')[1]); } catch { return false; }
+  }
+  return false;
+}
+function underLock() {
+  if (process.env.SLIDEV_STAGE_SHOTS_LOCKED === LOCK || lockHeldByAncestor(LOCK)) { process.env.SLIDEV_STAGE_SHOTS_LOCKED = LOCK; return; }
+  if (!onPath('flock')) { process.stderr.write('visuals: note: no flock(1) on PATH; running without the shared render slot\n'); return; }
+  if (spawnSync('flock', ['-n', LOCK, 'true']).status !== 0) process.stderr.write(`visuals: waiting for ${LOCK} (another render holds it)\n`);
+  const r = spawnSync('flock', [LOCK, process.execPath, ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, SLIDEV_STAGE_SHOTS_LOCKED: LOCK } });
+  process.exit(r.status ?? 1);
+}
 
 const visuals = loadVisuals();
 const byId = (id) => visuals.find((v) => v.id === id) || fail(`no visual '${id}' (${visuals.map((v) => v.id).join(', ')})`, 2);
@@ -80,7 +120,7 @@ const fileSha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex'
 export function inputPath(v, i, dir = inputsDir()) {
   if (i.path) return { path: join(v.dir, i.path) };
   const p = join(dir, i.name);
-  if (!existsSync(p)) return { path: null, why: i.private ? `private: put it at ${p}` : `not fetched (visuals inputs ${v.id})` };
+  if (!existsSync(p)) return { path: null, why: i.private || i.manual ? `${i.private ? 'private' : 'no download link'}: put it at ${p}` : `not fetched (visuals inputs ${v.id})` };
   if (i.sha256 && fileSha(p) !== i.sha256) return { path: null, why: `${p} does not match its sha256 ${i.sha256.slice(0, 12)}…` };
   return { path: p };
 }
@@ -116,6 +156,8 @@ async function fetchInputs(v) {
 // The data file name an output gets: bake.outputs maps output → name with {version}.
 const dataName = (v, out) => (v.bake.outputs?.[out] || `${v.id}-{version}-${out}`).replace('{version}', v.version);
 
+export const heavyBake = (v) => /\{(blender|freecadcmd)\}/.test(v.bake?.cmd?.[0] || '');
+
 export function bakeOnce(v, { quiet = false } = {}) {
   if (!v.bake?.cmd?.length) throw new Error(`${v.id} is procedural: nothing to bake (${v.bake?.note || 'no bake.cmd'})`);
   const work = mkdtempSync(join(tmpdir(), `visuals-${v.id}-`));
@@ -135,9 +177,9 @@ export function bakeOnce(v, { quiet = false } = {}) {
   const cmd = v.bake.cmd.map(sub);
   const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}`, PYTHONHASHSEED: '0' };
   for (const [k, val] of Object.entries(v.bake.env || {})) env[k] = sub(val);
-  // the render slot for the heavy tools (Blender, FreeCAD); a plain Python bake runs at once
-  const heavy = /\{(blender|freecadcmd)\}/.test(v.bake.cmd[0]);
-  const r = spawnSync(heavy ? 'flock' : cmd[0], heavy ? [LOCK, ...cmd] : cmd.slice(1), { cwd: v.dir, env, stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit', maxBuffer: 1 << 28 });
+  // a Blender or FreeCAD bake runs in the render slot, which main() takes once for the whole verb
+  const r = spawnSync(cmd[0], cmd.slice(1), { cwd: v.dir, env, stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit', maxBuffer: 1 << 28 });
+  if (r.error) throw new Error(`bake of ${v.id}: ${r.error.message} (${cmd[0]})`);
   if (r.status !== 0) throw new Error(`bake of ${v.id} exited ${r.status}${quiet ? ': ' + String(r.stderr || '').slice(-2000) : ''}`);
   for (const [out, inp] of Object.entries(v.bake.copy || {})) copyFileSync(join(indir, inp), join(outdir, out));
   const outputs = {};
@@ -211,12 +253,14 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
   return { md: md.join('\n'), space: { hero: list[0]?.id, stations }, index };
 }
 
-function writePreview(list = visuals) {
+// A deck lives in a folder directly under the package, so its `addons: [./]` is the package (Slidev
+// resolves a relative addon against the parent of the deck's folder).
+function writePreview(list = visuals, dir = PREVIEW) {
   const { md, space, index } = previewDeck(list, { tier: opt('--tier', null) });
-  mkdirSync(join(PREVIEW, 'public', 'data'), { recursive: true });
-  writeFileSync(join(PREVIEW, 'slides.md'), md + '\n');
-  writeFileSync(join(PREVIEW, 'public', 'data', 'space.json'), JSON.stringify(space, null, 2) + '\n');
-  writeFileSync(join(PREVIEW, 'slides.json'), JSON.stringify(index, null, 2) + '\n');
+  mkdirSync(join(dir, 'public', 'data'), { recursive: true });
+  writeFileSync(join(dir, 'slides.md'), md + '\n');
+  writeFileSync(join(dir, 'public', 'data', 'space.json'), JSON.stringify(space, null, 2) + '\n');
+  writeFileSync(join(dir, 'slides.json'), JSON.stringify(index, null, 2) + '\n');
   return index;
 }
 
@@ -227,6 +271,7 @@ function writePreview(list = visuals) {
 function shoot(ids, { gl, out, dev }) {
   const list = visuals.filter((v) => !ids.length || ids.includes(v.id));
   if (!list.length) fail('no visual ' + ids.join(', '), 2);
+  const deckDir = mkdtempSync(join(ROOT, '.shot-'));   // this run's own deck: the committed preview/ is never touched
   const stageBin = join(ROOT, 'node_modules', 'slidev-addon-stage', 'bin', 'shots.mjs');
   const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
   const outDir = out || join(PREVIEW, 'shots');
@@ -234,14 +279,14 @@ function shoot(ids, { gl, out, dev }) {
   let failed = 0;
   try {
     for (const v of list) {
-      const want = writePreview([v]);
+      const want = writePreview([v], deckDir);
       const raw = mkdtempSync(join(tmpdir(), 'visuals-shots-'));
       let args;
-      if (dev) args = [stageBin, '--dev', join(PREVIEW, 'slides.md'), raw];
+      if (dev) args = [stageBin, '--dev', join(deckDir, 'slides.md'), raw];
       else {
-        const dist = join(PREVIEW, 'dist');
-        const b = spawnSync('flock', [LOCK, join(ROOT, 'node_modules', '.bin', 'slidev'), 'build', join(PREVIEW, 'slides.md'), '--out', dist, '--base', '/'], { cwd: ROOT, env, stdio: ['ignore', 'ignore', 'inherit'] });
-        if (b.status !== 0) fail(`the preview build of ${v.id} failed`);
+        const dist = join(deckDir, 'dist');
+        const b = spawnSync(join(ROOT, 'node_modules', '.bin', 'slidev'), ['build', join(deckDir, 'slides.md'), '--out', dist, '--base', '/'], { cwd: ROOT, env, stdio: ['ignore', 'ignore', 'inherit'] });
+        if (b.status !== 0) throw new Stop(`the preview build of ${v.id} failed`);
         args = [stageBin, dist, raw];
       }
       args.push('--slides', want.map((e) => e.slide).join(','), '--no-halo');
@@ -267,9 +312,9 @@ function shoot(ids, { gl, out, dev }) {
       }
       rmSync(raw, { recursive: true, force: true });
     }
-  } finally { writePreview(); }
+  } finally { rmSync(deckDir, { recursive: true, force: true }); }
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ when: new Date().toISOString(), gl: gl || 'auto', frames: done, report }, null, 2) + '\n');
+  writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ when: new Date().toISOString(), gl: gl || 'auto', dev: !!dev, frames: done, report }, null, 2) + '\n');
   if (failed) fail(`${failed} problem(s); see above`);
   return { outDir, done };
 }
@@ -279,7 +324,13 @@ function golden(id, from) {
   const src = join(from, id);
   if (!existsSync(src)) fail(`no shots of ${id} in ${from}: visuals shot ${id} first`);
   const meta = JSON.parse(readFileSync(join(from, 'shots.json'), 'utf8'));
+  if (meta.dev) fail('these shots come from the dev server (shot --dev): a golden is shot from a build');
+  const mine = meta.frames.filter((x) => x.id === id);
+  if (mine.some((x) => !x.renderer)) fail(`a frame of ${id} has no renderer recorded: shoot again`);
+  const backends = [...new Set(mine.map((x) => x.backend))];
+  if (backends.some((b) => b !== 'd3d12') && !flag('--any-renderer')) fail(`shot on ${backends.join(', ')}, not d3d12 (the GPU); --any-renderer to keep them anyway`);
   const gdir = join(v.dir, 'golden'); mkdirSync(gdir, { recursive: true });
+  for (const f of readdirSync(gdir)) if (f.endsWith('.png')) rmSync(join(gdir, f));   // a preset renamed or dropped leaves no stale frame
   const frames = {};
   for (const f of readdirSync(src).filter((f) => f.endsWith('.png'))) {
     copyFileSync(join(src, f), join(gdir, f));
@@ -295,13 +346,18 @@ function diff(ids, from, maxMean, maxShare) {
   for (const v of visuals.filter((v) => !ids.length || ids.includes(v.id))) {
     const gdir = join(v.dir, 'golden');
     if (!existsSync(join(gdir, 'golden.json'))) { say(`${v.id}: no golden`); continue; }
+    const gold = JSON.parse(readFileSync(join(gdir, 'golden.json'), 'utf8'));
+    const shots = existsSync(join(from, 'shots.json')) ? JSON.parse(readFileSync(join(from, 'shots.json'), 'utf8')) : { frames: [] };
     for (const f of readdirSync(gdir).filter((f) => f.endsWith('.png'))) {
       const now = join(from, v.id, f);
       if (!existsSync(now)) { say(`${v.id}/${f}: no new shot`); bad++; continue; }
+      const was = gold.frames?.[f]?.renderer, is = shots.frames.find((x) => x.file === `${v.id}/${f}`)?.renderer;
+      if (was !== is && !flag('--any-renderer')) { say(`${v.id}/${f}: not compared, the renderers differ (golden: ${was || '?'}; now: ${is || '?'}); --any-renderer to compare anyway`); bad++; continue; }
+      if (shots.dev && !flag('--any-renderer')) { say(`${v.id}/${f}: not compared, these shots come from the dev server (shot --dev)`); bad++; continue; }
       const d = lumaDiff(decodePng(readFileSync(join(gdir, f))), decodePng(readFileSync(now)));
       const over = d.mean > maxMean || d.share > maxShare;
       if (over) bad++;
-      say(`${v.id}/${f}: mean |Δluma| ${d.mean.toFixed(2)}, ${(d.share * 100).toFixed(2)} % of pixels off by > 24 ${over ? '  OVER' : '  ok'}`);
+      say(`${v.id}/${f}: ${d.why ? d.why : `mean |Δluma| ${d.mean.toFixed(2)}, ${(d.share * 100).toFixed(2)} % of pixels off by > 24`} ${over ? '  OVER' : '  ok'}`);
     }
   }
   return bad;
@@ -311,7 +367,7 @@ function diff(ids, from, maxMean, maxShare) {
 
 const MAIN = !!process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (MAIN) {
-  if (!verb || verb === '--help' || verb === 'help') { say(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 32).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(verb ? 0 : 2); }
+  if (!verb || verb === '--help' || verb === 'help') { say(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1).filter((l, i, a) => a.slice(0, i + 1).every((x) => x.startsWith('//'))).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(verb ? 0 : 2); }
   if (verb === 'list') {
     for (const v of visuals) {
       const data = Object.entries(v.data || {}).map(([f, m]) => `${f}${existsSync(join(cacheDir(), cachedName(f, m.sha256))) ? '' : ' (not cached)'}`);
@@ -328,6 +384,7 @@ if (MAIN) {
   } else if (verb === 'bake') {
     const [id] = positional(); if (!id) fail('visuals bake ID', 2);
     const v = byId(id);
+    if (heavyBake(v)) underLock();
     let res;
     try { res = bakeOnce(v); } catch (e) { fail(e.message); }
     const same = compare(v, res.outputs);
@@ -335,10 +392,17 @@ if (MAIN) {
     if (flag('--pin')) {
       const f = join(v.dir, 'visual.json');
       const j = JSON.parse(readFileSync(f, 'utf8'));
+      // a name already pinned (or published) to other bytes is a published file: never re-pinned, bump the version
+      const known = { ...(j.published || {}), ...(j.data || {}) };
+      const clash = Object.entries(res.outputs).filter(([name, o]) => known[name] && known[name].sha256 !== o.sha256).map(([name]) => name);
+      if (clash.length) { rmSync(res.work, { recursive: true, force: true }); fail(`${clash.join(', ')} already pinned to other bytes: bump ${id}'s version (its outputs carry it) before --pin`); }
+      // this version's files become `data`; the previous version's stay reachable by name under `published`
+      j.published = { ...(j.published || {}) };
+      for (const [name, m] of Object.entries(j.data || {})) if (!res.outputs[name]) j.published[name] = m;
       j.data = {};
       for (const [name, o] of Object.entries(res.outputs)) j.data[name] = { release: 'visuals-data', size: o.size, sha256: o.sha256, from: `visuals bake ${id}, ${new Date().toISOString().slice(0, 10)}` };
       writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
-      say(`  pinned in ${f}: look at the object's src names too`);
+      say(`  pinned in ${f}: point the object's src (and shape, outline …) at the new names`);
     }
     rmSync(res.work, { recursive: true, force: true });
     process.exit(same || flag('--pin') ? 0 : 1);
@@ -346,6 +410,7 @@ if (MAIN) {
     const [id] = positional(); if (!id) fail('visuals check ID', 2);
     const v = byId(id);
     if (!v.bake?.cmd?.length) { say(`${id}@${v.version}: procedural, nothing to bake (its shots are its check: visuals shot ${id} && visuals diff ${id})`); process.exit(0); }
+    if (heavyBake(v)) underLock();
     let a, b;
     try { a = bakeOnce(v, { quiet: true }); b = bakeOnce(v, { quiet: true }); } catch (e) { fail(e.message); }
     let ok = true;
@@ -362,8 +427,13 @@ if (MAIN) {
     const index = writePreview();
     say(`preview: ${index.length} slides, ${visuals.length} stations → ${PREVIEW}/slides.md`);
     for (const e of index) say(`  ${String(e.slide).padStart(2)}  ${e.id}@${e.version} ${e.preset}`);
+  } else if (verb === 'types') {
+    // for a talk's stage:check script (`slidev-stage-check . --types …`): the engine's check knows its own
+    // types and the deck's setup/ registrations, not an addon's
+    say(visuals.flatMap((v) => v.builders).join(','));
   } else if (verb === 'shot') {
-    shoot(positional(), { gl: opt('--gl', process.env.SLIDEV_STAGE_GL), out: opt('--out'), dev: flag('--dev') });
+    underLock();
+    try { shoot(positional(), { gl: opt('--gl', process.env.SLIDEV_STAGE_GL), out: opt('--out'), dev: flag('--dev') }); } catch (e) { if (e instanceof Stop) fail(e.message); throw e; }
   } else if (verb === 'golden') {
     const [id] = positional(); if (!id) fail('visuals golden ID', 2);
     golden(id, opt('--from', join(PREVIEW, 'shots')));

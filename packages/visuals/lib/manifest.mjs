@@ -40,6 +40,7 @@ export function problems(v) {
   if (!Array.isArray(v.builders) || !v.builders.length) p.push('no builders');
   for (const i of v.inputs || []) {
     if (!i.name) p.push('an input has no name');
+    if (!i.private && !i.manual && !i.path && !i.url) p.push(`input ${i.name}: no url, path, private or manual`);
     if (!i.private && !/^[0-9a-f]{64}$/.test(i.sha256 || '')) p.push(`input ${i.name}: no sha256`);
     if (!i.licence) p.push(`input ${i.name}: no licence`);
     if (!i.provenance) p.push(`input ${i.name}: no provenance`);
@@ -55,9 +56,13 @@ export function problems(v) {
   return p;
 }
 
-// Every data file of every visual: { file: { release, size, sha256, visual } }
+// Every data file of every visual: { file: { release, size, sha256, visual, current } }. `data` is this
+// version's; `published` keeps an earlier version's files, which a deck can still name (visual-data/<file>).
 export function dataFiles(visuals = loadVisuals()) {
   const out = {};
-  for (const v of visuals) for (const [f, m] of Object.entries(v.data || {})) out[f] = { ...m, visual: v.id };
+  for (const v of visuals) {
+    for (const [f, m] of Object.entries(v.published || {})) out[f] = { ...m, visual: v.id, current: false };
+    for (const [f, m] of Object.entries(v.data || {})) out[f] = { ...m, visual: v.id, current: true };
+  }
   return out;
 }

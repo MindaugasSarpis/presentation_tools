@@ -89,7 +89,7 @@ test('the preview deck: a station per visual, a slide per preset, only that visu
   assert.equal(steps.lis, 1); assert.equal(steps.globe, 0); assert.equal(steps.det, 0);
   const st = space.stations.find((s) => s.id === 'lis-module');
   assert.equal(st.objects[0].type, 'lis-module');
-  assert.ok(st.objects.some((o) => o.type === 'lis-pulse'));
+  assert.ok(st.objects.some((o) => o.type === 'lis-module-pulse'));
 });
 
 // a w×h greyscale PNG of one value, or of a function of (x, y)
@@ -111,4 +111,32 @@ test('the golden diff: the same frame is 0 apart; a changed corner shows as a sh
   assert.equal(d.share, 0.1);
   assert.equal(d.mean, 10);
   assert.equal(lumaDiff(a, decodePng(png(5, 5, 0))).share, 1);
+});
+
+test('an earlier version stays reachable by name, never by type; notes and setup/ are read as the build reads them', () => {
+  const v = structuredClone(visuals.find((x) => x.id === 'globe'));
+  v.published = { 'globe-0.9.0.json': { release: 'visuals-data', size: 1, sha256: 'a'.repeat(64) } };
+  const root = tmp();
+  mkdirSync(join(root, 'setup'), { recursive: true });
+  writeFileSync(join(root, 'slides.md'), '---\n---\n');
+  writeFileSync(join(root, 'CLAUDE.md'), 'notes: { type: globe }\n');
+  assert.deepEqual(usedFiles(root, [v]), [], 'a note in CLAUDE.md pulls nothing in');
+  writeFileSync(join(root, 'setup', 'main.ts'), "space.add({ type: 'globe' })\n");
+  assert.deepEqual(usedFiles(root, [v]), Object.keys(v.data).sort(), 'a type in setup/ counts');
+  writeFileSync(join(root, 'slides.md'), '---\n---\n<!-- visual-data/globe-0.9.0.json -->\n');
+  assert.ok(usedFiles(root, [v]).includes('globe-0.9.0.json'), 'an older file by name');
+  assert.equal(dataFiles([v])['globe-0.9.0.json'].current, false);
+});
+
+test('a deck object over a visual\'s defaults: its fields win, objects merge a level down', async () => {
+  const { withDefaults } = await import('../lib/defaults.js');
+  const d = { size: 1, parts: { a: { c: 1 }, b: { c: 2 } }, person: { gain: 1, color: 'x' }, arr: [1, 2] };
+  const o = withDefaults(d, { size: 2, parts: { a: { c: 9 } }, person: { gain: 0.5 }, arr: [3] });
+  assert.deepEqual(o, { size: 2, parts: { a: { c: 9 }, b: { c: 2 } }, person: { gain: 0.5, color: 'x' }, arr: [3] });
+  assert.deepEqual(d.parts.a, { c: 1 }, 'the defaults are not changed');
+});
+
+test('no library type is one a talk registers for itself', () => {
+  const talkTypes = ['lis-pulse', 'pentaquark', 'pentaquark-cc', 'interior', 'collab-globe', 'idetector', 'detector', 'kpentaquark'];
+  for (const v of visuals) for (const b of v.builders) assert.ok(!talkTypes.includes(b), `${v.id}: ${b}`);
 });

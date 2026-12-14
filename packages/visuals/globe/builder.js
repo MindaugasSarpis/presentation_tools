@@ -3,6 +3,7 @@
 // setup/globe.js @ bbc3b18), unchanged but for this header, the imports and the default data
 // (this visual's globe.json and lithuania-lonlat.json at visual-data/). Its history below.
 import meta from './visual.json'
+import { withDefaults } from '../lib/defaults.js'
 // Lifted 2026-12-07 from talks/2026_00_00_MasterTalk/setup/globe.js @ 9ea9c10 (LPPM: the talk's own copy; the original stays MasterTalk's).
 // LPPM additions, 8 Dec 2026 (the owner: "show the globe (with Lithuanian contour very bright) a bit more detailed than now and
 // rotating", then the projects): every change is marked "LPPM".
@@ -173,7 +174,7 @@ void main() {
 }`
 
 function buildGlobe(o, ctx) {
-  o = { ...DEFAULTS, ...o }   // library: this version's data and look, the deck's fields over them
+  o = withDefaults(DEFAULTS, o)   // library: this version's data and look, the deck's fields over them (lib/defaults.js)
   const g = new Group()
   const P = o.pos || [0, 0, 0]
   g.position.set(P[0] || 0, P[1] || 0, P[2] || 0)

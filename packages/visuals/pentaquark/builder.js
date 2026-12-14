@@ -1,8 +1,9 @@
 // pentaquark: the cover's pentaquark in grains (five quarks in colour, gluon strings, the sea, the bag). LPPM's
 // `pentaquark-cc` (talks/2026_12_21_LPPM/setup/pentaquarkcc.js @ bbc3b18 = MasterTalk's @ ac2a62b, Tokyo's lineage),
-// unchanged but for this header, the import of the grain helpers and, marked "library", its type `pentaquark` and the
+// unchanged but for this header, the import of the grain helpers and, marked "library", its type `pentaquark-colour` and the
 // defaults from visual.json. Procedural: no data; Math.random (the shots tool seeds it).
 import meta from './visual.json'
+import { withDefaults } from '../lib/defaults.js'
 // Lifted 2026-12-08 from talks/2026_00_00_MasterTalk/setup/pentaquarkcc.js @ ac2a62b, unchanged (LPPM's cover; the owner, 8 Dec: "Cover slide much more spectacular").
 // MasterTalk Act 4 (4 Dec 2026), beat 4.10: the pentaquark close up. Copied from talks/2026_11_18_Tokyo/setup/pentaquark.js
 // (238c22d; the same file in talks/2026_12_02_Licejus/setup/), registered as `pentaquark-cc` beside Karjera's `kpentaquark`
@@ -116,7 +117,7 @@ const unit = () => {
 }
 
 function buildPentaquark(o, ctx) {
-  o = { ...DEFAULTS, ...o }   // library
+  o = withDefaults(DEFAULTS, o)   // library: this version's data and look, the deck's fields over them (lib/defaults.js)
   const S = o.spread ?? 2.6, R = o.radius ?? 0.95, H = R * (o.heavy ?? 1.25)
   // u, u, d (a triangle a little to the left and back) and c, c̄ (a pair to the right and front)
   const nodes = [[-0.55, 0.75, -0.35], [-0.95, -0.45, 0.15], [-0.1, -0.35, -0.75], [0.65, 0.3, 0.55], [0.95, -0.55, -0.05]].map((v) => v.map((x) => x * S))
@@ -241,5 +242,5 @@ function buildPentaquark(o, ctx) {
 export const VERSION = meta.version
 const { type: _type, ...DEFAULTS } = meta.object
 export function install(registerBuilder) {
-  registerBuilder('pentaquark', buildPentaquark, { fields: ['pos', 'name'] })   // library
+  registerBuilder('pentaquark-colour', buildPentaquark, { fields: ['pos', 'name'] })   // library
 }

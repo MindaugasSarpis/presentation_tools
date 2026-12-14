@@ -4,9 +4,9 @@
   "title": "The end of a LHCb SciFi module: fibre mats, cold box and the light injection system, as grains",
   "builders": [
     "lis-module",
-    "lis-pulse"
+    "lis-module-pulse"
   ],
-  "licence": "Grains derived from the module's CAD (LHCb SciFi; the owner's STEP file of 27 Nov 2026, not published). The grains file is public since LDFK's deploy of 2 Dec 2026; the CAD stays private.",
+  "licence": "Grains derived from the module's CAD (LHCb SciFi; the owner's STEP file, not published). The grains are public (LDFK's deploy, 2 Dec 2026; a denser bake may be published, the owner, 14 Dec 2026); the CAD stays private.",
   "credit": "LHCb SciFi module geometry (CAD courtesy of the LHCb SciFi group)",
   "inputs": [
     {
@@ -14,7 +14,7 @@
       "sha256": null,
       "private": true,
       "licence": "private: the owner's CAD of a SciFi module; never in git, never on a release",
-      "provenance": "sent by the owner on 27 Nov 2026 for LDFK ('this is the real geometry if you need it'); not on this machine on 13 Dec 2026. Put it at $SLIDEV_VISUALS_INPUTS/module.stp and record its sha256 here."
+      "provenance": "the owner's SciFi module CAD (STEP), 27 Nov 2026, for LDFK; not on this machine on 13 Dec 2026, to be provided (the owner, 14 Dec). Put it at $SLIDEV_VISUALS_INPUTS/module.stp and record its sha256 here."
     }
   ],
   "bake": {
@@ -85,11 +85,12 @@
         "color": "#ffffff",
         "alpha": 0.08
       }
-    }
+    },
+    "src": "visual-data/lis-module-1.0.0.bin"
   },
   "companions": [
     {
-      "type": "lis-pulse",
+      "type": "lis-module-pulse",
       "name": "pulse",
       "size": 0.8,
       "alpha": 0.7,

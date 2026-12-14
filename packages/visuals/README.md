@@ -17,10 +17,10 @@ The design, the inventory and the decisions are in
 
 | visual | version | builders | what |
 |---|---|---|---|
-| `lis-module` | 1.0.0 | `lis-module`, `lis-pulse` | the end of a SciFi module and the light injection system's packets (LDFK, LPPM) |
+| `lis-module` | 1.0.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module and the light injection system's packets (LDFK, LPPM) |
 | `globe` | 1.0.0 | `globe` | the Earth with LHCb's institutes, Lithuania outlined, arcs from Vilnius (LPPM's) |
 | `lhcb-shaded` | 1.0.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
-| `pentaquark` | 1.0.0 | `pentaquark` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
+| `pentaquark` | 1.0.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
 | `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
 
 ## In a talk
@@ -45,11 +45,30 @@ and emits it into the build, so the venue zip carries it. In the deck's
 
 ```json
 { "type": "lis-module", "name": "lis", "pos": [0, 0, 0] },
-{ "type": "lis-pulse", "name": "pulse", "pos": [0, 0, 0] }
+{ "type": "lis-module-pulse", "name": "pulse", "pos": [0, 0, 0] }
 ```
 
-Every field of the visual's `object` in its `visual.json` is a default. The
-deck overrides only what it needs. A preset is a pose to copy into a slide's
+**Defaults.** Every field of the visual's `object` in its `visual.json` is a
+default, and so are those of its `companions` (`lis-module-pulse`'s). The
+deck overrides only what it needs. A field that is an object on both sides
+(`parts`, `person`) is merged one level down.
+
+**Companions and plugins.** `lhcb-shaded`'s cradles and floor are the stage
+lhcb plugin's `supports` and `floor`. Copy them from `companions` and add
+`plugins: [lhcb]` to the deck's `stage:` block.
+
+**The talk's check.** The stage's `slidev-stage-check` knows its own types
+and those the deck registers in `setup/`, not an addon's. Add the library's
+types to the talk's `stage:check` script; `pnpm talk check` reads them from
+there:
+
+```json
+"stage:check": "slidev-stage-check . --types globe,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-interior"
+```
+
+`visuals types` prints the list. Without it, `talk check`, `review` and
+`ready` report `unknown-type`. Grain budgets count only the objects that
+say `grains`. A preset is a pose to copy into a slide's
 `space:`, with `at` relative to the object's station.
 
 **Upgrading:**
@@ -68,7 +87,8 @@ visual-data/lis-module-1.0.0.bin`. Published files are never replaced.
 2. Change the object's `type` (`collab-globe` → `globe`, `idetector` →
    `lhcb-shaded`, `detector` with `src: data/lis-module.bin` → `lis-module`).
 3. Drop the copy's registration from `setup/main.ts` and its files from
-   `setup/` and `public/data/`.
+   `setup/` and `public/data/`. Add the library's types to `stage:check`
+   (above).
 4. Shoot the slides before and after.
 
 A deck that needs a collision in `lhcb-shaded` installs it from its own
@@ -93,8 +113,10 @@ A new version:
 1. Edit `builder.js`, `bake/` or `visual.json`.
 2. Bump `version` and add a `CHANGELOG.md` heading.
 3. Rename the data in `bake.outputs` (it carries `{version}`).
-4. `visuals bake ID --store --pin`; point the `object`'s `src` at the new
-   names.
+4. `visuals bake ID --store --pin`. The previous files move to
+   `published`, still served to a deck that names them. Point the `object`'s
+   `src` (and `shape`, `outline`) at the new names. `--pin` refuses a name
+   already pinned to other bytes.
 5. `visuals shot ID --gl d3d12`; look at the frames.
 6. `visuals golden ID`.
 7. `pnpm test`.
