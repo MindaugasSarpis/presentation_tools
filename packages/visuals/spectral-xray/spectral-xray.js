@@ -3,8 +3,9 @@
 // components/SpectralXrayScene.vue.
 //
 // What is on screen, all of it physical (lengths in arbitrary units, not to scale):
-//   - an X-ray tube on the left: photons leave its window one by one, with a
-//     spread of energies (three bands here: low, middle, high);
+//   - an X-ray tube on the left (polished steel): photons leave its window one
+//     by one, each a short streak brightest at its head, with a spread of
+//     energies (three bands here: low, middle, high);
 //   - a wrist-like object in the beam: a translucent sleeve of soft tissue,
 //     two bones (dense shell, marrow inside) and one thin vessel filled with a
 //     contrast agent. Each photon is followed along its own ray: it is
@@ -178,6 +179,9 @@ uniform vec3 uBase;
 uniform float uSpec;
 uniform float uEnds;     // > 0: fades to black towards the ends (|y|)
 uniform float uPool;     // > 0: lit only around the detector's axis (y-z)
+uniform float uSheen;    // brushed metal: a broad highlight under the sharp one
+uniform float uLimb;     // > 0: a round part darkens towards its outline
+uniform float uStrip;    // polished metal: what it reflects of a tall soft light beside the camera
 varying vec3 vW;
 varying vec3 vN;
 void main() {
@@ -187,9 +191,16 @@ void main() {
   vec3 L1 = normalize(vec3(-0.35, 0.72, 0.60));
   vec3 L2 = normalize(vec3(0.55, 0.25, -0.80));
   float d1 = max(dot(Nn, L1), 0.0), d2 = max(dot(Nn, L2), 0.0);
-  float sp = pow(max(dot(Nn, normalize(L1 + V)), 0.0), 36.0);
-  float fres = pow(1.0 - max(dot(Nn, V), 0.0), 4.0);
-  vec3 col = uBase * (0.05 + 0.80 * d1 + 0.22 * d2) + vec3(0.80, 0.89, 1.0) * uSpec * (sp + 0.22 * fres);
+  float nh = max(dot(Nn, normalize(L1 + V)), 0.0), nv = max(dot(Nn, V), 0.0);
+  float sp = pow(nh, 36.0);
+  float fres = pow(1.0 - nv, 4.0);
+  vec3 col = uBase * (0.05 + 0.80 * d1 + 0.22 * d2) * mix(1.0, 0.24 + 0.76 * nv, uLimb)
+    + vec3(0.80, 0.89, 1.0) * (uSpec * (sp + 0.22 * fres) + uSheen * pow(nh, 5.0));
+  if (uStrip > 0.0) {
+    vec3 R = reflect(-V, Nn);
+    float a = dot(normalize(R.xz + 1e-5), vec2(0.80, 0.60));
+    col += vec3(0.80, 0.89, 1.0) * uStrip * smoothstep(0.84, 0.985, a) * smoothstep(-0.5, -0.05, R.y) * (1.0 - smoothstep(0.55, 0.9, R.y));
+  }
   if (uEnds > 0.0) col *= 1.0 - smoothstep(uEnds * 0.55, uEnds, abs(vW.y));
   if (uPool > 0.0) col *= exp(-dot(vW.yz, vW.yz) / uPool);
   gl_FragColor = vec4(col, 1.0);
@@ -208,7 +219,7 @@ void main() {
   if (dot(Nn, V) < 0.0) Nn = -Nn;
   vec3 L1 = normalize(vec3(-0.35, 0.72, 0.60));
   float sp = pow(max(dot(Nn, normalize(L1 + V)), 0.0), 60.0);
-  float a = 0.030 + 0.30 * pow(1.0 - nv, 2.4) + 0.25 * sp;
+  float a = 0.040 + 0.46 * pow(1.0 - nv, 2.2) + 0.30 * sp;
   a *= 1.0 - smoothstep(5.0, 9.5, abs(vW.y));
   gl_FragColor = vec4(vec3(0.62, 0.74, 0.88) * a, 1.0);
 }
@@ -230,7 +241,7 @@ const vec3 CM = vec3(0.30, 0.92, 0.48);
 const vec3 CH = vec3(0.32, 0.56, 1.0);
 vec3 envLight(vec3 R) {
   float d1 = max(dot(R, normalize(vec3(-0.74, 0.22, -0.63))), 0.0);
-  float box = pow(d1, 50.0) * 0.40 + pow(d1, 6.0) * 0.12;
+  float box = pow(d1, 50.0) * 0.40 + pow(d1, 6.0) * 0.26;
   float room = 0.014 + 0.02 * max(R.y, 0.0);
   return vec3(0.80, 0.89, 1.0) * (box + room);
 }
@@ -280,8 +291,11 @@ void main() {
     // a drawn photon arriving
     em += texture2D(uFlash, uv).rgb * pad;
     col += em * inside;
+    // the edge of the sensor's face catches the light: its outline in the dark
+    float dEdge = ${(HALF + 0.25).toFixed(2)} - max(abs(vW.y), abs(vW.z));
+    col += vec3(0.80, 0.89, 1.0) * (1.0 - smoothstep(0.0, 0.05 + lod * ${(PITCH * 1.5).toFixed(4)}, dEdge)) * 0.10;
   } else {
-    col = envLight(R) * (0.10 + 0.9 * fres) * 0.7 + vec3(0.003, 0.004, 0.006);
+    col = envLight(R) * (0.10 + 0.9 * fres) * 0.7 + vec3(0.016, 0.019, 0.024);
   }
   gl_FragColor = vec4(col, 1.0);
 }
@@ -337,7 +351,8 @@ varying float vFade;
 void main() {
   vec3 hue = vBand < 0.5 ? vec3(1.0, 0.40, 0.28) : (vBand < 1.5 ? vec3(0.30, 0.92, 0.48) : vec3(0.32, 0.56, 1.0));
   vec3 col = mix(vec3(0.78, 0.86, 1.0), hue * 1.15, uSat);
-  float a = exp(-vS * vS * 4.5) * pow(vAlong, 1.7) * vFade * uAmp;
+  // a core that brightens to the head, and a soft halo around the head
+  float a = (exp(-vS * vS * 14.0) * pow(vAlong, 1.7) + exp(-vS * vS * 3.5) * 0.40 * pow(vAlong, 5.0)) * vFade * uAmp;
   gl_FragColor = vec4(col * a, 1.0);
 }
 `
@@ -363,20 +378,20 @@ export function createSpectralXrayScene(canvasEl, container, { onLost } = {}) {
   const disposables = []
   const keep = (x) => { disposables.push(x); return x }
   const shared = { uCam: { value: new THREE.Vector3() } }
-  const solid = (base, spec, { ends = 0, pool = 0, side = THREE.FrontSide } = {}) => keep(new THREE.ShaderMaterial({
+  const solid = (base, spec, { ends = 0, pool = 0, sheen = 0, limb = 0, strip = 0, side = THREE.FrontSide } = {}) => keep(new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: SOLID_FRAG, side,
-    uniforms: { ...shared, uBase: { value: new THREE.Vector3(...base) }, uSpec: { value: spec }, uEnds: { value: ends }, uPool: { value: pool } },
+    uniforms: { ...shared, uBase: { value: new THREE.Vector3(...base) }, uSpec: { value: spec }, uEnds: { value: ends }, uPool: { value: pool }, uSheen: { value: sheen }, uLimb: { value: limb }, uStrip: { value: strip } },
   }))
   const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(keep(geo), mat); m.position.set(x, y, z); scene.add(m); return m }
 
   // ---- the tube: its housing, the port and the window the photons leave by ----
-  const steel = solid([0.085, 0.095, 0.11], 0.55)
+  const steel = solid([0.17, 0.19, 0.22], 0.6, { sheen: 0.16, strip: 0.5 })
   add(new THREE.CylinderGeometry(2.1, 2.1, 7.4, 48), steel, XS, 0, 0)
   add(new THREE.CylinderGeometry(2.25, 2.25, 0.5, 48), steel, XS, 3.95, 0)
   add(new THREE.CylinderGeometry(2.25, 2.25, 0.5, 48), steel, XS, -3.95, 0)
-  const port = add(new THREE.CylinderGeometry(0.95, 0.95, 1.3, 40, 1, true), solid([0.085, 0.095, 0.11], 0.55, { side: THREE.DoubleSide }), XS + 2.55, 0, 0)
+  const port = add(new THREE.CylinderGeometry(0.95, 0.95, 1.3, 40, 1, true), solid([0.17, 0.19, 0.22], 0.6, { sheen: 0.16, strip: 0.5, side: THREE.DoubleSide }), XS + 2.55, 0, 0)
   port.rotation.z = Math.PI / 2
-  const win = add(new THREE.CircleGeometry(0.95, 40), solid([0.20, 0.215, 0.23], 0.35), XS + 2.75, 0, 0)
+  const win = add(new THREE.CircleGeometry(0.95, 40), solid([0.34, 0.37, 0.40], 0.4, { sheen: 0.10 }), XS + 2.75, 0, 0)
   win.rotation.y = Math.PI / 2
 
   // ---- the object ----
@@ -402,14 +417,14 @@ export function createSpectralXrayScene(canvasEl, container, { onLost } = {}) {
     return g
   }
   const YEND = 10
-  const boneMat = solid([0.50, 0.53, 0.57], 0.06, { ends: YEND, side: THREE.DoubleSide })
+  const boneMat = solid([0.70, 0.75, 0.81], 0.10, { ends: YEND, limb: 1, side: THREE.DoubleSide })
   for (const B of BONES) {
     const m = new THREE.Mesh(tubeGeo(() => B.cx, B.cz, B.r, B.r, -YEND, YEND, 80, 28), boneMat)
     m.renderOrder = 1
     scene.add(m)
   }
   const vessel = new THREE.Mesh(tubeGeo(() => VESSEL_CX, vesselCz, () => VESSEL_R, () => VESSEL_R, -YEND, YEND, 80, 12),
-    solid([0.20, 0.46, 0.52], 0.5, { ends: YEND, side: THREE.DoubleSide }))
+    solid([0.22, 0.56, 0.63], 0.5, { ends: YEND, limb: 0.6, side: THREE.DoubleSide }))
   vessel.renderOrder = 1
   scene.add(vessel)
   const sleeve = new THREE.Mesh(tubeGeo(() => 0, () => 0, sleeveAx, sleeveAz, -YEND, YEND, 80, 56), keep(new THREE.ShaderMaterial({
@@ -652,7 +667,7 @@ export function createSpectralXrayScene(canvasEl, container, { onLost } = {}) {
     camera.fov = camera.aspect >= 16 / 9 ? FOV : 2 * Math.atan(TAN * (16 / 9) / camera.aspect) * 180 / Math.PI
     camera.updateProjectionMatrix()
     streakMat.uniforms.uRes.value.set(w * dpr, h * dpr)
-    streakMat.uniforms.uHalf.value = Math.max(1.5, (2.1 * h * dpr) / 1080)
+    streakMat.uniforms.uHalf.value = Math.max(3.4, (4.8 * h * dpr) / 1080)
   }
   const ro = new ResizeObserver(resize)
   ro.observe(container)

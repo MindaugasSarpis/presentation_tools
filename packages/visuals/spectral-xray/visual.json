@@ -1,11 +1,11 @@
 {
   "id": "spectral-xray",
   "kind": "core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Colour X-ray: photons through a wrist-like object onto a pixel chip; first a grey shadow, then each photon's energy sorted into colours, bone, tissue and contrast agent apart (Medipix3, MARS)",
   "module": "spectral-xray.js",
   "entry": "createSpectralXrayScene",
-  "sha256": "85055e2b3b075c9ffcddf105d0d33a9efc5d892b5f3bc5b4900f47619b068f77",
+  "sha256": "e400b9863aae12b4387ebfdfa31532f39960f2c10544992d9c2e5e2e0dcde62c",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
@@ -64,7 +64,7 @@
     "drawCalls": 15,
     "instances": 877,
     "frameMs": 9.1,
-    "gpuFrameMs": 1.8,
+    "gpuFrameMs": 1.4,
     "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
     "perPreset": {
       "setup": {
@@ -77,11 +77,11 @@
       },
       "energies": {
         "d3d12": 1.3,
-        "llvmpipe": 4.8
+        "llvmpipe": 4.9
       },
       "materials": {
-        "d3d12": 1.8,
-        "llvmpipe": 5.9
+        "d3d12": 1.4,
+        "llvmpipe": 6.1
       }
     },
     "notes": "a 48 x 48 pixel detector drawn; counters computed for the photons not drawn too; Math.random drives the photons (seeded by the harness)"

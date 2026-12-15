@@ -6,15 +6,16 @@
 //   - the silicon sensor, 300 um thick, with the 256 x 256 matrix of 55 um
 //     pixels (14.08 mm a side) and its guard ring, bump-bonded on the readout
 //     chip, whose periphery is wire-bonded to the carrier board;
-//   - particles arriving at random: a thin streak for the particle, and the
-//     pixels it crosses lit by the charge it left (cool blue to white), fading
-//     over seconds like an accumulating frame;
+//   - particles arriving at random: a streak for the particle, brightest at
+//     its head, and the pixels it crosses lit by the charge it left (cool blue
+//     to white), fading over seconds like an accumulating frame;
 //       gamma / X-ray  1-4 pixels
 //       electron       a thin curly track, densest where it stops
 //       muon           a long straight line, the odd delta-ray spur
 //       alpha          a round saturated blob
 //   - the camera: one continuous pull-up and rotation from a grazing close-up
-//     to the whole matrix seen almost top-down (about 28 s), then a slow sway.
+//     to the whole chip seen from 70 degrees above the board (about 28 s),
+//     then a slow sway.
 //
 // createTimepixScene(canvas, container, { onLost, sound = true, veil })
 //   canvas     the <canvas> to draw into (WebGL2; throws without it)
@@ -44,10 +45,10 @@ const TAU = 7.5                       // s, decay of a lit pixel
 // ---- the camera move --------------------------------------------------------
 const T_MOVE = 28
 const FOV = 30
-const D0 = 2.8, D1 = 38
-const EL0 = 18 * Math.PI / 180, EL1 = 80 * Math.PI / 180
+const D0 = 2.8, D1 = 35
+const EL0 = 18 * Math.PI / 180, EL1 = 70 * Math.PI / 180
 const AZ0 = -58 * Math.PI / 180
-const TG0 = [-2.4, 0, 1.8], TG1 = [0, 0, 1.7]
+const TG0 = [-2.4, 0, 1.8], TG1 = [0, 0, 2.05]
 
 const lerp = (a, b, s) => a + (b - a) * s
 const sstep = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u) }
@@ -148,6 +149,9 @@ void main() {
     float ring = smoothstep(0.035 + wOut, 0.035, abs(dOut - 0.13)) + smoothstep(0.02 + wOut, 0.02, abs(dOut - 0.26));
     F0 = mix(0.30 * (1.0 - 0.75 * min(ring, 1.0)), F0, inside);
     col = envLight(R) * (F0 + (1.0 - F0) * fres) * fog;
+    // the diced edge of the silicon catches the light: the sensor's outline
+    float dEdge = ${(SENSOR / 2).toFixed(3)} - max(abs(vW.x), abs(vW.z));
+    col += vec3(0.80, 0.89, 1.0) * (1.0 - smoothstep(0.0, 0.035 + wOut * 1.5, dEdge)) * 0.11 * fog;
     // the charge each pixel holds: a square on the grid when close, the
     // filtered frame when far
     vec2 uv = p / ${N}.0;
@@ -160,7 +164,7 @@ void main() {
     float g = (textureLod(uCharge, uv, 2.0).r * 0.7 + textureLod(uCharge, uv, 3.5).r * 0.5) * inside;
     col += (ramp(q) * (1.0 + 0.2 * far) + vec3(0.25, 0.62, 1.0) * g * (0.35 + 0.6 * far)) * sqrt(fog);
   } else {
-    col = (envLight(R) * (0.10 + 0.9 * fres) * 0.7 + vec3(0.003, 0.004, 0.006)) * fog;
+    col = (envLight(R) * (0.10 + 0.9 * fres) * 0.7 + vec3(0.018, 0.021, 0.026)) * fog;
   }
   gl_FragColor = vec4(col, 1.0);
 }
@@ -189,7 +193,7 @@ void main() {
   gl_FragColor = vec4(col * fogAt(dist, uFocus), 1.0);
 }
 `
-// A particle's path: a thin camera-facing ribbon between A and B. The particle
+// A particle's path: a camera-facing ribbon between A and B. The particle
 // passes the point u at aP.x + u * aP.y; behind it the trail fades.
 const STREAK_VERT = /* glsl */`
 attribute vec3 aA;
@@ -224,6 +228,7 @@ void main() {
 const STREAK_FRAG = /* glsl */`
 precision highp float;
 uniform float uT;
+uniform float uFar;
 uniform vec2 uRes;
 varying float vU;
 varying float vS;
@@ -234,9 +239,14 @@ void main() {
   // no streak under the deck's two numbers (top left, bottom right)
   vec2 sc = gl_FragCoord.xy / uRes;
   float clear = smoothstep(0.0, 0.05, max(sc.x - 0.25, 0.70 - sc.y)) * smoothstep(0.0, 0.05, max(0.80 - sc.x, sc.y - 0.34));
-  float prof = exp(-vS * vS * 4.5) * clear;
-  float a = vP.z * prof * (exp(-age / 0.6) * 0.6 + exp(-age / 0.05) * 0.6) * smoothstep(0.0, 0.3, vU);
-  gl_FragColor = vec4(vec3(0.70, 0.86, 1.0) * a, 1.0);
+  // a core with a soft halo; the head (the particle itself) is the widest and brightest
+  float head = exp(-age / 0.05);
+  float core = exp(-vS * vS * 10.0);
+  float halo = exp(-vS * vS * 4.0);
+  float a = vP.z * clear * smoothstep(0.0, 0.3, vU)
+    * (core * (exp(-age / 0.6) * 1.0 + head * 1.0) + halo * (exp(-age / 0.6) * 0.12 + head * 0.6));
+  // seen from far above a streak lies across the frame of hits like a track: fainter there
+  gl_FragColor = vec4(vec3(0.70, 0.86, 1.0) * a * (1.0 - 0.5 * uFar), 1.0);
 }
 `
 
@@ -328,7 +338,7 @@ export function createTimepixScene(canvasEl, container, { onLost, sound = true, 
   sGeo.instanceCount = STREAKS
   const streakMat = keep(new THREE.ShaderMaterial({
     vertexShader: STREAK_VERT, fragmentShader: STREAK_FRAG,
-    uniforms: { uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uHalf: { value: 2 } },
+    uniforms: { uT: { value: 0 }, uFar: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uHalf: { value: 2 } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   }))
   const streaks = new THREE.Mesh(sGeo, streakMat)
@@ -495,7 +505,7 @@ export function createTimepixScene(canvasEl, container, { onLost, sound = true, 
   }
 
   // ---- size: the element's on-screen size (after Slidev's transform) ----
-  let vw = 0, vh = 0
+  let vw = 0, vh = 0, streakHalf = 4.5
   function resize() {
     const r = container.getBoundingClientRect()
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height))
@@ -507,7 +517,7 @@ export function createTimepixScene(canvasEl, container, { onLost, sound = true, 
     camera.fov = camera.aspect >= 16 / 9 ? FOV : 2 * Math.atan(Math.tan((FOV / 2) * Math.PI / 180) * (16 / 9) / camera.aspect) * 180 / Math.PI
     camera.updateProjectionMatrix()
     streakMat.uniforms.uRes.value.set(w * dpr, h * dpr)
-    streakMat.uniforms.uHalf.value = Math.max(1.6, (2.3 * h * dpr) / 1080)
+    streakHalf = Math.max(4.5, (6.5 * h * dpr) / 1080)
   }
   const ro = new ResizeObserver(resize)
   ro.observe(container)
@@ -521,6 +531,9 @@ export function createTimepixScene(canvasEl, container, { onLost, sound = true, 
     shared.uCam.value.copy(camera.position)
     shared.uFocus.value = cam.d
     streakMat.uniforms.uT.value = t
+    const far = sstep(6, 26, cam.d)
+    streakMat.uniforms.uFar.value = far
+    streakMat.uniforms.uHalf.value = streakHalf * (1 - 0.5 * far)
     // the two corners under the deck's numbers stay dark while the chip fills the screen
     if (veilEl) veilEl.style.opacity = (1 - sstep(16, 24, t)).toFixed(3)
     renderer.render(scene, camera)
