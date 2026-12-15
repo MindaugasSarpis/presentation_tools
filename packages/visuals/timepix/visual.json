@@ -5,7 +5,7 @@
   "title": "A Timepix chip (256 x 256 pixels of 55 um) recording a gamma, an electron, a muon and an alpha, then random hits, as the camera pulls up from a grazing close-up to the whole matrix",
   "module": "timepix.js",
   "entry": "createTimepixScene",
-  "sha256": "7bf4860c300f07cab9e54cf5bbd8d6ccc95b5a1e29b0cad173396d9e2d5e2d3f",
+  "sha256": "1a0564d02dfc48f303e32d81ae3a0832520dd0eaadd3c43873b8b7c5e7834f1f",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {

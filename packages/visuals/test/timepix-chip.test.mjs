@@ -118,6 +118,8 @@ test('a PNG the build writes is read back the same; the writer tiles and samples
   assert.ok(Buffer.from(px).equals(back.px));
   assert.ok(encodePng(w, h, px).equals(png), 'the same pixels, the same bytes');
   assert.throws(() => encodePng(w, h, px.subarray(4)));
+  assert.throws(() => encodePng(w, h, new Float32Array(w * h * 4)), 'bytes only: a wider array of the right length is not pixels');
+  assert.ok(encodePng(w, h, Buffer.from(px)).equals(png), 'a Buffer is bytes too');
   const g = new Gltf('test');
   const a = g.texturePng(png, 'a'), b = g.texturePng(png, 'b', 'repeat'), c = g.texturePng(png, 'c', 'nearest'), d = g.texturePng(png, 'd', 'repeat');
   assert.deepEqual([a, b, c, d], [0, 1, 2, 3]);

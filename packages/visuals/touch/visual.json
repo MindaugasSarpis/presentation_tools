@@ -5,7 +5,7 @@
   "title": "A capacitive touchscreen: electrode grid under glass, a fingertip bends the field, the nearest electrodes light, two fingers, the panel seen whole (CERN 1972/1977)",
   "module": "touch.js",
   "entry": "createTouchScene",
-  "sha256": "fec3b2a0ce1d88a1b9b8ea749ce5d1beccf6a1953102e9cd7bee0ad31e2a3086",
+  "sha256": "85bc20fa40a2dcadc58557994a2d995c45f54324e524b1acc6098055f2d319e7",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {

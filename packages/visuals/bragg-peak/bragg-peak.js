@@ -200,7 +200,7 @@ float tumour(vec3 ro, vec3 rd, float tn, float tf, vec3 c, float jit) {
   for (int i = 0; i < 8; i++) {
     vec3 q = (ro + rd * (a + (float(i) + jit) * dt) - c) / RT;
     float n = vnoise(q * 1.3 + 7.3) * 0.7 + vnoise(q * 2.9 + 2.1) * 0.3;
-    float dens = smoothstep(1.0, 0.62, length(q * vec3(0.95, 1.08, 1.0)) + (n - 0.5) * 0.75);
+    float dens = 1.0 - smoothstep(0.62, 1.0, length(q * vec3(0.95, 1.08, 1.0)) + (n - 0.5) * 0.75);
     dens *= 0.6 + 0.8 * vnoise(q * 4.5 + 11.0);
     float al = 1.0 - exp(-dens * dt * 5.5);
     float lit = 0.46 + 0.54 * clamp(dot(normalize(q + 1e-4), vec3(-0.44, 0.80, 0.40)) * 0.5 + 0.5, 0.0, 1.0);

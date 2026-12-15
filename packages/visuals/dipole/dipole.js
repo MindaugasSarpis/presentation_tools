@@ -220,10 +220,13 @@ const PAINT_FS = /* glsl */`
     float fill = .15 + .09 * max(-n.y, 0.);
     // the strip lights overhead run along the beam, as a tunnel's do: on a tube their reflection is one long streak
     vec3 ax = normalize(vT);
-    vec3 vp = normalize(v - ax * dot(v, ax));
+    vec3 vp = normalize(v - ax * dot(v, ax) + vec3(0., 1e-5, 0.));     // (never a zero vector, looking along the tube)
     float sh = max(dot(n, normalize(vp + normalize(vec3(.30, 1., 0.) - ax * (.30 * ax.x)))), 0.);
     float sh2 = sh * sh, sh8 = sh2 * sh2 * sh2 * sh2, sh64 = sh8 * sh8 * sh8 * sh8 * sh8 * sh8 * sh8 * sh8;
-    vec3 strip = vec3(.80, .90, 1.) * (.16 * sh8 + .50 * sh64 * sh64);
+    // The streak is for a tube seen from near. Once the tube is a dozen pixels thick or less it fades out: a
+    // highlight narrower than a pixel only glitters, and the far chain crosses the corner where a deck's number stands.
+    float near = 1. - smoothstep(.02, .07, vMpp);
+    vec3 strip = vec3(.80, .90, 1.) * (.16 * sh8 + .50 * sh64 * sh64) * near;
     // paint: a little uneven, as a sprayed tube is
     float m = vnoise(vec2(vL.x * 5. + vL.z * 1.7, vL.y * 5. - vL.z * 1.1)) - .5;
     vec3 paint = vec3(.026, .150, .400) * (lam + fill) * (1. + .16 * m)
@@ -233,7 +236,7 @@ const PAINT_FS = /* glsl */`
     // (bare steel: the streak broad, not a point of glare. A narrow white glint on a part a few pixels long
     // changed by tens of levels from run to run at its edges on a GPU.)
     vec3 steel = vec3(.060, .065, .074) * (lam + fill) + (.50 + .50 * fr) * env(r, .42) * .85
-               + vec3(.80, .90, 1.) * (.30 * sh8 + .30 * sh64) + vec3(.045, .055, .070) * fr;
+               + vec3(.80, .90, 1.) * (.30 * sh8 + .30 * sh64) * near + vec3(.045, .055, .070) * fr;
     // Far away a tube is a few pixels wide: one soft band, the mean of its lit and its shaded side, fading to
     // its edges and dimmer at the far end of the arc. A join, shorter than a pixel there, is a dip in the band
     // a pixel or two long, so the line stays a chain of 15 m pieces. Band and dip are smooth in the pixel's own
@@ -798,6 +801,8 @@ export function createDipoleScene(canvas, container, { onLost } = {}) {
 
   resize(true)
   restart()
+  // every shader is built now, not on the frame its part first shows (the chain's some 18 s into the story)
+  for (const s of [heroScene, beamScene, chainScene, fieldScene, xrayScene]) renderer.compile(s, camera)
 
   return {
     restart,

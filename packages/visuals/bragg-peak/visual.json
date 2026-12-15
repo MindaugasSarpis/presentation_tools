@@ -5,7 +5,7 @@
   "title": "One block of tissue, X-rays in the upper lane and protons in the lower: the X-ray dose highest under the surface and leaving through the far side, the protons' Bragg peak in the tumour 16 cm deep",
   "module": "bragg-peak.js",
   "entry": "createBraggScene",
-  "sha256": "e89324a5e20d63d10c547fd02934e08805c50283cb28c7d379cd989ceab2a463",
+  "sha256": "6d395828431b3bd6956627c86c59796d239a0ca0ee560c215a86ff0974070381",
   "aliases": [
     "createScene"
   ],

@@ -76,7 +76,7 @@ export function pixelDelta(a, b) {
 // under the same zlib (Node's own, process.versions.zlib: a unit that pins such bytes names it in bake.tools
 // and its build refuses another).
 export function encodePng(w, h, rgba) {
-  if (rgba.length !== w * h * 4) throw new Error(`encodePng: ${rgba.length} bytes for ${w}x${h}`);
+  if (rgba.BYTES_PER_ELEMENT !== 1 || rgba.length !== w * h * 4) throw new Error(`encodePng: ${w}x${h} wants ${w * h * 4} bytes (a Uint8Array or a Buffer), got ${rgba.length} elements of ${rgba.BYTES_PER_ELEMENT} byte(s)`);
   const raw = Buffer.alloc(h * (w * 4 + 1));
   for (let y = 0; y < h; y++) Buffer.from(rgba.buffer, rgba.byteOffset + y * w * 4, w * 4).copy(raw, y * (w * 4 + 1) + 1);
   const chunk = (kind, data) => {

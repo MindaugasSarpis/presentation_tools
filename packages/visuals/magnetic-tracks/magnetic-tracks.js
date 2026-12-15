@@ -304,6 +304,7 @@ uniform float uT;
 uniform float uScale;
 uniform float uMinPx;
 uniform float uMaxPx;
+uniform float uFar;
 varying float vA;
 void main() {
   float age = uT - aA.x;
@@ -317,7 +318,8 @@ void main() {
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float grow = smoothstep(0.0, 0.25, age);
-  float size = 1.3 * aA.z * (0.55 + 0.45 * grow) * (1.0 + 0.2 * gone) * uScale / -mv.z;
+  // from afar a track's droplets are drawn larger, so the track stays a line; close up they are 1.0.0's size
+  float size = mix(1.0, 1.3, uFar) * aA.z * (0.55 + 0.45 * grow) * (1.0 + 0.2 * gone) * uScale / -mv.z;
   float a = grow * (1.0 + 1.1 * exp(-age / 0.35)) * live * live;
   a *= 0.9 + 0.1 * sin(uT * (1.1 + 1.7 * aA.w) + aA.w * 60.0);
   if (size < uMinPx) { a *= (size * size) / (uMinPx * uMinPx); size = uMinPx; }
@@ -399,7 +401,7 @@ export function createMagneticTracksScene(canvasEl, container, { onLost } = {}) 
   scene.add(plate)
 
   // the droplets
-  const drops = { uT: { value: 0 }, uScale: { value: 1 }, uMinPx: { value: 1.5 }, uMaxPx: { value: 9 } }
+  const drops = { uT: { value: 0 }, uScale: { value: 1 }, uMinPx: { value: 1.5 }, uMaxPx: { value: 9 }, uFar: { value: 0 } }
   const dropMat = (vertexShader, col) => keep(new THREE.ShaderMaterial({
     vertexShader, fragmentShader: DROP_FRAG,
     uniforms: { ...drops, uCol: { value: new THREE.Vector3(...col) } },
@@ -451,6 +453,7 @@ export function createMagneticTracksScene(canvasEl, container, { onLost } = {}) 
     camera.lookAt(cam.x, cam.y, 0)
     uCam.value.copy(camera.position)
     drops.uT.value = t
+    { const u = Math.min(1, Math.max(0, (cam.d - 18) / 10)); drops.uFar.value = u * u * (3 - 2 * u) }   // 0 within 18 cm, 1 from 28 cm
     renderer.render(scene, camera)
   }
 

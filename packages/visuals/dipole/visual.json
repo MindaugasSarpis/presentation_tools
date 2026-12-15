@@ -5,7 +5,7 @@
   "title": "An LHC two-in-one dipole: the cross-section (coils, yoke, two pipes, opposite fields), counter-running bunches, then the pull-back to the ring's arc",
   "module": "dipole.js",
   "entry": "createDipoleScene",
-  "sha256": "164dda5d3842a5449fa54321dfb52d1fcfafbf141143b758c7d0a596ffdacdfd",
+  "sha256": "9d1e1557185db40c63e8b91cb17bd370260cc4869a1fb19f8ae50eb9d7ad5a76",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
