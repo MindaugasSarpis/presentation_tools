@@ -9,7 +9,8 @@
 //     the bond pads at the near edge (where the measuring electronics attach);
 //   - the electric field between rows and columns: at every crossing, field
 //     lines arc above the glass from the row to the column (cool blue, steady);
-//   - a fingertip, a conductor joined to the body: as it nears, the field lines
+//   - a fingertip (skin and nail under the scene's cool light, lit from below
+//     by the field), a conductor joined to the body: as it nears, the field lines
 //     under it leave the column and end on the finger instead, so those
 //     crossings lose capacitance;
 //   - what the electronics measure: each row and column glows by how much it
@@ -223,13 +224,13 @@ void main() {
   float tz = (hd.y > 0.0 ? Z1 - p.y : p.y - Z0) / max(abs(hd.y), 1e-4);
   float deep = min(tx, tz) / max(tanT, 1e-4);
   float seen = 1.0 - smoothstep(THICK - 0.25, THICK, deep);
-  col += EDGE * seen * (1.0 - fres) * (0.20 + 0.30 * (1.0 - deep / THICK)) * mix(0.5, 1.0, fog);
+  col += EDGE * seen * (1.0 - fres) * (0.30 + 0.44 * (1.0 - deep / THICK)) * mix(0.5, 1.0, fog);
 
   // the arris, where the top meets the edge faces
   float e = min(min(p.x - X0, X1 - p.x), min(p.y - Z0, Z1 - p.y));
   float few = max(fw.x, fw.y);
   float rim = 1.0 - smoothstep(0.16, 0.30 + few, e);
-  col += rim * (envLight(normalize(R + vec3(0.0, 0.6, 0.0))) * 0.9 + vec3(0.020, 0.032, 0.030)) * mix(0.5, 1.0, fog);
+  col += rim * (envLight(normalize(R + vec3(0.0, 0.6, 0.0))) * 1.15 + vec3(0.040, 0.062, 0.056)) * mix(0.5, 1.0, fog);
   gl_FragColor = vec4(col, 1.0);
 }
 `
@@ -250,7 +251,7 @@ void main() {
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(Nn, V), 0.0), 5.0);
   float h = clamp(-vW.y / THICK, 0.0, 1.0);
   float lines = smoothstep(0.12, 0.0, h) + 0.6 * smoothstep(0.90, 1.0, h);
-  vec3 col = EDGE * (0.16 + 0.22 * (1.0 - h) + 0.30 * lines) + envLight(reflect(-V, Nn)) * fres;
+  vec3 col = EDGE * (0.27 + 0.36 * (1.0 - h) + 0.46 * lines) + envLight(reflect(-V, Nn)) * fres;
   gl_FragColor = vec4(col * mix(0.5, 1.0, fogAt(dist, uFocus)), 1.0);
 }
 `
@@ -287,7 +288,7 @@ void main() {
   vec3 V = toCam / dist;
   vec3 R = vec3(-V.x, V.y, -V.z);
   float fres = 0.55 + 0.45 * pow(1.0 - max(V.y, 0.0), 5.0);
-  vec3 col = (envLight(R) * fres * 1.5 + vec3(0.040, 0.046, 0.052)) * mix(0.5, 1.0, fogAt(dist, uFocus));
+  vec3 col = (envLight(R) * fres * 1.7 + vec3(0.060, 0.068, 0.077)) * mix(0.5, 1.0, fogAt(dist, uFocus));
   col += heat(vSig) * 0.42;
   gl_FragColor = vec4(col, 1.0);
 }
@@ -327,22 +328,32 @@ void main() {
     sgn = -1.0;
     glass = 0.04 + 0.96 * pow(1.0 - max(V.y, 0.0), 5.0);
   }
-  // the nail: the far side of the tip from the glass
+  // the nail: the far side of the tip from the glass, round at the cuticle and
+  // at its free edge (a rounded box in the angle around the finger and its length)
   vec2 q = vec2(vL.x / 7.6, vL.z / 6.3);
-  float dors = q.y / max(length(q), 1e-3);
-  float nail = smoothstep(0.52, 0.62, dors) * smoothstep(1.6, 2.6, vL.y) * (1.0 - smoothstep(13.2, 14.2, vL.y));
+  float ang = atan(q.x, max(q.y, -0.2)) * 6.6;
+  vec2 nb = abs(vec2(ang, vL.y - 8.1)) - vec2(5.6, 5.7) + 2.9;
+  float nd = length(max(nb, 0.0)) + min(max(nb.x, nb.y), 0.0) - 2.9;
+  float nail = (1.0 - smoothstep(-0.3, 0.3, nd)) * step(0.0, q.y);
+  // the skin folds around the nail's sides and cuticle; its free edge is a little lighter
+  float fold = exp(-nd * nd / 0.35) * step(-0.1, q.y) * smoothstep(4.0, 7.0, vL.y);
+  float freeEdge = nail * (1.0 - smoothstep(2.6, 3.6, vL.y));
   vec3 Lk = normalize(vec3(0.22, 0.74 * sgn, -0.63));
   vec3 Lf = normalize(vec3(-0.45, 0.35 * sgn, 0.82));
-  vec3 alb = mix(vec3(0.33, 0.265, 0.235), vec3(0.42, 0.36, 0.34), nail);
+  vec3 alb = mix(vec3(0.46, 0.365, 0.325), vec3(0.58, 0.50, 0.475), nail) * (1.0 - 0.28 * fold) + 0.07 * freeEdge;
   float kd = max((dot(N, Lk) + 0.4) / 1.4, 0.0);
   float fd = max((dot(N, Lf) + 0.6) / 1.6, 0.0);
   vec3 H = normalize(Lk + V);
-  float sp = pow(max(dot(N, H), 0.0), mix(14.0, 80.0, nail)) * mix(0.07, 0.40, nail);
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * (0.5 + 0.5 * dot(N, Lk));
-  vec3 col = alb * (kd * 0.80 + fd * 0.16) + vec3(0.80, 0.89, 1.0) * (sp + rim * 0.10);
-  // the field's light on the pad, near the glass
-  float under = max(-N.y * sgn, 0.0) * exp(-abs(vW.y) / 4.0);
-  col += vec3(0.16, 0.42, 0.95) * under * uGlow;
+  float nh = max(dot(N, H), 0.0), nv = max(dot(N, V), 0.0);
+  float sp = pow(nh, mix(14.0, 90.0, nail)) * mix(0.07, 0.55, nail)
+    + pow(max(dot(N, normalize(Lf + V)), 0.0), 28.0) * 0.16 * nail;      // the nail's gloss, from the camera's side
+  // the light from beyond the finger along both outlines, most on the lit side
+  float rim = pow(1.0 - nv, 2.6) * (0.62 + 0.38 * dot(N, Lk));
+  vec3 col = alb * (kd * 0.86 + fd * 0.36) + vec3(0.80, 0.89, 1.0) * (sp + rim * 0.20);
+  // the field's light on the finger: on what faces the glass, fading with height
+  float down = 0.5 - 0.5 * N.y * sgn;
+  float under = down * down * exp(-abs(vW.y) / 6.0);
+  col += vec3(0.16, 0.42, 0.95) * under * uGlow * 1.35;
   col *= uLit * (1.0 - smoothstep(22.0, 58.0, vL.y)) * glass;
   gl_FragColor = vec4(col, 1.0);
 }

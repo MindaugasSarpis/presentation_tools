@@ -1,12 +1,12 @@
 {
   "id": "spectral-xray",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "core",
   "harness": {
     "kind": "core",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "module": "spectral-xray.js",
-    "moduleSha256": "85055e2b3b075c9ffcddf105d0d33a9efc5d892b5f3bc5b4900f47619b068f77",
+    "moduleSha256": "e400b9863aae12b4387ebfdfa31532f39960f2c10544992d9c2e5e2e0dcde62c",
     "entry": "createSpectralXrayScene",
     "seed": 1,
     "fps": 60,
@@ -26,32 +26,32 @@
     "page": "lib/core/page.html",
     "clock": "lib/core/clock.mjs"
   },
-  "when": "2026-12-14T23:36:02.765Z",
+  "when": "2026-12-15T21:21:27.077Z",
   "gl": "d3d12",
   "frames": {
     "energies.png": {
-      "sha256": "26f8db2697341ac0372a443fb1e9628c239736a2690aceb203a5d152a8484635",
+      "sha256": "bb0bec07206469aea6596de93a4b6c93b9a72fff43f39fdff99ae17fd972fb58",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 17,
       "frame": 1020
     },
     "materials.png": {
-      "sha256": "745b7c0588125e5b1d411697ede0c65d10143cc72208d5b758a9da92ffbbfc6f",
+      "sha256": "b3a64de7fea50b63f11f179e828b4152744536c2809222179bc1d227367eb98c",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 28,
       "frame": 1680
     },
     "setup.png": {
-      "sha256": "099e9674d0860943fd5e4a5fa45c1cadcc4221677667ed6cc106d4f7bd40e561",
+      "sha256": "7ed2013b557ced040427f3396297cf3d0b9d364dd1241d7851aff5eca07b1b70",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 0.3,
       "frame": 18
     },
     "shadow.png": {
-      "sha256": "353297c0673aa6ec5a6e2a1688254016e04417656ea09eba5064051af41e0861",
+      "sha256": "6944b6d56aaa9ddb2ca31b5e149c5e1230c0d7c7ed7af7b857eb71ab5a1c1618",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 9,

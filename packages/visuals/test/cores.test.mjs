@@ -33,7 +33,12 @@ test('problems() still holds a stage visual to its own rules, and a core to its'
   assert.ok(problems({ ...s, kind: 'scene' }).some((p) => /is not stage, core or scienced/.test(p)));
   const c = structuredClone(cores.find((v) => v.id === 'touch'));
   assert.ok(problems({ ...c, object: { type: 'touch' } }).some((p) => /no builders and no object/.test(p)), 'a core has no object');
-  assert.ok(problems({ ...c, provenance: { ...c.provenance, sha256: 'f'.repeat(64) } }).some((p) => /not the talk's file/.test(p)), 'its bytes are checked');
+  // a core still at the talk's version is held to the talk's bytes (pet-ring); a later version is the library's own,
+  // held to its own pin instead
+  const talk = structuredClone(cores.find((v) => v.version === v.provenance.version));
+  assert.ok(talk, 'a core is still at its talk\'s version');
+  assert.ok(problems({ ...talk, provenance: { ...talk.provenance, sha256: 'f'.repeat(64) } }).some((p) => /not the talk's file/.test(p)), 'its bytes are checked');
+  assert.ok(problems({ ...c, sha256: 'f'.repeat(64) }).some((p) => /is not the module of/.test(p)), 'a later version is checked against its own pin');
   assert.ok(problems({ ...c, imports: ['three'] }).some((p) => /imports are/.test(p)), 'its imports are read from the module');
   assert.ok(problems({ ...c, presets: { field: { t: -1, note: 'x' } } }).some((p) => /t \(seconds/.test(p)));
   assert.ok(problems({ ...c, usedBy: [] }).some((p) => /usedBy/.test(p)));
