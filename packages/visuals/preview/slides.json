@@ -49,134 +49,176 @@
   },
   {
     "slide": 9,
+    "id": "hex-board",
+    "version": "1.0.0",
+    "preset": "first-year"
+  },
+  {
+    "slide": 10,
+    "id": "hex-board",
+    "version": "1.0.0",
+    "preset": "look"
+  },
+  {
+    "slide": 11,
+    "id": "hex-board",
+    "version": "1.0.0",
+    "preset": "focus-a"
+  },
+  {
+    "slide": 12,
+    "id": "hex-board",
+    "version": "1.0.0",
+    "preset": "focus-b"
+  },
+  {
+    "slide": 13,
+    "id": "hex-board",
+    "version": "1.0.0",
+    "preset": "focus-c"
+  },
+  {
+    "slide": 14,
+    "id": "hex-board",
+    "version": "1.0.0",
+    "preset": "photos"
+  },
+  {
+    "slide": 15,
+    "id": "hex-board",
+    "version": "1.0.0",
+    "preset": "to-photos"
+  },
+  {
+    "slide": 16,
     "id": "lhc-fcc-rings",
     "version": "1.0.0",
     "preset": "look"
   },
   {
-    "slide": 10,
+    "slide": 17,
     "id": "lhc-fcc-rings",
     "version": "1.0.0",
     "preset": "clip-end"
   },
   {
-    "slide": 11,
+    "slide": 18,
     "id": "lhc-fcc-rings",
     "version": "1.0.0",
     "preset": "after"
   },
   {
-    "slide": 12,
+    "slide": 19,
     "id": "lhc-fcc-rings",
     "version": "1.0.0",
     "preset": "drift"
   },
   {
-    "slide": 13,
+    "slide": 20,
     "id": "lhcb-shaded",
     "version": "1.1.0",
     "preset": "side"
   },
   {
-    "slide": 14,
+    "slide": 21,
     "id": "lhcb-shaded",
     "version": "1.1.0",
     "preset": "side-approach"
   },
   {
-    "slide": 15,
+    "slide": 22,
     "id": "lhcb-shaded",
     "version": "1.1.0",
     "preset": "scifi"
   },
   {
-    "slide": 16,
+    "slide": 23,
     "id": "lis-module",
     "version": "1.2.0",
     "preset": "look"
   },
   {
-    "slide": 17,
+    "slide": 24,
     "id": "lis-module",
     "version": "1.2.0",
     "preset": "end"
   },
   {
-    "slide": 18,
+    "slide": 25,
     "id": "lis-module",
     "version": "1.2.0",
     "preset": "end-approach"
   },
   {
-    "slide": 19,
+    "slide": 26,
     "id": "lis-module",
     "version": "1.2.0",
     "preset": "orbit"
   },
   {
-    "slide": 20,
+    "slide": 27,
     "id": "lis-module",
     "version": "1.2.0",
     "preset": "block"
   },
   {
-    "slide": 21,
+    "slide": 28,
     "id": "lis-module",
     "version": "1.2.0",
     "preset": "along"
   },
   {
-    "slide": 22,
+    "slide": 29,
     "id": "lis-module",
     "version": "1.2.0",
     "preset": "box"
   },
   {
-    "slide": 23,
+    "slide": 30,
     "id": "pentaquark",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "preset": "cover"
   },
   {
-    "slide": 24,
+    "slide": 31,
     "id": "pentaquark",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "preset": "close"
   },
   {
-    "slide": 25,
+    "slide": 32,
     "id": "pentaquark-channels",
     "version": "1.0.0",
     "preset": "look"
   },
   {
-    "slide": 26,
+    "slide": 33,
     "id": "pentaquark-channels",
     "version": "1.0.0",
     "preset": "drift"
   },
   {
-    "slide": 27,
+    "slide": 34,
     "id": "pentaquark-interiors",
-    "version": "1.0.0",
-    "preset": "three"
-  },
-  {
-    "slide": 28,
-    "id": "pentaquark-interiors",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "preset": "molecule"
   },
   {
-    "slide": 29,
+    "slide": 35,
     "id": "pentaquark-interiors",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "preset": "compact"
   },
   {
-    "slide": 30,
+    "slide": 36,
     "id": "pentaquark-interiors",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "preset": "hadroquarkonium"
+  },
+  {
+    "slide": 37,
+    "id": "pentaquark-interiors",
+    "version": "2.0.0",
+    "preset": "three"
   }
 ]
