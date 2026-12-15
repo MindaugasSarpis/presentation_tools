@@ -1,0 +1,119 @@
+{
+  "id": "touch",
+  "kind": "core",
+  "version": "1.0.0",
+  "title": "A capacitive touchscreen: electrode grid under glass, a fingertip bends the field, the nearest electrodes light, two fingers, the panel seen whole (CERN 1972/1977)",
+  "module": "touch.js",
+  "entry": "createTouchScene",
+  "sha256": "850fe8e8f6a482d9cbd7e23625246c527cfb7e1f01352554a05c967a9be114de",
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/touch.js",
+    "sha256": "850fe8e8f6a482d9cbd7e23625246c527cfb7e1f01352554a05c967a9be114de",
+    "version": "1.0.0",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "lastChanged": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "changes": "none: byte for byte the talk's file",
+    "wrapper": {
+      "path": "components/TouchScene.vue",
+      "sha256": "168849128924d33fe21daa4aec1b6140aad2af7eeef4f58d277a97a1e0f8bbeb",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/touch.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/touch.js",
+        "same": true
+      }
+    ]
+  },
+  "imports": [
+    "three",
+    "../kit/sound.js"
+  ],
+  "inputs": [],
+  "presets": {
+    "field": {
+      "t": 2,
+      "note": "the electrode grid under 3 mm of glass, the field arcing from row to column at every crossing, before a finger"
+    },
+    "touch": {
+      "t": 9.5,
+      "note": "a fingertip on the glass: the field lines under it end on the finger, the nearest rows and columns glow, the computed point"
+    },
+    "slide": {
+      "t": 14,
+      "note": "the finger sliding, the earlier reports fading behind it"
+    },
+    "two-fingers": {
+      "t": 21,
+      "note": "two fingers, two points"
+    },
+    "panel": {
+      "t": 30,
+      "note": "the panel seen whole, the traces and bond pads at the near edge"
+    },
+    "steady": {
+      "t": 36,
+      "note": "single touches now and then on the whole panel (from 33.5 s)"
+    }
+  },
+  "budget": {
+    "drawCalls": 9,
+    "instances": 3127,
+    "frameMs": 19.8,
+    "gpuFrameMs": 1.3,
+    "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
+    "perPreset": {
+      "field": {
+        "d3d12": 1.3,
+        "llvmpipe": 13.9
+      },
+      "touch": {
+        "d3d12": 1.2,
+        "llvmpipe": 16.5
+      },
+      "slide": {
+        "d3d12": 1.2,
+        "llvmpipe": 17.9
+      },
+      "two-fingers": {
+        "d3d12": 1.2,
+        "llvmpipe": 19.8
+      },
+      "panel": {
+        "d3d12": 1.1,
+        "llvmpipe": 15.6
+      },
+      "steady": {
+        "d3d12": 1.2,
+        "llvmpipe": 16.6
+      }
+    },
+    "notes": "16 rows and 24 columns, an arc per crossing instanced; the fingers scripted (STORY), no randomness in the story; a soft tick as a finger lands unless sound is off"
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<TouchScene fallback=\"/figures/cern-touchscreens-1972-1977.jpg\" />",
+      "slide": "3D: capacitive touch. A grid of transparent electrodes under glass; a finger changes the electric field over the nearest ones; the controller finds the place",
+      "narration": "(~1 min) A finger is a conductor: it changes the capacitance of the electrodes under it, and the electronics measure where.",
+      "facts": [],
+      "sources": []
+    }
+  ]
+}

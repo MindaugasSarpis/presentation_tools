@@ -1,0 +1,75 @@
+{
+  "id": "cloud-chamber",
+  "version": "1.0.0",
+  "kind": "core",
+  "harness": {
+    "kind": "core",
+    "version": "1.0.0",
+    "module": "cloud-chamber.js",
+    "moduleSha256": "acdaf1fcbc508d083a88be59964d88a6361d640e2d24e529d26c0221ee39ab25",
+    "entry": "createCloudChamberScene",
+    "seed": 1,
+    "fps": 60,
+    "frame": [
+      1600,
+      900
+    ],
+    "canvas": [
+      1600,
+      900
+    ],
+    "three": "0.185.1",
+    "maxCalls": {
+      "draws": 6,
+      "instances": 16396
+    },
+    "page": "lib/core/page.html",
+    "clock": "lib/core/clock.mjs"
+  },
+  "when": "2026-12-14T23:36:02.765Z",
+  "gl": "d3d12",
+  "frames": {
+    "alpha.png": {
+      "sha256": "706f87b40baf6e85ff1ffbdd288f0ee460ea07a8ccaa903c192e4eead76a0ee7",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 22,
+      "frame": 1320
+    },
+    "chamber.png": {
+      "sha256": "bafe6a36a4c872d51d60104681cfe407345b7f30079a34e0e0e3695bb17b397c",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 34,
+      "frame": 2040
+    },
+    "droplets.png": {
+      "sha256": "f2985d71715c30c33b3bcc14bb33f55bc92a34b28c443be251ae74a3a470cca7",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 8,
+      "frame": 480
+    },
+    "ionisation.png": {
+      "sha256": "f24d05e9aa9af05ef06674bd426b0381e0c017d0765ae8058609039b2eace978",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 4,
+      "frame": 240
+    },
+    "track.png": {
+      "sha256": "eae3be43dd94b63f055b253cecf7e0818257a05680cc7ea097e3160ea7da25f9",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 16,
+      "frame": 960
+    },
+    "vapour.png": {
+      "sha256": "d18788aacea4a4fc10b4ce2f78d17978abb7a321b61b2a82c1a6c3dee15edb24",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 2,
+      "frame": 120
+    }
+  }
+}

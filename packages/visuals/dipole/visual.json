@@ -1,0 +1,123 @@
+{
+  "id": "dipole",
+  "kind": "core",
+  "version": "1.0.0",
+  "title": "An LHC two-in-one dipole: the cross-section (coils, yoke, two pipes, opposite fields), counter-running bunches, then the pull-back to the ring's arc",
+  "module": "dipole.js",
+  "entry": "createDipoleScene",
+  "sha256": "66af15dd691c62442f0f0fda9b2778deb740d5f620549f81f67f600542870105",
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/dipole.js",
+    "sha256": "66af15dd691c62442f0f0fda9b2778deb740d5f620549f81f67f600542870105",
+    "version": "1.0.0",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "lastChanged": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "changes": "none: byte for byte the talk's file",
+    "wrapper": {
+      "path": "components/DipoleScene.vue",
+      "sha256": "e48b3959291cdb47fe656edbd1fad92312f855b82bf49de7c5410911ae3f5ddd",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/dipole.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/dipole.js",
+        "same": true
+      }
+    ]
+  },
+  "imports": [
+    "three"
+  ],
+  "inputs": [],
+  "presets": {
+    "cut": {
+      "t": 2,
+      "note": "the cut face: vacuum vessel, thermal shield, iron yoke, collars, the two niobium-titanium coils round their beam pipes, 194 mm apart"
+    },
+    "field": {
+      "t": 4.5,
+      "note": "the magnetic field in the plane of the cut, traced from the coils' currents: up in one aperture, down in the other"
+    },
+    "bunches": {
+      "t": 6,
+      "note": "proton bunches in both pipes, running opposite ways, each lighting its pipe's wall as it passes"
+    },
+    "tube": {
+      "t": 16,
+      "note": "pulled back: the magnet as a tube 15 m long"
+    },
+    "neighbours": {
+      "t": 22,
+      "note": "its neighbours end to end, the two beams inside"
+    },
+    "arc": {
+      "t": 36,
+      "note": "the arc from above (36 s): 15 m dipoles bending the beams on a 2.9 km radius"
+    }
+  },
+  "budget": {
+    "drawCalls": 9,
+    "instances": 2470,
+    "frameMs": 16.1,
+    "gpuFrameMs": 1,
+    "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
+    "perPreset": {
+      "cut": {
+        "d3d12": 1,
+        "llvmpipe": 16.1
+      },
+      "field": {
+        "d3d12": 1,
+        "llvmpipe": 15.7
+      },
+      "bunches": {
+        "d3d12": 0.9,
+        "llvmpipe": 15
+      },
+      "tube": {
+        "d3d12": 0.9,
+        "llvmpipe": 13.7
+      },
+      "neighbours": {
+        "d3d12": 0.9,
+        "llvmpipe": 9.4
+      },
+      "arc": {
+        "d3d12": 1,
+        "llvmpipe": 11.3
+      }
+    },
+    "notes": "the field lines traced once at creation; the ring bent onto its circle in the vertex shader; also exports traceField and has seek(time) and a time getter"
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<DipoleScene fallback=\"/figures/lhc-tunnel-dipoles-2021.jpg\" /> with <BigNumber value=\"1,232\" unit=\"dipoles, 15 m each\" at=\"tr\" count />",
+      "slide": "3D: inside an LHC dipole. Two beam pipes, opposite magnetic fields, bunches running opposite ways; the camera pulls back and the ring bends",
+      "narration": "(~2 min) Two beams, two pipes, opposite fields in one magnet; 1,232 of them bend the protons round 27 km.",
+      "facts": [
+        "cern-lhc-magnets",
+        "lhc-two-beam-pipes-opposite"
+      ],
+      "sources": [
+        "https://home.cern/science/accelerators/large-hadron-collider"
+      ]
+    }
+  ]
+}

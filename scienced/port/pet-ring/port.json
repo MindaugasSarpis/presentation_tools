@@ -1,0 +1,287 @@
+{
+  "visual": "pet-ring@1.0.0",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/pet-ring.js",
+    "sha256": "46d53e2e3862b05e652b318928de4b960be463fafee067ef009a505785ba12ae",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 (seven more 3D explainers as portable cores)",
+    "changes": "a marked capture hook (scenes, camera, renderer, lineEnds, t, lineCount, lineHead, gain, advance(dt), render()) in the returned object; nothing else"
+  },
+  "harness": {
+    "seed": 1,
+    "dt": "1/60 s",
+    "backend": "swiftshader",
+    "frame": [
+      1600,
+      900
+    ]
+  },
+  "glb": {
+    "bytes": 1096880,
+    "sha256": "89a6825dcbfb66ed48fde280702a6b12936ab4a42ada299eb21b3c41b156bb84",
+    "raw_bytes": 1432484,
+    "meshopt_views": 367,
+    "extensionsUsed": [
+      "EXT_mesh_gpu_instancing",
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_unlit"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp"
+    ]
+  },
+  "steps": [
+    {
+      "id": "ring",
+      "t": 1,
+      "camera": {
+        "position": [
+          1.501,
+          0.4787,
+          1.4198
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fov": 44.04,
+      "show": [
+        "s_ring",
+        "bg_ring"
+      ],
+      "play": [],
+      "stats": {
+        "flashing": 0,
+        "lines": 0,
+        "gain": 0.55,
+        "fresh": 0,
+        "photons": 0,
+        "dots": 0
+      }
+    },
+    {
+      "id": "positron",
+      "t": 2.2,
+      "camera": {
+        "position": [
+          1.3833,
+          0.4318,
+          1.502
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fov": 44.04,
+      "show": [
+        "s_positron",
+        "bg_positron"
+      ],
+      "play": [],
+      "stats": {
+        "flashing": 0,
+        "lines": 0,
+        "gain": 0.55,
+        "fresh": 0,
+        "photons": 0,
+        "dots": 1
+      }
+    },
+    {
+      "id": "photons",
+      "t": 3.1,
+      "camera": {
+        "position": [
+          1.2951,
+          0.3985,
+          1.5552
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fov": 44.04,
+      "show": [
+        "s_photons",
+        "bg_photons"
+      ],
+      "play": [
+        "photons_event"
+      ],
+      "stats": {
+        "flashing": 0,
+        "lines": 0,
+        "gain": 0.55,
+        "fresh": 0,
+        "photons": 2,
+        "dots": 0,
+        "clip": "3.99 s"
+      }
+    },
+    {
+      "id": "line",
+      "t": 4,
+      "camera": {
+        "position": [
+          1.2075,
+          0.3668,
+          1.6016
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fov": 44.04,
+      "show": [
+        "s_line",
+        "bg_line"
+      ],
+      "play": [],
+      "stats": {
+        "flashing": 2,
+        "lines": 1,
+        "gain": 0.5436,
+        "fresh": 1,
+        "photons": 0,
+        "dots": 2
+      }
+    },
+    {
+      "id": "first-lines",
+      "t": 18,
+      "camera": {
+        "position": [
+          0.1851,
+          0.0519,
+          1.7635
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fov": 44.04,
+      "show": [
+        "s_first-lines",
+        "bg_first-lines"
+      ],
+      "play": [],
+      "stats": {
+        "flashing": 10,
+        "lines": 18,
+        "gain": 0.427,
+        "fresh": 6,
+        "photons": 9,
+        "dots": 12
+      }
+    },
+    {
+      "id": "many-lines",
+      "t": 23.5,
+      "camera": {
+        "position": [
+          0.0223,
+          0.0062,
+          1.7289
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fov": 44.04,
+      "show": [
+        "s_many-lines",
+        "bg_many-lines"
+      ],
+      "play": [],
+      "stats": {
+        "flashing": 74,
+        "lines": 177,
+        "gain": 0.1683,
+        "fresh": 27,
+        "photons": 56,
+        "dots": 72
+      }
+    },
+    {
+      "id": "building",
+      "t": 28,
+      "camera": {
+        "position": [
+          0,
+          0,
+          1.7227
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fov": 44.04,
+      "show": [
+        "s_building",
+        "bg_building"
+      ],
+      "play": [],
+      "stats": {
+        "flashing": 340,
+        "lines": 2021,
+        "gain": 0.032,
+        "maxSum": 113.7,
+        "texture": "1024x1024, w 1.04 texels",
+        "fresh": 46,
+        "photons": 233,
+        "dots": 261
+      }
+    },
+    {
+      "id": "image",
+      "t": 36,
+      "camera": {
+        "position": [
+          0,
+          0,
+          1.7227
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fov": 44.04,
+      "show": [
+        "s_image",
+        "bg_image"
+      ],
+      "play": [],
+      "stats": {
+        "flashing": 164,
+        "lines": 6000,
+        "gain": 0.0141,
+        "maxSum": 324.5,
+        "texture": "1024x1024, w 1.04 texels",
+        "fresh": 31,
+        "photons": 77,
+        "dots": 105
+      }
+    }
+  ]
+}

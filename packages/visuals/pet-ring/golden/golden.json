@@ -1,0 +1,89 @@
+{
+  "id": "pet-ring",
+  "version": "1.0.0",
+  "kind": "core",
+  "harness": {
+    "kind": "core",
+    "version": "1.0.0",
+    "module": "pet-ring.js",
+    "moduleSha256": "091b6b83da64b1a3fc9213bcdf6aeb6e7e8078bd3114472da41f9a5a97ecd5cd",
+    "entry": "createPetScene",
+    "seed": 1,
+    "fps": 60,
+    "frame": [
+      1600,
+      900
+    ],
+    "canvas": [
+      1600,
+      900
+    ],
+    "three": "0.185.1",
+    "maxCalls": {
+      "draws": 17,
+      "instances": 20410
+    },
+    "page": "lib/core/page.html",
+    "clock": "lib/core/clock.mjs"
+  },
+  "when": "2026-12-14T23:36:02.765Z",
+  "gl": "d3d12",
+  "frames": {
+    "building.png": {
+      "sha256": "3bf67888cac7084d60c58d81b8f844202038b5ddd499b64e2ca0308ca609003d",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 28,
+      "frame": 1680
+    },
+    "first-lines.png": {
+      "sha256": "d11ad9cbc1c3296f822e7e911be910b9a7b16ae12720079885add6491c0d707d",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 18,
+      "frame": 1080
+    },
+    "image.png": {
+      "sha256": "c302468fc3003d9f516ca28daeabca0cf5b53e9698b6abe72bdb407406134d93",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 36,
+      "frame": 2160
+    },
+    "line.png": {
+      "sha256": "8c7c5056bd3ed99be4a8cd8b328ae7268fcbc0514102c108495e10f44178da38",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 4,
+      "frame": 240
+    },
+    "many-lines.png": {
+      "sha256": "17999010d3978207abf100466790816a12226316f4f4fab6fbf01f6e0cf5c530",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 23.5,
+      "frame": 1410
+    },
+    "photons.png": {
+      "sha256": "6d8ee86555dfc44a6aea9c5be940bba9d944ea035d6c516f16eae5cba4b5e27e",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 3.1,
+      "frame": 186
+    },
+    "positron.png": {
+      "sha256": "4c3e69712f26a85cdf4f280bdc78eef53c1daf448610f4f5e8fac9933e8d21ab",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 2.2,
+      "frame": 132
+    },
+    "ring.png": {
+      "sha256": "49c5f940729e6e7401bd01f550f301923e1ca3751bba7f207a305fe34cbfb799",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "t": 1,
+      "frame": 60
+    }
+  }
+}

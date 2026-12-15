@@ -1,0 +1,244 @@
+{
+  "visual": "timepix@1.0.0",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/timepix.js",
+    "sha256": "0947c7a6f16f2efe16e9e3ef98ba1c939bc0a72305c077119827e119fb0af117",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 (seven more 3D explainers as portable cores)",
+    "changes": "a marked capture hook (scene, camera, renderer, charge, cam, t, advance(dt), render()) returned as `capture`; nothing else"
+  },
+  "harness": {
+    "seed": 1,
+    "dt": "1/60 s",
+    "backend": "swiftshader",
+    "frame": [
+      1600,
+      900
+    ]
+  },
+  "glb": {
+    "bytes": 744956,
+    "sha256": "67eff5c22db08c981e7d7a07acff1d00a043d1055a1f022fef9dc8d577bef524",
+    "raw_bytes": 1350200,
+    "meshopt_views": 284,
+    "extensionsUsed": [
+      "EXT_mesh_gpu_instancing",
+      "EXT_meshopt_compression",
+      "EXT_texture_webp",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_unlit"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp"
+    ]
+  },
+  "steps": [
+    {
+      "id": "pixels",
+      "t": 0.5,
+      "camera": {
+        "position": [
+          -4.6659,
+          0.8962,
+          3.2434
+        ],
+        "target": [
+          -2.3857,
+          0,
+          1.7994
+        ]
+      },
+      "fov": 33.16,
+      "show": [
+        "s_pixels",
+        "bg_pixels"
+      ],
+      "play": [],
+      "stats": {
+        "lit": 0,
+        "streaks": 0,
+        "d": 2.84,
+        "far": 0
+      }
+    },
+    {
+      "id": "gamma",
+      "t": 1.3,
+      "camera": {
+        "position": [
+          -4.6813,
+          0.9619,
+          3.3111
+        ],
+        "target": [
+          -2.3564,
+          0,
+          1.7982
+        ]
+      },
+      "fov": 33.16,
+      "show": [
+        "s_gamma",
+        "bg_gamma"
+      ],
+      "play": [
+        "gamma_hit"
+      ],
+      "stats": {
+        "lit": 2,
+        "streaks": 1,
+        "d": 2.94,
+        "far": 0
+      }
+    },
+    {
+      "id": "electron",
+      "t": 2.9,
+      "camera": {
+        "position": [
+          -4.7249,
+          1.1689,
+          3.5179
+        ],
+        "target": [
+          -2.2721,
+          0,
+          1.7947
+        ]
+      },
+      "fov": 33.16,
+      "show": [
+        "s_electron",
+        "bg_electron"
+      ],
+      "play": [
+        "electron_hit"
+      ],
+      "stats": {
+        "lit": 24,
+        "streaks": 1,
+        "d": 3.22,
+        "far": 0
+      }
+    },
+    {
+      "id": "muon",
+      "t": 5.1,
+      "camera": {
+        "position": [
+          -4.8062,
+          1.6892,
+          4.0016
+        ],
+        "target": [
+          -2.0989,
+          0,
+          1.7875
+        ]
+      },
+      "fov": 33.16,
+      "show": [
+        "s_muon",
+        "bg_muon"
+      ],
+      "play": [
+        "muon_hit"
+      ],
+      "stats": {
+        "lit": 235,
+        "streaks": 2,
+        "d": 3.88,
+        "far": 0
+      }
+    },
+    {
+      "id": "alpha",
+      "t": 7,
+      "camera": {
+        "position": [
+          -4.871,
+          2.4789,
+          4.6581
+        ],
+        "target": [
+          -1.8996,
+          0,
+          1.7791
+        ]
+      },
+      "fov": 33.16,
+      "show": [
+        "s_alpha",
+        "bg_alpha"
+      ],
+      "play": [
+        "alpha_hit"
+      ],
+      "stats": {
+        "lit": 278,
+        "streaks": 1,
+        "d": 4.82,
+        "far": 0
+      }
+    },
+    {
+      "id": "many",
+      "t": 15,
+      "camera": {
+        "position": [
+          -3.5209,
+          13.5325,
+          9.3671
+        ],
+        "target": [
+          -0.8092,
+          0,
+          1.7337
+        ]
+      },
+      "fov": 33.16,
+      "show": [
+        "s_many",
+        "bg_many"
+      ],
+      "play": [],
+      "stats": {
+        "lit": 687,
+        "streaks": 2,
+        "d": 15.77,
+        "far": 0
+      }
+    },
+    {
+      "id": "matrix",
+      "t": 30,
+      "camera": {
+        "position": [
+          0.0247,
+          37.4193,
+          8.3
+        ],
+        "target": [
+          0,
+          0,
+          1.7
+        ]
+      },
+      "fov": 33.16,
+      "show": [
+        "s_matrix",
+        "bg_matrix"
+      ],
+      "play": [],
+      "stats": {
+        "lit": 2024,
+        "streaks": 4,
+        "d": 38,
+        "far": 0.58
+      }
+    }
+  ]
+}

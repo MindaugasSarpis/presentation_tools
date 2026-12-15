@@ -442,6 +442,44 @@ one, edit this list and the code.
     test. The words are HTML (`<PentaquarkChannelLabels>`), placed by the builder's pins, each coming up with
     its own tower; the legend's words are the table's status classes and its date.
 
+21. **Scene cores are a second kind of unit, `kind: "core"`** (15 Dec; Home, for the owner: "the good visuals
+    saved for future edits / versions"). World of Particles' ten 3D explainers (Smart technologies from CERN,
+    outreach_talks `components/scenes/` at f20af9e) are framework-free modules with their own rAF loop, not
+    stage builders: `create<Name>Scene(canvas, container, opts)` → `{ setPaused, restart, dispose }`. A core's
+    folder holds the module, `visual.json` (provenance, imports, presets as story moments `{ t, note }`, budget,
+    usedBy with the slide's narration and sources), `CHANGELOG.md` and `golden/`. `loadVisuals()` still returns
+    the stage visuals only (`{ kind: 'core' }` or `'all'` for the rest), so the preview deck, `types`, the data
+    plugin and the stage's checks are untouched; `problems()` has a core's own rules.
+22. **1.0.0 of a core is the talk's file, byte for byte.** pet-ring and timepix carry one marked block more,
+    the capture hook of the parked Scienced port (`canvas.__capture`), so `stripCaptureHook()` gives the
+    talk's file back and `validate` checks it against `provenance.sha256`. `kit/sound.js` is the talk's
+    `components/kit/sound.js` (`kit/kit.json`). The talks' Vue wrappers stay in the talks (they hold the
+    talk's fallback picture, its sound bed and Slidev's slide state); `provenance.wrapper` names each with its
+    sha256. A later version is the library's own: `visual.json` `sha256` pins the module the goldens were shot
+    from (`visuals golden` writes it), and an edit under the same version fails `validate`.
+23. **No hook drives the goldens: the page's clock does.** `lib/core/clock.mjs` seeds `Math.random` and puts
+    `performance.now`, `Date.now` and the rAF timestamps on a clock that moves only by whole frames of 1/60 s;
+    the core's own loop runs frame by frame as fast as the GPU draws. A preset is shot at frame
+    `round(t · 60)`, as a 60 Hz screen would show it, so state that builds up (pet-ring's lines, timepix's
+    charge) is what an audience sees. A hook that jumped the story clock would have needed a change in every
+    core and could draw what the loop never draws (pet-ring sums its lines frame by frame).
+24. **Reproducibility, measured.** Two runs on llvmpipe give byte-identical PNGs (59 of 59 frames). On d3d12
+    two runs differ in a few pixels of a few frames, in different frames each run: mostly one level, up to 15
+    levels on the edges of dipole's thin far lines (the magnets bent onto a 2.9 km circle in the vertex
+    shader). Neither the page's compositing (a direct read of the drawing buffer shows the same) nor a cold
+    shader cache causes it. `visuals check` for a core requires identical pixels on a CPU renderer and allows
+    on a GPU at most 0.1 % of a frame and 24 levels, and reports the count; the golden diff (mean |Δluma|,
+    share over 24) gives 0.00 and 0.00 %.
+25. **Budgets of a core** come from `visuals shot --probe`: the 30 frames before each preset, timed one by one
+    and waited for with a one-pixel read (Chromium's `finish()` only flushes), on d3d12 and on llvmpipe as the
+    weak-GPU proxy (8 threads, uncalibrated against a laptop iGPU). On llvmpipe at 1600×900 pet-ring (51 ms at
+    `image`) and trigger (33 ms) are the heaviest; the others stay at or under 20 ms. On the RTX every core
+    is under 2 ms.
+26. **Exports by path only.** `slidev-addon-visuals/<id>` and `/kit/sound`; `index.js` lists `CORES` as
+    metadata (version, entry, module path) and imports none, so a deck carries only the cores it imports and
+    the addon's setup registers nothing for them. A talk that moves to the library imports the sound from the
+    package too: its mute and audio context are module state.
+
 ## 11. The owner's answers (14 Dec 2026) and what is still open
 
 1. **The SciFi module STEP file**: the owner will provide it. It goes to

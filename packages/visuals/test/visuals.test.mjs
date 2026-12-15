@@ -8,15 +8,15 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
-import { loadVisuals, problems, dataFiles, ROOT, isBuilder, kindOf } from '../lib/manifest.mjs';
+import { loadVisuals, problems, dataFiles, ROOT, isStage, kindOf } from '../lib/manifest.mjs';
 import { usedFiles, ensure, cachedName, store } from '../lib/data.mjs';
 import { decodePng, lumaDiff } from '../lib/png.mjs';
 import { previewDeck } from '../bin/visuals.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'visuals-'));
 // the stage builders; a `scienced` unit (an explainer built for Scienced) has no builder, object or station
-const all = loadVisuals();
-const visuals = all.filter(isBuilder);
+const all = loadVisuals(ROOT, { kind: 'all' });
+const visuals = all.filter(isStage);
 
 test('every visual.json is whole', () => {
   assert.ok(visuals.length >= 3);

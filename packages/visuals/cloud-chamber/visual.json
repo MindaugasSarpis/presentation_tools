@@ -1,0 +1,118 @@
+{
+  "id": "cloud-chamber",
+  "kind": "core",
+  "version": "1.0.0",
+  "title": "Inside a cloud chamber: supersaturated vapour, a charged particle ionises the gas, droplets grow on the ions into a beaded track; pulling back, alpha, electron and muon tracks as in a real chamber",
+  "module": "cloud-chamber.js",
+  "entry": "createCloudChamberScene",
+  "sha256": "acdaf1fcbc508d083a88be59964d88a6361d640e2d24e529d26c0221ee39ab25",
+  "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+  "credit": "none on a slide: the owner's own work, with no third-party material",
+  "provenance": {
+    "repo": "MindaugasSarpis/outreach_talks",
+    "branch": "talk/smarttech",
+    "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+    "path": "components/scenes/cloud-chamber.js",
+    "sha256": "acdaf1fcbc508d083a88be59964d88a6361d640e2d24e529d26c0221ee39ab25",
+    "version": "1.0.0",
+    "introduced": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "lastChanged": "bf2774657391db735c70e2c25120a72ac763b436 feat(kit): seven more 3D explainers as portable cores",
+    "changes": "none: byte for byte the talk's file",
+    "wrapper": {
+      "path": "components/CloudChamberScene.vue",
+      "sha256": "3b6e49533e131aac00de9bdd911b279d41d85cab39c7de53ea564feec3a66373",
+      "note": "the talk's thin Slidev wrapper (not in the package): pauses off its slide, restarts on entry, shows the fallback picture without WebGL2 or under reduced motion; imports the talk's kit/asset.js and kit/sound.js"
+    },
+    "copies": [
+      {
+        "branch": "main",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/cloud-chamber.js",
+        "same": true
+      },
+      {
+        "branch": "talk/lppm",
+        "commit": "94a0fa30e2d6591a6d708b9f5589496118d612d5",
+        "path": "components/scenes/cloud-chamber.js",
+        "same": true
+      }
+    ]
+  },
+  "imports": [
+    "three"
+  ],
+  "inputs": [],
+  "presets": {
+    "vapour": {
+      "t": 2,
+      "note": "supersaturated vapour: dim molecules drifting, before the particle (4 s)"
+    },
+    "ionisation": {
+      "t": 4,
+      "note": "a fast charged particle crosses the view: each ion a pale burst, its electron flying off"
+    },
+    "droplets": {
+      "t": 8,
+      "note": "molecules gathered on the ions: a row of droplets lit from the left, the beaded track"
+    },
+    "track": {
+      "t": 16,
+      "note": "pulled back: the row of droplets is a thin white track"
+    },
+    "alpha": {
+      "t": 22,
+      "note": "an alpha's short, thick, straight track beside the first, which spreads and sinks"
+    },
+    "chamber": {
+      "t": 34,
+      "note": "the whole chamber from above (29 s): alpha, electron and muon tracks, each spreading, sinking and fading"
+    }
+  },
+  "budget": {
+    "drawCalls": 6,
+    "instances": 16396,
+    "frameMs": 7.5,
+    "gpuFrameMs": 0.9,
+    "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
+    "perPreset": {
+      "vapour": {
+        "d3d12": 0.9,
+        "llvmpipe": 4.4
+      },
+      "ionisation": {
+        "d3d12": 0.9,
+        "llvmpipe": 4.3
+      },
+      "droplets": {
+        "d3d12": 0.8,
+        "llvmpipe": 4.5
+      },
+      "track": {
+        "d3d12": 0.9,
+        "llvmpipe": 5.2
+      },
+      "alpha": {
+        "d3d12": 0.8,
+        "llvmpipe": 6.3
+      },
+      "chamber": {
+        "d3d12": 0.9,
+        "llvmpipe": 7.5
+      }
+    },
+    "notes": "9000 vapour molecules, up to 16 384 droplets in a ring buffer, 2600 background droplets; Math.random drives the tracks (seeded by the harness)"
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "branch": "talk/smarttech",
+      "commit": "f20af9ed20c926ec4e99360ce964f586eeae2d23",
+      "deck": "talks/2026_12_10_SmartTechCERN/deck.md",
+      "how": "<CloudChamberScene fallback=\"/figures/wilson-cloud-chamber-apparatus.jpg\" />",
+      "slide": "3D: how a cloud chamber works. Cooled, supersaturated vapour; a charged particle knocks electrons off molecules; droplets grow on the ions and a track appears",
+      "narration": "(~1 min) Supersaturated vapour condenses on the ions a charged particle leaves behind; the track is a line of droplets.",
+      "facts": [],
+      "sources": []
+    }
+  ]
+}
