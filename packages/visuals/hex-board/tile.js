@@ -137,8 +137,8 @@ void main() {
     col = mix(col, hexc(3., 12., 30.), af);
     // the name: its line 0.12 high, the line's foot 19 % up the tile; the cell is a tile wide and two lines high
     vec2 nuv = vec2(vP.x + 0.5, (-0.5 * HEX + 0.19 * HEX + 0.06 + 0.12 - vP.y) / 0.24);
+    vec4 nm = texture2D(uNames, uName.xy + clamp(nuv, 0.0, 1.0) * uName.zw, -0.5);   // read outside the branch: its level comes from the neighbours
     if (uHasName > 0.5 && nuv.x > 0.0 && nuv.x < 1.0 && nuv.y > 0.0 && nuv.y < 1.0) {
-      vec4 nm = texture2D(uNames, uName.xy + nuv * uName.zw, -0.5);
       nm.rgb *= mix(vec3(1.0), hexc(232., 238., 246.), uGrey);
       col = col * (1.0 - nm.a) + nm.rgb / max(sqrt(uDim), 1e-3);   // a tile that has stepped back keeps more of its name's light than of its photo's
     }

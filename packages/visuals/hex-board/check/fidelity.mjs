@@ -18,7 +18,7 @@
 // Without --photo / --wide it draws the library's test pictures (test:chart, test:wide). A real photograph is copied
 // into the check's own deck (.shot-hexfid/, git-ignored), never into the repository. Under the machine's render lock.
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync, copyFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { mkdirSync, writeFileSync, copyFileSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
@@ -30,7 +30,19 @@ const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = resolve(HERE, '..',
 const args = process.argv.slice(2)
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d }
 const LOCK = '/tmp/slidev-stage-shots.lock'
-if (process.env.SLIDEV_STAGE_SHOTS_LOCKED !== LOCK && spawnSync('sh', ['-c', 'command -v flock']).status === 0) {
+// (taken once: not again under a parent that holds it, `flock <lock> …` or a `visuals` run; as bin/visuals.mjs)
+function lockHeldByAncestor(lock) {
+  let ino; try { ino = statSync(lock).ino } catch { return false }
+  let locks; try { locks = readFileSync('/proc/locks', 'utf8') } catch { return false }
+  const holders = new Set()
+  for (const line of locks.split('\n')) { const m = line.match(/^\d+:\s+FLOCK\s+\S+\s+\S+\s+(\d+)\s+[0-9a-f]+:[0-9a-f]+:(\d+)/i); if (m && Number(m[2]) === ino) holders.add(Number(m[1])) }
+  for (let pid = process.pid, n = 0; pid > 1 && n < 64; n++) {
+    if (holders.has(pid)) return true
+    try { pid = Number(readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /s, '').split(' ')[1]) } catch { return false }
+  }
+  return false
+}
+if (process.env.SLIDEV_STAGE_SHOTS_LOCKED !== LOCK && !lockHeldByAncestor(LOCK) && spawnSync('sh', ['-c', 'command -v flock']).status === 0) {
   const r = spawnSync('flock', [LOCK, process.execPath, ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, SLIDEV_STAGE_SHOTS_LOCKED: LOCK } })
   process.exit(r.status ?? 1)
 }

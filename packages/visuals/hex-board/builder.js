@@ -131,18 +131,19 @@ function buildBoard(o, ctx) {
     const mat = tileMaterial({ names, light: LIGHT })
     const u = mat.uniforms
     u.uLead.value = item.lead ? 1 : 0; u.uOpen.value = item.open ? 1 : 0; u.uThick.value = item.open ? 0.12 : 1
+    let init = null
     if (m) {
       const i = people.indexOf(m)
       u.uName.value.set(...atlas.cells[i]); u.uHasName.value = m.name ? 1 : 0
       // until the photo is here (or with none): the initial
-      const init = pictureTexture(initialCanvas((m.name || '?').slice(0, 1), { aspect: BOX[0] / BOX[1], font }), ctx)
+      init = pictureTexture(initialCanvas((m.name || '?').slice(0, 1), { aspect: BOX[0] / BOX[1], font }), ctx)
       textures.push(init); uploads.push(init)
       u.uPhoto.value = init
     } else u.uPhoto.value = names
     const mesh = new Mesh(geo, mat); mesh.scale.setScalar(o.size); mesh.visible = false; mesh.frustumCulled = false
     swayG.add(mesh)
     const a = poseOf(away(model, item, lay))
-    return { item, m, mesh, u, p: a.p, q: a.q, a: 0, dim: 1, grey: 0, dimT: 1, greyT: 0, seg: null }
+    return { item, m, mesh, u, init, p: a.p, q: a.q, a: 0, dim: 1, grey: 0, dimT: 1, greyT: 0, seg: null }
   })
   const setFraming = (T, im) => {
     const f = framing(im.width, im.height, BOX, T.m.pos, T.m.zoom)
@@ -275,7 +276,7 @@ function buildBoard(o, ctx) {
       // a photo that has arrived takes its tile once the GPU has it: one upload a frame
       if (uploads.length) layer.upload(uploads.shift())
       else {
-        for (const T of tiles) if (T.next) { T.u.uPhoto.value = T.next.tex; setFraming(T, T.next.im); T.next.im.close?.(); T.next = null }
+        for (const T of tiles) if (T.next) { T.u.uPhoto.value = T.next.tex; setFraming(T, T.next.im); T.next.im.close?.(); T.next = null; T.init?.dispose(); T.init = null }   // its initial has done its part
         if (warmed < 2 && (warmed === 0 || pending === 0)) { warmed = pending === 0 ? 2 : 1; layer.warm() }
       }
       group.getWorldPosition(origin)

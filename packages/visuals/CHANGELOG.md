@@ -1,5 +1,9 @@
 # slidev-addon-visuals
 
+## 0.8.0 (unreleased)
+
+- `hex-board` 1.0.0, new: a group's honeycomb of photo tiles as solids in the world (`hex-board`: a year, a focus, the board parted for the camera) and photographs that stand in it (`photo-panel`), drawn in a picture layer after the stage's post-processing so a face keeps its photograph's colours. The people come from the deck's setup (`installVisuals(…, { options: { 'hex-board': { boards } } })`). `hex-board/check/fidelity.mjs` measures the colours and the sharpness against the source and against the page's own `<img>`.
+
 ## 0.6.0 (15 Dec 2026, unreleased)
 
 - Scene cores, a second kind of unit (`kind: "core"`): the talks' framework-free 3D explainers, kept as modules with their presets (story moments in seconds), budgets and goldens. Not stage builders: nothing registers them; a talk imports one as `slidev-addon-visuals/<id>` into its own wrapper. 1.0.0 of World of Particles' ten, from outreach_talks talk/smarttech f20af9e: `bragg-peak`, `cloud-chamber`, `dipole`, `magnetic-tracks`, `pet-ring`, `spectral-xray`, `timepix`, `touch`, `trigger`, `web`; and `kit/sound.js`, the sound they import.

@@ -190,19 +190,6 @@
       },
       "path": [
         [
-          0,
-          {
-            "at": [
-              0,
-              0,
-              0
-            ],
-            "dist": 9.6,
-            "yaw": 0,
-            "pitch": 0
-          }
-        ],
-        [
           3.2,
           {
             "at": [
@@ -216,7 +203,7 @@
           }
         ]
       ],
-      "note": "the flight from the board through it to the photographs, 3.2 s (a deck's slide after the board gives only the pose: the stage flies there)"
+      "note": "the slide after the board, as a timed flight: from wherever the camera stands (the board's pose) through the parted tiles to the photographs in 3.2 s. A plain pose (`photos`) lets the stage choose the time"
     }
   },
   "budget": {

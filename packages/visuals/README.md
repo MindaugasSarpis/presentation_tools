@@ -24,6 +24,7 @@ The design, the inventory and the decisions are in
 | `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
 | `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
 | `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
+| `hex-board` | 1.0.0 | `hex-board`, `photo-panel` | a group of people as a honeycomb of photo tiles, year by year and by what they work on, and photographs standing in the world; drawn after the stage's post-processing, so a face keeps its photograph's colours (LPPM's slides 7 and 8) |
 
 **Scienced explainers** (kind `scienced`): built from source in the unit for [Scienced](https://scienced.org), the build's bytes pinned in `build.outputs`, where each is published in `scienced`. They register no builder; `visuals check ID` rebuilds them (with a Scienced checkout at the pinned commit in `$SLIDEV_VISUALS_SCIENCED`, default `/tmp/scienced-prod`), `visuals shot ID` photographs their steps in Scienced's own runtime on the GPU.
 
@@ -91,7 +92,7 @@ types to the talk's `stage:check` script; `pnpm talk check` reads them from
 there:
 
 ```json
-"stage:check": "slidev-stage-check . --types globe,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-channels,pentaquark-interior"
+"stage:check": "slidev-stage-check . --types globe,hex-board,photo-panel,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-channels,pentaquark-interior"
 ```
 
 `visuals types` prints the list. Without it, `talk check`, `review` and
@@ -129,6 +130,51 @@ clock. They do not follow a plate's moving camera: give the pose the plate ends 
 `stagger`, `width` or `timing` on the object hands the same to `:object`; a slide that is not 16:9 gives `:aspect`.
 Each label comes up with its own tower. The legend says what height and colour mean, the table's date and its
 sources; a deck that shows the field keeps it (`:legend="false"` only if the deck words it itself).
+
+**A group's board.** `hex-board` draws people as hexagonal photo tiles with thickness; `photo-panel` stands a
+photograph in the world. The people are the deck's own code (a `team.ts` its DOM fallback draws too), so they come
+from the deck's setup, after the addon's own:
+
+```ts
+import { registerBuilder } from 'slidev-addon-stage'
+import { installVisuals } from 'slidev-addon-visuals'
+import { members, openSlots, openFrom } from './team'
+
+installVisuals(registerBuilder, { only: ['hex-board'], options: { 'hex-board': { boards: { team: {
+  tiles: members,            // { id, name, photo?, pos?, zoom?, slot: [column, row], from, left?, lead? }
+  open: openSlots, openFrom, // outlined places with a plus, from that year
+  photos: 'team/',           // the folder under public/ the photo names are in
+  states: [{ year: 2024 }, { year: 2025 }, { year: 2027, focus: ['ruta', 'adam'] }, { year: 2027, part: true }],
+} } } } })
+```
+
+```json
+{ "type": "hex-board", "name": "team", "pos": [0, 0, 0] },
+{ "type": "photo-panel", "name": "photos", "pos": [-2.07, 0, -16], "src": "figures/a.jpg", "origin": [0.3, 0.65] },
+{ "type": "photo-panel", "name": "photos", "pos": [2.07, 0, -16], "src": "figures/b.jpg", "origin": [0.75, 0.55], "delay": 0.6 }
+```
+
+- **Steps.** On the board's `name`: 0 hidden, k the deck's state k − 1: `<StageSteps :set="{ team: 1 }" :clicks="{ 1: {
+  team: 2 }, 2: { team: 3 } }" />`. A state is a year (who has come stands in their slot, who has left is grey), a
+  year with a `focus` (those named come forward together as a group, the rest of the board steps back), or `part:
+  true` (the tiles draw apart into a ring so the camera of the next slide can fly on through them). `photo-panel`: 0
+  hidden, 1 shown. Name every step in the slides' `steps:` too, and put them back to 0 on the slide after: a board or
+  a photograph left at a step stands in the world for every later slide that looks its way (within `far`, 90 units).
+- **The slide.** `space: { …, dim: 0 }` (the stage's scrim is laid over the whole canvas, tiles and all); `ambient`
+  as the deck likes it: the dust shows round and behind the tiles, never over them. The presets `look` (the board,
+  85 % of the frame's height from 9.6 units) and `photos` are poses relative to the board's station; the slide after
+  the board gives the `photos` pose and the stage flies there, through the parted tiles. Left by a back-step, the
+  tiles close only once the camera is back out.
+- **Faithful.** Tiles and photographs are drawn in a layer of the unit's own, laid over the stage's finished frame as
+  a page lays an `<img>` over a canvas: no bloom, tone mapping, vignette or grain touches them, and the stage's paper
+  grain rests while one shows. `node hex-board/check/fidelity.mjs` measures it (a flat colour within 2 levels of the
+  source, fine detail as sharp as the page's `<img>`), with the library's test pictures or a photograph of the deck's.
+  The tile is `<HexTile>`'s measure for measure (rim, gloss, the name, a greyed alumnus, `object-position` and `zoom`).
+- **Without the world** the unit draws nothing: the deck keeps a DOM board for `html:not([data-stage-layer="world"])
+  :not([data-stage-layer="world-floor"])` and for print, and hides it over the live world.
+- The library holds no face. Its sample board (`hex-board/sample.js`) has initials and the test pictures
+  `test:chart`, `test:portrait`, `test:wide`, `test:wide2` (`hex-board/pictures.js`), which a deck may name as a
+  `photo` or `src` too. `node hex-board/check/deck.mjs .shot-x [--team <talk dir>]` writes a deck to try a board in.
 
 **From a clip to the live world.** On a slide whose clip ends on a view a visual can draw (lhc-fcc-rings and
 lhcb_to_fcc2.mp4), the slide stands at the preset of the clip's last frame, and `<VisualAfterClip>` hands over as

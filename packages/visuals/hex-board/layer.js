@@ -31,7 +31,7 @@ import { Scene, WebGLRenderTarget, ShaderMaterial, UnsignedByteType, LinearFilte
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 
 const layers = new WeakMap()   // the world's scene → its layer
-const SAMPLES = [4, 4, 4, 2]   // by the stage's tier
+const SAMPLES = [4, 4, 2, 2]   // by the stage's tier
 
 const VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
 const OVER = /* glsl */ `
@@ -80,7 +80,7 @@ class Layer {
     }))
     this.direct.frustumCulled = false; this.direct.visible = false; this.direct.renderOrder = 1e6
     h.overlay.add(this.direct)
-    this.drawn = 0; this.quiet = false
+    this.drawn = 0; this.quiet = false; this.warned = false
   }
   get shows() { return this.scene.children.some((o) => o.visible) }
   resize(w, h) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h) }
@@ -106,6 +106,12 @@ class Layer {
       this.quiet = on
       const g = this.renderer.domElement.parentElement?.querySelector(':scope > .grain')
       if (g) { g.style.transition = 'opacity 0.4s linear'; g.style.opacity = on ? '0' : '' }
+      // the scrim is the deck's own (a slide's `dim`), and it lies over the pictures too: say so, once
+      if (on && !this.warned) setTimeout(() => {
+        const sc = this.renderer.domElement.parentElement?.querySelector(':scope > .scrim')
+        const o = sc ? Number(getComputedStyle(sc).opacity) : 0
+        if (this.quiet && o > 0.02 && !this.warned) { this.warned = true; console.warn(`hex-board: the stage's scrim lies over this slide's pictures at ${o.toFixed(2)}: give the slide \`space: { dim: 0 }\``) }
+      }, 1500)
     }
     this.pass.enabled = on && post
     this.direct.visible = on && !post
