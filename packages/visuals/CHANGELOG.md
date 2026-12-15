@@ -1,5 +1,9 @@
 # slidev-addon-visuals
 
+## 0.8.0 (unreleased)
+
+- `pentaquark` 1.1.0: it gathers out of a cloud (the cloud stands first; five knots condense and light in turn; gluons condense between them and draw them together; the cloud's rim closes into the skin), the quarks are bodies (a lit surface of even grains, the ball in front darkening what is behind it), the curls have depth, and the preset `cover` comes in through the cloud and keeps every quark in the frame and off the title for as long as the slide is up (LPPM's cover; the owner: "Cover slide much more spectacular", "better resolved").
+
 ## 0.6.0 (15 Dec 2026, unreleased)
 
 - Scene cores, a second kind of unit (`kind: "core"`): the talks' framework-free 3D explainers, kept as modules with their presets (story moments in seconds), budgets and goldens. Not stage builders: nothing registers them; a talk imports one as `slidev-addon-visuals/<id>` into its own wrapper. 1.0.0 of World of Particles' ten, from outreach_talks talk/smarttech f20af9e: `bragg-peak`, `cloud-chamber`, `dipole`, `magnetic-tracks`, `pet-ring`, `spectral-xray`, `timepix`, `touch`, `trigger`, `web`; and `kit/sound.js`, the sound they import.

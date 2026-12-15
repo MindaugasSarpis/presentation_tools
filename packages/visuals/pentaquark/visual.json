@@ -1,7 +1,7 @@
 {
   "id": "pentaquark",
-  "version": "1.0.0",
-  "title": "A pentaquark in grains: five quarks in colour, gluon strings, the sea and the bag (the cover form)",
+  "version": "1.1.0",
+  "title": "A pentaquark in grains: five quarks in colour, gluon strings, the sea and the skin; it gathers out of a cloud (the cover form)",
   "builders": [
     "pentaquark-colour"
   ],
@@ -10,7 +10,7 @@
   "inputs": [],
   "bake": {
     "cmd": [],
-    "note": "procedural at run time: nothing to bake. The shape comes from Math.random, which the shots tool seeds, so shots repeat."
+    "note": "procedural at run time: nothing to bake. The grains' places come from Math.random, which the shots tool seeds, so shots repeat."
   },
   "data": {},
   "object": {
@@ -30,7 +30,10 @@
     "spin": 0.16,
     "tumble": 0.35,
     "orbit": 1,
-    "crisp": true
+    "crisp": true,
+    "cloud": 12,
+    "dur": 7.6,
+    "bob": 0.18
   },
   "name": "pq",
   "steps": {
@@ -39,58 +42,177 @@
   "presets": {
     "cover": {
       "at": [
-        -3.6,
-        0,
+        -3.95,
+        -0.3,
         0
       ],
-      "dist": 10.8,
-      "yaw": 10,
+      "dist": 13.9,
+      "yaw": 5,
       "pitch": 3,
       "path": [
         [
           0,
           {
-            "dist": 28,
-            "yaw": -30,
-            "pitch": 14
+            "at": [
+              -9,
+              -0.3,
+              0
+            ],
+            "dist": 31,
+            "yaw": -34,
+            "pitch": 13
+          }
+        ],
+        [
+          2.5,
+          {
+            "at": [
+              -7.1,
+              -0.3,
+              0
+            ],
+            "dist": 24.65,
+            "yaw": -25.7,
+            "pitch": 10.4
           }
         ],
         [
           5,
           {
-            "dist": 11.5,
-            "yaw": -12,
-            "pitch": 6
+            "at": [
+              -5.16,
+              -0.3,
+              0
+            ],
+            "dist": 18.15,
+            "yaw": -17.3,
+            "pitch": 7.7
           }
         ],
         [
-          90,
+          7.5,
           {
-            "dist": 10.8,
-            "yaw": 10,
+            "at": [
+              -4.28,
+              -0.3,
+              0
+            ],
+            "dist": 15.19,
+            "yaw": -12.9,
+            "pitch": 6.4
+          }
+        ],
+        [
+          10,
+          {
+            "at": [
+              -4.02,
+              -0.3,
+              0
+            ],
+            "dist": 14.31,
+            "yaw": -11.2,
+            "pitch": 5.9
+          }
+        ],
+        [
+          15,
+          {
+            "at": [
+              -3.95,
+              -0.3,
+              0
+            ],
+            "dist": 14.08,
+            "yaw": -10,
+            "pitch": 5.6
+          }
+        ],
+        [
+          25,
+          {
+            "at": [
+              -3.95,
+              -0.3,
+              0
+            ],
+            "dist": 14.05,
+            "yaw": -8.1,
+            "pitch": 5.3
+          }
+        ],
+        [
+          45,
+          {
+            "at": [
+              -3.95,
+              -0.3,
+              0
+            ],
+            "dist": 14.02,
+            "yaw": -5.1,
+            "pitch": 4.8
+          }
+        ],
+        [
+          85,
+          {
+            "at": [
+              -3.95,
+              -0.3,
+              0
+            ],
+            "dist": 13.97,
+            "yaw": -1,
+            "pitch": 4.1
+          }
+        ],
+        [
+          165,
+          {
+            "at": [
+              -3.95,
+              -0.3,
+              0
+            ],
+            "dist": 13.92,
+            "yaw": 3.1,
+            "pitch": 3.3
+          }
+        ],
+        [
+          300,
+          {
+            "at": [
+              -3.95,
+              -0.3,
+              0
+            ],
+            "dist": 13.9,
+            "yaw": 5,
             "pitch": 3
           }
         ]
       ],
-      "note": "LPPM's cover (slide 1): from afar as it gathers, then a drift round it; shot where the 5 s key lands is not the end (the path holds to 90 s), so the frame is at the path's end"
+      "note": "LPPM's cover (slide 1): from 31 units off, through the cloud as it gathers (7.6 s), to rest; the approach is over by about 12 s, a slow drift of 17° round the particle goes on to 300 s and eases out. The particle in the right half: every quark inside the frame and right of 0.44 of its width for as long as it turns (test/pentaquark.test.mjs). The shot is the path's end."
     },
     "close": {
       "at": [
         0,
-        0,
+        -0.2,
         0
       ],
-      "dist": 11,
+      "dist": 13,
       "yaw": 0,
       "pitch": 2,
-      "note": "the station's look in LPPM"
+      "note": "the particle alone in the middle of the frame, the skin whole: the quarks' surfaces and the curls"
     }
   },
   "budget": {
-    "grains": 69200,
-    "drawCalls": 4,
-    "frameMs": 3,
-    "notes": "5 × 8000 quark grains, 2800 gluon grains × 4 loops region, the sea 12 000, the bag 26 000 (LPPM's cover)."
+    "grains": 97600,
+    "drawCalls": 1,
+    "frameMs": 4,
+    "notes": "One draw call. Tier 0: 97 600 grains (5 quarks 40 000, 7 gluons 19 600, the sea 12 000, the skin 26 000); tier 1: 73 200; tier 2: 48 800; tier 3: 29 280, each grain then larger and a little brighter. At rest on the cover preset (the particle 13.9 units off) a grain is 3 to 5 px wide on a 1080-line frame: about 1.2 million pixels of grains a frame (1.0.0 at LPPM's 10.8 units: about 2.1 million); the way in through the cloud passes grains up to 48 px wide for a few seconds, faded within 9 units of the camera. Measured 15 Dec 2026, RTX 5080 through d3d12: 60 fps (the display's cap) at tier 0 and tier 2, and no frame over 17 ms in the 10 s after arriving on the cover (from a black slide, and on a cold load; 1080p, tiers 0 and 1). On llvmpipe (16 cores, 1600×900, the weak-machine proxy): 11.5 fps at tier 0 (1.0.0: 13.5), 18.5 at tier 2. `frameMs` is the target on an Intel UHD 620 class GPU with the dust, not a measurement: none was at hand. A plate of the cover (30 s, 1080p50): 14.6 MB."
   },
   "usedBy": [
     {
@@ -112,5 +234,5 @@
       "pin": "slidev-videos#v0.11.0"
     }
   ],
-  "provenance": "Tokyo's forms and grain drawing (talks/2026_11_18_Tokyo/setup/pentaquark.js, interiors.js, grains.js @ 238c22d), the canonical lineage (the owner, 14 Dec 2026), byte for byte; through MasterTalk's copies (@ ac2a62b, as LPPM runs them), which put them on the kit's step bus"
+  "provenance": "Tokyo's forms and grain drawing (talks/2026_11_18_Tokyo/setup/pentaquark.js, interiors.js, grains.js @ 238c22d), the canonical lineage (the owner, 14 Dec 2026), byte for byte; through MasterTalk's copies (@ ac2a62b, as LPPM runs them), which put them on the kit's step bus. 1.1.0 (15 Dec 2026): the same quarks, motion, curls and sea, drawn anew in the unit (builder.js, layout.js): the gathering out of a cloud, lit surfaces, the preset cover."
 }
