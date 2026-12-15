@@ -20,7 +20,7 @@ The design, the inventory and the decisions are in
 | `lis-module` | 1.2.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module, shaded grains, and the light injection system's packets (LDFK, LPPM) |
 | `globe` | 1.0.0 | `globe` | the Earth with LHCb's institutes, Lithuania outlined, arcs from Vilnius (LPPM's) |
 | `lhcb-shaded` | 1.1.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
-| `pentaquark` | 1.0.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
+| `pentaquark` | 1.1.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the skin; it gathers out of a cloud as the camera comes in (Tokyo's form, canonical; LPPM's cover) |
 | `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
 | `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
 | `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |

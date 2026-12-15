@@ -4,6 +4,7 @@
 
 - `augustas-flow` 1.0.0, new: AUGUSTAS, the architecture of the owner's ERC proposal, as a world of grains at work (three terraces: the physics tools, the agent's loop, the physicists' four gates; the data in, a schematic spectrum out, the provenance log); on its second step it draws back behind `pentaquark-channels`' field and its output pours into the field. `<AugustasLabels>` names the parts and carries the title. For LPPM's slide 10, in place of an SVG schematic that cost a 267 ms frame on arrival.
 - The preview deck: a preset may carry `clicks: { 1: { name: step } }` and `body` (the labels' components a talk's slide puts over the visual), so a click's movement and the words are shot and recorded as a talk shows them.
+- `pentaquark` 1.1.0: it gathers out of a cloud (the cloud stands first; five knots condense and light in turn; gluons condense between them and draw them together; the cloud's rim closes into the skin), the quarks are bodies (a lit surface of even grains, the ball in front darkening what is behind it), the curls have depth, and the preset `cover` comes in through the cloud and keeps every quark in the frame and off the title for as long as the slide is up (LPPM's cover; the owner: "Cover slide much more spectacular", "better resolved").
 
 ## 0.6.0 (15 Dec 2026, unreleased)
 
