@@ -1,0 +1,226 @@
+{
+  "id": "hex-board",
+  "version": "1.0.0",
+  "title": "A group of people as a honeycomb of photo tiles, year by year and by what they work on, and photographs that stand in the world",
+  "builders": [
+    "hex-board",
+    "photo-panel"
+  ],
+  "licence": "Procedural (no data): the test pictures and the sample board are made in the unit. Code: MIT. A deck's own portraits and photographs are the deck's.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [],
+    "note": "procedural at run time: nothing to bake. The test pictures (pictures.js) come from integer arithmetic and a seeded generator; test/hex-board.test.mjs pins their sha256."
+  },
+  "data": {},
+  "object": {
+    "type": "hex-board",
+    "size": 2,
+    "gap": 0.108,
+    "thick": 0.18,
+    "tilt": [
+      -6,
+      -4
+    ],
+    "sway": [
+      2,
+      3
+    ],
+    "swayPeriod": 26,
+    "passed": 1.2,
+    "far": 90,
+    "sharp": 0.5,
+    "arrive": 0
+  },
+  "companions": [
+    {
+      "type": "photo-panel",
+      "name": "photos",
+      "pos": [
+        -2.07,
+        0,
+        -16
+      ],
+      "src": "test:wide",
+      "width": 4,
+      "height": 3,
+      "origin": [
+        0.3,
+        0.65
+      ],
+      "breathe": [
+        0.012,
+        53
+      ],
+      "slide": [
+        -0.005,
+        0.0025,
+        71
+      ]
+    },
+    {
+      "type": "photo-panel",
+      "name": "photos",
+      "pos": [
+        2.07,
+        0,
+        -16
+      ],
+      "src": "test:wide2",
+      "width": 4,
+      "height": 3,
+      "origin": [
+        0.75,
+        0.55
+      ],
+      "delay": 0.6,
+      "breathe": [
+        0.012,
+        59
+      ],
+      "slide": [
+        0.005,
+        -0.0025,
+        83
+      ]
+    }
+  ],
+  "name": "board",
+  "steps": {
+    "board": 4,
+    "photos": 0
+  },
+  "presets": {
+    "first-year": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 9.6,
+      "yaw": 0,
+      "pitch": 0,
+      "steps": {
+        "board": 1
+      },
+      "note": "state 0, the first year's people in their slots"
+    },
+    "look": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 9.6,
+      "yaw": 0,
+      "pitch": 0,
+      "steps": {
+        "board": 4
+      },
+      "note": "the board at rest, everyone (state 3): 85 % of the frame's height, tilted a little and swaying"
+    },
+    "focus-a": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 9.6,
+      "yaw": 0,
+      "pitch": 0,
+      "steps": {
+        "board": 5
+      },
+      "note": "state 4: ten come forward as a group, the rest of the board steps back and turns"
+    },
+    "focus-b": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 9.6,
+      "yaw": 0,
+      "pitch": 0,
+      "steps": {
+        "board": 6
+      },
+      "note": "state 5: a group of four, nearer"
+    },
+    "focus-c": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 9.6,
+      "yaw": 0,
+      "pitch": 0,
+      "steps": {
+        "board": 7
+      },
+      "note": "state 6: another four, two of them from the first group"
+    },
+    "photos": {
+      "at": [
+        0,
+        0.025,
+        -16
+      ],
+      "dist": 5.915,
+      "yaw": 0,
+      "pitch": 0,
+      "steps": {
+        "board": 8,
+        "photos": 1
+      },
+      "note": "the two photographs at rest (the board parted, behind the camera): 83 % of the frame's width, as LPPM's slide 8 lays them"
+    },
+    "to-photos": {
+      "at": [
+        0,
+        0.025,
+        -16
+      ],
+      "dist": 5.915,
+      "yaw": 0,
+      "pitch": 0,
+      "steps": {
+        "board": 8,
+        "photos": 1
+      },
+      "path": [
+        [
+          3.2,
+          {
+            "at": [
+              0,
+              0.025,
+              -16
+            ],
+            "dist": 5.915,
+            "yaw": 0,
+            "pitch": 0
+          }
+        ]
+      ],
+      "note": "the slide after the board, as a timed flight: from wherever the camera stands (the board's pose) through the parted tiles to the photographs in 3.2 s. A plain pose (`photos`) lets the stage choose the time"
+    }
+  },
+  "budget": {
+    "grains": 0,
+    "drawCalls": 24,
+    "frameMs": 2,
+    "notes": "No grains. 24 draw calls with everything up: 21 tiles (one mesh each: 30 triangles), 2 photographs, the layer's composite. Memory as LPPM fills it, at 1080p: 19 portraits at their own size with mipmaps 40 MB, 2 photographs of 1440 × 1080 16 MB, the names' atlas 5 MB, the layer's target 71 MB (4 samples, colour and depth, and its resolve; 40 MB with 2 samples at tiers 2 and 3, where the buffer is 1280 wide or less: 18 MB). Measured on d3d12 (RTX 5080), tier 0 and tier 2: 60 fps on every preset (the probe is capped at the display's rate); in the check deck no frame over 16.8 ms on arrival, on each of the six clicks, in the flight to the photographs and back (dev server, 1920 × 1080). Not measured on a weak laptop GPU: what the unit adds there is one more full-frame pass (the composite: two texture reads a pixel), a resolve of the layer's target, and about a megapixel of tiles at six texture reads; `frameMs` is an estimate for that."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_21_LPPM",
+      "branch": "talk/lppm",
+      "how": "slides 7 and 8 (the group's board, the students' photographs); its DOM <HexTeam> stays as the fallback",
+      "pin": "visuals-v0.8.0 (to come)"
+    }
+  ],
+  "provenance": "After <HexTeam> and <HexTile> (outreach_talks talks/2026_12_02_LDFK/setup @ a86fa0f, LPPM's copies @ 94a0fa3): the same slots, years, rim, gloss, name and alumni treatment, drawn as solids by the stage's renderer. New code; no file lifted."
+}
