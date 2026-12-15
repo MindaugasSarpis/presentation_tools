@@ -15,7 +15,7 @@ The three pictures told apart at a glance (LPPM's results slide; the owner on To
 - The forms are drawn hidden for their first four frames, so the program compiles and the buffers upload at boot, not on the slide. The step's 1.5 s fade is eased, and `busy` is true while it runs.
 - `createInterior(o, { thin })` as before (`points`, `uniforms`, `quarks`, `centres`, `radius`, `move`), plus `radii` and `grains`. `spread` (Tokyo's slide 7) keeps 1.0.0's places, motion and one quark size, in the new drawing.
 
-**A deck moving from 1.0.0** (why this is 2.0.0): the molecule is 6.6 wide and the cloud 5.1, so the three stand further apart and the names move: the objects, the labels and the pose are `object`, `companions` and the preset `three` in `visual.json`. An object's `quark`, `grains` and `shell` now default per kind; a deck that set them keeps its values (`grains` is a light quark's; a charm quark has 1.75 times as many).
+**A deck moving from 1.0.0** (why this is 2.0.0): the molecule is up to 7 wide and the cloud 5.1, so the three stand further apart and the names move: the objects, the labels and the pose are `object`, `companions` and the preset `three` in `visual.json`. An object's `quark`, `grains` and `shell` now default per kind; a deck that set them keeps its values (`grains` is a light quark's; a charm quark has 1.75 times as many).
 
 Grains, all three shown: 49 480 at tier 0 (37 114, 24 745, 17 827 at tiers 1 to 3); 1.0.0: 43 720 on every tier.
 

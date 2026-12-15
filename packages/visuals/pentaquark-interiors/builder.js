@@ -180,7 +180,7 @@ const KINDS = {
     move(t, N, S, E, P) {
       const a = t * 0.4, ca = Math.cos(a), sa = Math.sin(a)
       const d = [ca, -sa * Math.sin(TIP), sa * Math.cos(TIP)]          // from the baryon to the meson
-      const sep = 4.1 * (1 + 0.07 * Math.sin(t * 0.23))                // loose: the distance breathes
+      const sep = 4.4 * (1 + 0.07 * Math.sin(t * 0.23))                // loose: the distance breathes
       const A = d.map((x) => -x * sep * 0.4), B = d.map((x) => x * sep * 0.6)
       // the baryon: c near its middle, u and d on a wider loop round it
       for (let i = 0; i < 3; i++) {
