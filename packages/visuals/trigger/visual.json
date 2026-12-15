@@ -1,11 +1,11 @@
 {
   "id": "trigger",
   "kind": "core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "LHCb's trigger: bunch crossings at the collision point, event packets through a filter plane, almost all dissolving, a few into the store; the clicks speed up",
   "module": "trigger.js",
   "entry": "createTriggerScene",
-  "sha256": "5fc168bf38dc3e01d9eba85c7538178f25a09d80b4b16594910eaca9f46af652",
+  "sha256": "a9872ef4231a0b13984631b88cfb25e2acb3707dd3dd1a8ab1894b2e6fb57d5d",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
@@ -72,36 +72,36 @@
   "budget": {
     "drawCalls": 5,
     "instances": 45140,
-    "frameMs": 33.2,
-    "gpuFrameMs": 1.3,
+    "frameMs": 33.1,
+    "gpuFrameMs": 0.9,
     "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
     "perPreset": {
       "crossing": {
-        "d3d12": 1.3,
+        "d3d12": 0.9,
         "llvmpipe": 6.1
       },
       "tracks": {
-        "d3d12": 1.3,
-        "llvmpipe": 6
+        "d3d12": 0.9,
+        "llvmpipe": 6.1
       },
       "rate": {
-        "d3d12": 1.2,
-        "llvmpipe": 8.3
+        "d3d12": 0.9,
+        "llvmpipe": 8.2
       },
       "filter": {
-        "d3d12": 1.2,
-        "llvmpipe": 7.8
+        "d3d12": 0.8,
+        "llvmpipe": 8
       },
       "kept": {
-        "d3d12": 1.3,
-        "llvmpipe": 9.1
+        "d3d12": 0.9,
+        "llvmpipe": 9.2
       },
       "store": {
-        "d3d12": 1.3,
-        "llvmpipe": 33.2
+        "d3d12": 0.9,
+        "llvmpipe": 33.1
       }
     },
-    "notes": "one in 400 events kept (drawn); its own seeded random stream (mulberry32(2022)); clicks, a tone and a bell unless sound is off"
+    "notes": "one in 400 events kept (drawn); its own seeded random stream (mulberry32(2022)); clicks, a tone and a bell unless sound is off; a kept event's tail is one of its seven track instances. llvmpipe was measured twice for 1.1.0: the store preset gave 37.2 ms (p95 41.5) with other jobs on the machine, then 33.1 ms (p95 34.3), which is the run recorded here"
   },
   "usedBy": [
     {

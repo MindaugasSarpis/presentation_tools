@@ -11,7 +11,8 @@
 //   packet     the event: the same tracks, read out, as a small cluster that
 //              flows along the stream to the right
 //   plane      the trigger: almost every event ends on it, as dust that
-//              sinks and fades; about one in four hundred goes on, brighter
+//              sinks and fades; about one in four hundred goes on, brighter,
+//              with a short tail
 //   store      the kept events, in rows; it holds earlier ones from the
 //              start and each kept event adds one light
 //
@@ -65,11 +66,14 @@ const V = 2                             // the stream's speed
 const X_F = 6, X_S = 12.8               // the plane, the store's near face
 const T_F = X_F / V, T_S = (X_S - X_F) / V
 const PLANE_HALF = 2.0
+const PLANE_RIM = 0.34, PLANE_FACE = 0.05    // the plane's edge line from the camera's end point, and its face
+const RIM_PAD = 1.06                    // the plane's quad against the plane, room for a smooth rim
 const NF = 7                            // tracks drawn per event
 const MINI = 0.05                       // a packet is its event at this scale
 const R_STREAM = 0.30
 const N_KEPT = 48, N_REG = 6400, N_PKT = N_KEPT + N_REG
 const LIFE_REG = T_F + 2.3, LIFE_KEPT = T_F + T_S + 0.35
+const TAIL = 0.32                       // seconds of its path a kept event trails
 
 const VB = 4, WIN = 3.2                 // bunch speed; the beam is drawn this far either side of the point
 const LOOK = WIN / VB + 0.05            // crossings are planned this far ahead, for their bunches
@@ -92,6 +96,7 @@ const CAM = {
 
 const CLICK_RATE = 18
 const TRACK_RATE = 24                   // events a second whose tracks are drawn, at most
+const WIDTH_SLOW = 2.1, WIDTH_FAST = 1.25   // a track's width in px of a 1080 px frame: single events, the full stream
 
 // ---- shaders --------------------------------------------------------------------------------
 const f = (x) => { const s = Number(x).toFixed(5); return s.includes('.') ? s : s + '.0' }
@@ -117,7 +122,7 @@ const COMMON = /* glsl */`
 const PACKET_VS = /* glsl */`
   attribute vec2 aQ;                    // along 0..1, across -1..1
   attribute vec4 aPkt;                  // crossing time, seed, kept, the store slot
-  uniform float uTime, uWidth, uTrackA, uStreamA, uShare, uThin;
+  uniform float uTime, uWidth, uTrackA, uStreamA, uShare, uThin, uDust;
   uniform vec2 uRes;
   varying vec3 vCol;
   varying float vA, vV, vHalo;
@@ -162,7 +167,13 @@ const PACKET_VS = /* glsl */`
         alpha = (0.95 + 0.6 * flare) * (1.0 - smoothstep(${f(T_S - 0.1)}, ${f(T_S + 0.3)}, e));
         col = vec3(0.93, 0.97, 1.0);
         wmul = 1.7;
-        if (fi < 0.5) { p0 = c; p1 = c; vHalo = 1.0; wmul = 15.0 + 13.0 * flare; alpha *= 0.5; }
+        if (fi < 0.5) { p0 = c; p1 = c; vHalo = 1.0; wmul = 21.0 + 15.0 * flare; alpha *= 0.5; }
+        else if (fi < 1.5) {
+          // its tail: where it was a moment ago (never before the plane)
+          float ap = max(a - ${f(TAIL)}, ${f(T_F)});
+          p0 = mix(vec3(${f(V)} * ap, o.x, o.y), slotPos(aPkt.w), smoothstep(${f(T_S - 1.8)}, ${f(T_S)}, ap - ${f(T_F)}));
+          p1 = c; vHalo = 2.0; wmul = 2.4; alpha *= 0.7;
+        }
       } else {
         // not kept: each track a mote that stops behind the plane, sinks and fades
         vec3 m = 0.5 * (p0 + p1), hv = 0.5 * (p1 - p0) * (1.0 - smoothstep(0.0, 0.3, e));
@@ -171,9 +182,9 @@ const PACKET_VS = /* glsl */`
         m += rd * (0.34 * (1.0 - exp(-e / 0.45)));
         m.y -= 0.42 * pow(e, 1.6);
         p0 = m - hv; p1 = m + hv;
-        alpha = uStreamA * (0.9 + 0.9 * exp(-e / 0.12)) * (1.0 - smoothstep(0.2, 2.3, e));
+        alpha = uStreamA * uDust * (0.9 + 0.9 * exp(-e / 0.12)) * (1.0 - smoothstep(0.2, 2.3, e));
         col = vec3(0.42, 0.56, 0.78);
-        wmul = 1.25;
+        wmul = 1.5;
       }
     }
 
@@ -198,7 +209,9 @@ const PACKET_FS = /* glsl */`
   varying vec3 vL;
   void main() {
     float dist = length(vec2(vL.x - clamp(vL.x, 0.0, vL.y), vV));
-    float m = vHalo > 0.5 ? exp(-3.5 * dist * dist / (vL.z * vL.z)) : clamp(vL.z + 0.5 - dist, 0.0, 1.0);
+    float m = clamp(vL.z + 0.5 - dist, 0.0, 1.0);
+    if (vHalo > 1.5) { float u = clamp(vL.x / max(vL.y, 1e-3), 0.0, 1.0); m *= u * u; }
+    else if (vHalo > 0.5) m = exp(-3.5 * dist * dist / (vL.z * vL.z));
     gl_FragColor = vec4(vCol * (vA * m), 1.0);
   }
 `
@@ -241,20 +254,33 @@ const DOT_FS = /* glsl */`
 const STORE_VS = /* glsl */`
   attribute vec2 aSlot;                 // which event of the store, when it arrives
   uniform float uTime, uPx;
-  varying float vA;
+  varying float vA, vFresh;
   ${COMMON}
   void main() {
     float age = uTime - aSlot.y;
-    vA = 0.0;
+    vA = 0.0; vFresh = 0.0;
     if (aSlot.x < 0.0 || age <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; return; }
     vec3 p = slotPos(aSlot.x);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     float fresh = exp(-age / 1.6);
-    gl_PointSize = clamp(uPx * 0.082 * (1.0 + 0.9 * fresh) / -mv.z, 1.8, 40.0);
+    gl_PointSize = clamp(uPx * 0.118 * (1.0 + 0.7 * fresh) / -mv.z, 2.6, 48.0);
+    vFresh = fresh;
     // the oldest row leaves at the bottom when the store is full
     float low = smoothstep(${f(Y_BASE - PITCH)}, ${f(Y_BASE - 0.2 * PITCH)}, p.y);
     vA = low * (0.84 + 0.16 * hash(aSlot.x * 1.7 + 0.3)) * (1.0 - exp(-age / 0.15)) * (1.0 + 1.5 * fresh);
+  }
+`
+
+// a stored event: a small disc with a soft edge and a little glow, white while new
+const STORE_FS = /* glsl */`
+  varying float vA, vFresh;
+  void main() {
+    vec2 q = gl_PointCoord * 2.0 - 1.0;
+    float r2 = dot(q, q);
+    if (r2 > 1.0) discard;
+    float m = (1.0 - smoothstep(0.22, 0.40, r2)) * 0.8 + 0.30 * exp(-3.4 * r2) * (1.0 - r2);
+    gl_FragColor = vec4(mix(vec3(0.60, 0.80, 1.0), vec3(0.94, 0.98, 1.0), min(1.0, 0.25 + vFresh)) * (vA * m), 1.0);
   }
 `
 
@@ -262,15 +288,21 @@ const PLANE_VS = /* glsl */`
   varying vec2 vUv;
   void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
 `
+// The trigger plane: a quad a little larger than the plane (uv ±1 is its
+// edge), so the rim line is smooth on both sides.
 const PLANE_FS = /* glsl */`
-  uniform float uHit, uKeep;
+  uniform float uHit, uKeep, uRim;
   varying vec2 vUv;
   void main() {
-    float edge = max(abs(vUv.x), abs(vUv.y));
-    float rim = smoothstep(0.94, 0.985, edge);
+    vec2 q = abs(vUv), fw = max(fwidth(vUv), vec2(1e-5));
+    vec2 px = (1.0 - q) / fw;                    // px inside each edge
+    float d = min(px.x, px.y);
+    float inside = clamp(d + 0.5, 0.0, 1.0);
+    float rim = clamp(1.6 - abs(d), 0.0, 1.0);
     float r2 = dot(vUv, vUv);
-    float a = 0.026 + 0.085 * rim + uHit * 0.20 * exp(-r2 / 0.02) + uKeep * 0.55 * exp(-r2 / 0.008);
-    a *= 1.0 - smoothstep(0.985, 1.0, edge);
+    // the pane: faint, a little brighter just inside its edge
+    float a = uRim * rim + inside * (${f(PLANE_FACE)} * (1.0 + 2.2 * exp(-d * min(fw.x, fw.y) / 0.07))
+      + uHit * 0.26 * exp(-r2 / 0.02) + uKeep * 0.55 * exp(-r2 / 0.008));
     gl_FragColor = vec4(vec3(0.42, 0.72, 1.0) * a, 1.0);
   }
 `
@@ -368,21 +400,21 @@ export function createTriggerScene(canvas, container, { onLost, sound = true } =
   pktGeo.instanceCount = N_PKT * NF
   const pktMat = keep(new THREE.ShaderMaterial({
     vertexShader: PACKET_VS, fragmentShader: PACKET_FS, ...additive,
-    uniforms: { uTime, uScroll, uRes, uWidth: { value: 1.25 }, uTrackA: { value: 0.9 }, uStreamA: { value: 0.8 }, uShare: { value: 1 }, uThin: { value: 0 } },
+    uniforms: { uTime, uScroll, uRes, uWidth: { value: 1.25 }, uTrackA: { value: 0.9 }, uStreamA: { value: 0.8 }, uShare: { value: 1 }, uThin: { value: 0 }, uDust: { value: 1.5 } },
   }))
   add(new THREE.Mesh(pktGeo, pktMat))
 
   // ---- the trigger ----
   const planeGeo = keep(new THREE.BufferGeometry())
   {
-    const h = PLANE_HALF
+    const h = PLANE_HALF * RIM_PAD, e = RIM_PAD
     planeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([X_F, -h, -h, X_F, -h, h, X_F, h, h, X_F, h, -h]), 3))
-    planeGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2))
+    planeGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([-e, -e, e, -e, e, e, -e, e]), 2))
     planeGeo.setIndex([0, 1, 2, 0, 2, 3])
   }
   const planeMat = keep(new THREE.ShaderMaterial({
     vertexShader: PLANE_VS, fragmentShader: PLANE_FS, ...additive, side: THREE.DoubleSide,
-    uniforms: { uHit: { value: 0 }, uKeep: { value: 0 } },
+    uniforms: { uHit: { value: 0 }, uKeep: { value: 0 }, uRim: { value: PLANE_RIM } },
   }))
   add(new THREE.Mesh(planeGeo, planeMat))
 
@@ -393,8 +425,8 @@ export function createTriggerScene(canvas, container, { onLost, sound = true } =
   aSlot.setUsage(THREE.DynamicDrawUsage)
   storeGeo.setAttribute('aSlot', aSlot)
   const storeMat = keep(new THREE.ShaderMaterial({
-    vertexShader: STORE_VS, fragmentShader: DOT_FS, ...additive,
-    uniforms: { uTime, uPx, uScroll, uColor: { value: new THREE.Color(0.84, 0.93, 1.0) } },
+    vertexShader: STORE_VS, fragmentShader: STORE_FS, ...additive,
+    uniforms: { uTime, uPx, uScroll },
   }))
   add(new THREE.Points(storeGeo, storeMat))
 
@@ -500,7 +532,10 @@ export function createTriggerScene(canvas, container, { onLost, sound = true } =
     // brightness against the rate, so a thousand a second read as a stream and not a white bar
     pktMat.uniforms.uTrackA.value = 0.92 / (1 + Math.min(r, TRACK_RATE) / 10)
     pktMat.uniforms.uShare.value = Math.min(1, TRACK_RATE / r)
-    pktMat.uniforms.uThin.value = smooth((lr - Math.log(20)) / (Math.log(150) - Math.log(20)))
+    const thin = smooth((lr - Math.log(20)) / (Math.log(150) - Math.log(20)))
+    pktMat.uniforms.uThin.value = thin
+    // single events are drawn with a wider line than the stream they become
+    pktMat.uniforms.uWidth.value = Math.max(1.0, lerp(WIDTH_SLOW, WIDTH_FAST, thin) * bufH / 1080)
     pktMat.uniforms.uStreamA.value = 0.85 / Math.pow(1 + r / 40, 0.82)
     beamMat.uniforms.uBunchA.value = 0.05 * (1 - smooth((r - 6) / (BUNCH_MAX_RATE - 1 - 6)))
     beamMat.uniforms.uContA.value = 0.022 * smooth((r - 5) / (BUNCH_MAX_RATE - 5))
@@ -508,6 +543,8 @@ export function createTriggerScene(canvas, container, { onLost, sound = true } =
     const rHit = rate(t - T_F)
     planeMat.uniforms.uHit.value = t > T_F + T_FIRST ? Math.min(1, 0.25 + 0.75 * smooth(Math.log(rHit / R0) / Math.log(R_MAX / R0))) : 0
     planeMat.uniforms.uKeep.value = keepGlow
+    // while the camera is near, the plane fills a side of the frame: its edge is drawn fainter there
+    planeMat.uniforms.uRim.value = PLANE_RIM * (0.5 + 0.5 * smooth((smoother(t / T_MOVE) - 0.5) / 0.3))
 
     // a full store lets its oldest row go
     const top = Math.floor((stored - 1) / PER_LAYER)
@@ -531,7 +568,7 @@ export function createTriggerScene(canvas, container, { onLost, sound = true } =
   }
 
   // ---- size ----
-  let viewW = 0, viewH = 0
+  let viewW = 0, viewH = 0, bufH = 1080
   const buf = new THREE.Vector2()
   function resize(force = false) {
     const rect = container.getBoundingClientRect()
@@ -545,7 +582,7 @@ export function createTriggerScene(canvas, container, { onLost, sound = true } =
     camera.updateProjectionMatrix()
     uRes.value.copy(buf)
     uPx.value = buf.y / (2 * Math.tan(CAM.fov * Math.PI / 360))
-    pktMat.uniforms.uWidth.value = Math.max(1.0, 1.25 * buf.y / 1080)
+    bufH = buf.y
   }
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null
   ro?.observe(container)

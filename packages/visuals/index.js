@@ -40,8 +40,8 @@ export const CORES = {
   'spectral-xray': { version: '1.0.0', entry: 'createSpectralXrayScene', module: 'slidev-addon-visuals/spectral-xray' },
   timepix: { version: '1.0.0', entry: 'createTimepixScene', module: 'slidev-addon-visuals/timepix' },
   touch: { version: '1.0.0', entry: 'createTouchScene', module: 'slidev-addon-visuals/touch' },
-  trigger: { version: '1.0.0', entry: 'createTriggerScene', module: 'slidev-addon-visuals/trigger' },
-  web: { version: '1.0.0', entry: 'createWebScene', module: 'slidev-addon-visuals/web' },
+  trigger: { version: '1.1.0', entry: 'createTriggerScene', module: 'slidev-addon-visuals/trigger' },
+  web: { version: '1.1.0', entry: 'createWebScene', module: 'slidev-addon-visuals/web' },
 }
 
 // installVisuals(registerBuilder, { only?: [id], options?: { [id]: {…} } })
