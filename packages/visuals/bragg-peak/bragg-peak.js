@@ -184,7 +184,9 @@ float lane(vec3 ro, vec3 rd, float tn, float tf, float y0, float ch, float jit) 
   return s * dt / (S0 * 2.5066);
 }
 
-// the tumour: a denser, uneven mass, the same in both lanes
+// the tumour: a denser, uneven lump, the same in both lanes. Taken front to
+// back, so it has a surface: lit from above and the left like the block,
+// darker where it turns away
 float tumour(vec3 ro, vec3 rd, float tn, float tf, vec3 c, float jit) {
   vec3 oc = ro - c;
   float b = dot(oc, rd);
@@ -194,13 +196,16 @@ float tumour(vec3 ro, vec3 rd, float tn, float tf, vec3 c, float jit) {
   float a = max(-b - h, tn), e = min(-b + h, tf);
   if (e <= a) return 0.0;
   float dt = (e - a) / 8.0;
-  float acc = 0.0;
+  float acc = 0.0, T = 1.0;
   for (int i = 0; i < 8; i++) {
     vec3 q = (ro + rd * (a + (float(i) + jit) * dt) - c) / RT;
     float n = vnoise(q * 1.3 + 7.3) * 0.7 + vnoise(q * 2.9 + 2.1) * 0.3;
-    float dens = smoothstep(1.05, 0.4, length(q * vec3(0.95, 1.08, 1.0)) + (n - 0.5) * 0.75);
+    float dens = smoothstep(1.0, 0.62, length(q * vec3(0.95, 1.08, 1.0)) + (n - 0.5) * 0.75);
     dens *= 0.6 + 0.8 * vnoise(q * 4.5 + 11.0);
-    acc += dens * dt;
+    float al = 1.0 - exp(-dens * dt * 5.5);
+    float lit = 0.46 + 0.54 * clamp(dot(normalize(q + 1e-4), vec3(-0.44, 0.80, 0.40)) * 0.5 + 0.5, 0.0, 1.0);
+    acc += T * al * lit * (0.72 + 0.56 * n);
+    T *= 1.0 - al;
   }
   return acc;
 }
@@ -234,26 +239,26 @@ void main() {
     // little uneven like tissue, lighter toward the lit top
     float cloud = (vnoise(pin * 0.9 + 3.0) + vnoise(pmid * 0.9 + 3.0) + vnoise(pout * 0.9 + 3.0)) / 3.0;
     float haze = (1.0 - exp(-path * 0.17)) * (0.78 + 0.44 * cloud) * (0.82 + 0.18 * pmid.y / HY);
-    col += vec3(0.125, 0.160, 0.205) * haze;
+    col += vec3(0.140, 0.180, 0.232) * haze;
 
     // its surface: a soft overhead light, seen only at a glancing angle
     vec3 n = -sign(rd) * step(tmin.yzx, tmin.xyz) * step(tmin.zxy, tmin.xyz);
     float fres = 0.03 + 0.97 * pow(1.0 - max(dot(-rd, n), 0.0), 5.0);
     vec3 r = reflect(rd, n);
     float soft = smoothstep(0.0, 0.5, r.y) * exp(-(sq(r.z + 0.45) / 0.35 + sq(r.x - 0.45) / 0.8));
-    col += vec3(0.80, 0.88, 1.0) * fres * (1.5 * soft + 0.05);
+    col += vec3(0.80, 0.88, 1.0) * fres * (1.8 * soft + 0.07);
 
     // its edges catch the light, the far ones seen through the gel
     float px = 1.4 * length(uUp) * 2.0 / uResY;
     float e1 = edgeDist(pin), e2 = edgeDist(pout);
     float w1 = max(0.014, px * tn), w2 = max(0.014, px * tf);
-    col += vec3(0.62, 0.74, 0.90) * (0.20 * exp(-sq(e1 / w1)) + 0.035 * exp(-e1 / 0.12));
-    col += vec3(0.62, 0.74, 0.90) * (0.07 * exp(-sq(e2 / w2)) + 0.015 * exp(-e2 / 0.12));
+    col += vec3(0.62, 0.74, 0.90) * (0.36 * exp(-sq(e1 / w1)) + 0.05 * exp(-e1 / 0.12));
+    col += vec3(0.62, 0.74, 0.90) * (0.13 * exp(-sq(e2 / w2)) + 0.022 * exp(-e2 / 0.12));
 
     // the tumour, the same one in each lane
     float tu = tumour(ro, rd, tn, tf, vec3(TUMOUR, LANE, 0.0), jit)
              + tumour(ro, rd, tn, tf, vec3(TUMOUR, -LANE, 0.0), jit);
-    col += vec3(0.30, 0.33, 0.37) * (1.0 - exp(-tu * 2.4));
+    col += vec3(0.315, 0.345, 0.39) * tu;
 
     // the dose left so far
     float dx = lane(ro, rd, tn, tf, LANE, 0.0, jit) * uDose;

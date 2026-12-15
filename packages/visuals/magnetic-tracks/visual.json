@@ -1,11 +1,11 @@
 {
   "id": "magnetic-tracks",
   "kind": "core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Tracks in a magnetic field: an electron-positron pair curling apart, curvature by momentum, then a particle crossing a lead plate and curving tighter after it (Anderson 1932)",
   "module": "magnetic-tracks.js",
   "entry": "createMagneticTracksScene",
-  "sha256": "c05bd89dd3d999dd86283c7c1a98efeb439b7f586ee1b4dc01a4b0f9f9f0e233",
+  "sha256": "180a019bc19a835695d682c3a7a9b52a945d489150a82159c7a72f878ab89c80",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
@@ -74,33 +74,33 @@
   "budget": {
     "drawCalls": 7,
     "instances": 7,
-    "frameMs": 5.7,
-    "gpuFrameMs": 1.4,
+    "frameMs": 5.8,
+    "gpuFrameMs": 1,
     "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
     "perPreset": {
       "chamber": {
-        "d3d12": 1.4,
-        "llvmpipe": 4.6
+        "d3d12": 1,
+        "llvmpipe": 4.9
       },
       "pair": {
-        "d3d12": 1.3,
-        "llvmpipe": 4.8
+        "d3d12": 0.9,
+        "llvmpipe": 5
       },
       "spirals": {
-        "d3d12": 1.2,
-        "llvmpipe": 5.1
+        "d3d12": 0.9,
+        "llvmpipe": 5.3
       },
       "momentum": {
-        "d3d12": 1,
-        "llvmpipe": 5.7
+        "d3d12": 0.9,
+        "llvmpipe": 5.8
       },
       "anderson": {
-        "d3d12": 1.2,
-        "llvmpipe": 4.3
+        "d3d12": 0.9,
+        "llvmpipe": 4.4
       },
       "photograph": {
-        "d3d12": 1.1,
-        "llvmpipe": 4.4
+        "d3d12": 0.9,
+        "llvmpipe": 4.5
       }
     },
     "notes": "every track computed at creation; the picture is a function of the story time"

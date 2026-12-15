@@ -1,11 +1,11 @@
 {
   "id": "bragg-peak",
   "kind": "core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "One block of tissue, X-rays in the upper lane and protons in the lower: the X-ray dose highest under the surface and leaving through the far side, the protons' Bragg peak in the tumour 16 cm deep",
   "module": "bragg-peak.js",
   "entry": "createBraggScene",
-  "sha256": "d16eeffc2b3fbe6fdb957f67b7fad71f5c75483046c92ff5f330970cc4debd4a",
+  "sha256": "e89324a5e20d63d10c547fd02934e08805c50283cb28c7d379cd989ceab2a463",
   "aliases": [
     "createScene"
   ],
@@ -70,25 +70,25 @@
   "budget": {
     "drawCalls": 2,
     "instances": 941,
-    "frameMs": 9.6,
+    "frameMs": 9.3,
     "gpuFrameMs": 1.6,
     "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
     "perPreset": {
       "block": {
         "d3d12": 1.6,
-        "llvmpipe": 5.5
+        "llvmpipe": 5.3
       },
       "beams": {
-        "d3d12": 1.5,
-        "llvmpipe": 6.1
+        "d3d12": 1.4,
+        "llvmpipe": 6.5
       },
       "building": {
-        "d3d12": 1.5,
-        "llvmpipe": 7.8
+        "d3d12": 1.4,
+        "llvmpipe": 7.6
       },
       "dose": {
-        "d3d12": 1.6,
-        "llvmpipe": 9.6
+        "d3d12": 1.4,
+        "llvmpipe": 9.3
       }
     },
     "notes": "the whole picture is a function of the story time (no simulation state): one full-screen volume pass and 940 instanced streaks (520 photons, 420 protons); its frame-rate guard reads Date.now"
