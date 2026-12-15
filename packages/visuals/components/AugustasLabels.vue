@@ -4,8 +4,8 @@
 // output and the log (augustas-flow/input/flow.json, the same file the builder draws from), and the title: the
 // name and its spelt-out form, top left.
 // Each word follows its part on screen (the builder's pins) and comes up with the form (the pin event's `levels`).
-// As the form draws back (the builder's step 2) the parts' names go, and the name alone goes with the form to
-// stand over it; the spelt-out line goes too.
+// As the form draws back (the builder's step 2) the parts' names and the title go out, and the name alone comes
+// in again at the form's left, small (it does not travel across the field).
 // Where no frame is drawn (the fallback's plate or still, print) they stand where `pose` puts them: give the
 // camera the slide settles on (`at` relative to the object). `aside`: true there once the slide's click is done
 // (the form's place behind the field, the name alone); the live world says it itself.
@@ -76,14 +76,17 @@ const lv = computed(() => (live.value ? levels : { show: world.value ? 0 : 1, as
 const place = (id) => { const p = at(id); return p ? { left: `${(p[0] * 100).toFixed(2)}%`, top: `${(p[1] * 100).toFixed(2)}%` } : { display: 'none' } }
 // the parts' names go in the first part of the way back; they come up with the form, the lower terraces first
 const words = computed(() => smooth((lv.value.show - 0.55) / 0.45) * (1 - smooth(lv.value.aside * 5)))
-// the title: top left while the form is at work; as the form draws back the name alone goes with it, to stand at its left
+// the title: top left while the form is at work. As the form draws back the name does not travel (it would cross
+// the field's first towers and their names): it goes out where it is and comes in at its place left of the form
 const HOME = [0.036, 0.045]
 const titleStyle = computed(() => {
-  const a = smooth(lv.value.aside), p = at('tag')
-  const x = p ? HOME[0] + (p[0] - HOME[0]) * a : HOME[0], y = p ? HOME[1] + (p[1] - HOME[1]) * a : HOME[1]
-  return { left: `${(x * 100).toFixed(2)}%`, top: `${(y * 100).toFixed(2)}%`, fontSize: `${(1 - 0.55 * a).toFixed(3)}em`, transform: `translate(${(-100 * a).toFixed(1)}%, ${(-50 * a).toFixed(1)}%)` }
+  const a = lv.value.aside, p = at('tag'), there = a > 0.5 && !!p
+  const fade = a < 0.5 ? 1 - smooth(a / 0.22) : smooth((a - 0.8) / 0.2)
+  return there
+    ? { left: `${(p[0] * 100).toFixed(2)}%`, top: `${(p[1] * 100).toFixed(2)}%`, fontSize: '0.45em', transform: 'translate(-100%, -50%)', opacity: fade }
+    : { left: `${HOME[0] * 100}%`, top: `${HOME[1] * 100}%`, fontSize: '1em', transform: 'none', opacity: fade }
 })
-const speltStyle = computed(() => ({ opacity: 1 - smooth(lv.value.aside * 5) }))
+const speltStyle = computed(() => ({ opacity: lv.value.aside < 0.5 ? 1 : 0 }))
 </script>
 
 <template>
@@ -101,6 +104,8 @@ const speltStyle = computed(() => ({ opacity: 1 - smooth(lv.value.aside * 5) }))
 .agl-w { position: absolute; white-space: nowrap; line-height: 1.1; text-shadow: 0 0 6px rgba(0, 2, 6, 0.95), 0 0 2px rgba(0, 2, 6, 1); }
 /* a part's name: on its terrace, in front of the part */
 .agl-part { transform: translate(-50%, -50%); font-size: 0.76em; color: #cfe2ff; text-align: center; }
+/* the two words under the output's axis */
+.agl-small { transform: translate(-50%, 0.25em); font-size: 0.68em; color: #cfe2ff; text-align: center; }
 /* a layer's name: left of the terrace's far left corner */
 .agl-layer { transform: translate(-100%, -50%); font-size: 0.95em; font-weight: 700; color: #fff; letter-spacing: 0.03em; }
 /* the input and the log: under their left end; the output: over its right end */

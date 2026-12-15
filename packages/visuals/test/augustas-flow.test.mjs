@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, loadVisuals } from '../lib/manifest.mjs';
 import { previewDeck } from '../bin/visuals.mjs';
-import { layout, labels, placeAt, toObject, stateAt, round, TIMING, PLACES } from '../augustas-flow/layout.js';
+import { layout, labels, placeAt, toObject, stateAt, round, trunk, TIMING, PLACES } from '../augustas-flow/layout.js';
 import { layout as fieldLayout } from '../pentaquark-channels/layout.js';
 
 const v = loadVisuals(ROOT).find((x) => x.id === 'augustas-flow');
@@ -41,10 +41,10 @@ test('augustas-flow: the story is a pure function of time; the log only grows; a
   const S = TIMING.loop;
   // before the loop starts nothing is lit and nothing moves
   const idle = stateAt(-1, L);
-  assert.ok(idle.lit.every((x) => x === 0) && idle.movers.length === 0 && idle.log === 0);
+  assert.ok(idle.lit.every((x) => x === 0) && idle.runs.length === 0 && idle.log === 0);
   // the same moment gives the same state
   assert.deepEqual(stateAt(12.34, L), stateAt(12.34, L));
-  let last = -1, tools = new Set(), gates = new Set(), parts = new Set(), sawBack = false, firstOut = null, maxDrops = 0;
+  let last = -1, tools = new Set(), gates = new Set(), parts = new Set(), sawBack = false, sawRing = false, firstOut = null, maxDrops = 0;
   for (let e = 0; e <= 9 * S * 2 + 2; e += 0.05) {
     const s = stateAt(e, L);
     assert.ok(s.log >= last - 1e-9, `the log shrank at ${e.toFixed(2)} s`);
@@ -55,15 +55,22 @@ test('augustas-flow: the story is a pure function of time; the log only grows; a
     if (s.back > 0.5) sawBack = true;
     if (firstOut == null && s.lit[12] > 0.5) firstOut = e;
     for (const x of s.lit) assert.ok(x >= 0 && x <= 1.0001);
-    // one result at a time; the movers fit the builder's slots (a call, an answer, the result, four entries)
-    assert.ok(s.movers.filter((m) => m.kind === 'result').length <= 1, `two results at ${e.toFixed(2)} s`);
-    const drops = s.movers.filter((m) => m.kind === 'drop').length; maxDrops = Math.max(maxDrops, drops);
-    for (const m of s.movers) assert.ok(m.p.every(Number.isFinite) && m.level > 0 && m.level <= 1.0001);
+    // one result at a time; what travels fits the builder's slots (a call, an answer, the result, four entries)
+    assert.ok(s.runs.filter((m) => m.kind === 'result').length <= 1, `two results at ${e.toFixed(2)} s`);
+    assert.ok(s.runs.filter((m) => m.kind === 'call').length <= 1 && s.runs.filter((m) => m.kind === 'answer').length <= 1);
+    const drops = s.runs.filter((m) => m.kind === 'drop').length; maxDrops = Math.max(maxDrops, drops);
+    for (const m of s.runs) assert.ok(m.p.every(Number.isFinite) && m.path.length === 4 && m.level > 0 && m.level <= 1.0001 && m.h >= 0 && m.h <= 1 + m.tail + 1e-9, m.kind);
+    for (const x of s.rings) assert.ok(x >= 0 && x < 1);
+    if (s.rings.some((x) => x > 0)) sawRing = true;
+    // a gate that routes back sends no ring
+    if (s.back > 0.99) assert.ok(s.rings[2] === 0);
   }
   assert.ok(maxDrops <= 4, `${maxDrops} entries falling at once`);
   assert.equal(tools.size, 4); assert.equal(gates.size, 4); assert.equal(parts.size, 4);
   assert.ok(sawBack, 'a result is routed back');
-  // six entries a round
+  assert.ok(sawRing, 'a gate that releases sends out a ring');
+  // six entries a round; a tenth of the row's places are taken 3 s into the loop, a quarter by 8 s
+  assert.ok(stateAt(3, L).log >= 3 && stateAt(8, L).log >= L.log.n / 4);
   assert.ok(Math.abs(stateAt(9 * S - 0.001, L).log - 54) < 0.01);
   // the first result reaches the spectrum (the first predicted peak fills) inside a plate, the build included
   assert.ok(firstOut != null && TIMING.build + firstOut < 30, `first result out at ${firstOut} s after the build`);
@@ -80,6 +87,8 @@ test('augustas-flow: the form\'s two places, and the companion field\'s `from` i
   assert.equal(PLACES.aside.pos[1], 0);
   const F = fieldLayout(JSON.parse(readFileSync(join(ROOT, 'pentaquark-channels', 'input', 'channels.json'), 'utf8')), {});
   const corners = [[L.G.dataFrom, 0, L.levels[2].z - 1.3], [L.spectrum.x1, 0, L.levels[2].z - 1.3], [L.G.dataFrom, 0, L.log.p[2]], [L.spectrum.x1, 0, L.log.p[2]]].map((p) => toObject(p, B));
+  // the stream's trunk runs right of every tile
+  for (const t of F.towers) assert.ok(t.x + 0.4 < trunk(L).x - 0.3, `${t.id} stands in the stream's trunk`);
   const box = { x0: Math.min(...corners.map((c) => c[0])), x1: Math.max(...corners.map((c) => c[0])), z0: Math.min(...corners.map((c) => c[2])), z1: Math.max(...corners.map((c) => c[2])) };
   for (const t of F.towers) assert.ok(t.x + 0.4 < box.x0 || t.x - 0.4 > box.x1 || t.z + 0.4 < box.z0 || t.z - 0.4 > box.z1, `${t.id} stands under the form`);
   const from = v.companions.find((c) => c.type === 'pentaquark-channels').from, out = toObject(L.outNode, B);

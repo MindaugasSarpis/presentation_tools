@@ -137,7 +137,7 @@ same `pos`, and the slide's camera is the field's own pose from its first frame 
 
 ```json
 { "type": "augustas-flow", "name": "aug", "pos": [0, 0, 0] },
-{ "type": "pentaquark-channels", "name": "channels", "pos": [0, 0, 0], "from": [9.02, 0.3, -5.25] }
+{ "type": "pentaquark-channels", "name": "channels", "pos": [0, 0, 0], "from": [9.17, 0.24, -5.45] }
 ```
 
 ```html
@@ -146,14 +146,16 @@ same `pos`, and the slide's camera is the field's own pose from its first frame 
 <PentaquarkChannelLabels of="channels" :shown="$clicks > 0" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
 ```
 
-- Step 1 is the world at work, filling the frame; step 2 draws it back behind the field's far right corner (3.2 s)
-  while its output pours into the field's tiles and towers in the field's own order; back at step 1 it returns.
+- Step 1 is the world at work, filling the frame (about 85 % of its width at every key of the field's `drift`);
+  step 2 draws it back behind the field's far right corner (3.2 s) while its output runs into the field as one
+  stream along the ground: down the field's right edge and off into each row, to every tile; back at step 1 it
+  returns.
   The slide's frontmatter says `steps: { aug: 1, channels: 0 }`, and the next slide `aug: 0`.
 - `from` is the form's output at step 2 (the companion in its `visual.json` has it for the default places). A deck
   that moves the form (`work`, `aside`: `{ pos, lean, yaw, scale }`, the object's frame) sets `from` to match and
   hands the same `:object` to `<AugustasLabels>`.
-- `<AugustasLabels>` carries the title (the name and its spelt-out form, top left; the name alone goes with the form
-  on the click) and every part's name; `:title="false"` leaves the title to the deck. `pose` is the slide's settled
+- `<AugustasLabels>` carries the title (the name and its spelt-out form, top left; on the click it goes out there
+  and the name alone comes in at the form's left, without crossing the field) and every part's name; `:title="false"` leaves the title to the deck. `pose` is the slide's settled
   camera relative to the object, for where no frame is drawn; `aside` says there that the click is done.
 - The words and the structure are `augustas-flow/input/flow.json`; the story's timing is `layout.js` (`TIMING`,
   the object's `timing`).
