@@ -49,7 +49,10 @@ const still = computed(() => stillAt(props.aside))
 const pins = reactive({})
 const levels = reactive({ show: 1, aside: 0 })
 const live = ref(false)
-let quiet = 0
+// what stands under the slide (the stage marks <html>): while the world runs, the words wait for its pins
+const world = ref(false)
+const readLayer = () => { world.value = /^world/.test(document.documentElement.dataset.stageLayer || '') }
+let quiet = 0, watcher = null
 function onPin(e) {
   const d = e.detail; if (d?.name !== props.of) return
   for (const [id, p] of Object.entries(d.pins || {})) pins[id] = p
@@ -59,11 +62,17 @@ function onPin(e) {
   // no frame for a while (the world hidden, or resting under a plate): back to the still's places
   quiet = setTimeout(() => { live.value = false }, 1500)
 }
-onMounted(() => window.addEventListener('slidev-visuals:pin', onPin))
-onBeforeUnmount(() => { window.removeEventListener('slidev-visuals:pin', onPin); clearTimeout(quiet) })
+onMounted(() => {
+  window.addEventListener('slidev-visuals:pin', onPin)
+  readLayer()
+  watcher = new MutationObserver(readLayer); watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-stage-layer'] })
+})
+onBeforeUnmount(() => { window.removeEventListener('slidev-visuals:pin', onPin); clearTimeout(quiet); watcher?.disconnect() })
 
 const at = (id) => (live.value ? pins[id] : still.value[id]) || null
-const lv = computed(() => (live.value ? levels : { show: 1, aside: props.aside ? 1 : 0 }))
+// no pins: over a running world nothing shows until its first frame says where (the form is coming up, or hidden);
+// where no world runs (a plate, a still, print) the words stand at the pose's places
+const lv = computed(() => (live.value ? levels : { show: world.value ? 0 : 1, aside: props.aside ? 1 : 0 }))
 const place = (id) => { const p = at(id); return p ? { left: `${(p[0] * 100).toFixed(2)}%`, top: `${(p[1] * 100).toFixed(2)}%` } : { display: 'none' } }
 // the parts' names go in the first part of the way back; they come up with the form, the lower terraces first
 const words = computed(() => smooth((lv.value.show - 0.55) / 0.45) * (1 - smooth(lv.value.aside * 5)))
@@ -79,9 +88,9 @@ const speltStyle = computed(() => ({ opacity: 1 - smooth(lv.value.aside * 5) }))
 
 <template>
   <div class="agl" :class="{ on: shown }">
-    <div v-for="it in items" :key="it.id" class="agl-w" :class="`agl-${it.kind}`" :style="{ ...place(it.id), opacity: words }">{{ it.text }}</div>
+    <div v-for="it in items" v-show="words > 0.004" :key="it.id" class="agl-w" :class="`agl-${it.kind}`" :style="{ ...place(it.id), opacity: words }">{{ it.text }}</div>
     <div v-if="title" class="agl-title" :style="titleStyle">
-      <div class="agl-name">{{ flow.name }}<div class="agl-spelt" :style="speltStyle" v-html="spelt" /></div>
+      <div class="agl-name">{{ flow.name }}<div v-show="speltStyle.opacity > 0.004" class="agl-spelt" :style="speltStyle" v-html="spelt" /></div>
     </div>
   </div>
 </template>

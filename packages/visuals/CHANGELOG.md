@@ -1,5 +1,10 @@
 # slidev-addon-visuals
 
+## 0.8.0 (unreleased)
+
+- `augustas-flow` 1.0.0, new: AUGUSTAS, the architecture of the owner's ERC proposal, as a world of grains at work (three terraces: the physics tools, the agent's loop, the physicists' four gates; the data in, a schematic spectrum out, the provenance log); on its second step it draws back behind `pentaquark-channels`' field and its output pours into the field. `<AugustasLabels>` names the parts and carries the title. For LPPM's slide 10, in place of an SVG schematic that cost a 267 ms frame on arrival.
+- The preview deck: a preset may carry `clicks: { 1: { name: step } }` and `body` (the labels' components a talk's slide puts over the visual), so a click's movement and the words are shot and recorded as a talk shows them.
+
 ## 0.6.0 (15 Dec 2026, unreleased)
 
 - Scene cores, a second kind of unit (`kind: "core"`): the talks' framework-free 3D explainers, kept as modules with their presets (story moments in seconds), budgets and goldens. Not stage builders: nothing registers them; a talk imports one as `slidev-addon-visuals/<id>` into its own wrapper. 1.0.0 of World of Particles' ten, from outreach_talks talk/smarttech f20af9e: `bragg-peak`, `cloud-chamber`, `dipole`, `magnetic-tracks`, `pet-ring`, `spectral-xray`, `timepix`, `touch`, `trigger`, `web`; and `kit/sound.js`, the sound they import.

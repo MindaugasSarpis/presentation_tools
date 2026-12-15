@@ -24,6 +24,7 @@ The design, the inventory and the decisions are in
 | `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
 | `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
 | `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
+| `augustas-flow` | 1.0.0 | `augustas-flow` | AUGUSTAS, the architecture of the owner's ERC proposal, at work: physics tools, the agent's loop, the physicists' four gates, the provenance log; on a click its output pours into `pentaquark-channels`' field (LPPM's slide 10) |
 
 **Scienced explainers** (kind `scienced`): built from source in the unit for [Scienced](https://scienced.org), the build's bytes pinned in `build.outputs`, where each is published in `scienced`. They register no builder; `visuals check ID` rebuilds them (with a Scienced checkout at the pinned commit in `$SLIDEV_VISUALS_SCIENCED`, default `/tmp/scienced-prod`), `visuals shot ID` photographs their steps in Scienced's own runtime on the GPU.
 
@@ -91,7 +92,7 @@ types to the talk's `stage:check` script; `pnpm talk check` reads them from
 there:
 
 ```json
-"stage:check": "slidev-stage-check . --types globe,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-channels,pentaquark-interior"
+"stage:check": "slidev-stage-check . --types augustas-flow,globe,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-channels,pentaquark-interior"
 ```
 
 `visuals types` prints the list. Without it, `talk check`, `review` and
@@ -129,6 +130,33 @@ clock. They do not follow a plate's moving camera: give the pose the plate ends 
 `stagger`, `width` or `timing` on the object hands the same to `:object`; a slide that is not 16:9 gives `:aspect`.
 Each label comes up with its own tower. The legend says what height and colour mean, the table's date and its
 sources; a deck that shows the field keeps it (`:legend="false"` only if the deck words it itself).
+
+**AUGUSTAS, and its output into the field.** `augustas-flow` and `pentaquark-channels` stand in one station at the
+same `pos`, and the slide's camera is the field's own pose from its first frame on (`pentaquark-channels`' `look` or
+`drift`): a click moves no camera (the stage holds a slide's path through its clicks), the form itself draws back.
+
+```json
+{ "type": "augustas-flow", "name": "aug", "pos": [0, 0, 0] },
+{ "type": "pentaquark-channels", "name": "channels", "pos": [0, 0, 0], "from": [9.02, 0.3, -5.25] }
+```
+
+```html
+<StageSteps :set="{ aug: 1, channels: 0 }" :clicks="{ 1: { aug: 2, channels: 1 } }" />
+<AugustasLabels of="aug" :aside="$clicks > 0" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+<PentaquarkChannelLabels of="channels" :shown="$clicks > 0" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+```
+
+- Step 1 is the world at work, filling the frame; step 2 draws it back behind the field's far right corner (3.2 s)
+  while its output pours into the field's tiles and towers in the field's own order; back at step 1 it returns.
+  The slide's frontmatter says `steps: { aug: 1, channels: 0 }`, and the next slide `aug: 0`.
+- `from` is the form's output at step 2 (the companion in its `visual.json` has it for the default places). A deck
+  that moves the form (`work`, `aside`: `{ pos, lean, yaw, scale }`, the object's frame) sets `from` to match and
+  hands the same `:object` to `<AugustasLabels>`.
+- `<AugustasLabels>` carries the title (the name and its spelt-out form, top left; the name alone goes with the form
+  on the click) and every part's name; `:title="false"` leaves the title to the deck. `pose` is the slide's settled
+  camera relative to the object, for where no frame is drawn; `aside` says there that the click is done.
+- The words and the structure are `augustas-flow/input/flow.json`; the story's timing is `layout.js` (`TIMING`,
+  the object's `timing`).
 
 **From a clip to the live world.** On a slide whose clip ends on a view a visual can draw (lhc-fcc-rings and
 lhcb_to_fcc2.mp4), the slide stands at the preset of the clip's last frame, and `<VisualAfterClip>` hands over as

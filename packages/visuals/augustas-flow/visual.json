@@ -202,13 +202,28 @@
           }
         ]
       ]
+    },
+    "still": {
+      "at": [
+        -0.75,
+        0.0,
+        1.45
+      ],
+      "dist": 12.8,
+      "yaw": 8,
+      "pitch": 52,
+      "steps": {
+        "aug": 2,
+        "augfield": 1
+      },
+      "note": "the same settled view after the click without the words: a deck's picture of the field for where the world does not run (LPPM's `field-still`, under the labels' own places)"
     }
   },
   "budget": {
-    "grains": 0,
+    "grains": 74000,
     "drawCalls": 2,
     "frameMs": 3,
-    "notes": ""
+    "notes": "74 000 grains at tier 0 and tier 1 (the form 62 700, the pour to the field 11 300), 30 000 at tier 2, 15 000 at tier 3: half the tier's budget, the field on the same slide takes the other half (with it: 179 000, 179 000, 90 000, 45 000). Two draw calls, one program, no texture; drawn hidden for three frames at boot, so nothing compiles or uploads on arrival. Measured 15 Dec 2026 on the RTX 5080 (d3d12, built preview): 60 fps at tier 0 and at tier 2, before and after the click with the field up (the probe is capped by the display's 60 Hz, so frameMs is an estimate from the grain count, not a measurement); at 1920x1080 in real time the worst frame was 43 ms on arrival from another slide (one frame over 33 ms, the slide's own mount), 18 ms across the click, 22 ms on the back-step, 17 ms on a second arrival. On llvmpipe (a CPU renderer, 16 cores) at tier 2: 17 fps before the click, 15 fps after. Not measured on an integrated GPU. The recorder's plate of the slide before its click: 9.7 MB for 30 s; after the click 9.3 MB."
   },
   "usedBy": [
     {

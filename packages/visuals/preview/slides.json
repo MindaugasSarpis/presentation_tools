@@ -1,96 +1,180 @@
 [
   {
     "slide": 1,
+    "id": "augustas-flow",
+    "version": "1.0.0",
+    "preset": "look"
+  },
+  {
+    "slide": 2,
+    "id": "augustas-flow",
+    "version": "1.0.0",
+    "preset": "drift"
+  },
+  {
+    "slide": 3,
+    "id": "augustas-flow",
+    "version": "1.0.0",
+    "preset": "field"
+  },
+  {
+    "slide": 4,
+    "id": "augustas-flow",
+    "version": "1.0.0",
+    "preset": "click"
+  },
+  {
+    "slide": 5,
+    "id": "augustas-flow",
+    "version": "1.0.0",
+    "preset": "still"
+  },
+  {
+    "slide": 6,
     "id": "globe",
     "version": "1.0.0",
     "preset": "wide"
   },
   {
-    "slide": 2,
+    "slide": 7,
     "id": "globe",
     "version": "1.0.0",
     "preset": "europe"
   },
   {
-    "slide": 3,
+    "slide": 8,
     "id": "globe",
     "version": "1.0.0",
     "preset": "arcs"
   },
   {
-    "slide": 4,
-    "id": "lhcb-shaded",
-    "version": "1.0.0",
-    "preset": "side"
-  },
-  {
-    "slide": 5,
-    "id": "lhcb-shaded",
-    "version": "1.0.0",
-    "preset": "side-approach"
-  },
-  {
-    "slide": 6,
-    "id": "lhcb-shaded",
-    "version": "1.0.0",
-    "preset": "scifi"
-  },
-  {
-    "slide": 7,
-    "id": "lis-module",
+    "slide": 9,
+    "id": "lhc-fcc-rings",
     "version": "1.0.0",
     "preset": "look"
   },
   {
-    "slide": 8,
-    "id": "lis-module",
-    "version": "1.0.0",
-    "preset": "end"
-  },
-  {
-    "slide": 9,
-    "id": "lis-module",
-    "version": "1.0.0",
-    "preset": "end-approach"
-  },
-  {
     "slide": 10,
-    "id": "lis-module",
+    "id": "lhc-fcc-rings",
     "version": "1.0.0",
-    "preset": "orbit"
+    "preset": "clip-end"
   },
   {
     "slide": 11,
+    "id": "lhc-fcc-rings",
+    "version": "1.0.0",
+    "preset": "after"
+  },
+  {
+    "slide": 12,
+    "id": "lhc-fcc-rings",
+    "version": "1.0.0",
+    "preset": "drift"
+  },
+  {
+    "slide": 13,
+    "id": "lhcb-shaded",
+    "version": "1.1.0",
+    "preset": "side"
+  },
+  {
+    "slide": 14,
+    "id": "lhcb-shaded",
+    "version": "1.1.0",
+    "preset": "side-approach"
+  },
+  {
+    "slide": 15,
+    "id": "lhcb-shaded",
+    "version": "1.1.0",
+    "preset": "scifi"
+  },
+  {
+    "slide": 16,
+    "id": "lis-module",
+    "version": "1.2.0",
+    "preset": "look"
+  },
+  {
+    "slide": 17,
+    "id": "lis-module",
+    "version": "1.2.0",
+    "preset": "end"
+  },
+  {
+    "slide": 18,
+    "id": "lis-module",
+    "version": "1.2.0",
+    "preset": "end-approach"
+  },
+  {
+    "slide": 19,
+    "id": "lis-module",
+    "version": "1.2.0",
+    "preset": "orbit"
+  },
+  {
+    "slide": 20,
+    "id": "lis-module",
+    "version": "1.2.0",
+    "preset": "block"
+  },
+  {
+    "slide": 21,
+    "id": "lis-module",
+    "version": "1.2.0",
+    "preset": "along"
+  },
+  {
+    "slide": 22,
+    "id": "lis-module",
+    "version": "1.2.0",
+    "preset": "box"
+  },
+  {
+    "slide": 23,
     "id": "pentaquark",
     "version": "1.0.0",
     "preset": "cover"
   },
   {
-    "slide": 12,
+    "slide": 24,
     "id": "pentaquark",
     "version": "1.0.0",
     "preset": "close"
   },
   {
-    "slide": 13,
+    "slide": 25,
+    "id": "pentaquark-channels",
+    "version": "1.0.0",
+    "preset": "look"
+  },
+  {
+    "slide": 26,
+    "id": "pentaquark-channels",
+    "version": "1.0.0",
+    "preset": "drift"
+  },
+  {
+    "slide": 27,
     "id": "pentaquark-interiors",
     "version": "1.0.0",
     "preset": "three"
   },
   {
-    "slide": 14,
+    "slide": 28,
     "id": "pentaquark-interiors",
     "version": "1.0.0",
     "preset": "molecule"
   },
   {
-    "slide": 15,
+    "slide": 29,
     "id": "pentaquark-interiors",
     "version": "1.0.0",
     "preset": "compact"
   },
   {
-    "slide": 16,
+    "slide": 30,
     "id": "pentaquark-interiors",
     "version": "1.0.0",
     "preset": "hadroquarkonium"

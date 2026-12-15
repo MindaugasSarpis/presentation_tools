@@ -14,113 +14,223 @@ stage:
   palette: blue
   plugins: [lhcb]
   motion: full
-space: {"at":[0,0,0],"dist":13,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":1,"det":0,"lis":0,"pulse":0,"pq":0,"inside":0}
+space: {"at":[-0.75,0,1.45],"dist":12.8,"yaw":8,"pitch":52,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":1,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
+layout: default
+---
+
+<!-- augustas-flow@1.0.0 · look: the world at work, filling the frame: the camera is the field's own settled pose (pentaquark-channels' `look`), so the click needs no flight -->
+<AugustasLabels of="aug" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+
+---
+space: {"at":[-0.75,0,1.45],"dist":12.8,"yaw":8,"pitch":52,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[-0.75,0,1.45],"dist":13.1,"yaw":4,"pitch":54}],[45,{"at":[-0.75,0,1.45],"dist":12.6,"yaw":13,"pitch":50}],[100,{"at":[-0.75,0,1.45],"dist":13,"yaw":4,"pitch":53}],[160,{"at":[-0.75,0,1.45],"dist":12.7,"yaw":12,"pitch":51}],[230,{"at":[-0.75,0,1.45],"dist":12.8,"yaw":8,"pitch":52}]]}
+steps: {"aug":1,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
+layout: default
+---
+
+<!-- augustas-flow@1.0.0 · drift: the same with pentaquark-channels' slow sweep (LPPM's slide 10): the form turns a few degrees to and fro, the words follow their parts -->
+<AugustasLabels of="aug" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+
+---
+space: {"at":[-0.75,0,1.45],"dist":12.8,"yaw":8,"pitch":52,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":2,"augfield":1,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
+layout: default
+---
+
+<!-- augustas-flow@1.0.0 · field: after the click, settled: the form small behind the field's far right corner, still at work, the field up -->
+<AugustasLabels of="aug" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+<PentaquarkChannelLabels of="augfield" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+
+---
+space: {"at":[-0.75,0,1.45],"dist":12.8,"yaw":8,"pitch":52,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[-0.75,0,1.45],"dist":13.1,"yaw":4,"pitch":54}],[45,{"at":[-0.75,0,1.45],"dist":12.6,"yaw":13,"pitch":50}],[100,{"at":[-0.75,0,1.45],"dist":13,"yaw":4,"pitch":53}],[160,{"at":[-0.75,0,1.45],"dist":12.7,"yaw":12,"pitch":51}],[230,{"at":[-0.75,0,1.45],"dist":12.8,"yaw":8,"pitch":52}]]}
+steps: {"aug":1,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
+clicks: 1
+layout: default
+---
+
+<!-- augustas-flow@1.0.0 · click: the slide as a talk has it (LPPM's slide 10): the slow sweep, and one click: the form draws back and its output pours into the field (record this one: its -c1 take is the movement) -->
+<StageSteps :set='{"aug":1,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}' :clicks='{"1":{"aug":2,"augfield":1}}' />
+<AugustasLabels of="aug" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+<PentaquarkChannelLabels of="augfield" :shown="$clicks > 0" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+
+---
+space: {"at":[-0.75,0,1.45],"dist":12.8,"yaw":8,"pitch":52,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":2,"augfield":1,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
+---
+
+<!-- augustas-flow@1.0.0 · still: the same settled view after the click without the words: a deck's picture of the field for where the world does not run (LPPM's `field-still`, under the labels' own places) -->
+
+---
+space: {"at":[200,0,0],"dist":13,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":1,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
 <!-- globe@1.0.0 · wide: the station's look (LPPM) -->
 
 ---
-space: {"at":[0,1.5,0],"dist":7.2,"yaw":2,"pitch":1,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":1,"det":0,"lis":0,"pulse":0,"pq":0,"inside":0}
+space: {"at":[200,1.5,0],"dist":7.2,"yaw":2,"pitch":1,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":1,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
 <!-- globe@1.0.0 · europe: LPPM slide 5 (the owner, 8 Dec: 'focus on europe - earth spanning the frame'); its path starts at dist 7.6, yaw 0, pitch 0 at 6 s -->
 
 ---
-space: {"at":[0,0.9,0],"dist":9.4,"yaw":0,"pitch":8,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":2,"det":0,"lis":0,"pulse":0,"pq":0,"inside":0}
+space: {"at":[200,0.9,0],"dist":9.4,"yaw":0,"pitch":8,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":2,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
 <!-- globe@1.0.0 · arcs: LPPM slide 8 (projects): the spin stops at focusLon and the arcs draw -->
 
 ---
-space: {"at":[211,-1.5,0],"dist":27,"yaw":1,"pitch":4,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":1,"lis":0,"pulse":0,"pq":0,"inside":0}
+space: {"at":[410.56,-10.024,44.912],"dist":61.317,"yaw":20.478,"pitch":31.384,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":1,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- lhcb-shaded@1.0.0 · side: LPPM slide 12, where its path settles: the whole detector side on, the magnet left of the middle (the station's own look, dist 6 yaw 60 from its origin, is not a pose any slide uses) -->
+<!-- lhc-fcc-rings@1.0.0 · look: both rings whole, about 32 degrees above the ground: where the hand-off's path comes to rest -->
 
 ---
-space: {"at":[203,-0.8,0],"dist":16,"yaw":-28,"pitch":12,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":1,"lis":0,"pulse":0,"pq":0,"inside":0}
+space: {"at":[410.41,-8.124,35.181],"dist":70.114,"yaw":4.557,"pitch":47.576,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[410.41,-8.124,35.181],"dist":70.114,"yaw":4.557,"pitch":47.576}]]}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":1,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- lhcb-shaded@1.0.0 · side-approach: LPPM slide 12's 1.5 s key -->
+<!-- lhc-fcc-rings@1.0.0 · clip-end: the camera of lhcb_to_fcc2.mp4's last frame: Karjera's close path at 45.21 s (LDFK cut the recording at 45.3 s; fitted to the clip's last frame on 14 Dec 2026, correlation 0.98), the object as Karjera's accel station drew it. A path of one key, so the stage's idle breathing does not move it. LPPM slide 14 stands here under the clip. -->
 
 ---
-space: {"at":[211,-1.5,0],"dist":27,"yaw":1,"pitch":4,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":3,"lis":0,"pulse":0,"pq":0,"inside":0}
+space: {"at":[410.56,-10.024,44.912],"dist":61.317,"yaw":20.478,"pitch":31.384,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[410.01,-7.526,32.092],"dist":71.908,"yaw":3.175,"pitch":51.243}],[0,{"at":[410.41,-8.124,35.181],"dist":70.114,"yaw":4.557,"pitch":47.576}],[1.2,{"at":[410.767,-8.733,38.185],"dist":67.551,"yaw":6.13,"pitch":43.26}],[2.4,{"at":[411.117,-9.285,40.807],"dist":65.025,"yaw":7.868,"pitch":38.785}],[3.6,{"at":[411.529,-9.716,42.78],"dist":63.101,"yaw":9.744,"pitch":34.85}],[4.8,{"at":[412.053,-9.979,43.904],"dist":62.065,"yaw":11.728,"pitch":32.218}],[6,{"at":[412.172,-10.032,44.129],"dist":61.895,"yaw":12.861,"pitch":31.512}],[7.2,{"at":[412.188,-10.053,44.231],"dist":61.791,"yaw":13.89,"pitch":31.179}],[8.4,{"at":[412.175,-10.062,44.29],"dist":61.702,"yaw":14.917,"pitch":31.022}],[9.6,{"at":[412.129,-10.063,44.328],"dist":61.625,"yaw":15.903,"pitch":30.98}],[10.8,{"at":[412.05,-10.059,44.36],"dist":61.56,"yaw":16.817,"pitch":31.006}],[12,{"at":[411.941,-10.053,44.395],"dist":61.505,"yaw":17.637,"pitch":31.066}],[13.2,{"at":[411.806,-10.046,44.439],"dist":61.458,"yaw":18.35,"pitch":31.136}],[14.4,{"at":[411.649,-10.04,44.494],"dist":61.419,"yaw":18.949,"pitch":31.203}],[15.6,{"at":[411.476,-10.035,44.556],"dist":61.387,"yaw":19.434,"pitch":31.26}],[16.8,{"at":[411.296,-10.031,44.626],"dist":61.363,"yaw":19.81,"pitch":31.305}],[18,{"at":[411.116,-10.028,44.696],"dist":61.344,"yaw":20.086,"pitch":31.338}],[19.2,{"at":[410.945,-10.026,44.763],"dist":61.331,"yaw":20.275,"pitch":31.361}],[20.4,{"at":[410.793,-10.025,44.823],"dist":61.323,"yaw":20.392,"pitch":31.374}],[21.6,{"at":[410.672,-10.024,44.869],"dist":61.319,"yaw":20.452,"pitch":31.381}],[22.8,{"at":[410.59,-10.024,44.901],"dist":61.318,"yaw":20.475,"pitch":31.384}],[24,{"at":[410.56,-10.024,44.912],"dist":61.317,"yaw":20.478,"pitch":31.384}]]}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":2,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- lhcb-shaded@1.0.0 · scifi: LPPM slide 12's click: the SciFi white, the rest faint -->
+<!-- lhc-fcc-rings@1.0.0 · after: the hand-off: from the clip's last frame on along the path the clip's camera was on (its first key twice at 0 s: the one before the clip's end gives the curve its speed there, so the picture does not stop), slowing to rest over 24 s, the scene moving 4.5 units to the right of the frame as it does (room for a deck's words on the left); step 2 then swings the form. <VisualAfterClip> gives it to the stage as the clip ends. -->
 
 ---
-space: {"at":[399.4,0,0],"dist":7.5,"yaw":28,"pitch":10,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":1,"pulse":1,"pq":0,"inside":0}
+space: {"at":[410.56,-10.024,44.912],"dist":61.317,"yaw":20.478,"pitch":31.384,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[410.56,-10.024,44.912],"dist":61.317,"yaw":20.478,"pitch":31.384}]]}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":2,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- lis-module@1.0.0 · look: the station's look in LDFK and LPPM -->
+<!-- lhc-fcc-rings@1.0.0 · drift: at rest with the form's slow swing (step 2): what stays up through the questions; LPPM's credits slide shares it -->
 
 ---
-space: {"at":[401.14,0.03,0.95],"dist":6.9,"yaw":140,"pitch":14,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":1,"pulse":1,"pq":0,"inside":0}
+space: {"at":[611,-1.5,0],"dist":27,"yaw":1,"pitch":4,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":1,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- lis-module@1.0.0 · end: LPPM slide 13 (lis), where its path settles: the light injection block in front -->
+<!-- lhcb-shaded@1.1.0 · side: LPPM slide 12, where its path settles: the whole detector side on, the magnet left of the middle (the station's own look, dist 6 yaw 60 from its origin, is not a pose any slide uses) -->
 
 ---
-space: {"at":[401.14,0.03,0.95],"dist":9,"yaw":120,"pitch":18,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":1,"pulse":1,"pq":0,"inside":0}
+space: {"at":[603,-0.8,0],"dist":16,"yaw":-28,"pitch":12,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":1,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- lis-module@1.0.0 · end-approach: LPPM slide 13's first key, 1.5 s -->
+<!-- lhcb-shaded@1.1.0 · side-approach: LPPM slide 12's 1.5 s key -->
 
 ---
-space: {"at":[401.14,0.03,0.95],"dist":6.9,"yaw":140,"pitch":14,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[401.14,0.03,0.95],"dist":7.4,"yaw":115,"pitch":16}],[12,{"at":[401.14,0.03,0.95],"dist":6.6,"yaw":165,"pitch":12}]]}
-steps: {"globe":0,"det":0,"lis":1,"pulse":1,"pq":0,"inside":0}
+space: {"at":[611,-1.5,0],"dist":27,"yaw":1,"pitch":4,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":3,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- lis-module@1.0.0 · orbit: a placeholder for the owner's 'panning/orbiting' ask (13 Dec): a slow 50-degree orbit round the module end over 12 s. Fable designs the real one. -->
+<!-- lhcb-shaded@1.1.0 · scifi: LPPM slide 12's click: the SciFi white, the rest faint -->
 
 ---
-space: {"at":[596.4,0,0],"dist":10.8,"yaw":10,"pitch":3,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[596.4,0,0],"dist":28,"yaw":-30,"pitch":14}],[5,{"at":[596.4,0,0],"dist":11.5,"yaw":-12,"pitch":6}],[90,{"at":[596.4,0,0],"dist":10.8,"yaw":10,"pitch":3}]]}
-steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":1,"inside":0}
+space: {"at":[799.4,0,0],"dist":7.5,"yaw":28,"pitch":10,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":1,"pulse":2,"pq":0,"channels":0,"inside":0}
+---
+
+<!-- lis-module@1.2.0 · look: the station's look in LDFK and LPPM -->
+
+---
+space: {"at":[799.786,-0.25,0],"dist":6.9,"yaw":140,"pitch":14,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":1,"pulse":2,"pq":0,"channels":0,"inside":0}
+---
+
+<!-- lis-module@1.2.0 · end: LPPM slide 13, the pose the arrival lands on: the fibre up the middle of the frame, the light injection block at its foot, the mats to the right, the cold box to the left -->
+
+---
+space: {"at":[799.786,-0.25,0],"dist":9,"yaw":120,"pitch":18,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":1,"pulse":2,"pq":0,"channels":0,"inside":0}
+---
+
+<!-- lis-module@1.2.0 · end-approach: LPPM slide 13s first key, 1.5 s -->
+
+---
+space: {"at":[799.786,-0.25,0],"dist":6.6,"yaw":141,"pitch":13,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[799.786,-0.25,0],"dist":9,"yaw":120,"pitch":18}],[5,{"at":[799.786,-0.25,0],"dist":6.9,"yaw":140,"pitch":14}],[32,{"at":[799.88,-0.7,-0.02],"dist":5,"yaw":153,"pitch":9}],[64,{"at":[799.8,0.15,0],"dist":5.9,"yaw":127,"pitch":17}],[100,{"at":[799.45,-0.1,0],"dist":7.5,"yaw":162,"pitch":7}],[136,{"at":[799.786,-0.25,0],"dist":6.6,"yaw":141,"pitch":13}]]}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":1,"pulse":2,"pq":0,"channels":0,"inside":0}
+---
+
+<!-- lis-module@1.2.0 · orbit: the slow move for a few minutes of talking (the owner, 13 Dec: some panning, orbiting): in from the approach, closer on the block and the foot of the fibre, up and round toward the read-out end, low and wide along the mats, and back to rest near the end pose at 136 s; the fibre and its packets stay in the frame throughout. After it the form's own turn keeps the picture moving. -->
+
+---
+space: {"at":[799.95,-0.85,-0.05],"dist":4.6,"yaw":152,"pitch":9,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":1,"pulse":2,"pq":0,"channels":0,"inside":0}
+---
+
+<!-- lis-module@1.2.0 · block: close on the light injection block and the foot of its fibre -->
+
+---
+space: {"at":[799.4,-0.1,0],"dist":7.6,"yaw":163,"pitch":7,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":1,"pulse":2,"pq":0,"channels":0,"inside":0}
+---
+
+<!-- lis-module@1.2.0 · along: low and nearly face on: the four mats, the fibre across them -->
+
+---
+space: {"at":[800.3,-0.1,0],"dist":6.2,"yaw":124,"pitch":17,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":1,"pulse":2,"pq":0,"channels":0,"inside":0}
+---
+
+<!-- lis-module@1.2.0 · box: from the read-out end: the cold box and the electronics in front, the mats running away -->
+
+---
+space: {"at":[996.4,0,0],"dist":10.8,"yaw":10,"pitch":3,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[996.4,0,0],"dist":28,"yaw":-30,"pitch":14}],[5,{"at":[996.4,0,0],"dist":11.5,"yaw":-12,"pitch":6}],[90,{"at":[996.4,0,0],"dist":10.8,"yaw":10,"pitch":3}]]}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":1,"channels":0,"inside":0}
 ---
 
 <!-- pentaquark@1.0.0 · cover: LPPM's cover (slide 1): from afar as it gathers, then a drift round it; shot where the 5 s key lands is not the end (the path holds to 90 s), so the frame is at the path's end -->
 
 ---
-space: {"at":[600,0,0],"dist":11,"yaw":0,"pitch":2,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":1,"inside":0}
+space: {"at":[1000,0,0],"dist":11,"yaw":0,"pitch":2,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":1,"channels":0,"inside":0}
 ---
 
 <!-- pentaquark@1.0.0 · close: the station's look in LPPM -->
 
 ---
-space: {"at":[800,-1.3,0],"dist":20.5,"yaw":8,"pitch":26,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":0,"inside":1}
+space: {"at":[1199.25,0,1.45],"dist":12.8,"yaw":8,"pitch":52,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":1,"inside":0}
+---
+
+<!-- pentaquark-channels@1.0.0 · look: the whole field from above its front: every tile and the place for its label under it in view (the front row's labels end 5 % above the frame's bottom), the known channels (at the left of each row) not hiding the row behind -->
+
+---
+space: {"at":[1199.25,0,1.45],"dist":12.8,"yaw":8,"pitch":52,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[1199.25,0,1.45],"dist":13.1,"yaw":4,"pitch":54}],[45,{"at":[1199.25,0,1.45],"dist":12.6,"yaw":13,"pitch":50}],[100,{"at":[1199.25,0,1.45],"dist":13,"yaw":4,"pitch":53}],[160,{"at":[1199.25,0,1.45],"dist":12.7,"yaw":12,"pitch":51}],[230,{"at":[1199.25,0,1.45],"dist":12.8,"yaw":8,"pitch":52}]]}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":1,"inside":0}
+---
+
+<!-- pentaquark-channels@1.0.0 · drift: a slow sweep of a few degrees to and fro over the field, for as long as a slide talks over it; the labels follow their tiles -->
+
+---
+space: {"at":[1400,-1.3,0],"dist":20.5,"yaw":8,"pitch":26,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":1}
 ---
 
 <!-- pentaquark-interiors@1.0.0 · three: LPPM's results slide (MasterTalk's pose, a little further and lower), where its path settles -->
 
 ---
-space: {"at":[794.2,0,-3.4],"dist":6.5,"yaw":0,"pitch":10,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":0,"inside":1}
+space: {"at":[1394.2,0,-3.4],"dist":6.5,"yaw":0,"pitch":10,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":1}
 ---
 
 <!-- pentaquark-interiors@1.0.0 · molecule: one picture close: Tokyo's 'molecule rotating around eachother indicate some interaction in the middle' -->
 
 ---
-space: {"at":[800,0,6.7],"dist":6.5,"yaw":0,"pitch":10,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":0,"inside":1}
+space: {"at":[1400,0,6.7],"dist":6.5,"yaw":0,"pitch":10,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":1}
 ---
 
 <!-- pentaquark-interiors@1.0.0 · compact: one picture close -->
 
 ---
-space: {"at":[805.8,0,-3.4],"dist":6.5,"yaw":0,"pitch":10,"sway":0,"dim":0,"ambient":0}
-steps: {"globe":0,"det":0,"lis":0,"pulse":0,"pq":0,"inside":1}
+space: {"at":[1405.8,0,-3.4],"dist":6.5,"yaw":0,"pitch":10,"sway":0,"dim":0,"ambient":0}
+steps: {"aug":0,"augfield":0,"globe":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":1}
 ---
 
 <!-- pentaquark-interiors@1.0.0 · hadroquarkonium: one picture close: Tokyo's 'the shell is too static' -->

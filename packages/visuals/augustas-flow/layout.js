@@ -127,7 +127,7 @@ export function labels(flow) {
 // Step 1: it fills the frame, leaning toward the camera of the field's own pose. Step 2: it stands small on the
 // field's ground, behind its far right corner. { pos (the object's frame), lean, yaw (degrees), scale }
 export const PLACES = {
-  work: { pos: [-1.0, -0.3, 2.2], lean: -20, yaw: 5, scale: 0.87 },
+  work: { pos: [-1.55, -0.3, 2.2], lean: -20, yaw: 5, scale: 0.87 },
   aside: { pos: [7.0, 0, -6.2], lean: 0, yaw: -4, scale: 0.3 },
 }
 export function placeAt(a, o = {}) {

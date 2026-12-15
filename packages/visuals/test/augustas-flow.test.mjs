@@ -88,11 +88,13 @@ test('augustas-flow: the form\'s two places, and the companion field\'s `from` i
 
 test('augustas-flow: the preview shows the click as a talk has it (one click, both units, their words)', () => {
   const { md, space, index } = previewDeck([v]);
-  assert.deepEqual(index.map((e) => e.preset), ['look', 'drift', 'field', 'click']);
+  assert.deepEqual(index.map((e) => e.preset), ['look', 'drift', 'field', 'click', 'still']);
   assert.ok(space.stations[0].objects.some((o) => o.type === 'pentaquark-channels'));
-  const click = md.split(/^---$/m).filter((b) => b.includes('steps:'))[3];
-  assert.match(click, /^clicks: 1$/m);
-  const body = md.split(/^---$/m).at(-1);
+  const blocks = md.split(/^---$/m), at = blocks.findIndex((b) => /^clicks: 1$/m.test(b));
+  assert.ok(at > 0, 'a slide with one click');
+  const body = blocks[at + 1];
+  // the last slide is the picture without words
+  assert.ok(!/<AugustasLabels|<PentaquarkChannelLabels/.test(blocks.at(-1)));
   assert.match(body, /<StageSteps :set='\{"aug":1,"augfield":0\}' :clicks='\{"1":\{"aug":2,"augfield":1\}\}' \/>/);
   assert.match(body, /<AugustasLabels /); assert.match(body, /<PentaquarkChannelLabels /);
 });

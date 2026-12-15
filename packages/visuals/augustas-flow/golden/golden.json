@@ -1,0 +1,33 @@
+{
+  "id": "augustas-flow",
+  "version": "1.0.0",
+  "when": "2026-12-15T19:41:04.834Z",
+  "gl": "d3d12",
+  "frames": {
+    "click.png": {
+      "sha256": "e8700b5166cb847ac84ea6dc21a228ef09098d499ecc782d0b1d32bc3dd09211",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "drift.png": {
+      "sha256": "31a5ac07e4ce545ff2022d77011f0164c624d2ea18228aa9b581b026e4e3ef3c",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "field.png": {
+      "sha256": "f14ae4d2521f53a24678a2ca979ec7b2487c5d9c4d1a4167984da1758c2c243a",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "look.png": {
+      "sha256": "eef17a57930ec5d739cc72861841546d59ad4e3d3cba508fbf7d8dbc3e79844a",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "still.png": {
+      "sha256": "6420d95830a3b5e0e0f1f5a6c63c8186d4783b6184ad648867c470987f9d5549",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    }
+  }
+}

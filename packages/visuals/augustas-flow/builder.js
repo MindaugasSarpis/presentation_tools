@@ -43,9 +43,10 @@ export { layout, labels, placeAt, toObject, stateAt, flow }
 
 export const VERSION = meta.version
 const { type: _type, ...DEFAULTS } = meta.object
-// the grains of the form at tier 0, about (density 1): a weaker tier draws its share of half its budget (the
-// field stands on the same slide and takes the other half)
-const FULL = 58000
+// the grains at tier 0, about (density 1): the form 62 700, the pour 11 300. A weaker tier draws its share of
+// half its budget (the field stands on the same slide and takes the other half): all at tier 1, 30 000 at tier 2,
+// 15 000 at tier 3
+const FULL = 74000
 const SLOTS = 8, LOG_SLOTS = 96
 
 const lin = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b] }
@@ -147,9 +148,9 @@ void main() {
     vec3 d = aHome - from, side = normalize(vec3(-d.z, 0.0, d.x));
     float bow = sin(3.14159 * u), j = hash(aSeed * 9.1) - 0.5;
     p = mix(from, aHome, u) + vec3(0.0, position.x * (1.0 + 0.16 * j), 0.0) * bow + side * (position.y + 0.14 * j) * bow;
-    a = uAlpha * uFade * out2 * (aK.y < 0.5 ? 1.0 : 0.55) * pow(sin(3.14159 * k), 0.6);
+    a = uAlpha * uFade * out2 * (aK.y < 0.5 ? 1.5 : 0.6) * pow(sin(3.14159 * k), 0.6);
     col = mix(col, vec3(1.0), 0.45 * (1.0 - u));
-    size = uSize * (0.75 + 0.35 * (1.0 - u));
+    size = uSize * (0.85 + 0.4 * (1.0 - u));
   }
   if (a <= 0.003) { hide(); return; }
   place(p, size, a, col, aSeed);
@@ -290,7 +291,7 @@ function build(o, ctx) {
     const at = () => [fAt[0] + t.x + (random() - 0.5) * fw * 0.9, fAt[1] + 0.03, fAt[2] + t.z + (random() - 0.5) * fw * 0.9]
     // the strand's bow: higher and wider the further the tile is from the output
     const far = Math.hypot(fAt[0] + t.x - out2[0], fAt[2] + t.z - out2[2])
-    const bow = [0.5 + 0.16 * far + 0.5 * random(), (random() - 0.5) * 0.14 * far]
+    const bow = [0.45 + 0.1 * far + 0.4 * random(), (random() - 0.5) * 0.12 * far]
     const grain = (k, c) => { const r = [...at(), ...k, ...c, ...bow]; recs.push(r) }
     // with the tile as it lands (the field's own tile grains take 0.3 s a seed and about a second: its builder)
     const tile = ((t.row * 0.16 + t.col * 0.05) * Math.max(FT.field, 0.5)) / 1.8
@@ -325,7 +326,7 @@ function build(o, ctx) {
   // now: the world's time. t1: when the form began to come up. aside: how far it has drawn back (0 at work, 1
   // behind the field), moving from a0 since tA toward `want`
   let now = 0, warm = 3, t1 = -1e9, hideT = 1e9, shown = false
-  let aside = 0, a0 = 0, want = 0, tA = -1e9
+  let aside = 0, a0 = 0, want = 0, tA = -1e9, cameUp = -1e9
   const scale0 = placeAt(0, o).scale
   const setPlace = () => {
     const P = placeAt(aside, o)
@@ -343,11 +344,12 @@ function build(o, ctx) {
     if (k <= 0) { if (shown) { shown = false; hideT = now; if (u.uT2.value < 1e8 && u.uHide2.value > 1e8) u.uHide2.value = now } return }
     shown = true; hideT = 1e9
     const target = k >= 2 ? 1 : 0
-    if (!was) {
-      // it comes up; reached at step 2 (a slide entered at its click, a back-step from the next slide) it stands
-      // behind the field at once, some rounds into its story
+    // reached at step 2 (a slide entered at its click, a back-step from the next slide: the slide's `steps:` say 1
+    // and its <StageSteps> 2 a moment later) it stands behind the field at once, some rounds into its story
+    if (!was || (target && now - cameUp < 0.4)) {
       aside = a0 = want = target; tA = -1e9
       t1 = target ? now - T.build - 3 * T.loop : now
+      if (!was) cameUp = now
       setPlace()
     } else if (target !== want) { a0 = aside; want = target; tA = now }
     // every arrival at step 2 pours (the field plays its order on every arrival too)

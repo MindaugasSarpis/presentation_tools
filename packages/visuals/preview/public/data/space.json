@@ -1,8 +1,8 @@
 {
-  "hero": "globe",
+  "hero": "augustas-flow",
   "stations": [
     {
-      "id": "globe",
+      "id": "augustas-flow",
       "pos": [
         0,
         0,
@@ -10,7 +10,54 @@
       ],
       "look": {
         "target": [
+          -0.75,
           0,
+          1.45
+        ],
+        "dist": 12.8,
+        "yaw": 8,
+        "pitch": 52,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "augustas-flow",
+          "size": 0.5,
+          "alpha": 0.8,
+          "seed": 11,
+          "name": "aug",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "type": "pentaquark-channels",
+          "name": "augfield",
+          "from": [
+            9.02,
+            0.3,
+            -5.25
+          ]
+        }
+      ]
+    },
+    {
+      "id": "globe",
+      "pos": [
+        200,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          200,
           0,
           0
         ],
@@ -100,15 +147,57 @@
       ]
     },
     {
-      "id": "lhcb-shaded",
+      "id": "lhc-fcc-rings",
       "pos": [
-        200,
+        400,
         0,
         0
       ],
       "look": {
         "target": [
-          211,
+          410.56,
+          -10.024,
+          44.912
+        ],
+        "dist": 61.317,
+        "yaw": 20.478,
+        "pitch": 31.384,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "lhc-fcc-rings",
+          "scale": 2.2,
+          "depth": 0.08,
+          "lhcDepth": 100,
+          "fccDepth": 200,
+          "lap": 14,
+          "fccColor": "#ff9a5c",
+          "seed": 7,
+          "turn": {
+            "deg": 7,
+            "period": 96,
+            "ease": 12
+          },
+          "name": "rings",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lhcb-shaded",
+      "pos": [
+        600,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          611,
           -1.5,
           0
         ],
@@ -158,6 +247,14 @@
             "#5487dc",
             "#4a78c8"
           ],
+          "focus": {
+            "gain": 1.05,
+            "size": 0.62,
+            "graze": 0.5,
+            "edge": 1,
+            "rest": 0.22,
+            "person": 0.5
+          },
           "name": "det",
           "pos": [
             0,
@@ -231,13 +328,13 @@
     {
       "id": "lis-module",
       "pos": [
-        400,
+        800,
         0,
         0
       ],
       "look": {
         "target": [
-          399.4,
+          799.4,
           0,
           0
         ],
@@ -251,46 +348,102 @@
           "type": "lis-module",
           "scale": 8,
           "stretch": 1,
+          "unit": 0.1,
           "sweep": 2,
-          "alpha": 1,
-          "size": 1.2,
-          "color": "#5b93ff",
+          "alpha": 1.1,
+          "size": 0.34,
+          "color": "#9cc4ff",
           "hot": "#ffffff",
+          "shade": 0.3,
+          "graze": 0.12,
+          "edge": 0.45,
+          "gloss": 0.16,
+          "key": [
+            0.5,
+            0.45,
+            -0.74
+          ],
+          "lamp": [
+            -2.5,
+            3,
+            0
+          ],
+          "fog": [
+            2,
+            14,
+            0.3
+          ],
+          "turn": {
+            "deg": 4,
+            "period": 52,
+            "pivot": [
+              -0.214,
+              0,
+              0
+            ]
+          },
           "parts": {
             "velo": {
-              "color": "#9cc4ff",
-              "alpha": 0.9
+              "color": "#e6efff",
+              "alpha": 1,
+              "size": 1
             },
             "pipe": {
-              "color": "#5b93ff",
-              "alpha": 0.2
+              "color": "#8fb6ff",
+              "alpha": 0.3,
+              "size": 1
             },
             "rich1": {
-              "color": "#5b93ff",
-              "alpha": 0.28
+              "color": "#a9c8ff",
+              "alpha": 0.28,
+              "size": 1
             },
             "ut": {
-              "color": "#7fa9ff",
-              "alpha": 0.25
+              "color": "#cfe2ff",
+              "alpha": 0.55,
+              "size": 1
             },
             "magnet": {
-              "color": "#5b93ff",
-              "alpha": 0.35
+              "color": "#dbe8ff",
+              "alpha": 0.55,
+              "size": 1
             },
             "scifi": {
               "color": "#ffffff",
-              "alpha": 0.08
+              "alpha": 0.26,
+              "size": 1
             },
             "rich2": {
-              "color": "#6f9fe8",
-              "alpha": 0.8
+              "color": "#b8d2ff",
+              "alpha": 0.85,
+              "size": 1
             },
             "ecal": {
               "color": "#ffffff",
-              "alpha": 0.08
+              "alpha": 0.26,
+              "size": 1
             }
           },
-          "src": "visual-data/lis-module-1.0.0.bin",
+          "src": "visual-data/lis-module-1.2.0.bin",
+          "shape": "visual-data/lis-module-1.2.0.shape.bin",
+          "anchors": {
+            "block": [
+              0.137,
+              -1.248,
+              -0.135
+            ],
+            "fibre": [
+              -0.214,
+              -0.08,
+              0
+            ],
+            "top": [
+              -0.214,
+              1.2,
+              0
+            ]
+          },
+          "dither": 0.5,
           "name": "lis",
           "pos": [
             0,
@@ -306,25 +459,26 @@
           ],
           "type": "lis-module-pulse",
           "name": "pulse",
-          "size": 0.8,
-          "alpha": 0.7,
+          "size": 0.6,
+          "alpha": 0.5,
           "color": "#ffffff",
           "speed": 0.25,
           "width": 0.008,
-          "every": 1.6
+          "every": 1.6,
+          "spill": 0.2
         }
       ]
     },
     {
       "id": "pentaquark",
       "pos": [
-        600,
+        1000,
         0,
         0
       ],
       "look": {
         "target": [
-          596.4,
+          996.4,
           0,
           0
         ],
@@ -362,15 +516,75 @@
       ]
     },
     {
-      "id": "pentaquark-interiors",
+      "id": "pentaquark-channels",
       "pos": [
-        800,
+        1200,
         0,
         0
       ],
       "look": {
         "target": [
-          800,
+          1199.25,
+          0,
+          1.45
+        ],
+        "dist": 12.8,
+        "yaw": 8,
+        "pitch": 52,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "pentaquark-channels",
+          "pitch": [
+            1.9,
+            2.15
+          ],
+          "width": 0.8,
+          "heights": {
+            "observed": 1.6,
+            "evidence": 1.05,
+            "searched": 0.45,
+            "decay_seen": 0.22
+          },
+          "colors": {
+            "observed": "#ffffff",
+            "evidence": "#cfe2ff",
+            "searched": "#7fa9ff",
+            "decay_seen": "#8fb6ff",
+            "unexplored": "#9cc4ff"
+          },
+          "timing": {
+            "field": 1.8,
+            "known": 1.5,
+            "searched": 4.4,
+            "open": 6.2
+          },
+          "size": 0.5,
+          "alpha": 0.62,
+          "shade": 0.35,
+          "edge": 0.6,
+          "seed": 7,
+          "stagger": 0.5,
+          "name": "channels",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pentaquark-interiors",
+      "pos": [
+        1400,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          1400,
           -1.3,
           0
         ],
