@@ -25,6 +25,10 @@
 //                                     A scene core (kind core) is mounted alone in a page and driven
 //                                     frame by frame to each preset on a seeded clock (lib/core/);
 //                                     --probe times its frames before each preset (shots.json `ms`)
+//   visuals clip [ID…] [--seconds N] [--fps 30] [--out DIR] [--gl B]
+//                                     a scene core's story as DIR/<id>.mp4 (default preview/clips), from the
+//                                     same page and seeded clock as its shots: 4 s past its last preset
+//                                     unless --seconds says; no ids: every core
 //   visuals golden ID [--from DIR]    take the last shots as the visual's golden/ (look at them first);
 //                                     built, on d3d12, unless --any-renderer
 //   visuals diff [ID…] [--from DIR] [--max-mean N] [--max-share F]
@@ -602,6 +606,17 @@ if (MAIN) {
     let r;
     try { r = await shotRun(positional(), { gl: opt('--gl', process.env.SLIDEV_STAGE_GL), out: opt('--out'), dev: flag('--dev'), probe: flag('--probe') ? PROBE_FRAMES : 0 }); } catch (e) { if (e instanceof Stop) fail(e.message); throw e; }
     if (r.failed) fail(`${r.failed} problem(s); see above`);
+  } else if (verb === 'clip') {
+    const ids = positional();
+    for (const id of ids) if (!isCore(byId(id))) fail(`${id} is not a scene core: \`visuals clip\` records the cores`, 2);
+    underLock();
+    const { clipCores } = await import('../lib/core/shoot.mjs');
+    const seconds = opt('--seconds') == null ? undefined : Number(opt('--seconds'));
+    if (seconds != null && !(seconds > 0)) fail('--seconds takes a positive number', 2);
+    try {
+      await clipCores(cores.filter((v) => !ids.length || ids.includes(v.id)), { gl: opt('--gl', process.env.SLIDEV_STAGE_GL), out: opt('--out', join(PREVIEW, 'clips')), seconds, fps: Number(opt('--fps', 30)),
+        ffmpeg: existsSync(join(ENV_BIN, 'ffmpeg')) ? join(ENV_BIN, 'ffmpeg') : 'ffmpeg', log: say });
+    } catch (e) { fail(e.message); }
   } else if (verb === 'golden') {
     const [id] = positional(); if (!id) fail('visuals golden ID', 2);
     golden(id, opt('--from', join(PREVIEW, 'shots')));
