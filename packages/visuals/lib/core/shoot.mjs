@@ -15,6 +15,8 @@
 // setPaused(false). Cores whose loop starts with a frame of dt 0 are one frame behind that on their own
 // clock; the frame number is what repeats.
 import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, extname, sep } from 'node:path';
 import { createRequire } from 'node:module';
@@ -119,4 +121,56 @@ export async function shootCores(list, { gl, out, probe = 0, capture = 'screensh
     server.close();
   }
   return { frames, harness, renderer: launched.renderer, backend: launched.backend };
+}
+
+// A core's story as a clip: the same page and clock as the shots, a picture every `60 / fps` frames of the
+// story, encoded as H.264. The pictures are the drawing buffer itself (read in the task that drew it), so a
+// clip's frame k is the story's frame k · 60 / fps, whatever the machine's speed.
+//   clipCores(list, { gl, out, seconds, fps, ffmpeg, crf, log }) → [{ id, file, seconds, frames, renderer }]
+//     out      clips land as out/<id>.mp4
+//     seconds  the clip's length (default: 4 s past the core's last preset)
+//     fps      30 (a divisor of 60)
+export async function clipCores(list, { gl, out, seconds, fps = 30, ffmpeg = 'ffmpeg', crf = 18, seed = SEED, width = FRAME.width, height = FRAME.height, log = (s) => console.log(s) } = {}) {
+  if (FPS % fps) throw new Error(`--fps ${fps}: a divisor of ${FPS}`);
+  const three = threeDir();
+  const { server, origin } = await serve([['/three/', three], ['/', ROOT]]);
+  const { launch, loadPlaywright } = await import(chromiumLib());
+  const chromium = loadPlaywright('visuals clip', [ROOT]).chromium;
+  const launched = await launch({ chromium, backend: gl || process.env.SLIDEV_STAGE_GL || 'auto', tool: 'visuals clip' });
+  const done = [];
+  mkdirSync(out, { recursive: true });
+  try {
+    for (const v of list) {
+      const len = seconds || Math.max(...Object.values(v.presets || {}).map((p) => p.t), 0) + 4;
+      const n = Math.round(len * fps), step = FPS / fps, file = join(out, `${v.id}.mp4`);
+      const ctx = await launched.browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.addInitScript(installClock, { seed, fps: FPS });
+      await page.goto(`${origin}/lib/core/page.html`);
+      await page.waitForFunction(() => window.__coreReady === true);
+      await page.evaluate((o) => window.H.mount(o), { module: `/${v.id}/${v.module}`, entry: v.entry, width, height });
+      const enc = spawn(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
+        '-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', file], { stdio: ['pipe', 'inherit', 'inherit'] });
+      const closed = once(enc, 'close');
+      for (let k = 1; k <= n; k++) {
+        const r = await page.evaluate(([f]) => window.H.run(f, 0, true), [k * step]);
+        if (r.lost) throw new Error(`${v.id}: the WebGL context was lost at frame ${k * step}`);
+        if (!enc.stdin.write(Buffer.from(r.png.split(',')[1], 'base64'))) await once(enc.stdin, 'drain');
+      }
+      enc.stdin.end();
+      const [code] = await closed;
+      await page.evaluate(() => window.H.dispose());
+      await ctx.close();
+      if (code) throw new Error(`${v.id}: ffmpeg exited ${code}`);
+      if (errors.length) throw new Error(`${v.id}: page errors: ${errors.join(' | ')}`);
+      done.push({ id: v.id, version: v.version, file, seconds: len, frames: n, fps, renderer: launched.renderer, backend: launched.backend });
+      log(`  ${file}  ${len} s, ${n} frames at ${fps} a second`);
+    }
+  } finally {
+    await launched.browser.close().catch(() => {});
+    server.close();
+  }
+  return done;
 }

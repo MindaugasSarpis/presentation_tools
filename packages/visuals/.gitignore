@@ -1,5 +1,6 @@
 preview/dist/
 preview/shots/
+preview/clips/
 node_modules/
 .shot-*/
 /export/
