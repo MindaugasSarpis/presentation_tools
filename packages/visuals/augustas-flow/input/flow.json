@@ -1,0 +1,50 @@
+{
+  "as_of": "2026-12-15",
+  "name": "AUGUSTAS",
+  "spelt": "Autonomous Universal Generative Unbiased Spectroscopy Toolkit for Anomaly Searches",
+  "source": "The architecture figure of the ERC Starting Grant proposal AUGUSTAS (part B1; M. Šarpis, Vilnius University), as LPPM's setup/AugustasFlow.vue redrew it (outreach_talks talk/lppm @ 94a0fa3, from LDFK's AugustasDiagram of 1 Dec 2026). The words and the structure only: three layers, the input, the output, the log. No numbers.",
+  "layers": [
+    {
+      "id": "tools",
+      "label": "Physics tools",
+      "what": "deterministic physics tools: no physics is computed by a language model",
+      "nodes": [
+        { "id": "datasets", "label": "Datasets" },
+        { "id": "calibration", "label": "Calibration" },
+        { "id": "fit", "label": "Amplitude fit · GPU" },
+        { "id": "anomaly", "label": "Anomaly statistics" }
+      ]
+    },
+    {
+      "id": "agent",
+      "label": "Agent",
+      "what": "the agent's loop: it plans, calls the tools, verifies, documents",
+      "nodes": [
+        { "id": "plan", "label": "Plan" },
+        { "id": "call", "label": "Call tools" },
+        { "id": "verify", "label": "Verify" },
+        { "id": "document", "label": "Document" }
+      ]
+    },
+    {
+      "id": "physicists",
+      "label": "Physicists",
+      "what": "four gates at which physicists release a result or route it back",
+      "nodes": [
+        { "id": "strategy", "label": "Strategy" },
+        { "id": "blind", "label": "Blind results" },
+        { "id": "unblinding", "label": "Unblinding" },
+        { "id": "publication", "label": "Publication" }
+      ]
+    }
+  ],
+  "input": { "id": "data", "label": "LHCb data" },
+  "output": {
+    "id": "spectrum",
+    "label": "Pentaquark spectrum",
+    "observed": { "label": "observed", "peaks": [[5.55, 2.64], [6.12, 1.67], [6.4, 2.11]] },
+    "predicted": { "label": "predicted", "peaks": [[6.93, 1.41], [7.31, 1.94], [7.74, 1.23], [8.19, 1.67]] },
+    "what": "a schematic spectrum, not data: three peaks for the pentaquarks LHCb observed in 2019, four more, dashed, for the states heavy-quark symmetry predicts for hadron molecules; a peak's place and height are the schematic's, they carry no value"
+  },
+  "log": { "id": "log", "label": "Provenance log", "what": "append-only: every action of the agent, a tool or a gate adds an entry; none is removed" }
+}
