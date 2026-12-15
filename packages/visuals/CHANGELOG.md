@@ -1,5 +1,14 @@
 # slidev-addon-visuals
 
+## Unreleased (16 Dec 2026; the next tag after the two LPPM tags)
+
+- A design pass on the scene cores: `bragg-peak`, `cloud-chamber`, `dipole`, `magnetic-tracks`, `spectral-xray`, `timepix`, `touch`, `trigger` and `web` 1.1.0 (each core's `CHANGELOG.md` says what changed and gives its frame times before and after). How each scene's own parts read: tones, light, edges, small things seen from afar. Nothing is added round a scene, and the physics, presets, cameras, timing, sounds and options are 1.0.0's, so a talk that takes them changes nothing. `pet-ring` stays 1.0.0. No talk's pin moves with this: the Smart technologies lecture keeps its own copies.
+- `timepix-chip` 1.0.0, new (kind `scienced`): the Timepix explainer for Scienced, 15 steps, the lecture scene's chip at 125 times life size with a cut through its layers and the 14 Dec draft's diagrams in one glb of 659,308 B. Built, checked with Scienced's own checks and not published.
+- `lib/scienced/`: the Scienced explainers' shared tools (`gltf.mjs`, `shapes.mjs`, `journey.mjs`), moved from pet-scanner; the glb writer takes PNG textures with clamp, repeat and nearest samplers; `lib/png.mjs` writes a PNG. pet-scanner and bubble-chamber rebuild to their published bytes.
+- The pinned Scienced checkout defaults to `~/.cache/slidev-visuals/scienced-prod` (was `/tmp/scienced-prod`); `SLIDEV_VISUALS_SCIENCED` still points anywhere.
+- `visuals clip [ID…]`: a scene core's story as an mp4, from the shots' page and seeded clock.
+- A Scienced unit that is built and not published says so (`scienced.published: []`, `scienced.status`, no `scienced.url`); `visuals publish` reports it.
+
 ## 0.6.0 (15 Dec 2026, unreleased)
 
 - Scene cores, a second kind of unit (`kind: "core"`): the talks' framework-free 3D explainers, kept as modules with their presets (story moments in seconds), budgets and goldens. Not stage builders: nothing registers them; a talk imports one as `slidev-addon-visuals/<id>` into its own wrapper. 1.0.0 of World of Particles' ten, from outreach_talks talk/smarttech f20af9e: `bragg-peak`, `cloud-chamber`, `dipole`, `magnetic-tracks`, `pet-ring`, `spectral-xray`, `timepix`, `touch`, `trigger`, `web`; and `kit/sound.js`, the sound they import.

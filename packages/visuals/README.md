@@ -49,20 +49,23 @@ An explainer of ours stays under 1.5 MB, runs at phone size on the software rend
 The package also keeps the **scene cores** (`kind: "core"`): the talks' framework-free 3D explainers,
 each one module the talk mounts in a wrapper of its own. They are not stage builders: nothing registers them
 with the stage. Their 1.0.0 are World of Particles' ten (Smart technologies from CERN, 10 Dec 2026), from
-outreach_talks `components/scenes/` at f20af9e (talk/smarttech).
+outreach_talks `components/scenes/` at f20af9e (talk/smarttech). Nine of them are at 1.1.0, a design pass on how
+each scene's own parts read (tone, light, edges, the size of small things seen from afar), with nothing added
+round them and the same presets, cameras, timing and options; `pet-ring` is as the lecture has it. The lecture
+keeps its own copies until it is moved to the package.
 
 | core | version | `create…` | what |
 |---|---|---|---|
-| `bragg-peak` | 1.0.0 | `createBraggScene` | X-rays and protons into one block of tissue: the X-ray dose under the surface and on through it, the protons' Bragg peak in the tumour |
-| `cloud-chamber` | 1.0.0 | `createCloudChamberScene` | supersaturated vapour, ions along a particle's path, droplets into a track; alpha, electron and muon tracks in the whole chamber |
-| `dipole` | 1.0.0 | `createDipoleScene` | an LHC dipole cut across (coils, yoke, two pipes, opposite fields), bunches both ways, the pull-back to the ring's arc |
-| `magnetic-tracks` | 1.0.0 | `createMagneticTracksScene` | a pair curling apart, curvature by momentum, Anderson's 1932 track through the lead plate |
+| `bragg-peak` | 1.1.0 | `createBraggScene` | X-rays and protons into one block of tissue: the X-ray dose under the surface and on through it, the protons' Bragg peak in the tumour |
+| `cloud-chamber` | 1.1.0 | `createCloudChamberScene` | supersaturated vapour, ions along a particle's path, droplets into a track; alpha, electron and muon tracks in the whole chamber |
+| `dipole` | 1.1.0 | `createDipoleScene` | an LHC dipole cut across (coils, yoke, two pipes, opposite fields), bunches both ways, the pull-back to the ring's arc |
+| `magnetic-tracks` | 1.1.0 | `createMagneticTracksScene` | a pair curling apart, curvature by momentum, Anderson's 1932 track through the lead plate |
 | `pet-ring` | 1.0.0 | `createPetScene` | a PET ring of 6720 crystals: back-to-back photons, lines of response, the image building from them |
-| `spectral-xray` | 1.0.0 | `createSpectralXrayScene` | photons through a wrist onto a pixel chip: a grey shadow, then energies sorted into colours, then the materials apart |
-| `timepix` | 1.0.0 | `createTimepixScene` | a Timepix chip recording a gamma, an electron, a muon and an alpha, then random hits |
-| `touch` | 1.0.0 | `createTouchScene` | a capacitive touchscreen: the electrode grid, a finger bending the field, two fingers, the whole panel |
-| `trigger` | 1.0.0 | `createTriggerScene` | LHCb's trigger: crossings, event packets through the filter plane, a few kept |
-| `web` | 1.0.0 | `createWebScene` | a link clicked, a request to a far server, the page back; pages linked across many servers |
+| `spectral-xray` | 1.1.0 | `createSpectralXrayScene` | photons through a wrist onto a pixel chip: a grey shadow, then energies sorted into colours, then the materials apart |
+| `timepix` | 1.1.0 | `createTimepixScene` | a Timepix chip recording a gamma, an electron, a muon and an alpha, then random hits |
+| `touch` | 1.1.0 | `createTouchScene` | a capacitive touchscreen: the electrode grid, a finger bending the field, two fingers, the whole panel |
+| `trigger` | 1.1.0 | `createTriggerScene` | LHCb's trigger: crossings, event packets through the filter plane, a few kept |
+| `web` | 1.1.0 | `createWebScene` | a link clicked, a request to a far server, the page back; pages linked across many servers |
 
 ## In a talk
 
@@ -213,7 +216,8 @@ import { tick } from 'slidev-addon-visuals/kit/sound'
 - **Moving a talk's copy to the library:** point the wrapper's import at `slidev-addon-visuals/<id>` (and
   the kit's sound, above), delete `components/scenes/<id>.js`, look at the slide. 1.0.0 is the talk's file at
   f20af9e byte for byte (pet-ring and timepix: plus a marked block, the parked Scienced port's capture hook,
-  which a talk never reads), so the picture does not change.
+  which a talk never reads), so at 1.0.0 the picture does not change. From 1.1.0 it does, as each core's
+  `CHANGELOG.md` says; look at the slide, and at the corners where the deck's numbers stand.
 - An edit starts from the library's module, never from a talk's copy (below, "A new version of a core").
 
 ## Working on a visual
