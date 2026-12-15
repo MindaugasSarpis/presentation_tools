@@ -1,0 +1,6 @@
+manifest: ok (format 1, "How a Timepix chip sees single particles", 15 steps, 18 toggled, 11 sources)
+text: no TODO
+glb: ok (inspectGlb)
+references: ok (every toggle, camera, label and clip is in the model)
+size: ok, 0.63 MB (limit 12 MB)
+ALL CHECKS PASS

@@ -1,0 +1,729 @@
+{
+  "format": 1,
+  "title": "How a Timepix chip sees single particles",
+  "summary": "A Timepix detector is a camera for single particles: a silicon sensor bump-bonded to a readout chip whose 65,536 pixels each measure the charge a particle leaves or the time it arrived. Chips of this family, developed at CERN, measure radiation in space, sort X-ray colours and read out LHCb's vertex detector.",
+  "scene": {
+    "model": "./scene.glb",
+    "toggle": [
+      "tpx",
+      "slice",
+      "bias",
+      "dim_14",
+      "pixel_marks",
+      "cutaway",
+      "dim_300",
+      "particle",
+      "charge",
+      "signal",
+      "pxcell",
+      "graph",
+      "toa",
+      "trk",
+      "frame",
+      "family",
+      "space",
+      "velo"
+    ]
+  },
+  "steps": [
+    {
+      "id": "overview",
+      "title": "A camera for single particles",
+      "body": "Timepix is a pixel chip developed at CERN by the Medipix collaborations. It sees single particles: each of its 65,536 pixels can count hits, measure the charge a particle leaves, or record when the particle arrived.\n\nThe model shows a Timepix module greatly enlarged: a thin silicon sensor on top of the readout chip, wire bonds from the chip to the board, and a connector that carries the data away. The sensitive area is about 14 millimetres square.",
+      "camera": {
+        "position": "cam_overview",
+        "target": "look_overview",
+        "fov": 40
+      },
+      "show": [
+        "tpx",
+        "slice",
+        "bias",
+        "dim_14"
+      ],
+      "play": [],
+      "labels": [
+        {
+          "anchor": "label_sensor",
+          "text": "Sensor"
+        },
+        {
+          "anchor": "label_chip",
+          "text": "Readout chip"
+        },
+        {
+          "anchor": "label_bonds",
+          "text": "Wire bonds"
+        },
+        {
+          "anchor": "label_connector",
+          "text": "Connector"
+        },
+        {
+          "anchor": "label_dim14",
+          "text": "14 millimetres"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Pixels",
+          "value": "256 × 256"
+        },
+        {
+          "label": "Pixel size",
+          "value": "55 µm"
+        },
+        {
+          "label": "Sensitive area",
+          "value": "≈ 14 × 14 mm"
+        }
+      ]
+    },
+    {
+      "id": "two-layers",
+      "title": "Two layers, joined pixel by pixel",
+      "body": "A Timepix detector is a hybrid pixel detector. A sensor layer, usually silicon, turns a passing particle into electric charge; a separate readout chip underneath, the Timepix chip itself, measures that charge.\n\nThe two layers are made separately and then joined pixel by pixel: each sensor pixel sits on its own readout pixel and is connected to it by a tiny bump bond. Here the sensor is lifted off the readout chip, and each dot on the chip is one bump bond.",
+      "camera": {
+        "position": "cam_two_layers",
+        "target": "look_two_layers",
+        "fov": 40
+      },
+      "show": [
+        "tpx",
+        "slice"
+      ],
+      "play": [
+        "sensor_lifts"
+      ],
+      "labels": [
+        {
+          "anchor": "label_sensor_up",
+          "text": "Sensor"
+        },
+        {
+          "anchor": "label_chip_matrix",
+          "text": "Readout chip"
+        },
+        {
+          "anchor": "label_bumps",
+          "text": "Bump bonds"
+        }
+      ],
+      "facts": []
+    },
+    {
+      "id": "pixels",
+      "title": "65,536 pixels of 55 micrometres",
+      "body": "The readout chip is a grid of 256 by 256 pixels, each 55 micrometres across. Every pixel has its own electronics, so all 65,536 of them can register a particle at the same time and independently of one another.\n\nWith the sensor lifted away, each square is one readout pixel, and the bead at its centre is the bump bond that connects it to the sensor pixel above.",
+      "camera": {
+        "position": "cam_pixels",
+        "target": "look_pixels",
+        "fov": 34
+      },
+      "show": [
+        "tpx",
+        "slice",
+        "pixel_marks"
+      ],
+      "play": [
+        "sensor_away"
+      ],
+      "labels": [
+        {
+          "anchor": "label_matrix",
+          "text": "256 × 256 pixels"
+        },
+        {
+          "anchor": "label_px55",
+          "text": "55 micrometres"
+        },
+        {
+          "anchor": "label_bump_one",
+          "text": "Bump bond"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Pixels",
+          "value": "65,536"
+        },
+        {
+          "label": "Pitch",
+          "value": "55 µm"
+        }
+      ]
+    },
+    {
+      "id": "a-particle-crosses",
+      "title": "A charged particle crosses the sensor",
+      "body": "A fast charged particle, such as a cosmic muon, crosses the sensor and goes on through the chip beneath it. On its way through the silicon it knocks electrons out of the atoms and leaves positively charged holes behind. The module is drawn cut open here, and a few pixels of the sensor are drawn clear, to show the inside.\n\nIn silicon, freeing one electron–hole pair takes 3.65 electronvolts. A fast particle crossing 300 micrometres of silicon most often frees about 23,000 electrons: a tiny charge, but enough for the pixel electronics to measure.",
+      "camera": {
+        "position": "cam_a_particle_crosses",
+        "target": "look_a_particle_crosses",
+        "fov": 34
+      },
+      "show": [
+        "tpx",
+        "cutaway",
+        "dim_300",
+        "particle"
+      ],
+      "play": [
+        "crossing"
+      ],
+      "labels": [
+        {
+          "anchor": "label_particle",
+          "text": "Charged particle"
+        },
+        {
+          "anchor": "label_cut_sensor",
+          "text": "Sensor"
+        },
+        {
+          "anchor": "label_cut_chip",
+          "text": "Readout chip"
+        },
+        {
+          "anchor": "label_300",
+          "text": "300 micrometres"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Energy per pair",
+          "value": "3.65 eV"
+        },
+        {
+          "label": "Most probable charge in 300 µm",
+          "value": "≈ 23,000 electrons"
+        }
+      ]
+    },
+    {
+      "id": "charge-drifts",
+      "title": "The charge drifts to the pixels",
+      "body": "A bias voltage across the sensor pulls the two kinds of charge apart. The chip can collect either kind, depending on the sensor. In a sensor with p-type pixels in n-type silicon, as drawn here, the holes drift down to the pixels and the electrons up to the contact on the sensor's back.\n\nThe charge arrives at the pixels directly beneath the particle's path, so the pixels that are hit trace where the particle went. The sensor in this model is 300 micrometres thick.",
+      "camera": {
+        "position": "cam_charge_drifts",
+        "target": "look_charge_drifts",
+        "fov": 34
+      },
+      "show": [
+        "tpx",
+        "cutaway",
+        "particle",
+        "charge"
+      ],
+      "play": [
+        "crossing"
+      ],
+      "labels": [
+        {
+          "anchor": "label_holes",
+          "text": "Holes"
+        },
+        {
+          "anchor": "label_electrons",
+          "text": "Electrons"
+        },
+        {
+          "anchor": "label_back",
+          "text": "Back contact"
+        },
+        {
+          "anchor": "label_hit",
+          "text": "Hit pixel"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Sensor in this model",
+          "value": "300 µm of silicon"
+        },
+        {
+          "label": "Collects",
+          "value": "electrons or holes"
+        }
+      ]
+    },
+    {
+      "id": "bump-bonds",
+      "title": "One bump bond per pixel",
+      "body": "Each sensor pixel passes its charge through its own bump bond, a tiny ball of metal, into the readout pixel below. On a Medipix3 chip the bumps are 30 micrometres across.\n\nBecause every pixel has its own connection and its own electronics, each one amplifies and tests its own charge, independently of its neighbours. Pixels that are not hit stay silent.",
+      "camera": {
+        "position": "cam_bump_bonds",
+        "target": "look_bump_bonds",
+        "fov": 34
+      },
+      "show": [
+        "tpx",
+        "cutaway",
+        "particle",
+        "charge",
+        "signal"
+      ],
+      "play": [
+        "crossing"
+      ],
+      "labels": [
+        {
+          "anchor": "label_spx",
+          "text": "Sensor pixel"
+        },
+        {
+          "anchor": "label_bump",
+          "text": "Bump bond"
+        },
+        {
+          "anchor": "label_rpx",
+          "text": "Readout pixel"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Bump size (Medipix3)",
+          "value": "30 µm"
+        }
+      ]
+    },
+    {
+      "id": "one-pixel",
+      "title": "Inside one pixel",
+      "body": "Every readout pixel holds a small circuit of its own, drawn here as a diagram on one pixel greatly enlarged. An amplifier turns the charge into a voltage pulse, and a comparator checks the pulse against a threshold set for that pixel. The noise is below about 100 electrons, so a signal above about 500 electrons is recognised cleanly.\n\nWhat the counter does next depends on the mode: count hits, measure how much charge arrived, or record when it arrived.",
+      "camera": {
+        "position": "cam_one_pixel",
+        "target": "look_one_pixel",
+        "fov": 40
+      },
+      "show": [
+        "pxcell"
+      ],
+      "play": [
+        "signal_flows"
+      ],
+      "labels": [
+        {
+          "anchor": "label_px_bump",
+          "text": "Bump bond"
+        },
+        {
+          "anchor": "label_px_amp",
+          "text": "Amplifier"
+        },
+        {
+          "anchor": "label_px_thr",
+          "text": "Threshold"
+        },
+        {
+          "anchor": "label_px_comp",
+          "text": "Comparator"
+        },
+        {
+          "anchor": "label_px_counter",
+          "text": "Counter"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Noise",
+          "value": "< 100 electrons"
+        },
+        {
+          "label": "Threshold",
+          "value": "≈ 500 electrons"
+        }
+      ]
+    },
+    {
+      "id": "time-over-threshold",
+      "title": "Charge from time over threshold",
+      "body": "To measure the charge, the pixel counts clock ticks for as long as its pulse stays above the threshold. A larger charge makes a taller pulse that stays above the threshold longer, so this count, the time over threshold, measures the energy the particle left in that pixel.\n\nThe smaller pulse beside it crosses the threshold only briefly and gives a smaller count.",
+      "camera": {
+        "position": "cam_time_over_threshold",
+        "target": "look_time_over_threshold",
+        "fov": 40
+      },
+      "show": [
+        "pxcell",
+        "graph"
+      ],
+      "play": [
+        "pixel_pulse",
+        "clock_ticks",
+        "bits_count"
+      ],
+      "labels": [
+        {
+          "anchor": "label_g_pulse_bead",
+          "text": "Pulse"
+        },
+        {
+          "anchor": "label_g_thr",
+          "text": "Threshold"
+        },
+        {
+          "anchor": "label_g_tot_big",
+          "text": "Time over threshold"
+        },
+        {
+          "anchor": "label_g_small",
+          "text": "Smaller charge"
+        },
+        {
+          "anchor": "label_g_clock",
+          "text": "Clock"
+        }
+      ],
+      "facts": []
+    },
+    {
+      "id": "time-of-arrival",
+      "title": "When each hit arrived",
+      "body": "The pixel can also record the moment its pulse first crosses the threshold: the time of arrival. Timepix3 keeps both numbers for every hit, with time stamps in steps of 1.56 nanoseconds.\n\nTimepix3 needs no trigger. Each hit leaves the chip at once as a packet holding its pixel address, its time and its charge, up to 40 million hits per square centimetre per second.",
+      "camera": {
+        "position": "cam_time_of_arrival",
+        "target": "look_time_of_arrival",
+        "fov": 40
+      },
+      "show": [
+        "pxcell",
+        "graph",
+        "toa"
+      ],
+      "play": [
+        "clock_ticks",
+        "packet_leaves"
+      ],
+      "labels": [
+        {
+          "anchor": "label_toa_mark",
+          "text": "Arrival time"
+        },
+        {
+          "anchor": "label_g_clock",
+          "text": "Clock"
+        },
+        {
+          "anchor": "label_px_counter",
+          "text": "Counter"
+        },
+        {
+          "anchor": "label_packet",
+          "text": "Hit data"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Time step (Timepix3)",
+          "value": "1.56 ns"
+        },
+        {
+          "label": "Hit rate",
+          "value": "up to 40 million / cm² / s"
+        }
+      ]
+    },
+    {
+      "id": "tracks",
+      "title": "What the hit pixels show",
+      "body": "Together, the hit pixels draw the particle's track. An X-ray photon lights only a few pixels, an electron leaves a curly track, a cosmic muon a straight line, and an alpha particle a round blob of charge. Here each lit square is one pixel, drawn on the sensor's top above where it lies, brighter where more charge was measured.\n\nThe shape of the track and the energy measured in each pixel together tell which kind of radiation passed through.",
+      "camera": {
+        "position": "cam_tracks",
+        "target": "look_tracks",
+        "fov": 34
+      },
+      "show": [
+        "tpx",
+        "slice",
+        "bias",
+        "trk"
+      ],
+      "play": [
+        "tracks_arrive"
+      ],
+      "labels": [
+        {
+          "anchor": "label_trk_gamma",
+          "text": "X-ray photon"
+        },
+        {
+          "anchor": "label_trk_electron",
+          "text": "Electron"
+        },
+        {
+          "anchor": "label_trk_muon",
+          "text": "Muon"
+        },
+        {
+          "anchor": "label_trk_alpha",
+          "text": "Alpha particle"
+        }
+      ],
+      "facts": []
+    },
+    {
+      "id": "a-frame",
+      "title": "A frame of hits",
+      "body": "The Medipix chips act as cameras: they take a picture of the particles that hit their pixels while an electronic shutter is open, and the picture is read out afterwards. Here the whole matrix of 65,536 pixels fills with the tracks of many particles during one exposure, each lit pixel brighter the more charge it measured, and is then cleared for the next.\n\nTimepix3 can also work frame by frame, but its main readout is driven by the data: every hit is sent off the chip as it happens.",
+      "camera": {
+        "position": "cam_a_frame",
+        "target": "look_a_frame",
+        "fov": 40
+      },
+      "show": [
+        "tpx",
+        "slice",
+        "bias",
+        "frame"
+      ],
+      "play": [
+        "frame_fills"
+      ],
+      "labels": [
+        {
+          "anchor": "label_frame",
+          "text": "Frame of hits"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Pixels in a frame",
+          "value": "65,536"
+        }
+      ]
+    },
+    {
+      "id": "medipix-family",
+      "title": "A family of chips",
+      "body": "Timepix grew out of the Medipix chips, made to take the pixel detectors built for the LHC into other fields. Medipix1 arrived in 1997 with 64 by 64 pixels; Medipix2 counted X-ray photons on 256 by 256 pixels of 55 micrometres.\n\nTimepix, a modified Medipix2, followed in 2006. Timepix3 added data-driven readout, and Timepix4, from 2019, has 448 by 512 pixels and time stamps finer than 200 picoseconds.",
+      "camera": {
+        "position": "cam_medipix_family",
+        "target": "look_medipix_family",
+        "fov": 40
+      },
+      "show": [
+        "tpx",
+        "slice",
+        "bias",
+        "family"
+      ],
+      "play": [],
+      "labels": [
+        {
+          "anchor": "label_fam_medipix1",
+          "text": "Medipix1"
+        },
+        {
+          "anchor": "label_fam_medipix2",
+          "text": "Medipix2"
+        },
+        {
+          "anchor": "label_fam_timepix",
+          "text": "Timepix"
+        },
+        {
+          "anchor": "label_fam_timepix3",
+          "text": "Timepix3"
+        },
+        {
+          "anchor": "label_fam_timepix4",
+          "text": "Timepix4"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Medipix1",
+          "value": "1997"
+        },
+        {
+          "label": "Timepix",
+          "value": "2006"
+        },
+        {
+          "label": "Timepix4",
+          "value": "2019"
+        }
+      ]
+    },
+    {
+      "id": "in-space",
+      "title": "Measuring radiation in space",
+      "body": "A Timepix chip measures the energy each particle leaves and shows the shape of its track, which tells kinds of radiation apart. Timepix detectors were first tested on the International Space Station in 2012, and one flew on Orion's first test flight in 2014.\n\nOn Artemis II, the first crewed flight to the Moon since 1972, launched in April 2026, six Timepix chips in NASA's HERA system measured the radiation inside the Orion capsule.",
+      "camera": {
+        "position": "cam_in_space",
+        "target": "look_in_space",
+        "fov": 40
+      },
+      "show": [
+        "tpx",
+        "slice",
+        "bias",
+        "space"
+      ],
+      "play": [
+        "cosmic_rays"
+      ],
+      "labels": [
+        {
+          "anchor": "label_cap_nose",
+          "text": "Orion capsule"
+        },
+        {
+          "anchor": "label_cap_det",
+          "text": "Timepix detector"
+        },
+        {
+          "anchor": "label_ray_a",
+          "text": "Cosmic radiation"
+        }
+      ],
+      "facts": [
+        {
+          "label": "First on the ISS",
+          "value": "2012"
+        },
+        {
+          "label": "Chips on Artemis II",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "id": "lhcb-velopix",
+      "title": "Back to particle physics",
+      "body": "The chips also went back into particle physics. LHCb's upgraded vertex detector reads out its pixels with VeloPix, a chip based on Timepix3.\n\nIn this model the detector's pixel modules stand in two rows, one on either side of the beam line, and the tracks of two particles from a collision cross them. Each module a particle crosses records one point of its track.",
+      "camera": {
+        "position": "cam_lhcb_velopix",
+        "target": "look_lhcb_velopix",
+        "fov": 40
+      },
+      "show": [
+        "tpx",
+        "slice",
+        "bias",
+        "velo"
+      ],
+      "play": [
+        "velo_tracks"
+      ],
+      "labels": [
+        {
+          "anchor": "label_velo_tile_r3",
+          "text": "VeloPix modules"
+        },
+        {
+          "anchor": "label_velo_beam",
+          "text": "Beam line"
+        },
+        {
+          "anchor": "label_velo_pv",
+          "text": "Collision"
+        },
+        {
+          "anchor": "label_velo_track_0",
+          "text": "Particle tracks"
+        }
+      ],
+      "facts": []
+    },
+    {
+      "id": "today",
+      "title": "One chip, many uses",
+      "body": "Chips of one family have measured radiation on the space station and on the way round the Moon, read out the vertex detector of LHCb, and make colour X-ray images, in which each pixel sorts photons by energy so that materials in the body show as different colours.\n\nIn 2018 MARS Bioimaging made the first 3D colour X-ray scan of a human with a Medipix3 chip. ADVACAM, founded in Prague in 2013, grew out of the same work at CERN.",
+      "camera": {
+        "position": "cam_today",
+        "target": "look_today",
+        "fov": 40
+      },
+      "show": [
+        "tpx",
+        "slice",
+        "bias",
+        "frame",
+        "family",
+        "space",
+        "velo"
+      ],
+      "play": [
+        "frame_fills",
+        "cosmic_rays",
+        "velo_tracks"
+      ],
+      "labels": [
+        {
+          "anchor": "label_chip",
+          "text": "Timepix"
+        },
+        {
+          "anchor": "label_fam_plinth",
+          "text": "The chip family"
+        },
+        {
+          "anchor": "label_cap_cabin",
+          "text": "Radiation in space"
+        },
+        {
+          "anchor": "label_velo_rail_r",
+          "text": "LHCb vertex detector"
+        }
+      ],
+      "facts": [
+        {
+          "label": "First colour X-ray of a human",
+          "value": "2018"
+        },
+        {
+          "label": "ADVACAM founded",
+          "value": "2013"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "CERN Courier: Watch out for hybrid pixels",
+      "url": "https://cerncourier.com/a/watch-out-for-hybrid-pixels/"
+    },
+    {
+      "title": "Medipix Collaboration: Medipix1",
+      "url": "https://medipix.web.cern.ch/medipix1"
+    },
+    {
+      "title": "Medipix Collaboration: Medipix2 and Timepix",
+      "url": "https://medipix.web.cern.ch/medipix2/"
+    },
+    {
+      "title": "Medipix Collaboration: Medipix3 and Timepix3",
+      "url": "https://medipix.web.cern.ch/medipix3"
+    },
+    {
+      "title": "Medipix Collaboration: Medipix4 and Timepix4",
+      "url": "https://medipix.web.cern.ch/medipix4"
+    },
+    {
+      "title": "Medipix Collaboration: High-energy physics",
+      "url": "https://medipix.web.cern.ch/high-energy-physics/"
+    },
+    {
+      "title": "Particle Data Group: Particle detectors at accelerators (2024)",
+      "url": "https://pdg.lbl.gov/2024/reviews/rpp2024-rev-particle-detectors-accel.pdf"
+    },
+    {
+      "title": "CERN: CERN Timepix chips fly to the Moon",
+      "url": "https://home.cern/cern-timepix-chips-fly-moon/"
+    },
+    {
+      "title": "CERN ITT: NASA, CERN Timepix technology advances miniaturized radiation detection",
+      "url": "https://itt.cern/nasa-cern-timepix-technology-advances-miniaturized-radiation-detection/"
+    },
+    {
+      "title": "CERN ITT: First 3D colour X-ray of a human using CERN technology",
+      "url": "https://itt.cern/first-3d-colour-x-ray-of-a-human-using-cern-technology/"
+    },
+    {
+      "title": "ADVACAM: Company",
+      "url": "https://advacam.com/company/"
+    }
+  ]
+}

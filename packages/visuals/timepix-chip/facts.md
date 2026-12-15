@@ -112,7 +112,26 @@ arithmetic on sourced numbers, not a quote.
 24. Medipix/Timepix chips hold 30 active commercial licences.
     bank: ktbest-medipix-licences (source_url https://kt-report-2025.web.cern.ch/wp-content/uploads/2026/04/CERN-socio-economic-final.pdf; not re-opened)
 
+## Added 15 Dec 2026 (pages read again that day)
+
+25. Medipix2 and Medipix3 act as cameras: they take an image of the particles that hit the pixels while an electronic shutter is open.
+    source: https://medipix.web.cern.ch/medipix3
+    quote: "Like its predecessor, Medipix2, it acts as a camera taking images based on the number of particles which hit the pixels when the electronic shutter is open."
+
+26. Timepix3's main readout is data-driven; it can also be read out frame by frame. It records arrival time and charge together.
+    source: https://medipix.web.cern.ch/medipix3
+    quote: "Timepix3 uses a data driven architecture to send hot information off chip." / "For imaging applications and for calibrations the possibility exists of operating in frame-based (non-continuous) data readout mode." / "simultaneous 10 bit ToT and 18 bit TOA"
+
+27. Medipix2 and Timepix collect either electrons or holes, so they work with various sensor materials.
+    source: https://medipix.web.cern.ch/medipix2/
+    quote: "Electron or hole collection -> compatible with various sensor materials"
+
+Also read again: fact 19's page names HERA ("The chips form part of NASA's Hybrid Electronic Radiation Assessor (HERA) system which is designed to monitor the radiation environment inside the Orion spacecraft."), and fact 17's page says testing on the space station began in 2012, which the text now says ("first tested").
+
 ## Gaps
+
+- No page read says in so many words that the first Timepix (2006) is read out frame by frame. The `a-frame` step therefore says it of the Medipix chips (fact 25) and of the model.
+- Which charge a given Timepix sensor collects depends on the sensor (fact 27). The model draws p-type pixels in n-type silicon, as fact 1's quote describes, and the text says "as drawn here".
 
 - No CERN/Medipix page gives a 300 µm sensor specifically for Timepix. Fact 4 gives the typical silicon thickness (PDG).
 - Artemis I HERA dose results (bank: gave-timepix-artemis) were not re-checked.
