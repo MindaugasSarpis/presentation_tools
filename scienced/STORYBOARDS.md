@@ -13,7 +13,7 @@ Colour meanings hold for the whole explainer (at most three accents, from the pa
 | explainer | cobalt | vermilion | sky / other |
 |---|---|---|---|
 | pet-scan | the 511 keV photons (gamma rays) and lines of response | the tracer: positron, the hot spot | sky: the patient's tissue / body |
-| timepix | charge (electrons) drifting to the pixels | the particle crossing the sensor | brass: bump bonds; copper: the readout |
+| timepix | the charge drifting to the pixels (holes, in the sensor the model draws) | the particle crossing the sensor | brass: bump bonds; copper: the readout |
 | bubble-chamber | negative tracks | positive tracks | sky: the superheated liquid; copper: magnet coils |
 
 ## pet-scan: "How a PET scanner sees where cells burn sugar"
@@ -42,6 +42,9 @@ Colour meanings hold for the whole explainer (at most three accents, from the pa
 13. **today**: the clinic: PET/CT in oncology, TIME 2000, Siemens 2001 (facts); the whole scanner again.
 
 ## timepix: "How a Timepix chip sees single particles"
+
+As built: library unit `packages/visuals/timepix-chip` (its `PLAN.md`), 15 steps; the storyboard below is the
+14 Dec plan it started from.
 
 1. **overview**: a Timepix module on a board (the chip, about 14 mm across, scaled up to ~2 m), three-quarter.
 2. **two-layers**: exploded view: the sensor layer (silicon) above, the readout chip below, bump bonds between.

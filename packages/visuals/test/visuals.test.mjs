@@ -238,8 +238,11 @@ test('a Scienced unit: its build is pinned, it says where it is published, and i
     for (const [f, m] of Object.entries(v.build.outputs)) assert.match(m.sha256, /^[0-9a-f]{64}$/, f);
     const glb = v.build.outputs[`${v.id}-${v.version}.glb`];   // the model (a unit may pin intermediates too)
     for (const pub of v.scienced.published || []) if (pub.visual === v.version) assert.equal(pub.model_sha256, glb.sha256, `${v.id}: the published model is this version's build`);
-    assert.match(v.scienced.url, /^https:\/\/scienced\.org\/@[\w-]+\/explainers\//);
+    // published: where; built and not published: it says so, and names no page that does not exist
+    if (v.scienced.published?.length) assert.match(v.scienced.url, /^https:\/\/scienced\.org\/@[\w-]+\/explainers\//);
+    else { assert.equal(v.scienced.url, undefined, `${v.id} is not published: no url`); assert.match(v.scienced.status || '', /not published/, v.id); }
   }
+  assert.deepEqual(sci.filter((v) => !v.scienced.published?.length).map((v) => v.id), ['timepix-chip']);
 });
 
 test('the CLI bakes a Scienced unit and refuses a core: `inputs` and `bake` route by kind', async () => {
@@ -256,15 +259,18 @@ test('the CLI bakes a Scienced unit and refuses a core: `inputs` and `bake` rout
 
 test('one Scienced checkout for every script: the same variable, default and pinned commit', async () => {
   const { SCIENCED_PIN, sciencedDir } = await import('../lib/scienced/checkout.mjs');
-  assert.equal(sciencedDir({}), '/tmp/scienced-prod');
+  // beside the data cache, so a reboot keeps it; the variable still points anywhere (a checkout left in /tmp)
+  assert.equal(sciencedDir({ HOME: '/home/x' }), '/home/x/.cache/slidev-visuals/scienced-prod');
+  assert.equal(sciencedDir({ HOME: '/home/x', XDG_CACHE_HOME: '/c' }), '/c/slidev-visuals/scienced-prod');
+  assert.equal(sciencedDir({ SLIDEV_VISUALS_SCIENCED: '/tmp/scienced-prod' }), '/tmp/scienced-prod');
   assert.equal(sciencedDir({ SLIDEV_VISUALS_SCIENCED: '/x' }), '/x');
   for (const f of ['bubble-chamber/build.sh', 'lib/scienced/check.sh']) {
     const s = readFileSync(join(ROOT, f), 'utf8');
-    assert.match(s, /\$\{SLIDEV_VISUALS_SCIENCED:-\/tmp\/scienced-prod\}/, f);
+    assert.ok(s.includes('${SLIDEV_VISUALS_SCIENCED:-${XDG_CACHE_HOME:-$HOME/.cache}/slidev-visuals/scienced-prod}'), f);
     assert.ok(!/scienced-main|\$\{SCIENCED:-/.test(s), `${f} reads no other checkout`);
   }
   assert.match(readFileSync(join(ROOT, 'bubble-chamber/build.sh'), 'utf8'), new RegExp(`PIN="${SCIENCED_PIN}"`));
-  for (const f of ['lib/scienced/capture.mjs', 'pet-scanner/build.mjs', 'pet-scanner/journey.mjs']) {
+  for (const f of ['lib/scienced/capture.mjs', 'pet-scanner/build.mjs', 'timepix-chip/build.mjs', 'lib/scienced/journey.mjs']) {
     const s = readFileSync(join(ROOT, f), 'utf8');
     assert.match(s, /sciencedCheckout\(\)/, f); assert.ok(!/scienced-main|process\.env\.SCIENCED\b/.test(s), `${f} reads no other checkout`);
   }

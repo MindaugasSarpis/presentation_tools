@@ -27,13 +27,26 @@ The design, the inventory and the decisions are in
 | `augustas-flow` | 1.0.0 | `augustas-flow` | AUGUSTAS, the architecture of the owner's ERC proposal, at work: physics tools, the agent's loop, the physicists' four gates, the provenance log; on a click its output pours into `pentaquark-channels`' field (LPPM's slide 10) |
 | `hex-board` | 1.0.1 | `hex-board`, `photo-panel` | a group of people as a honeycomb of photo tiles, year by year and by what they work on, and photographs standing in the world; drawn after the stage's post-processing, so a face keeps its photograph's colours (LPPM's slides 7 and 8) |
 
-**Scienced explainers** (kind `scienced`): built from source in the unit for [Scienced](https://scienced.org), the build's bytes pinned in `build.outputs`, where each is published in `scienced`. They register no builder; `visuals check ID` rebuilds them (with a Scienced checkout at the pinned commit in `$SLIDEV_VISUALS_SCIENCED`, default `/tmp/scienced-prod`), `visuals shot ID` photographs their steps in Scienced's own runtime on the GPU.
+**Scienced explainers** (kind `scienced`): built from source in the unit for [Scienced](https://scienced.org), the build's bytes pinned in `build.outputs`, where each is published in `scienced`. They register no builder; `visuals check ID` rebuilds them (with a Scienced checkout at the pinned commit in `$SLIDEV_VISUALS_SCIENCED`, default `~/.cache/slidev-visuals/scienced-prod`), `visuals shot ID` photographs their steps in Scienced's own runtime on the GPU.
 
 | unit | version | on Scienced | what |
 |---|---|---|---|
 | `bubble-chamber` | 1.0.0 | [@mindaugas/explainers/bubble-chamber](https://scienced.org/@mindaugas/explainers/bubble-chamber) v1 | how a bubble chamber photographs particles, 14 steps (a Scienced draft: `make_draft.py`, `text.json`) |
 | `pet-scanner` | 1.0.0 | [@mindaugas/explainers/pet-scanner](https://scienced.org/@mindaugas/explainers/pet-scanner) v1 | the PET scanner, 15 steps: the body scene and World of Particles' pet-ring in one glb (`build.mjs`) |
 | `lhcb-mesh` | 1.0.0 | [@mindaugas/explainers/lhcb-detector](https://scienced.org/@mindaugas/explainers/lhcb-detector) v3–v4 | LHCb's Run 3 geometry as plain meshes, from Phoenix's geometry through Blender, `build_mesh.py` and gltfpack (GPL-3.0) |
+| `timepix-chip` | 1.0.0 | not published (built and checked; it waits for the owner's word) | how a Timepix chip sees single particles, 15 steps: World of Particles' timepix chip at 125 times life size, cut open, and the draft's diagrams in one glb (`build.mjs`, `PLAN.md`) |
+
+**Working on a Scienced explainer.** A unit built by its own `build.mjs` (pet-scanner, timepix-chip) writes its glb with `lib/scienced/gltf.mjs` (nodes, instances, clips, WebP and PNG textures, another glb merged in, meshopt compression) and `lib/scienced/shapes.mjs` (meshes by hand). The same tools look at any explainer folder (`explainer.json` + `scene.glb`) in Scienced's own runtime, from the pinned checkout:
+
+```sh
+node timepix-chip/build.mjs --out /tmp/tpx                    # the folder
+bash lib/scienced/check.sh /tmp/tpx                           # Scienced's publish checks (manifest schema, inspectGlb, references, size)
+flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/tpx --mode stills --theme dark --out /tmp/tpx/stills [--at step=seconds,…] [--size 390x844]
+flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/tpx --mode clip --out /tmp/tpx/clip     # every step entered from the one before, as one mp4
+flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/tpx --mode bench --gl swiftshader --size 390x844 --out /tmp/tpx/bench   # the phone proxy
+```
+
+An explainer of ours stays under 1.5 MB, runs at phone size on the software renderer, reads on the light page and the dark one, has sourced text in every step and no credits step. A unit that is built and not yet published has `scienced.published: []`, no `scienced.url` and a `scienced.status` that says so.
 
 The package also keeps the **scene cores** (`kind: "core"`): the talks' framework-free 3D explainers,
 each one module the talk mounts in a wrapper of its own. They are not stage builders: nothing registers them
@@ -378,6 +391,7 @@ node bin/visuals.mjs shot pet-ring --gl d3d12               # every preset → p
 node bin/visuals.mjs diff pet-ring                          # against golden/
 node bin/visuals.mjs check pet-ring --gl d3d12              # two runs from scratch, compared with each other and with golden/
 node bin/visuals.mjs shot pet-ring --probe --gl llvmpipe    # frame times on the weak-GPU proxy (shots.json `ms`)
+node bin/visuals.mjs clip pet-ring --gl d3d12               # the whole story as preview/clips/pet-ring.mp4 (30 frames a second)
 ```
 
 **The capture** (`lib/core/`):
@@ -395,6 +409,9 @@ node bin/visuals.mjs shot pet-ring --probe --gl llvmpipe    # frame times on the
 - The frame is the page's screenshot of the box (the canvas on black). `shots.json` records the renderer,
   the backend, the frame, the draw calls of that frame and the module's sha256; `visuals golden` keeps them
   in `golden/golden.json` and pins the module's sha256 in `visual.json`.
+- `visuals clip` records the story from the same page and clock: a picture every second frame (the drawing
+  buffer itself), 4 s past the last preset unless `--seconds` says, encoded as H.264. A clip's k-th picture (counting from
+  1) is the story's frame 2k on any machine, so a before and an after can be played side by side.
 - `--probe` times the 30 frames before each preset one by one, waiting for the GPU after each (a one-pixel
   read: Chromium's `finish()` only flushes). It does not change what is drawn.
 - Everything heavy holds `/tmp/slidev-stage-shots.lock` (the verbs take it themselves).
@@ -409,7 +426,8 @@ node bin/visuals.mjs shot pet-ring --probe --gl llvmpipe    # frame times on the
    `components/scenes/README.md`): imports only `three` and `../kit/sound.js`, `create<Name>Scene(canvas,
    container, opts)` → `{ setPaused, restart, dispose }`, its own rAF loop.
 2. Bump `version` and add a `CHANGELOG.md` heading; move or add presets if the story moved.
-3. `visuals shot ID --gl d3d12`; look at the frames. `--probe` (d3d12 and llvmpipe) if it draws more.
+3. `visuals shot ID --gl d3d12`; look at the frames, and at the motion (`visuals clip ID`). `--probe` (d3d12
+   and llvmpipe) if it draws more.
 4. `visuals golden ID` (it pins the module's sha256 for the new version), `visuals check ID`, `pnpm test`.
 5. A talk takes it with the package's tag (the owner's call) and points its wrapper at the package.
 

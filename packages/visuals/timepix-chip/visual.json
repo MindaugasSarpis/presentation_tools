@@ -1,0 +1,139 @@
+{
+  "id": "timepix-chip",
+  "version": "1.0.0",
+  "kind": "scienced",
+  "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [
+      "node",
+      "{dir}/build.mjs",
+      "--out",
+      "{outdir}"
+    ],
+    "outputs": {
+      "explainer.json": "timepix-chip-{version}.explainer.json",
+      "scene.glb": "timepix-chip-{version}.glb",
+      "stats.json": "timepix-chip-{version}.stats.json"
+    },
+    "tools": {
+      "node": "24, with zlib 1.3.2 (process.versions.zlib): it deflates the five PNG textures (lib/png.mjs), and build.mjs refuses another zlib",
+      "python": "3 (the outreach_talks env; stdlib only): draft/make_draft.py",
+      "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile for the diagram draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)",
+      "meshoptimizer": "0.25.0 (packages/visuals)"
+    },
+    "note": "draft/make_draft.py → Scienced's compiler (the pulse graph, the chip family, the capsule, LHCb's modules) + the module, the cut, the magnified pixel, the tracks and the frame from lib/timepix.mjs (timepix.js's sizes and particles) → one glb. Deterministic (seeded); two builds give the same bytes."
+  },
+  "data": {},
+  "build": {
+    "outputs": {
+      "timepix-chip-1.0.0.explainer.json": {
+        "sha256": "16d1e9d22188f163c58a4c28348b239f08d5ca3b03a5c9f7682b8e0307232063",
+        "size": 22020
+      },
+      "timepix-chip-1.0.0.glb": {
+        "sha256": "5294d5685a4903414e9f79a9f6190aa22f6c653effc78e29bc230c5ba6505492",
+        "size": 659308
+      },
+      "timepix-chip-1.0.0.stats.json": {
+        "sha256": "ee4ed690fbeb5027c64438eda12287149274b2ff772228b244f775551e2537de",
+        "size": 1552
+      }
+    }
+  },
+  "scienced": {
+    "slug": "timepix-chip",
+    "published": [],
+    "status": "ready to publish; not published. Publishing waits for the owner's word (on 14 Dec 2026 the owner chose PET, LHCb and the bubble chamber)."
+  },
+  "presets": {
+    "overview": {
+      "step": "overview"
+    },
+    "two-layers": {
+      "step": "two-layers"
+    },
+    "pixels": {
+      "step": "pixels"
+    },
+    "a-particle-crosses": {
+      "step": "a-particle-crosses"
+    },
+    "charge-drifts": {
+      "step": "charge-drifts"
+    },
+    "bump-bonds": {
+      "step": "bump-bonds"
+    },
+    "one-pixel": {
+      "step": "one-pixel"
+    },
+    "time-over-threshold": {
+      "step": "time-over-threshold"
+    },
+    "time-of-arrival": {
+      "step": "time-of-arrival"
+    },
+    "tracks": {
+      "step": "tracks"
+    },
+    "a-frame": {
+      "step": "a-frame"
+    },
+    "medipix-family": {
+      "step": "medipix-family"
+    },
+    "in-space": {
+      "step": "in-space"
+    },
+    "lhcb-velopix": {
+      "step": "lhcb-velopix"
+    },
+    "today": {
+      "step": "today"
+    }
+  },
+  "goldens": [
+    "overview",
+    "pixels",
+    "a-particle-crosses",
+    "one-pixel",
+    "tracks",
+    "a-frame"
+  ],
+  "budget": {
+    "nodes": 250,
+    "meshNodes": 147,
+    "instances": 237,
+    "trianglesPerStep": [
+      2020,
+      42588
+    ],
+    "bytes": 659308,
+    "textures": 5,
+    "phoneProxyMs": {
+      "swiftshaderLight": [
+        16.8,
+        44.5
+      ],
+      "swiftshaderDark": [
+        15.6,
+        48.4
+      ],
+      "d3d12": [
+        1.6,
+        3.5
+      ]
+    },
+    "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench, 15 Dec 2026): SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_10_SmartTechCERN",
+      "how": "the lecture's own timepix.js (<TimepixScene>) is this explainer's chip and its particles",
+      "pin": "talk/smarttech f20af9e"
+    }
+  ]
+}
