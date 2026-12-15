@@ -105,7 +105,7 @@ slide 13 does. `slidev-addon-visuals/pose` (`poseOf`) and `/presets` (`presetPos
 
 **A word beside a part.** A visual with `anchors` (lis-module: `block`, `fibre`, `top`; lhc-fcc-rings: `lhc`,
 `lhcEast`, `fcc`, `p8`, `fccShaft`, `centre`; globe: `vilnius`, and for its arc k `arc<k>`, its highest point, and
-`to<k>`, its far end) sends where they are on screen as each frame is drawn. `<VisualPin>` follows one,
+`to<k>`, its far end; these are pins only: the globe turns, so a pose cannot name them) sends where they are on screen as each frame is drawn. `<VisualPin>` follows one,
 so the word stays with its part while the camera or the form moves:
 
 ```html
@@ -169,8 +169,13 @@ its `lis-module-pulse`; for 1.1.0's file, which is not in whole millimetres, `di
 **Moving a talk's own copy to the library:**
 
 1. Add the addon.
-2. Change the object's `type` (`collab-globe` → `globe`, `idetector` →
-   `lhcb-shaded`, `detector` with `src: data/lis-module.bin` → `lis-module`).
+2. Change the object's `type` (`idetector` → `lhcb-shaded`, `detector` with `src: data/lis-module.bin` →
+   `lis-module`). The globe is different since 2.0.0: replace a `collab-globe` object whole with
+   `{ "type": "globe", "name": "globe", "pos": [0, 0, 0] }` and add only 2.0.0's fields (globe/builder.js's
+   header). Its old fields must go: `src` (2.0.0 reads only its own `globe-2.0.0.bin`; with another file it
+   draws nothing and warns in the console), and `size`, `coast`, `land`, `instCore`, `arcSize`, `outlineGain`,
+   `color`, `hot`, `lon`, `grains`, which kept their names and changed their meaning. For 1.0.0's globe, pin
+   visuals-v0.6.0.
 3. Drop the copy's registration from `setup/main.ts` and its files from
    `setup/` and `public/data/`. Add the library's types to `stage:check`
    (above).

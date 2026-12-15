@@ -208,9 +208,9 @@ export const RECIPES = {
     const kinds = {};
     const put = (kind, q, scale, rgb, bright) => { const r = rot(q); (kinds[kind] ||= []).push(all.length); all.push([r[0] * R * scale, r[1] * R * scale, r[2] * R * scale, rgb, bright]); };
     const color = lin(o.color || '#c4dcff'), hot = lin(o.hot || '#eef3ff'), lit = lin(o.lit || '#ffffff');
-    const width = { coast: 2.0, lakes: 1.5, land: 1.6, lithuania_land: 1.4, graticule: 1.2, outline: 2.4, cores: o.instCore ?? 3.8, arcs: 1.5 * (o.arcSize ?? 1) };
+    const width = { coast: 2.0, lakes: 1.5, land: 1.6, land_mid: 1.6 * (0.28 / 0.155) ** 0.4, land_far: 1.6 * (0.42 / 0.155) ** 0.4, lithuania_land: 1.4, graticule: 1.2, outline: 2.4, cores: o.instCore ?? 3.8, arcs: 1.8 * (o.arcSize ?? 1) };
     for (let i = 0; i < head.count; i++) {
-      const p = at + i * 8, q = dir(buf.readInt16LE(p) / 100, buf.readInt16LE(p + 2) / 100), kind = buf[p + 4] & 7;
+      const p = at + i * 8, q = dir(buf.readInt16LE(p) / 100, buf.readInt16LE(p + 2) / 100), kind = buf[p + 4] & 7, w = (buf[p + 4] >> 3) * 0.015;
       if (kind === 0) put('coast', q, 1.002, color, 0.85 * (o.coast ?? 1));
       else if (kind === 7) put('lakes', q, 1.002, color, 0.5 * (o.lakes ?? 1));
       else if (kind === 2) put('graticule', q, 1, color, 0.3 * (o.graticule ?? 1));
@@ -219,7 +219,9 @@ export const RECIPES = {
         const e = buf[p + 5] / 255, sh = buf[p + 6] / 255;
         const tone = clamp(0.4 + 0.5 * e + (o.relief ?? 1) * 1.5 * (sh - 0.707), 0.12, 1), rgb = mix3(color, hot, clamp(1.15 * e + (sh - 0.707), 0, 1));
         if (kind === 6) put('lithuania_land', q, 1, mix3(rgb, lit, 0.8), 0.42 * (o.lithuania ?? 1));
-        else put('land', q, 1, rgb, (o.land ?? 1) * tone);
+        // the builder draws a land grain 1.6·(w/0.155)^0.4 px wide, w its spacing: here three widths (Europe's,
+        // Eurasia's, the rest's), a node one width
+        else put(w < 0.22 ? 'land' : w < 0.35 ? 'land_mid' : 'land_far', q, 1, rgb, (o.land ?? 1) * tone);
       }
     }
     // the institutes: a grain each, a place's about it in a sunflower (the builder's layout)

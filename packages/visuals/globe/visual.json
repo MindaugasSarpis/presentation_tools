@@ -5,8 +5,8 @@
   "builders": [
     "globe"
   ],
-  "licence": "Data: public domain (Natural Earth; NOAA ETOPO5); LHCb institutes' places from CERN's Greybook (public listing, city level). Code: MIT.",
-  "credit": "Natural Earth (public domain); relief: NOAA ETOPO5 (public domain); LHCb institutes: CERN Greybook",
+  "licence": "Data: public domain (Natural Earth; NOAA ETOPO5); LHCb institutes' places from CERN's Greybook (public listing, city level), 15 of them located with OpenStreetMap Nominatim (© OpenStreetMap contributors, ODbL). Code: MIT.",
+  "credit": "Natural Earth (public domain); relief: NOAA ETOPO5 (public domain); LHCb institutes: CERN Greybook; places: Natural Earth and © OpenStreetMap contributors",
   "inputs": [
     {
       "name": "ne_10m_coastline.geojson",
@@ -48,7 +48,7 @@
       "sha256": "239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255",
       "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_0_countries.geojson",
       "licence": "public domain (Natural Earth)",
-      "provenance": "Natural Earth v5.1.2 (tag f1890d9f152c896d250a77557a5751a93d494776); only Lithuania's polygon (ADM0_A3 LTU) is read: its ring and which land grains lie inside it. No other border is drawn"
+      "provenance": "Natural Earth v5.1.2 (tag f1890d9f152c896d250a77557a5751a93d494776); only Lithuania's polygons (ADM0_A3 LTU: the mainland and its part of the Curonian Spit) are read: their rings and which land grains lie inside them. No other border is drawn"
     },
     {
       "name": "ETOPO5.DAT",
@@ -61,7 +61,7 @@
       "name": "globe-base.json",
       "sha256": "02460ae113aea8f81406f901439820fdf7e23b65d7c5a71b1a8c79128ed2def2",
       "path": "input/globe-base.json",
-      "licence": "public domain (Natural Earth 1:50m coasts, 1:110m land) and public institute places",
+      "licence": "public domain (Natural Earth 1:50m coasts, 1:110m land); public institute places, 15 of them from OpenStreetMap Nominatim (© OpenStreetMap contributors, ODbL)",
       "provenance": "talks/2026_12_21_LPPM/public/data/globe.json at outreach_talks 956435c, before the 13 Dec re-bake: Innoday's globe of 21 Oct 2026 (coast 1:50m v5.1.2, land 1:110m; 111 LHCb institutes at 92 places from CERN's Greybook API, retrieved 2026-10-21; places from Natural Earth 1:10m populated places and OpenStreetMap Nominatim). Since 2.0.0 the bake reads only its institutes (`inst`, `count`)."
     }
   ],
@@ -88,8 +88,8 @@
   "data": {
     "globe-2.0.0.bin": {
       "release": "visuals-data",
-      "size": 1138112,
-      "sha256": "ce400040f968563291e770b502a02fb49ac7b24bb93b8110dd0f17eea6e9b8c1",
+      "size": 1143776,
+      "sha256": "52a2a8899fc0f00fa13599b87da6834d8056a31e11162b821743fbacec1049ce",
       "from": "visuals bake globe, 2026-12-15"
     }
   },
@@ -121,7 +121,7 @@
       0.74
     ],
     "night": 0.5,
-    "grains": 153400,
+    "grains": 154100,
     "delay": 1.5,
     "arcsDelay": 0.3,
     "sparks": 0.75,
@@ -321,23 +321,23 @@
     }
   },
   "budget": {
-    "grains": 153400,
+    "grains": 154100,
     "drawCalls": 3,
-    "frameMs": 4,
+    "frameMs": 8,
     "tiers": {
-      "0": 153400,
-      "1": 153400,
-      "2": 57400,
-      "3": 29000
+      "0": 154100,
+      "1": 154100,
+      "2": 56500,
+      "3": 28400
     },
-    "notes": "Tier 0 and 1 draw every grain (the show machine, an M-series Mac, starts at tier 1, so the designed look is kept within the stage's 160 000 there): 140 723 from the bake, 9 000 in the halo, 115 nodes, about 3 600 in the sparks and the arcs. Tier 2 and 3 take the bake's even shares (rank < 84, < 40), each grain larger. Probe on d3d12 (RTX 5080): 60 fps at tier 0 and at tier 2 (capped by the display), as 1.0.0. On llvmpipe (a CPU renderer, the proxy for a weak GPU here) at 1600x900: 12 to 14 fps at tier 0 (1.0.0: 13.5 to 14, with 61 000 grains), 18.5 to 21 fps at tier 2. Not measured on an Intel UHD 620 or on the Mac."
+    "notes": "Tier 0 and 1 draw every grain (the show machine, an M-series Mac, starts at tier 1, so the designed look is kept within the stage's 160 000 there): 141 431 from the bake, 9 000 in the halo, 113 nodes, about 3 600 in the sparks and the arcs. Tier 2 and 3 thin by the bake's ranks, each grain then larger: the land at rank < 100 and < 44 (a Poisson-disc order: even at any threshold), a line's grains at rank < 64 and < 32 (every 4th and every 8th along it). Probe on d3d12 (RTX 5080): 60 fps at tier 0 and at tier 2 (capped by the display), as 1.0.0. On llvmpipe (a CPU renderer, the proxy for a weak GPU here) at 1600x900: 12 to 14 fps at tier 0 (1.0.0: 13.5 to 14, with 61 000 grains), 19.5 to 21.5 fps at tier 2. Not measured on an Intel UHD 620 or on the Mac. `frameMs` is the brief's limit for a weak laptop GPU, a target, not a measurement."
   },
   "usedBy": [
     {
       "talk": "2026_12_21_LPPM",
       "branch": "talk/lppm",
-      "how": "setup/globe.js as `collab-globe`, data/globe.json (this file) and data/lithuania-lonlat.json; slides 5-9",
-      "pin": "slidev-videos#v1.0.0-rc.8"
+      "how": "`type: globe` in public/data/space.json (the library's, since globe 2.0.0; before: setup/globe.js as `collab-globe` with its own data); slides 6 and 9",
+      "pin": "slidev-videos#visuals-v0.7.0"
     },
     {
       "talk": "2026_00_00_MasterTalk",
@@ -372,6 +372,12 @@
         "land": {
           "name": "land"
         },
+        "land_mid": {
+          "name": "land_eurasia"
+        },
+        "land_far": {
+          "name": "land_world"
+        },
         "lithuania_land": {
           "name": "lithuania_land"
         },
@@ -396,6 +402,8 @@
           "coasts",
           "lakes",
           "land",
+          "land_eurasia",
+          "land_world",
           "lithuania_land",
           "graticule",
           "institutes",
@@ -407,6 +415,8 @@
           "coasts",
           "lakes",
           "land",
+          "land_eurasia",
+          "land_world",
           "lithuania_land",
           "graticule",
           "institutes",
@@ -418,6 +428,8 @@
           "coasts",
           "lakes",
           "land",
+          "land_eurasia",
+          "land_world",
           "lithuania_land",
           "graticule",
           "institutes",
@@ -439,9 +451,9 @@
       ],
       "credits": "Coastlines and land: Natural Earth (public domain). The places of LHCb's institutes: CERN Greybook, at city level (Natural Earth populated places and OpenStreetMap Nominatim, © OpenStreetMap contributors). Made with slidev-addon-visuals.",
       "sha256": {
-        "points-dark": "03f60b495b5da77edf98a349866e691639545182234d21ab8a946f973407d91d",
-        "instanced-dark": "877739cc62f4215fbbbacff23a47991b9402074a326f4abea3323ed28cbb77d0",
-        "points-light": "bb6b4e710eef3b45fd6c3215199b3729e54014b384af04b50a4b0d4d6dddedf9"
+        "points-dark": "4d781c3cae7053b28f5f99cfdc79237ac457939194dcce4b8eddff00fdfaf1c0",
+        "instanced-dark": "ef9f796475ba06e52df3453461fa0274359cfc8d178700fcbd045338e69a69cb",
+        "points-light": "d5fff7d53a2012e038a9decb7a0c104917cd1f18d625b9d150776943abe03d2e"
       }
     }
   },

@@ -28,13 +28,16 @@
 //     color?, hot?, lit?, light?: [x, y, z] (where the day side's light comes from, world frame), night?: 0.5,
 //     delay?: 1.5 (world s from step 1 to the forming), arcsDelay?: 0.3 (the same, forming at step 2),
 //     hub?: [lon, lat] (the sparks' origin; CERN's place in the data when not given), sparks?: 0.75 (0: none),
-//     instSpan?: 4.2 (s over which the institutes light), instCore?: 3.4 (px), instDim?: 0.2 (at step 2), beacon?: 3.8 (s),
+//     instSpan?: 4.2 (s over which the institutes light), instCore?: 3.8 (px), instDim?: 0.2 (at step 2), beacon?: 3.8 (s),
 //     arcsLon?: 18, arcsHold?: 1.6 (s), arcsTurn?: 6.5 (s), focusLon?: 60, sway?: 2 (deg), swayPeriod?: 90 (s),
-//     from?: [lon, lat], arcs?: [{ to: [lon, lat], lift?: 0.16, side?: 0, dash?: false, delay?: s, travel?: s, period?: s }],
+//     from?: [lon, lat], arcs?: [{ to: [lon, lat], lift?: 0.16, side?: 0, dash?: false, delay?: s, travel?: s, period?: s,
+//       tail?: 9 (a packet's tail, degrees of arc) }],
 //     arcSize?: 1 }
 //
 // Pins (`slidev-visuals:pin`, <VisualPin of="globe" anchor="…">): `vilnius`, and for arc k `arc<k>` (its
-// highest point) and `to<k>` (its far end). They follow the turn.
+// highest point) and `to<k>` (its far end). They follow the turn. They are pins only, not places a pose can
+// name (`at: globe-vilnius` does not resolve): the globe turns under the camera.
+// Gone since 1.0.0: the exports `collab` and `T`'s old keys (Innoday's photo dissolving into the globe).
 import meta from './visual.json'
 import { withDefaults } from '../lib/defaults.js'
 import { pinEvents } from '../lib/pins.js'
@@ -50,7 +53,7 @@ export const T = {
   show: 1.9,    // the Earth appears, outward from Europe
   inst: 0.9,    // the first institute (the hub) lights; the rest over `instSpan`
   vilnius: 0.7, // Vilnius, after the last of the others
-  settle: 1.6,  // … and its ring has gone out: the form stands
+  settle: 2.7,  // … and its first ring (2.6 s) has gone out: the form stands
   arcs: 1.3,    // step 2: the first arc leaves
 }
 
@@ -101,11 +104,13 @@ void main() {
 // 6 Lithuania's land, 7 lake shore; 4 the halo at the limb (the builder's own: position = (cos, sin, height))
 const EARTH_VERT = HEAD + /* glsl */ `
 attribute vec4 aK;
-uniform float uShow, uThin, uThinGain, uThinInv, uSize, uCoast, uLand, uRelief, uGrat, uLake, uOutline, uLt, uLtLand, uAtmo, uNight;
+uniform float uShow, uThin, uThinGain, uThinInv, uThinLine, uThinLineGain, uThinLineInv, uSize, uCoast, uLand, uRelief, uGrat, uLake, uOutline, uLt, uLtLand, uAtmo, uNight;
 uniform vec3 uColor, uHot, uLit, uLight, uFocus;
 void main() {
-  if (uFar < 0.002 || uShow <= 0.0 || aK.w >= uThin) { hide(); return; }
   float kind = mod(aK.x, 8.0), w = floor(aK.x / 8.0) * 0.015;
+  // a line's grains (coast, graticule, Lithuania's ring, lake shore) thin by halves, so those kept stay evenly spaced
+  bool line = kind < 0.5 || (kind > 1.5 && kind < 2.5) || (kind > 4.5 && kind < 5.5) || kind > 6.5;
+  if (uFar < 0.002 || uShow <= 0.0 || aK.w >= (line ? uThinLine : uThin)) { hide(); return; }
   vec3 c = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   vec3 toC = cameraPosition - c; float D = length(toC); toC /= D;
   float a = 0.0, d = 1.0, form = 0.0; vec3 col = uColor; vec4 mv;   // form: 1 a line's grain, 2 a field's
@@ -153,10 +158,10 @@ void main() {
   }
   gl_Position = projectionMatrix * mv;
   float z = -mv.z;
-  d *= uSize * uThinGain * reach(z);
+  d *= uSize * (line ? uThinLineGain : uThinGain) * reach(z);
   float sp = w * 0.0174533 * uR * pxPer(z);
   if (form > 1.5) a *= areaGain(sp * sqrt(uThinInv), drawn(d));
-  else if (form > 0.5) a *= lineGain(sp * uThinInv, drawn(d));
+  else if (form > 0.5) a *= lineGain(sp * uThinLineInv, drawn(d));
   vColor = col;
   disc(d, a * uFar * smoothstep(0.5, 1.5, z));
 }`
@@ -274,9 +279,10 @@ function buildGlobe(o, ctx) {
   g.position.set(P[0] || 0, P[1] || 0, P[2] || 0)
   const R = o.radius ?? 3.8
   const tier = Math.max(0, Math.min(3, ctx.tier ?? 0))
-  // fewer grains on a lower tier: the bake's ranks give an even share, each grain then larger, the same light in all
-  // (tier 0 and 1 draw every grain: 153 000 with the halo and the light; tier 2 57 000; tier 3 29 000)
-  const thin = [256, 256, 84, 40][tier]
+  // fewer grains on a lower tier, each then larger. The land's ranks are a Poisson-disc order, so any threshold
+  // leaves an even set; a line's are its grains' places along it bit-reversed, even only at halvings: 64 is every
+  // 4th grain, 32 every 8th. (Tier 0 and 1 draw every grain.)
+  const thin = [256, 256, 100, 44][tier], thinLine = [256, 256, 64, 32][tier]
   const color = lin(o.color || '#c4dcff'), hot = lin(o.hot || '#eef3ff'), litc = lin(o.lit || '#ffffff')
   const V3 = (a) => new Vector3(a[0], a[1], a[2])
   const uRot = { value: new Matrix3() }
@@ -292,12 +298,13 @@ function buildGlobe(o, ctx) {
   const light = V3(o.light || [-0.45, 0.5, 0.74]).normalize()
   const focus = V3(dir(...(o.from || [25.28, 54.69])))
   const earthMat = material(EARTH_VERT, DISC_FRAG, {
-    uShow: { value: 0 }, uThin: { value: thin }, uThinGain: { value: Math.pow(256 / thin, 0.45) }, uThinInv: { value: 256 / thin }, uSize: { value: o.size ?? 1 },
+    uShow: { value: 0 }, uThin: { value: thin }, uThinGain: { value: Math.pow(256 / thin, 0.45) }, uThinInv: { value: 256 / thin },
+    uThinLine: { value: thinLine }, uThinLineGain: { value: Math.pow(256 / thinLine, 0.3) }, uThinLineInv: { value: 256 / thinLine }, uSize: { value: o.size ?? 1 },
     uCoast: { value: o.coast ?? 1 }, uLand: { value: o.land ?? 1 }, uRelief: { value: o.relief ?? 1 }, uGrat: { value: o.graticule ?? 1 },
     uLake: { value: o.lakes ?? 1 }, uOutline: { value: o.outlineGain ?? 1 }, uLtLand: { value: o.lithuania ?? 1 }, uAtmo: { value: o.atmosphere ?? 1 },
     uNight: { value: o.night ?? 0.5 }, uLight: { value: light }, uFocus: { value: focus },
   })
-  const nodeMat = material(NODE_VERT, NODE_FRAG, { uInstDim: { value: 1 }, uCore: { value: o.instCore ?? 3.8 }, uBeacon: { value: Math.max(1.5, o.beacon ?? 3.8) } })
+  const nodeMat = material(NODE_VERT, NODE_FRAG, { uInstDim: { value: 1 }, uCore: { value: Math.max(0.5, o.instCore ?? 3.8) }, uBeacon: { value: Math.max(1.5, o.beacon ?? 3.8) } })
   const lightMat = material(LIGHT_VERT, DISC_FRAG, { uArcSize: { value: o.arcSize ?? 1 }, uSpark: { value: o.sparks ?? 0.75 } })
   const u = shared, ue = earthMat.uniforms, un = nodeMat.uniforms
 
@@ -308,9 +315,10 @@ function buildGlobe(o, ctx) {
 
   // the arcs, as the shader draws them (for the pins)
   const from = dir(...(o.from || [25.28, 54.69]))
-  const arcList = (o.arcs || []).map((arc, k) => {
-    const B = dir(...arc.to), om = Math.max(1e-3, angle(from, B))
-    const travel = arc.travel ?? 0.9 + 2.0 * Math.pow(om / 1.3, 0.7)
+  // (an arc to where it starts has no direction: left out)
+  const arcList = (o.arcs || []).filter((arc) => angle(from, dir(...arc.to)) > 2e-3).map((arc, k) => {
+    const B = dir(...arc.to), om = angle(from, B)
+    const travel = Math.max(0.2, arc.travel ?? 0.9 + 2.0 * Math.pow(om / 1.3, 0.7))
     const tail = Math.min(0.5, (arc.tail ?? 9) * D2R / om)
     return { B, om, lift: arc.lift ?? 0.16, side: arc.side ?? 0, dash: arc.dash ? 1 : 0, delay: arc.delay ?? k * 0.6, travel, tail, period: Math.max(arc.period ?? 3.4, travel * (1 + tail) + 0.25) }
   })
@@ -333,7 +341,7 @@ function buildGlobe(o, ctx) {
   const asset = (src) => ctx.asset('/' + String(src).replace(/^\//, ''))
   const onDraw = (renderer, scene, camera, pin) => {
     u.uView.value = viewScale(renderer)
-    if (u.uMaxPS.value === 256) { const gl = renderer.getContext(); u.uMaxPS.value = Math.min(1024, gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 256) - 0.5 }
+    if (u.uMaxPS.value === 256) { const gl = renderer.getContext(); const range = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE); if (range) u.uMaxPS.value = Math.min(1024, range[1] || 256) - 0.5 }   // null on a lost context: asked again
     pin?.(renderer, scene, camera)
   }
   fetch(asset(o.src)).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + o.src); return r.arrayBuffer() }).then((buf) => {
@@ -387,7 +395,8 @@ function buildGlobe(o, ctx) {
         np.push(q[0] / l, q[1] / l, q[2] / l); nn.push(p.start + 0.05 * k, p.n, p.v, random()); nm.push(0, 0, 0, 1)
       }
     }
-    for (const arc of arcList) { np.push(...arc.B); nn.push(0, 1, 0, random()); nm.push(1, arc.delay, arc.travel, arc.dash ? 1e6 : arc.period) }
+    // a solid arc's far end, which pulses as each packet lands (a dashed arc carries none: no node)
+    for (const arc of arcList) if (!arc.dash) { np.push(...arc.B); nn.push(0, 1, 0, random()); nm.push(1, arc.delay, arc.travel, arc.period) }
     const ng = new BufferGeometry()
     ng.setAttribute('position', new BufferAttribute(new Float32Array(np), 3))
     ng.setAttribute('aN', new BufferAttribute(new Float32Array(nn), 4))
@@ -431,7 +440,7 @@ function buildGlobe(o, ctx) {
   let mode = 0                     // 1 turning, 2 at the focus
   let cBase = lon0, cT = 0, cTurn = turn, cNow = lon0   // step 1: C = cBase − cTurn (1 − exp(−x / tau)) − creep x, x = t − cT
   let fFrom = lon0, fT = 0         // step 2: at fFrom from fT for arcsHold s, then to the focus over arcsTurn s
-  let arcT0 = null, busyUntil = 0
+  let arcT0 = null, busyUntil = 0, begun = false
   const wp = new Vector3()
   const sm5 = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (x * 6 - 15) + 10) }
   const near = (a, b) => b + ((a - b + 540) % 360) - 180   // a, brought within half a turn of b
@@ -449,8 +458,8 @@ function buildGlobe(o, ctx) {
         else {
           if (!shown) {
             // from nothing: it forms. At step 2 with Europe in front (arcsLon), the institutes lit
-            shown = true; whole = s >= 2
-            tForm = t + (whole ? o.arcsDelay ?? 0.3 : o.delay ?? 0)
+            shown = true; whole = s >= 2; begun = false
+            tForm = t + (whole ? o.arcsDelay ?? 0.3 : o.delay ?? 1.5)
             ue.uShow.value = 0; u.uInstShow.value = 0; u.uLt.value = whole ? 1 : 0; un.uInstDim.value = whole ? o.instDim ?? 0.2 : 1
             cBase = lon0; cT = tForm; cTurn = turn; cNow = whole ? arcsLon : lon0
             busyUntil = tForm + (whole ? T.show : T.inst + tVil + T.settle)
@@ -458,7 +467,7 @@ function buildGlobe(o, ctx) {
           }
           if (s >= 2 && mode !== 2) {
             mode = 2; fFrom = near(cNow, focusLon); fT = whole ? tForm : t
-            arcT0 = Math.max(t, tForm) + T.arcs
+            if (arcT0 == null) arcT0 = Math.max(t, tForm) + T.arcs   // (back at step 2 while they fade: they go on)
             busyUntil = Math.max(busyUntil, arcT0 + arcsEnd + 0.8, fT + arcsHold + arcsTurn)
           } else if (s < 2 && mode !== 1) {
             if (mode === 2) { cBase = cNow; cT = t; cTurn = 0 }   // back from the arcs: on from where it stands
@@ -466,15 +475,24 @@ function buildGlobe(o, ctx) {
           }
         }
       }
-      // warm: its programs and buffers are made over the first frames after the data is in, hidden, not on arrival
-      g.visible = shown || (loaded && !failed && warm < 3)
+      if (cam) { g.getWorldPosition(wp); u.uFar.value = 1 - Math.min(1, Math.max(0, (wp.distanceTo(cam) - 40) / 25)) }
+      // warm: its programs and buffers are made over the first frames after the data is in, hidden, not on arrival.
+      // Far from the camera (another station's slide that left its step on) nothing of it is drawn.
+      g.visible = (shown && u.uFar.value > 0.002) || (loaded && !failed && warm < 3)
       if (loaded && !failed && warm < 3 && !shown) warm++
       if (!loaded || failed) return
+      // the data came after the forming's start (a slow line, a page opened on its slide): the sequence starts
+      // now, whole, not part-way through
+      if (shown && !begun) {
+        begun = true
+        const late = t - tForm
+        if (late > 0) { tForm += late; cT += late; if (mode === 2 && whole) fT += late; if (arcT0 != null) arcT0 += late; busyUntil += late }
+      }
       const e = t - tForm
       const show = shown ? sm5(e / T.show) : 0
       ue.uShow.value = shown ? 1.2 * show : 0
       u.uInstShow.value = show
-      u.uInstT.value = !shown ? -1 : whole ? 1e4 : e - T.inst
+      u.uInstT.value = !shown ? -1 : whole ? e + 1000 : e - T.inst   // (whole: every institute long lit, and Vilnius' beacon running)
       // Lithuania lights with Vilnius
       const ltOn = shown && (whole || e - T.inst > tVil)
       u.uLt.value += ((ltOn ? 1 : 0) - u.uLt.value) * Math.min(1, dt * 2.2)
@@ -497,7 +515,6 @@ function buildGlobe(o, ctx) {
       u.uArcFade.value = Math.max(0, Math.min(1, u.uArcFade.value + (fadeTo ? 1 : -1) * dt / 0.9))
       if (!fadeTo && u.uArcFade.value <= 0) arcT0 = null
       u.uArcT.value = arcT0 == null ? -1 : t - arcT0
-      if (cam) { g.getWorldPosition(wp); u.uFar.value = 1 - Math.min(1, Math.max(0, (wp.distanceTo(cam) - 40) / 25)) }
     },
     dispose() { alive = false; steps.off() },
   }

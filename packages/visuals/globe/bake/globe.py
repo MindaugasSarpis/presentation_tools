@@ -8,7 +8,7 @@ INPUT_DIR holds (all pinned in visual.json `inputs`):
   ne_10m_coastline.geojson, ne_50m_coastline.geojson   Natural Earth v5.1.2 (public domain)
   ne_10m_land.geojson, ne_50m_land.geojson
   ne_10m_lakes.geojson
-  ne_10m_admin_0_countries.geojson                     only Lithuania's polygon is read
+  ne_10m_admin_0_countries.geojson                     only Lithuania's polygons are read
   ETOPO5.DAT                                           NOAA NGDC, 5-minute relief (public domain)
 globe-base.json gives the institutes (Innoday's list of 21 Oct 2026, as 1.0.0 had them).
 
@@ -20,9 +20,9 @@ What it writes (one file, little-endian):
   kind 0 coast            a: 1 in a detail box (1:10m), 0 elsewhere (1:50m)
        1 land             a: elevation, 255*sqrt(m/5500);  b: hillshade, 255*shade (light from the north-west)
        2 graticule        every 15 degrees, over the sea only
-       5 Lithuania's ring
+       5 Lithuania's ring (its mainland's, and that of its part of the Curonian Spit)
        6 land in Lithuania (a, b as land)
-       7 lake shore
+       7 lake shore (and a lake's islands' shores)
   rank: a grain's place in its thinning order. Grains with rank < 64 are an even quarter of their kind,
   rank < 128 an even half (a line: every 4th and every 2nd grain along it; the land: the points of a wider
   Poisson-disc pass), so a lower tier draws fewer grains without holes.
@@ -187,12 +187,15 @@ for f in features('ne_10m_lakes.geojson'):
         ring = [tuple(p[:2]) for p in poly[0]]
         a = np.array(ring)
         cy = math.cos(math.radians(float(a[:, 1].mean())))
-        area = 0.5 * abs(float(np.dot(a[:-1, 0], a[1:, 1]) - np.dot(a[1:, 0], a[:-1, 1]))) * cy
+        area = 0.5 * abs(math.fsum(a[:-1, 0] * a[1:, 1] - a[1:, 0] * a[:-1, 1])) * cy   # fsum: the same on every CPU
         cx, cyy = float(a[:, 0].mean()), float(a[:, 1].mean())
         det = in_detail((cx, cyy))
         if (det and area >= LAKE_MIN_DEG2) or (not det and (pr.get('scalerank') if pr.get('scalerank') is not None else 9) <= LAKE_WORLD_RANK and area >= 0.15):
-            lake_paths.append((Path(a), a[:, 0].min(), a[:, 0].max(), a[:, 1].min(), a[:, 1].max()))
-            n_lake += along(dp(ring, TOL_DETAIL if det else 0.03), SP_DETAIL * 1.3 if det else SP_WORLD * 1.3, 7, a=1 if det else 0)
+            # its islands are land: their grains stay, and their shores are drawn too
+            holes = [[tuple(q[:2]) for q in h] for h in poly[1:]]
+            lake_paths.append((Path(a), a[:, 0].min(), a[:, 0].max(), a[:, 1].min(), a[:, 1].max(), [Path(np.array(h)) for h in holes]))
+            for line in [ring] + holes:
+                n_lake += along(dp(line, TOL_DETAIL if det else 0.03), SP_DETAIL * 1.3 if det else SP_WORLD * 1.3, 7, a=1 if det else 0, closed_min=MIN_RING)
 
 # ---- Lithuania ---------------------------------------------------------------------------------
 lt_polys = []
@@ -201,10 +204,11 @@ for f in features('ne_10m_admin_0_countries.geojson'):
         lt_polys = polys_of(f['geometry'])
 assert lt_polys, 'Lithuania not found'
 lt_polys.sort(key=lambda p: -len(p[0]))
-lt_ring = [tuple(p[:2]) for p in lt_polys[0][0]]
-lt_path = Path(np.array(lt_ring))
-lt_box = (min(p[0] for p in lt_ring), min(p[1] for p in lt_ring), max(p[0] for p in lt_ring), max(p[1] for p in lt_ring))
-n_lt_ring = along(dp(lt_ring, LT_TOL), LT_SP, 5)
+lt_rings = [[tuple(p[:2]) for p in poly[0]] for poly in lt_polys]   # the mainland, and its part of the Curonian Spit
+lt_paths = [Path(np.array(r)) for r in lt_rings]
+lt_all = [p for r in lt_rings for p in r]
+lt_box = (min(p[0] for p in lt_all), min(p[1] for p in lt_all), max(p[0] for p in lt_all), max(p[1] for p in lt_all))
+n_lt_ring = sum(along(dp(r, LT_TOL), LT_SP, 5) for r in lt_rings)
 
 # ---- relief ------------------------------------------------------------------------------------
 # ETOPO5: 2160 rows from 90N, 4320 columns from 0E eastward, big-endian int16 metres, a value a 5' cell corner
@@ -288,16 +292,21 @@ land = np.zeros(len(c_lon), bool)
 land[det] = on_polys(c_lon[det], c_lat[det], 'ne_10m_land.geojson')
 land[~det] = on_polys(c_lon[~det], c_lat[~det], 'ne_50m_land.geojson')
 pts2 = np.column_stack([c_lon, c_lat])
-for p, x0, x1, y0, y1 in lake_paths:
+for p, x0, x1, y0, y1, holes in lake_paths:
     m = land & (c_lon >= x0) & (c_lon <= x1) & (c_lat >= y0) & (c_lat <= y1)
     if m.any():
         idx = np.where(m)[0]
-        land[idx[p.contains_points(pts2[idx])]] = False
+        wet = p.contains_points(pts2[idx])
+        for h in holes:
+            if wet.any():
+                wet &= ~h.contains_points(pts2[idx])
+        land[idx[wet]] = False
 c_lon, c_lat = c_lon[land], c_lat[land]
 in_lt = np.zeros(len(c_lon), bool)
 m = (c_lon >= lt_box[0]) & (c_lon <= lt_box[2]) & (c_lat >= lt_box[1]) & (c_lat <= lt_box[3])
 idx = np.where(m)[0]
-in_lt[idx[lt_path.contains_points(np.column_stack([c_lon[idx], c_lat[idx]]))]] = True
+for lt_path in lt_paths:
+    in_lt[idx[lt_path.contains_points(np.column_stack([c_lon[idx], c_lat[idx]]))]] = True
 r_deg = spacing(c_lon, c_lat)
 r_deg[in_lt] = R_LT
 xyz = np.column_stack([np.cos(c_lat * D2R) * np.sin(c_lon * D2R), np.sin(c_lat * D2R), np.cos(c_lat * D2R) * np.cos(c_lon * D2R)])
