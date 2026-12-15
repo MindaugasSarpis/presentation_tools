@@ -71,10 +71,10 @@ keeps its own copies until it is moved to the package.
 
 ## In a talk
 
-Pin a tag (the newest: `visuals-v0.8.1`; the package's `CHANGELOG.md` lists each tag's visuals):
+Pin a tag (the newest: `visuals-v0.9.0`; the package's `CHANGELOG.md` lists each tag's visuals):
 
 ```json
-"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.8.1&path:/packages/visuals"
+"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.9.0&path:/packages/visuals"
 ```
 
 ```yaml

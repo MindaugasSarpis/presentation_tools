@@ -1,6 +1,6 @@
 # slidev-addon-visuals
 
-## 0.9.0 (16 Dec 2026, unreleased)
+## 0.9.0 (16 Dec 2026)
 
 - A design pass on the scene cores: `bragg-peak`, `cloud-chamber`, `dipole`, `magnetic-tracks`, `spectral-xray`, `timepix`, `touch`, `trigger` and `web` 1.1.0 (each core's `CHANGELOG.md` says what changed and gives its frame times before and after). How each scene's own parts read: tones, light, edges, small things seen from afar. Nothing is added round a scene. The physics, presets, sounds and options are 1.0.0's, and so are the cameras and the timing but for two things their changelogs say: `timepix`'s camera ends lower and closer (from 17 s on), and `dipole`'s beams show through the steel sooner. A talk's wrapper changes nothing; the picture on its slide does, as each changelog says, so look at the slide and at the corners where its numbers stand. `pet-ring` stays 1.0.0. No talk's pin moves with this: the Smart technologies lecture keeps its own copies.
 - `timepix-chip` 1.0.0, new (kind `scienced`): the Timepix explainer for Scienced, 15 steps, the lecture scene's chip at 125 times life size with a cut through its layers and the 14 Dec draft's diagrams in one glb of 659,308 B. Built, checked with Scienced's own checks and not published.
