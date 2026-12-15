@@ -21,7 +21,7 @@
     "tools": {
       "node": "24",
       "python": "3 (the outreach_talks env): body/make_draft.py; lib/bake.py with numpy 2.5.0, Pillow 12.2.0, libwebp 1.6.0 (build.mjs checks them: the pinned bytes need them)",
-      "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile for the body draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default /tmp/scienced-prod)",
+      "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile for the body draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)",
       "meshoptimizer": "0.25.0 (packages/visuals)"
     },
     "note": "body/make_draft.py → Scienced's compiler (the body scene) + the ring from lib/pet-ring.mjs (pet-ring.js's numbers and events) + lib/bake.py (the line sum and the reconstruction, WebP) → one glb. Deterministic (seeded); two builds give the same bytes."

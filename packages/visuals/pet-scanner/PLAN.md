@@ -21,9 +21,10 @@ The plan below was the starting point. What `build.mjs` makes differs in three w
   pet-ct, cern-1977, today (body).
 
 Files: `build.mjs` (the scene, the clips, the manifest), `text.mjs` (the words and sources),
-`lib/pet-ring.mjs` (the lecture's numbers and events), `lib/gltf.mjs`, `lib/shapes.mjs`, `lib/bake.py`
-(the two textures), `body/make_draft.py`, `journey.mjs` (clips, timed stills and frame times in Scienced's
-runtime). `build/` is made by `node build.mjs` and is not committed; the same inputs give the same bytes.
+`lib/pet-ring.mjs` (the lecture's numbers and events), `lib/bake.py`
+(the two textures), `body/make_draft.py`. Shared with the other explainers, in `../lib/scienced/`: `gltf.mjs`
+(the glb writer), `shapes.mjs` (the meshes) and `journey.mjs` (clips, timed stills and frame times in
+Scienced's runtime). `build/` is made by `node build.mjs` and is not committed; the same inputs give the same bytes.
 
 ## Which PET
 
@@ -33,7 +34,7 @@ components/scenes/pet-ring.js; lecture slide `<PetScene>`), the detailed one:
 - the two 511 keV photons of each annihilation;
 - the lines of response, and the image of a hot spot building from them.
 
-The new Fable draft (`../pet-scan/`) is a simpler model of about 160 parts. Both stay in the comparison;
+The earlier draft (`../pet-scan/`) is a simpler model of about 160 parts. Both stay in the comparison;
 the zoom-in is built on `pet-ring`'s geometry and look.
 
 ## The journey (one explainer, one continuous camera path)

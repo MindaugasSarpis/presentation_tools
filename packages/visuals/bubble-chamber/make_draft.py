@@ -9,7 +9,7 @@ text.json beside this file; labels are set here with their anchors.
     visuals check bubble-chamber       # draft → Scienced's compiler (pinned commit) → pinned bytes, twice
 
 Library unit bubble-chamber (packages/visuals/bubble-chamber); history: scienced/bubble-chamber on
-presentation_tools feat/scienced-explainers (Fable, 14 Dec 2026).
+presentation_tools feat/scienced-explainers (14 Dec 2026).
 
 Conventions: the beam runs along +x at y = 1.6; the field points up (+y), so seen from above a
 positive track turns clockwise and a negative one anticlockwise. An id starting `at_` is an

@@ -19,7 +19,7 @@
     },
     "tools": {
       "python": "3 (stdlib only)",
-      "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default /tmp/scienced-prod)"
+      "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
     },
     "note": "make_draft.py builds the draft from its own geometry and text.json; Scienced's compiler turns it into explainer.json and scene.glb. Deterministic: the build from source gives the published bytes."
   },

@@ -4,7 +4,7 @@
 // clip), recorded as one MP4; or stills of single steps at a chosen moment of their clips.
 // Run it under the render lock.
 //
-//   flock /tmp/slidev-stage-shots.lock node scienced/pet-zoom/journey.mjs <folder> --out DIR
+//   flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs <folder> --out DIR
 //        [--mode clip|stills|bench] [--steps a,b] [--dwell 3.4] [--dwells id=8,id2=5] [--at id=12.5,id2=2]
 //        [--theme light|dark] [--size 1600x1000] [--caption] [--name journey] [--gl d3d12]
 //
@@ -21,10 +21,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-import { sciencedCheckout } from '../lib/scienced/checkout.mjs';
+import { sciencedCheckout } from './checkout.mjs';
 const SCI = sciencedCheckout().dir;   // the pinned Scienced (lib/scienced/checkout.mjs)
 const WEB = join(SCI, 'apps/web');
-const TOOLKIT = resolve(HERE, '../..');   // packages/ (library unit packages/visuals/pet-scanner)
+const TOOLKIT = resolve(HERE, '../../..');   // packages/
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const pairs = (s) => Object.fromEntries((s || '').split(',').filter(Boolean).map((p) => { const [k, v] = p.split('='); return [k, Number(v)]; }));

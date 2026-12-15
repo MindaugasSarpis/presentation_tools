@@ -17,7 +17,7 @@
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync, rmSync } from 'node:fs';
 import { join, dirname, resolve, extname, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
@@ -125,13 +125,13 @@ export async function shootCores(list, { gl, out, probe = 0, capture = 'screensh
 
 // A core's story as a clip: the same page and clock as the shots, a picture every `60 / fps` frames of the
 // story, encoded as H.264. The pictures are the drawing buffer itself (read in the task that drew it), so a
-// clip's frame k is the story's frame k · 60 / fps, whatever the machine's speed.
+// clip's k-th picture (from 1) is the story's frame k · 60 / fps, whatever the machine's speed.
 //   clipCores(list, { gl, out, seconds, fps, ffmpeg, crf, log }) → [{ id, file, seconds, frames, renderer }]
 //     out      clips land as out/<id>.mp4
 //     seconds  the clip's length (default: 4 s past the core's last preset)
 //     fps      30 (a divisor of 60)
 export async function clipCores(list, { gl, out, seconds, fps = 30, ffmpeg = 'ffmpeg', crf = 18, seed = SEED, width = FRAME.width, height = FRAME.height, log = (s) => console.log(s) } = {}) {
-  if (FPS % fps) throw new Error(`--fps ${fps}: a divisor of ${FPS}`);
+  if (!Number.isInteger(fps) || fps <= 0 || FPS % fps) throw new Error(`--fps ${fps}: a whole number that divides ${FPS}`);
   const three = threeDir();
   const { server, origin } = await serve([['/three/', three], ['/', ROOT]]);
   const { launch, loadPlaywright } = await import(chromiumLib());
@@ -147,24 +147,39 @@ export async function clipCores(list, { gl, out, seconds, fps = 30, ffmpeg = 'ff
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
       await page.addInitScript(installClock, { seed, fps: FPS });
       await page.goto(`${origin}/lib/core/page.html`);
       await page.waitForFunction(() => window.__coreReady === true);
       await page.evaluate((o) => window.H.mount(o), { module: `/${v.id}/${v.module}`, entry: v.entry, width, height });
       const enc = spawn(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
         '-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', file], { stdio: ['pipe', 'inherit', 'inherit'] });
-      const closed = once(enc, 'close');
-      for (let k = 1; k <= n; k++) {
-        const r = await page.evaluate(([f]) => window.H.run(f, 0, true), [k * step]);
-        if (r.lost) throw new Error(`${v.id}: the WebGL context was lost at frame ${k * step}`);
-        if (!enc.stdin.write(Buffer.from(r.png.split(',')[1], 'base64'))) await once(enc.stdin, 'drain');
+      // how the encoder ended, whichever way: it could not start, it closed, or its pipe broke under a write
+      let failed = null;
+      const ended = new Promise((ok) => {
+        enc.on('error', (e) => { failed ??= e.code === 'ENOENT' ? `no ffmpeg (${ffmpeg})` : `ffmpeg: ${e.message}`; ok(); });
+        enc.on('close', (code) => { if (code) failed ??= `ffmpeg exited ${code}`; ok(); });
+      });
+      enc.stdin.on('error', (e) => { failed ??= `ffmpeg closed its input (${e.code || e.message})`; });
+      try {
+        for (let k = 1; k <= n && !failed; k++) {
+          const r = await page.evaluate(([f]) => window.H.run(f, 0, true), [k * step]);
+          if (r.lost) throw new Error(`the WebGL context was lost at frame ${k * step}`);
+          if (errors.length) throw new Error(`page errors: ${errors.join(' | ')}`);
+          if (!enc.stdin.write(Buffer.from(r.png.split(',')[1], 'base64')) && !failed) await Promise.race([once(enc.stdin, 'drain'), ended]);
+        }
+        enc.stdin.end();
+        await ended;
+        if (failed) throw new Error(failed);
+      } catch (e) {
+        // no half-written clip is left behind under the name of a whole one
+        enc.stdin.destroy(); enc.kill(); await ended;
+        rmSync(file, { force: true });
+        throw new Error(`${v.id}: ${failed || e.message}`);
+      } finally {
+        await page.evaluate(() => window.H.dispose()).catch(() => {});
+        await ctx.close().catch(() => {});
       }
-      enc.stdin.end();
-      const [code] = await closed;
-      await page.evaluate(() => window.H.dispose());
-      await ctx.close();
-      if (code) throw new Error(`${v.id}: ffmpeg exited ${code}`);
-      if (errors.length) throw new Error(`${v.id}: page errors: ${errors.join(' | ')}`);
       done.push({ id: v.id, version: v.version, file, seconds: len, frames: n, fps, renderer: launched.renderer, backend: launched.backend });
       log(`  ${file}  ${len} s, ${n} frames at ${fps} a second`);
     }
