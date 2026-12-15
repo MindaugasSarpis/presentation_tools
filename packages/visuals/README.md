@@ -20,10 +20,12 @@ The design, the inventory and the decisions are in
 | `lis-module` | 1.2.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module, shaded grains, and the light injection system's packets (LDFK, LPPM) |
 | `globe` | 2.0.0 | `globe` | the Earth in grains with relief, LHCb's institutes lighting from CERN outward with Vilnius last, Lithuania outlined, the projects as light travelling out of Vilnius (LPPM's slides 6 and 9) |
 | `lhcb-shaded` | 1.1.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
-| `pentaquark` | 1.0.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
-| `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
+| `pentaquark` | 1.1.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the skin; it gathers out of a cloud as the camera comes in (Tokyo's form, canonical; LPPM's cover) |
+| `pentaquark-interiors` | 2.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium, told apart at a glance: two bodies circling and exchanging, five in one tight skin, a c c̄ core in a wide cloud (Tokyo's forms in the cover's vocabulary; LPPM's results slide) |
 | `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
 | `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
+| `augustas-flow` | 1.0.0 | `augustas-flow` | AUGUSTAS, the architecture of the owner's ERC proposal, at work: physics tools, the agent's loop, the physicists' four gates, the provenance log; on a click its output pours into `pentaquark-channels`' field (LPPM's slide 10) |
+| `hex-board` | 1.0.0 | `hex-board`, `photo-panel` | a group of people as a honeycomb of photo tiles, year by year and by what they work on, and photographs standing in the world; drawn after the stage's post-processing, so a face keeps its photograph's colours (LPPM's slides 7 and 8) |
 
 **Scienced explainers** (kind `scienced`): built from source in the unit for [Scienced](https://scienced.org), the build's bytes pinned in `build.outputs`, where each is published in `scienced`. They register no builder; `visuals check ID` rebuilds them (with a Scienced checkout at the pinned commit in `$SLIDEV_VISUALS_SCIENCED`, default `/tmp/scienced-prod`), `visuals shot ID` photographs their steps in Scienced's own runtime on the GPU.
 
@@ -53,10 +55,10 @@ outreach_talks `components/scenes/` at f20af9e (talk/smarttech).
 
 ## In a talk
 
-Pin a tag (the newest: `visuals-v0.7.0`; the package's `CHANGELOG.md` lists each tag's visuals):
+Pin a tag (the newest: `visuals-v0.8.0`; the package's `CHANGELOG.md` lists each tag's visuals):
 
 ```json
-"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.7.0&path:/packages/visuals"
+"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.8.0&path:/packages/visuals"
 ```
 
 ```yaml
@@ -83,7 +85,11 @@ deck overrides only what it needs. A field that is an object on both sides
 
 **Companions and plugins.** `lhcb-shaded`'s cradles and floor are the stage
 lhcb plugin's `supports` and `floor`. Copy them from `companions` and add
-`plugins: [lhcb]` to the deck's `stage:` block.
+`plugins: [lhcb]` to the deck's `stage:` block. `pentaquark-interiors`' three
+`label` companions are the stage's plain `label`, which has no step: copied
+into a deck, the three words show whenever the camera looks toward the
+station, also while the forms' step (`inside`) is 0; they fade only with the
+scrim.
 
 **The talk's check.** The stage's `slidev-stage-check` knows its own types
 and those the deck registers in `setup/`, not an addon's. Add the library's
@@ -91,12 +97,14 @@ types to the talk's `stage:check` script; `pnpm talk check` reads them from
 there:
 
 ```json
-"stage:check": "slidev-stage-check . --types globe,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-channels,pentaquark-interior"
+"stage:check": "slidev-stage-check . --types augustas-flow,globe,hex-board,photo-panel,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-channels,pentaquark-interior"
 ```
 
 `visuals types` prints the list. Without it, `talk check`, `review` and
 `ready` report `unknown-type`. Grain budgets count only the objects that
-say `grains`. A preset is a pose for a slide's `space:`, with `at` relative to the
+say `grains` (`pentaquark-interior`'s `grains` is one light quark's count,
+not the form's: leave it, and count its forms from the totals in its
+`visual.json` budget note). A preset is a pose for a slide's `space:`, with `at` relative to the
 object's station; a path key may carry an `at` of its own (a pan). `visuals pose ID PRESET --origin x,y,z` prints
 it for a deck (`--origin`: the station's `pos`), every key with its own `at`: the stage reads a key without one
 against the deck's first station, not the slide's. A path whose first key is at 0 s starts there with a cut; give
@@ -130,6 +138,86 @@ clock. They do not follow a plate's moving camera: give the pose the plate ends 
 `stagger`, `width` or `timing` on the object hands the same to `:object`; a slide that is not 16:9 gives `:aspect`.
 Each label comes up with its own tower. The legend says what height and colour mean, the table's date and its
 sources; a deck that shows the field keeps it (`:legend="false"` only if the deck words it itself).
+
+**AUGUSTAS, and its output into the field.** `augustas-flow` and `pentaquark-channels` stand in one station at the
+same `pos`, and the slide's camera is the field's own pose from its first frame on (`pentaquark-channels`' `look` or
+`drift`): a click moves no camera (the stage holds a slide's path through its clicks), the form itself draws back.
+
+```json
+{ "type": "augustas-flow", "name": "aug", "pos": [0, 0, 0] },
+{ "type": "pentaquark-channels", "name": "channels", "pos": [0, 0, 0], "from": [9.17, 0.24, -5.45] }
+```
+
+```html
+<StageSteps :set="{ aug: 1, channels: 0 }" :clicks="{ 1: { aug: 2, channels: 1 } }" />
+<AugustasLabels of="aug" :aside="$clicks > 0" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+<PentaquarkChannelLabels of="channels" :shown="$clicks > 0" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" />
+```
+
+- Step 1 is the world at work, filling the frame (about 85 % of its width at every key of the field's `drift`);
+  step 2 draws it back behind the field's far right corner (3.2 s) while its output runs into the field as one
+  stream along the ground: down the field's right edge and off into each row, to every tile; back at step 1 it
+  returns.
+  The slide's frontmatter says `steps: { aug: 1, channels: 0 }`, and the next slide `aug: 0`.
+- `from` is the form's output at step 2 (the companion in its `visual.json` has it for the default places). A deck
+  that moves the form (`work`, `aside`: `{ pos, lean, yaw, scale }`, the object's frame) sets `from` to match and
+  hands the same `:object` to `<AugustasLabels>`.
+- `<AugustasLabels>` carries the title (the name and its spelt-out form, top left; on the click it goes out there
+  and the name alone comes in at the form's left, without crossing the field) and every part's name; `:title="false"` leaves the title to the deck. `pose` is the slide's settled
+  camera relative to the object, for where no frame is drawn; `aside` says there that the click is done.
+- The words and the structure are `augustas-flow/input/flow.json`; the story's timing is `layout.js` (`TIMING`,
+  the object's `timing`).
+
+**A group's board.** `hex-board` draws people as hexagonal photo tiles with thickness; `photo-panel` stands a
+photograph in the world. The people are the deck's own code (a `team.ts` its DOM fallback draws too), so they come
+from the deck's setup, after the addon's own:
+
+```ts
+import { registerBuilder } from 'slidev-addon-stage'
+import { installVisuals } from 'slidev-addon-visuals'
+import { members, openSlots, openFrom } from './team'
+
+installVisuals(registerBuilder, { only: ['hex-board'], options: { 'hex-board': { boards: { team: {
+  tiles: members,            // { id, name, photo?, pos?, zoom?, slot: [column, row], from, left?, lead? }
+  open: openSlots, openFrom, // outlined places with a plus, from that year
+  photos: 'team/',           // the folder under public/ the photo names are in
+  states: [{ year: 2024 }, { year: 2025 }, { year: 2027, focus: ['proton', 'muon'] }, { year: 2027, part: true }],
+} } } } })
+```
+
+```json
+{ "type": "hex-board", "name": "team", "pos": [0, 0, 0] },
+{ "type": "photo-panel", "name": "photos", "pos": [-2.07, 0, -16], "src": "figures/a.jpg", "origin": [0.3, 0.65] },
+{ "type": "photo-panel", "name": "photos", "pos": [2.07, 0, -16], "src": "figures/b.jpg", "origin": [0.75, 0.55], "delay": 0.6 }
+```
+
+- **Steps.** On the board's `name`: 0 hidden, k the deck's state k − 1: `<StageSteps :set="{ team: 1 }" :clicks="{ 1: {
+  team: 2 }, 2: { team: 3 } }" />`. A state is a year (who has come stands in their slot, who has left is grey), a
+  year with a `focus` (those named come forward together as a group, the rest of the board steps back), or `part:
+  true` (the tiles draw apart into a ring so the camera of the next slide can fly on through them). `photo-panel`: 0
+  hidden, 1 shown. Name every step in the slides' `steps:` too, and put them back to 0 on the slide after: a board or
+  a photograph left at a step stands in the world for every later slide that looks its way (within `far`, 90 units).
+  `arrive: 2.2` on the board's object (seconds, default 0) holds the first tiles back while the slide's camera is still
+  panning to the board, so their flight in is seen: only when the board is shown from hidden by a step, forward; not
+  when the deck opens on the slide or the camera jumps there, and not on a back-step.
+- **The slide.** `space: { …, dim: 0 }` (the stage's scrim is laid over the whole canvas, tiles and all); `ambient`
+  as the deck likes it: the dust shows round and behind the tiles, never over them. The presets `look` (the board,
+  85 % of the frame's height from 9.6 units) and `photos` are poses relative to the board's station; the slide after
+  the board gives the `photos` pose and the stage flies there, through the parted tiles. Left by a back-step, the
+  tiles close only once the camera is back out.
+- **Faithful.** Tiles and photographs are drawn in a layer of the unit's own, laid over the stage's finished frame as
+  a page lays an `<img>` over a canvas: no bloom, tone mapping, vignette or grain touches them, and the stage's paper
+  grain rests while one shows. `node hex-board/check/fidelity.mjs` measures it (a flat colour within 2 levels of the
+  source, fine detail as sharp as the page's `<img>`), with the library's test pictures or a photograph of the deck's.
+  The tile is `<HexTile>`'s measure for measure (rim, gloss, the name, a greyed alumnus, `object-position` and `zoom`).
+- **Without the world** the unit draws nothing: the deck keeps a DOM board for
+  `html:not([data-stage-layer="world"]):not([data-stage-layer="world-floor"])` and for print, and hides it over the
+  live world.
+- The library holds no face. Its sample board (`hex-board/sample.js`) has initials and the test pictures
+  `test:chart`, `test:portrait`, `test:wide`, `test:wide2` (`hex-board/pictures.js`), which a deck may name as a
+  `photo` or `src` too. `node hex-board/check/deck.mjs .shot-x [--team <talk dir>] [--states <json file>]` writes a deck
+  to try a board in: the sample's states, or the caller's file of states (focus lists by the talk's own ids, kept
+  beside the talk), or with `--team` alone the years of the talk's `team.ts`.
 
 **From a clip to the live world.** On a slide whose clip ends on a view a visual can draw (lhc-fcc-rings and
 lhcb_to_fcc2.mp4), the slide stands at the preset of the clip's last frame, and `<VisualAfterClip>` hands over as

@@ -1,8 +1,8 @@
 {
-  "hero": "globe",
+  "hero": "augustas-flow",
   "stations": [
     {
-      "id": "globe",
+      "id": "augustas-flow",
       "pos": [
         0,
         0,
@@ -10,7 +10,54 @@
       ],
       "look": {
         "target": [
+          -0.75,
           0,
+          1.45
+        ],
+        "dist": 12.8,
+        "yaw": 8,
+        "pitch": 52,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "augustas-flow",
+          "size": 0.5,
+          "alpha": 0.8,
+          "seed": 11,
+          "name": "aug",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "type": "pentaquark-channels",
+          "name": "augfield",
+          "from": [
+            9.17,
+            0.24,
+            -5.45
+          ]
+        }
+      ]
+    },
+    {
+      "id": "globe",
+      "pos": [
+        200,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          200,
           0,
           0
         ],
@@ -123,15 +170,112 @@
       ]
     },
     {
-      "id": "lhc-fcc-rings",
+      "id": "hex-board",
       "pos": [
-        200,
+        400,
         0,
         0
       ],
       "look": {
         "target": [
-          210.56,
+          400,
+          0,
+          0
+        ],
+        "dist": 9.6,
+        "yaw": 0,
+        "pitch": 0,
+        "sway": 0
+      },
+      "objects": [
+        {
+          "type": "hex-board",
+          "size": 2,
+          "gap": 0.108,
+          "thick": 0.18,
+          "tilt": [
+            -6,
+            -4
+          ],
+          "sway": [
+            2,
+            3
+          ],
+          "swayPeriod": 26,
+          "passed": 1.2,
+          "far": 90,
+          "sharp": 0.5,
+          "arrive": 0,
+          "name": "board",
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            -2.07,
+            0,
+            -16
+          ],
+          "type": "photo-panel",
+          "name": "photos",
+          "src": "test:wide",
+          "width": 4,
+          "height": 3,
+          "origin": [
+            0.3,
+            0.65
+          ],
+          "breathe": [
+            0.012,
+            53
+          ],
+          "slide": [
+            -0.005,
+            0.0025,
+            71
+          ]
+        },
+        {
+          "pos": [
+            2.07,
+            0,
+            -16
+          ],
+          "type": "photo-panel",
+          "name": "photos",
+          "src": "test:wide2",
+          "width": 4,
+          "height": 3,
+          "origin": [
+            0.75,
+            0.55
+          ],
+          "delay": 0.6,
+          "breathe": [
+            0.012,
+            59
+          ],
+          "slide": [
+            0.005,
+            -0.0025,
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lhc-fcc-rings",
+      "pos": [
+        600,
+        0,
+        0
+      ],
+      "look": {
+        "target": [
+          610.56,
           -10.024,
           44.912
         ],
@@ -167,13 +311,13 @@
     {
       "id": "lhcb-shaded",
       "pos": [
-        400,
+        800,
         0,
         0
       ],
       "look": {
         "target": [
-          411,
+          811,
           -1.5,
           0
         ],
@@ -304,13 +448,13 @@
     {
       "id": "lis-module",
       "pos": [
-        600,
+        1000,
         0,
         0
       ],
       "look": {
         "target": [
-          599.4,
+          999.4,
           0,
           0
         ],
@@ -448,18 +592,18 @@
     {
       "id": "pentaquark",
       "pos": [
-        800,
+        1200,
         0,
         0
       ],
       "look": {
         "target": [
-          796.4,
-          0,
+          1196.05,
+          -0.3,
           0
         ],
-        "dist": 10.8,
-        "yaw": 10,
+        "dist": 13.9,
+        "yaw": 5,
         "pitch": 3,
         "sway": 0
       },
@@ -482,6 +626,9 @@
           "tumble": 0.35,
           "orbit": 1,
           "crisp": true,
+          "cloud": 12,
+          "dur": 7.6,
+          "bob": 0.18,
           "name": "pq",
           "pos": [
             0,
@@ -494,13 +641,13 @@
     {
       "id": "pentaquark-channels",
       "pos": [
-        1000,
+        1400,
         0,
         0
       ],
       "look": {
         "target": [
-          999.25,
+          1399.25,
           0,
           1.45
         ],
@@ -554,19 +701,19 @@
     {
       "id": "pentaquark-interiors",
       "pos": [
-        1200,
+        1600,
         0,
         0
       ],
       "look": {
         "target": [
-          1200,
-          -1.3,
-          0
+          1593.3,
+          0,
+          -2.4
         ],
-        "dist": 20.5,
-        "yaw": 8,
-        "pitch": 26,
+        "dist": 9.5,
+        "yaw": 0,
+        "pitch": 16,
         "sway": 0
       },
       "objects": [
@@ -576,15 +723,15 @@
           "pos": [
             0,
             0,
-            6.7
+            4.4
           ],
           "name": "inside"
         },
         {
           "pos": [
-            -5.8,
+            -6.7,
             0,
-            -3.4
+            -2.4
           ],
           "type": "pentaquark-interior",
           "name": "inside",
@@ -592,13 +739,52 @@
         },
         {
           "pos": [
-            5.8,
+            6.7,
             0,
-            -3.4
+            -2.4
           ],
           "type": "pentaquark-interior",
           "name": "inside",
           "kind": "hadroquarkonium"
+        },
+        {
+          "pos": [
+            -6.7,
+            -3.9,
+            -2.4
+          ],
+          "type": "label",
+          "text": "molecule",
+          "height": 0.85,
+          "color": "#cfeaff",
+          "upper": false,
+          "tracking": 0.06
+        },
+        {
+          "pos": [
+            0,
+            -2.25,
+            4.4
+          ],
+          "type": "label",
+          "text": "compact",
+          "height": 0.72,
+          "color": "#cfeaff",
+          "upper": false,
+          "tracking": 0.06
+        },
+        {
+          "pos": [
+            6.7,
+            -3.45,
+            -2.4
+          ],
+          "type": "label",
+          "text": "hadroquarkonium",
+          "height": 0.85,
+          "color": "#cfeaff",
+          "upper": false,
+          "tracking": 0.06
         }
       ]
     }
