@@ -88,35 +88,6 @@
     "inside": 1
   },
   "presets": {
-    "three": {
-      "at": [
-        0,
-        -1.1,
-        0.6
-      ],
-      "dist": 15,
-      "yaw": 5,
-      "pitch": 23,
-      "path": [
-        [
-          0,
-          {
-            "dist": 15.6,
-            "yaw": -4,
-            "pitch": 25
-          }
-        ],
-        [
-          75,
-          {
-            "dist": 15,
-            "yaw": 5,
-            "pitch": 23
-          }
-        ]
-      ],
-      "note": "the three in one frame, a name under each: a slow drift round them for 75 s, shot where it ends. A slide gives an earlier key of its own (the pose it comes from), so the camera flies in to the first key instead of cutting to it"
-    },
     "molecule": {
       "at": [
         -6.7,
@@ -149,13 +120,42 @@
       "yaw": 0,
       "pitch": 16,
       "note": "one picture close: the c c̄ pair in its own skin, the cloud and the light quarks round it"
+    },
+    "three": {
+      "at": [
+        0,
+        -1.1,
+        0.6
+      ],
+      "dist": 15,
+      "yaw": 5,
+      "pitch": 23,
+      "path": [
+        [
+          0,
+          {
+            "dist": 15.6,
+            "yaw": -4,
+            "pitch": 25
+          }
+        ],
+        [
+          75,
+          {
+            "dist": 15,
+            "yaw": 5,
+            "pitch": 23
+          }
+        ]
+      ],
+      "note": "the three in one frame, a name under each: a slow drift round them for 75 s, shot where it ends. A slide gives an earlier key of its own (the pose it comes from), so the camera flies in to the first key instead of cutting to it"
     }
   },
   "budget": {
-    "grains": 60000,
+    "grains": 49480,
     "drawCalls": 3,
-    "frameMs": 3,
-    "notes": "three forms; counted by stage:check only where their step is on. Fable: measure and correct."
+    "frameMs": 2.4,
+    "notes": "Three forms, one draw call each (molecule 13 986, compact 14 178, hadroquarkonium 21 316 grains at tier 0; all three 37 114, 24 745, 17 827 at tiers 1 to 3), counted by stage:check only if a deck's object says `grains`. Measured 15 Dec 2026 on d3d12 (RTX 5080) at 1920×1080 with LPPM's stage options: the whole frame takes 2.4 ms with the frame rate uncapped, the same with the forms hidden (2.39) and at every preset and tier (2.31 to 2.44): the forms cost under 0.1 ms there. The probe holds 60 fps at tier 0 and at tier 2 on all four presets. Arriving from a slide where they are hidden: worst frame 10.7 ms, none over 50 ms (the program is compiled at boot). Not measured on a weak GPU; by fill, the three at the `three` pose are about 1.6 million additive fragments at 1080p (0.8 of the frame's pixels), about 3.6 million at `compact` close."
   },
   "usedBy": [
     {
@@ -183,5 +183,5 @@
       "pin": "slidev-videos#v0.11.0"
     }
   ],
-  "provenance": "Tokyo's forms and grain drawing (talks/2026_11_18_Tokyo/setup/pentaquark.js, interiors.js, grains.js @ 238c22d), the canonical lineage (the owner, 14 Dec 2026), byte for byte; through MasterTalk's copies (@ ac2a62b, as LPPM runs them), which put them on the kit's step bus"
+  "provenance": "Tokyo's forms and grain drawing (talks/2026_11_18_Tokyo/setup/pentaquark.js, interiors.js, grains.js @ 238c22d), the canonical lineage (the owner, 14 Dec 2026), byte for byte; through MasterTalk's copies (@ ac2a62b, as LPPM runs them), which put them on the kit's step bus. 2.0.0 (15 Dec 2026): redrawn in the library from those forms, in the cover's vocabulary (pentaquark 1.0.0's shader for a quark, a gluon and the sea, carried in this unit)"
 }

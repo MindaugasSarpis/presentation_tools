@@ -17,6 +17,10 @@ The three pictures told apart at a glance (LPPM's results slide; the owner on To
 
 **A deck moving from 1.0.0** (why this is 2.0.0): the molecule is up to 7 wide and the cloud 5.1, so the three stand further apart and the names move: the objects, the labels and the pose are `object`, `companions` and the preset `three` in `visual.json`. An object's `quark`, `grains` and `shell` now default per kind; a deck that set them keeps its values (`grains` is a light quark's; a charm quark has 1.75 times as many).
 
+Presets: `molecule`, `compact`, `hadroquarkonium` (each close), `three` (all in one frame, a 75 s drift). `three` stands last: the preview deck's first slide takes the theme's cover layout, which darkens the left of the frame (the molecule's name came out at 0.6 of the others' brightness there).
+
+Measured on d3d12 (RTX 5080) at 1920×1080 with LPPM's stage options: 60 fps on the probe at tier 0 and tier 2, every preset; the frame takes 2.4 ms uncapped with the forms shown or hidden (1.0.0 not measured); worst frame arriving from a slide where they are hidden 10.7 ms. Two shot runs give the same bytes.
+
 Grains, all three shown: 49 480 at tier 0 (37 114, 24 745, 17 827 at tiers 1 to 3); 1.0.0: 43 720 on every tier.
 
 ## 1.0.0 (13 Dec 2026)
