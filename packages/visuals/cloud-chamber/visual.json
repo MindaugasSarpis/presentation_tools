@@ -1,11 +1,11 @@
 {
   "id": "cloud-chamber",
   "kind": "core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Inside a cloud chamber: supersaturated vapour, a charged particle ionises the gas, droplets grow on the ions into a beaded track; pulling back, alpha, electron and muon tracks as in a real chamber",
   "module": "cloud-chamber.js",
   "entry": "createCloudChamberScene",
-  "sha256": "acdaf1fcbc508d083a88be59964d88a6361d640e2d24e529d26c0221ee39ab25",
+  "sha256": "c0d311bcd3f35fac16045066357a8b4e6d6b02db0f7584672f38705fdca76d1d",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
@@ -71,21 +71,21 @@
   "budget": {
     "drawCalls": 6,
     "instances": 16396,
-    "frameMs": 7.5,
+    "frameMs": 8,
     "gpuFrameMs": 0.9,
     "proxy": "the weak-GPU proxy: ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5) (Mesa's CPU rasteriser, 8 threads) at 1600x900; frameMs is the worst preset's median over the 30 frames before it, each waited for (visuals shot ID --probe --gl llvmpipe, 15 Dec 2026). gpuFrameMs: the same on ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6). drawCalls and instances: the most in any frame of the story up to its last preset. Not calibrated against a laptop iGPU",
     "perPreset": {
       "vapour": {
         "d3d12": 0.9,
-        "llvmpipe": 4.4
+        "llvmpipe": 4.5
       },
       "ionisation": {
         "d3d12": 0.9,
-        "llvmpipe": 4.3
+        "llvmpipe": 4.5
       },
       "droplets": {
-        "d3d12": 0.8,
-        "llvmpipe": 4.5
+        "d3d12": 0.9,
+        "llvmpipe": 4.6
       },
       "track": {
         "d3d12": 0.9,
@@ -93,14 +93,14 @@
       },
       "alpha": {
         "d3d12": 0.8,
-        "llvmpipe": 6.3
+        "llvmpipe": 6.9
       },
       "chamber": {
         "d3d12": 0.9,
-        "llvmpipe": 7.5
+        "llvmpipe": 8
       }
     },
-    "notes": "9000 vapour molecules, up to 16 384 droplets in a ring buffer, 2600 background droplets; Math.random drives the tracks (seeded by the harness)"
+    "notes": "9000 vapour molecules, up to 16 384 droplets in a ring buffer, 2600 background droplets; Math.random drives the tracks (seeded by the harness). Every part is drawn once into one pixel at creation, so the plate's and the drizzle's shaders are not first built at 16 s (llvmpipe, the 30 frames before 16 s: p95 7.4 ms)"
   },
   "usedBy": [
     {

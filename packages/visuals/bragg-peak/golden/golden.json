@@ -1,12 +1,12 @@
 {
   "id": "bragg-peak",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "core",
   "harness": {
     "kind": "core",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "module": "bragg-peak.js",
-    "moduleSha256": "d16eeffc2b3fbe6fdb957f67b7fad71f5c75483046c92ff5f330970cc4debd4a",
+    "moduleSha256": "e89324a5e20d63d10c547fd02934e08805c50283cb28c7d379cd989ceab2a463",
     "entry": "createBraggScene",
     "seed": 1,
     "fps": 60,
@@ -26,32 +26,32 @@
     "page": "lib/core/page.html",
     "clock": "lib/core/clock.mjs"
   },
-  "when": "2026-12-14T23:36:02.765Z",
+  "when": "2026-12-15T21:57:55.996Z",
   "gl": "d3d12",
   "frames": {
     "beams.png": {
-      "sha256": "e2f347afecd303aeb77881c852aa2a7b4c7e12f4ad3ff24b1e988a340075ce7a",
+      "sha256": "174e359899d16855a0468a700386336781c314bf84df0ee4e54ffaee30db9648",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 4,
       "frame": 240
     },
     "block.png": {
-      "sha256": "4f4e746b35aa57ccba51f60593c1bc4df0c376a19eef3bb987af545d4fc608a9",
+      "sha256": "a36f62a065227d26ad7c74d1463aa93f2d882ed5a7928d90ffa1d5418fe8bc08",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 0.5,
       "frame": 30
     },
     "building.png": {
-      "sha256": "8c682ba91c11b8f7432d01aacb1085140ec03d7c3751d9a65293404ed827ac49",
+      "sha256": "8b573a278e6bd3220a0fd496487d86df62d716bb85489d27badb99a64c2cc2b7",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 12,
       "frame": 720
     },
     "dose.png": {
-      "sha256": "1321137c08d44230a34d1248ea325c76dd9f9be1a4643334b931a92e5361b320",
+      "sha256": "fe82ff27d82f15210153f8cc41c42866aa480efd76ded26f8803a470d8d857ef",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 28,

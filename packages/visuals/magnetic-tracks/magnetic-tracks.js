@@ -5,9 +5,10 @@
 // What is on screen, all of it physical (units: centimetres):
 //   - a cloud chamber seen through its window: a glass cylinder 15 cm across
 //     and 3 cm deep, lit from the left, a few stray droplets in the vapour,
-//     and a 6 mm lead plate across the middle (Anderson's chamber);
+//     and a 6 mm lead plate across the middle (Anderson's chamber); the
+//     black back wall gives a little of the lamp's light back;
 //   - the magnetic field, along the line of sight and into the picture: a
-//     faint lattice of small crosses on the back wall, nothing else;
+//     lattice of small blue crosses on the back wall, nothing else;
 //   - tracks, drawn as the droplets that condense along a particle's path:
 //       1.4 s   a photon (unseen) converts below the plate: an electron curls
 //               one way, a positron the other, each a helix that ends on a
@@ -235,16 +236,16 @@ void main() {
   float along = vnoise(vec2(vW.x * 0.45, q * 9.0)) * 0.5 + vnoise(vec2(vW.x * 1.3 + 7.0, q * 31.0)) * 0.3 + vnoise(vec2(vW.x * 3.1, q * 90.0)) * 0.2;
   float blot = vnoise(vW.xy * 1.7 + vW.z * 1.3) * 0.6 + vnoise(vW.xz * 6.0 + vW.y * 5.0) * 0.4;
   float grain = hash(floor(vW.xy * 260.0) + floor(vW.z * 260.0));
-  vec3 alb = vec3(0.285, 0.295, 0.32) * (0.80 + 0.20 * along + 0.16 * blot + 0.05 * grain);
+  vec3 alb = vec3(0.40, 0.415, 0.45) * (0.80 + 0.20 * along + 0.16 * blot + 0.05 * grain);
   float lamp = lampAt(vW);
   float nl = max(dot(N, Ldir), 0.0);
-  float sp = pow(max(dot(N, normalize(Ldir + V)), 0.0), 14.0) * (0.10 + 0.14 * along);
+  float sp = pow(max(dot(N, normalize(Ldir + V)), 0.0), 14.0) * (0.16 + 0.20 * along);
   // what the dark chamber gives back from below and behind
-  float amb = 0.11 + 0.05 * max(-N.y, 0.0);
+  float amb = 0.17 + 0.05 * max(-N.y, 0.0);
   vec3 col = alb * (amb + 0.95 * nl * lamp) + vec3(0.78, 0.86, 1.0) * sp * lamp;
   // the worn upper edges of the sheet catch the lamp
   float edge = smoothstep(${(PH - 0.035).toFixed(3)}, ${PH.toFixed(3)}, vW.y) * smoothstep(${(ZH - 0.06).toFixed(3)}, ${(ZH - 0.02).toFixed(3)}, abs(vW.z));
-  col += vec3(0.78, 0.86, 1.0) * edge * (0.05 + 0.08 * along) * lamp;
+  col += vec3(0.78, 0.86, 1.0) * edge * (0.08 + 0.12 * along) * lamp;
   gl_FragColor = vec4(col, 1.0);
 }
 `
@@ -266,8 +267,8 @@ void main() {
   // where the lamp shines in through the wall
   float entry = pow(max(dot(normalize(vW.xy), normalize(Ldir.xy)), 0.0), 10.0);
   vec3 tint = vec3(0.72, 0.84, 1.0);
-  vec3 col = tint * (0.006 + 0.030 * nl + 0.05 * sp + 0.022 * fres + 0.05 * entry * (1.0 - uRing));
-  col += tint * uRing * (0.03 + 0.22 * sp + 0.05 * nl);
+  vec3 col = tint * (0.016 + 0.070 * nl + 0.12 * sp + 0.05 * fres + 0.13 * entry * (1.0 - uRing));
+  col += tint * uRing * (0.07 + 0.45 * sp + 0.13 * nl);
   gl_FragColor = vec4(col, 1.0);
 }
 `
@@ -275,19 +276,22 @@ void main() {
 const BACK_FRAG = /* glsl */`
 precision highp float;
 varying vec3 vW;
+${LIGHT}
 void main() {
   const float STEP = 1.25;
   vec2 f = (fract(vW.xy / STEP) - 0.5) * STEP;
   vec2 r = vec2(f.x + f.y, f.x - f.y) * 0.7071;
   float px = max(fwidth(vW.x), fwidth(vW.y)) + 1e-5;
-  const float ARM = 0.105;
-  const float LW = 0.011;
+  const float ARM = 0.125;
+  const float LW = 0.015;
   float d = min(length(vec2(max(abs(r.x) - ARM, 0.0), r.y)), length(vec2(max(abs(r.y) - ARM, 0.0), r.x)));
   float c = (1.0 - smoothstep(LW, LW + px, d)) * min(1.0, 0.35 + 2.0 * LW / px);
   float rad = length(vW.xy);
   c *= 1.0 - smoothstep(6.3, 7.1, rad);
-  vec3 col = vec3(0.0045, 0.0055, 0.0075) * (1.0 - 0.5 * smoothstep(3.0, 7.5, rad));
-  col += vec3(0.30, 0.52, 1.0) * c * 0.17;
+  // what the black wall gives back of the lamp, more on the lamp's side
+  vec3 col = vec3(0.017, 0.022, 0.031) * lampAt(vW) * (1.0 - 0.45 * smoothstep(3.0, 7.5, rad));
+  col += vec3(0.30, 0.52, 1.0) * c * 0.34;
+  col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   gl_FragColor = vec4(col, 1.0);
 }
 `
@@ -313,7 +317,7 @@ void main() {
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float grow = smoothstep(0.0, 0.25, age);
-  float size = aA.z * (0.55 + 0.45 * grow) * (1.0 + 0.2 * gone) * uScale / -mv.z;
+  float size = 1.3 * aA.z * (0.55 + 0.45 * grow) * (1.0 + 0.2 * gone) * uScale / -mv.z;
   float a = grow * (1.0 + 1.1 * exp(-age / 0.35)) * live * live;
   a *= 0.9 + 0.1 * sin(uT * (1.1 + 1.7 * aA.w) + aA.w * 60.0);
   if (size < uMinPx) { a *= (size * size) / (uMinPx * uMinPx); size = uMinPx; }

@@ -1,12 +1,12 @@
 {
   "id": "magnetic-tracks",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "core",
   "harness": {
     "kind": "core",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "module": "magnetic-tracks.js",
-    "moduleSha256": "c05bd89dd3d999dd86283c7c1a98efeb439b7f586ee1b4dc01a4b0f9f9f0e233",
+    "moduleSha256": "180a019bc19a835695d682c3a7a9b52a945d489150a82159c7a72f878ab89c80",
     "entry": "createMagneticTracksScene",
     "seed": 1,
     "fps": 60,
@@ -26,46 +26,46 @@
     "page": "lib/core/page.html",
     "clock": "lib/core/clock.mjs"
   },
-  "when": "2026-12-14T23:36:02.765Z",
+  "when": "2026-12-15T21:22:57.125Z",
   "gl": "d3d12",
   "frames": {
     "anderson.png": {
-      "sha256": "b4eef181ddafda241cb346e13cac16adf23024432b08d955398ed26c251972d2",
+      "sha256": "c0976ec03741bd6a90dfd301a4128915a7faf46ca28b357fa08607eb2eb2c557",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 30,
       "frame": 1800
     },
     "chamber.png": {
-      "sha256": "13e0f89351dd5d288348e15717eb57b2fb1d258a0d734c02553a2fd28b6b5c63",
+      "sha256": "d647c6e76568366eab0d32d052e1e2de59937a73641a699d97ff6d701454289f",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 0.8,
       "frame": 48
     },
     "momentum.png": {
-      "sha256": "7e6f40a9bcaa19910fcfd73858990a09cbddfcf7b3beafa69601dc528a31bd13",
+      "sha256": "78943f13f40d849de5d2a8f4a941cf5b9f5c17b04f6c2b6701758b82f0744fd6",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 18,
       "frame": 1080
     },
     "pair.png": {
-      "sha256": "cf07483e4383895ffa441c409c76cba6721fff4444135e7b0125cc326e85f62b",
+      "sha256": "44ba6c25da04378cddf211502c2fb7b2dbd6b58015f39f9bbab2cff0b6979c07",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 2.5,
       "frame": 150
     },
     "photograph.png": {
-      "sha256": "3acd15881f5d54ec51b92b71bacb139e5d4215444c1bed9eccd368e155e4decf",
+      "sha256": "629c7a4131c9744dd3f2c1a648d7ea7ff88e7786ceb7daf877eabf6dfe040b90",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 36,
       "frame": 2160
     },
     "spirals.png": {
-      "sha256": "a7550fefb4d30f84715b2bc918f3a77e69b3105130d8e112a66622e0b01c7e70",
+      "sha256": "8ba72723d2b8f2489c7ed7ffb7c691e3e5755cc3baeeb711baf5520f7e18a373",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 5,

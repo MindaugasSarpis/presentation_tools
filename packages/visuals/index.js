@@ -32,10 +32,10 @@ export const VISUALS = {
 //   import { createPetScene } from 'slidev-addon-visuals/pet-ring'
 // and mounts it in its own wrapper (the talk's <PetScene>). Their sounds come from 'slidev-addon-visuals/kit/sound'.
 export const CORES = {
-  'bragg-peak': { version: '1.0.0', entry: 'createBraggScene', module: 'slidev-addon-visuals/bragg-peak' },
-  'cloud-chamber': { version: '1.0.0', entry: 'createCloudChamberScene', module: 'slidev-addon-visuals/cloud-chamber' },
+  'bragg-peak': { version: '1.1.0', entry: 'createBraggScene', module: 'slidev-addon-visuals/bragg-peak' },
+  'cloud-chamber': { version: '1.1.0', entry: 'createCloudChamberScene', module: 'slidev-addon-visuals/cloud-chamber' },
   dipole: { version: '1.1.0', entry: 'createDipoleScene', module: 'slidev-addon-visuals/dipole' },
-  'magnetic-tracks': { version: '1.0.0', entry: 'createMagneticTracksScene', module: 'slidev-addon-visuals/magnetic-tracks' },
+  'magnetic-tracks': { version: '1.1.0', entry: 'createMagneticTracksScene', module: 'slidev-addon-visuals/magnetic-tracks' },
   'pet-ring': { version: '1.0.0', entry: 'createPetScene', module: 'slidev-addon-visuals/pet-ring' },
   'spectral-xray': { version: '1.1.0', entry: 'createSpectralXrayScene', module: 'slidev-addon-visuals/spectral-xray' },
   timepix: { version: '1.1.0', entry: 'createTimepixScene', module: 'slidev-addon-visuals/timepix' },

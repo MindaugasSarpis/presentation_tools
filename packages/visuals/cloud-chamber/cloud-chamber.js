@@ -176,7 +176,7 @@ void main() {
     float back = pow(max(dot(N, normalize(vec3(-uLv.xy, 0.38))), 0.0), 9.0);
     ball = (0.018 + 0.20 * lit + 0.85 * lit * limb + 1.7 * spec + 0.05 * limb + 0.5 * back) * clamp((1.0 - q) * vRpx, 0.0, 1.0);
   }
-  float halo = exp(-q * q * 0.42) * mix(0.10, 0.035, vSharp);
+  float halo = exp(-q * q * 0.42) * mix(0.17, 0.035, vSharp);
   vec3 col = vec3(0.87, 0.94, 1.0) * (mix(tiny, ball, vSharp) + halo) * vI;
   col += vec3(0.60, 0.80, 1.0) * (vF.x * exp(-d * d / (vF.y * vF.y)) + vF.z * exp(-d * d / (vF.w * vF.w)));
   gl_FragColor = vec4(col, 1.0);
@@ -319,7 +319,16 @@ precision highp float;
 uniform float uT;
 uniform float uMist;
 varying vec3 vW;
-float hash(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
+// whole numbers in, so a lattice point has one value from every cell that
+// shares it (a sine hash rounds differently from cell to cell, which showed
+// as straight seams in the mist)
+float hash(vec2 c) {
+  uvec2 u = uvec2(ivec2(floor(c)) + 32768);
+  uint h = (u.x * 1597334677u) ^ (u.y * 3812015801u);
+  h = (h ^ (h >> 15)) * 2246822519u;
+  h ^= h >> 13;
+  return float(h >> 8) * (1.0 / 16777216.0);
+}
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -633,7 +642,7 @@ export function createCloudChamberScene(canvasEl, container, { onLost } = {}) {
   }
 
   // ---- size: the element's on-screen size (after Slidev's transform) ----
-  let vw = 0, vh = 0
+  let vw = 0, vh = 0, minPx = 1.4
   function resize() {
     const r = container.getBoundingClientRect()
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height))
@@ -647,7 +656,7 @@ export function createCloudChamberScene(canvasEl, container, { onLost } = {}) {
     uRes.value.set(w * dpr, h * dpr)
     uPx.value = (h * dpr / 2) / Math.tan((camera.fov / 2) * Math.PI / 180)
     const k = Math.max(1, (h * dpr) / 900)
-    dropMat.uniforms.uMinPx.value = 1.4 * k
+    minPx = 1.4 * k
     streakMat.uniforms.uHalf.value = 1.5 * k
   }
   const ro = new ResizeObserver(resize)
@@ -663,13 +672,31 @@ export function createCloudChamberScene(canvasEl, container, { onLost } = {}) {
     camera.updateMatrixWorld()
     uT.value = t
     dropMat.uniforms.uLv.value.copy(lv.copy(LIGHT).transformDirection(camera.matrixWorldInverse))
-    dropMat.uniforms.uFloor.value = 0.62 * sstep(7, 40, cam.d)
+    // from afar a droplet is a dot: a little larger and at fuller strength, so
+    // that a track reads as a white line from the back of a hall
+    dropMat.uniforms.uFloor.value = 0.9 * sstep(7, 40, cam.d)
+    dropMat.uniforms.uMinPx.value = minPx * (1 + 0.15 * sstep(7, 40, cam.d))
     molMat.uniforms.uFocus.value = cam.d
     molMat.uniforms.uFade.value = 1 - sstep(7, 22, cam.d)
     molecules.visible = cam.d < 22
     uMist.value = sstep(14, 110, cam.d)
     plate.visible = rain.visible = cam.d > 14
     renderer.render(scene, camera)
+  }
+
+  // draw everything once into one pixel, so that no shader is first built in
+  // the middle of the story (the plate and the drizzle come in at 16 s)
+  function warm() {
+    const parts = [plate, rain, molecules], was = parts.map((o) => o.visible)
+    for (const o of parts) o.visible = true
+    camera.position.set(TG1[0], 120, TG1[2] + 160)
+    camera.lookAt(TG1[0], 0, TG1[2])
+    camera.updateMatrixWorld()
+    renderer.setScissorTest(true)
+    renderer.setScissor(0, 0, 1, 1)
+    renderer.render(scene, camera)
+    renderer.setScissorTest(false)
+    parts.forEach((o, i) => { o.visible = was[i] })
   }
 
   let raf = 0, last = -1, frames = 0, running = false, dead = false
@@ -706,5 +733,6 @@ export function createCloudChamberScene(canvasEl, container, { onLost } = {}) {
   }
 
   reset()
+  warm()
   return { setPaused: (p) => setRunning(!p), restart, dispose }
 }
