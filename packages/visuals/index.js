@@ -11,6 +11,7 @@ import { install as pentaquarkInteriors, VERSION as pentaquarkInteriorsVersion }
 import { install as lhcFccRings, VERSION as lhcFccRingsVersion } from './lhc-fcc-rings/builder.js'
 import { install as pentaquarkChannels, VERSION as pentaquarkChannelsVersion } from './pentaquark-channels/builder.js'
 import { install as augustasFlow, VERSION as augustasFlowVersion } from './augustas-flow/builder.js'
+import { install as hexBoard, VERSION as hexBoardVersion } from './hex-board/builder.js'
 
 export const VISUALS = {
   'lis-module': { install: lisModule, version: lisModuleVersion },
@@ -21,6 +22,7 @@ export const VISUALS = {
   'lhc-fcc-rings': { install: lhcFccRings, version: lhcFccRingsVersion },
   'pentaquark-channels': { install: pentaquarkChannels, version: pentaquarkChannelsVersion },
   'augustas-flow': { install: augustasFlow, version: augustasFlowVersion },
+  'hex-board': { install: hexBoard, version: hexBoardVersion },
 }
 
 // The scene cores (`kind: "core"` in their visual.json): the talks' framework-free 3D explainers, each a
