@@ -1,6 +1,6 @@
 {
   "id": "hex-board",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "title": "A group of people as a honeycomb of photo tiles, year by year and by what they work on, and photographs that stand in the world",
   "builders": [
     "hex-board",

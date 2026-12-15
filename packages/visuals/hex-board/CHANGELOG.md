@@ -1,5 +1,9 @@
 # hex-board
 
+## 1.0.1 (16 Dec 2026)
+
+- The names are drawn again once the deck's web font is in, also when the family's name has not changed: 1.0.0 drew them at build, found the same family at `document.fonts.ready` and left the first atlas, which was in the fallback typeface when the font had not been loaded yet (seen in LPPM, whose font arrives after the stage boots). The goldens do not move: the preview deck's font is in at build.
+
 ## 1.0.0 (15 Dec 2026)
 
 - New, for LPPM's slides 7 and 8, after its CSS `<HexTeam>`: `hex-board`, a group's honeycomb of photo tiles as solids in the world, and `photo-panel`, a photograph standing in it.

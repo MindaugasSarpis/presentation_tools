@@ -194,9 +194,14 @@ function buildBoard(o, ctx) {
   // the board's first shown frame where there is time for that. (The initials stay as drawn at build.)
   const text = [...new Set(people.map((m) => m.name || '').join(''))].join('') || ' '
   let atlasFont = font
+  // was the face in when the names were first drawn? If not, that atlas is in the fallback and is drawn again once
+  // the face is there, also when the family's name has not changed (1.0.1: 1.0.0 skipped that, and a deck whose web
+  // font came after the build kept its names in the fallback)
+  const faceIn = (f) => { try { return typeof document !== 'undefined' && !!document.fonts?.check?.(`${o.nameWeight || 400} 48px ${f}`, text) } catch { return false } }
+  let drawnIn = faceIn(font)
   const redraw = (f) => {
     if (disposed) return
-    atlasFont = f
+    atlasFont = f; drawnIn = faceIn(f)
     atlas = namesAtlas(people.map((m) => m.name || ''), { font: f, weight: o.nameWeight || 400 })
     names.image = atlas.canvas; names.needsUpdate = true
     if (!uploads.includes(names)) uploads.push(names)
@@ -207,7 +212,7 @@ function buildBoard(o, ctx) {
       const f = o.font || slideFont(), face = `${o.nameWeight || 400} 48px ${f}`
       let have = false
       try { have = document.fonts.check(face, text) } catch { /* a font list check() cannot read */ }
-      if (have) { if (f !== atlasFont) redraw(f); return }
+      if (have) { if (f !== atlasFont || !drawnIn) redraw(f); return }
       const wait = new Promise((r) => setTimeout(r, 3000))
       return Promise.race([document.fonts.load(face, text), wait]).catch(() => {}).then(() => redraw(f))
     }).catch(() => {})

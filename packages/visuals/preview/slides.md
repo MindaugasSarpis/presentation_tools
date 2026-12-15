@@ -93,49 +93,49 @@ space: {"at":[400,0,0],"dist":9.6,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0
 steps: {"aug":0,"augfield":0,"globe":0,"board":1,"photos":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- hex-board@1.0.0 · first-year: state 0, the first year's people in their slots -->
+<!-- hex-board@1.0.1 · first-year: state 0, the first year's people in their slots -->
 
 ---
 space: {"at":[400,0,0],"dist":9.6,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0}
 steps: {"aug":0,"augfield":0,"globe":0,"board":4,"photos":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- hex-board@1.0.0 · look: the board at rest, everyone (state 3): 85 % of the frame's height, tilted a little and swaying -->
+<!-- hex-board@1.0.1 · look: the board at rest, everyone (state 3): 85 % of the frame's height, tilted a little and swaying -->
 
 ---
 space: {"at":[400,0,0],"dist":9.6,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0}
 steps: {"aug":0,"augfield":0,"globe":0,"board":5,"photos":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- hex-board@1.0.0 · focus-a: state 4: ten come forward as a group, the rest of the board steps back and turns -->
+<!-- hex-board@1.0.1 · focus-a: state 4: ten come forward as a group, the rest of the board steps back and turns -->
 
 ---
 space: {"at":[400,0,0],"dist":9.6,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0}
 steps: {"aug":0,"augfield":0,"globe":0,"board":6,"photos":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- hex-board@1.0.0 · focus-b: state 5: a group of four, nearer -->
+<!-- hex-board@1.0.1 · focus-b: state 5: a group of four, nearer -->
 
 ---
 space: {"at":[400,0,0],"dist":9.6,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0}
 steps: {"aug":0,"augfield":0,"globe":0,"board":7,"photos":0,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- hex-board@1.0.0 · focus-c: state 6: another four, two of them from the first group -->
+<!-- hex-board@1.0.1 · focus-c: state 6: another four, two of them from the first group -->
 
 ---
 space: {"at":[400,0.025,-16],"dist":5.915,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0}
 steps: {"aug":0,"augfield":0,"globe":0,"board":8,"photos":1,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- hex-board@1.0.0 · photos: the two photographs at rest (the board parted, behind the camera): 83 % of the frame's width, as LPPM's slide 8 lays them -->
+<!-- hex-board@1.0.1 · photos: the two photographs at rest (the board parted, behind the camera): 83 % of the frame's width, as LPPM's slide 8 lays them -->
 
 ---
 space: {"at":[400,0.025,-16],"dist":5.915,"yaw":0,"pitch":0,"sway":0,"dim":0,"ambient":0,"path":[[3.2,{"at":[400,0.025,-16],"dist":5.915,"yaw":0,"pitch":0}]]}
 steps: {"aug":0,"augfield":0,"globe":0,"board":8,"photos":1,"rings":0,"det":0,"lis":0,"pulse":0,"pq":0,"channels":0,"inside":0}
 ---
 
-<!-- hex-board@1.0.0 · to-photos: the slide after the board, as a timed flight: from wherever the camera stands (the board's pose) through the parted tiles to the photographs in 3.2 s. A plain pose (`photos`) lets the stage choose the time -->
+<!-- hex-board@1.0.1 · to-photos: the slide after the board, as a timed flight: from wherever the camera stands (the board's pose) through the parted tiles to the photographs in 3.2 s. A plain pose (`photos`) lets the stage choose the time -->
 
 ---
 space: {"at":[610.56,-10.024,44.912],"dist":61.317,"yaw":20.478,"pitch":31.384,"sway":0,"dim":0,"ambient":0}

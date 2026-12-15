@@ -1,5 +1,9 @@
 # slidev-addon-visuals
 
+## 0.8.1 (16 Dec 2026)
+
+- `hex-board` 1.0.1: the names are drawn again once the deck's web font is in, also when the family's name has not changed. In 1.0.0 a deck whose font came after the board was built (LPPM's) kept its names in the fallback typeface.
+
 ## 0.8.0 (16 Dec 2026)
 
 - `augustas-flow` 1.0.0, new: AUGUSTAS, the architecture of the owner's ERC proposal, as a world of grains at work (three terraces: the physics tools, the agent's loop, the physicists' four gates; the data in, a schematic spectrum out, the provenance log); on its second step it draws back behind `pentaquark-channels`' field and its output pours into the field. `<AugustasLabels>` names the parts and carries the title. For LPPM's slide 10, in place of an SVG schematic that cost a 267 ms frame on arrival.
