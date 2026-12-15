@@ -34,7 +34,7 @@ export const VISUALS = {
 export const CORES = {
   'bragg-peak': { version: '1.0.0', entry: 'createBraggScene', module: 'slidev-addon-visuals/bragg-peak' },
   'cloud-chamber': { version: '1.0.0', entry: 'createCloudChamberScene', module: 'slidev-addon-visuals/cloud-chamber' },
-  dipole: { version: '1.0.0', entry: 'createDipoleScene', module: 'slidev-addon-visuals/dipole' },
+  dipole: { version: '1.1.0', entry: 'createDipoleScene', module: 'slidev-addon-visuals/dipole' },
   'magnetic-tracks': { version: '1.0.0', entry: 'createMagneticTracksScene', module: 'slidev-addon-visuals/magnetic-tracks' },
   'pet-ring': { version: '1.0.0', entry: 'createPetScene', module: 'slidev-addon-visuals/pet-ring' },
   'spectral-xray': { version: '1.0.0', entry: 'createSpectralXrayScene', module: 'slidev-addon-visuals/spectral-xray' },

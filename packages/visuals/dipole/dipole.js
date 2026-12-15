@@ -27,7 +27,15 @@
 // along the beam, metres, s = 0 at the cut) and bent onto the circle in the
 // vertex shader, so the pipes curve as the real ones do: 36 mm sideways over
 // one magnet. Far away, a tube thinner than a few pixels is drawn a few pixels
-// wide and the beams a few pixels apart; near, every size is the real one.
+// wide, the beams a few pixels apart and the join between two magnets a pixel
+// or two long, so the line stays a chain of 15 m pieces; near, every size is
+// the real one.
+//
+// The light: a dark hall with four soft lamps, one of them close in front of
+// the cut (its pool of light is on the cold mass), and a line of strip lights
+// overhead along the beam, seen only as the long streak on the painted tubes.
+// The cut face's steels are told apart by tone: the yoke's iron darkest, the
+// collars and the pipes lighter, the copper of the cable the one warm colour.
 //
 // The story runs on its own clock (restart() puts it back to 0): the cut face,
 // the field by 4 s, bunches from 3 s, then one move up and back, the magnet as
@@ -112,6 +120,7 @@ const RING = /* glsl */`
   }
 `
 // A dark hall with four soft lamps: what the steel and the paint reflect. g: 0 matt, 1 polished.
+// (The strip lights along the beam are in PAINT_FS: they need the tube's axis.)
 const ENV = /* glsl */`
   const vec3 K1 = vec3(-.2515, .8552, .4528);    // overhead, towards the cut
   const vec3 K2 = vec3(-.3814, .3312, .8631);    // in front of the cut, upper left
@@ -160,8 +169,8 @@ const SOLID_VS = /* glsl */`
     varying float vKind;
   #endif
   uniform float uWpp, uMinPx;
-  varying vec3 vN, vW, vL;
-  varying float vK, vS0;
+  varying vec3 vN, vW, vL, vT;
+  varying float vK, vS0, vMpp;
   ${RING}
   void main() {
     float s0 = 0.;
@@ -177,16 +186,17 @@ const SOLID_VS = /* glsl */`
     float w = (pv * vec4(ringPos(s, 0., 0.), 1.)).w;
     float k = max(1., uMinPx * uWpp * max(w, 0.) / R_VES);
     vec3 p = ringPos(s, position.x * k, position.y * k);
-    vN = ringDir(s, normal); vW = p; vL = vec3(position.xy, s); vK = k; vS0 = s0;
+    vN = ringDir(s, normal); vT = ringDir(s, vec3(0., 0., 1.)); vW = p; vL = vec3(position.xy, s); vK = k; vS0 = s0;
+    vMpp = uWpp * max(w, 0.);                              // metres a pixel spans here
     gl_Position = pv * vec4(p, 1.);
   }
 `
 // the vessel's blue paint, and the bare steel sleeve over each join
 const PAINT_FS = /* glsl */`
   ${DEFS}
-  uniform float uGain, uSleeve;
-  varying vec3 vN, vW, vL;
-  varying float vK, vS0;
+  uniform float uGain, uSleeve, uDist, uJoinPx;
+  varying vec3 vN, vW, vL, vT;
+  varying float vK, vS0, vMpp;
   ${ENV}
   #ifdef INSTANCED
     ${REVEAL_FN}
@@ -204,14 +214,39 @@ const PAINT_FS = /* glsl */`
     #endif
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
     float ndv = clamp(dot(n, v), 0., 1.), fr = pow(1. - ndv, 5.);
-    float lam = max(dot(n, K1), 0.) + .40 * max(dot(n, K2), 0.) + .55 * max(dot(n, K4), 0.) + .25 * max(dot(n, K3), 0.) + .05;
+    float lam = max(dot(n, K1), 0.) + .40 * max(dot(n, K2), 0.) + .55 * max(dot(n, K4), 0.) + .55 * max(dot(n, K3), 0.) + .05;
     vec3 r = reflect(-v, n);
+    // the hall gives some of the lamps' light back, most from the floor: the underside is in shade, not black
+    float fill = .15 + .09 * max(-n.y, 0.);
+    // the strip lights overhead run along the beam, as a tunnel's do: on a tube their reflection is one long streak
+    vec3 ax = normalize(vT);
+    vec3 vp = normalize(v - ax * dot(v, ax));
+    float sh = max(dot(n, normalize(vp + normalize(vec3(.30, 1., 0.) - ax * (.30 * ax.x)))), 0.);
+    float sh2 = sh * sh, sh8 = sh2 * sh2 * sh2 * sh2, sh64 = sh8 * sh8 * sh8 * sh8 * sh8 * sh8 * sh8 * sh8;
+    vec3 strip = vec3(.80, .90, 1.) * (.16 * sh8 + .50 * sh64 * sh64);
     // paint: a little uneven, as a sprayed tube is
     float m = vnoise(vec2(vL.x * 5. + vL.z * 1.7, vL.y * 5. - vL.z * 1.1)) - .5;
-    vec3 paint = vec3(.026, .150, .400) * lam * (1. + .16 * m) + (.045 + .955 * fr) * env(r, .50 + .10 * m) * .75;
-    vec3 steel = vec3(.030, .033, .038) * lam + (.50 + .50 * fr) * env(r, .42) * .85;
-    // far away the joins are finer than a pixel
-    vec3 col = mix(paint, steel, uSleeve * (1. - smoothstep(1., 2.4, vK)));
+    vec3 paint = vec3(.026, .150, .400) * (lam + fill) * (1. + .16 * m)
+               + (.045 + .955 * fr) * env(r, .50 + .10 * m) * .75
+               + strip * (.55 + .12 * m)
+               + vec3(.040, .070, .125) * fr;                        // the edge of the tube against the dark
+    // (bare steel: the streak broad, not a point of glare. A narrow white glint on a part a few pixels long
+    // changed by tens of levels from run to run at its edges on a GPU.)
+    vec3 steel = vec3(.060, .065, .074) * (lam + fill) + (.50 + .50 * fr) * env(r, .42) * .85
+               + vec3(.80, .90, 1.) * (.30 * sh8 + .30 * sh64) + vec3(.045, .055, .070) * fr;
+    // Far away a tube is a few pixels wide: one soft band, the mean of its lit and its shaded side, fading to
+    // its edges and dimmer at the far end of the arc. A join, shorter than a pixel there, is a dip in the band
+    // a pixel or two long, so the line stays a chain of 15 m pieces. Band and dip are smooth in the pixel's own
+    // place, with no edge of geometry between two colours.
+    float far = smoothstep(1., 2.6, vK);
+    vec3 band = (paint * .45 + vec3(.028, .125, .320)) * smoothstep(0., .8, ndv);
+    #ifdef INSTANCED
+      float dj = uSleeve > .5 ? abs(vL.z - vS0) : ${fl(PITCH / 2)} - abs(vL.z - vS0);    // metres from the nearest join
+      float wj = max(${fl(VES_END)}, .5 * uJoinPx * vMpp);
+      band *= mix(.12, 1., smoothstep(.25 * wj, wj, dj));
+    #endif
+    band *= mix(1., .50, smoothstep(.75, 1.9, length(cameraPosition - vW) / uDist));
+    vec3 col = mix(mix(paint, steel, uSleeve), band, far);
     gl_FragColor = vec4(col * uGain, a);
   }
 `
@@ -267,15 +302,15 @@ const FACE_FS = /* glsl */`
     vec3 f0 = vec3(.5), diff = vec3(.03);
     float gloss = .45, dv = 1., ed = 1., tone = 1.;
     if (rr > R_VES_IN) {                                   // the vacuum vessel's wall
-      f0 = vec3(.44, .47, .51); diff = vec3(.030, .032, .036); gloss = .40;
+      f0 = vec3(.44, .47, .51); diff = vec3(.120, .130, .148); gloss = .40;
       dv = min(R_VES - rr, rr - R_VES_IN);
     } else if (rr > R_SH1) { discard; }
     else if (rr > R_SH0) {                                 // the thermal shield, aluminium
-      f0 = vec3(.70, .74, .78); diff = vec3(.04); gloss = .50;
+      f0 = vec3(.70, .74, .78); diff = vec3(.210, .225, .250); gloss = .50;
       dv = min(R_SH1 - rr, rr - R_SH0);
     } else if (rr > R_CM) { discard; }
     else if (rr > R_YOKE) {                                // the cold mass's steel shell
-      f0 = vec3(.52, .55, .59); diff = vec3(.032, .034, .038); gloss = .50;
+      f0 = vec3(.52, .55, .59); diff = vec3(.180, .193, .216); gloss = .50;
       dv = R_CM - rr; ed = rr - R_YOKE;
     } else {
       float dh = length(p - vec2(0., HX_Y));
@@ -284,13 +319,13 @@ const FACE_FS = /* glsl */`
       float ds = length(vec2(max(abs(p.x) - AP, 0.), p.y)) - COLLAR;
       if (dh < HX_R0) { discard; }
       else if (dh < HX_R1) {                               // the heat exchanger tube
-        f0 = vec3(.55, .57, .60); diff = vec3(.03); gloss = .5;
+        f0 = vec3(.55, .57, .60); diff = vec3(.260, .272, .300); gloss = .5;
         dv = dh - HX_R0; ed = HX_R1 - dh;
       } else if (ds > 0.) {                                // the iron yoke, in two halves
-        f0 = vec3(.26, .28, .31); diff = vec3(.020, .022, .026); gloss = .30;
+        f0 = vec3(.26, .28, .31); diff = vec3(.118, .128, .148); gloss = .30;
         ed = min(min(ds, R_YOKE - rr), min(dh - HX_R1, abs(p.x) - .0007));
       } else if (rq > R_COL) {                             // the collars
-        f0 = vec3(.60, .64, .69); diff = vec3(.045, .048, .054); gloss = .55;
+        f0 = vec3(.60, .64, .69); diff = vec3(.225, .242, .272); gloss = .55;
         ed = min(-ds, rq - R_COL);
       } else if (rq > R_COIL0 && (rq < R_COIL1 || rq > R_COIL2) && rq < R_COIL3) {   // a coil layer
         float th = degrees(atan(abs(q.y), abs(q.x)));
@@ -308,16 +343,16 @@ const FACE_FS = /* glsl */`
         float line = mix(1. - smoothstep(.06, .08 + au, e), .15, clamp(au * 1.6 - .1, 0., 1.));
         float vv = (rq - r0) / (r1 - r0) * ns, av = px * ns / (r1 - r0);
         float dots = mix((.5 - .5 * cos(6.2832 * vv)) * (.5 - .5 * cos(12.5664 * u)), .25, clamp(av * 1.3 - .1, 0., 1.));
-        vec3 cuF = vec3(.92, .55, .36), cuD = vec3(.36, .17, .085);
+        vec3 cuF = vec3(.92, .55, .36), cuD = vec3(.56, .265, .125);
         float ct = (.55 + .9 * dots) * (1. - .88 * line);
         f0 = mix(cuF * .55, cuF * ct * .62, cable); diff = mix(cuD * .30, cuD * ct, cable); gloss = mix(.5, .30, cable);
-        f0 = mix(f0, vec3(.60, .64, .69), pole); diff = mix(diff, vec3(.045, .048, .054), pole); gloss = mix(gloss, .55, pole);
+        f0 = mix(f0, vec3(.60, .64, .69), pole); diff = mix(diff, vec3(.225, .242, .272), pole); gloss = mix(gloss, .55, pole);
         tone = smoothstep(.25 - aa, .25 + aa, th);         // the midplane's insulation
         ed = min(rq - r0, r1 - rq);
       } else if (rq > R_TUBE) {        // insulation between the layers and round the coil
         f0 = vec3(.05, .04, .03); diff = vec3(.012, .009, .006); gloss = .3;
       } else if (rq > R_BORE) {                            // the beam pipe
-        f0 = vec3(.58, .61, .65); diff = vec3(.035); gloss = .55;
+        f0 = vec3(.58, .61, .65); diff = vec3(.420, .445, .485); gloss = .55;
         dv = rq - R_BORE; ed = R_TUBE - rq;
       } else { discard; }
     }
@@ -329,7 +364,10 @@ const FACE_FS = /* glsl */`
     vec3 nb = normalize(n + vec3(.02 * mott, .11 * streak, 0.));
     float fr = pow(1. - clamp(dot(nb, v), 0., 1.), 5.);
     float lam = .9 * max(dot(n, K2), 0.) + .5 * max(dot(n, K1), 0.) + .05;
-    vec3 col = diff * lam * (1. + .30 * mott) + (f0 + (1. - f0) * fr) * env(reflect(-v, nb), gloss) * (1. + .22 * mott);
+    // the lamp in front of the cut stands close: its pool of light is on the cold mass, the vessel's rim in half shade
+    vec2 pc = p - vec2(-.05, .03);
+    lam *= mix(.40, 1., exp(-dot(pc, pc) / .15));
+    vec3 col = diff * lam * (1. + .10 * mott) + (f0 + (1. - f0) * fr) * env(reflect(-v, nb), gloss) * (1. + .22 * mott);
     col *= tone;
     col *= mix(.20, 1., smoothstep(0., 1.5 * px, ed));     // the seam between two parts
     col *= mix(.45, 1., smoothstep(0., .0035, dv));        // an edge over a gap is in shade
@@ -341,12 +379,13 @@ const FACE_FS = /* glsl */`
 const BEAM_VS = /* glsl */`
   ${DEFS}
   uniform float uSgn, uWpp, uSepPx, uSigPx, uSig;
-  varying float vS, vA;
+  varying float vS, vA, vD;
   ${RING}
   void main() {
     float s = position.x;
     mat4 pv = projectionMatrix * viewMatrix;
-    float px = uWpp * max((pv * vec4(ringPos(s, 0., 0.), 1.)).w, 0.);
+    vD = max((pv * vec4(ringPos(s, 0., 0.), 1.)).w, 0.);
+    float px = uWpp * vD;
     // far away the two beams stay a few pixels apart and a pixel wide
     vec3 c = ringPos(s, uSgn * max(AP, uSepPx * px), 0.);
     vec3 side = normalize(cross(ringDir(s, vec3(0., 0., 1.)), cameraPosition - c));
@@ -357,8 +396,8 @@ const BEAM_VS = /* glsl */`
 `
 const BEAM_FS = /* glsl */`
   ${DEFS}
-  uniform float uSgn, uLen, uAlpha, uGain, uMask;
-  varying float vS, vA;
+  uniform float uSgn, uLen, uAlpha, uGain, uMask, uDist;
+  varying float vS, vA, vD;
   ${BUNCH}
   ${REVEAL_FN}
   void main() {
@@ -368,7 +407,7 @@ const BEAM_FS = /* glsl */`
     float b = on * (exp(-.5 * d * d / (len * len)) + .20 * smoothstep(.08, .8, fw));
     float a2 = vA * vA;
     vec3 col = vec3(.86, .94, 1.) * exp(-.5 * a2) + vec3(.26, .52, 1.) * .20 * exp(-.5 * a2 / 11.);
-    float m = mix(1., revealed(vS), uMask);
+    float m = mix(1., revealed(vS) * mix(1., .55, smoothstep(.75, 1.9, vD / uDist)), uMask);
     gl_FragColor = vec4(col * (b * uAlpha * m * uGain), 1.);
   }
 `
@@ -396,7 +435,7 @@ const FIELD_FS = /* glsl */`
     float f = fract(vU - uTime * 1.25);
     float dash = smoothstep(0., .78, f) * (1. - smoothstep(.82, .97, f));    // a dash brightens to its head
     float a = exp(-.5 * vA * vA) * (.30 + .70 * dash * dash);
-    gl_FragColor = vec4(vec3(.48, .77, 1.) * (a * mix(uField.y * .40, uField.x, vIn) * uGain), 1.);
+    gl_FragColor = vec4(vec3(.48, .77, 1.) * (a * mix(uField.y * .55, uField.x, vIn) * uGain), 1.);
   }
 `
 
@@ -571,20 +610,22 @@ export function createDipoleScene(canvas, container, { onLost } = {}) {
 
   // uniforms the materials share
   const U = {
-    uGain: { value: 1 }, uWpp: { value: 1 }, uMinPx: { value: 2.6 },
+    uGain: { value: 1 }, uWpp: { value: 1 }, uMinPx: { value: 4 }, uDist: { value: 1 },
     uPhase: { value: 0 }, uAll: { value: 0 }, uHead: { value: new THREE.Vector2() },
     uRev: { value: new THREE.Vector2(0, 6) }, uTime: { value: 0 },
   }
   const solid = (fs, defines, uniforms = {}, extra = {}) => keep(new THREE.ShaderMaterial({
     vertexShader: SOLID_VS, fragmentShader: fs, defines,
-    uniforms: { uGain: U.uGain, uWpp: U.uWpp, uMinPx: U.uMinPx, ...uniforms }, ...extra,
+    uniforms: { uGain: U.uGain, uWpp: U.uWpp, uMinPx: U.uMinPx, uDist: U.uDist, ...uniforms }, ...extra,
   }))
   const additive = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthWrite: false, transparent: true }
   const mesh = (g, m, scene) => { const o = new THREE.Mesh(keep(g), m); o.frustumCulled = false; scene.add(o); return o }
 
+  const uJoinPx = { value: 2.4 }                  // far away, a join is drawn this many pixels long
+
   // ---- the cut magnet ----
   const heroScene = new THREE.Scene()
-  mesh(tube(R_VES, -HERO_LEN, 0, 0, 0, 96, 12, 0), solid(PAINT_FS, {}, { uSleeve: { value: 0 } }), heroScene)
+  mesh(tube(R_VES, -HERO_LEN, 0, 0, 0, 96, 12, 0), solid(PAINT_FS, {}, { uSleeve: { value: 0 }, uJoinPx }), heroScene)
   mesh(merge([
     tube(R_BORE, -BORE_LEN, 0, AP, 0, 40, 46, 1), tube(R_BORE, -BORE_LEN, 0, -AP, 0, 40, 46, 1),
     tube(HX_R0, -HERO_LEN, 0, 0, HX_Y, 24, 6, 0),
@@ -605,14 +646,14 @@ export function createDipoleScene(canvas, container, { onLost } = {}) {
     }
     const blend = { transparent: true }
     const rev = { uRev: U.uRev }
-    mesh(instancedTube(R_VES, PITCH - 2 * VES_END, 28, 4, vessels), solid(PAINT_FS, { INSTANCED: 1 }, { uSleeve: { value: 0 }, ...rev }, blend), chainScene)
-    mesh(instancedTube(R_SLEEVE, 2 * VES_END, 28, 1, sleeves), solid(PAINT_FS, { INSTANCED: 1 }, { uSleeve: { value: 1 }, ...rev }, blend), chainScene)
+    mesh(instancedTube(R_VES, PITCH - 2 * VES_END, 28, 4, vessels), solid(PAINT_FS, { INSTANCED: 1 }, { uSleeve: { value: 0 }, uJoinPx, ...rev }, blend), chainScene)
+    mesh(instancedTube(R_SLEEVE, 2 * VES_END, 28, 1, sleeves), solid(PAINT_FS, { INSTANCED: 1 }, { uSleeve: { value: 1 }, uJoinPx, ...rev }, blend), chainScene)
   }
 
   // ---- the beams: in the open and down the pipes, then through the steel ----
   const beamScene = new THREE.Scene(), xrayScene = new THREE.Scene()
   const beamGeo = keep(beamGeometry())
-  const uSepPx = { value: 1.9 }, uSigPx = { value: 0.55 }, uXray = { value: 0 }
+  const uSepPx = { value: 2.1 }, uSigPx = { value: 0.6 }, uXray = { value: 0 }
   for (const sgn of [1, -1]) {
     for (const [scene, far] of [[beamScene, false], [xrayScene, true]]) {
       const m = keep(new THREE.ShaderMaterial({
@@ -620,7 +661,7 @@ export function createDipoleScene(canvas, container, { onLost } = {}) {
         uniforms: {
           uSgn: { value: sgn }, uWpp: U.uWpp, uSepPx, uSigPx, uSig: { value: 0.0016 }, uLen: { value: 0.11 },
           uAlpha: far ? uXray : { value: 1 }, uMask: { value: far ? 1 : 0 }, uGain: U.uGain,
-          uPhase: U.uPhase, uAll: U.uAll, uHead: U.uHead, uRev: U.uRev,
+          uPhase: U.uPhase, uAll: U.uAll, uHead: U.uHead, uRev: U.uRev, uDist: U.uDist,
         },
       }))
       const o = new THREE.Mesh(beamGeo, m)
@@ -631,7 +672,7 @@ export function createDipoleScene(canvas, container, { onLost } = {}) {
 
   // ---- the field ----
   const fieldScene = new THREE.Scene()
-  const uField = { value: new THREE.Vector2() }, uLinePx = { value: 0.9 }
+  const uField = { value: new THREE.Vector2() }, uLinePx = { value: 1.2 }
   mesh(fieldGeometry(), keep(new THREE.ShaderMaterial({
     vertexShader: FIELD_VS, fragmentShader: FIELD_FS, side: THREE.DoubleSide, ...additive,
     uniforms: { uWpp: U.uWpp, uLinePx, uTime: U.uTime, uField, uGain: U.uGain },
@@ -675,7 +716,8 @@ export function createDipoleScene(canvas, container, { onLost } = {}) {
     uField.value.set(smooth(T_FIELD, T_FIELD + 2.2, t) * near, smooth(T_FIELD + 1.2, T_FIELD + 3.6, t) * near)
     const rev = Math.max(0, dist - REVEAL.from) * REVEAL.rate
     U.uRev.value.set(rev, 5 + 0.3 * rev)
-    uXray.value = smooth(110, 420, dist)
+    uXray.value = smooth(60, 300, dist)
+    U.uDist.value = dist
   }
 
   // ---- size ----
@@ -693,10 +735,11 @@ export function createDipoleScene(canvas, container, { onLost } = {}) {
     camera.updateProjectionMatrix()
     const k = buf.y / 1080
     U.uWpp.value = 2 * Math.tan(rad(CAM.fov) / 2) / buf.y
-    U.uMinPx.value = 2.6 * k
-    uSepPx.value = 1.9 * k
-    uSigPx.value = Math.max(0.5, 0.55 * k)
-    uLinePx.value = Math.max(0.7, 0.9 * k)
+    U.uMinPx.value = 4 * k
+    uJoinPx.value = 2.4 * k
+    uSepPx.value = 2.1 * k
+    uSigPx.value = Math.max(0.5, 0.6 * k)
+    uLinePx.value = Math.max(0.9, 1.2 * k)
   }
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { resize(); if (!running && !disposed) draw() }) : null
   ro?.observe(container)

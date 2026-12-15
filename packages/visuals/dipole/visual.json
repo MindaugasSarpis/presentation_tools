@@ -1,11 +1,11 @@
 {
   "id": "dipole",
   "kind": "core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "An LHC two-in-one dipole: the cross-section (coils, yoke, two pipes, opposite fields), counter-running bunches, then the pull-back to the ring's arc",
   "module": "dipole.js",
   "entry": "createDipoleScene",
-  "sha256": "66af15dd691c62442f0f0fda9b2778deb740d5f620549f81f67f600542870105",
+  "sha256": "164dda5d3842a5449fa54321dfb52d1fcfafbf141143b758c7d0a596ffdacdfd",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {
@@ -81,26 +81,26 @@
       },
       "field": {
         "d3d12": 1,
-        "llvmpipe": 15.7
+        "llvmpipe": 15.4
       },
       "bunches": {
         "d3d12": 0.9,
-        "llvmpipe": 15
+        "llvmpipe": 14.9
       },
       "tube": {
         "d3d12": 0.9,
-        "llvmpipe": 13.7
+        "llvmpipe": 14.2
       },
       "neighbours": {
-        "d3d12": 0.9,
-        "llvmpipe": 9.4
+        "d3d12": 1,
+        "llvmpipe": 9.7
       },
       "arc": {
         "d3d12": 1,
-        "llvmpipe": 11.3
+        "llvmpipe": 12
       }
     },
-    "notes": "the field lines traced once at creation; the ring bent onto its circle in the vertex shader; also exports traceField and has seek(time) and a time getter"
+    "notes": "the field lines traced once at creation; the ring bent onto its circle in the vertex shader; also exports traceField and has seek(time) and a time getter. 1.1.0 changes shader terms and adds two uniforms (the camera's distance, set each frame; the far join's length, set on resize): the same draw calls and instances as 1.0.0, nothing made or updated in the loop (1.0.0 on llvmpipe: 16.1 ms worst preset, on d3d12 1 ms)"
   },
   "usedBy": [
     {
