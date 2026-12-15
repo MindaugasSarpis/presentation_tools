@@ -4,9 +4,12 @@
 //
 // What is on screen, all of it physical (units: about a metre, loosely):
 //   - servers: small dark machines on the floor, each with a status light.
-//     The first one is a black cube, the NeXT computer of the slide before;
+//     The first one is a black cube, the NeXT computer of the slide before.
+//     A dim room light shows their faces and edges, so they read as cases
+//     and not as holes in the dark;
 //   - the network: thin dim fibres on the floor from machine to machine. It
-//     is there from the start (the Internet is older than the Web);
+//     is there from the start (the Internet is older than the Web). They are
+//     drawn brighter while the camera is near and few are in view;
 //   - documents: pale sheets above the server that holds them, with lines of
 //     text strokes. The light blue fragments are links (HTML);
 //   - a click: a link brightens, a request leaves the reader's machine and
@@ -125,6 +128,10 @@ function camState(t, o) {
   return o
 }
 
+// ---- light levels -----------------------------------------------------------
+const CASE = '0.16', CASE_EDGE = '0.16'    // a machine's faces and edges under the room light
+const FIBRE_NEAR = 0.38, FIBRE_FAR = 0.24 // a fibre's level with the camera near, and from the end point
+
 // ---- shaders ----------------------------------------------------------------
 const FOG = /* glsl */`
 float fogAt(float dist, float focus) {
@@ -179,13 +186,14 @@ void main() {
   float fine = 1.0 - smoothstep(0.004, 0.02, lod);
   // a dim room: soft light from above, a weak key from the front left
   vec3 Lk = normalize(vec3(-0.45, 0.5, 0.74));
-  float diff = 0.55 * max(N.y, 0.0) + 0.6 * max(dot(N, Lk), 0.0) + 0.22;
+  float diff = 0.55 * max(N.y, 0.0) + 0.6 * max(dot(N, Lk), 0.0) + 0.30;
   float spec = pow(max(R.y, 0.0), 4.0) * 0.05 + pow(max(dot(R, Lk), 0.0), 18.0) * 0.07;
-  vec3 col = vec3(0.80, 0.88, 1.0) * (0.030 * diff + spec * (0.25 + 0.75 * fres) + 0.02 * fres);
+  vec3 col = vec3(0.80, 0.88, 1.0) * (${CASE} * diff + spec * (0.25 + 0.75 * fres) + 0.05 * fres);
   // the pages above shed their light on the case
-  col += vec3(0.78, 0.86, 1.0) * vState.x * (0.05 * max(N.y, 0.0) + 0.010);
+  col += vec3(0.78, 0.86, 1.0) * vState.x * (0.07 * max(N.y, 0.0) + 0.012);
   // the case's edges catch the light; ribs on the sides of a cube, a seam on the others
-  col += vec3(0.80, 0.88, 1.0) * exp(-edge / 0.007) * 0.05 * (0.4 + diff) * fine;
+  // (the edge line is never thinner than about a pixel, and goes only when the case is a few pixels wide)
+  col += vec3(0.80, 0.88, 1.0) * exp(-edge / max(0.007, 0.6 * lod)) * ${CASE_EDGE} * (0.4 + diff) * (1.0 - smoothstep(0.02, 0.06, lod));
   float side = step(a.y, max(a.x, a.z));
   if (vState.z < 0.5) {
     float rib = abs(fract(vL.y / 0.042) - 0.5);
@@ -681,7 +689,7 @@ export function createWebScene(canvasEl, container, { onLost, sound = true } = {
     scene.add(mesh)
     return { geo, mat, A, B, U, P }
   }
-  const fibres = ribbons(world.edges.length * FIBRE_SEG, [0.42, 0.56, 0.78], 0.20)
+  const fibres = ribbons(world.edges.length * FIBRE_SEG, [0.42, 0.57, 0.80], FIBRE_NEAR)
   world.edges.forEach((e, k) => {
     for (let s = 0; s < FIBRE_SEG; s++) {
       const i = k * FIBRE_SEG + s
@@ -1054,6 +1062,7 @@ export function createWebScene(canvasEl, container, { onLost, sound = true } = {
     shared.uCam.value.copy(camera.position)
     shared.uFocus.value = cam.d
     fibres.mat.uniforms.uT.value = threads.mat.uniforms.uT.value = t
+    fibres.mat.uniforms.uBase.value = lerp(FIBRE_NEAR, FIBRE_FAR, sstep(14, 34, cam.d))
     renderer.render(scene, camera)
   }
 
