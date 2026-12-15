@@ -1,0 +1,221 @@
+{
+  "id": "augustas-flow",
+  "version": "1.0.0",
+  "title": "AUGUSTAS, the architecture of the owner's ERC proposal, as a world at work: deterministic physics tools, the agent's loop, the physicists' four gates, the provenance log; its output pours into the field of pentaquark search channels",
+  "builders": [
+    "augustas-flow"
+  ],
+  "licence": "The words and the structure are the proposal's own architecture figure, as the talks already show it (outreach_talks, public); nothing to license. Code: MIT.",
+  "credit": "",
+  "inputs": [
+    {
+      "name": "flow.json",
+      "sha256": "382111cc50c2d18a6d4fb46b167a66eae7949575dd9fa6eb934eb9725e9e0371",
+      "path": "input/flow.json",
+      "licence": "the owner's own figure (ERC Starting Grant proposal AUGUSTAS, part B1), its words as the public talks repository carries them",
+      "provenance": "Written on 15 Dec 2026 from talks/2026_12_21_LPPM/setup/AugustasFlow.vue @ 94a0fa3 (outreach_talks, talk/lppm), LPPM's redrawing of the proposal's architecture figure after LDFK's AugustasDiagram (1 Dec 2026), and that slide's notes: three layers with four parts each, the input (LHCb data), the output (a schematic spectrum: three observed peaks, four predicted ones, at the SVG's places and heights), the append-only provenance log, the name and its spelt-out form. Nothing added, no numbers."
+    }
+  ],
+  "bake": {
+    "seed": 11,
+    "note": "Nothing to bake: the builder lays the form out from input/flow.json (built into the package) and draws its grains from a seeded generator; the story's timing is layout.js. The check is the goldens; the test checks the input and the story."
+  },
+  "data": {},
+  "object": {
+    "type": "augustas-flow",
+    "size": 0.5,
+    "alpha": 0.8,
+    "seed": 11
+  },
+  "companions": [
+    {
+      "type": "pentaquark-channels",
+      "name": "augfield",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "from": [
+        9.02,
+        0.3,
+        -5.25
+      ]
+    }
+  ],
+  "name": "aug",
+  "steps": {
+    "aug": 1,
+    "augfield": 0
+  },
+  "presets": {
+    "look": {
+      "at": [
+        -0.75,
+        0.0,
+        1.45
+      ],
+      "dist": 12.8,
+      "yaw": 8,
+      "pitch": 52,
+      "steps": {
+        "aug": 1,
+        "augfield": 0
+      },
+      "body": "<AugustasLabels of=\"aug\" :pose=\"{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }\" />",
+      "note": "the world at work, filling the frame: the camera is the field's own settled pose (pentaquark-channels' `look`), so the click needs no flight"
+    },
+    "drift": {
+      "at": [
+        -0.75,
+        0.0,
+        1.45
+      ],
+      "dist": 12.8,
+      "yaw": 8,
+      "pitch": 52,
+      "steps": {
+        "aug": 1,
+        "augfield": 0
+      },
+      "body": "<AugustasLabels of=\"aug\" :pose=\"{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }\" />",
+      "path": [
+        [
+          0,
+          {
+            "dist": 13.1,
+            "yaw": 4,
+            "pitch": 54
+          }
+        ],
+        [
+          45,
+          {
+            "dist": 12.6,
+            "yaw": 13,
+            "pitch": 50
+          }
+        ],
+        [
+          100,
+          {
+            "dist": 13.0,
+            "yaw": 4,
+            "pitch": 53
+          }
+        ],
+        [
+          160,
+          {
+            "dist": 12.7,
+            "yaw": 12,
+            "pitch": 51
+          }
+        ],
+        [
+          230,
+          {
+            "dist": 12.8,
+            "yaw": 8,
+            "pitch": 52
+          }
+        ]
+      ],
+      "note": "the same with pentaquark-channels' slow sweep (LPPM's slide 10): the form turns a few degrees to and fro, the words follow their parts"
+    },
+    "field": {
+      "at": [
+        -0.75,
+        0.0,
+        1.45
+      ],
+      "dist": 12.8,
+      "yaw": 8,
+      "pitch": 52,
+      "steps": {
+        "aug": 2,
+        "augfield": 1
+      },
+      "body": "<AugustasLabels of=\"aug\" :pose=\"{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }\" />\n<PentaquarkChannelLabels of=\"augfield\" :pose=\"{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }\" />",
+      "note": "after the click, settled: the form small behind the field's far right corner, still at work, the field up"
+    },
+    "click": {
+      "at": [
+        -0.75,
+        0.0,
+        1.45
+      ],
+      "dist": 12.8,
+      "yaw": 8,
+      "pitch": 52,
+      "steps": {
+        "aug": 1,
+        "augfield": 0
+      },
+      "clicks": {
+        "1": {
+          "aug": 2,
+          "augfield": 1
+        }
+      },
+      "body": "<AugustasLabels of=\"aug\" :pose=\"{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }\" />\n<PentaquarkChannelLabels of=\"augfield\" :shown=\"$clicks > 0\" :pose=\"{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }\" />",
+      "note": "the slide as a talk has it (LPPM's slide 10): the slow sweep, and one click: the form draws back and its output pours into the field (record this one: its -c1 take is the movement)",
+      "path": [
+        [
+          0,
+          {
+            "dist": 13.1,
+            "yaw": 4,
+            "pitch": 54
+          }
+        ],
+        [
+          45,
+          {
+            "dist": 12.6,
+            "yaw": 13,
+            "pitch": 50
+          }
+        ],
+        [
+          100,
+          {
+            "dist": 13.0,
+            "yaw": 4,
+            "pitch": 53
+          }
+        ],
+        [
+          160,
+          {
+            "dist": 12.7,
+            "yaw": 12,
+            "pitch": 51
+          }
+        ],
+        [
+          230,
+          {
+            "dist": 12.8,
+            "yaw": 8,
+            "pitch": 52
+          }
+        ]
+      ]
+    }
+  },
+  "budget": {
+    "grains": 0,
+    "drawCalls": 2,
+    "frameMs": 3,
+    "notes": ""
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_21_LPPM",
+      "branch": "talk/lppm",
+      "how": "slide 10, before and through its click (was setup/AugustasFlow.vue, an SVG); talk on 21 Dec 2026",
+      "pin": "slidev-videos#v1.0.0-rc.8"
+    }
+  ]
+}

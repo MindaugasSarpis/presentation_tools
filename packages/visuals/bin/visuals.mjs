@@ -251,7 +251,10 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
       const space = { at, ...rest, sway: 0, dim: 0, ambient: 0 };
       if (path) space.path = path;
       const steps = { ...allSteps, ...(v.steps || {}), ...(p.steps || {}) };
-      slides.push({ space, steps, comment: `${v.id}@${v.version} · ${pid}: ${p.note || ''}` });
+      // a preset may carry `clicks: { 1: { name: step } }` (the slide gets that many clicks and a <StageSteps>) and
+      // `body` (what a talk's slide puts over the visual: its labels' components), so a click's movement and the
+      // words can be shot and recorded here as a talk shows them (augustas-flow)
+      slides.push({ space, steps, clicks: p.clicks || null, body: p.body || '', comment: `${v.id}@${v.version} · ${pid}: ${p.note || ''}` });
       index.push({ slide: slides.length, id: v.id, version: v.version, preset: pid });
     }
   });
@@ -277,8 +280,11 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
   const md = [];
   slides.forEach((s, i) => {
     const fm = [`space: ${JSON.stringify(s.space)}`, `steps: ${JSON.stringify(s.steps)}`];
-    if (i === 0) md.push(...head, ...fm, '---', '', `<!-- ${s.comment} -->`, '');
-    else md.push('---', ...fm, '---', '', `<!-- ${s.comment} -->`, '');
+    if (s.clicks) fm.push(`clicks: ${Math.max(...Object.keys(s.clicks).map(Number))}`);
+    if (s.clicks || s.body) fm.push('layout: default');   // a deck's first slide is a cover otherwise, which centres what the body holds
+    const body = [...(s.clicks ? [`<StageSteps :set='${JSON.stringify(s.steps)}' :clicks='${JSON.stringify(s.clicks)}' />`] : []), ...(s.body ? [s.body] : [])];
+    if (i === 0) md.push(...head, ...fm, '---', '', `<!-- ${s.comment} -->`, ...body, '');
+    else md.push('---', ...fm, '---', '', `<!-- ${s.comment} -->`, ...body, '');
   });
   return { md: md.join('\n'), space: { hero: list[0]?.id, stations }, index };
 }

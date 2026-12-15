@@ -1,0 +1,98 @@
+// augustas-flow: its input, its places and its story (layout.js is plain functions: no browser, no three).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT, loadVisuals } from '../lib/manifest.mjs';
+import { previewDeck } from '../bin/visuals.mjs';
+import { layout, labels, placeAt, toObject, stateAt, round, TIMING, PLACES } from '../augustas-flow/layout.js';
+import { layout as fieldLayout } from '../pentaquark-channels/layout.js';
+
+const v = loadVisuals(ROOT).find((x) => x.id === 'augustas-flow');
+const flow = JSON.parse(readFileSync(join(v.dir, 'input', 'flow.json'), 'utf8'));
+const L = layout(flow);
+
+test('augustas-flow: the input is the figure: three layers of four parts, the input, the output, the log, no numbers', () => {
+  assert.deepEqual(flow.layers.map((l) => l.id), ['tools', 'agent', 'physicists']);
+  for (const l of flow.layers) assert.equal(l.nodes.length, 4, l.id);
+  assert.deepEqual(flow.layers[1].nodes.map((n) => n.label), ['Plan', 'Call tools', 'Verify', 'Document']);
+  assert.deepEqual(flow.layers[2].nodes.map((n) => n.label), ['Strategy', 'Blind results', 'Unblinding', 'Publication']);
+  assert.equal(flow.output.observed.peaks.length, 3);
+  assert.equal(flow.output.predicted.peaks.length, 4);
+  // the name is the capitals of its spelt-out form
+  assert.equal(flow.spelt.split(' ').filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join(''), flow.name);
+  // no word on screen carries a digit
+  const words = labels(flow).map((x) => x.text);
+  assert.equal(words.length, 3 + 12 + 5);
+  for (const w of [...words, flow.name, flow.spelt]) assert.ok(!/\d/.test(w), w);
+});
+
+test('augustas-flow: every word has its place, and no two parts stand on one', () => {
+  for (const x of labels(flow)) assert.ok(Array.isArray(L.anchors[x.id]) && L.anchors[x.id].every(Number.isFinite), x.id);
+  assert.ok(L.anchors.tag, 'the name\'s place once the form has drawn back');
+  const parts = [...L.tools, ...L.nodes, ...L.gates].map((n) => n.p.map((c) => c.toFixed(2)).join());
+  assert.equal(new Set(parts).size, 12);
+  // the terraces rise away from the viewer: the tools lowest and in front, the physicists on top at the back
+  const [T, A, P] = L.levels;
+  assert.ok(T.y < A.y && A.y < P.y && T.z > A.z && A.z > P.z);
+});
+
+test('augustas-flow: the story is a pure function of time; the log only grows; a result is out within a plate\'s 30 s', () => {
+  const S = TIMING.loop;
+  // before the loop starts nothing is lit and nothing moves
+  const idle = stateAt(-1, L);
+  assert.ok(idle.lit.every((x) => x === 0) && idle.movers.length === 0 && idle.log === 0);
+  // the same moment gives the same state
+  assert.deepEqual(stateAt(12.34, L), stateAt(12.34, L));
+  let last = -1, tools = new Set(), gates = new Set(), parts = new Set(), sawBack = false, firstOut = null, maxDrops = 0;
+  for (let e = 0; e <= 9 * S * 2 + 2; e += 0.05) {
+    const s = stateAt(e, L);
+    assert.ok(s.log >= last - 1e-9, `the log shrank at ${e.toFixed(2)} s`);
+    last = s.log;
+    s.lit.slice(0, 4).forEach((x, k) => { if (x > 0.5) tools.add(k) });
+    s.lit.slice(4, 8).forEach((x, k) => { if (x > 0.5) parts.add(k) });
+    s.lit.slice(8, 12).forEach((x, k) => { if (x > 0.5) gates.add(k) });
+    if (s.back > 0.5) sawBack = true;
+    if (firstOut == null && s.lit[12] > 0.5) firstOut = e;
+    for (const x of s.lit) assert.ok(x >= 0 && x <= 1.0001);
+    // one result at a time; the movers fit the builder's slots (a call, an answer, the result, four entries)
+    assert.ok(s.movers.filter((m) => m.kind === 'result').length <= 1, `two results at ${e.toFixed(2)} s`);
+    const drops = s.movers.filter((m) => m.kind === 'drop').length; maxDrops = Math.max(maxDrops, drops);
+    for (const m of s.movers) assert.ok(m.p.every(Number.isFinite) && m.level > 0 && m.level <= 1.0001);
+  }
+  assert.ok(maxDrops <= 4, `${maxDrops} entries falling at once`);
+  assert.equal(tools.size, 4); assert.equal(gates.size, 4); assert.equal(parts.size, 4);
+  assert.ok(sawBack, 'a result is routed back');
+  // six entries a round
+  assert.ok(Math.abs(stateAt(9 * S - 0.001, L).log - 54) < 0.01);
+  // the first result reaches the spectrum (the first predicted peak fills) inside a plate, the build included
+  assert.ok(firstOut != null && TIMING.build + firstOut < 30, `first result out at ${firstOut} s after the build`);
+  // two results in nine rounds: the first routed back once at the third gate, the second straight through
+  assert.deepEqual(Array.from({ length: 9 }, (_, n) => round(n).g), [0, 1, 2, 2, 3, 0, 1, 2, 3]);
+  assert.equal(round(2).back, true); assert.equal(round(3).rework, true); assert.equal(round(13).result, 2);
+});
+
+test('augustas-flow: the form\'s two places, and the companion field\'s `from` is its output at step 2', () => {
+  assert.deepEqual(placeAt(0), { pos: PLACES.work.pos, lean: PLACES.work.lean, yaw: PLACES.work.yaw, scale: PLACES.work.scale });
+  const B = placeAt(1);
+  assert.ok(Math.abs(B.scale - PLACES.aside.scale) < 1e-9 && B.pos.every((x, k) => Math.abs(x - PLACES.aside.pos[k]) < 1e-9));
+  // it stands on the field's ground, clear of the field's tiles
+  assert.equal(PLACES.aside.pos[1], 0);
+  const F = fieldLayout(JSON.parse(readFileSync(join(ROOT, 'pentaquark-channels', 'input', 'channels.json'), 'utf8')), {});
+  const corners = [[L.G.dataFrom, 0, L.levels[2].z - 1.3], [L.spectrum.x1, 0, L.levels[2].z - 1.3], [L.G.dataFrom, 0, L.log.p[2]], [L.spectrum.x1, 0, L.log.p[2]]].map((p) => toObject(p, B));
+  const box = { x0: Math.min(...corners.map((c) => c[0])), x1: Math.max(...corners.map((c) => c[0])), z0: Math.min(...corners.map((c) => c[2])), z1: Math.max(...corners.map((c) => c[2])) };
+  for (const t of F.towers) assert.ok(t.x + 0.4 < box.x0 || t.x - 0.4 > box.x1 || t.z + 0.4 < box.z0 || t.z - 0.4 > box.z1, `${t.id} stands under the form`);
+  const from = v.companions.find((c) => c.type === 'pentaquark-channels').from, out = toObject(L.outNode, B);
+  from.forEach((x, k) => assert.ok(Math.abs(x - out[k]) < 0.02, `from[${k}] ${x} is not the output's ${out[k].toFixed(2)}`));
+});
+
+test('augustas-flow: the preview shows the click as a talk has it (one click, both units, their words)', () => {
+  const { md, space, index } = previewDeck([v]);
+  assert.deepEqual(index.map((e) => e.preset), ['look', 'drift', 'field', 'click']);
+  assert.ok(space.stations[0].objects.some((o) => o.type === 'pentaquark-channels'));
+  const click = md.split(/^---$/m).filter((b) => b.includes('steps:'))[3];
+  assert.match(click, /^clicks: 1$/m);
+  const body = md.split(/^---$/m).at(-1);
+  assert.match(body, /<StageSteps :set='\{"aug":1,"augfield":0\}' :clicks='\{"1":\{"aug":2,"augfield":1\}\}' \/>/);
+  assert.match(body, /<AugustasLabels /); assert.match(body, /<PentaquarkChannelLabels /);
+});
