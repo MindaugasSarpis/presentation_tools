@@ -5,7 +5,7 @@
   "title": "Tracks in a magnetic field: an electron-positron pair curling apart, curvature by momentum, then a particle crossing a lead plate and curving tighter after it (Anderson 1932)",
   "module": "magnetic-tracks.js",
   "entry": "createMagneticTracksScene",
-  "sha256": "180a019bc19a835695d682c3a7a9b52a945d489150a82159c7a72f878ab89c80",
+  "sha256": "a35a4aa249f393ca44bd14d010f35e976a646d1bdf4599b79c85e47b9d9ffb93",
   "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
   "credit": "none on a slide: the owner's own work, with no third-party material",
   "provenance": {

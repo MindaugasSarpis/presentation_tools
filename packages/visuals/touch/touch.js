@@ -331,7 +331,7 @@ void main() {
   // the nail: the far side of the tip from the glass, round at the cuticle and
   // at its free edge (a rounded box in the angle around the finger and its length)
   vec2 q = vec2(vL.x / 7.6, vL.z / 6.3);
-  float ang = atan(q.x, max(q.y, -0.2)) * 6.6;
+  float ang = atan(q.x, max(q.y, -0.2) + 1e-5) * 6.6;
   vec2 nb = abs(vec2(ang, vL.y - 8.1)) - vec2(5.6, 5.7) + 2.9;
   float nd = length(max(nb, 0.0)) + min(max(nb.x, nb.y), 0.0) - 2.9;
   float nail = (1.0 - smoothstep(-0.3, 0.3, nd)) * step(0.0, q.y);
@@ -344,7 +344,7 @@ void main() {
   float kd = max((dot(N, Lk) + 0.4) / 1.4, 0.0);
   float fd = max((dot(N, Lf) + 0.6) / 1.6, 0.0);
   vec3 H = normalize(Lk + V);
-  float nh = max(dot(N, H), 0.0), nv = max(dot(N, V), 0.0);
+  float nh = max(dot(N, H), 0.0), nv = clamp(dot(N, V), 0.0, 1.0);
   float sp = pow(nh, mix(14.0, 90.0, nail)) * mix(0.07, 0.55, nail)
     + pow(max(dot(N, normalize(Lf + V)), 0.0), 28.0) * 0.16 * nail;      // the nail's gloss, from the camera's side
   // the light from beyond the finger along both outlines, most on the lit side
@@ -824,5 +824,7 @@ export function createTouchScene(canvasEl, container, { onLost, sound = true } =
   }
 
   reset()
+  // every shader is built now, the finger's too, not on the frame the finger first shows
+  renderer.compile(scene, camera)
   return { setPaused: (p) => setRunning(!p), restart, dispose }
 }

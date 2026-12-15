@@ -51,7 +51,7 @@ each one module the talk mounts in a wrapper of its own. They are not stage buil
 with the stage. Their 1.0.0 are World of Particles' ten (Smart technologies from CERN, 10 Dec 2026), from
 outreach_talks `components/scenes/` at f20af9e (talk/smarttech). Nine of them are at 1.1.0, a design pass on how
 each scene's own parts read (tone, light, edges, the size of small things seen from afar), with nothing added
-round them and the same presets, cameras, timing and options; `pet-ring` is as the lecture has it. The lecture
+round them and the same presets, timing and options (the cameras too, but for the end of `timepix`'s move); `pet-ring` is as the lecture has it. The lecture
 keeps its own copies until it is moved to the package.
 
 | core | version | `create…` | what |

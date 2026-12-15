@@ -6,7 +6,7 @@
     "kind": "core",
     "version": "1.1.0",
     "module": "dipole.js",
-    "moduleSha256": "164dda5d3842a5449fa54321dfb52d1fcfafbf141143b758c7d0a596ffdacdfd",
+    "moduleSha256": "9d1e1557185db40c63e8b91cb17bd370260cc4869a1fb19f8ae50eb9d7ad5a76",
     "entry": "createDipoleScene",
     "seed": 1,
     "fps": 60,
@@ -26,11 +26,11 @@
     "page": "lib/core/page.html",
     "clock": "lib/core/clock.mjs"
   },
-  "when": "2026-12-15T20:53:04.422Z",
+  "when": "2026-12-15T22:44:50.365Z",
   "gl": "d3d12",
   "frames": {
     "arc.png": {
-      "sha256": "e55cac6cbebca795e69fe3b562a03a0be9e7897476569879cb8d39f51b34ed79",
+      "sha256": "38576759216bbbfa6c42164993aa032c465b0133fd440c0c5ee58ade5476be97",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 36,
@@ -58,14 +58,14 @@
       "frame": 270
     },
     "neighbours.png": {
-      "sha256": "6690c76ffee5b6fc5ee78aa2bc99e879e80bd7d050aed4bc8218b8416fd64ea0",
+      "sha256": "4871b9e5e1e72b28325365b9fbd61f50b0b481788667382df65f9cbe7373e2d2",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 22,
       "frame": 1320
     },
     "tube.png": {
-      "sha256": "4ea4fac0c9f6d91ad4de263af5023752a7c9213f4a06f1060461ee665b5ca07a",
+      "sha256": "9099a5fc1e869243984bda89646fb906d0add01497c31aed2718f28ddafc439b",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 16,

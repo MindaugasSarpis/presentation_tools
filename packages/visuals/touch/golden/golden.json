@@ -6,7 +6,7 @@
     "kind": "core",
     "version": "1.1.0",
     "module": "touch.js",
-    "moduleSha256": "fec3b2a0ce1d88a1b9b8ea749ce5d1beccf6a1953102e9cd7bee0ad31e2a3086",
+    "moduleSha256": "85bc20fa40a2dcadc58557994a2d995c45f54324e524b1acc6098055f2d319e7",
     "entry": "createTouchScene",
     "seed": 1,
     "fps": 60,
@@ -26,7 +26,7 @@
     "page": "lib/core/page.html",
     "clock": "lib/core/clock.mjs"
   },
-  "when": "2026-12-15T21:44:38.032Z",
+  "when": "2026-12-15T22:49:40.424Z",
   "gl": "d3d12",
   "frames": {
     "field.png": {
@@ -44,28 +44,28 @@
       "frame": 1800
     },
     "slide.png": {
-      "sha256": "a157f61e9d86eaeeff4444678ad9528370e43d1e0f32df8c5911b4ed38a7870c",
+      "sha256": "1c7bb4f9be18fe387ef04518494ce57b327e257ffc31f716feac7ae29b680a9c",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 14,
       "frame": 840
     },
     "steady.png": {
-      "sha256": "6fa000d27e7d2ee09939e5efaa4fe59686ec83defe27ea5e0194ea5e05eae238",
+      "sha256": "0cfc64fb5ad989f83a0fd51ab3ca1cb89a538738d372effc4816830eaf3ed7d6",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 36,
       "frame": 2160
     },
     "touch.png": {
-      "sha256": "a6ebe93195b1debd92819c9c97f75e42c495c6aa82ddfce53525bb3e169e3434",
+      "sha256": "67a01e8085234a464e657c3be8f63a957968c7d10888e57ff31a0937dfc0ee26",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 9.5,
       "frame": 570
     },
     "two-fingers.png": {
-      "sha256": "b334c0f83b8ffa1e6443eb95afa4e1c9b72edc08680314f99ad4224944774189",
+      "sha256": "8bf4f22e8cbc53713344258c096728fb4f1bee51e6fe61aa8202785291213f0d",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "t": 21,

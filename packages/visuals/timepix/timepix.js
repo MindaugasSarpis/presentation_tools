@@ -49,6 +49,10 @@ const D0 = 2.8, D1 = 35
 const EL0 = 18 * Math.PI / 180, EL1 = 70 * Math.PI / 180
 const AZ0 = -58 * Math.PI / 180
 const TG0 = [-2.4, 0, 1.8], TG1 = [0, 0, 2.05]
+// 1.0.0's end of the move (38 mm away, 80 degrees up, its target). The move heads for it until three
+// quarters of the way (17 s), then eases over to this version's end, so the story's first 17 s are seen
+// from where the lecture saw them.
+const D1_TALK = 38, EL1_TALK = 80 * Math.PI / 180, TG1Z_TALK = 1.7
 
 const lerp = (a, b, s) => a + (b - a) * s
 const sstep = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u) }
@@ -66,11 +70,12 @@ function camState(t, o) {
   const s = (smoother(0.12 + 0.88 * u) - G0) / (1 - G0)
   const w = sstep(T_MOVE - 8, T_MOVE + 8, t)
   const ph = (t - T_MOVE) * (2 * Math.PI / 80)
+  const late = sstep(0.75, 1, s)
   o.az = lerp(AZ0, 0, s) + w * 0.035 * Math.sin(ph)
-  o.el = lerp(EL0, EL1, s) - w * 0.035 * (0.5 - 0.5 * Math.cos(ph * 0.6))
-  o.d = Math.exp(lerp(Math.log(D0), Math.log(D1), s)) * (1 - w * 0.03 * (0.5 - 0.5 * Math.cos(ph * 0.8)))
+  o.el = lerp(EL0, lerp(EL1_TALK, EL1, late), s) - w * 0.035 * (0.5 - 0.5 * Math.cos(ph * 0.6))
+  o.d = Math.exp(lerp(Math.log(D0), Math.log(lerp(D1_TALK, D1, late)), s)) * (1 - w * 0.03 * (0.5 - 0.5 * Math.cos(ph * 0.8)))
   o.tx = lerp(TG0[0], TG1[0], s)
-  o.tz = lerp(TG0[2], TG1[2], s)
+  o.tz = lerp(TG0[2], lerp(TG1Z_TALK, TG1[2], late), s)
   return o
 }
 

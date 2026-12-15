@@ -9,6 +9,7 @@ A design pass on how the subject reads; the parts on screen, the physics, the fi
 - The glass reads as a thicker sheet: its green edge faces, the far edges seen through the top and the arris where the top meets them are about half again as bright.
 - The border traces and bond pads are a little lighter (the reflection 1.5 to 1.7, the base about half again), so they hold at the size they have when the whole panel is in view.
 - Frame time, the worst preset's median (`visuals shot touch --probe`, 1600x900): llvmpipe 19.8 ms to 19.9 ms (p95 at most 21.6 ms), d3d12 1.3 ms to 1.0 ms. Draw calls 9, instances 3127, as before.
+- Every shader is built when the scene is made (`renderer.compile`), the finger's too; in 1.0.0 it was first built on the frame the finger first showed. Two terms of the finger's shading are kept inside their range (the view angle's cosine, and the angle round the finger on its very axis), so no pixel can come out undefined on a stricter GPU.
 
 ## 1.0.0 (15 Dec 2026)
 
