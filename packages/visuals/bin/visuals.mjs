@@ -678,7 +678,13 @@ if (MAIN) {
     say(`  ${res.manifest.steps.length} steps: ${res.manifest.steps.map((s) => s.id).join(', ')}`);
   } else if (verb === 'publish') {
     const [id] = positional(); if (!id) fail('visuals publish ID', 2);
-    if (kindOf(byId(id)) === 'scienced') { const v = byId(id); say(`${id} is published on Scienced through its upload API by the owner's publisher session, not to a release: ${v.scienced?.url || '(not yet)'}`); process.exit(0); }
+    if (kindOf(byId(id)) === 'scienced') {
+      const v = byId(id);
+      say(v.scienced?.published?.length
+        ? `${id} is published on Scienced through its upload API by the owner's publisher session, not to a release: ${v.scienced.url}`
+        : `${id} is not published. A Scienced unit goes to Scienced through its upload API, by the owner's publisher session and on the owner's word, not to a release (${v.scienced?.status || 'no status'})`);
+      process.exit(0);
+    }
     const v = stageOnly(byId(id), 'publish');
     say(`# ${id}@${v.version}: upload its data (needs Home's grant; never replaces a published asset)`);
     const rel = [...new Set(Object.values(v.data).map((m) => m.release))];

@@ -1,5 +1,6 @@
-// A small glTF 2.0 writer for the PET explainer: named nodes, instanced meshes (EXT_mesh_gpu_instancing,
-// used but never required), clips, embedded WebP textures, and another glb merged in whole. The last step
+// A small glTF 2.0 writer for the Scienced explainers built in their units (pet-scanner, timepix-chip): named
+// nodes, instanced meshes (EXT_mesh_gpu_instancing, used but never required), clips, embedded WebP and PNG
+// textures, and another glb merged in whole. The last step
 // compresses every vertex, instance, index and animation buffer view with EXT_meshopt_compression.
 // Deterministic: the same calls give the same bytes.
 
@@ -86,12 +87,34 @@ export class Gltf {
     this.matIndex.set(def.name, this.json.materials.length - 1);
     return this.json.materials.length - 1;
   }
+  // The samplers a texture may name: 'clamp' (linear, mipmapped, clamped), 'repeat' (the same, tiled) and
+  // 'nearest' (each texel a hard square from close by, clamped). Each is written once, when first used.
+  sampler(kind = 'clamp') {
+    const defs = {
+      clamp: { magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 },
+      repeat: { magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 },
+      nearest: { magFilter: 9728, minFilter: 9987, wrapS: 33071, wrapT: 33071 },
+    };
+    if (!defs[kind]) throw new Error(`sampler '${kind}'`);
+    this.samplerIndex ??= new Map();
+    if (!this.samplerIndex.has(kind)) { (this.json.samplers ??= []).push(defs[kind]); this.samplerIndex.set(kind, this.json.samplers.length - 1); }
+    return this.samplerIndex.get(kind);
+  }
   texture(webp, name) {
     const j = this.json;
-    j.images ??= []; j.textures ??= []; j.samplers ??= [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }];
+    j.images ??= []; j.textures ??= [];
     j.images.push({ name, mimeType: 'image/webp', bufferView: this.view(webp) });
-    j.textures.push({ sampler: 0, extensions: { EXT_texture_webp: { source: j.images.length - 1 } } });
+    j.textures.push({ sampler: this.sampler('clamp'), extensions: { EXT_texture_webp: { source: j.images.length - 1 } } });
     this.used.add('EXT_texture_webp'); this.required ??= new Set(); this.required.add('EXT_texture_webp');
+    return j.textures.length - 1;
+  }
+  // A PNG (glTF's own image format: no extension), with one of the samplers above.
+  texturePng(png, name, sampler = 'clamp') {
+    const j = this.json;
+    const si = this.sampler(sampler);
+    j.images ??= []; j.textures ??= [];
+    j.images.push({ name, mimeType: 'image/png', bufferView: this.view(png) });
+    j.textures.push({ sampler: si, source: j.images.length - 1 });
     return j.textures.length - 1;
   }
 
@@ -163,6 +186,8 @@ export class Gltf {
   merge(glb, { parent = null, rename = (n) => n } = {}) {
     const { json: g, bin } = readGlb(glb);
     if (g.extensionsRequired?.length) throw new Error(`merge: the model requires ${g.extensionsRequired}`);
+    // images, textures and samplers are not carried over (their indices would have to be moved, as the meshes' are)
+    if (g.images?.length || g.textures?.length || g.samplers?.length) throw new Error('merge: the model has textures, which merge() does not carry over');
     for (const e of g.extensionsUsed || []) this.used.add(e);
     const j = this.json;
     const bv0 = j.bufferViews.length, ac0 = j.accessors.length, ma0 = j.materials.length, me0 = j.meshes.length, no0 = j.nodes.length;

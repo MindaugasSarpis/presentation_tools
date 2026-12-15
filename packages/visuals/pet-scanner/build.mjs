@@ -35,8 +35,8 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
-import { Gltf } from './lib/gltf.mjs';
-import { Geo, v3, quat, linRgb, lin, TAU } from './lib/shapes.mjs';
+import { Gltf } from '../lib/scienced/gltf.mjs';
+import { Geo, v3, quat, linRgb, lin, TAU } from '../lib/scienced/shapes.mjs';
 import * as R from './lib/pet-ring.mjs';
 import { TITLE, SUMMARY, SOURCES, STEPS } from './text.mjs';
 
@@ -47,7 +47,7 @@ const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] :
 const OUT = resolve(opt('--out', join(HERE, 'build')));
 // a detached Scienced checkout at the pinned commit (visual.json bake.tools.scienced), dependencies installed
 import { sciencedCheckout } from '../lib/scienced/checkout.mjs';
-const SCIENCED = sciencedCheckout().dir;   // SLIDEV_VISUALS_SCIENCED, default /tmp/scienced-prod, at the pinned commit
+const SCIENCED = sciencedCheckout().dir;   // SLIDEV_VISUALS_SCIENCED, default ~/.cache/slidev-visuals/scienced-prod, at the pinned commit
 const ENV_BIN = join(homedir(), 'micromamba/envs/outreach_talks/bin');
 const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
 const req = createRequire(resolve(HERE, '../package.json'));   // library unit: packages/visuals/pet-scanner

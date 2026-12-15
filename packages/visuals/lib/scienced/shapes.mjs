@@ -1,4 +1,4 @@
-// Meshes by hand for the PET explainer: boxes (plain and chamfered), tubes, discs, spheres, soft glows.
+// Meshes by hand for the Scienced explainers built in their units: boxes (plain and chamfered), tubes, discs, spheres, soft glows.
 // A Geo collects positions, normals, optional rgba vertex colours and uvs, and triangle indices.
 
 export const TAU = Math.PI * 2;
