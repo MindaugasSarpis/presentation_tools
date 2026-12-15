@@ -46,9 +46,8 @@ const flag = (n) => args.includes(n);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const OUT = resolve(opt('--out', join(HERE, 'build')));
 // a detached Scienced checkout at the pinned commit (visual.json bake.tools.scienced), dependencies installed
-const SCIENCED = process.env.SCIENCED || process.env.SLIDEV_VISUALS_SCIENCED || '/tmp/scienced-prod';
-const SCIENCED_PIN = 'da3c6b3';
-{ const have = execFileSync('git', ['-C', SCIENCED, 'rev-parse', '--short=7', 'HEAD']).toString().trim(); if (have !== SCIENCED_PIN) throw new Error(`the Scienced checkout at ${SCIENCED} is at ${have}, not ${SCIENCED_PIN}`); }
+import { sciencedCheckout } from '../lib/scienced/checkout.mjs';
+const SCIENCED = sciencedCheckout().dir;   // SLIDEV_VISUALS_SCIENCED, default /tmp/scienced-prod, at the pinned commit
 const ENV_BIN = join(homedir(), 'micromamba/envs/outreach_talks/bin');
 const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
 const req = createRequire(resolve(HERE, '../package.json'));   // library unit: packages/visuals/pet-scanner
@@ -434,6 +433,13 @@ const N_FBP = 4_000_000, N_PHI = 360, N_S = 512;
   bake.items.push({ kind: 'fbp', file: 'sinogram.f32', out: 'fbp.webp', size: Number(opt('--fbp', 512)), n_phi: N_PHI, n_s: N_S, half: HALF, cutoff: 0.42, window: 3.2, body: R.BODY, hot: R.HOT, quality: 72 });
 }
 writeFileSync(join(OUT, '.bake', 'bake.json'), JSON.stringify(bake, null, 1));
+// lib/bake.py's output (numpy's FFT, Pillow's WebP) depends on these versions: the pins hold only with them
+// (visual.json bake.tools); SLIDEV_VISUALS_ANY_TOOLS=1 builds anyway, and the bytes will then differ from the pins
+{
+  const PINNED = 'numpy 2.5.0, Pillow 12.2.0, libwebp 1.6.0';
+  const have = execFileSync('python3', ['-c', "import numpy, PIL, PIL.features as F; print(f'numpy {numpy.__version__}, Pillow {PIL.__version__}, libwebp {F.version(\"webp\")}')"], { env }).toString().trim();
+  if (have !== PINNED && !process.env.SLIDEV_VISUALS_ANY_TOOLS) throw new Error(`lib/bake.py needs ${PINNED} for the pinned bytes; this python3 has ${have} (put ~/micromamba/envs/outreach_talks/bin first on PATH, or SLIDEV_VISUALS_ANY_TOOLS=1)`);
+}
 console.log(execFileSync('python3', [join(HERE, 'lib/bake.py'), join(OUT, '.bake')], { env }).toString().trim());
 
 // a square across the bore that carries one of the textures

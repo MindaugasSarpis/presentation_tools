@@ -133,6 +133,8 @@ const sciUnits = loadVisuals(ROOT, { kind: 'scienced' }); // the Scienced explai
 const everything = [...visuals, ...cores, ...sciUnits].sort((a, b) => a.id.localeCompare(b.id));
 const byId = (id) => everything.find((v) => v.id === id) || fail(`no visual '${id}' (${everything.map((v) => v.id).join(', ')})`, 2);
 const isCore = (v) => v.kind === 'core';
+// a verb for the units that are baked (stage visuals and Scienced explainers), not for a scene core
+const notCore = (v, verb) => { if (isCore(v)) fail(`${v.id} is a scene core: \`visuals ${verb}\` is for the units that are baked (a core has no bake)`, 2); return v; };
 const stageOnly = (v, verb) => { if (kindOf(v) === 'scienced') fail(`${v.id} is a Scienced explainer: \`visuals ${verb}\` is for the stage visuals`, 2); if (isCore(v)) fail(`${v.id} is a scene core: \`visuals ${verb}\` is for the stage visuals (a core has no builder, data or camera poses)`, 2); return v; };
 const fileSha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
@@ -197,7 +199,7 @@ export function bakeOnce(v, { quiet = false } = {}) {
     .replace(/\{in:([^}]+)\}/g, (_, n) => join(indir, n)).replace(/\{out:([^}]+)\}/g, (_, n) => join(outdir, n))
     .replace(/\{(python|blender|freecadcmd)\}/g, (_, t) => TOOLS[t]);
   const cmd = v.bake.cmd.map(sub);
-  const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}`, PYTHONHASHSEED: '0' };
+  const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}`, PYTHONHASHSEED: '0', PYTHONDONTWRITEBYTECODE: '1' };
   for (const [k, val] of Object.entries(v.bake.env || {})) env[k] = sub(val);
   // a Blender or FreeCAD bake runs in the render slot, which main() takes once for the whole verb
   const r = spawnSync(cmd[0], cmd.slice(1), { cwd: v.dir, env, stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit', maxBuffer: 1 << 28 });
@@ -301,17 +303,17 @@ function writePreview(list = visuals, dir = PREVIEW) {
 function shootScienced(v, { gl, outDir }) {
   const res = bakeOnce(v, { quiet: true });
   const folder = join(res.work, 'folder'); mkdirSync(folder);
-  for (const [name, o] of Object.entries(res.outputs)) {
-    if (name.endsWith('.explainer.json')) copyFileSync(o.path, join(folder, 'explainer.json'));
-    if (name.endsWith('.glb')) copyFileSync(o.path, join(folder, 'scene.glb'));
-  }
+  // the model and its manifest by their pinned names (a unit may build other .glb files: lhcb-mesh's decimated mesh)
+  const model = res.outputs[`${v.id}-${v.version}.glb`], manifest = res.outputs[`${v.id}-${v.version}.explainer.json`];
+  if (!model || !manifest) throw new Stop(`${v.id}: the build wrote no ${v.id}-${v.version}.glb and .explainer.json`);
+  copyFileSync(manifest.path, join(folder, 'explainer.json')); copyFileSync(model.path, join(folder, 'scene.glb'));
   const steps = v.goldens || Object.keys(v.presets).slice(0, 4);
   const raw = join(res.work, 'shots');
   const r = spawnSync(process.execPath, [join(ROOT, 'lib/scienced/capture.mjs'), folder, '--steps', steps.join(','), '--out', raw, '--mode', 'still', '--gl', gl || 'd3d12'], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` } });
   if (r.status !== 0) throw new Stop(`capture of ${v.id} failed`);
   const rep = JSON.parse(readFileSync(join(raw, 'still.json'), 'utf8'));
   mkdirSync(join(outDir, v.id), { recursive: true });
-  const frames = steps.map((s) => { copyFileSync(join(raw, `${s}.png`), join(outDir, v.id, `${s}.png`)); say(`  ${v.id}/${s}.png`); return { id: v.id, preset: s, file: `${v.id}/${s}.png`, renderer: rep.renderer, backend: rep.backend }; });
+  const frames = steps.map((s) => { copyFileSync(join(raw, `${s}.png`), join(outDir, v.id, `${s}.png`)); say(`  ${v.id}/${s}.png`); return { id: v.id, preset: s, file: `${v.id}/${s}.png`, renderer: rep.renderer, backend: rep.backend, scienced: rep.scienced }; });
   rmSync(res.work, { recursive: true, force: true });
   return frames;
 }
@@ -367,7 +369,8 @@ function shoot(list, { gl, out, dev }) {
 async function shotRun(ids, { gl, out, dev, probe = 0, quiet = false }) {
   for (const id of ids) byId(id);
   const pick = (list) => list.filter((v) => !ids.length || ids.includes(v.id));
-  const stage = pick(visuals), core = pick(cores), sci = pick(sciUnits);
+  // a Scienced unit is rebuilt to be shot (its build needs Blender or a Scienced checkout): only when named
+  const stage = pick(visuals), core = pick(cores), sci = ids.length ? pick(sciUnits) : [];
   const outDir = out || join(PREVIEW, 'shots');
   const res = { done: [], report: [], failed: 0, harness: {} };
   for (const v of sci) { try { res.done.push(...shootScienced(v, { gl, outDir })); } catch (e) { res.failed++; say(`  ${v.id}: ${e.message}`); } }
@@ -392,31 +395,36 @@ function golden(id, from) {
   const meta = JSON.parse(readFileSync(join(from, 'shots.json'), 'utf8'));
   if (meta.dev) fail('these shots come from the dev server (shot --dev): a golden is shot from a build');
   const mine = meta.frames.filter((x) => x.id === id);
+  if (!mine.length) fail(`${from}/shots.json lists no frame of ${id} (a later shot run of other ids?): visuals shot ${id} again`);
   if (mine.some((x) => !x.renderer)) fail(`a frame of ${id} has no renderer recorded: shoot again`);
   const backends = [...new Set(mine.map((x) => x.backend))];
   if (backends.some((b) => b !== 'd3d12') && !flag('--any-renderer')) fail(`shot on ${backends.join(', ')}, not d3d12 (the GPU); --any-renderer to keep them anyway`);
   const gdir = join(v.dir, 'golden'); mkdirSync(gdir, { recursive: true });
-  for (const f of readdirSync(gdir)) if (f.endsWith('.png')) rmSync(join(gdir, f));   // a preset renamed or dropped leaves no stale frame
+  // the version the goldens in golden/ were taken at (a new version may change the module, see below)
+  const pinnedAt = existsSync(join(gdir, 'golden.json')) ? JSON.parse(readFileSync(join(gdir, 'golden.json'), 'utf8')).version : null;
   if (isCore(v)) {
     // a core's golden is every preset of this version, shot by this version's module
     const want = Object.keys(v.presets).map((p) => `${p}.png`).sort(), have = readdirSync(src).filter((f) => f.endsWith('.png')).sort();
     if (want.join() !== have.join()) fail(`the shots of ${id} are ${have.join(', ') || 'none'}, its presets ${want.join(', ')}: visuals shot ${id} again`);
     const h = meta.harness?.[id], mod = fileSha(join(v.dir, v.module));
     if (!h || h.version !== v.version || h.moduleSha256 !== mod) fail(`these shots of ${id} are not of its module as it is now: visuals shot ${id} again`);
-    // the module is pinned with its goldens; a pinned version's module does not change under the same number
-    if (v.sha256 && v.sha256 !== mod) fail(`${id}/${v.module} is not the module pinned at ${v.version}: bump the version (and its CHANGELOG) first`);
-    if (!v.sha256) {
+    // the module is pinned with its goldens; a pinned version's module does not change under the same number,
+    // and a new version (its number bumped since the goldens were taken) pins its own
+    if (v.sha256 && v.sha256 !== mod && pinnedAt === v.version) fail(`${id}/${v.module} is not the module pinned at ${v.version}: bump the version (and its CHANGELOG) first`);
+    if (!v.sha256 || v.sha256 !== mod) {
       const f = join(v.dir, 'visual.json'), j = JSON.parse(readFileSync(f, 'utf8'));
       j.sha256 = mod;
       writeFileSync(f, JSON.stringify(Object.fromEntries(Object.entries(j).flatMap(([k, x]) => k === 'sha256' ? [] : k === 'entry' ? [[k, x], ['sha256', mod]] : [[k, x]])), null, 2) + '\n');
       say(`  pinned ${v.module} ${mod.slice(0, 16)}… in ${f}`);
     }
   }
+  // every check has passed: now the old frames go (a preset renamed or dropped leaves no stale frame)
+  for (const f of readdirSync(gdir)) if (f.endsWith('.png')) rmSync(join(gdir, f));
   const frames = {};
   for (const f of readdirSync(src).filter((f) => f.endsWith('.png'))) {
     copyFileSync(join(src, f), join(gdir, f));
     const fr = meta.frames.find((x) => x.file === `${id}/${f}`) || {};
-    frames[f] = { sha256: fileSha(join(gdir, f)), renderer: fr.renderer, backend: fr.backend, ...(isCore(v) ? { t: fr.t, frame: fr.frame } : {}) };
+    frames[f] = { sha256: fileSha(join(gdir, f)), renderer: fr.renderer, backend: fr.backend, ...(isCore(v) ? { t: fr.t, frame: fr.frame } : {}), ...(fr.scienced ? { scienced: fr.scienced } : {}) };
   }
   const extra = isCore(v) ? { kind: 'core', harness: meta.harness[id] } : {};
   writeFileSync(join(gdir, 'golden.json'), JSON.stringify({ id, version: v.version, ...extra, when: meta.when, gl: meta.gl, frames }, null, 2) + '\n');
@@ -429,6 +437,8 @@ function diff(ids, from, maxMean, maxShare) {
   for (const v of everything.filter((v) => !ids.length || ids.includes(v.id))) {
     const gdir = join(v.dir, 'golden');
     if (!existsSync(join(gdir, 'golden.json'))) { say(`${v.id}: no golden`); continue; }
+    // with no ids, a unit that was not shot into `from` is not compared (named, it is a failure below)
+    if (!ids.length && !existsSync(join(from, v.id))) { say(`${v.id}: not shot in ${from}`); continue; }
     const gold = JSON.parse(readFileSync(join(gdir, 'golden.json'), 'utf8'));
     const shots = existsSync(join(from, 'shots.json')) ? JSON.parse(readFileSync(join(from, 'shots.json'), 'utf8')) : { frames: [] };
     for (const f of readdirSync(gdir).filter((f) => f.endsWith('.png'))) {
@@ -508,10 +518,10 @@ if (MAIN) {
     process.exit(n ? 1 : 0);
   } else if (verb === 'inputs') {
     const [id] = positional(); if (!id) fail('visuals inputs ID', 2);
-    process.exit((await fetchInputs(stageOnly(byId(id), 'inputs'))) ? 0 : 1);
+    process.exit((await fetchInputs(notCore(byId(id), 'inputs'))) ? 0 : 1);
   } else if (verb === 'bake') {
     const [id] = positional(); if (!id) fail('visuals bake ID', 2);
-    const v = stageOnly(byId(id), 'bake');
+    const v = notCore(byId(id), 'bake');
     if (heavyBake(v)) underLock();
     let res;
     try { res = bakeOnce(v); } catch (e) { fail(e.message); }

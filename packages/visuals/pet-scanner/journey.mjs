@@ -21,7 +21,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SCI = process.env.SCIENCED || '/tmp/scienced-main';
+import { sciencedCheckout } from '../lib/scienced/checkout.mjs';
+const SCI = sciencedCheckout().dir;   // the pinned Scienced (lib/scienced/checkout.mjs)
 const WEB = join(SCI, 'apps/web');
 const TOOLKIT = resolve(HERE, '../..');   // packages/ (library unit packages/visuals/pet-scanner)
 const args = process.argv.slice(2);

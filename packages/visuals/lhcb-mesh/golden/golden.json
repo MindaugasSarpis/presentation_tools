@@ -1,23 +1,26 @@
 {
   "id": "lhcb-mesh",
   "version": "1.0.0",
-  "when": "2026-12-14T22:51:15.936Z",
+  "when": "2026-12-15T00:29:36.597Z",
   "gl": "d3d12",
   "frames": {
     "scifi.png": {
       "sha256": "0d4122e1417089cd1a05f958f094990a73fe9a32ce22452cf1fde4de14d35f4c",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
-      "backend": "d3d12"
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
     },
     "side-approach.png": {
       "sha256": "49fdb32a8c3b3650cd1a3b3d46d25c4127b1af99153fe5a64fbadb2b1048f217",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
-      "backend": "d3d12"
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
     },
     "side.png": {
       "sha256": "388aba89224b249d81252ce4e00a9bf11303152ed2a4f3ae91dac5a3a513ecab",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
-      "backend": "d3d12"
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
     }
   }
 }

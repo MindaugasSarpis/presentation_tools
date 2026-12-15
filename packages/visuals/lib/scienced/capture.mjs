@@ -12,7 +12,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SCI = process.env.SCIENCED || '/tmp/scienced-main';
+import { sciencedCheckout } from './checkout.mjs';
+const { dir: SCI, commit: SCI_COMMIT } = sciencedCheckout();   // the pinned Scienced, as the builds use
 const WEB = join(SCI, 'apps/web');
 const TOOLKIT = resolve(HERE, '../../..');   // packages/
 const args = process.argv.slice(2);
@@ -48,7 +49,7 @@ const SETTINGS = join(homedir(), '.config/outreach_talks/env');
 try { for (const l of readFileSync(SETTINGS, 'utf8').split('\n')) { const m = l.match(/^\s*(?:export\s+)?(SLIDEV_STAGE_[A-Z0-9_]+)=(['"]?)(.*)\2\s*$/); if (m && process.env[m[1]] == null) process.env[m[1]] = m[3]; } } catch {}
 const chromium = loadPlaywright('capture', [join(TOOLKIT, 'stage'), join(TOOLKIT, 'visuals')]).chromium;
 const launched = await launch({ chromium, backend: opt('--gl', 'd3d12'), tool: 'capture', args: mode === 'fps' ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [] });
-const report = { folder, renderer: launched.renderer, backend: launched.backend, size: [W, H], theme, steps: {} };
+const report = { folder, scienced: SCI_COMMIT, renderer: launched.renderer, backend: launched.backend, size: [W, H], theme, steps: {} };
 try {
   for (const step of steps.length ? steps : [source.steps[0].id]) {
     const ctxOpts = { viewport: { width: W, height: H }, deviceScaleFactor: 1 };

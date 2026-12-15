@@ -241,3 +241,35 @@ test('a Scienced unit: its build is pinned, it says where it is published, and i
     assert.match(v.scienced.url, /^https:\/\/scienced\.org\/@[\w-]+\/explainers\//);
   }
 });
+
+test('the CLI bakes a Scienced unit and refuses a core: `inputs` and `bake` route by kind', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const cli = join(ROOT, 'bin', 'visuals.mjs');
+  const run = (...a) => spawnSync(process.execPath, [cli, ...a], { encoding: 'utf8', env: { ...process.env, SLIDEV_STAGE_SHOTS_LOCKED: '/tmp/slidev-stage-shots.lock' } });
+  const sci = run('inputs', 'bubble-chamber');   // a Scienced unit with no fetched inputs: no network, no Scienced checkout
+  assert.equal(sci.status, 0, sci.stderr);
+  const core = run('bake', 'pet-ring');
+  assert.equal(core.status, 2); assert.match(core.stderr, /scene core/);
+  const stageVerb = run('pose', 'bubble-chamber', 'overview');
+  assert.equal(stageVerb.status, 2); assert.match(stageVerb.stderr, /Scienced explainer/);
+});
+
+test('one Scienced checkout for every script: the same variable, default and pinned commit', async () => {
+  const { SCIENCED_PIN, sciencedDir } = await import('../lib/scienced/checkout.mjs');
+  assert.equal(sciencedDir({}), '/tmp/scienced-prod');
+  assert.equal(sciencedDir({ SLIDEV_VISUALS_SCIENCED: '/x' }), '/x');
+  for (const f of ['bubble-chamber/build.sh', 'lib/scienced/check.sh']) {
+    const s = readFileSync(join(ROOT, f), 'utf8');
+    assert.match(s, /\$\{SLIDEV_VISUALS_SCIENCED:-\/tmp\/scienced-prod\}/, f);
+    assert.ok(!/scienced-main|\$\{SCIENCED:-/.test(s), `${f} reads no other checkout`);
+  }
+  assert.match(readFileSync(join(ROOT, 'bubble-chamber/build.sh'), 'utf8'), new RegExp(`PIN="${SCIENCED_PIN}"`));
+  for (const f of ['lib/scienced/capture.mjs', 'pet-scanner/build.mjs', 'pet-scanner/journey.mjs']) {
+    const s = readFileSync(join(ROOT, f), 'utf8');
+    assert.match(s, /sciencedCheckout\(\)/, f); assert.ok(!/scienced-main|process\.env\.SCIENCED\b/.test(s), `${f} reads no other checkout`);
+  }
+  for (const v of all.filter((x) => kindOf(x) === 'scienced')) {
+    const g = JSON.parse(readFileSync(join(v.dir, 'golden', 'golden.json'), 'utf8'));
+    for (const fr of Object.values(g.frames)) assert.equal(fr.scienced, SCIENCED_PIN, `${v.id}'s goldens were shot on the pinned Scienced`);
+  }
+});
