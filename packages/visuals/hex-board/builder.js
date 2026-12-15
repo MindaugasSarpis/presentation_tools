@@ -3,7 +3,7 @@
 //
 //   { type: hex-board, name, pos, board?: <name in the deck's options>, tiles?, open?, openFrom?, states?, photos?: 'team/',
 //     size?: 2 (a tile's width), gap?, thick?: 0.18 (of the width), tilt?: [-6, -4] (degrees about x and y at rest),
-//     sway?: [2, 3] and swayPeriod?: 26, layout?: { front, back, dim, part, away } (layout.js), passed?: 1.2, far?: 90 }
+//     sway?: [2, 3] and swayPeriod?: 26, layout?: { front, back, dim, part, away } (layout.js), passed?: 1.2, sharp?: 0.5, far?: 90 }
 //   { type: photo-panel, name, pos, src, width?: 4, height?: 3, radius?, fit?: '50% 50%', push?: 0.06, pushOver?: 30,
 //     origin?: [0.5, 0.5], delay?: 0, breathe?: [0.012, 53], slide?: [0, 0, 71], fade?: 0.9, wait?: 0.3, leave?: 13, linger?: 2.4, far?: 90 }
 //
@@ -41,6 +41,8 @@ const PANEL_DEFAULTS = { width: 4, height: 3, radius: 0.04, fit: '50% 50%', push
 let OPTIONS = {}
 
 const D2R = Math.PI / 180
+const SWING = 78 * D2R              // how far a tile turns on its way between the board and the group
+const SHARP = 0.5                   // tile.js `uSharp`: what the taps' softness takes, given back (check/fidelity.mjs)
 const TEX_CAP = [0, 0, 512, 384]   // a photo's longest side by the stage's tier (0: as it is)
 const clamp01 = (x) => Math.min(1, Math.max(0, x))
 const smoother = (x) => { x = clamp01(x); return x * x * x * (x * (x * 6 - 15) + 10) }
@@ -130,7 +132,7 @@ function buildBoard(o, ctx) {
     const m = byId.get(item.id)
     const mat = tileMaterial({ names, light: LIGHT })
     const u = mat.uniforms
-    u.uLead.value = item.lead ? 1 : 0; u.uOpen.value = item.open ? 1 : 0; u.uThick.value = item.open ? 0.12 : 1
+    u.uLead.value = item.lead ? 1 : 0; u.uOpen.value = item.open ? 1 : 0; u.uThick.value = item.open ? 0.12 : 1; u.uSharp.value = o.sharp ?? SHARP
     let init = null
     if (m) {
       const i = people.indexOf(m)
@@ -216,7 +218,8 @@ function buildBoard(o, ctx) {
       if (same) continue
       const hop = was && was.group !== g.group
       const parting = g.group === 'part' || was?.group === 'part'
-      // a turn about its own upright as it changes between the board and the group in front
+      // it turns on its own upright as it changes between the board and the group in front: out to nearly edge on at
+      // the middle of the way (its side and the light on its rim are seen), and back; the face is never lost
       const spin = hop && !parting && (g.group === 'front' || was.group === 'front') ? (g.group === 'front' ? 1 : -1) : 0
       const wait = parting ? 0.012 * (rank.get(T) || 0) : hop ? 0.035 * (rank.get(T) || 0) : 0.02 * Math.abs(T.item.slot[0] - 3)
       T.seg = { p0: T.p.clone(), q0: T.q.clone(), a0: T.a, p1: to.p, q1: to.q, a1: 1, t0: t + wait, dur: parting ? 1.7 : spin ? 1.45 : 1.25, spin, lift: spin ? 0.9 : 0, kind: 'move' }
@@ -245,7 +248,7 @@ function buildBoard(o, ctx) {
             const k = smoother(x)
             T.p.lerpVectors(sg.p0, sg.p1, k); T.q.slerpQuaternions(sg.q0, sg.q1, k)
             if (sg.lift) T.p.z += sg.lift * Math.sin(Math.PI * k)
-            if (sg.spin) T.q.multiply(spinQ.setFromAxisAngle(Y, 2 * Math.PI * sg.spin * k))
+            if (sg.spin) T.q.multiply(spinQ.setFromAxisAngle(Y, SWING * sg.spin * Math.sin(Math.PI * k)))
             T.a = sg.a0 + (sg.a1 - sg.a0) * clamp01(x / 0.4)
           }
         } else moving = true
@@ -317,7 +320,7 @@ function buildPanel(o, ctx) {
   o = { ...PANEL_DEFAULTS, ...o }
   const group = new Group(); group.position.set(o.pos?.[0] || 0, o.pos?.[1] || 0, o.pos?.[2] || 0)
   const mat = panelMaterial(), u = mat.uniforms
-  u.uSize.value.set(o.width, o.height); u.uRadius.value = o.radius
+  u.uSize.value.set(o.width, o.height); u.uRadius.value = o.radius; u.uSharp.value = o.sharp ?? SHARP
   const mesh = new Mesh(new PlaneGeometry(o.width, o.height), mat); mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.frustumCulled = false
   let tex = null, disposed = false, loaded = false, failed = false, uploaded = false
   const stopLoad = whenQuiet(async () => {

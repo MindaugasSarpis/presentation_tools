@@ -8,8 +8,9 @@
 //                 would show), and
 //   the page      the same picture as an <img> the browser lays at the same place and size (what the DOM tile shows).
 // It reports, for the flat-colour patches (the middle of each, away from its edges): the mean and the largest
-// difference per channel in 8-bit levels; for the whole picture: the mean difference; and for the fine detail: its
-// contrast against the source's and the page's (1 = as sharp). Exit 1 when a limit is passed.
+// difference per channel in 8-bit levels; for the whole picture: the mean difference and its sharpness (the mean step
+// of light between neighbouring pixels) against the source's and the page's (1 = as sharp); for line pairs the screen
+// can hold: their contrast against the source's. Exit 1 when a limit is passed.
 //
 //   node hex-board/check/fidelity.mjs [--photo file.png] [--wide file.png] [--pos '50% 40%'] [--zoom 1] [--ambient 0.35]
 //                                     [--tile-size 4 (units wide, seen from 9.2: 2 is a tile on the board at rest)] [--panel-scale 1]
@@ -62,7 +63,7 @@ function png({ width, height, data }) {
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr.set([8, 6, 0, 0, 0], 8)
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 6 })), chunk('IEND', Buffer.alloc(0))])
 }
-const deckArgs = [join(HERE, 'deck.mjs'), deck, '--ambient', ambient, '--pos', pos, '--zoom', String(zoom), '--tile-size', String(tileSize), '--panel-scale', String(panelScale)]
+const deckArgs = [join(HERE, 'deck.mjs'), deck, '--ambient', ambient, '--pos', pos, '--zoom', String(zoom), '--tile-size', String(tileSize), '--panel-scale', String(panelScale), ...(opt('--sharp', null) != null ? ['--sharp', opt('--sharp')] : [])]
 mkdirSync(join(deck, 'public', 'fid'), { recursive: true })
 // the two pictures as files too: the page's <img> needs them (and a real photo is drawn from one)
 const src = {}
@@ -133,24 +134,33 @@ const dec = (file) => { const d = decodePng(readFileSync(file)); return { width:
 const at = (im, x, y) => { const k = (y * im.width + x) * im.ch; return [im.data[k], im.data[k + 1], im.data[k + 2]] }
 const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
 
-// compare over a region of the screen (a predicate picks the pixels); flat(x, y): the pixel is in a patch's middle
+// compare over a region of the screen (a predicate picks the pixels); flat(x, y): the pixel is in a patch's middle;
+// detail(x, y): fine detail the screen can hold (line pairs of two pixels and more on screen)
 function compare(shots, p, map, region, flat, detail) {
   const st = { n: 0, sum: 0, flatN: 0, flatSum: 0, flatMax: 0, domSum: 0, domFlatMax: 0 }
   const dW = [], dS = [], dD = []
+  const w = region.x1 - region.x0, h = region.y1 - region.y0
+  const LW = new Float32Array(w * h).fill(NaN), LS = new Float32Array(w * h).fill(NaN), LD = new Float32Array(w * h).fill(NaN)
   for (let y = region.y0; y < region.y1; y++) for (let x = region.x0; x < region.x1; x++) {
     if (!region.in(x, y)) continue
     const s = sourceAt(p, map, x, y); if (!s) continue
-    const w = at(shots.world, x, y), d = at(shots.dom, x, y)
-    const e = (Math.abs(w[0] - s[0]) + Math.abs(w[1] - s[1]) + Math.abs(w[2] - s[2])) / 3
-    st.n++; st.sum += e; st.domSum += (Math.abs(w[0] - d[0]) + Math.abs(w[1] - d[1]) + Math.abs(w[2] - d[2])) / 3
-    if (flat(x, y)) { st.flatN++; st.flatSum += e; st.flatMax = Math.max(st.flatMax, Math.abs(w[0] - s[0]), Math.abs(w[1] - s[1]), Math.abs(w[2] - s[2])); st.domFlatMax = Math.max(st.domFlatMax, Math.abs(w[0] - d[0]), Math.abs(w[1] - d[1]), Math.abs(w[2] - d[2])) }
-    if (detail(x, y)) { dW.push(luma(w)); dS.push(luma(s)); dD.push(luma(d)) }
+    const wd = at(shots.world, x, y), d = at(shots.dom, x, y)
+    const e = (Math.abs(wd[0] - s[0]) + Math.abs(wd[1] - s[1]) + Math.abs(wd[2] - s[2])) / 3
+    st.n++; st.sum += e; st.domSum += (Math.abs(wd[0] - d[0]) + Math.abs(wd[1] - d[1]) + Math.abs(wd[2] - d[2])) / 3
+    if (flat(x, y)) { st.flatN++; st.flatSum += e; st.flatMax = Math.max(st.flatMax, Math.abs(wd[0] - s[0]), Math.abs(wd[1] - s[1]), Math.abs(wd[2] - s[2])); st.domFlatMax = Math.max(st.domFlatMax, Math.abs(wd[0] - d[0]), Math.abs(wd[1] - d[1]), Math.abs(wd[2] - d[2])) }
+    if (detail(x, y)) { dW.push(luma(wd)); dS.push(luma(s)); dD.push(luma(d)) }
+    const k = (y - region.y0) * w + (x - region.x0)
+    LW[k] = luma(wd); LS[k] = luma(s); LD[k] = luma(d)
   }
+  // acutance: the mean step of light between neighbouring pixels (what the eye reads as sharp)
+  const step = (L) => { let g = 0, n = 0; for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const k = y * w + x, a = L[k], r = L[k + 1], b = L[k + w]; if (a === a && r === r && b === b) { g += Math.abs(r - a) + Math.abs(b - a); n++ } } return n ? g / n : 0 }
   const sd = (a) => { const m = a.reduce((q, v) => q + v, 0) / (a.length || 1); return Math.sqrt(a.reduce((q, v) => q + (v - m) ** 2, 0) / (a.length || 1)) }
   const round = (v) => Math.round(v * 100) / 100
+  const aw = step(LW), as = step(LS), ad = step(LD)
   return {
     pixels: st.n, meanAll: round(st.sum / st.n), meanAgainstPage: round(st.domSum / st.n),
     flatPixels: st.flatN, flatMean: round(st.flatSum / (st.flatN || 1)), flatMax: round(st.flatMax), flatMaxAgainstPage: round(st.domFlatMax),
+    acutance: { world: round(aw), source: round(as), page: round(ad), againstSource: round(aw / (as || 1)), againstPage: round(aw / (ad || 1)) },
     detailContrast: dS.length ? { world: round(sd(dW)), source: round(sd(dS)), page: round(sd(dD)), againstSource: round(sd(dW) / (sd(dS) || 1)), againstPage: round(sd(dW) / (sd(dD) || 1)) } : null,
   }
 }
@@ -175,7 +185,7 @@ try {
     const uvOf = (x, y) => map(x + 0.5, y + 0.5)
     const isChart = !photo
     const flat = (x, y) => { if (!isChart) return false; const uv = uvOf(x, y); if (!uv || uv[1] > 0.5) return false; const cx = (uv[0] * 6) % 1, cy = (uv[1] * 8) % 1; return cx > 0.2 && cx < 0.8 && cy > 0.25 && cy < 0.75 }
-    const detail = (x, y) => { if (!isChart) return true; const uv = uvOf(x, y); return !!uv && uv[1] > 0.5 }
+    const detail = (x, y) => { if (!isChart) return false; const uv = uvOf(x, y); return !!uv && uv[1] > 504 / 720 && uv[0] > 0.26 && uv[0] < 0.49 }
     result.tile = { picture: src.tile.name, pos, zoom, onScreen: `${Math.round(bw)} × ${Math.round(bh)} px of a ${p.width} × ${p.height} picture (${Math.round(100 * s) / 100} ×)`, ...compare(shots, p, map, { x0: Math.ceil(rect.x), x1: Math.floor(rect.x + bw), y0: Math.ceil(rect.y), y1: Math.floor(rect.y + bh), in: clear }, flat, detail) }
   }
   // ---- the photograph
@@ -189,7 +199,7 @@ try {
     const uvOf = (x, y) => map(x + 0.5, y + 0.5)
     const isChart = !wide
     const flat = (x, y) => { if (!isChart) return false; const uv = uvOf(x, y); if (!uv || uv[1] > 300 / 1080) return false; const cx = (uv[0] * 12) % 1, cy = (uv[1] * 1080 / 150) % 1; return cx > 0.2 && cx < 0.8 && cy > 0.2 && cy < 0.8 }
-    const detail = (x, y) => { if (!isChart) return true; const uv = uvOf(x, y); return !!uv && uv[1] > 500 / 1080 && uv[1] < 800 / 1080 }
+    const detail = (x, y) => { if (!isChart) return false; const uv = uvOf(x, y); return !!uv && uv[1] > 505 / 1080 && uv[1] < 795 / 1080 && uv[0] > 0.26 && uv[0] < 0.49 }
     result.panel = { picture: src.panel.name, onScreen: `${Math.round(bw)} × ${Math.round(bh)} px of a ${p.width} × ${p.height} picture (${Math.round(100 * s) / 100} ×)`, ...compare(shots, p, map, { x0: Math.ceil(rect.x) + 2, x1: Math.floor(rect.x + bw) - 2, y0: Math.ceil(rect.y) + 2, y1: Math.floor(rect.y + bh) - 2, in: () => true }, flat, detail) }
   }
 } finally { await browser.close(); stop() }
@@ -200,13 +210,17 @@ function decodeAny(file) {
   throw new Error(`fidelity: ${file}: the source comparison reads PNG (convert the photograph: its comparison with the page needs nothing)`)
 }
 
-// the limits: a flat colour within 2 levels of the source at its worst, 1 on average; the detail at least 0.9 of the page's contrast
+// the limits: a flat colour within 2 levels of the source at its worst, 1 on average; no softer than the source
+// averaged over each pixel by more than a twentieth (the mean step between neighbouring pixels; the page's own <img>
+// is reported beside it: a browser's resampling is crisper than that average); line pairs the screen can hold at
+// 0.8 of the source's contrast or more
 for (const k of ['tile', 'panel']) {
   const r = result[k]; if (!r) continue
   const bad = []
   if (r.flatPixels && r.flatMean > 1) bad.push(`flat colours off by ${r.flatMean} levels on average (limit 1)`)
   if (r.flatPixels && r.flatMax > 2) bad.push(`a flat colour off by ${r.flatMax} levels (limit 2)`)
-  if (r.detailContrast && r.detailContrast.againstPage < 0.9) bad.push(`fine detail at ${r.detailContrast.againstPage} of the page's contrast (limit 0.9)`)
+  if (r.acutance.againstSource < 0.95) bad.push(`${r.acutance.againstSource} of the source's sharpness (limit 0.95)`)
+  if (r.detailContrast && r.detailContrast.againstSource < 0.8) bad.push(`line pairs at ${r.detailContrast.againstSource} of the source's contrast (limit 0.8)`)
   r.verdict = bad.length ? bad : 'ok'
   if (bad.length) ok = false
 }

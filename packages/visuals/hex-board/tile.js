@@ -53,10 +53,14 @@ export function tileGeometry({ thick = 0.18, chamfer = 0.022 } = {}) {
 }
 
 // A photo as sharp as a page shows it, and steady as it turns. Shown at more than about 0.6 of its size (under
-// 0.7 texels a pixel) it is read as it is, one bilinear tap, which is what a browser does with an <img>; smaller,
-// four taps a pixel on a rotated grid, each a level sharper than the pixel's own, so it keeps its detail and does
-// not shimmer while the tile flies.
+// 0.7 texels a pixel) it is read with one bilinear tap; smaller, with four taps a pixel on a rotated grid, each a
+// level sharper than the pixel's own, so it keeps its detail and does not shimmer while the tile flies. Both
+// are a little softer than the picture averaged over each pixel (a tap is a tent over its texels), and a browser's
+// <img> is sharper still; `uSharp` gives that back, as an unsharp mask against the next coarser level, measured
+// by check/fidelity.mjs so that the mean step between neighbouring pixels is the source's own. Nothing is added to
+// a photo shown larger than it is.
 const TAPS = /* glsl */ `
+uniform float uSharp;
 vec3 taps(sampler2D t, vec2 uv) {
   vec2 sz = vec2(textureSize(t, 0));
   vec2 dx = dFdx(uv), dy = dFdy(uv);
@@ -64,7 +68,10 @@ vec3 taps(sampler2D t, vec2 uv) {
   vec3 one = textureLod(t, uv, 0.0).rgb;
   vec3 four = 0.25 * (texture2D(t, uv + 0.125 * dx + 0.375 * dy, -1.0).rgb + texture2D(t, uv - 0.125 * dx - 0.375 * dy, -1.0).rgb
                     + texture2D(t, uv + 0.375 * dx - 0.125 * dy, -1.0).rgb + texture2D(t, uv - 0.375 * dx + 0.125 * dy, -1.0).rgb);
-  return mix(one, four, smoothstep(0.7, 1.2, lod));
+  vec3 c = mix(one, four, smoothstep(0.7, 1.2, lod));
+  vec3 soft = textureLod(t, uv, max(lod, 0.0) + 1.0).rgb;
+  // (measured: the one tap wants 0.4 of what the four want)
+  return clamp(c + uSharp * mix(0.4, 1.0, smoothstep(0.7, 1.2, lod)) * smoothstep(-0.3, 0.3, lod) * (c - soft), 0.0, 1.0);
 }`
 
 const TILE_VERT = /* glsl */ `
@@ -175,7 +182,7 @@ export function tileMaterial({ names, light }) {
       uPhoto: { value: null }, uNames: { value: names },
       uBox: { value: new Vector2(...BOX) }, uImg: { value: new Vector2(...BOX) }, uOff: { value: new Vector2(0, 0) }, uOrigin: { value: new Vector2(BOX[0] / 2, BOX[1] / 2) }, uZoom: { value: 1 },
       uName: { value: new Vector4(0, 0, 1, 1) }, uHasName: { value: 0 },
-      uAlpha: { value: 0 }, uDim: { value: 1 }, uGrey: { value: 0 }, uLead: { value: 0 }, uOpen: { value: 0 }, uThick: { value: 1 },
+      uAlpha: { value: 0 }, uDim: { value: 1 }, uGrey: { value: 0 }, uLead: { value: 0 }, uOpen: { value: 0 }, uThick: { value: 1 }, uSharp: { value: 0 },
       uLight: { value: light },
     },
   })
@@ -212,7 +219,7 @@ export function panelMaterial() {
     vertexShader: PANEL_VERT, fragmentShader: PANEL_FRAG, ...PICTURE_BLEND,
     uniforms: {
       uPhoto: { value: null }, uSize: { value: new Vector2(4, 3) }, uFit: { value: new Vector2(1, 1) }, uFitOff: { value: new Vector2(0, 0) },
-      uKen: { value: new Vector4(1, 0.5, 0.5, 0) }, uDrift: { value: new Vector4(1, 0, 0, 0) }, uAlpha: { value: 0 }, uRadius: { value: 0.04 },
+      uKen: { value: new Vector4(1, 0.5, 0.5, 0) }, uDrift: { value: new Vector4(1, 0, 0, 0) }, uAlpha: { value: 0 }, uRadius: { value: 0.04 }, uSharp: { value: 0 },
     },
   })
 }

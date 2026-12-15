@@ -39,8 +39,8 @@ const space = {
     {
       id: 'flat', pos: [300, 0, 0], look: { dist: 9.2, yaw: 0, pitch: 0, sway: 0 },
       objects: [
-        { type: 'hex-board', name: 'flat', pos: [0, 0, 0], board: '-', size: Number(opt('--tile-size', FLAT.tile.size)), tilt: [0, 0], sway: [0, 0], photos: team ? 'team/' : '', tiles: [{ id: 'a', name: '', photo: head, pos: opt('--pos', '50% 40%'), zoom: Number(opt('--zoom', 1)), slot: [0, 0], from: 0 }], states: [{ year: 0 }] },
-        { type: 'photo-panel', name: 'flatphoto', pos: [0, 0, -40], src: wide, width: FLAT.panel.width * Number(opt('--panel-scale', 1)), height: FLAT.panel.height * Number(opt('--panel-scale', 1)), radius: 0, push: 0, breathe: [0, 53], slide: [0, 0, 71], wait: 0, fade: 0.2 },
+        { type: 'hex-board', name: 'flat', pos: [0, 0, 0], board: '-', ...(opt('--sharp', null) != null ? { sharp: Number(opt('--sharp')) } : {}), size: Number(opt('--tile-size', FLAT.tile.size)), tilt: [0, 0], sway: [0, 0], photos: team ? 'team/' : '', tiles: [{ id: 'a', name: '', photo: head, pos: opt('--pos', '50% 40%'), zoom: Number(opt('--zoom', 1)), slot: [0, 0], from: 0 }], states: [{ year: 0 }] },
+        { type: 'photo-panel', name: 'flatphoto', pos: [0, 0, -40], src: wide, ...(opt('--sharp', null) != null ? { sharp: Number(opt('--sharp')) } : {}), width: FLAT.panel.width * Number(opt('--panel-scale', 1)), height: FLAT.panel.height * Number(opt('--panel-scale', 1)), radius: 0, push: 0, breathe: [0, 53], slide: [0, 0, 71], wait: 0, fade: 0.2 },
       ],
     },
   ],
@@ -81,7 +81,7 @@ steps: ${steps({ team: 1 })}
 <div v-if="$clicks > 3" style="position: absolute; left: 2.2rem; top: 1.6rem; font-size: 1.9rem; font-weight: 700; color: #fff">{{ ['Spectroscopy', 'Detectors', 'Data'][$clicks - 4] }}</div>
 
 ---
-space: ${sp({ at: [0, 0.025, -16], dist: 5.915, yaw: 0, pitch: 0 })}
+space: ${JSON.stringify({ sway: 0, dim: 0, ambient, path: [[3.2, { at: [0, 0.025, -16], dist: 5.915, yaw: 0, pitch: 0 }]] })}
 steps: ${steps({ team: 8, photos: 1 })}
 ---
 

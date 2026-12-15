@@ -146,7 +146,8 @@ export function slideFont() {
   return getComputedStyle(el).fontFamily || 'sans-serif'
 }
 
-// A person without a photo: the initial on a deep blue ground (HexTile's .hx-initial), at the photo box's own shape.
+// A person without a photo: the initial on a deep blue ground (HexTile's .hx-initial, the letter a little higher),
+// at the photo box's own shape.
 export function initialCanvas(letter, { aspect = 1.1547, font = 'sans-serif', height = 256 } = {}) {
   const c = document.createElement('canvas'); c.height = height; c.width = Math.round(height * aspect)
   const g = c.getContext('2d')
@@ -157,8 +158,8 @@ export function initialCanvas(letter, { aspect = 1.1547, font = 'sans-serif', he
   g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height)
   const size = Math.round(0.34 * c.width / 0.954)   // 0.34 of the tile's width; the box is the tile less its rim
   g.font = `400 ${size}px ${font}`; g.fillStyle = '#cfe8ff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'
-  const m = g.measureText(letter), asc = m.fontBoundingBoxAscent ?? size * 0.8, desc = m.fontBoundingBoxDescent ?? size * 0.2
-  g.fillText(letter, c.width / 2, c.height / 2 + (asc - desc) / 2)
+  // the letter's middle at 40 % of the height, clear of the name under it (a capital is about 0.7 of the size high)
+  g.fillText(letter, c.width / 2, c.height * 0.4 + size * 0.35)
   return c
 }
 

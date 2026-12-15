@@ -29,7 +29,8 @@
     ],
     "swayPeriod": 26,
     "passed": 1.2,
-    "far": 90
+    "far": 90,
+    "sharp": 0.5
   },
   "companions": [
     {
@@ -208,9 +209,9 @@
   },
   "budget": {
     "grains": 0,
-    "drawCalls": 25,
+    "drawCalls": 24,
     "frameMs": 2,
-    "notes": "to be measured"
+    "notes": "No grains. 24 draw calls with everything up: 21 tiles (one mesh each: 30 triangles), 2 photographs, the layer's composite. Memory as LPPM fills it, at 1080p: 19 portraits at their own size with mipmaps 40 MB, 2 photographs of 1440 × 1080 16 MB, the names' atlas 5 MB, the layer's target 71 MB (4 samples, colour and depth, and its resolve; 40 MB with 2 samples at tiers 2 and 3, where the buffer is 1280 wide or less: 18 MB). Measured on d3d12 (RTX 5080), tier 0 and tier 2: 60 fps on every preset (the probe is capped at the display's rate); in the check deck no frame over 16.8 ms on arrival, on each of the six clicks, in the flight to the photographs and back (dev server, 1920 × 1080). Not measured on a weak laptop GPU: what the unit adds there is one more full-frame pass (the composite: two texture reads a pixel), a resolve of the layer's target, and about a megapixel of tiles at six texture reads; `frameMs` is an estimate for that."
   },
   "usedBy": [
     {
