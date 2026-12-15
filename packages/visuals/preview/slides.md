@@ -81,7 +81,7 @@ space: {"at":[401.14,0.03,0.95],"dist":6.9,"yaw":140,"pitch":14,"sway":0,"dim":0
 steps: {"globe":0,"det":0,"lis":1,"pulse":1,"pq":0,"inside":0}
 ---
 
-<!-- lis-module@1.0.0 · orbit: a placeholder for the owner's 'panning/orbiting' ask (13 Dec): a slow 50-degree orbit round the module end over 12 s. Fable designs the real one. -->
+<!-- lis-module@1.0.0 · orbit: a placeholder for the owner's 'panning/orbiting' ask (13 Dec): a slow 50-degree orbit round the module end over 12 s. -->
 
 ---
 space: {"at":[596.4,0,0],"dist":10.8,"yaw":10,"pitch":3,"sway":0,"dim":0,"ambient":0,"path":[[0,{"at":[596.4,0,0],"dist":28,"yaw":-30,"pitch":14}],[5,{"at":[596.4,0,0],"dist":11.5,"yaw":-12,"pitch":6}],[90,{"at":[596.4,0,0],"dist":10.8,"yaw":10,"pitch":3}]]}
