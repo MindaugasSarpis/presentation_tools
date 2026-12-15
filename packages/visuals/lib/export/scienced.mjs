@@ -181,71 +181,86 @@ export const RECIPES = {
     }
     return { S, pos, groups: out };
   },
-  // The globe as globe/builder.js lays it out at tier 0, seeded instead of Math.random, on a sphere of the
-  // object's radius in metres (S = 1), turned as the stage turns it at the object's `lon` (Rz(roll)·Rx(tilt)·
-  // Ry(−lon)). Each kind of grain is a group; the stage hides the far side in its shader, here a dark inner
-  // sphere (`globe_body`) does. GLOBE_VERT: cap 14 px, near fade 1.5-4 units, twinkle 0.14, coverage.
+  // The globe as globe/builder.js draws it at rest on step 1 at tier 0, on a sphere of the object's radius in
+  // metres (S = 1), turned as the stage has it once its turn has settled (Rz(roll)·Rx(tilt)·Ry(−(lon − turn))).
+  // Since 2.0.0 the grains are the bake's (globe-2.0.0.bin: places, kinds, the land's height and shade); the
+  // shader's alpha and width per kind are EARTH_VERT's at the close view (uZ0 from the camera). Left out: what
+  // depends on the view (the limb's fade and its halo, the day side, the gains by a line's spacing on screen)
+  // and what moves (the sparks, the rings, the packets). The stage hides the far side in its shader, here a
+  // dark inner sphere (`globe_body`) does. A width d px at uZ0 is the old size d·uZ0/72; cap 1.6 d, near fade
+  // 0.5-1.5 units, no twinkle, coverage.
   globe: (v, data) => {
-    const o = v.object, S = 1, R = o.radius ?? 3.8, random = rng(11), h = hashOf(rng(12));
-    const d = JSON.parse(data(o.src).toString('utf8'));
-    const ring = o.outline ? JSON.parse(data(o.outline).toString('utf8')).ring : null;
+    const o = v.object, S = 1, R = o.radius ?? 3.8;
+    const buf = data(o.src);
+    if (buf.readUInt32LE(0) !== 0x45424c47) throw new Error('globe: not a globe 2 file: ' + o.src);
+    const hn = buf.readUInt32LE(4), head = JSON.parse(buf.subarray(8, 8 + hn).toString('utf8')), at = 8 + hn;
     const dir = (lon, lat) => { const a = lon * D2R, b = lat * D2R; return [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)]; };
-    const tilt = (o.tilt ?? 26) * D2R, roll = (o.roll ?? -8) * D2R, C = (o.lon ?? 30) * D2R;
+    const tilt = (o.tilt ?? 26) * D2R, roll = (o.roll ?? -8) * D2R, C = ((o.lon ?? 30) - (o.turn ?? 14)) * D2R;
     const rot = ([x, y, z]) => {
       [x, z] = [x * Math.cos(-C) + z * Math.sin(-C), -x * Math.sin(-C) + z * Math.cos(-C)];
       [y, z] = [y * Math.cos(tilt) - z * Math.sin(tilt), y * Math.sin(tilt) + z * Math.cos(tilt)];
       [x, y] = [x * Math.cos(roll) - y * Math.sin(roll), x * Math.sin(roll) + y * Math.cos(roll)];
       return [x, y, z];
     };
-    const unit = (q) => { const l = Math.hypot(...q); return q.map((x) => x / l); };
-    const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const sm = (om) => { const k = clamp((om - 0.3) / 0.7, 0, 1); return k * k * (3 - 2 * k); };   // a long arc rises later (the builder's)
     const all = [];   // [x, y, z, rgb, bright]
     const kinds = {};
     const put = (kind, q, scale, rgb, bright) => { const r = rot(q); (kinds[kind] ||= []).push(all.length); all.push([r[0] * R * scale, r[1] * R * scale, r[2] * R * scale, rgb, bright]); };
-    const color = lin(o.color || '#9cc4ff'), hot = lin(o.hot || '#dfe8ff'), lit = lin(o.lit || '#ffffff');
-    const cs = d.scale || 10, sp = o.spacing ?? 0.3, cj = o.coastJitter ?? 0.0025;
-    for (const l of d.coast) for (let i = 2; i < l.length; i += 2) {
-      const a = dir(l[i - 2] / cs, l[i - 1] / cs), b = dir(l[i] / cs, l[i + 1] / cs);
-      let n = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) / D2R / sp; n = Math.floor(n) + (random() < n % 1 ? 1 : 0);
-      for (let k = 0; k < n; k++) { const t = random(); put('coast', unit([0, 1, 2].map((c) => a[c] + (b[c] - a[c]) * t + (random() - 0.5) * cj)), 1.003, color, o.coast ?? 1); }
-    }
-    const per = Math.max(1, Math.round(o.landPer ?? 2)), lj = o.landJitter ?? 1.6;
-    for (let i = 0; i < d.land.length; i += 2) for (let k = 0; k < per; k++)
-      put('land', dir(d.land[i] / cs + (random() - 0.5) * lj, d.land[i + 1] / cs + (random() - 0.5) * lj), 1, color, (o.land ?? 0.24) * (0.6 + 0.8 * h()));
-    for (const p of d.inst) {
-      const q = dir(p.p[0] / 100, p.p[1] / 100), n = p.n || 1, vil = p.v ? 1 : 0;
-      const rr = 0.012 * (o.instKnot ?? 1) * Math.sqrt(n) * (vil ? 1.6 : 1);
-      for (let k = 0; k < 48; k++) {
-        const z = 2 * random() - 1, ph = random() * Math.PI * 2, s = Math.sqrt(1 - z * z), r = rr * Math.cbrt(random());
-        put('knots', [q[0] * 1.008 + r * s * Math.cos(ph), q[1] * 1.008 + r * z, q[2] * 1.008 + r * s * Math.sin(ph)], 1, mix3(hot, lit, 0.4 + 0.6 * vil), (0.6 + 0.3 * vil) * (o.instAlpha ?? 1) * (o.knotAlpha ?? 1));
+    const color = lin(o.color || '#c4dcff'), hot = lin(o.hot || '#eef3ff'), lit = lin(o.lit || '#ffffff');
+    const width = { coast: 2.0, lakes: 1.5, land: 1.6, lithuania_land: 1.4, graticule: 1.2, outline: 2.4, cores: o.instCore ?? 3.8, arcs: 1.5 * (o.arcSize ?? 1) };
+    for (let i = 0; i < head.count; i++) {
+      const p = at + i * 8, q = dir(buf.readInt16LE(p) / 100, buf.readInt16LE(p + 2) / 100), kind = buf[p + 4] & 7;
+      if (kind === 0) put('coast', q, 1.002, color, 0.85 * (o.coast ?? 1));
+      else if (kind === 7) put('lakes', q, 1.002, color, 0.5 * (o.lakes ?? 1));
+      else if (kind === 2) put('graticule', q, 1, color, 0.3 * (o.graticule ?? 1));
+      else if (kind === 5) put('outline', q, 1.004, lit, 1.15 * (o.outlineGain ?? 1));
+      else if (kind === 1 || kind === 6) {
+        const e = buf[p + 5] / 255, sh = buf[p + 6] / 255;
+        const tone = clamp(0.4 + 0.5 * e + (o.relief ?? 1) * 1.5 * (sh - 0.707), 0.12, 1), rgb = mix3(color, hot, clamp(1.15 * e + (sh - 0.707), 0, 1));
+        if (kind === 6) put('lithuania_land', q, 1, mix3(rgb, lit, 0.8), 0.42 * (o.lithuania ?? 1));
+        else put('land', q, 1, rgb, (o.land ?? 1) * tone);
       }
-      put('cores', q, 1.012, lit, (0.85 + 0.15 * vil) * (o.instAlpha ?? 1));
     }
-    if (ring) for (let i = 2; i <= ring.length; i += 2) {
-      const j = i % ring.length, a = dir(ring[i - 2], ring[i - 1]), b = dir(ring[j], ring[j + 1]);
-      const n = Math.max(1, Math.round(Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) / D2R / (o.outlineSpacing ?? 0.04)));
-      for (let k = 0; k < n; k++) { const t = k / n; put('outline', unit([0, 1, 2].map((c) => a[c] + (b[c] - a[c]) * t)), 1.006, lit, o.outlineGain ?? 1.6); }
+    // the institutes: a grain each, a place's about it in a sunflower (the builder's layout)
+    const GA = Math.PI * (3 - Math.sqrt(5));
+    for (const p of head.inst) {
+      const d = dir(p.p[0] / 100, p.p[1] / 100), n = p.n || 1, vil = p.v ? 1 : 0;
+      const e1 = Math.abs(d[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
+      const tx = [e1[1] * d[2] - e1[2] * d[1], e1[2] * d[0] - e1[0] * d[2], e1[0] * d[1] - e1[1] * d[0]], tl = Math.hypot(...tx);
+      const ty = [d[1] * tx[2] - d[2] * tx[1], d[2] * tx[0] - d[0] * tx[2], d[0] * tx[1] - d[1] * tx[0]];
+      // Vilnius, 2.3 times the others' width on the stage: here a knot of seven grains of their width (a node is
+      // one width, and a node of one grain has no extent to quantise)
+      const m = vil ? 7 : n, step = vil ? 0.0015 : 0.0036;
+      for (let k = 0; k < m; k++) {
+        const rr = m > 1 ? step * Math.sqrt(k + (vil ? 0 : 0.6)) : 0, ph = k * GA + 1;
+        const q = [0, 1, 2].map((c) => d[c] + (tx[c] / tl * Math.cos(ph) + ty[c] / tl * Math.sin(ph)) * rr), l = Math.hypot(...q);
+        put(vil ? 'vilnius' : 'cores', q.map((x) => x / l), 1.006, mix3(hot, lit, 0.75 + 0.25 * vil), 1);
+      }
     }
+    // the arcs' tracks, drawn whole; a dashed one's dashes where they stand at the start
     if (o.arcs?.length) {
-      const A = dir(...(o.from || [25.28, 54.69])), N = o.arcGrains ?? 700;
+      const A = dir(...(o.from || [25.28, 54.69]));
       for (const arc of o.arcs) {
-        const B = dir(...arc.to), om = Math.acos(Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])), so = Math.sin(om) || 1;
+        const B = dir(...arc.to), om = Math.max(1e-3, Math.acos(Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]))), so = Math.sin(om);
+        const N = Math.round(Math.max(110, Math.min(1300, om / D2R * 14))), dashes = Math.max(3, Math.round(om / D2R / 0.8));
+        let nx = A[1] * B[2] - A[2] * B[1], ny = A[2] * B[0] - A[0] * B[2], nz = A[0] * B[1] - A[1] * B[0];
+        const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
         for (let k = 0; k < N; k++) {
-          const t = k / (N - 1);
-          if (arc.dash && Math.floor(t * 24) % 2 === 1) continue;
-          const wa = Math.sin((1 - t) * om) / so, wb = Math.sin(t * om) / so, hh = 1.006 + (arc.lift ?? 0.16) * Math.sin(Math.PI * t);
-          put('arcs', [0, 1, 2].map((c) => A[c] * wa + B[c] * wb + (random() - 0.5) * 0.004 / hh), hh, lit, 0.55 * (1 - 0.55 * smooth(0.85, 1, t)));   // the shader's 0.5 + 0.8·pk at its mean, dimmer at the far end
+          const s = (k + 0.5) / N, ph = (s * dashes) % 1;
+          if (arc.dash && ph > 0.55) continue;
+          const wa = Math.sin((1 - s) * om) / so, wb = Math.sin(s * om) / so, bell = Math.sin(Math.PI * s), side = arc.side ?? 0;
+          const q = [A[0] * wa + B[0] * wb + nx * side * bell, A[1] * wa + B[1] * wb + ny * side * bell, A[2] * wa + B[2] * wb + nz * side * bell], l = Math.hypot(...q);
+          put('arcs', q.map((x) => x / l), 1.004 + (arc.lift ?? 0.16) * Math.pow(bell, 0.85 + 0.6 * sm(om)), lit, (arc.dash ? 0.9 : 0.8) * (1 - 0.45 * clamp((s - 0.9) / 0.1, 0, 1)));
         }
       }
     }
-    const sz = o.size ?? 0.5;
-    // the cores: the shader's (2.8 + 0.4·√n)·instCore, one size a node, so at the institutes' mean √n
-    const meanRootN = d.inst.reduce((s, p) => s + Math.sqrt(p.n || 1), 0) / Math.max(1, d.inst.length);
-    const scale = { coast: 1, land: 0.9, knots: 0.95, cores: (2.8 + 0.4 * meanRootN) * (o.instCore ?? 1), outline: 0.8, arcs: (o.arcSize ?? 0.55) / sz };
+    width.vilnius = width.cores;
+    const Z0 = 0.9 * R;
     const groups = Object.entries(kinds).map(([kind, idx]) => ({
       name: v.export.scienced.groups[kind]?.name || kind,
-      look: { maxSize: 14, near: [1.5 / S, 4 / S], twinkle: 0.14, cover: true },
-      subs: [{ suffix: '', idx, size: grainMetres(sz * scale[kind], S), rgb: (i) => all[i][3], bright: (i) => all[i][4] }],
+      look: { maxSize: Math.round(width[kind] * 1.6 * 10) / 10, near: [0.5 / S, 1.5 / S], twinkle: 0, cover: true },
+      subs: [{ suffix: '', idx, size: grainMetres(width[kind] * (o.size ?? 1) * Z0 / 72, S), rgb: (i) => all[i][3], bright: (i) => all[i][4] }],
     }));
     const pos = new Float32Array(all.length * 3);
     all.forEach((g, i) => pos.set(g.slice(0, 3), i * 3));

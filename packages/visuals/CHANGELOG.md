@@ -1,5 +1,9 @@
 # slidev-addon-visuals
 
+## 0.7.0 (15 Dec 2026)
+
+- `globe` 2.0.0, a design pass: the grains placed by the bake (coasts evenly spaced, the land a Poisson-disc set with its height and hillshade from NOAA ETOPO5, lake shores, a graticule, Lithuania from Natural Earth 1:10m), each drawn as a small crisp disc; the institutes light from CERN outward with a spark each, Vilnius last; a turn that settles into a creep; the projects as packets of light travelling out of Vilnius, the globe turning after the long one; pins `vilnius`, `arc<k>`, `to<k>`. A new data file (`globe-2.0.0.bin`) and new object fields: major. The Scienced export follows it; pins renewed.
+
 ## 0.6.0 (15 Dec 2026, unreleased)
 
 - Scene cores, a second kind of unit (`kind: "core"`): the talks' framework-free 3D explainers, kept as modules with their presets (story moments in seconds), budgets and goldens. Not stage builders: nothing registers them; a talk imports one as `slidev-addon-visuals/<id>` into its own wrapper. 1.0.0 of World of Particles' ten, from outreach_talks talk/smarttech f20af9e: `bragg-peak`, `cloud-chamber`, `dipole`, `magnetic-tracks`, `pet-ring`, `spectral-xray`, `timepix`, `touch`, `trigger`, `web`; and `kit/sound.js`, the sound they import.

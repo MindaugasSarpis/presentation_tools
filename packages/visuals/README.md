@@ -18,7 +18,7 @@ The design, the inventory and the decisions are in
 | visual | version | builders | what |
 |---|---|---|---|
 | `lis-module` | 1.2.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module, shaded grains, and the light injection system's packets (LDFK, LPPM) |
-| `globe` | 1.0.0 | `globe` | the Earth with LHCb's institutes, Lithuania outlined, arcs from Vilnius (LPPM's) |
+| `globe` | 2.0.0 | `globe` | the Earth in grains with relief, LHCb's institutes lighting from CERN outward with Vilnius last, Lithuania outlined, the projects as light travelling out of Vilnius (LPPM's slides 6 and 9) |
 | `lhcb-shaded` | 1.1.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
 | `pentaquark` | 1.0.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the bag (Tokyo's, canonical; LPPM's `pentaquark-cc`) |
 | `pentaquark-interiors` | 1.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium (Tokyo's, canonical; LPPM's `interior`) |
@@ -53,10 +53,10 @@ outreach_talks `components/scenes/` at f20af9e (talk/smarttech).
 
 ## In a talk
 
-Pin a tag (the newest: `visuals-v0.6.0`; the package's `CHANGELOG.md` lists each tag's visuals):
+Pin a tag (the newest: `visuals-v0.7.0`; the package's `CHANGELOG.md` lists each tag's visuals):
 
 ```json
-"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.6.0&path:/packages/visuals"
+"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.7.0&path:/packages/visuals"
 ```
 
 ```yaml
@@ -104,7 +104,8 @@ the slide an earlier key of its own (the pose it comes from, or a first key late
 slide 13 does. `slidev-addon-visuals/pose` (`poseOf`) and `/presets` (`presetPose`) do the same in code.
 
 **A word beside a part.** A visual with `anchors` (lis-module: `block`, `fibre`, `top`; lhc-fcc-rings: `lhc`,
-`lhcEast`, `fcc`, `p8`, `fccShaft`, `centre`) sends where they are on screen as each frame is drawn. `<VisualPin>` follows one,
+`lhcEast`, `fcc`, `p8`, `fccShaft`, `centre`; globe: `vilnius`, and for its arc k `arc<k>`, its highest point, and
+`to<k>`, its far end) sends where they are on screen as each frame is drawn. `<VisualPin>` follows one,
 so the word stays with its part while the camera or the form moves:
 
 ```html
