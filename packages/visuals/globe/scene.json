@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "c92cee26520f1b26e7854d610da1c1ea9f50ee402f6273e624c6dbe0debd488c",
+  "source": "1ccccab1f7921c7f119c7024b706cc9fb6fda470bbbf489fe78553911cfcb05f",
   "id": "globe",
   "version": "2.0.1",
   "title": "The Earth in grains with relief, LHCb's institutes lighting from CERN outward, Vilnius last and brightest, Lithuania outlined, the projects as light travelling out of Vilnius",
@@ -70,6 +70,7 @@
     "arcSize": 1,
     "hub": null
   },
+  "off": { "arcs": [] },
   "let": {
     "tVil": { "add": ["$instSpan", 0.7] },
     "lightsBusy": { "add": [0.9, "$tVil", 2.7] },

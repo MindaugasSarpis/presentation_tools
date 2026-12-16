@@ -35,6 +35,12 @@
       "description": "the object's fields a talk may set, with their defaults; `$name` refers to one",
       "propertyNames": { "pattern": "^[a-zA-Z][a-zA-Z0-9]*$", "not": { "enum": ["type", "name", "pos", "seed", "pi"] } }
     },
+    "off": {
+      "type": "object",
+      "description": "a param's off-switch: what a deck's null or false stands for, for a param whose default is an object or a list (lhc-fcc-rings' turn: { deg: 0 }; globe's arcs: []); without one, null or false takes the default",
+      "propertyNames": { "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" },
+      "additionalProperties": { "type": ["object", "array"] }
+    },
     "let": {
       "type": "object",
       "description": "named values worked out from params and inputs, in order; `$name` refers to one",

@@ -98,6 +98,9 @@ params:
   arcSize: 1
   hub: null          # the sparks' origin, [lon, lat]; null: CERN's place in the data (not in visual.json's object, as 2.0.0)
 
+off:                 # a deck's `arcs: null` (or false) draws no arcs, as 2.0.0's `o.arcs || []`
+  arcs: []
+
 let:
   tVil: { add: [$instSpan, 0.7] }            # Vilnius lights, after the others
   lightsBusy: { add: [0.9, $tVil, 2.7] }     # the forming stands: Vilnius' first ring (2.6 s) has gone out

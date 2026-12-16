@@ -49,6 +49,9 @@ params:
   fccColor: '#ff9a5c'
   turn: { deg: 7, period: 96, ease: 12 }
 
+off:                 # a deck's `turn: null` (or false) stands still, as 1.0.0's `o.turn || {}`
+  turn: { deg: 0 }
+
 let:
   yL: { mul: [-$lhcDepth, $depth] }   # the LHC's level
   yF: { mul: [-$fccDepth, $depth] }   # the FCC's level

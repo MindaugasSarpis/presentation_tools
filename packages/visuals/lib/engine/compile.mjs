@@ -151,6 +151,12 @@ function semantic(spec) {
     if (l.each) { const id = String(l.each).split('.')[0]; if (!known.has(id)) p.push(`labels[${j}]: each names no part '${id}'`); else if (!FORMS[byId.get(id).form]?.layout) p.push(`labels[${j}]: each names ${id}, a ${byId.get(id).form}, which lays out no items (a tower-field does)`) }
   }
   for (const k of Object.keys(spec.let || {})) if (k in (spec.params || {})) p.push(`let.${k}: shadows the param of the same name`)
+  for (const [k, v] of Object.entries(spec.off || {})) {
+    const d = spec.params?.[k]
+    if (!(k in (spec.params || {}))) p.push(`off.${k}: no param '${k}'`)
+    else if (!(d && typeof d === 'object')) p.push(`off.${k}: the param's default is not an object or a list (null or false takes the default there)`)
+    else if (Array.isArray(d) !== Array.isArray(v)) p.push(`off.${k}: ${Array.isArray(d) ? 'a list' : 'an object'}, as the param's default is`)
+  }
   for (const a of spec.lint?.allow || []) if (a.part && !known.has(a.part)) p.push(`lint.allow: no part '${a.part}'`)
   // a sequence's clocks and channels (sequence.js)
   const clocks = Object.keys(spec.sequence?.clocks || {})

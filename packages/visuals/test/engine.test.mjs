@@ -17,10 +17,10 @@ import { compileScene, compiledFiles, checkCompiled, validateSpec, loadSpec, wri
 import { expandRecipes } from '../lib/engine/recipes.mjs'
 import { concat } from '../lib/engine/grainset.js'
 import { seeded, partSeed } from '../lib/engine/rng.mjs'
-import { rgb } from '../lib/engine/color.js'
+import { rgb, hexOf, colourOr, NAMES } from '../lib/engine/color.js'
 import { evaluate } from '../lib/engine/expr.js'
 import { expandPath, expandPresets } from '../lib/engine/paths.js'
-import { resolve, grainsOf, TIER_BUDGETS, thinOf } from '../lib/engine/scene.js'
+import { resolve, grainsOf, TIER_BUDGETS, thinOf, paramsOf } from '../lib/engine/scene.js'
 import { machine } from '../lib/engine/steps.js'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
@@ -151,12 +151,44 @@ test('rng: mulberry32 as the builders drew it; `rng: part` keeps a part\'s grain
   for (const id of ['core', 'rim']) assert.equal(b.lock.tiers[0].parts[id].sha256, a.lock.tiers[0].parts[id].sha256, id)
 })
 
-test('colour: the engine\'s linear colours are three.js\'s', async () => {
+test('colour: the engine\'s linear colours are three.js\'s, from hex, an integer or a CSS colour name', async () => {
   const { Color } = await import('three')
-  for (const hex of ['#9cc4ff', '#ffffff', '#ff9a5c', '#8fa8e8', '#000000', '#0a0b0c', '#d8dde6', '#fa3']) {
-    const c = new Color(hex)
-    assert.deepEqual(rgb(hex), [c.r, c.g, c.b], hex)
+  for (const x of ['#9cc4ff', '#ffffff', '#ff9a5c', '#8fa8e8', '#000000', '#0a0b0c', '#d8dde6', '#fa3', '#FA3', 'white', 'SteelBlue', 'rebeccapurple', 0xff9a5c, 0, 0xffffff]) {
+    const c = new Color(x)
+    assert.deepEqual(rgb(x), [c.r, c.g, c.b], String(x))
   }
+  assert.equal(Object.keys(NAMES).length, Object.keys(Color.NAMES).length)
+  for (const [k, v] of Object.entries(Color.NAMES)) assert.equal(hexOf(k), '#' + v.toString(16).padStart(6, '0'), k)
+  // anything else is no colour: colourOr takes the default, rgb (a spec's own colour, at compile) throws
+  for (const x of ['', 'nonsense', '#12', '#1234567', 'rgb(1,2,3)', null, undefined, NaN, -1, 0x1000000, 1.5, {}, [1, 2, 3], true]) {
+    assert.equal(hexOf(x), null, JSON.stringify(x)); assert.equal(colourOr(x, '#ff9a5c'), '#ff9a5c')
+    assert.throws(() => rgb(x), /is not #rrggbb/)
+  }
+})
+
+test('colour: a deck\'s colour that is no colour takes the default; hex, an integer or a name is taken (lhc-fcc-rings)', () => {
+  const scene = compileScene(RINGS).scene
+  const fcc = (o) => setHash(grainsOf(resolve(scene, o), { budget: 60000 }).find((p) => p.id === 'fcc').set)
+  const base = fcc({}), white = fcc({ fccColor: '#ffffff' })
+  assert.notEqual(base, white)
+  for (const x of ['', 'nonsense', null, NaN, {}, [1, 2], true, -5]) assert.equal(fcc({ fccColor: x }), base, JSON.stringify(x))
+  for (const x of ['white', 'WHITE', 0xffffff, '#fff']) assert.equal(fcc({ fccColor: x }), white, JSON.stringify(x))
+})
+
+test('off-switches: a param whose default is an object or a list, set to null or false, is what the spec\'s `off` says; else the default', () => {
+  const scene = compileScene(RINGS).scene
+  assert.deepEqual(scene.off, { turn: { deg: 0 } })
+  for (const x of [null, false]) assert.deepEqual(paramsOf(scene, { turn: x }).turn, { deg: 0, period: 96, ease: 12 })
+  assert.deepEqual(paramsOf(scene, { turn: 'x' }).turn, { deg: 7, period: 96, ease: 12 })
+  assert.deepEqual(paramsOf(scene, {}).turn, { deg: 7, period: 96, ease: 12 })
+  // without an `off`, null takes the default (1.0.0's `o.x || default`)
+  assert.deepEqual(paramsOf({ ...scene, off: undefined }, { turn: null }).turn, { deg: 7, period: 96, ease: 12 })
+  // the compiler refuses an off-switch for a param that is not there, or not an object or a list
+  const s = base(); s.params.box = { a: 1 }; s.off = { box: [], size: {}, nope: {} }
+  const e = compileErrors(unit(s))
+  assert.ok(e.includes('off.box: an object, as the param\'s default is'), e.join('; '))
+  assert.ok(e.some((x) => /^off\.size: the param's default is not an object or a list/.test(x)), e.join('; '))
+  assert.ok(e.includes('off.nope: no param \'nope\''), e.join('; '))
 })
 
 test('expressions: left to right in doubles, references, input paths, and the first defined of `or`', () => {
@@ -272,7 +304,10 @@ test('lhc-fcc-rings: the stage builder of 1.0.1 is 1.0.0\'s: its attributes, uni
   const stub = await import(url('test/helpers/stage-stub.mjs'))
   const old = builderOf(await oldBuilder()), neu = builderOf(await import(url('lhc-fcc-rings/builder.js')))
   assert.equal(neu.type, old.type); assert.deepEqual(neu.opts, old.opts)
-  for (const o of [{ name: 'rings' }, { name: 'rings', pos: [1000, 0, 0], scale: 2.5, fccColor: '#ffaa00', lap: 9, turn: { deg: 12, period: 50, ease: 6 } }]) {
+  // a deck's own fields; the off-switch (turn: null or false stands still, as 1.0.0's `o.turn || {}`); a colour as a
+  // CSS name or an integer (three's Color took them), or empty (1.0.0's `o.fccColor || '#ff9a5c'`)
+  for (const o of [{ name: 'rings' }, { name: 'rings', pos: [1000, 0, 0], scale: 2.5, fccColor: '#ffaa00', lap: 9, turn: { deg: 12, period: 50, ease: 6 } },
+    { name: 'rings', turn: null, fccColor: 'white' }, { name: 'rings', turn: false, fccColor: 0x88ccff }, { name: 'rings', fccColor: '' }]) {
     stub.resetSteps()
     const a = old.fn(o, { budget: 160000 }), b = neu.fn(o, { budget: 160000 })
     const [pa] = a.group.children, [pb] = b.group.children

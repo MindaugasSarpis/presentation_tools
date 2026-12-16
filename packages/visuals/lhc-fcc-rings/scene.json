@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "3036846c9ab8e92fa6a1c9983697a46bb0aaa18f98ad4f77a6a24ce9543d7c6f",
+  "source": "a2f70035be4d3ef4074250feae8a78ca3b303ba8732729f1c64c6b89a8bf310b",
   "id": "lhc-fcc-rings",
   "version": "1.0.1",
   "title": "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains",
@@ -494,6 +494,9 @@
     "lap": 14,
     "fccColor": "#ff9a5c",
     "turn": { "deg": 7, "period": 96, "ease": 12 }
+  },
+  "off": {
+    "turn": { "deg": 0 }
   },
   "let": {
     "yL": { "mul": ["-$lhcDepth", "$depth"] },

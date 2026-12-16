@@ -30,6 +30,7 @@ import { FORMS } from './forms/index.js'
 import { isFile } from './inputs.js'
 import { dir } from './sphere.js'
 import { withDefaults, sane } from '../defaults.js'
+import { HEX, colourOr } from './color.js'
 
 // the grains a builder may draw at each tier (packages/stage/README.md, "Custom builders": ctx.budget): the stage's
 // FORM_BUDGET (stage/budget.js), which the compiler reads itself; this copy is the browser's default when a ctx has none
@@ -53,14 +54,30 @@ const plainObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 
 // The object's fields a talk may set: the spec's params, its seed, and nothing else (`pos` and `name` are the
 // stage's). A slip in a deck (a string for a number, a short array) takes the default (lib/defaults.js sane()).
+// Where the default is a colour, a deck's hex, integer or CSS colour name is taken (color.js colourOr), anything else
+// is the default. A param whose default is an object or a list, set to null or false, is off where the spec's `off`
+// says what off is (lhc-fcc-rings' `turn: { deg: 0 }`, globe's `arcs: []`: 1.0.0's `o.turn || {}` and 2.0.0's
+// `o.arcs || []`); without an `off` it takes the default, as 1.0.0's `o.x || default` did.
 export function paramsOf(scene, object = {}) {
-  const defaults = { ...(scene.params || {}), seed: scene.seed }
+  const defaults = { ...(scene.params || {}), seed: scene.seed }, off = scene.off || {}
   const o = withDefaults(defaults, object)
   const out = {}
-  // a list of records (globe's `arcs`: [{ to, lift, … }, …]) is the deck's, as long as it says: each record's fields
-  // default in its form, not against the spec's records one by one
-  for (const k of Object.keys(defaults)) out[k] = Array.isArray(defaults[k]) && defaults[k].length && defaults[k].every(plainObj) ? (Array.isArray(o[k]) ? o[k] : defaults[k]) : sane(o[k], defaults[k])
+  for (const [k, d] of Object.entries(defaults)) {
+    let v = o[k]
+    if ((v === null || v === false) && (Array.isArray(d) || plainObj(d))) v = k in off ? structuredClone(off[k]) : d
+    // a list of records (globe's `arcs`: [{ to, lift, … }, …]) is the deck's, as long as it says: each record's fields
+    // default in its form, not against the spec's records one by one
+    out[k] = isRecords(d) ? (Array.isArray(v) ? v : d) : colours(sane(v, d), d)
+  }
   return out
+}
+const isRecords = (d) => Array.isArray(d) && d.length > 0 && d.every(plainObj)
+// a sane value with every place whose default is a colour made a colour (color.js colourOr)
+function colours(v, d) {
+  if (typeof d === 'string' && HEX.test(d)) return colourOr(v, d)
+  if (Array.isArray(d)) return Array.isArray(v) ? v.map((x, i) => (i < d.length ? colours(x, d[i]) : x)) : v
+  if (plainObj(d) && plainObj(v)) { const r = { ...v }; for (const k of Object.keys(d)) r[k] = colours(v[k], d[k]); return r }
+  return v
 }
 
 function placer(f = {}) {

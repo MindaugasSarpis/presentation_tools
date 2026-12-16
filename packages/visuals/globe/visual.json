@@ -2,7 +2,7 @@
   "id": "globe",
   "version": "2.0.1",
   "spec": "scene.yaml",
-  "source": "c92cee26520f1b26e7854d610da1c1ea9f50ee402f6273e624c6dbe0debd488c",
+  "source": "1ccccab1f7921c7f119c7024b706cc9fb6fda470bbbf489fe78553911cfcb05f",
   "title": "The Earth in grains with relief, LHCb's institutes lighting from CERN outward, Vilnius last and brightest, Lithuania outlined, the projects as light travelling out of Vilnius",
   "builders": [
     "globe"

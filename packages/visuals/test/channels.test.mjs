@@ -93,6 +93,15 @@ test('pentaquark-channels: a deck\'s own fields draw what 1.0.0 drew with them (
   a.dispose(); b.dispose()
 })
 
+test('pentaquark-channels: colours as CSS names or integers draw what 1.0.0 drew (three\'s Color); a colour that is none takes the default', async () => {
+  const old = builderOf(await oldBuilder()), neu = builderOf(await import(url('pentaquark-channels/builder.js')))
+  const col = (B, o) => { const b = B.fn({ name: 'channels', ...o }, { budget: 60000 }); const c = b.group.children[0].geometry.attributes.aCol.array; b.dispose(); return c }
+  const named = { colors: { observed: 'white', evidence: 0xcfe2ff, searched: 'SteelBlue', unexplored: 'LightSkyBlue' } }
+  same(col(neu, named), col(old, named), 'aCol, named colours')
+  const def = col(neu, {})
+  for (const odd of [{ observed: '' }, { observed: 'nonsense' }, { observed: null, evidence: NaN }, { searched: {}, decay_seen: [1, 2] }, { unexplored: -1 }]) same(col(neu, { colors: odd }), def, `aCol, colors ${JSON.stringify(odd)}`)
+})
+
 // ---- the stage builder -------------------------------------------------------------------------------
 
 test('pentaquark-channels: the stage builder of 1.0.1 is 1.0.0\'s: uniforms, shaders, anchors, and every frame through its steps', async () => {

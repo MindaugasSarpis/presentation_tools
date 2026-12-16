@@ -17,6 +17,7 @@ import { concat } from '../lib/engine/grainset.js'
 import { TIER_BUDGETS, resolve } from '../lib/engine/scene.js'
 import { sequence } from '../lib/engine/sequence.js'
 import { glslFloat } from '../lib/engine/looks/sphere-head.js'
+import { rgb } from '../lib/engine/color.js'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
 register(url('test/helpers/stage-hooks.mjs'), { data: { stub: url('test/helpers/stage-stub.mjs'), three: import.meta.resolve('three') } })
@@ -173,6 +174,34 @@ test('globe: 2.0.1\'s stage builder is 2.0.0\'s frame for frame: hidden, formed 
 test('globe: frame for frame when it forms at step 2 (whole), at tier 2, with a talk\'s own fields', async () => {
   await data()
   await run({ name: 'world', pos: [200, 0, 0], lon: 10, turn: 20, focusLon: 80, instDim: 0.35, sparks: 0.5, arcSize: 1.3, arcs: [{ to: [139.7, 35.7], lift: 0.2 }, { to: [-74, 40.7], dash: true }, { to: [2.35, 48.85] }], tilt: 20, coast: 0.8, atmosphere: 0.7, hub: [6.05, 46.23], instCore: 4 }, 2, [[0.2, 2], [30, 1], [31, 0], [33, 2]], 60)
+})
+
+test('globe: frame for frame with a CSS colour name, an integer and the arcs switched off (null, false: 2.0.0\'s `o.arcs || []`)', async () => {
+  await data()
+  await run({ name: 'globe', color: 'white', hot: 0xeef3ff, lit: 'LightYellow', arcs: null }, 1, [[0.2, 1], [12, 2], [30, 1]], 36)
+  await run({ name: 'globe', arcs: false }, 2, [[0.2, 2], [20, 1]], 26)
+})
+
+test('globe: a colour that is no colour takes the default: the globe is drawn, busy and visible as with none', async () => {
+  await data()
+  const neu = builderOf(await import(url('globe/builder.js')))
+  const stub = await import(url('test/helpers/stage-stub.mjs'))
+  const warned = [], warn = console.warn; console.warn = (...a) => warned.push(a.join(' '))
+  try {
+    const grains = []
+    for (const o of [{}, { color: 'nonsense', hot: '', lit: null }, { color: NaN, hot: {}, lit: [1] }]) {
+      stub.resetSteps()
+      const b = neu.fn({ name: 'globe', ...o }, ctxOf(0)); await settle([b])
+      stub.setStep('globe', 1); b.update(0); b.update(1 / 30)
+      grains.push(b.group.userData.grains)
+      assert.equal(b.group.visible, true); assert.equal(b.api.busy(), true)
+      const uc = newPoints(b).crisp.material.uniforms
+      assert.deepEqual(uc.uColor_0.value.toArray(), [...rgb('#c4dcff')], JSON.stringify(o))
+      b.dispose()
+    }
+    assert.deepEqual(grains, [154103, 154103, 154103])
+    assert.deepEqual(warned, [])
+  } finally { console.warn = warn }
 })
 
 test('globe: frame for frame when the data comes after the forming has begun (late: the sequence starts then, whole)', async () => {
