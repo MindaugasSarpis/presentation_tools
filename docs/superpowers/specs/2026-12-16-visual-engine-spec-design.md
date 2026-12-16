@@ -156,6 +156,7 @@ The first forms are the ones the library already draws:
 | `packets` | travelling bunches along a part's path, with a tail | globe arcs, lis-module pulses |
 | `glyph-panel`, `label` | HTML, not grains: labels and panels pinned to anchors | the label components |
 | `builder` | an existing library builder, embedded with its object | the escape hatch (`hex-board`) |
+| `gltf-builder` | none: a unit's module writes glTF into the Scienced model (`scienced.layout: bare`) | the Scienced target's escape (pet-scanner, timepix-chip; §6.1) |
 
 `role` is required: `principle` (the thing explained), `context` (what places it: a ground line,
 a coast), `label`. `atmosphere` is not a valid value; the lint (§7.6) also judges `context`.
@@ -299,6 +300,11 @@ pinned checkout, merges the grain parts and the camera empties with `lib/science
 checks the result with `lib/scienced/check.sh` (≤ 32 toggles, ≤ 12 MB, every reference
 resolved). The schema enforces Scienced's limits on a spec that names `targets: [scienced]`.
 
+Two more routes (`docs/visuals/scienced-export.md`): `scienced.compile: draft`, the whole explainer as one draft
+that Scienced's compiler writes alone, and `scienced.layout: bare`, the merged route laid out as a unit's own
+build.mjs laid it (the draft first, unprefixed; then `form: gltf-builder` parts, a unit's module writing glTF: the
+escape, counted by the gate as the unit's code; then the steps' cameras, placed or a draft step's).
+
 ## 7. The checks
 
 `node bin/visuals.mjs gate ID` runs all of them and writes `<unit>/gate.json`:
@@ -355,7 +361,10 @@ difference explained in its CHANGELOG:
 1. `visuals-v0.10.0`: the engine (compiler, stage target, checks) and `lhc-fcc-rings` 1.0.1,
    `pentaquark-channels` 1.0.1, `globe` 2.0.1 as specs.
 2. `visuals-v0.11.0`: the Scienced target from specs; `pet-scanner`, `bubble-chamber`,
-   `timepix-chip` to their published bytes (or the difference explained); `lhcb-mesh`.
+   `timepix-chip` to their published bytes (or the difference explained); `lhcb-mesh`. Done for the three
+   explainers (each 1.0.1, its explainer.json and scene.glb 1.0.0's bytes; bubble-chamber's draft.json re-pinned):
+   bubble-chamber as one whole draft, pet-scanner and timepix-chip in the bare layout with one `gltf-builder` escape
+   each (`docs/visual-engine/scienced-migration.md`). `lhcb-mesh` is left.
 3. Later: `lis-module`, `lhcb-shaded` (needs `schematic` with normals), `pentaquark`,
    `pentaquark-interiors`, `augustas-flow`, `hex-board` (needs the stage's `ctx.layer()`, rc.9).
 

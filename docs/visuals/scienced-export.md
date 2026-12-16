@@ -312,6 +312,52 @@ explainer.json and scene.glb are 1.0.0's bytes, the model published as version 1
 integer-valued floats and 7 last digits in one motion's path, where V8's `sin`/`cos` differ from glibc's
 (bubble-chamber/CHANGELOG.md). `lib/scienced/check.sh` passes, and its four goldens are the same (mean |Δluma| 0.00).
 
+### The bare layout (`scienced.layout: bare`) and its escape (`form: gltf-builder`)
+
+The merged route laid out as a unit's own build.mjs laid its model, so a unit moved from one keeps its bytes.
+pet-scanner 1.0.1 and timepix-chip 1.0.1 are built this way. In this order:
+
+1. **The draft**: the solid parts (their keys as the spec writes them, in its order: Scienced's compiler shares a
+   mesh between parts whose fields but their places are the same JSON), the spec's `motions`, and
+   `scienced.draft.steps`, steps only the compiler reads. The pinned checkout compiles it and its glb is merged
+   first, whole: no `<unit>` root, no `<unit>_` prefix.
+2. **The escape**: each `gltf-builder` part's module, in spec order, writing into the same model
+   (`lib/scienced/gltf.mjs`), whose generator string is `scienced.generator`.
+3. The modules' **clips**, in the order they made them.
+4. **A step a preset**, in order: its camera's `cam_<id>` and `look_<id>` empties (with `scienced.cameraIds:
+   underscore`, the id's hyphens as underscores), then its text.
+5. `explainer.json` `{ format, title, summary, scene: { model, toggle }, steps, sources }`, with no `shareStep` and
+   no credits step; `scene.glb`; and `stats.json` when a module gives its stats.
+
+| spec | in the model and the manifest |
+|---|---|
+| `scienced.draft.steps: [{ id, camera, show, play, labels: [part…] }]` | the draft's own steps: the compiler frames their cameras (`{ focus, view, orbit, zoom }` or placed) and places `label_<part>` on each part they label, in the order they first label it |
+| a part `{ form: gltf-builder, module, toggles, params }` | the module's `build(g, ctx)` → `{ clips, anchors, stats? }`. `ctx`: `params` (worked out), `vars` (the lets), the compiled draft's manifest and steps, `work` (a folder for bakes), `log`. The build checks that every toggle, clip and anchor it names is there |
+| a preset's `camera: { position, target, fov, parent? }` | placed in `parent`'s frame (a node a module made; default the root); the values may be references, expressions or recipes (`orbit`) |
+| a preset's `camera: { draft: <step> }` | the camera the compiler gave that draft step, at the root, rounded to 4 decimals; fov 45° where it has none |
+| `text.show`, `text.play` | the step's show (nodes of the toggle list) and play (the draft's motions and the modules' clips) |
+| `text.labels: [{ part, text }]`, `[{ anchor, text }]` | `label_<part>` (a draft step must label that part) or `label_<anchor>` (a module made it) |
+| `scienced.toggle` | the manifest's toggle list, in this order (default: the show lists, in the order they first name a node) |
+| `scienced.words: [fewest, most]` | the unit's own rule on a body's words (40 to 110 for the two units, as their build.mjs had it) |
+
+The bare layout takes solid and gltf-builder parts only (grains need the merged route's own root), metres (`unit:
+1`) and no anchors. A gltf-builder part is the escape: what a spec cannot say yet, kept as the unit's own code. The
+gate counts it as code (every .js, .mjs and .py file in the unit's folder and below), so a change to it goes to
+review. The form is named `gltf-builder`, not `builder`: the design's stage `builder` (an embedded library builder,
+§3.1) has another signature, and one name a signature keeps the schema plain.
+
+The bake is the same command (`node lib/engine/targets/scienced.mjs <unit> <out>`: explainer.json, scene.glb,
+stats.json), and `visuals export scienced ID --check` compares the build's files with the pins (the folder also holds
+`<id>.draft.json`, the draft, which `lib/scienced/check.sh <folder> <draft>` reads with Scienced's draft reader).
+
+**pet-scanner 1.0.1 and timepix-chip 1.0.1** (16 Dec 2026): each a spec and one escape (`world.mjs`, its build.mjs's
+code moved as it was). Their explainer.json, scene.glb and stats.json are 1.0.0's bytes; pet-scanner's scene.glb is
+the model published as version 1 (3576adf3…). `lib/scienced/check.sh` passes on both. timepix-chip's six goldens
+are the same (mean |Δluma| 0.00), and pet-scanner's overview, many-lines and reconstruction. Its a-module,
+photodetector and pet-ct, whose clips are moving when the capture takes them, differ by 0.06–1.11 (mean |Δluma|,
+within the tolerances) and by a different amount each shot: two shots of the same bytes differ as much (0.15, 0.16
+and 0.71 between two runs), since the capture waits 1.8 s of wall-clock time and catches a clip a few frames apart.
+
 **lhc-fcc-rings 1.0.1** (16 Dec 2026, points, dark):
 - scene.glb is 659 520 B: 630 KB of grains, 13 KB of JSON and a 0.4 KB clip.
 - 131 474 grains in 8 parts, with a mobile prefix of 115 039. 32 nodes. 3 steps plus credits, one clip (`swing_2`).

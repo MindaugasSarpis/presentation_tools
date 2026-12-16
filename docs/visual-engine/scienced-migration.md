@@ -1,6 +1,6 @@
 # The Scienced units as specs: the plan for visuals-v0.11.0
 
-16 Dec 2026. Status: bubble-chamber is done (1.0.1, below); pet-scanner and timepix-chip are still a plan. It builds on the Scienced target
+16 Dec 2026. Status: bubble-chamber, timepix-chip and pet-scanner are done (1.0.1 each, below); lhcb-mesh is left. It builds on the Scienced target
 (`packages/visuals/lib/engine/targets/scienced.mjs`, `docs/visuals/scienced-export.md` "From a scene spec") and on the
 design's §6.1 and §9.2: `pet-scanner`, `bubble-chamber` and `timepix-chip` become specs that rebuild to their
 published bytes, or the difference is explained.
@@ -89,6 +89,15 @@ Byte identity:
 
 ### timepix-chip 1.0.0
 
+**Done in 1.0.1** (feat/ve-petpix). A spec in the bare layout and one escape, `world.mjs` (build.mjs :70-700 moved,
+git sees the move as a rename). The spec route rebuilds explainer.json (16d1e9d2…), scene.glb (5294d568…) and
+stats.json (ee4ed690…) byte for byte; nothing is re-pinned. The draft's 63 parts and 5 motions are make_draft.py's
+numbers as it wrote them (value for value and key for key, against the 1.0.0 draft now kept in
+`scienced/timepix-chip/`); its five steps are `scienced.draft.steps`, `draft.info.json` is the escape's
+`params.info`. The 15 cameras are the `orbit` recipe round build.mjs's targets (`let`). `cameraIds: underscore` names
+the empties as build.mjs did. build.mjs, text.mjs and make_draft.py are retired; the six goldens are the same
+(mean |Δluma| 0.00). The plan as written before the work:
+
 Pins:
 - `.glb`: 5294d568…, 659 308 B;
 - `.explainer.json`: 16d1e9d2…;
@@ -125,6 +134,16 @@ Byte identity:
 - The zlib pin stays in the module.
 
 ### pet-scanner 1.0.0
+
+**Done in 1.0.1** (feat/ve-petpix). A spec in the bare layout and one escape, `world.mjs` (build.mjs :69-551 moved,
+with `lib/pet-ring.mjs` and `lib/bake.py` as they are). The spec route rebuilds explainer.json (b091568a…), scene.glb
+(3576adf3…, the published model) and stats.json (66acc0fd…) byte for byte; nothing is re-pinned. The body draft's 76
+parts and 5 motions are make_draft.py's (against `body/draft.json`, its committed output); its six steps are
+`scienced.draft.steps`, and the body's six presets take their cameras (`camera: { draft }`); the ring's nine are the
+`orbit` recipe in `pet`'s frame (`camera.parent: pet`). The hero_far rule is written out in the show lists. The
+bakes' sizes are the escape's `params`. build.mjs, text.mjs and make_draft.py are retired. Of the six goldens, three
+are the same (mean 0.00); a-module, photodetector and pet-ct, whose clips move at the capture's moment, differ by
+0.06–1.11 from shot to shot, as two shots of the same bytes do. The plan as written before the work:
 
 Pins:
 - `.glb`: 3576adf3…, 881 956 B, the published model;
@@ -185,7 +204,7 @@ version is pinned, so the module keeps today's tool check and the plan records i
    - the cameras after the builder's clips.
 
    The default layout stays the one built now. New units use it.
-7. **`form: builder` for Scienced:** `{ id, role, form: builder, module: world.mjs, toggles: [node…] }`.
+7. **`form: builder` for Scienced** (built as `form: gltf-builder`, see below): `{ id, role, form: builder, module: world.mjs, toggles: [node…] }`.
    - The module exports `build(g, ctx)`. `g` is the target's Gltf, after the draft's merge.
    - `ctx` gives the resolved params and lets, `unit`, the compiled draft's explainer (for its cameras), `out` (a
      work folder for bakes) and the tools' pins.
@@ -200,6 +219,21 @@ version is pinned, so the module keeps today's tool check and the plan records i
 9. **`build.outputs` for a spec unit:** `visuals check` runs the target and compares the folder's files against the
    pins, as it does for a `kind: scienced` unit today. The unit keeps `kind: scienced` in the generated visual.json
    (a spec field `kind`), so the stage's verbs leave it alone.
+
+**Built (feat/ve-petpix), and how it differs from the list above:**
+- Items 3, 4 (placed, with `parent` and values worked out; `{ draft }`), 5 (`scienced.toggle`), 6 and 7.
+  `scienced.layout: bare` also takes `generator`, `cameraIds: underscore` and `words`; the draft's own steps are
+  `scienced.draft.steps` (the compiler reads them only: their framed cameras and the label anchors they place, in the
+  order they first label a part, which is in the bytes).
+- The naming decision: the escape is `form: gltf-builder`, not `form: builder` with a `target` field. A form's name
+  says its signature; the stage's `builder` (design §3.1) embeds a library builder with its object and is a different
+  thing. `{ id, role, form: gltf-builder, module, toggles, params }`; the module exports `build(g, ctx)` →
+  `{ clips, anchors, stats? }`, and stats.json is its own output, written by the target.
+- The `fit` recipe is still not built (the cameras are placed with the units' numbers, or the draft's); the `orbit`
+  recipe is (build.mjs's `orbit()`).
+- The gate counts a unit's code below its folder (a gltf-builder's module and what it imports from the unit, .py
+  included) and the Scienced target's shared libs.
+- The bare layout takes no grain parts, and the merged route's own layout still refuses the draft's fields.
 
 ## Order of work
 

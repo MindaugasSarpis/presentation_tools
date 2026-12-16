@@ -32,18 +32,18 @@ The design, the inventory and the decisions are in
 | unit | version | on Scienced | what |
 |---|---|---|---|
 | `bubble-chamber` | 1.0.1 | [@mindaugas/explainers/bubble-chamber](https://scienced.org/@mindaugas/explainers/bubble-chamber) v1 | how a bubble chamber photographs particles, 14 steps (a scene spec, `scene.yaml`, as one Scienced draft: `scienced.compile: draft`) |
-| `pet-scanner` | 1.0.0 | [@mindaugas/explainers/pet-scanner](https://scienced.org/@mindaugas/explainers/pet-scanner) v1 | the PET scanner, 15 steps: the body scene and World of Particles' pet-ring in one glb (`build.mjs`) |
+| `pet-scanner` | 1.0.1 | [@mindaugas/explainers/pet-scanner](https://scienced.org/@mindaugas/explainers/pet-scanner) v1 | the PET scanner, 15 steps: the body scene and World of Particles' pet-ring in one glb (a scene spec in the bare layout, `scienced.layout: bare`, and one escape, `world.mjs`) |
 | `lhcb-mesh` | 1.0.0 | [@mindaugas/explainers/lhcb-detector](https://scienced.org/@mindaugas/explainers/lhcb-detector) v3–v4 | LHCb's Run 3 geometry as plain meshes, from Phoenix's geometry through Blender, `build_mesh.py` and gltfpack (GPL-3.0) |
-| `timepix-chip` | 1.0.0 | not published (built and checked; it waits for the owner's word) | how a Timepix chip sees single particles, 15 steps: World of Particles' timepix chip at 125 times life size, cut open, and the draft's diagrams in one glb (`build.mjs`, `PLAN.md`) |
+| `timepix-chip` | 1.0.1 | not published (built and checked; it waits for the owner's word) | how a Timepix chip sees single particles, 15 steps: World of Particles' timepix chip at 125 times life size, cut open, and the draft's diagrams in one glb (a scene spec in the bare layout and one escape, `world.mjs`; `PLAN.md`) |
 
-**Working on a Scienced explainer.** A unit built by its own `build.mjs` (pet-scanner, timepix-chip) writes its glb with `lib/scienced/gltf.mjs` (nodes, instances, clips, WebP and PNG textures, another glb merged in, meshopt compression) and `lib/scienced/shapes.mjs` (meshes by hand). The same tools look at any explainer folder (`explainer.json` + `scene.glb`) in Scienced's own runtime, from the pinned checkout:
+**Working on a Scienced explainer.** A unit is a scene spec built by the engine's Scienced target (below, "The Scienced target"). What a spec cannot say yet is a `gltf-builder` part, the escape: a module of the unit's (pet-scanner's and timepix-chip's `world.mjs`) that writes into the model with `lib/scienced/gltf.mjs` (nodes, instances, clips, WebP and PNG textures, another glb merged in, meshopt compression) and `lib/scienced/shapes.mjs` (meshes by hand). The same tools look at any explainer folder (`explainer.json` + `scene.glb`) in Scienced's own runtime, from the pinned checkout:
 
 ```sh
-node timepix-chip/build.mjs --out /tmp/tpx                    # the folder
-bash lib/scienced/check.sh /tmp/tpx                           # Scienced's publish checks (manifest schema, inspectGlb, references, size)
-flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/tpx --mode stills --theme dark --out /tmp/tpx/stills [--at step=seconds,…] [--size 390x844]
-flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/tpx --mode clip --out /tmp/tpx/clip     # every step entered from the one before, as one mp4
-flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/tpx --mode bench --gl swiftshader --size 390x844 --out /tmp/tpx/bench   # the phone proxy
+node bin/visuals.mjs export scienced timepix-chip --out /tmp --check   # the folder, /tmp/timepix-chip, its files against the pins
+bash lib/scienced/check.sh /tmp/timepix-chip /tmp/timepix-chip/timepix-chip.draft.json   # Scienced's publish checks (the draft reader, manifest schema, inspectGlb, references, size)
+flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/timepix-chip --mode stills --theme dark --out /tmp/tpx-stills [--at step=seconds,…] [--size 390x844]
+flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/timepix-chip --mode clip --out /tmp/tpx-clip     # every step entered from the one before, as one mp4
+flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/timepix-chip --mode bench --gl swiftshader --size 390x844 --out /tmp/tpx-bench   # the phone proxy
 ```
 
 An explainer of ours stays under 1.5 MB, runs at phone size on the software renderer, reads on the light page and the dark one, has sourced text in every step and no credits step. A unit that is built and not yet published has `scienced.published: []`, no `scienced.url` and a `scienced.status` that says so.
@@ -639,6 +639,15 @@ bash lib/scienced/check.sh export/scienced/points/lhc-fcc-rings   # Scienced's o
 - With `scienced` in `targets`, the schema and the export keep Scienced's
   limits: at most 32 parts (toggles), 8 labels and 4 facts a step, 40
   steps, node names `^[A-Za-z0-9_-]{1,64}$`, 12 MB.
+- `scienced.compile: draft` makes the whole explainer one Scienced draft
+  (bubble-chamber). `scienced.layout: bare` lays the merged route out as a
+  unit's own build.mjs did (pet-scanner, timepix-chip): the draft first
+  (with `scienced.draft.steps`, steps only Scienced's compiler reads),
+  then each `form: gltf-builder` part's module (`module`, `toggles`,
+  `params`: the escape, unit code the gate counts), its clips, then a
+  step a preset with a placed camera (`parent` for a module's frame) or
+  a draft step's (`camera: { draft }`). `docs/visuals/scienced-export.md`,
+  "A whole draft" and "The bare layout".
 
 ## Working on a scene core
 
