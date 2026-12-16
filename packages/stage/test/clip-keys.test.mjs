@@ -63,3 +63,45 @@ test('installed keys act on a player registered the way VideoPlayer does', () =>
     assert.equal(press('v').prevented, false);
   } finally { off(); w.addEventListener = was.add; w.removeEventListener = was.rem; w[Symbol.for(CLIP_PLAYERS_SLOT)] = was.slot; }
 });
+
+// Two windows on one BroadcastChannel bus (delivered to the others on a microtask, as a real channel delivers on a task).
+function windows() {
+  const bus = new Set();
+  class Channel {
+    constructor() { this.onmessage = null; bus.add(this); }
+    postMessage(data) { for (const c of bus) if (c !== this) queueMicrotask(() => c.onmessage?.({ data })); }
+    close() { bus.delete(this); }
+  }
+  const make = (presenter) => {
+    const w = { BroadcastChannel: Channel, [Symbol.for(CLIP_PLAYERS_SLOT)]: new Set(), keys: null,
+      addEventListener(t, f) { if (t === 'keydown') this.keys = f; }, removeEventListener() {} };
+    w.off = installClipKeys({ win: w, isPresenter: () => presenter });
+    w.press = (key) => w.keys({ key, repeat: false, preventDefault() {}, stopImmediatePropagation() {} });
+    return w;
+  };
+  return { audience: make(false), presenter: make(true) };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+// CI 49660784096 and 49779645320 (clip-controls-on-demand): V in the presenter window, pressed before the presenter's own
+// player had registered, showed the audience's bar; the presenter's player then came in hidden, and its next V sent
+// "shown" (the state it would make of its own) to an audience already showing it: the bar stayed. The audience's clip
+// is what V is for: a V in the presenter window flips it, and the audience says the state back.
+test('V in the presenter window flips the audience clip, though the presenter\'s own player came in after the first V', async () => {
+  const { audience, presenter } = windows();
+  const a = fake();
+  audience[Symbol.for(CLIP_PLAYERS_SLOT)].add(a);
+  presenter.press('v'); await tick();
+  assert.equal(a.shownNow, true, 'the first V shows the audience bar');
+  const p = fake();
+  presenter[Symbol.for(CLIP_PLAYERS_SLOT)].add(p);      // the presenter's player registers late, hidden
+  presenter.press('v'); await tick();
+  assert.equal(a.shownNow, false, 'the second V hides it');
+  presenter.press('v'); await tick();
+  assert.equal(a.shownNow, true);
+  assert.equal(p.shownNow, true, 'the presenter\'s own clip follows the audience\'s');
+  // the audience's own V: the state it makes, mirrored in the presenter window
+  audience.press('v'); await tick();
+  assert.equal(a.shownNow, false); assert.equal(p.shownNow, false);
+  audience.off(); presenter.off();
+});
