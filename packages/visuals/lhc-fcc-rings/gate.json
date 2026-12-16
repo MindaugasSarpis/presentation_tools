@@ -1,7 +1,7 @@
 {
   "unit": "lhc-fcc-rings",
   "version": "1.0.1",
-  "at": "2026-12-16T01:53:53.110Z",
+  "at": "2026-12-16T03:19:18.554Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -57,7 +57,7 @@
     },
     "probe": {
       "status": "pass",
-      "summary": "strong pass (mean 16.67 ms; worst-frame needs the shots tool's per-frame timing; strong 4 ms) · weak pass (mean 50.66 ms; worst-frame needs the shots tool's per-frame timing; proxy 68 ms)",
+      "summary": "strong pass (mean 16.67 ms; worst-frame needs the shots tool's per-frame timing; strong 4 ms) · weak pass (mean 50.35 ms; worst-frame needs the shots tool's per-frame timing; proxy 68 ms)",
       "details": {
         "status": "pass",
         "legs": {
@@ -96,14 +96,14 @@
                 "meanMs": 16.67,
                 "worstMs": null,
                 "capped": true,
-                "fps": 59.99,
+                "fps": 60,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "drift": {
                 "meanMs": 16.67,
                 "worstMs": null,
                 "capped": true,
-                "fps": 60,
+                "fps": 59.99,
                 "source": "stage: 1000 / fps over 2 s"
               }
             }
@@ -123,7 +123,7 @@
               "budget.frameMs.weak (none) ms is the estimate for a weak laptop GPU: reported, not gated"
             ],
             "worstMs": null,
-            "meanMs": 50.66,
+            "meanMs": 50.35,
             "measuredMs": 52.63,
             "presets": {
               "look": {
@@ -141,10 +141,10 @@
                 "source": "stage: 1000 / fps over 2 s"
               },
               "after": {
-                "meanMs": 50,
+                "meanMs": 48.78,
                 "worstMs": null,
                 "capped": false,
-                "fps": 20,
+                "fps": 20.5,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "drift": {
@@ -207,8 +207,9 @@
     ]
   },
   "git": {
-    "head": "d41ac39872bf0baea5017050f0cd20d8e2674128",
+    "head": "5deed1c05419cce4bd9f88aaa162d52c6330aa1e",
     "base": null
   },
-  "render": true
+  "render": true,
+  "file": "gate.json"
 }

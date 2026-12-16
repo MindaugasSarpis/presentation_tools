@@ -1,0 +1,204 @@
+{
+  "unit": "globe",
+  "version": "2.0.1",
+  "at": "2026-12-16T03:16:08.318Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed lock",
+      "details": {
+        "problems": []
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "tier 0 154103 of 154103 grains; 2 of 2 draw call(s)",
+      "details": {
+        "status": "pass",
+        "problems": [],
+        "notes": [],
+        "tiers": {
+          "0": {
+            "total": 154103,
+            "budget": 300000
+          },
+          "1": {
+            "total": 154103,
+            "budget": 160000
+          },
+          "2": {
+            "total": 56490,
+            "budget": 60000
+          },
+          "3": {
+            "total": 28371,
+            "budget": 30000
+          }
+        },
+        "grains": {
+          "tier0": 154103,
+          "budget": 154103
+        },
+        "drawCalls": {
+          "used": 2,
+          "budget": 2,
+          "looks": [
+            "crisp",
+            "glow"
+          ]
+        }
+      }
+    },
+    "probe": {
+      "status": "pass",
+      "summary": "strong pass (mean 16.67 ms; worst-frame needs the shots tool's per-frame timing; strong 4 ms) · weak pass (mean 47.35 ms; worst-frame needs the shots tool's per-frame timing; proxy 63 ms, estimate 8 ms, not gated)",
+      "details": {
+        "status": "pass",
+        "legs": {
+          "strong": {
+            "gl": "d3d12",
+            "tier": 0,
+            "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+            "backend": "d3d12",
+            "key": "strong",
+            "budgetMs": 4,
+            "status": "pass",
+            "problems": [],
+            "notes": [
+              "at the display's rate (about 60 fps) the stage's probe says only ≤ 16.7 ms; the budget 4 ms is below what it resolves: passed as drawn at the display's rate",
+              "the stage's probe records no single frame: the hang rule is judged on the mean"
+            ],
+            "worstMs": null,
+            "meanMs": 16.67,
+            "measuredMs": 16.67,
+            "presets": {
+              "wide": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "capped": true,
+                "fps": 59.99,
+                "source": "stage: 1000 / fps over 2 s"
+              },
+              "europe": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "capped": true,
+                "fps": 59.99,
+                "source": "stage: 1000 / fps over 2 s"
+              },
+              "arcs": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "capped": true,
+                "fps": 59.99,
+                "source": "stage: 1000 / fps over 2 s"
+              },
+              "arcs-wide": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "capped": true,
+                "fps": 59.99,
+                "source": "stage: 1000 / fps over 2 s"
+              }
+            }
+          },
+          "weak": {
+            "gl": "llvmpipe",
+            "tier": 2,
+            "renderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5)",
+            "backend": "llvmpipe",
+            "key": "proxy",
+            "budgetMs": 63,
+            "estimateMs": 8,
+            "status": "pass",
+            "problems": [],
+            "notes": [
+              "the stage's probe records no single frame: the hang rule is judged on the mean",
+              "budget.frameMs.weak 8 ms is the estimate for a weak laptop GPU: reported, not gated"
+            ],
+            "worstMs": null,
+            "meanMs": 47.35,
+            "measuredMs": 48.78,
+            "presets": {
+              "wide": {
+                "meanMs": 46.51,
+                "worstMs": null,
+                "capped": false,
+                "fps": 21.5,
+                "source": "stage: 1000 / fps over 2 s"
+              },
+              "europe": {
+                "meanMs": 47.62,
+                "worstMs": null,
+                "capped": false,
+                "fps": 21,
+                "source": "stage: 1000 / fps over 2 s"
+              },
+              "arcs": {
+                "meanMs": 46.51,
+                "worstMs": null,
+                "capped": false,
+                "fps": 21.5,
+                "source": "stage: 1000 / fps over 2 s"
+              },
+              "arcs-wide": {
+                "meanMs": 48.78,
+                "worstMs": null,
+                "capped": false,
+                "fps": 20.5,
+                "source": "stage: 1000 / fps over 2 s"
+              }
+            }
+          }
+        }
+      }
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "4 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "globe/arcs-wide.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "globe/arcs.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "globe/europe.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "globe/wide.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s), 1 allowed",
+      "details": {
+        "findings": [
+          {
+            "rule": "context-share",
+            "level": "warning",
+            "message": "context parts carry 97.6 % of the tier-0 grains (150431 of 154103), over 40 %: what places the principle outweighs it",
+            "allowed": true,
+            "why": "The Earth is the map the institutes and the arcs are placed on: 141 431 baked grains of coast, land, lakes, graticule and Lithuania, and the limb's 9 000, against 3 672 of nodes, sparks and arcs. 2.0.0's picture, kept on purpose (the owner picked it on 15 Dec: 'focus on europe - earth spanning the frame', 'sharper globe points'); the principle reads through brightness and motion, not count: the nodes are 2.3 to 4 times a land grain's size with a halo, and the arcs move."
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed after the review)"
+    ]
+  },
+  "git": {
+    "head": "5deed1c05419cce4bd9f88aaa162d52c6330aa1e",
+    "base": null
+  },
+  "render": true,
+  "file": "gate.json"
+}

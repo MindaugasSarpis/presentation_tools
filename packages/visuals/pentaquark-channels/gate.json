@@ -1,7 +1,7 @@
 {
   "unit": "pentaquark-channels",
   "version": "1.0.1",
-  "at": "2026-12-16T03:06:28.993Z",
+  "at": "2026-12-16T03:21:12.069Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -57,7 +57,7 @@
     },
     "probe": {
       "status": "pass",
-      "summary": "strong pass (mean 16.67 ms; worst-frame needs the shots tool's per-frame timing; strong 3 ms) · weak pass (mean 55.59 ms; worst-frame needs the shots tool's per-frame timing; proxy 72 ms, estimate 3 ms, not gated)",
+      "summary": "strong pass (mean 16.67 ms; worst-frame needs the shots tool's per-frame timing; strong 3 ms) · weak pass (mean 54.13 ms; worst-frame needs the shots tool's per-frame timing; proxy 72 ms, estimate 3 ms, not gated)",
       "details": {
         "status": "pass",
         "legs": {
@@ -109,21 +109,21 @@
               "budget.frameMs.weak 3 ms is the estimate for a weak laptop GPU: reported, not gated"
             ],
             "worstMs": null,
-            "meanMs": 55.59,
-            "measuredMs": 57.14,
+            "meanMs": 54.13,
+            "measuredMs": 55.56,
             "presets": {
               "look": {
-                "meanMs": 57.14,
+                "meanMs": 55.56,
                 "worstMs": null,
                 "capped": false,
-                "fps": 17.5,
+                "fps": 18,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "drift": {
-                "meanMs": 54.05,
+                "meanMs": 52.69,
                 "worstMs": null,
                 "capped": false,
-                "fps": 18.5,
+                "fps": 18.98,
                 "source": "stage: 1000 / fps over 2 s"
               }
             }
@@ -157,8 +157,9 @@
     ]
   },
   "git": {
-    "head": "732e6c0421b6fe0569be07a19e2e458c32497d3f",
+    "head": "5deed1c05419cce4bd9f88aaa162d52c6330aa1e",
     "base": null
   },
-  "render": true
+  "render": true,
+  "file": "gate.json"
 }
