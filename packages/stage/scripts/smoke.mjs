@@ -55,7 +55,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { spawn, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { serve, shoot, parseArgs, failedRequests } from '../bin/shots.mjs'
+import { serve, shoot, parseArgs, failedRequests, ARRIVAL_FRAMES } from '../bin/shots.mjs'
 import { launch } from '../bin/lib/chromium.mjs'
 
 const DIST = new URL('../example/dist', import.meta.url).pathname
@@ -578,6 +578,22 @@ check('shots reads the text on screen', recs.every((r) => r.wordsOnScreen > 0 &&
 check('shots exits 0 on a clean deck', res.code === 0, JSON.stringify(res.problems))
 check('shots says the world stood under every frame', recs.every((r) => r.layer === 'world' && r.fallback === null), brief)
 console.log(`     shots: ${res.renderer} (${res.backend})`)
+
+// --probe: each slide's frames timed on arrival from the slide before, the GPU
+// waited for after each; then one slow frame on purpose (--probe-hitch: the
+// engine's frameDelay for the frame after the change), which the arrival's
+// worst must show
+const probed = await shoot(parseArgs([dist, join(out, 'probe'), '--probe', '--slides', '2,3', '--no-lock']), () => {})
+const pfr = probed.records.map((r) => ({ slide: r.slide, fps: r.fps, frames: r.probe?.frames, error: r.error }))
+const num = (x) => typeof x === 'number' && Number.isFinite(x)
+check('shots --probe times every frame of each slide on arrival', probed.records.length === 2 && !probed.fatal && pfr.every(({ fps, frames: f }) => num(fps) && f
+  && ['arrivalWorstMs', 'worstMs', 'p95Ms', 'n', 'arrivalN'].every((k) => num(f[k])) && f.n >= ARRIVAL_FRAMES && f.arrivalN >= ARRIVAL_FRAMES
+  && f.arrivalWorstMs <= f.worstMs && f.p95Ms <= f.worstMs && f.sync === true) && pfr.every((r) => r.frames.from?.slide === r.slide - 1),
+  probed.fatal || JSON.stringify(pfr))
+const hitched = await shoot(parseArgs([dist, join(out, 'probe-hitch'), '--probe', '--slides', '3', '--probe-hitch', '250', '--no-lock']), () => {})
+const hfr = hitched.records[0]?.probe?.frames
+check('shots --probe sees one slow frame on arrival', !hitched.fatal && hfr?.hitchMs === 250 && hfr.arrivalWorstMs >= 250 && hfr.worstAt <= 2,
+  hitched.fatal || JSON.stringify(hfr))
 
 // --force: the same deck as a device without WebGL2 would show it; the report
 // says the fallback and what stood in (the example has no plates and no stills:
