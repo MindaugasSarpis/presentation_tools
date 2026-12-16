@@ -43,11 +43,28 @@ branch, never build or commit in it. Work in a worktree under
 | takeover fidelity | `pnpm stage:build:fidelity && pnpm stage:fidelity` |
 | explain3d | `pnpm explain3d:test && pnpm explain3d:build && pnpm explain3d:smoke` |
 | everything but Python and WebKit | `pnpm test:all` |
+| no model names (tracked files, the range's commit messages) | `node scripts/check-model-names.mjs` |
 
 CI (`.github/workflows/ci.yml`) runs five jobs: python, addon, stage,
 explain3d, webkit; the stage suites under `xvfb-run` with Mesa (llvmpipe).
 It runs on pushes to `main`, on pull requests and by `workflow_dispatch`;
 for a branch, dispatch it (`gh workflow run ci --ref <branch>`).
+A superseded run on the same ref cancels itself; the jobs drop the
+`packages.microsoft.com` apt source and retry apt and `playwright install
+--with-deps` (`.github/ci/`).
+
+The flaky list, `packages/stage/scripts/flaky.json`: venue scenarios and
+fidelity gates that failed on CI and passed on a re-run of the same commit.
+A listed one that fails runs once more in the same process and passes as
+"passed on retry"; the summary line counts the retries and each is a
+`flaky-report` JSON line (in `$STAGE_FLAKY_REPORT`, the job summary on CI).
+One not listed never retries; a listed one that fails twice fails. An entry
+names the scenario, the evidence (CI run/attempt), the date added, `until`
+(at most 45 days on) and an issue; past `until` it is ignored and the suites
+warn. Add one only with evidence of a pass on the same commit; remove it with
+its fix. `STAGE_FLAKY_FORCE=name[:n]` fails a scenario's first n attempts
+(rehearsal); `node packages/stage/scripts/flaky.mjs check` checks the list.
+
 WebKit can't run on this workstation (Playwright needs system libraries
 that need sudo), so the WebKit job in CI is its only run. Headless WebKit
 does not enforce Safari's autoplay rule: sound unlock changes also need one

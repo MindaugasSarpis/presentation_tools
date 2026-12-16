@@ -6,6 +6,34 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased (for rc.10)
+
+For this repository (CI; nothing a deck sees). From the LPPM retro's CI data (13–16 Dec 2026: 887 of 1,739 job-minutes
+in attempts that did not pass; of 27 failed job attempts 14 flakes and 4 infrastructure; 6 of 17 green runs green only
+on a manual re-run):
+
+- **The flaky list** (`packages/stage/scripts/flaky.json`, `scripts/flaky.mjs`). A listed venue scenario or fidelity
+  gate that fails runs once more in the same process and passes as "passed on retry"; the suite's last line counts the
+  retries ("1 flaky retry"), each retry is a `flaky-report` JSON line (appended to `$STAGE_FLAKY_REPORT`), and the
+  stage and WebKit jobs put them in their job summary with a warning annotation. A scenario not listed never retries;
+  a listed one that fails twice fails the suite. Each entry names its evidence (CI run/attempt), the date, an issue and
+  `until`, at most 45 days on; past it the entry is ignored and the suite warns. `STAGE_FLAKY_FORCE=name[:n]` fails a
+  scenario's first n attempts to rehearse it. Listed: the venue suite's `clip-flag-cleared-at-the-cap` (no first frame
+  in 15 s behind the shaping server; CI 49384882949/2, 49660784096/1; issue #3) and the fidelity gate's comparison past
+  the cross-fade, `seamless-vs-world-past-the-cross-fade` (SSIM 0.9140 and 0.9207 against 0.97 on code that measured
+  0.9957 and 0.9998 on a re-run; 20 of 22 runs 0.983–1.000; issue #4). Its threshold stays; its retry takes its two
+  pictures again on fresh pages, not the whole 20-minute gate. The other flakes of the retro were fixed in rc.9 and are
+  not listed: `clip-seek-at-end-does-not-advance` (E14), `music-after-one-early-press` (E15), `light-mode` (E16),
+  `clip-controls-on-demand` (the presenter's `V`), `music-clip-at-on-arrival` (its press waits for the cue).
+- **apt.** Each job drops the runner's `packages.microsoft.com` source before any `apt-get update` (it answered 403
+  three times: CI 49248894125, 49736343678, 49804326024); `apt-get` and `playwright install --with-deps` are retried
+  up to 3 times, 20 s and 60 s apart (`.github/ci/`).
+- **A superseded run cancels itself** (`concurrency: ci-<ref>`, cancel in progress).
+- **No model names** (`scripts/check-model-names.mjs`, in the addon job): the tracked files and the commit messages of
+  the pushed range (a push's before..after, a pull request's base..head, else the nearest tag..HEAD). The names and the
+  spans let through (the commit trailer, `CLAUDE.md`, `.claude/`, the audio codec) are in `scripts/model-names.json`.
+  Its first run found two comments that named the codec after a slash with VP9; they now say "VP9 video, Opus audio".
+
 ## 1.0.0-rc.9 — 2026-12-16
 
 From LPPM's harvest (16 Dec 2026, `docs/visual-engine/harvest-lppm.md` on the visual-engine branch: E1–E5, E7,
