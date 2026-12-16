@@ -14,7 +14,7 @@ import { encodePng } from '../lib/png.mjs';
 import { lintSpec, lintStatus, sceneryWord, lumaOf, LIMITS } from '../lib/engine/checks/lint.mjs';
 import { checkBudget, engineTiers, looksInUse } from '../lib/engine/checks/budget.mjs';
 import { readProbe, judgeLeg, probeUnit, LEGS, proxyOf } from '../lib/engine/checks/probe.mjs';
-import { gateUnit, printGate, isSpecBuilder, canonical, gitOps, reviewPaths, ENGINE } from '../lib/engine/checks/gate.mjs';
+import { gateUnit, printGate, isSpecBuilder, canonical, gitOps, reviewPaths, dirtyPaths, ENGINE } from '../lib/engine/checks/gate.mjs';
 import { ROOT } from '../lib/manifest.mjs';
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'engine');
@@ -225,6 +225,11 @@ test('probe: the hang rule judges probe.frames.arrivalWorstMs on the strong leg;
   const r = readProbe(frameRows('u', [[60, probeFrames(85.2)], [59, probeFrames(233)]], 'd3d12'), { id: 'u', presets: ['look', 'after'] });
   assert.equal(r.presets.look.arrivalWorstMs, 85.2); assert.equal(r.presets.look.frames.n, 120);
   assert.equal(r.presets.look.worstMs, null, 'the stage\'s worst frame is not the calibrated mean');
+  // frames not waited for (sync not true) time nothing: the rule is not run there
+  for (const sync of [false, undefined]) {
+    const loose = readProbe(frameRows('u', [[60, probeFrames(30, { sync })]], 'd3d12'), { id: 'u', presets: ['look'] });
+    assert.equal(loose.presets.look.arrivalWorstMs, null); assert.equal(judgeLeg(LEGS[0], loose, 20).hang, 'not run');
+  }
   const strong = judgeLeg(LEGS[0], r, 20);
   assert.equal(strong.status, 'fail'); assert.equal(strong.hang, 'fail'); assert.equal(strong.arrivalWorstMs, 233);
   assert.deepEqual(strong.problems, ['after: a frame of 233 ms on arrival, over 100 ms (the hang rule)']);
@@ -315,6 +320,19 @@ async function unitDir({ yaml = join(FIX, 'clean', 'scene.yaml'), base = 'c0ffee
 const isChecks = (paths) => paths.some((x) => typeof x?.dir === 'string' && x.dir.endsWith('/checks'));
 const gitAt = (head, changed = [], { goldens = [], checks = [], yaml = null } = {}) => ({ head: () => head, changedSince: (base, paths) => (paths.some((x) => x?.exts?.includes('png')) ? goldens : isChecks(paths) ? checks : changed), show: (base, path) => yaml ?? readFileSync(path, 'utf8') });
 const opts = (o = {}) => ({ engineDir: COMPILER, tiers: TIERS, git: gitAt('c0ffee'), now: new Date('2026-12-16T12:00:00Z'), ...o });
+
+test('gate: on a tree with changes not committed the record says so, the base stays, and --reviewed is refused', async () => {
+  const run = fakeRun({ perFrame: true, fps: { d3d12: 2000, llvmpipe: 400 } }).run;
+  const dirty = { ...gitAt('beef01'), dirty: () => ['packages/visuals/clean-rings/scene.yaml'] };
+  const g = await gateUnit(await unitDir(), opts({ run, git: dirty }));
+  assert.deepEqual(g.git, { head: 'beef01', base: 'c0ffee', dirty: ['packages/visuals/clean-rings/scene.yaml'] });
+  assert.ok(g.needsReview);
+  assert.match(g.review.reasons.at(-1), /changes not committed \(packages\/visuals\/clean-rings\/scene\.yaml\): this run judged them, not beef01/);
+  await assert.rejects(gateUnit(await unitDir(), opts({ run, git: dirty, reviewed: { by: 'review', why: 'read it' } })), /--reviewed: the tree has changes not committed/);
+  // clean: nothing said, and a review is recorded
+  const clean = await gateUnit(await unitDir(), opts({ run, git: { ...gitAt('beef01'), dirty: () => [] }, reviewed: { by: 'review', why: 'read it' } }));
+  assert.equal(clean.git.dirty, undefined); assert.equal(clean.git.base, 'beef01');
+});
 
 test('gate: a clean spec unit with every check run passes and needs no review', async () => {
   const d = await unitDir();
@@ -433,7 +451,7 @@ test('gate: a stage probe without probe.frames leaves the hang rule not run: a r
   assert.deepEqual(g.checks.probe.details.notRun, ['hang']);
   assert.match(g.checks.probe.summary, /^strong pass \(mean 16\.67 ms, at the display's 60 fps cap, so ≤ 16\.7 ms is all it resolves, hang rule not run; strong 1 ms\)/);
   assert.match(g.checks.probe.summary, /; not run: the hang rule \(strong: no frame recorded on arrival\)$/);
-  assert.deepEqual(g.review.reasons, ['probe: the hang rule (no frame over 100 ms on arrival) not run: the strong leg\'s probe recorded no frame on arrival (probe.frames absent or n 0: a slidev-addon-stage before rc.9, or no frame drawn)']);
+  assert.deepEqual(g.review.reasons, ['probe: the hang rule (no frame over 100 ms on arrival) not run: the strong leg\'s probe recorded no frame on arrival (probe.frames absent, n 0 or not synced: a slidev-addon-stage before rc.9, no frame drawn, or frames not waited for)']);
 })
 
 test('gate: with probe.frames the hang rule runs on d3d12 (a hitch fails it) and is reported on llvmpipe', async () => {
@@ -519,7 +537,7 @@ test('gate: a builder.js in the three-line specUnit form is not code; any other 
   const d = await unitDir({ builder: "import { Group } from 'three'\nexport const install = () => {}\n" });
   const pkg = tmp(), engine = join(pkg, 'lib', 'engine'); mkdirSync(engine, { recursive: true });
   cpSync(join(COMPILER, 'compile.mjs'), join(engine, 'compile.mjs')); cpSync(join(COMPILER, 'scene.schema.json'), join(engine, 'scene.schema.json'));
-  const shared = ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue', 'lib/scienced/gltf.mjs', 'lib/scienced/shapes.mjs', 'lib/scienced/checkout.mjs', 'lib/png.mjs', 'lib/export/scienced.mjs'].map((f) => join(pkg, f));
+  const shared = ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue', 'lib/scienced/gltf.mjs', 'lib/scienced/shapes.mjs', 'lib/scienced/checkout.mjs', 'lib/png.mjs', 'lib/export/scienced.mjs', 'lib/export/glb.mjs'].map((f) => join(pkg, f));
   let asked = null;
   const spy = { head: () => 'c0ffee', changedSince: (base, paths) => { if (!paths[0]?.exts?.includes('png') && !isChecks(paths)) asked = paths; return []; }, show: () => null };
   const own = (dir, ...also) => ({ dir, exts: ['js', 'mjs', 'py'], except: ['golden', 'build', 'node_modules', ...also] });
@@ -562,6 +580,14 @@ test('gitOps in a real repository: every engine .js/.mjs (looks.js as well as lo
   const git = gitOps(unit), paths = reviewPaths(unit, engine);
   assert.equal(git.head(), base);
   assert.deepEqual(git.changedSince(base, paths.code), []);
+  // a clean tree; the unit's gate files do not make it dirty, its scene.yaml and the engine's code do
+  assert.deepEqual(git.dirty(dirtyPaths(unit, engine)), []);
+  put(`${P}/unit/gate.json`, '{}'); put(`${P}/unit/gate.partial.json`, '{}');
+  assert.deepEqual(git.dirty(dirtyPaths(unit, engine)), []);
+  put(`${P}/unit/scene.yaml`, 'x: 1\n'); put(`${P}/lib/engine/stage.js`, '// dirty\n');
+  assert.deepEqual(git.dirty(dirtyPaths(unit, engine)), [`${P}/lib/engine/stage.js`, `${P}/unit/scene.yaml`]);
+  put(`${P}/unit/scene.yaml`, `// ${P}/unit/scene.yaml\n`); put(`${P}/lib/engine/stage.js`, `// ${P}/lib/engine/stage.js\n`);
+  rmSync(join(repo, P, 'unit/gate.json')); rmSync(join(repo, P, 'unit/gate.partial.json'));
   // the checks, recipe YAML, a component other than <VisualLabels>, lib/data.mjs: not code here
   put(`${P}/lib/engine/checks/gate.mjs`, '// changed\n'); put(`${P}/lib/engine/recipes/clip-handoff.yaml`, 'x: 1\n'); put(`${P}/components/VisualPin.vue`, '<!-- -->\n'); put(`${P}/lib/data.mjs`, '// changed\n');
   assert.deepEqual(git.changedSince(base, paths.code), []);

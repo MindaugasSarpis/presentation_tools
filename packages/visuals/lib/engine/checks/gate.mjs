@@ -5,7 +5,9 @@
 //   printGate(gate) → a short table
 //
 // gate.json: { unit, version, at, checks: { <name>: { status: pass|fail|skipped|warn, summary, details } },
-//              verdict: pass|fail, needsReview, review: { reasons }, git: { head, base } }
+//              verdict: pass|fail, needsReview, review: { reasons }, git: { head, base, dirty? } }
+// git.dirty lists the unit's files, code and checks with changes not committed when the gate ran: a review reason,
+// the base does not move, and --reviewed is refused on such a tree (the record must name what was judged).
 //
 // The checks, in order:
 //   schema   scene.yaml against lib/engine/scene.schema.json (JSON Schema 2020-12) by the compiler's validateSpec (the
@@ -65,11 +67,14 @@ export const CHECKS = ['schema', 'compile', 'budget', 'probe', 'golden', 'lint']
 // counted: what a recipe adds is in each unit's compiled scene.json and lock, which the compile check holds to the
 // committed bytes. Then the package's shared libs the engine imports, and the labels component.
 // The Scienced target's own libs count too (the glb writer and its shapes, which a gltf-builder module writes with, the
-// PNG writer, the pinned checkout, the data route's encoder the merged route uses).
-export const CODE = { engine: { exts: ['js', 'mjs'], except: ['checks'] }, shared: ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue', 'lib/scienced/gltf.mjs', 'lib/scienced/shapes.mjs', 'lib/scienced/checkout.mjs', 'lib/png.mjs', 'lib/export/scienced.mjs'] };
+// PNG writer, the pinned checkout, the data route's encoder the merged route uses and its glb writer).
+export const CODE = { engine: { exts: ['js', 'mjs'], except: ['checks'] }, shared: ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue', 'lib/scienced/gltf.mjs', 'lib/scienced/shapes.mjs', 'lib/scienced/checkout.mjs', 'lib/png.mjs', 'lib/export/scienced.mjs', 'lib/export/glb.mjs'] };
 // the package root an engine folder sits in (packages/visuals for lib/engine)
 const packageOf = (engineDir) => dirname(dirname(engineDir));
 // what the gate asks git about: { code: [path | { dir, exts, except }], goldens: [{ dir, exts }], checks: [{ dir, exts }] }
+// what must be committed for the gate's record to name what it judged: the unit's folder (but its gate files), the
+// code and the checks
+export const dirtyPaths = (dir, engineDir) => { const p = reviewPaths(dir, engineDir); return [dir, { dir, exts: [], except: ['gate.json', 'gate.partial.json'] }, ...p.code, ...p.checks]; };
 export function reviewPaths(dir, engineDir) {
   const pkg = packageOf(engineDir);
   return {
@@ -137,6 +142,14 @@ export function gitOps(cwd) {
       const d = git('diff', '--name-only', base, '--', ...ps), u = git('ls-files', '--others', '--exclude-standard', '--full-name', '--', ...ps);
       if (d == null || u == null) return null;
       return [...new Set([...d.split('\n'), ...u.split('\n')].filter(Boolean))].sort();
+    },
+    // the paths with changes not committed (staged, unstaged or untracked) among `paths`; null when git cannot say
+    dirty(paths) {
+      if (!topDir()) return null;
+      const ps = specs(paths);
+      if (!ps.some((p) => !p.startsWith(':(top,exclude)'))) return [];
+      const st = git('status', '--porcelain', '--untracked-files=all', '--', ...ps);
+      return st == null ? null : [...new Set(st.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^.* -> /, '')))].sort();
     },
     // a file's text at a commit; null when it was not there (or git cannot say)
     show(base, path) {
@@ -289,6 +302,10 @@ export async function gateUnit(dir, { render = true, reviewed = null, bin = join
   if (!existsSync(yamlFile)) throw new Error(`${dir} has no scene.yaml: the gate is for spec units`);
   if (calibrate && !render) throw new Error('--calibrate measures on llvmpipe: it does not go with --no-render');
   if (reviewed && !(typeof reviewed.by === 'string' && reviewed.by.trim() && typeof reviewed.why === 'string' && reviewed.why.trim())) throw new Error('--reviewed records who reviewed and why: --reviewed --by <role> --why <text>');
+  // a tree with changes not committed: the record's head is not what was judged, so it is said, and no review is recorded on it
+  const dirty = git.dirty ? git.dirty(dirtyPaths(dir, engineDir)) : [];
+  if (reviewed && dirty == null) throw new Error('--reviewed: git cannot say whether the tree is committed; a review is recorded on a commit');
+  if (reviewed && dirty.length) throw new Error(`--reviewed: the tree has changes not committed (${dirty.join(', ')}): commit them, run the gate, and record the review on that commit`);
   let measured = null, calibrated = null;
   if (calibrate) {
     const pre = await loadYaml(yamlFile), visual0 = readJson(join(dir, 'visual.json'));
@@ -368,10 +385,12 @@ export async function gateUnit(dir, { render = true, reviewed = null, bin = join
   for (const name of CHECKS) if (checks[name].status === 'skipped') reasons.push(`${name} skipped: ${checks[name].summary}`);
   for (const r of skippedRules) reasons.push(`lint rule ${r} not run: ${findings.find((f) => f.rule === r && f.level === 'skipped').message}`);
   for (const f of findings) if (f.level === 'warning' && !f.allowed) reasons.push(`lint ${f.rule}: ${f.message}`);
-  if (checks.probe.details?.notRun?.length) reasons.push(`probe: the hang rule (no frame over ${HANG_MS} ms on arrival) not run: the strong leg's probe recorded no frame on arrival (probe.frames absent or n 0: a slidev-addon-stage before rc.9, or no frame drawn)`);
+  if (checks.probe.details?.notRun?.length) reasons.push(`probe: the hang rule (no frame over ${HANG_MS} ms on arrival) not run: the strong leg's probe recorded no frame on arrival (probe.frames absent, n 0 or not synced: a slidev-addon-stage before rc.9, no frame drawn, or frames not waited for)`);
   const { parse } = await import('yaml');
   const code = reviewSince(dir, engineDir, prev, { git, reviewed, raw, parse });
   reasons.push(...code.reasons);
+  if (dirty?.length) reasons.push(`the tree has changes not committed (${dirty.join(', ')}): this run judged them, not ${String(code.head).slice(0, 12)}`);
+  else if (dirty == null) reasons.push('git cannot say whether the tree is committed: this run may not be what its head names');
 
   const gate = {
     unit: unit.id,
@@ -381,7 +400,8 @@ export async function gateUnit(dir, { render = true, reviewed = null, bin = join
     verdict: CHECKS.some((n) => checks[n].status === 'fail') ? 'fail' : 'pass',
     needsReview: reasons.length > 0,
     review: { reasons, ...(reviewed ? { recorded: { by: reviewed.by.trim(), why: reviewed.why.trim(), at: code.head, cleared: code.cleared || [] } } : {}) },
-    git: { head: code.head, base: code.base },
+    // on a tree with changes not committed the base stays where the last clean run left it
+    git: { head: code.head, base: dirty?.length || dirty == null ? (prev?.git?.base ?? null) : code.base, ...(dirty?.length ? { dirty } : dirty == null ? { dirty: 'unknown' } : {}) },
     render,
     ...(calibrated ? { calibrated } : {}),
   };

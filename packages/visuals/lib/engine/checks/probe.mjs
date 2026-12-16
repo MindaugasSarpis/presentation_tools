@@ -24,9 +24,10 @@
 //       The browser draws at the display's rate at most (60 Hz), so at about 60 fps the mean says only "16.7 ms or
 //       less" (`capped`): a budget below that passes there with a note, as a scene the GPU draws at the display's
 //       rate. The hang rule judges `probe.frames.arrivalWorstMs`, the longest frame from the slide change through the
-//       camera's landing. A row without it (an older stage's `probe: true`, or `frames.n` 0) leaves the rule `not run`
-//       (the gate makes it a review reason): a 500 ms first frame inside 2 s at 60 fps averages about 21 ms. Only a
-//       mean over 100 ms judges it then (some frame was over: fail).
+//       camera's landing. A row without it (an older stage's `probe: true`, `frames.n` 0, or `frames.sync` not true:
+//       frames not waited for time nothing) leaves the rule `not run` (the gate makes it a review reason): a 500 ms
+//       first frame inside 2 s at 60 fps averages about 21 ms. Only a mean over 100 ms judges it then (some frame was
+//       over: fail).
 //   a scene core  lib/core/shoot.mjs: the 30 frames before each preset, each waited for (shots.json frames[].ms:
 //       median, p95, max): the mean is the median, the worst is max, and the hang rule judges the max.
 // The hang rule is gated on the strong leg only. On llvmpipe most frames are drawn near 100 ms (the CPU rasteriser),
@@ -63,9 +64,10 @@ export function readProbe(shots, { id, presets = [] }) {
     if (r.visual !== id || !r.probe || !(r.fps > 0)) continue;
     out.renderer ??= r.renderer ?? null; out.backend ??= r.backend ?? null;
     const preset = presets[r.slide - 1] ?? `slide-${r.slide}`;
-    // rc.9's per-frame times (probe.frames); an older stage wrote `probe: true`, and n 0 means no frame was recorded
+    // rc.9's per-frame times (probe.frames); an older stage wrote `probe: true`, n 0 means no frame was recorded, and a
+    // frame not waited for (sync not true: the GPU's work not finished before the clock read) times nothing: not run
     const fr = typeof r.probe === 'object' ? r.probe.frames : null;
-    const frames = fr && fr.n > 0 && typeof fr.arrivalWorstMs === 'number' ? fr : null;
+    const frames = fr && fr.n > 0 && fr.sync === true && typeof fr.arrivalWorstMs === 'number' ? fr : null;
     out.presets[preset] = { meanMs: +(1000 / r.fps).toFixed(2), worstMs: null, arrivalWorstMs: frames ? frames.arrivalWorstMs : null, capped: r.fps >= CAPPED_FPS, fps: r.fps,
       ...(frames ? { frames: pick(frames, ['arrivalWorstMs', 'worstMs', 'worstAt', 'p95Ms', 'n', 'arrivalN', 'landedFrame', 'from', 'sync']) } : {}),
       source: frames ? 'stage: 1000 / fps over 2 s; probe.frames, every frame from the change on' : 'stage: 1000 / fps over 2 s; no single frame recorded' };
@@ -93,7 +95,7 @@ export function judgeLeg(leg, readout, budgetMs) {
     else if (p.meanMs > HANG_MS) over(`${preset}: a mean frame of ${p.meanMs} ms, so some frame was over ${HANG_MS} ms (the hang rule)`);
     else if (gated) {
       if (hang === 'pass') hang = 'not run';
-      if (!worstNoted) { notes.push(`no single frame recorded on arrival (probe.frames absent or n 0): the hang rule (no frame over ${HANG_MS} ms) is not run; a mean under it does not say every frame was`); worstNoted = true; }
+      if (!worstNoted) { notes.push(`no single frame recorded on arrival (probe.frames absent, n 0 or not synced): the hang rule (no frame over ${HANG_MS} ms) is not run; a mean under it does not say every frame was`); worstNoted = true; }
     }
   }
   // the worst single frame where the probe recorded one (a core's), else null
