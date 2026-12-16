@@ -270,8 +270,8 @@ test('one Scienced checkout for every script: the same variable, default and pin
     assert.ok(!/scienced-main|\$\{SCIENCED:-/.test(s), `${f} reads no other checkout`);
   }
   // bubble-chamber builds through the engine's Scienced target (its build.sh is retired in 1.0.1)
-  // timepix-chip builds through the engine's Scienced target too (its build.mjs is retired in 1.0.1)
-  for (const f of ['lib/scienced/capture.mjs', 'pet-scanner/build.mjs', 'lib/scienced/journey.mjs', 'lib/engine/targets/scienced.mjs']) {
+  // pet-scanner and timepix-chip build through the engine's Scienced target too (their build.mjs is retired in 1.0.1)
+  for (const f of ['lib/scienced/capture.mjs', 'lib/scienced/journey.mjs', 'lib/engine/targets/scienced.mjs']) {
     const s = readFileSync(join(ROOT, f), 'utf8');
     assert.match(s, /sciencedCheckout\(\)/, f); assert.ok(!/scienced-main|process\.env\.SCIENCED\b/.test(s), `${f} reads no other checkout`);
   }

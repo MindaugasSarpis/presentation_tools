@@ -1,75 +1,65 @@
-#!/usr/bin/env node
-// Builds the PET explainer for Scienced: build/explainer.json (manifest format 1) and build/scene.glb.
+// The escape of pet-scanner's scene spec (scene.yaml, part `ring`, form gltf-builder): World of Particles' pet-ring
+// on the body scene's cradle, with its story's pieces and the two bakes, written into the Scienced model after the
+// draft is merged (lib/engine/targets/scienced.mjs, scienced.layout: bare). This is pet-scanner 1.0.0's build.mjs,
+// lines 69-551, moved as it was, so the model keeps its bytes: its nodes, meshes, materials, textures and clips are
+// made in the same order. What build.mjs did around it is the spec's now: the body draft (its parts and motions,
+// body/make_draft.py's numbers, and its steps, whose framed cameras six steps take), the ring's cameras, the show and
+// play lists, the toggle list and the text.
 //
-//   node scienced/pet-zoom/build.mjs [--out DIR] [--skip-body] [--no-compress] [--tex 1024] [--q 58] [--fbp 512]
+// What it cannot say declaratively yet, and why it is code: hand-built glTF (6720 crystals as 47 instances of one
+// 140-crystal mesh with per-vertex shade, the hero module's chamfered clear crystals with per-face colour, boards with
+// several materials, the gantry as a lathe), glow beads and halos with vertex alpha, ribbons that share one accessor,
+// two baked WebP textures (JS splats of 6000 lines and 4 million pairs, then lib/bake.py's numpy FFT and Pillow's
+// WebP, tool-pinned below), the lecture's seeded events (lib/pet-ring.mjs), and clips keyed by hand (on/off scales in
+// STEP, eased slides held to 3600 s). None of these is a solid part, a draft motion or a grain form.
 //
-// One world, two models:
-// - body/ is a Scienced draft (make_draft.py → draft.json), compiled by Scienced's own compiler into its
-//   palette: the scanner's housing, the bed, the patient, the tracer, the positron inset, the CT ring,
-//   the screen and the CERN inset. It has no detector ring.
-// - The ring is the lecture scene pet-ring.js (lib/pet-ring.mjs keeps its numbers and its events): 6720
-//   crystals in 48 modules of 4 blocks of 7 x 5, the photosensor boards and the gantry shell, built here
-//   as glTF (PBR and unlit materials, clips) and set on the body scene's cradle, round its axis. A module's
-//   140 crystals are one mesh; 47 instances of it (EXT_mesh_gpu_instancing, used, never required) and the
-//   story's own module make the ring.
+// From build.mjs's header: one world, two models. The ring is the lecture scene pet-ring.js (lib/pet-ring.mjs keeps
+// its numbers and its events): 6720 crystals in 48 modules of 4 blocks of 7 x 5, the photosensor boards and the gantry
+// shell, built here as glTF (PBR and unlit materials, clips) and set on the body scene's cradle, round its axis. A
+// module's 140 crystals are one mesh; 47 instances of it (EXT_mesh_gpu_instancing, used, never required) and the
+// story's own module make the ring.
 //
-// Light. Scienced's stage lights with a bright room and one sun, and has no bloom and no additive
-// blending. So everything that glows is unlit and alpha-blended, and the lines of response and the image
-// are drawn on a dark screen that stands in the ring, as the lecture draws them on black. That reads the
-// same on the cream page and the dark one. Nothing in the ring casts a shadow (`castShadow: false`): the
-// stage's shadow map is too coarse for crystals 7 mm across.
+// Light. Scienced's stage lights with a bright room and one sun, and has no bloom and no additive blending. So
+// everything that glows is unlit and alpha-blended, and the lines of response and the image are drawn on a dark
+// screen that stands in the ring, as the lecture draws them on black. That reads the same on the cream page and the
+// dark one. Nothing in the ring casts a shadow (`castShadow: false`): the stage's shadow map is too coarse for
+// crystals 7 mm across.
 //
-// Scale. The body scene is 1.2195 times life size (its crystals' faces are 0.50 m from the axis; the
-// lecture's, and a real scanner's, 0.41 m). The ring is built in the lecture's metres under one node
-// `pet` that carries that scale, so every proportion inside it is the lecture's. A 5.8 mm crystal is
-// 7 mm of scene; the closest camera stands 6 cm from its subject, above the viewer's 1 cm near plane.
-// `pet` is also turned half round: the ring is looked at from the patient's head end, and the lecture's
-// x then runs to the right as it does on its slide.
+// Scale. The body scene is 1.2195 times life size (its crystals' faces are 0.50 m from the axis; the lecture's, and a
+// real scanner's, 0.41 m). The ring is built in the lecture's metres under one node `pet` that carries that scale, so
+// every proportion inside it is the lecture's. A 5.8 mm crystal is 7 mm of scene; the closest camera stands 6 cm from
+// its subject, above the viewer's 1 cm near plane. `pet` is also turned half round: the ring is looked at from the
+// patient's head end, and the lecture's x then runs to the right as it does on its slide.
 //
-// What is a symbol, not to scale: the photons (short blue pulses), the glow of a hit crystal, the
-// thickness of a line of response, the light inside a crystal and the pulse on the board.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+// What is a symbol, not to scale: the photons (short blue pulses), the glow of a hit crystal, the thickness of a line
+// of response, the light inside a crystal and the pulse on the board.
+//
+//   build(g, ctx) → { clips, anchors, stats }
+//     g     the model (lib/scienced/gltf.mjs), the draft already merged
+//     ctx   { params: { tex, q, fbp } (the bakes' sizes and WebP quality, scene.yaml), work (a folder for the bakes), log }
+//     clips { name: channels }, in the order made; the target adds them, then the cameras
+//     stats (out) → stats.json: what the model spends and draws (out: toGlb's result, the steps and the toggle list)
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
-import { Gltf } from '../lib/scienced/gltf.mjs';
 import { Geo, v3, quat, linRgb, lin, TAU } from '../lib/scienced/shapes.mjs';
 import * as R from './lib/pet-ring.mjs';
-import { TITLE, SUMMARY, SOURCES, STEPS } from './text.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2);
-const flag = (n) => args.includes(n);
-const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
-const OUT = resolve(opt('--out', join(HERE, 'build')));
-// a detached Scienced checkout at the pinned commit (visual.json bake.tools.scienced), dependencies installed
-import { sciencedCheckout } from '../lib/scienced/checkout.mjs';
-const SCIENCED = sciencedCheckout().dir;   // SLIDEV_VISUALS_SCIENCED, default ~/.cache/slidev-visuals/scienced-prod, at the pinned commit
 const ENV_BIN = join(homedir(), 'micromamba/envs/outreach_talks/bin');
 const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
-const req = createRequire(resolve(HERE, '../package.json'));   // library unit: packages/visuals/pet-scanner
-const { MeshoptEncoder } = await import(req.resolve('meshoptimizer'));
-mkdirSync(join(OUT, '.body'), { recursive: true });
-mkdirSync(join(OUT, '.bake'), { recursive: true });
+// lib/bake.py's output (numpy's FFT, Pillow's WebP) depends on these versions: the pins hold only with them
+// (visual.json bake.tools); SLIDEV_VISUALS_ANY_TOOLS=1 builds anyway, and the bytes will then differ from the pins
+export const PINNED = 'numpy 2.5.0, Pillow 12.2.0, libwebp 1.6.0';
 
-// ---------------------------------------------------------------- the body scene, compiled by Scienced
-if (!flag('--skip-body') || !existsSync(join(OUT, '.body/scene.glb'))) {
-  // the body draft goes into this build's own output (library: the source tree stays untouched)
-  mkdirSync(join(OUT, '.body'), { recursive: true });
-  execFileSync('python3', [join(HERE, 'body/make_draft.py'), join(OUT, '.body', 'draft.json')], { env, stdio: ['ignore', 'pipe', 'inherit'] });
-  const log = execFileSync('pnpm', ['-s', 'explainer:compile', join(OUT, '.body', 'draft.json'), '--out', join(OUT, '.body')], { cwd: SCIENCED, env }).toString();
-  console.log(log.trim().split('\n').pop());
-}
-const body = JSON.parse(readFileSync(join(OUT, '.body/explainer.json'), 'utf8'));
-const bodyStep = Object.fromEntries(body.steps.map((s) => [s.id, s]));
-
+export async function build(g, ctx) {
+const BAKE = ctx.work;
+const anchors = [];
 // ---------------------------------------------------------------- the world
 const CY = 1.30, S = 0.50 / R.R_IN;
-const g = new Gltf('outreach talks, scienced/pet-zoom/build.mjs (Scienced Explainer Studio for the body scene)');
-g.merge(readFileSync(join(OUT, '.body/scene.glb')));
 const PET = g.node({ name: 'pet', t: [0, CY, 0], r: [0, 1, 0, 0], s: S });
 const NOSHADOW = { castShadow: false };
 
@@ -215,7 +205,7 @@ function backing(detail) {
 }
 
 // ---------------------------------------------------------------- pieces of the story
-const empty = (name, parent, t) => g.node({ name, parent, t });
+const empty = (name, parent, t) => { anchors.push(name); return g.node({ name, parent, t }); };
 /** A photon at `at`, turned to fly along `dir`; `size` is its head's radius. Clips move it and switch it on. */
 const photon = (name, parent, at, dir, size, rest = 0) => { g.node({ name, parent, t: at, r: quat.fromX(v3.norm(dir)), s: rest * size, mesh: MESH.photon, extras: NOSHADOW }); return size; };
 /** A hit crystal: the crystal lit (the lecture's flash), optionally with a soft glow in front of it. */
@@ -373,7 +363,7 @@ const RIBBONS = [44, 88, 176, 352, 704, 1408];           // then the first n lin
 const lineOf = (e) => [CR[e.id1].end, CR[e.id2].end];
 const events = [{ o: O, d: D1, s1: S1, s2: S2, id1: HERO.id, id2: FAR.id, hot: true }];
 while (events.length < N_MAX) events.push(next());
-const TEX = Number(opt('--tex', 1024)), HALF = R.R_IN;
+const TEX = ctx.params.tex, HALF = R.R_IN;
 const gain = (n) => 0.55 / Math.pow(1 + n / 40, 0.73);            // the lecture's exposure for n lines
 const LINE_W = 1.15 * TEX / 1024;                                 // gaussian width in texels: 0.92 mm (the lecture: about 0.8 mm)
 function addLine(acc, p0, p1) {
@@ -399,8 +389,8 @@ const bake = { items: [] };
   // all 6000 lines summed, as the lecture's last picture
   const acc = new Float32Array(TEX * TEX);
   for (let n = 0; n < N_MAX; n++) addLine(acc, ...lineOf(events[n]));
-  writeFileSync(join(OUT, '.bake', 'sum.f32'), Buffer.from(acc.buffer, 0, acc.byteLength));
-  bake.items.push({ kind: 'sum', file: 'sum.f32', out: 'sum.webp', size: TEX, gain: gain(N_MAX), quality: Number(opt('--q', 58)) });
+  writeFileSync(join(BAKE, 'sum.f32'), Buffer.from(acc.buffer, 0, acc.byteLength));
+  bake.items.push({ kind: 'sum', file: 'sum.f32', out: 'sum.webp', size: TEX, gain: gain(N_MAX), quality: ctx.params.q });
 }
 // ---- step reconstruction: four million pairs from the same tracer, kept only in the ring's plane (see
 // sliceStream), as a sinogram for filtered back-projection
@@ -429,22 +419,20 @@ const N_FBP = 4_000_000, N_PHI = 360, N_S = 512;
     return [x - y / r * u, y + x / r * u];
   };
   for (let k = 0; k < N_FBP; k++) { const e = gen(); put(end(e.o, e.d, e.s1), end(e.o, e.d, -e.s2)); }
-  writeFileSync(join(OUT, '.bake', 'sinogram.f32'), Buffer.from(sino.buffer, 0, sino.byteLength));
-  bake.items.push({ kind: 'fbp', file: 'sinogram.f32', out: 'fbp.webp', size: Number(opt('--fbp', 512)), n_phi: N_PHI, n_s: N_S, half: HALF, cutoff: 0.42, window: 3.2, body: R.BODY, hot: R.HOT, quality: 72 });
+  writeFileSync(join(BAKE, 'sinogram.f32'), Buffer.from(sino.buffer, 0, sino.byteLength));
+  bake.items.push({ kind: 'fbp', file: 'sinogram.f32', out: 'fbp.webp', size: ctx.params.fbp, n_phi: N_PHI, n_s: N_S, half: HALF, cutoff: 0.42, window: 3.2, body: R.BODY, hot: R.HOT, quality: 72 });
 }
-writeFileSync(join(OUT, '.bake', 'bake.json'), JSON.stringify(bake, null, 1));
-// lib/bake.py's output (numpy's FFT, Pillow's WebP) depends on these versions: the pins hold only with them
-// (visual.json bake.tools); SLIDEV_VISUALS_ANY_TOOLS=1 builds anyway, and the bytes will then differ from the pins
+writeFileSync(join(BAKE, 'bake.json'), JSON.stringify(bake, null, 1));
+// lib/bake.py's numpy, Pillow and libwebp: the pins hold only with PINNED (above)
 {
-  const PINNED = 'numpy 2.5.0, Pillow 12.2.0, libwebp 1.6.0';
   const have = execFileSync('python3', ['-c', "import numpy, PIL, PIL.features as F; print(f'numpy {numpy.__version__}, Pillow {PIL.__version__}, libwebp {F.version(\"webp\")}')"], { env }).toString().trim();
   if (have !== PINNED && !process.env.SLIDEV_VISUALS_ANY_TOOLS) throw new Error(`lib/bake.py needs ${PINNED} for the pinned bytes; this python3 has ${have} (put ~/micromamba/envs/outreach_talks/bin first on PATH, or SLIDEV_VISUALS_ANY_TOOLS=1)`);
 }
-console.log(execFileSync('python3', [join(HERE, 'lib/bake.py'), join(OUT, '.bake')], { env }).toString().trim());
+ctx.log(execFileSync('python3', [join(HERE, 'lib/bake.py'), BAKE], { env }).toString().trim());
 
 // a square across the bore that carries one of the textures
 function plane(name, parent, file, z, rest) {
-  const tex = g.texture(readFileSync(join(OUT, '.bake', file)), file.replace('.webp', ''));
+  const tex = g.texture(readFileSync(join(BAKE, file)), file.replace('.webp', ''));
   const mat = g.material({ name: `image_${file.replace('.webp', '')}`, pbrMetallicRoughness: { baseColorTexture: { index: tex }, metallicFactor: 0, roughnessFactor: 1 }, alphaMode: 'BLEND', extensions: { KHR_materials_unlit: {} } });
   const geo = new Geo().poly([[-HALF, -HALF, 0], [HALF, -HALF, 0], [HALF, HALF, 0], [-HALF, HALF, 0]], undefined, [0, 0, 1]);
   geo.UV = [0, 1, 1, 1, 1, 0, 0, 0];
@@ -514,7 +502,7 @@ function plane(name, parent, file, z, rest) {
   }
   empty('label_lines', lines, [0.19, 0.21, 0]);
   empty('label_hot', lines, [R.HOT.x + 0.004, R.HOT.y + 0.034, 0]);
-  console.log(`lines: ${N_ONE} one by one until ${T_TAKE.toFixed(1)} s, ribbons to ${RIBBONS[RIBBONS.length - 1]}, all ${N_MAX} at ${T_FULL.toFixed(1)} s, loop ${END.toFixed(1)} s`);
+  ctx.log(`lines: ${N_ONE} one by one until ${T_TAKE.toFixed(1)} s, ribbons to ${RIBBONS[RIBBONS.length - 1]}, all ${N_MAX} at ${T_FULL.toFixed(1)} s, loop ${END.toFixed(1)} s`);
   // ---- step reconstruction: the plain sum, then the filtered image
   const recon = g.node({ name: 'recon', parent: PET });
   g.node({ name: 'recon_sum', parent: recon, t: [0, 0, -0.0006], mesh: g.json.nodes[sum].mesh, extras: NOSHADOW });
@@ -549,95 +537,10 @@ empty('label_mod_carrier', 'module_hero', [X_END - 0.002, PCB_W / 2, R.blockZ(1)
 empty('label_blk_crystal', 'module_hero', [R.R_IN, HERO.centre[1] - R.PITCH * 3, HERO.centre[2] - R.PITCH]);
 empty('label_blk_sipm', 'module_hero', [X_PAD, PCB_W / 2 - 0.001, R.blockZ(3) - 0.012]);
 
-// ---------------------------------------------------------------- cameras
-// The ring's own, in the lecture's frame: az from the axis toward +x, el up, d from the target (its metres).
-const orbit = (target, azDeg, elDeg, d) => {
-  const az = azDeg * Math.PI / 180, el = elDeg * Math.PI / 180;
-  return [target[0] + d * Math.sin(az) * Math.cos(el), target[1] + d * Math.sin(el), target[2] + d * Math.cos(az) * Math.cos(el)];
-};
-const modC = [R.R_IN + 0.019, 0, SLIDE], blkC = [R.R_IN + 0.016, 0.004, SLIDE + R.blockZ(3) + 0.004];
-const cryC = [R.R_IN + 0.016, HERO.centre[1] - 0.001, SLIDE + HERO.centre[2] - 0.001];
-const RING_CAMS = {
-  annihilation: { target: [0.02, 0.0, 0], pos: orbit([0.02, 0, 0], -33, 13, 1.72), fov: 40 },
-  'the-ring': { target: [0.03, 0.0, 0], pos: orbit([0.03, 0.0, 0], -21, 8, 1.52), fov: 40 },
-  'a-module': { target: modC, pos: orbit(modC, -50, 26, 0.245), fov: 34 },
-  crystals: { target: blkC, pos: orbit(blkC, -50, 30, 0.105), fov: 34 },
-  photodetector: { target: cryC, pos: orbit(cryC, -36, 33, 0.056), fov: 34 },
-  coincidence: { target: [0, 0, 0], pos: orbit([0, 0, 0], 26, 12, 1.66), fov: 40 },
-  'many-lines': { target: [0, 0, 0], pos: [0, 0, 1.62], fov: 40 },
-  reconstruction: { target: [0, -0.005, 0], pos: [0.0, -0.005, 1.22], fov: 40 },
-  'time-of-flight': { target: [-0.03, 0.01, 0], pos: orbit([-0.03, 0.01, 0], -24, 14, 1.25), fov: 40 },
-};
 
-// ---------------------------------------------------------------- the steps
-const BODY_TOGGLES = ['housing', 'couch_out', 'body_solid', 'body_glass', 'syringe', 'atom', 'couch_in', 'panel', 'anatomy', 'ct', 'cern'];
-const RING_TOGGLES = ['hero_far', 'hero_near', 'sig', 'pair', 'screen', 'lor', 'hits', 'tof', 'lines', 'recon'];
-const SHOW = {
-  overview: ['housing', 'couch_out', 'body_solid'],
-  'the-tracer': ['housing', 'couch_out', 'body_glass', 'syringe'],
-  // what the camera leaves stays until the page colour has swallowed it, so nothing blinks out in view
-  'a-positron': ['atom', 'housing', 'couch_out', 'body_glass', 'syringe'],
-  annihilation: ['couch_in', 'pair', 'atom'],
-  'the-ring': ['couch_in'],
-  'a-module': ['couch_in', 'hero_near'],
-  crystals: ['couch_in', 'hero_near'],
-  photodetector: ['couch_in', 'hero_near', 'sig'],
-  coincidence: ['screen', 'lor', 'hits'],
-  'many-lines': ['screen', 'lines'],
-  reconstruction: ['screen', 'recon'],
-  'time-of-flight': ['screen', 'lor', 'hits', 'tof'],
-  'pet-ct': ['couch_out', 'body_glass', 'ct', 'panel', 'anatomy', 'screen'],
-  'cern-1977': ['cern', 'couch_out', 'body_glass', 'ct', 'panel', 'anatomy'],
-  today: ['housing', 'couch_out', 'body_solid', 'cern'],
-};
-const PLAY = {
-  'the-tracer': ['tracer_glows'], 'a-positron': ['positron_wanders', 'tracer_glows'], annihilation: ['pair_flies', 'tracer_glows'],
-  'the-ring': ['tracer_glows'], 'a-module': ['module_out'], crystals: ['module_out'], photodetector: ['module_out', 'scintillate'],
-  coincidence: ['hits_pulse'], 'many-lines': ['lines_build'], reconstruction: ['recon_swap'], 'time-of-flight': ['hits_pulse'],
-  'pet-ct': ['ct_spins', 'bed_slides', 'screen_closes'], 'cern-1977': ['mouse_photons'], today: ['bed_slides'],
-};
-for (const [name, channels] of Object.entries(clips)) g.clip(name, channels);
-
-const round4 = (v) => v.map((x) => Math.round(x * 1e4) / 1e4);
-const steps = STEPS.map((s) => {
-  let fov;
-  if (RING_CAMS[s.id]) {
-    const c = RING_CAMS[s.id];
-    empty(`cam_${s.id}`, PET, c.pos); empty(`look_${s.id}`, PET, c.target); fov = c.fov;
-  } else {
-    const c = bodyStep[s.id]?.camera;
-    if (!c) throw new Error(`step ${s.id}: no camera`);
-    g.node({ name: `cam_${s.id}`, t: round4(c.position) }); g.node({ name: `look_${s.id}`, t: round4(c.target) }); fov = c.fov ?? 45;
-  }
-  const show = [...SHOW[s.id]];
-  if (!show.includes('hero_near')) show.push('hero_far');
-  for (const l of s.labels) if (!g.has(l.anchor)) throw new Error(`step ${s.id}: no anchor ${l.anchor}`);
-  return {
-    id: s.id, title: s.title, body: s.body,
-    camera: { position: `cam_${s.id}`, target: `look_${s.id}`, fov },
-    show, play: PLAY[s.id] || [], labels: s.labels, facts: s.facts || [],
-  };
-});
-for (const s of steps) {
-  const words = s.body.split(/\s+/).filter(Boolean).length;
-  if (words < 40 || words > 110) throw new Error(`step ${s.id}: ${words} words (Scienced asks for 40 to 110)`);
-  if (s.labels.length > 8 || s.facts.length > 4) throw new Error(`step ${s.id}: too many labels or facts`);
-  for (const f of s.facts) if (f.label.length > 40 || f.value.length > 60) throw new Error(`step ${s.id}: fact too long: ${f.label}`);
-}
-const manifest = {
-  format: 1, title: TITLE, summary: SUMMARY,
-  scene: { model: './scene.glb', toggle: [...BODY_TOGGLES, ...RING_TOGGLES] },
-  steps, sources: SOURCES,
-};
-for (const s of steps) for (const n of s.show) if (!manifest.scene.toggle.includes(n)) throw new Error(`step ${s.id}: ${n} is not toggled`);
-for (const n of manifest.scene.toggle) g.id(n);
-const clipNames = new Set(g.json.animations.map((a) => a.name));
-for (const s of steps) for (const c of s.play) if (!clipNames.has(c)) throw new Error(`step ${s.id}: no clip ${c}`);
-
-// ---------------------------------------------------------------- write
-const { glb, json, compressed, raw, spend } = await g.toGlb({ MeshoptEncoder, compress: !flag('--no-compress') });
-writeFileSync(join(OUT, 'scene.glb'), glb);
-writeFileSync(join(OUT, 'explainer.json'), JSON.stringify(manifest, null, 2) + '\n');
+// ---------------------------------------------------------------- what the model spends and draws (stats.json)
+// build.mjs's own, from toGlb's result and the steps: out { glb, json, compressed, raw, spend, steps, toggle }
+const statsOf = ({ glb, json, compressed, raw, spend, steps, toggle }) => {
 let tris = 0, inst = 0, drawn = 0;
 const meshTris = json.meshes.map((m) => m.primitives.reduce((a, p) => a + json.accessors[p.indices].count / 3, 0));
 for (const n of json.nodes) {
@@ -648,7 +551,7 @@ for (const n of json.nodes) {
 }
 // what each step draws: triangles of the nodes its show list leaves visible (instances counted)
 const parentOf = new Map(); json.nodes.forEach((n, i) => { for (const c of n.children || []) parentOf.set(c, i); });
-const toggledSet = new Set(manifest.scene.toggle);
+const toggledSet = new Set(toggle);
 const perStep = Object.fromEntries(steps.map((s) => {
   let t = 0;
   json.nodes.forEach((n, i) => {
@@ -667,8 +570,10 @@ const stats = {
   clips: json.animations.map((a) => `${a.name}:${a.channels.length}`), instances: inst, trianglesIfAllShown: Math.round(tris), trianglesByStep: perStep, meshoptViews: compressed,
   crystals: { all: R.N_CRY, ring: R.N_CRY - R.NC * R.N_ROWS, heroModule: R.NC * R.N_ROWS },
   extensionsUsed: json.extensionsUsed, extensionsRequired: json.extensionsRequired || [],
-  steps: steps.length, toggled: manifest.scene.toggle.length,
+  steps: steps.length, toggled: toggle.length,
   hero: { crystal: HERO.id, opposite: FAR.id, paths_m: [S1, S2].map((v) => Math.round(v * 1e4) / 1e4), tofHalf_m: TOF_HALF },
 };
-writeFileSync(join(OUT, 'stats.json'), JSON.stringify(stats, null, 2) + '\n');
-console.log(`scene.glb ${kb(glb.length)} KB: ${Object.entries(stats.spendKB).map(([k, v]) => `${k} ${v}`).join(', ')} KB; ${json.nodes.length} nodes (${drawn} with a mesh), ${inst} instances, ${Math.min(...Object.values(perStep))}–${Math.max(...Object.values(perStep))} triangles a step, ${steps.length} steps, ${manifest.scene.toggle.length} toggled`);
+  return stats;
+};
+return { clips, anchors, stats: statsOf };
+}

@@ -1,5 +1,15 @@
 # pet-scanner
 
+## 1.0.1 (16 Dec 2026)
+
+- A scene spec, `scene.yaml`, built by the engine's Scienced target in its bare layout (`scienced.layout: bare`), which lays the model out as `build.mjs` did. It replaces `build.mjs`, `text.mjs` and `body/make_draft.py`, which are in git history.
+- The body draft: its 76 solid parts and 5 motions, every number the one `make_draft.py` 1.0.0 wrote (its keys in its order too: Scienced's compiler shares a mesh between parts whose fields are the same JSON). Its six steps are `scienced.draft.steps`: the compiler frames their cameras, which the presets of the same ids take (`camera: { draft }`, at the root, rounded to 4 decimals and with the viewer's 45° lens where the step has none, as `build.mjs` took them), and places the anchors their labels name.
+- The escape: `world.mjs`, a `gltf-builder` part, is `build.mjs` lines 69-551 moved as they were: the ring under `pet`, the story's pieces, the two bakes (`lib/bake.py`, its numpy, Pillow and libwebp still pinned there) and the keyed clips. `lib/pet-ring.mjs` and `lib/bake.py` are as they were. The bakes' sizes and WebP quality (`--tex`, `--q`, `--fbp`) are the part's `params`. Its header says what it holds and why it is code.
+- The steps: the ring's cameras are `build.mjs`'s `orbit()` (the `orbit` geometry recipe) round its targets in `pet`'s frame (`camera.parent: pet`), which `let` holds as it worked them out; the rule that every step without the slid-out module (`hero_near`) shows the ring's own (`hero_far`) is written out in the show lists; the toggle list (`scienced.toggle`, the body's then the ring's), the 40-110 words rule (`scienced.words`), the titles, bodies, facts and labels are the presets' and the `scienced` block's, with the facts each body rests on in a comment above it.
+- The bytes are 1.0.0's: explainer.json b091568a… (24 761 B), scene.glb 3576adf3… (881 956 B), the model published as version 1, and stats.json 66acc0fd… (1 626 B), pinned under 1.0.1's names. Nothing is re-pinned; the published explainer is unchanged.
+- `visual.json` is generated from the spec. It now has a credit ("none needed": the spec asks for one), and its budget gains the draft's parts and motions, the model's triangles and its two textures, which the gate checks with its bytes, nodes, mesh nodes and instances.
+- `body/draft.json`, make_draft.py 1.0.0's output, stays: `test/scienced-bare.test.mjs` compares it value for value with the spec's draft, and the spec's build with the pins.
+
 ## 1.0.0 (15 Dec 2026)
 
 - The PET explainer for Scienced, 15 steps: the whole-body scene (the earlier draft, compiled by Scienced) and the owner's World of Particles pet-ring (6720 crystals, 48 modules) in one glb, as one continuous zoom from the patient through the ring, a module, the crystals and the photodetector to the line of response, the image, reconstruction, time of flight, PET/CT, CERN 1977 and today. Sourced text; no credits step. 881,956 B. Owner: "very high fidelity pet scan explainer ... a 'zoom in'"; "that other pet ... could be another scene in the explainer".

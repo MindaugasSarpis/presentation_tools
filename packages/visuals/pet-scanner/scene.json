@@ -1,0 +1,1472 @@
+{
+  "spec": 1,
+  "source": "7ad2513a47eeb6e4548348477c11762904e7753c3b176c59259d6b9c508e4562",
+  "id": "pet-scanner",
+  "version": "1.0.1",
+  "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). No third-party geometry.",
+  "credit": "None needed: an original model, its text from the sources listed",
+  "type": "pet-scanner",
+  "name": "pet",
+  "seed": 7,
+  "targets": ["scienced"],
+  "scienced": {
+    "layout": "bare",
+    "generator": "outreach talks, scienced/pet-zoom/build.mjs (Scienced Explainer Studio for the body scene)",
+    "words": [40, 110],
+    "slug": "pet-scanner",
+    "ground": "floor",
+    "title": "How a PET scanner builds a picture from pairs of photons",
+    "summary": "A sugar that carries radioactive fluorine collects where cells use the most glucose. Each decay ends in two photons flying apart. A ring of crystals catches both and draws a line through the place they came from, and from many such lines a computer rebuilds a slice of the body.",
+    "sources": [
+      { "title": "RadiologyInfo.org: PET/CT", "url": "https://www.radiologyinfo.org/en/info/pet" },
+      {
+        "title": "RadiologyInfo.org: Radiation Dose from X-Ray and CT Exams",
+        "url": "https://www.radiologyinfo.org/en/info/safety-xray"
+      },
+      {
+        "title": "NIBIB (NIH): Nuclear Medicine",
+        "url": "https://www.nibib.nih.gov/science-education/science-topics/nuclear-medicine"
+      },
+      {
+        "title": "IAEA (2012): Cyclotron Produced Radionuclides: Guidance on Facility Design and Production of [18F]FDG",
+        "url": "https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1515_Web.pdf"
+      },
+      {
+        "title": "Berg and Cherry: Innovations in instrumentation for positron emission tomography",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5986096/"
+      },
+      {
+        "title": "Scanner design considerations for long axial field-of-view PET systems",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7680401/"
+      },
+      {
+        "title": "Advances in Detector Instrumentation for PET",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9364348/"
+      },
+      {
+        "title": "Image reconstruction for PET/CT scanners: past achievements and future challenges",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3039307/"
+      },
+      {
+        "title": "Jones and Townsend: History and future technical innovation in positron emission tomography",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374360/"
+      },
+      {
+        "title": "CERN: Forty years since the first PET image at CERN",
+        "url": "https://itt.cern/forty-years-since-the-first-pet-image-at-cern/"
+      },
+      {
+        "title": "CERN Courier: PET and CT: a perfect fit",
+        "url": "https://cerncourier.com/a/pet-and-ct-a-perfect-fit/"
+      },
+      {
+        "title": "Siemens Healthineers: 25 years of PET/CT",
+        "url": "https://www.siemens-healthineers.com/en-uk/molecular-imaging/news/pet-ct-25-anniversary"
+      }
+    ],
+    "toggle": ["housing", "couch_out", "body_solid", "body_glass", "syringe", "atom", "couch_in", "panel", "anatomy", "ct", "cern", "hero_far", "hero_near", "sig", "pair", "screen", "lor", "hits", "tof", "lines", "recon"],
+    "draft": {
+      "steps": [
+        {
+          "id": "overview",
+          "camera": { "focus": [], "view": "three-quarter", "orbit": 8, "zoom": 1.1 },
+          "show": ["housing", "couch_out", "body_solid"],
+          "labels": ["housing", "solid_torso", "bed_top"]
+        },
+        {
+          "id": "the-tracer",
+          "camera": { "position": [1.6, 2.95, 2.67], "target": [0.02, 1.2902, 2.28] },
+          "show": ["housing", "couch_out", "body_glass", "syringe"],
+          "play": ["tracer_glows"],
+          "labels": ["syringe_dose", "hot_tumour"]
+        },
+        {
+          "id": "a-positron",
+          "camera": { "focus": ["atom"], "view": "front", "orbit": -18, "zoom": 1 },
+          "show": ["atom"],
+          "play": ["positron_wanders"],
+          "labels": ["nucleon_0", "positron", "track", "electron", "tissue"]
+        },
+        {
+          "id": "pet-ct",
+          "camera": { "position": [3.1996, 3.0255, -1.0729], "target": [-0.0792, 1.162, 0.3637] },
+          "show": ["couch_out", "body_glass", "ct", "panel", "anatomy"],
+          "play": ["ct_spins", "bed_slides"],
+          "labels": ["ct_ring", "ct_tube", "panel_frame", "pallet_out"]
+        },
+        {
+          "id": "cern-1977",
+          "camera": { "focus": ["plane_a", "plane_b", "mouse"], "view": "three-quarter", "orbit": -14, "zoom": 0.95 },
+          "show": ["cern"],
+          "play": ["mouse_photons"],
+          "labels": ["plane_a", "plane_b", "mouse", "mouse_lor"]
+        },
+        {
+          "id": "today",
+          "camera": { "focus": [], "view": "low", "orbit": -12, "zoom": 1 },
+          "show": ["housing", "couch_out", "body_solid"],
+          "play": ["bed_slides"],
+          "labels": ["housing", "solid_torso"]
+        }
+      ]
+    }
+  },
+  "let": {
+    "lookAnnihilation": [0.02, 0, 0],
+    "lookTheRing": [0.03, 0, 0],
+    "lookAModule": [0.429, 0, 0.25],
+    "lookCrystals": [0.426, 0.004, 0.3125],
+    "lookPhotodetector": [0.426, 0.02, 0.32149999791383743],
+    "lookCoincidence": [0, 0, 0],
+    "lookManyLines": [0, 0, 0],
+    "lookReconstruction": [0, -0.005, 0],
+    "lookTimeOfFlight": [-0.03, 0.01, 0]
+  },
+  "parts": [
+    {
+      "id": "cradle",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "size": [0.9, 0.7895, 0.3],
+      "at": [0, 0.3948, 0],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "housing",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [0, 0, 0.25],
+      "look": "grains"
+    },
+    {
+      "id": "housing_ring",
+      "role": "principle",
+      "form": "solid",
+      "shape": "torus",
+      "parent": "housing",
+      "radius": 0.8,
+      "tube": 0.38,
+      "at": [0, 1.3, 0],
+      "turn": [90, 0, 0],
+      "scale": [1, 2.0526, 1],
+      "color": "paper",
+      "finish": "gloss",
+      "look": "grains"
+    },
+    {
+      "id": "housing_base",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "housing",
+      "size": [1.9, 0.46, 1.5],
+      "at": [0, 0.23, 0],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "housing_bezel",
+      "role": "principle",
+      "form": "solid",
+      "shape": "torus",
+      "parent": "housing",
+      "radius": 0.5,
+      "tube": 0.016,
+      "at": [0, 1.3, 0.479],
+      "turn": [90, 0, 0],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "bed_base",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "size": [0.4, 0.96, 1.5],
+      "at": [0, 0.48, 2.2],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "bed_top",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "size": [0.62, 0.14, 2.2],
+      "at": [0, 1.03, 2.2],
+      "color": "paper",
+      "look": "grains"
+    },
+    {
+      "id": "couch_out",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [0, 1.2902, 1.95],
+      "look": "grains"
+    },
+    {
+      "id": "pallet_out",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "couch_out",
+      "size": [0.56, 0.05, 2.3],
+      "at": [0, -0.1652, 0.33],
+      "color": "bone",
+      "look": "grains"
+    },
+    {
+      "id": "body_solid",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "parent": "couch_out",
+      "look": "grains"
+    },
+    {
+      "id": "solid_torso",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "radius": 0.15,
+      "height": 0.66,
+      "at": [0, 0, -0.13],
+      "turn": [90, 0, 0],
+      "scale": [1.3821, 1, 0.935],
+      "parent": "body_solid",
+      "color": "sky",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "solid_head",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "radius": 0.105,
+      "at": [0, -0.015, -0.6],
+      "scale": [0.9, 1, 1.1],
+      "parent": "body_solid",
+      "color": "sky",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "solid_leg_l",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "at": [0.09, -0.0682, 0.62],
+      "radius": 0.072,
+      "height": 0.94,
+      "turn": [90, 0, 0],
+      "parent": "body_solid",
+      "color": "sky",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "solid_leg_r",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "at": [-0.09, -0.0682, 0.62],
+      "radius": 0.072,
+      "height": 0.94,
+      "turn": [90, 0, 0],
+      "parent": "body_solid",
+      "color": "sky",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "solid_arm_l",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "radius": 0.045,
+      "height": 0.6,
+      "at": [0.2623, -0.0952, -0.1],
+      "turn": [90, 0, 0],
+      "parent": "body_solid",
+      "color": "sky",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "solid_arm_r",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "radius": 0.045,
+      "height": 0.6,
+      "at": [-0.2623, -0.0952, -0.1],
+      "turn": [90, 0, 0],
+      "parent": "body_solid",
+      "color": "sky",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "body_glass",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "parent": "couch_out",
+      "look": "grains"
+    },
+    {
+      "id": "glass_torso",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "radius": 0.15,
+      "height": 0.66,
+      "at": [0, 0, -0.13],
+      "turn": [90, 0, 0],
+      "scale": [1.3821, 1, 0.935],
+      "parent": "body_glass",
+      "color": "sky",
+      "finish": "glass",
+      "look": "grains"
+    },
+    {
+      "id": "glass_head",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "radius": 0.105,
+      "at": [0, -0.015, -0.6],
+      "scale": [0.9, 1, 1.1],
+      "parent": "body_glass",
+      "color": "sky",
+      "finish": "glass",
+      "look": "grains"
+    },
+    {
+      "id": "glass_leg_l",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "at": [0.09, -0.0682, 0.62],
+      "radius": 0.072,
+      "height": 0.94,
+      "turn": [90, 0, 0],
+      "parent": "body_glass",
+      "color": "sky",
+      "finish": "glass",
+      "look": "grains"
+    },
+    {
+      "id": "glass_leg_r",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "at": [-0.09, -0.0682, 0.62],
+      "radius": 0.072,
+      "height": 0.94,
+      "turn": [90, 0, 0],
+      "parent": "body_glass",
+      "color": "sky",
+      "finish": "glass",
+      "look": "grains"
+    },
+    {
+      "id": "glass_arm_l",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "radius": 0.045,
+      "height": 0.6,
+      "at": [0.2623, -0.0952, -0.1],
+      "turn": [90, 0, 0],
+      "parent": "body_glass",
+      "color": "sky",
+      "finish": "glass",
+      "look": "grains"
+    },
+    {
+      "id": "glass_arm_r",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "radius": 0.045,
+      "height": 0.6,
+      "at": [-0.2623, -0.0952, -0.1],
+      "turn": [90, 0, 0],
+      "parent": "body_glass",
+      "color": "sky",
+      "finish": "glass",
+      "look": "grains"
+    },
+    {
+      "id": "hot_tumour",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "body_glass",
+      "radius": 0.04,
+      "at": [0.0671, 0.0488, 0],
+      "color": "vermilion",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "couch_in",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [0, 1.2902, 0],
+      "look": "grains"
+    },
+    {
+      "id": "pallet_in",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "couch_in",
+      "size": [0.56, 0.05, 1.45],
+      "at": [0, -0.1652, 0.755],
+      "color": "bone",
+      "look": "grains"
+    },
+    {
+      "id": "scan_cut",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "couch_in",
+      "radius": 0.15,
+      "height": 0.17,
+      "at": [0, 0, 0.115],
+      "turn": [90, 0, 0],
+      "scale": [1.3821, 1, 0.935],
+      "color": "sky",
+      "look": "grains"
+    },
+    {
+      "id": "scan_leg_l",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "at": [0.09, -0.0682, 0.62],
+      "radius": 0.072,
+      "height": 0.94,
+      "turn": [90, 0, 0],
+      "parent": "couch_in",
+      "color": "sky",
+      "look": "grains"
+    },
+    {
+      "id": "scan_leg_r",
+      "role": "principle",
+      "form": "solid",
+      "shape": "capsule",
+      "at": [-0.09, -0.0682, 0.62],
+      "radius": 0.072,
+      "height": 0.94,
+      "turn": [90, 0, 0],
+      "parent": "couch_in",
+      "color": "sky",
+      "look": "grains"
+    },
+    {
+      "id": "src_tumour",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "couch_in",
+      "radius": 0.03,
+      "at": [0.0671, 0.0488, 0],
+      "color": "vermilion",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "syringe",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [-0.467, 1.4447, 2.2006],
+      "scale": 1.4,
+      "turn": [39.8056, 0, 37.5322],
+      "look": "grains"
+    },
+    {
+      "id": "syringe_needle",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "syringe",
+      "radius": 0.005,
+      "height": 0.12,
+      "at": [0, -0.18, 0],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "syringe_barrel",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "syringe",
+      "radius": 0.03,
+      "height": 0.2,
+      "at": [0, -0.02, 0],
+      "color": "glass",
+      "finish": "gloss",
+      "look": "grains"
+    },
+    {
+      "id": "syringe_dose",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "syringe",
+      "radius": 0.0315,
+      "height": 0.1,
+      "at": [0, -0.065, 0],
+      "color": "vermilion",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "syringe_plunger",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "syringe",
+      "radius": 0.007,
+      "height": 0.1,
+      "at": [0, 0.13, 0],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "syringe_thumb",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "syringe",
+      "radius": 0.026,
+      "height": 0.012,
+      "at": [0, 0.186, 0],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "panel",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [-1.25, 0, -1.3],
+      "turn": [0, 140, 0],
+      "look": "grains"
+    },
+    {
+      "id": "panel_post",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "panel",
+      "size": [0.2, 0.9, 0.14],
+      "at": [0, 0.45, -0.02],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "panel_frame",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "panel",
+      "size": [1.24, 0.94, 0.07],
+      "at": [0, 1.36, 0],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "panel_screen",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "panel",
+      "size": [1.14, 0.84, 0.02],
+      "at": [0, 1.36, 0.03],
+      "color": "ink",
+      "finish": "matte",
+      "look": "grains"
+    },
+    {
+      "id": "slice",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "panel",
+      "radius": 0.2,
+      "height": 0.012,
+      "at": [0, 1.36, 0.046],
+      "turn": [90, 0, 0],
+      "scale": [1.9177, 1, 1.2973],
+      "color": "sky",
+      "finish": "matte",
+      "look": "grains"
+    },
+    {
+      "id": "slice_spot",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "panel",
+      "radius": 0.055,
+      "at": [-0.1241, 1.4502, 0.052],
+      "scale": [1, 1, 0.2],
+      "color": "vermilion",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "anatomy",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "parent": "panel",
+      "at": [0, 1.36, 0.054],
+      "look": "grains"
+    },
+    {
+      "id": "anatomy_skin",
+      "role": "principle",
+      "form": "solid",
+      "shape": "torus",
+      "parent": "anatomy",
+      "radius": 0.2,
+      "tube": 0.012,
+      "turn": [90, 0, 0],
+      "scale": [1.9177, 0.5, 1.2973],
+      "color": "paper",
+      "finish": "matte",
+      "look": "grains"
+    },
+    {
+      "id": "anatomy_spine",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "anatomy",
+      "radius": 0.05,
+      "height": 0.01,
+      "at": [0, -0.15, 0],
+      "turn": [90, 0, 0],
+      "color": "paper",
+      "finish": "matte",
+      "look": "grains"
+    },
+    {
+      "id": "anatomy_organ",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "anatomy",
+      "radius": 0.1,
+      "height": 0.008,
+      "at": [0.16, 0.02, 0],
+      "turn": [90, 0, 0],
+      "scale": [1.35, 1, 0.9],
+      "color": "bone",
+      "finish": "matte",
+      "look": "grains"
+    },
+    {
+      "id": "ct",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [0, 1.3, 0.62],
+      "look": "grains"
+    },
+    {
+      "id": "ct_cradle",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "ct",
+      "size": [0.9, 0.56, 0.2],
+      "at": [0, -1.02, 0],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "ct_rotor",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "parent": "ct",
+      "look": "grains"
+    },
+    {
+      "id": "ct_ring",
+      "role": "principle",
+      "form": "solid",
+      "shape": "torus",
+      "parent": "ct_rotor",
+      "radius": 0.68,
+      "tube": 0.045,
+      "turn": [90, 0, 0],
+      "scale": [1, 1.8, 1],
+      "color": "bone",
+      "look": "grains"
+    },
+    {
+      "id": "ct_tube",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "ct_rotor",
+      "size": [0.24, 0.16, 0.18],
+      "at": [0, 0.6, 0],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "ct_detector",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "ct_rotor",
+      "size": [0.56, 0.07, 0.16],
+      "at": [0, -0.61, 0],
+      "color": "paper",
+      "look": "grains"
+    },
+    {
+      "id": "atom",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [0, 7, 0],
+      "look": "grains"
+    },
+    {
+      "id": "tissue",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "atom",
+      "size": [2.5, 1.2, 0.9],
+      "at": [0.05, 0, 0],
+      "color": "sky",
+      "finish": "glass",
+      "look": "grains"
+    },
+    {
+      "id": "nucleon_0",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "atom",
+      "radius": 0.08,
+      "at": [-0.855, 0.05, 0.04],
+      "color": "bone",
+      "look": "grains"
+    },
+    {
+      "id": "nucleon_1",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "atom",
+      "radius": 0.08,
+      "at": [-0.985, 0.05, -0.04],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "nucleon_2",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "atom",
+      "radius": 0.08,
+      "at": [-0.92, -0.065, 0.06],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "nucleon_3",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "atom",
+      "radius": 0.08,
+      "at": [-0.92, -0.05, -0.065],
+      "color": "bone",
+      "look": "grains"
+    },
+    {
+      "id": "track",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "atom",
+      "path": [
+        [-0.8, 0.04, 0.02],
+        [-0.52, 0.27, 0.1],
+        [-0.33, 0.03, -0.1],
+        [-0.1, 0.3, 0.06],
+        [0.08, 0.1, 0.16],
+        [0.2, -0.23, 0.02],
+        [0.42, -0.08, -0.12],
+        [0.47, 0.17, 0.02],
+        [0.6, 0.2, 0.1],
+        [0.62, -0.16, 0],
+        [0.86, 0.04, 0.04]
+      ],
+      "radius": 0.011,
+      "straight": true,
+      "color": "vermilion",
+      "finish": "matte",
+      "look": "grains"
+    },
+    {
+      "id": "positron",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "atom",
+      "radius": 0.055,
+      "at": [-0.8, 0.04, 0.02],
+      "color": "vermilion",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "electron",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "atom",
+      "radius": 0.055,
+      "at": [0.9133, 0.0845, 0.0489],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "cern",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [9, 0, -5],
+      "look": "grains"
+    },
+    {
+      "id": "bench",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "cern",
+      "size": [1.9, 0.2, 1],
+      "at": [0, 0.1, 0],
+      "color": "graphite",
+      "look": "grains"
+    },
+    {
+      "id": "plane_a",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "cern",
+      "size": [0.12, 0.9, 0.9],
+      "at": [-0.68, 0.65, 0],
+      "color": "paper",
+      "look": "grains"
+    },
+    {
+      "id": "plane_a_face",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "cern",
+      "size": [0.02, 0.76, 0.76],
+      "at": [-0.61, 0.65, 0],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "plane_b",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "cern",
+      "size": [0.12, 0.9, 0.9],
+      "at": [0.68, 0.65, 0],
+      "color": "paper",
+      "look": "grains"
+    },
+    {
+      "id": "plane_b_face",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "cern",
+      "size": [0.02, 0.76, 0.76],
+      "at": [0.61, 0.65, 0],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "mouse",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "cern",
+      "radius": 0.15,
+      "at": [0, 0.3425, 0],
+      "scale": [1, 0.95, 2],
+      "color": "sky",
+      "look": "grains"
+    },
+    {
+      "id": "mouse_head",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "cern",
+      "radius": 0.1,
+      "at": [0, 0.3225, 0.35],
+      "scale": [0.9, 0.9, 1.2],
+      "color": "sky",
+      "look": "grains"
+    },
+    {
+      "id": "mouse_ear_l",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "cern",
+      "radius": 0.05,
+      "at": [0.08, 0.4225, 0.31],
+      "color": "sky",
+      "look": "grains"
+    },
+    {
+      "id": "mouse_ear_r",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "cern",
+      "radius": 0.05,
+      "at": [-0.08, 0.4225, 0.31],
+      "color": "sky",
+      "look": "grains"
+    },
+    {
+      "id": "mouse_tail",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "cern",
+      "path": [
+        [0, 0.2825, -0.29],
+        [0.08, 0.2325, -0.45],
+        [-0.04, 0.2225, -0.62]
+      ],
+      "radius": 0.014,
+      "color": "sky",
+      "look": "grains"
+    },
+    {
+      "id": "mouse_lor",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "cern",
+      "path": [
+        [-0.6, 0.2105, -0.102],
+        [0.6, 0.4745, 0.042]
+      ],
+      "radius": 0.008,
+      "straight": true,
+      "color": "cobalt",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "mouse_pair",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "parent": "cern",
+      "at": [0, 0.3425, -0.03],
+      "look": "grains"
+    },
+    {
+      "id": "mouse_photon_a",
+      "role": "principle",
+      "form": "solid",
+      "shape": "arrow",
+      "parent": "mouse_pair",
+      "from": [0.1164, 0.0256, 0.014],
+      "to": [0.291, 0.064, 0.0349],
+      "radius": 0.016,
+      "color": "cobalt",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "mouse_photon_b",
+      "role": "principle",
+      "form": "solid",
+      "shape": "arrow",
+      "parent": "mouse_pair",
+      "from": [-0.1164, -0.0256, -0.014],
+      "to": [-0.291, -0.064, -0.0349],
+      "radius": 0.016,
+      "color": "cobalt",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "ring",
+      "role": "principle",
+      "form": "gltf-builder",
+      "module": "world.mjs",
+      "toggles": ["hero_far", "hero_near", "sig", "pair", "screen", "lor", "hits", "tof", "lines", "recon"],
+      "params": { "tex": 1024, "q": 58, "fbp": 512 },
+      "look": "grains"
+    }
+  ],
+  "motions": [
+    {
+      "id": "tracer_glows",
+      "duration": 3,
+      "tracks": [
+        { "kind": "pulse", "part": "hot_tumour", "to": 1.25, "cycles": 1 },
+        { "kind": "pulse", "part": "src_tumour", "to": 1.25, "cycles": 1 }
+      ]
+    },
+    {
+      "id": "positron_wanders",
+      "duration": 3.6,
+      "tracks": [
+        {
+          "kind": "travel",
+          "part": "positron",
+          "path": [
+            [-0.8, 0.04, 0.02],
+            [-0.52, 0.27, 0.1],
+            [-0.33, 0.03, -0.1],
+            [-0.1, 0.3, 0.06],
+            [0.08, 0.1, 0.16],
+            [0.2, -0.23, 0.02],
+            [0.42, -0.08, -0.12],
+            [0.47, 0.17, 0.02],
+            [0.6, 0.2, 0.1],
+            [0.62, -0.16, 0],
+            [0.86, 0.04, 0.04]
+          ],
+          "straight": true
+        }
+      ]
+    },
+    {
+      "id": "ct_spins",
+      "duration": 6,
+      "tracks": [
+        { "kind": "spin", "part": "ct_rotor", "axis": "z", "turns": 3 }
+      ]
+    },
+    {
+      "id": "bed_slides",
+      "duration": 10,
+      "tracks": [
+        { "kind": "bob", "part": "couch_out", "offset": [0, 0, -1.95] }
+      ]
+    },
+    {
+      "id": "mouse_photons",
+      "duration": 2.2,
+      "tracks": [
+        {
+          "kind": "travel",
+          "part": "mouse_photon_a",
+          "path": [
+            [0, 0, 0],
+            [0.309, 0.068, 0.0371]
+          ],
+          "straight": true
+        },
+        {
+          "kind": "travel",
+          "part": "mouse_photon_b",
+          "path": [
+            [0, 0, 0],
+            [-0.309, -0.068, -0.0371]
+          ],
+          "straight": true
+        }
+      ]
+    }
+  ],
+  "presets": {
+    "overview": {
+      "note": "the scanner whole, the patient on the bed in front of it",
+      "camera": { "draft": "overview" },
+      "text": {
+        "title": "A camera for a tracer inside the body",
+        "body": "Positron emission tomography, PET, shows how organs and tissues are working rather than what they look like. A small amount of a radioactive tracer is injected, and the scanner records where in the body it goes.\n\nThe patient lies on a bed that slides into the gantry. Under the gantry's cover, round the opening, sits a ring of detectors. Most of this explainer takes place inside that ring.",
+        "show": ["housing", "couch_out", "body_solid", "hero_far"],
+        "labels": [
+          { "part": "housing", "text": "Gantry" },
+          { "part": "solid_torso", "text": "Patient" },
+          { "part": "bed_top", "text": "Bed" }
+        ]
+      }
+    },
+    "the-tracer": {
+      "note": "the patient as glass, the syringe at the arm, the tumour glowing",
+      "camera": { "draft": "the-tracer" },
+      "text": {
+        "title": "A sugar that carries fluorine-18",
+        "body": "The most common tracer is FDG, a molecule similar to glucose that carries an atom of radioactive fluorine-18. Cancer cells are more metabolically active and may absorb glucose at a higher rate, so a tumour can take up more of the tracer than the tissue round it and show as a hot spot.\n\nFluorine-18 is made in a cyclotron, by firing protons at water enriched in oxygen-18. Half of it has decayed after about 110 minutes, so the tracer is made shortly before it is used.",
+        "facts": [
+          { "label": "Tracer", "value": "FDG, with fluorine-18" },
+          { "label": "Half-life of fluorine-18", "value": "≈ 110 minutes" },
+          { "label": "Made by", "value": "protons on oxygen-18 water" }
+        ],
+        "show": ["housing", "couch_out", "body_glass", "syringe", "hero_far"],
+        "play": ["tracer_glows"],
+        "labels": [
+          { "part": "syringe_dose", "text": "Tracer dose" },
+          { "part": "hot_tumour", "text": "Tumour" }
+        ]
+      }
+    },
+    "a-positron": {
+      "note": "the inset: a fluorine-18 nucleus, the positron's short path, the electron it meets",
+      "camera": { "draft": "a-positron" },
+      "text": {
+        "title": "A positron, and a very short path",
+        "body": "When a fluorine-18 nucleus decays it emits a positron: a particle with the mass of an electron and the opposite charge.\n\nThe positron travels only a short way through the tissue. For fluorine-18 the distance is typically less than 0.5 mm; the path here is drawn far larger than life. At its end the positron meets an electron and the two annihilate: both particles are gone, and their energy leaves as photons.",
+        "facts": [
+          { "label": "Positron range, fluorine-18", "value": "< 0.5 mm" },
+          { "label": "Other isotopes", "value": "up to several mm" }
+        ],
+        "show": ["atom", "housing", "couch_out", "body_glass", "syringe", "hero_far"],
+        "play": ["positron_wanders", "tracer_glows"],
+        "labels": [
+          { "part": "nucleon_0", "text": "Fluorine-18 nucleus" },
+          { "part": "positron", "text": "Positron" },
+          { "part": "track", "text": "Under half a millimetre" },
+          { "part": "electron", "text": "Electron" },
+          { "part": "tissue", "text": "Tissue" }
+        ]
+      }
+    },
+    "annihilation": {
+      "note": "the patient's slice in the ring: two photons fly from the tumour to two crystals",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookAnnihilation", "az": -33, "el": 13, "d": 1.72 },
+        "target": "$lookAnnihilation",
+        "fov": 40,
+        "parent": "pet"
+      },
+      "text": {
+        "title": "Two photons, back to back",
+        "body": "The annihilation gives two photons of 511 keV each, flying apart in opposite directions. They leave the patient and cross the scanner: here from the tumour to two crystals on opposite sides of the detector ring, which flash as the photons stop in them.\n\nThe two are not exactly 180° apart. The angle spreads by about 0.2°, which blurs the image by about 1.8 mm in a ring 80 cm across. The photons are drawn as slow blue pulses; real ones cover about 30 cm in a nanosecond.",
+        "facts": [
+          { "label": "Energy of each photon", "value": "511 keV" },
+          { "label": "Angle between them", "value": "180°, spread ≈ 0.2°" },
+          { "label": "Blur from that spread", "value": "≈ 1.8 mm in an 80 cm ring" }
+        ],
+        "show": ["couch_in", "pair", "atom", "hero_far"],
+        "play": ["pair_flies", "tracer_glows"],
+        "labels": [
+          { "anchor": "ring_tumour", "text": "Tumour" },
+          { "anchor": "photon_a", "text": "Photon" },
+          { "anchor": "photon_b", "text": "Photon" },
+          { "anchor": "ring_hero", "text": "Hit crystal" },
+          { "anchor": "ring_far", "text": "Hit crystal" }
+        ]
+      }
+    },
+    "the-ring": {
+      "note": "the detector ring round the patient",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookTheRing", "az": -21, "el": 8, "d": 1.52 },
+        "target": "$lookTheRing",
+        "fov": 40,
+        "parent": "pet"
+      },
+      "text": {
+        "title": "The detector ring",
+        "body": "The ring is built of flat detector modules standing side by side round the opening. This model has 48 modules and 6,720 scintillator crystals, their faces 82 cm apart across the ring, and it covers 15 cm of the body. Clinical scanners have rings 80–90 cm across that cover 15–30 cm, with smaller crystals and more of them: about 35,000 detector elements.\n\nThe patient is drawn cut at the plane of the ring, so the slice the ring looks at shows as a face with the tumour on it.",
+        "facts": [
+          { "label": "Modules in this model", "value": "48" },
+          { "label": "Crystals in this model", "value": "6,720" },
+          { "label": "Ring diameter, clinical", "value": "80–90 cm" },
+          { "label": "Detector elements, clinical", "value": "≈ 35,000" }
+        ],
+        "show": ["couch_in", "hero_far"],
+        "play": ["tracer_glows"],
+        "labels": [
+          { "anchor": "ring", "text": "Detector ring" },
+          { "anchor": "ring_module", "text": "Module" },
+          { "anchor": "ring_patient", "text": "Patient" }
+        ]
+      }
+    },
+    "a-module": {
+      "note": "one module slides out of the ring: its four blocks, the boards, the carrier plate",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookAModule", "az": -50, "el": 26, "d": 0.245 },
+        "target": "$lookAModule",
+        "fov": 34,
+        "parent": "pet"
+      },
+      "text": {
+        "title": "One module",
+        "body": "Taken out of the ring, one module shows its layers. In front, facing the patient, stand the scintillator crystals, in four blocks of 7 × 5. Behind each block lies a board of photodetectors, in this model one under each crystal, and behind the boards a plate that carries them.\n\nThis pair is the basic unit of almost every PET scanner: a dense crystal that stops a photon and gives off light, coupled to a detector that turns the light into an electrical pulse.",
+        "facts": [
+          { "label": "Blocks in a module", "value": "4" },
+          { "label": "Crystals in a block", "value": "7 × 5" },
+          { "label": "Crystals in a module", "value": "140" }
+        ],
+        "show": ["couch_in", "hero_near"],
+        "play": ["module_out"],
+        "labels": [
+          { "anchor": "mod_block", "text": "Crystal block" },
+          { "anchor": "mod_board", "text": "Photodetector board" },
+          { "anchor": "mod_carrier", "text": "Carrier plate" }
+        ]
+      }
+    },
+    "crystals": {
+      "note": "close on a block: its clear crystals and the photodetectors behind them",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookCrystals", "az": -50, "el": 30, "d": 0.105 },
+        "target": "$lookCrystals",
+        "fov": 34,
+        "parent": "pet"
+      },
+      "text": {
+        "title": "Scintillator crystals",
+        "body": "A scintillator gives off a short flash of visible light when it stops a photon. For photons of 511 keV the crystals are dense, narrow and deep. In this model each is 5.8 mm square and 24 mm deep, on a pitch of 7 mm; clinical scanners use crystals 3–4 mm on a side and 15–25 mm deep.\n\nThe usual materials are LSO and LYSO, which contain lutetium, and BGO, bismuth germanate.",
+        "facts": [
+          { "label": "Crystal in this model", "value": "5.8 × 5.8 × 24 mm" },
+          { "label": "Clinical crystal, width", "value": "3–4 mm" },
+          { "label": "Clinical crystal, depth", "value": "15–25 mm" },
+          { "label": "Materials", "value": "LSO, LYSO, BGO" }
+        ],
+        "show": ["couch_in", "hero_near"],
+        "play": ["module_out"],
+        "labels": [
+          { "anchor": "blk_crystal", "text": "Scintillator crystal" },
+          { "anchor": "blk_sipm", "text": "Photodetectors" }
+        ]
+      }
+    },
+    "photodetector": {
+      "note": "one crystal: a photon stops, its flash of light reaches the photodetector, a pulse leaves",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookPhotodetector", "az": -36, "el": 33, "d": 0.056 },
+        "target": "$lookPhotodetector",
+        "fov": 34,
+        "parent": "pet"
+      },
+      "text": {
+        "title": "From a photon to a pulse",
+        "body": "A 511 keV photon enters a crystal and stops in it. The crystal answers with a flash of visible light, which travels through the clear bar to the photodetector at its back. The photodetector turns the light into an electrical pulse, and the pulse leaves along the board.\n\nIn most current scanners the photodetector is a silicon photomultiplier, SiPM; older systems use photomultiplier tubes. In LSO and LYSO the light fades in about 40 ns, in BGO in about 300 ns. The faster crystal times the hit better.",
+        "facts": [
+          { "label": "Light fades, LSO and LYSO", "value": "≈ 40 ns" },
+          { "label": "Light fades, BGO", "value": "≈ 300 ns" },
+          { "label": "Photodetector", "value": "SiPM; earlier, PMT" }
+        ],
+        "show": ["couch_in", "hero_near", "sig"],
+        "play": ["module_out", "scintillate"],
+        "labels": [
+          { "anchor": "sig_photon", "text": "Photon" },
+          { "anchor": "sig_light", "text": "Flash of light" },
+          { "anchor": "sig_sipm", "text": "Silicon photomultiplier" },
+          { "anchor": "sig_pulse", "text": "Electrical pulse" }
+        ]
+      }
+    },
+    "coincidence": {
+      "note": "the ring on its dark screen: two hits at once, and the line between them",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookCoincidence", "az": 26, "el": 12, "d": 1.66 },
+        "target": "$lookCoincidence",
+        "fov": 40,
+        "parent": "pet"
+      },
+      "text": {
+        "title": "Two hits at once make a line",
+        "body": "The scanner sees neither the tracer nor the decay, only pulses from crystals. When two crystals report a hit at nearly the same time, within about ±2 ns in clinical imaging, the two hits are taken as the two photons of one decay.\n\nThat decay happened somewhere on the straight line between the two crystals: the line of response. From here on the patient is left out, and the dark screen in the ring shows only what the scanner has recorded.",
+        "facts": [
+          { "label": "Coincidence window, clinical", "value": "≈ ±2 ns" }
+        ],
+        "show": ["screen", "lor", "hits", "hero_far"],
+        "play": ["hits_pulse"],
+        "labels": [
+          { "anchor": "hit_b", "text": "First hit" },
+          { "anchor": "hit_a", "text": "Second hit" },
+          { "anchor": "lor", "text": "Line of response" }
+        ]
+      }
+    },
+    "many-lines": {
+      "note": "square on: lines one by one, then many, then all 6000 summed",
+      "camera": { "position": [0, 0, 1.62], "target": "$lookManyLines", "fov": 40, "parent": "pet" },
+      "text": {
+        "title": "Many lines",
+        "body": "One line says little: the decay could be anywhere along it. But every decay adds a line, and lines from the same place cross there. Drawn one over another, the lines are densest where the tracer is. A bright spot grows at the tumour, in a faint haze from the rest of the body.\n\nHere 6,000 lines make the picture; a scan collects on the order of 10 to 100 million decays. The counts on all the lines are kept in a table called a sinogram, because a single point traces a sine curve in it.",
+        "facts": [
+          { "label": "Lines drawn here", "value": "6,000" },
+          { "label": "Decays collected in a scan", "value": "10–100 million" }
+        ],
+        "show": ["screen", "lines", "hero_far"],
+        "play": ["lines_build"],
+        "labels": [
+          { "anchor": "lines", "text": "Lines of response" },
+          { "anchor": "hot", "text": "Hot spot" }
+        ]
+      }
+    },
+    "reconstruction": {
+      "note": "square on: the plain sum, then the filtered image",
+      "camera": { "position": [0, -0.005, 1.22], "target": "$lookReconstruction", "fov": 40, "parent": "pet" },
+      "text": {
+        "title": "From the lines to a slice",
+        "body": "The plain sum of the lines is blurred, because each line spreads its decay along its whole length. Reconstruction removes that blur. Filtered back-projection is the most common analytic method; OSEM, an iterative method, is the most widely used in practice.\n\nThe picture changes between the plain sum and a filtered back-projection of four million simulated pairs from the same tracer. The hot spot shrinks to the tumour's size and the outline of the body shows. Modern clinical scanners resolve 3–5 mm.",
+        "facts": [
+          { "label": "Analytic method", "value": "filtered back-projection" },
+          { "label": "Most used in practice", "value": "OSEM, iterative" },
+          { "label": "Resolution, clinical", "value": "3–5 mm" },
+          { "label": "Pairs in this slice", "value": "4 million, simulated" }
+        ],
+        "show": ["screen", "recon", "hero_far"],
+        "play": ["recon_swap"],
+        "labels": [
+          { "anchor": "recon", "text": "Reconstructed slice" },
+          { "anchor": "recon_hot", "text": "Hot spot" },
+          { "anchor": "recon_body", "text": "Body" }
+        ]
+      }
+    },
+    "time-of-flight": {
+      "note": "the line of response and the stretch of it the arrival times allow",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookTimeOfFlight", "az": -24, "el": 14, "d": 1.25 },
+        "target": "$lookTimeOfFlight",
+        "fov": 40,
+        "parent": "pet"
+      },
+      "text": {
+        "title": "Time of flight",
+        "body": "The two photons of a pair leave together, and the one with less far to go arrives first. Light covers about 30 cm in a nanosecond, so each centimetre the decay lies from the middle of the line changes the difference in arrival times by about 67 picoseconds.\n\nScanners with silicon photomultipliers time a pair to 215–250 ps. At 214 ps the decay is placed within about 3.2 cm, the bright stretch here, instead of anywhere on the line. The image still needs reconstruction, but each pair says more.",
+        "facts": [
+          { "label": "Light travels", "value": "≈ 30 cm per nanosecond" },
+          { "label": "Per centimetre off the middle", "value": "≈ 67 ps" },
+          { "label": "Timing, SiPM scanners", "value": "215–250 ps" },
+          { "label": "Placed within, at 214 ps", "value": "≈ 3.2 cm" }
+        ],
+        "show": ["screen", "lor", "hits", "tof", "hero_far"],
+        "play": ["hits_pulse"],
+        "labels": [
+          { "anchor": "hit_b", "text": "Earlier hit" },
+          { "anchor": "hit_a", "text": "Later hit" },
+          { "anchor": "tof", "text": "Likely origin" },
+          { "anchor": "lor", "text": "Line of response" }
+        ]
+      }
+    },
+    "pet-ct": {
+      "note": "the CT ring in front of the PET ring, the fused image on the panel",
+      "camera": { "draft": "pet-ct" },
+      "text": {
+        "title": "PET and CT in one scanner",
+        "body": "PET shows where the tracer is, not the anatomy round it. A PET/CT scanner has a CT ring on the same axis, with an X-ray tube that circles the patient, and the bed carries the patient through both.\n\nThe CT image gives the anatomy on which the PET image is laid. A map of how strongly the body absorbs 511 keV photons can be made from it too, and is used to correct the PET data. A whole-body PET/CT gives an effective dose of about 22.7 mSv, as much as about 7.6 years of natural background.",
+        "facts": [
+          { "label": "Dose, whole-body PET/CT", "value": "≈ 22.7 mSv" },
+          { "label": "Equal to natural background of", "value": "≈ 7.6 years" }
+        ],
+        "show": ["couch_out", "body_glass", "ct", "panel", "anatomy", "screen", "hero_far"],
+        "play": ["ct_spins", "bed_slides", "screen_closes"],
+        "labels": [
+          { "part": "ct_ring", "text": "CT ring" },
+          { "part": "ct_tube", "text": "X-ray tube" },
+          { "anchor": "ring", "text": "PET ring" },
+          { "part": "panel_frame", "text": "Fused image" },
+          { "part": "pallet_out", "text": "Bed" }
+        ]
+      }
+    },
+    "cern-1977": {
+      "note": "the inset: CERN's 1977 mouse between two detector planes",
+      "camera": { "draft": "cern-1977" },
+      "text": {
+        "title": "CERN, 1977: a mouse",
+        "body": "In early summer 1977 at CERN, Alan Jeavons and David Townsend made a PET image of a mouse that the radiobiologist Marilena Bianchi had injected with a tracer. Jeavons had developed the detector, based on a high-density avalanche chamber; Townsend wrote the software that reconstructed the image. The model shows the principle only: two detector planes, and a line of response between them.\n\nPET was not invented at CERN, but in CERN's own words this work made a major contribution to its development.",
+        "facts": [
+          { "label": "First PET image at CERN", "value": "early summer 1977" },
+          { "label": "Shown at a conference", "value": "October 1977" }
+        ],
+        "show": ["cern", "couch_out", "body_glass", "ct", "panel", "anatomy", "hero_far"],
+        "play": ["mouse_photons"],
+        "labels": [
+          { "part": "plane_a", "text": "Detector plane" },
+          { "part": "plane_b", "text": "Detector plane" },
+          { "part": "mouse", "text": "Mouse" },
+          { "part": "mouse_lor", "text": "Line of response" }
+        ]
+      }
+    },
+    "today": {
+      "note": "the scanner whole again, from low",
+      "camera": { "draft": "today" },
+      "text": {
+        "title": "From the mouse to the whole body",
+        "body": "Townsend later saw the value of joining PET with CT. His team at the University of Pittsburgh developed the PET/CT scanner with Ronald Nutt of CTI PET Systems and showed the first clinical images in 1998; the first commercial one was installed in Pittsburgh by mid-2001.\n\nThe newest scanners surround the whole body. uEXPLORER, in use since August 2018, is 194 cm long and has 564,480 crystals read by silicon photomultipliers. It works as the ring shown here does: pairs of photons, pairs of hits, lines, and a picture rebuilt from the lines.",
+        "facts": [
+          { "label": "First clinical PET/CT images", "value": "1998" },
+          { "label": "First commercial PET/CT", "value": "by mid-2001" },
+          { "label": "uEXPLORER, length", "value": "194 cm" },
+          { "label": "uEXPLORER, crystals", "value": "564,480" }
+        ],
+        "show": ["housing", "couch_out", "body_solid", "cern", "hero_far"],
+        "play": ["bed_slides"],
+        "labels": [
+          { "part": "housing", "text": "PET/CT scanner" },
+          { "part": "solid_torso", "text": "Patient" }
+        ]
+      }
+    }
+  },
+  "budget": {
+    "parts": 76,
+    "motions": 5,
+    "triangles": 54810,
+    "bytes": 881956,
+    "nodes": 306,
+    "meshNodes": 210,
+    "instances": 238,
+    "textures": 2,
+    "trianglesPerStep": [36568, 51148],
+    "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 18–45 ms light and dark, d3d12 1.6–3.6 ms."
+  },
+  "rng": "part",
+  "thin": { "ref": 300000, "power": 1 },
+  "defaultStep": 1,
+  "inputs": {}
+}

@@ -1,9 +1,10 @@
 // The Scienced target's bare layout (scienced.layout: bare, lib/engine/targets/scienced.mjs buildBare) and its escape,
 // the gltf-builder part: a unit moved from its own build.mjs keeps its bytes. A small spec here shows the layout's order
 // (the draft first, the modules' nodes, their clips, then the steps' cameras), its cameras (placed in a module's frame,
-// or a draft step's) and what it refuses. The units moved from their build.mjs (timepix-chip 1.0.1): their drafts hold
-// make_draft.py 1.0.0's values (the committed 1.0.0 drafts, scienced/<unit>/draft.json at the repository's root), and,
-// where the pinned Scienced checkout is, the spec route gives their pinned explainer.json, scene.glb and stats.json.
+// or a draft step's) and what it refuses. The units moved from their build.mjs (pet-scanner and timepix-chip 1.0.1):
+// their drafts hold make_draft.py 1.0.0's values (the committed 1.0.0 drafts: pet-scanner/body/draft.json, and
+// scienced/timepix-chip/draft.json at the repository's root), and, where the pinned Scienced checkout is, the spec
+// route gives their pinned explainer.json, scene.glb and stats.json.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -189,6 +190,7 @@ test('scienced.layout: bare refuses a build whose names are not in the model, or
 // ---- the units ---------------------------------------------------------------------------------------
 
 const UNITS = {
+  'pet-scanner': { old: join(ROOT, 'pet-scanner', 'body', 'draft.json'), oldSha: '9001de76ed7a9b617f551a2d65a2eece72cd675a6b9187b98d688dac55cb91ea', builder: 'ring', published: '3576adf3b965c180415d27f9562520ea40b93e65157dad888740d674c4ab49df' },
   'timepix-chip': { old: join(ROOT, '..', '..', 'scienced', 'timepix-chip', 'draft.json'), oldSha: '64935685d0d50eb219908e51ef2dd269d6c12725f3de22e1be34c0790507e65b', builder: 'world', published: null },
 }
 // a value walk: the same keys in the same order, the same numbers (Object.is: −0 is −0)

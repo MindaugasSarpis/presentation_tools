@@ -5,5 +5,4 @@ node_modules/
 .shot-*/
 /export/
 lhcb-mesh/*.glb
-pet-scanner/build/
 */gate.partial.json
