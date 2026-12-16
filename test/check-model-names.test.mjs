@@ -1,0 +1,83 @@
+// scripts/check-model-names.mjs: the names and the spans let through live in scripts/model-names.json, the lines it is
+// tried on in test/fixtures/model-names (this file names no model).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { readConfig, compile, scanText, scanFiles, scanCommits, skipped, defaultRange } from '../scripts/check-model-names.mjs'
+
+const SCRIPT = new URL('../scripts/check-model-names.mjs', import.meta.url).pathname
+const ROOT = new URL('..', import.meta.url).pathname
+const fx = JSON.parse(readFileSync(new URL('./fixtures/model-names/lines.json', import.meta.url), 'utf8'))
+const c = compile(readConfig())
+
+test('each fixture hit is flagged, with the names it holds', () => {
+  for (const h of fx.hit) {
+    const got = scanText(h.line, h.path ?? 'docs/x.md', c).map((x) => x.name)
+    assert.deepEqual(got, h.names, h.line)
+  }
+})
+
+test('the allowed spans pass: the trailer, CLAUDE.md, .claude/, the codec (and its name only in the files allowed it)', () => {
+  for (const l of fx.clean) assert.deepEqual(scanText(l.line, l.path ?? 'docs/x.md', c), [], l.line)
+})
+
+test('a hit says its line and column', () => {
+  const [h] = scanText(`ok\n  ${fx.hit[0].line}`, 'a.md', c)
+  assert.equal(h.line, 2)
+  assert.equal(h.col, 3 + fx.hit[0].line.indexOf(fx.hit[0].names[0]))
+})
+
+test('the list and the fixtures are skipped; nothing else is', () => {
+  assert.ok(skipped('scripts/model-names.json', c))
+  assert.ok(skipped('test/fixtures/model-names/lines.json', c))
+  assert.ok(!skipped('test/check-model-names.test.mjs', c))
+  assert.ok(!skipped('scripts/check-model-names.mjs', c))
+})
+
+test('in a git repository: tracked files and the range\'s commit messages, the trailer let through', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'model-names-'))
+  const g = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' })
+  try {
+    g('init', '-q', '-b', 'main'); g('config', 'user.email', 't@example.invalid'); g('config', 'user.name', 't')
+    writeFileSync(join(dir, 'a.md'), 'nothing here\n')
+    g('add', '.'); g('commit', '-q', '-m', 'first'); g('tag', 'v0')
+    writeFileSync(join(dir, 'b.md'), `${fx.hit[0].line}\n`)
+    writeFileSync(join(dir, 'untracked.md'), `${fx.hit[0].line}\n`)
+    g('add', 'b.md')
+    execFileSync('git', ['commit', '-q', '-F', '-'], { cwd: dir, input: fx.commit })
+    execFileSync('git', ['commit', '-q', '--allow-empty', '-F', '-'], { cwd: dir, input: fx.commit })
+    const files = scanFiles(dir, c)
+    assert.deepEqual(files.map((h) => h.where), ['b.md:1:21'])
+    const commits = scanCommits(dir, 'v0..HEAD', c)
+    assert.equal(commits.length, 2, 'one hit in each message, the trailer let through')
+    assert.ok(commits.every((h) => /message line 3$/.test(h.where)))
+    assert.equal(defaultRange(dir, {}), 'v0..HEAD')
+    const r = spawnSync(process.execPath, [SCRIPT, '--root', dir], { encoding: 'utf8' })
+    assert.equal(r.status, 1)
+    assert.match(r.stdout, /model names: 3 hits \(tracked files, 2 commit messages in v0\.\.HEAD\)/)
+    const clean = spawnSync(process.execPath, [SCRIPT, '--root', dir, '--range', 'v0'], { encoding: 'utf8' })
+    assert.equal(clean.status, 1, 'b.md still names one')
+    g('rm', '-q', 'b.md'); g('commit', '-q', '-m', 'second')
+    assert.equal(spawnSync(process.execPath, [SCRIPT, '--root', dir, '--range', 'HEAD^!'], { encoding: 'utf8' }).status, 0)
+    assert.equal(spawnSync(process.execPath, [SCRIPT, '--root', dir, '--bogus'], { encoding: 'utf8' }).status, 2)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('a push\'s and a pull request\'s range come from the event', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'model-names-ev-'))
+  try {
+    const ev = join(dir, 'event.json')
+    writeFileSync(ev, JSON.stringify({ before: 'aaa', after: 'bbb' }))
+    assert.equal(defaultRange(ROOT, { GITHUB_EVENT_PATH: ev, GITHUB_EVENT_NAME: 'push' }), 'aaa..bbb')
+    writeFileSync(ev, JSON.stringify({ pull_request: { base: { sha: 'ccc' }, head: { sha: 'ddd' } } }))
+    assert.equal(defaultRange(ROOT, { GITHUB_EVENT_PATH: ev, GITHUB_EVENT_NAME: 'pull_request' }), 'ccc..ddd')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('this repository\'s tracked files name no model', () => {
+  const hits = scanFiles(ROOT, c)
+  assert.deepEqual(hits.map((h) => `${h.where} ${h.name}`), [])
+})
