@@ -1,0 +1,394 @@
+# The visual engine: scenes as specs
+
+16 Dec 2026. Branches: `feat/visual-engine` from `visuals-v0.9.0` (the library) and
+`fix/engine-rc9` from `feat/engine-v1` (the stage, v1.0.0-rc.8 plus one docs commit).
+It builds on the visual library (`2026-12-13-visual-library-design.md`, the "library spec").
+
+The owner, 15–16 Dec: "After lppm is finished see what new tooling decisions can be handed over
+to tools … Any chance we could reduce load on fable in the future (make this more like an engine
+which even a simple model can script or something?) I just don't want tokens to go to waste and
+things to be reproducible and build on top of the ones before"; "After the current sessions are
+all complete implement the engine plan". The standing design steer (15 Dec): show the principle
+as a simplified, photorealistic schematic (like World of Particles' PET ring); no full
+environments or scenery; anything added for atmosphere comes out.
+
+## 1. What goes wrong today
+
+A unit of the library is a hand-written builder of 180–525 lines. Each one repeats the same
+pieces with small differences:
+
+- a seeded generator: mulberry32, copied into `lhc-fcc-rings`, `pentaquark-channels`, `globe`;
+- a grain material: `lib/grains.js`'s `PLACE`, the stage's `GRAIN_GLSL`, globe's own `disc()`;
+- a step fade, a `turn` or `swing`, a hidden warm-up for the first frames, pins sent from
+  `onBeforeRender`, thinning by tier, an `api.busy`;
+- one-off timelines: the institutes lighting from CERN outward, channels rising by status,
+  packets on arcs.
+
+Every new scene starts from a copy and needs Fable at high effort and an xhigh review, because
+its whole content is code. The LPPM sessions also spent many turns on wiring that no check
+catches (`harvest-lppm.md`, items W1–W3).
+
+## 2. The idea
+
+A scene is data. Code is written once, as a small set of **primitives** (forms of grains),
+**looks** (shaders), **motions** and **recipes**, each reviewed once. A scene names its parts,
+looks, cameras, steps and labels in a **spec** (`scene.yaml`). A compiler checks it and builds
+it for two targets: the talk stage and Scienced.
+
+| layer | what | written by | reviewed by |
+|---|---|---|---|
+| primitive, look, motion | JS module in `lib/engine/` (pure functions; a look is a shader pair) | Fable, high (new); Opus, high (moved from a builder) | Opus, xhigh |
+| recipe | a parametrised fragment of spec (`lib/engine/recipes/*.yaml`) | Opus or Sonnet | the checks (§7) |
+| scene spec | `<unit>/scene.yaml` | Sonnet or Opus, by editing | the checks (§7); the owner looks at the goldens |
+| compiler, targets, checks | `lib/engine/*.mjs`, `bin/visuals.mjs` | Opus, high | Opus, xhigh |
+
+A spec that passes every check in §7 needs no xhigh review.
+
+## 3. The spec
+
+One file per unit, `<unit>/scene.yaml`, validated by `lib/engine/scene.schema.json`
+(JSON Schema 2020-12). An example, the `lhc-fcc-rings` scene as migrated (§9):
+
+```yaml
+spec: 1
+id: lhc-fcc-rings
+version: 1.0.1
+title: The LHC and the proposed FCC under the land round Geneva
+licence: …           # as visual.json
+credit: Map data © OpenStreetMap contributors; Natural Earth
+type: lhc-fcc-rings   # the stage type it registers (a talk's object keeps working)
+name: rings           # the step bus name, the pins' `of`
+seed: 7
+rng: shared           # one random stream through the parts, in order (§3.2)
+thin: { ref: 300000, power: 0.5 }   # count × min(1, budget/ref)^power at a tier
+
+inputs:
+  map: { path: input/accel_map.json, sha256: a6619a1c…, licence: ODbL 1.0 …, provenance: … }
+
+params:               # the object's fields a talk may set (defaults); `$name` refers to one
+  scale: 2.2
+  depth: 0.08
+  lhcDepth: 100
+  fccDepth: 200
+  lap: 14
+  fccColor: '#ff9a5c'
+
+frame:                # how input coordinates become the object's frame
+  map: { east: x, north: -z, scale: $scale }
+
+parts:
+  - id: lines
+    role: context
+    form: polylines           # primitive
+    from: map.lines           # input path; each line's own grains, color, alpha, width, dash
+    grains: { per: grains, factor: 1.3 }
+    size: 2.0
+  - id: ground
+    role: context
+    form: disc-fill
+    centre: map.rings.0.c
+    radius: { add: [map.rings.0.r, 6] }
+    count: 42000
+    color: '#8fa8e8'
+    alpha: 0.2
+    size: 1.4
+  - id: fcc
+    role: principle
+    form: ring
+    centre: map.rings.0.c
+    radius: map.rings.0.r
+    depth: { mul: [-$fccDepth, $depth] }
+    dash: { count: 90, duty: 0.55 }
+    count: 26000
+    color: $fccColor
+    size: 2.6
+  - id: beams
+    role: principle
+    form: ring
+    radius: map.km
+    depth: { mul: [-$lhcDepth, $depth] }
+    count: 22000
+    motion: { orbit: { lap: $lap, lanes: [{ dir: 1, color: '#9cc4ff', offset: 0.22 }, { dir: -1, color: '#ffffff', offset: -0.22 }], trains: 18 } }
+  # … the LHC tunnel, the shafts (form: column), the cluster at Point 8
+
+anchors:              # named places, in the object's frame or on a part
+  p8:      { part: shafts.p8, at: middle }
+  lhc:     { map: [-0.95 km, 0.45 km], depth: lhc }
+  …
+
+steps:                # the bus value → what shows; fades in world seconds
+  0: { show: none, fade: 0.8 }
+  1: { show: all, fade: 0.8 }
+  2: { show: all, swing: { deg: 7, period: 96, ease: 12, pivot: centre } }
+
+labels:               # words pinned to anchors, drawn by <VisualLabels> as HTML
+  - { anchor: lhc, text: LHC, side: left }
+  - { anchor: fcc, text: FCC, side: right }
+
+presets:              # cameras: as visual.json's, plus generated paths (§3.4)
+  look: { at: [10.56, -10.024, 44.912], dist: 61.317, yaw: 20.478, pitch: 31.384, steps: { rings: 1 } }
+  after:
+    path: { recipe: ease-out, from: clip-end, to: look, over: 24, keys: 20, lead: 1.2 }
+    steps: { rings: 2 }
+
+budget: { grains: 113000, drawCalls: 1, frameMs: { weak: 4, strong: 1 } }
+```
+
+### 3.1 Parts
+
+A part is `{ id, form, role, look?, motion?, show?, … }`; the rest are the form's own
+parameters. Each form is a pure function `(params, rng, env) → GrainSet`: typed arrays of
+position, colour, size, alpha, seed, a motion kind and four motion floats, and optionally a
+normal and an edge flag. No three.js in a form, so the same code runs in the browser (the stage)
+and in Node (the checks, the Scienced export, the lock file).
+
+The first forms are the ones the library already draws:
+
+| form | grains on … | from |
+|---|---|---|
+| `points` | a data input's points (Int16 / Float32, with parts) | lis-module, lhcb-shaded, globe |
+| `polylines` | lines from an input, dashed or not, with jitter | lhc-fcc-rings, globe coasts |
+| `ring`, `arc` | a circle or great/small-circle arc, dashed, with lanes | lhc-fcc-rings, globe arcs |
+| `disc-fill`, `box-fill`, `sphere-fill`, `shell` | an area or volume, even or Gaussian | lhc-fcc-rings ground, pentaquark skins |
+| `column` | a vertical line (a shaft) | lhc-fcc-rings |
+| `cluster` | a Gaussian knot | lhc-fcc-rings P8, pentaquark quarks |
+| `tower-field` | a table's rows as towers, height and colour by a class | pentaquark-channels |
+| `packets` | travelling bunches along a part's path, with a tail | globe arcs, lis-module pulses |
+| `glyph-panel`, `label` | HTML, not grains: labels and panels pinned to anchors | the label components |
+| `builder` | an existing library builder, embedded with its object | the escape hatch (`hex-board`) |
+
+`role` is required: `principle` (the thing explained), `context` (what places it: a ground line,
+a coast), `label`. `atmosphere` is not a valid value; the lint (§7.6) also judges `context`.
+
+### 3.2 Determinism
+
+- `seed` and `rng` fix the randomness. `rng: shared` gives one mulberry32 stream that the parts
+  read in order, then the per-grain seeds: the order a hand-written builder drew in, so a
+  migrated unit can give the same grains bit for bit. `rng: part` (the default for new scenes)
+  seeds each part from `hash(seed, id)`, so adding a part does not move the others' grains.
+- `visuals compile ID` writes `scene.lock.json`: per part, per tier, the grain count and the
+  sha256 of its arrays. It is a golden that needs no GPU, compared exactly, in CI.
+- Inputs are pinned by sha256; the compiler refuses a mismatch.
+
+### 3.3 Looks
+
+A look is a vertex/fragment pair with named uniforms. A scene's parts share a draw call per look
+in use. The first looks:
+
+| look | what | from |
+|---|---|---|
+| `grains` | soft additive disc, slow shallow twinkle, near fade | `lib/grains.js` `PLACE` |
+| `crisp` | a disc with a one-pixel edge, sub-pixel coverage | globe 2.0.0's `disc()` |
+| `schematic` | lit grains: a key light on the normal, edge gain, no twinkle (the photoreal schematic) | lis-module 1.2.0, lhcb-shaded |
+| `glow` | a wide soft halo for packets and hot cores, capped in size and in summed light | globe's sparks, lis pulses |
+
+Motions are shader branches selected per grain: `still`, `orbit` (round a ring, by lane),
+`travel` (along a part's path, with a head and a tail), `swing` (the whole form, ± degrees), and
+`reveal` (a grain's arrival time, for timelines).
+
+### 3.4 Cameras
+
+`presets` keep the library's format (`{ at, dist, yaw, pitch, path?, steps?, clicks?, note }`;
+`visuals pose` and `<VisualAfterClip>` read them). A `path` may instead be a generator the
+compiler expands into explicit keys, so the stage needs no change:
+
+- `ease-out { from, to, over, keys, lead }`: the clip→live hand-off (first key twice at 0 s);
+- `orbit { around, deg, period }`, `dolly { from, to, over }`;
+- `journey { stops: [preset…], dwell }`: the zoom-in (PET ring → crystal → photon pair).
+
+### 3.5 Steps and timelines
+
+The bus value selects a state: which parts show, their fades, the form's `swing`. A state may
+carry a `timeline`: `[{ at: s, show: part | part.where(class=observed), over: s }]`, played on
+each arrival at that step, with `api.busy` true until its last entry ends (so shots and the
+cover wait). `clicks` on a preset map a slide's clicks to steps, as in the preview deck.
+
+### 3.6 Labels
+
+`labels` are words pinned to anchors, drawn as HTML by one component, `<VisualLabels of="<name>"
+unit="<id>">`, which reads the compiled spec. A label can `rise-with` a part (it comes up with
+its tower), carry `side`, `class` and a `legend`. This replaces `PentaquarkChannelLabels` and
+`AugustasLabels` as data; `<VisualPin>` stays for one-off words in a deck.
+
+### 3.7 Budgets and data
+
+`budget` states grains at tier 0, draw calls and GPU frame times on the weak proxy and the strong
+GPU. `thin` says how a part's count falls with the tier. Large data (`points` inputs) stays on the
+`visuals-data` release, pinned and fetched as now.
+
+### 3.8 Recipes
+
+A recipe is spec with parameters, expanded by the compiler (`use: <recipe>` with `with: {…}`).
+The ones the talks keep asking for:
+
+| recipe | expands to | first use |
+|---|---|---|
+| `clip-handoff` | a preset at the clip's last view, an `ease-out` path, a `drift` preset, step 2 = swing | lhc-fcc-rings |
+| `zoom-journey` | a `journey` path through presets, a part revealed per stop | pet-ring (Scienced) |
+| `sequence-light` | a timeline lighting nodes in an order (by distance from a hub, or a list), a spark each | globe institutes |
+| `tower-field` | a `tower-field` part, its labels rising with each tower, a legend | pentaquark-channels |
+| `portrait-board` | an embedded `hex-board` builder with a board from the deck's options | LDFK, LPPM team |
+| `packets-on-arcs` | arcs from a hub, packets travelling on them, a pin at each end | globe projects, lis pulses |
+
+## 4. The compiler
+
+`node bin/visuals.mjs compile ID` (and `compile --all`, `compile --check`):
+
+1. Read `scene.yaml`; expand recipes and `$param` references; validate against the schema.
+2. Check inputs by sha256; resolve input paths (`map.rings.0.c`).
+3. Run every part's form in Node at each tier; write `scene.lock.json` (§3.2).
+4. Write `scene.json` (the normalised spec, the browser's import; embedded inputs inline) and
+   **generate `visual.json`** from it (`spec: "scene.yaml"`, version, builders, object, steps,
+   presets with paths expanded, budget, inputs). Every existing verb (`preview`, `shot`,
+   `golden`, `diff`, `validate`, `export scienced`, `pose`) keeps working unchanged.
+5. `validate` fails when `scene.json` or `visual.json` is older than `scene.yaml` (a hash of the
+   source is recorded in both).
+
+A spec unit's `builder.js` is three lines:
+
+```js
+import scene from './scene.json'
+import { specUnit } from '../lib/engine/stage.js'
+export const { install, VERSION, layout } = specUnit(scene)
+```
+
+## 5. Target: the talk stage
+
+`specUnit(scene)` registers one builder under `scene.type` with `fields: ['pos', 'name']`. At
+build it runs the forms (with the tier's thinning), makes one `Points` per look, compiles each
+look's shader with the motions in use, and returns the stage's parts: `group`, `update(t)` (fades,
+timelines, swing, uniforms), `api.busy`, `anchors`, `frameScale`, `dispose`. It warms hidden for
+three frames, sends pins (`slidev-visuals:pin`) and a label's `levels`, and guards every object
+field with `sane()`. Nothing in the stage changes for this target.
+
+## 6. Target: Scienced
+
+`visuals export scienced ID` already writes an explainer folder from a stage visual's data
+(`docs/visuals/scienced-export.md`). For a spec unit it takes the grains from the compiler in
+Node instead of from a data file: each part becomes a toggle node `<id>_<part>` (POINTS with
+`COLOR_0`, quantised, meshopt), presets become `cam_<preset>`/`look_<preset>` empties, steps
+become node sets, labels become anchor empties, and the `explainer.json` skeleton gets a step per
+preset. Motions that the stock viewer cannot draw (orbit, travel) are exported at their rest pose
+and listed in the contract.
+
+### 6.1 Aligned with Scienced's draft
+
+Scienced has its own scene language, the **Explainer Draft** (`packages/core/src/explainers/draft.ts`
+at the pinned checkout da3c6b3; compiled by `pnpm explainer:compile`): solid parts (`box`,
+`sphere`, `cylinder`, `cone`, `torus`, `capsule`, `tube`, `arrow`, `group`) with a palette swatch
+and a finish, motions (`spin`, `swing`, `bob`, `pulse`, `travel`) as glTF clips, and steps with
+`show`, `play`, `labels: [{ part, text }]`, `facts` and a placed camera. pet-scanner and
+timepix-chip already build "one world, two models": a draft for the body, compiled by Scienced,
+merged with hand-built nodes. The spec takes the draft's vocabulary wherever the two meet, so one
+spec names the same things in both places:
+
+| spec | Scienced draft / manifest | note |
+|---|---|---|
+| part `id` | part `id`, node `<unit>_<id>` | ids follow the draft's `^[a-z][a-z0-9_]{0,39}$` |
+| solid part: `shape: box \| sphere \| cylinder \| cone \| torus \| capsule \| tube \| arrow`, `finish` | the draft's part, as is | on the stage drawn as grains on the surface with the `schematic` look |
+| `color` as a swatch name (`steel`, `cobalt`, `sky`, …) or hex | the 16 swatches only | hex is allowed on grains; a solid part takes a swatch |
+| grain part (`points`, `ring`, …) | a POINTS node with `extras.grains` (the grains hook) | not expressible in the draft: written into the glb beside it |
+| motion `spin`, `swing`, `bob`, `pulse`, `travel` | the draft's tracks of the same names → clips | `orbit` exported at rest; `travel` of grains as a clip of their node |
+| step `{ show, play, labels, title, body, facts }` | manifest step | `title`, `body`, `facts` used only by Scienced; ≤ 8 labels, ≤ 4 facts |
+| preset `{ at, dist, yaw, pitch }` | step `camera: { position, target, fov }` (placed) | `lib/export/scienced.mjs:273`'s conversion; fov 54.8° at 16:10 |
+| preset `path` | none: Scienced eases 1.4 s between steps | the export takes the path's last key |
+| label `{ anchor, text }` | `labels: [{ anchor: node, text }]`; an anchor is an empty `label_<anchor>` | Scienced writes labels in capitals and stacks them itself |
+
+The Scienced target writes the solid parts as a draft (`<id>.draft.json`), compiles it with the
+pinned checkout, merges the grain parts and the camera empties with `lib/scienced/gltf.mjs`, and
+checks the result with `lib/scienced/check.sh` (≤ 32 toggles, ≤ 12 MB, every reference
+resolved). The schema enforces Scienced's limits on a spec that names `targets: [scienced]`.
+
+## 7. The checks
+
+`node bin/visuals.mjs gate ID` runs all of them and writes `<unit>/gate.json`:
+
+1. **schema**: `scene.yaml` against `scene.schema.json`, and the expanded spec again.
+2. **compile**: twice, the same `scene.lock.json`; equal to the committed lock.
+3. **budget**: grains per tier from the lock against `budget.grains` and the engine's tier
+   budgets (300k, 160k, 60k, 30k); draw calls = looks in use against `budget.drawCalls`.
+4. **probe**: `visuals shot ID --probe` on the GPU (d3d12) at tier 0 and on llvmpipe at tier 2
+   (the weak proxy): worst and mean frame ms over the presets against `budget.frameMs`, and no
+   frame over 100 ms on arrival. Under the render lock.
+5. **golden**: `visuals shot` and `diff` against `golden/` (the library's tolerances).
+6. **style lint** (the owner's schematic steer), from the spec and the goldens:
+   - error: a part whose `role` is not `principle`, `context` or `label`; a form or an id from
+     the scenery list (`sky`, `stars`, `starfield`, `nebula`, `fog`, `haze`, `terrain`,
+     `landscape`, `cavern`, `room`, `building`, `tree`, `cloud`, `backdrop`, `environment`);
+   - warning: `context` parts over 40 % of the grains, or any `context` part brighter than
+     the dimmest `principle` part; more than 12 parts; a preset whose golden has more than 6 % of
+     its pixels near white (luma > 235: a blown-out glow) or a mean luma over 70 behind a label's
+     box (words over a busy picture).
+   - `lint.allow: [{ rule, part, why }]` in the spec silences one warning with a stated reason.
+
+A spec change that passes 1–6 with no new warnings is merged on the checks alone. New
+primitives, looks, motions and engine code keep the xhigh review.
+
+## 8. Model routing
+
+Written into `docs/visual-engine/routing.md`, the library README and the Fable brief:
+
+| work | model, effort |
+|---|---|
+| a new primitive, look or motion; a shader; a new bake from raw geometry | Fable, high |
+| composing a scene: editing a spec, a recipe, presets, labels, budgets | Sonnet or Opus, medium |
+| compiler, targets, checks, engine fixes | Opus, high; their review before a tag Opus, xhigh |
+| plumbing: pins, data uploads, zips, release notes | Sonnet, low |
+| judging the goldens' look | Opus, medium (the owner decides) |
+
+A scene needs Fable only when a check says a primitive is missing, or the owner asks for a look
+no primitive gives.
+
+## 9. Migration
+
+One release at a time, each unit to its current goldens (§7.5 tolerances) or with its
+difference explained in its CHANGELOG:
+
+1. `visuals-v0.10.0`: the engine (compiler, stage target, checks) and `lhc-fcc-rings` 1.0.1,
+   `pentaquark-channels` 1.0.1, `globe` 2.0.1 as specs.
+2. `visuals-v0.11.0`: the Scienced target from specs; `pet-scanner`, `bubble-chamber`,
+   `timepix-chip` to their published bytes (or the difference explained); `lhcb-mesh`.
+3. Later: `lis-module`, `lhcb-shaded` (needs `schematic` with normals), `pentaquark`,
+   `pentaquark-interiors`, `augustas-flow`, `hex-board` (needs the stage's `ctx.layer()`, rc.9).
+
+Scene cores (`kind: core`) stay modules; a core becomes a spec only when it is next redesigned.
+
+## 10. The LPPM harvest and the engine fixes
+
+The full list, each with its owner and its test: `docs/visual-engine/harvest-lppm.md`. In short:
+
+- **Engine (rc.9):** the guard steps the pixel ratio back up after a sustained good run
+  (recovery with hysteresis), `?stage-guard=off`; `ctx.layer()` for builders that draw after the
+  post-processing (hex-board's pictures, instead of `canvas.__space`); plates per click state
+  (`NN-cK-plate.mp4`) and the fallback picking the click's plate; a plate's fingerprint hashing
+  only what is drawn (not the notes); the three venue-suite flakes made independent of timing.
+- **Talk tools (an outreach_talks branch, merged after 21 Dec):** `talk check` finds and
+  restores a talk's lost `path: /packages/stage` in `pnpm-lock.yaml`; the render lock as a queue
+  with a priority; a second worktree per talk; lint rules for the wiring traps (a station named
+  by id with an absolute `look.target`, three hold keys under a black dip, steps left on).
+- **Library:** the label components become `labels` in specs; `RestWorld`, `SlowDrift`,
+  `LoopTile`, `AtClipEnd` become recipes or library components.
+
+## 11. Constraints
+
+- LPPM speaks on Mon 21 Dec: no talk's pin moves before then, and outreach_talks `main` is not
+  changed.
+- rc.9 and `visuals-v0.10.0` are tagged only after an Opus xhigh review, green CI on the exact
+  commit, and a tag notice to Home.
+- No model names in files or commits; no branch on origin deleted.
+
+## 12. Decisions
+
+Taken without the owner (AFK rule); to change one, edit here and the code.
+
+1. **YAML source, JSON compiled and committed.** The browser imports JSON; no YAML parser ships
+   in a deck. `validate` catches a stale compile.
+2. **`visual.json` is generated for spec units,** so the library's verbs and tests stay as they
+   are and a spec unit and a code unit sit side by side.
+3. **Forms are pure JS without three.js,** so one implementation serves the stage, Scienced and
+   the checks; the lock file is a renderer-independent golden.
+4. **The migrated units keep their type names and object fields,** so a talk's `space.json`
+   needs no edit; a migration is a patch version when its goldens pass.
+5. **`rng: shared` exists only for migrations;** new scenes use per-part streams.
+6. **The lint is a gate with stated exceptions** (`lint.allow`), not a judgement of taste: it
+   flags what the owner's steer names (scenery, atmosphere, glare, busy backgrounds behind words).
