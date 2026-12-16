@@ -55,6 +55,10 @@
 //                                     scienced unit) writes Scienced's explainer.json and scene.glb, and the bare layout
 //                                     (scienced.layout: bare) explainer.json, scene.glb and its module's stats.json,
 //                                     --check against the build's pins (scene.yaml visual.build.outputs)
+//   visuals catalogue [list | search WORDS | show ID | build [--fetch curated|all] [--no-fetch]]
+//                                     what exists, before building anything: units, shots, sounds, the talks' clips
+//                                     and the curated finales and sounds (catalogue/accepted.yaml); build writes
+//                                     catalogue/index.json and index.html with a preview per entry (README, "Catalogue")
 //   visuals compile ID… | --all [--check]
 //                                     a scene spec (<id>/scene.yaml, lib/engine/) → scene.json, scene.lock.json and a
 //                                     generated visual.json; --check writes nothing and exits 1 if the committed files
@@ -577,6 +581,8 @@ if (MAIN) {
       const g = existsSync(join(v.dir, 'golden', 'golden.json')) ? JSON.parse(readFileSync(join(v.dir, 'golden', 'golden.json'), 'utf8')) : null;
       say(`${v.id}@${v.version}  core: ${v.module} (${v.entry}), slidev-addon-visuals/${v.id}\n  presets: ${Object.entries(v.presets).map(([k, p]) => `${k} ${p.t} s`).join(', ')}\n  golden: ${g ? `${Object.keys(g.frames).length} frames at ${g.version}` : 'none'}`);
     }
+  } else if (verb === 'catalogue') {
+    process.exitCode = (await import('../lib/catalogue-cli.mjs')).main(argv.slice(1), say, fail);
   } else if (verb === 'validate') {
     let n = 0;
     for (const v of everything) { const p = problems(v); n += p.length; say(`${v.id}@${v.version}${isCore(v) ? ' (core)' : kindOf(v) === 'scienced' ? ' (scienced)' : ''}: ${p.length ? p.join('; ') : 'ok'}`); }
