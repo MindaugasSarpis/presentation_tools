@@ -20,7 +20,9 @@ its own). A deck pins the addons it uses and the CLI to the same tag.
   name, and the last 10 finished; `queue cancel ID`; `queue run [--wait-max S]
   -- CMD` is submit + wait, the one-line replacement for `flock <lock> CMD`.
   A worker that dies leaves its job `failed` ("worker lost"); racing
-  submits start one worker; jobs are kept 7 days. Stdlib only.
+  submits start one worker; jobs are kept 7 days. A job file stores an
+  allowlist of the submitter's environment plus `--env`/`--env-from-shell`;
+  tokens, keys and secrets are never written. Stdlib only.
 
 ## v0.12.1 — 2026-11-10
 

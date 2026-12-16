@@ -270,3 +270,44 @@ def test_default_names_and_priorities():
     assert queue.default_priority("pnpm talk deploy") == 0
     assert queue.default_priority("pnpm stage:record") == 1
     assert queue.default_priority("blender") == 3
+
+
+SECRETS = {"GH_TOKEN": "ghp_sekrit1", "NPM_TOKEN": "sekrit2", "OPENAI_API_KEY": "sekrit3",
+           "MY_SECRET_THING": "sekrit4", "ANTHROPIC_API_KEY": "sekrit5", "SLIDEV_UPLOAD_TOKEN": "sekrit6"}
+
+
+def test_a_job_file_keeps_only_the_allowlist_and_never_a_secret(q, monkeypatch, capsys, tmp_path):
+    for k, v in {**SECRETS, "UNLISTED_VAR": "nope", "CARRIED": "yes", "SLIDEV_X": "kept",
+                 "LC_TIME": "C", "XDG_RUNTIME_DIR": "/run/x"}.items():
+        monkeypatch.setenv(k, v)
+    out = tmp_path / "env.txt"
+    assert queue.main(["run", "--env-from-shell", "CARRIED", "--env", "PLAIN=1", "--",
+                       "sh", "-c", f"env > {out}"]) == 0
+    [rec] = q.all_jobs()
+    raw = q.job_path(rec["id"]).read_text()
+    assert not any(v in raw for v in SECRETS.values())
+    assert "UNLISTED_VAR" not in rec["env"]
+    assert {k: rec["env"][k] for k in ("CARRIED", "PLAIN", "SLIDEV_X", "LC_TIME", "XDG_RUNTIME_DIR", "PATH")} == {
+        "CARRIED": "yes", "PLAIN": "1", "SLIDEV_X": "kept", "LC_TIME": "C", "XDG_RUNTIME_DIR": "/run/x",
+        "PATH": os.environ["PATH"]}
+    seen = out.read_text()
+    assert "CARRIED=yes" in seen and "HOME=" in seen
+    assert not any(v in seen for v in SECRETS.values())          # nor in the job's environment
+    worker_env = Path(f"/proc/{q.worker()['pid']}/environ").read_bytes()
+    assert not any(v.encode() in worker_env for v in SECRETS.values())   # nor in the worker's
+    assert oct(q.root.stat().st_mode & 0o777) == "0o700" and oct(q.jobs.stat().st_mode & 0o777) == "0o700"
+    assert oct(q.job_path(rec["id"]).stat().st_mode & 0o777) == "0o600"
+
+
+@pytest.mark.parametrize("args", [
+    ["--env-from-shell", "GH_TOKEN"], ["--env-from-shell", "NPM_TOKEN"], ["--env-from-shell", "OPENAI_API_KEY"],
+    ["--env-from-shell", "MY_SECRET_THING"], ["--env", "DEPLOY_TOKEN=x"], ["--env", "client_secret=x"],
+])
+def test_a_secret_passed_on_purpose_is_refused(q, monkeypatch, capsys, args):
+    for k, v in SECRETS.items():
+        monkeypatch.setenv(k, v)
+    assert queue.main(["submit", *args, "--", "true"]) == 2
+    assert "never written to a job file" in capsys.readouterr().err
+    assert q.all_jobs() == []
+    with pytest.raises(queue.SecretEnv):
+        q.submit(["true"], extra_env={args[1].split("=")[0]: "x"})

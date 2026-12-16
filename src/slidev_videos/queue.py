@@ -8,7 +8,7 @@ caller submits a job and gets its id at once; one worker per machine runs
 the jobs one at a time, by priority, then submit time, each under the same
 flock, so a hand-run `flock <lock> …` and the queue still exclude each other.
 
-    slidev-videos queue submit [--name N] [--priority P] [--cwd D] [--env K=V …] -- CMD …
+    slidev-videos queue submit [--name N] [--priority P] [--cwd D] [--env K=V …] [--env-from-shell K …] -- CMD …
     slidev-videos queue wait ID [--timeout S]
     slidev-videos queue run [--wait-max S] [--name N] [--priority P] -- CMD …   (submit + wait)
     slidev-videos queue status [--json]
@@ -17,7 +17,7 @@ flock, so a hand-run `flock <lock> …` and the queue still exclude each other.
 State lives in $XDG_STATE_HOME/slidev-render-queue (default
 ~/.local/state/slidev-render-queue):
 
-    jobs/<id>.json    the job: command, cwd, environment, state
+    jobs/<id>.json    the job: command, cwd, environment (an allowlist), state
                       (queued, running, done, failed, cancelled), exit code,
                       start, end, the worker's pid; written atomically
     jobs/<id>.log     the command's stdout and stderr
@@ -229,6 +229,50 @@ def kill_group(pid, start, sig=signal.SIGTERM) -> bool:
         return False
 
 
+# ---------------------------------------------------------------- the job's environment
+# A job file stores only these of the submitter's variables (no tokens on disk), plus what
+# --env and --env-from-shell name; the worker lays them over its own minimal environment.
+ENV_NAMES = frozenset((
+    "PATH", "HOME", "USER", "LANG", "TZ", "DISPLAY", "WAYLAND_DISPLAY", "LD_LIBRARY_PATH",
+    "NODE_OPTIONS", "NODE_PATH", "PNPM_HOME", "CONDA_PREFIX"))
+ENV_PREFIXES = ("LC_", "XDG_", "SLIDEV_", "OUTREACH_", "TALK_", "VISUALS_", "MESA_", "LIBGL_",
+                "GALLIUM_", "npm_config_", "PYTHON", "MAMBA_")
+# the worker's own base for every job
+BASE_NAMES = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TMPDIR")
+
+
+def secret_name(name: str) -> bool:
+    """A variable that is never written to a job file: GH_TOKEN, *_TOKEN, *_KEY, *SECRET*, ANTHROPIC_*."""
+    n = name.upper()
+    return (n in ("GH_TOKEN", "GITHUB_TOKEN") or n.endswith("_TOKEN") or n.endswith("_KEY")
+            or "SECRET" in n or n.startswith("ANTHROPIC_"))
+
+
+def allowed_name(name: str) -> bool:
+    return (name in ENV_NAMES or name.startswith(ENV_PREFIXES)) and not secret_name(name)
+
+
+class SecretEnv(ValueError):
+    pass
+
+
+def job_env(base: dict, extra: dict | None = None) -> dict:
+    """The variables a job file stores: the allowlisted part of `base`, then `extra` (the
+    caller's --env and --env-from-shell). A secret name in `extra` raises SecretEnv."""
+    bad = sorted(k for k in (extra or {}) if secret_name(k))
+    if bad:
+        raise SecretEnv(f"{', '.join(bad)}: a token, key or secret is never written to a job file "
+                        f"(names matching GH_TOKEN, *_TOKEN, *_KEY, *SECRET*, ANTHROPIC_*)")
+    return {**{k: v for k, v in base.items() if allowed_name(k)}, **(extra or {})}
+
+
+def base_env() -> dict:
+    """The worker's minimal environment, under each job's stored one."""
+    env = {k: os.environ[k] for k in BASE_NAMES if k in os.environ}
+    env.setdefault("PATH", "/usr/local/bin:/usr/bin:/bin")
+    return env
+
+
 # ---------------------------------------------------------------- the queue
 
 def default_name(cmd: list[str]) -> str:
@@ -258,7 +302,7 @@ class Queue:
         self.tickets_dir = Path(f"{self.lock}.q")
 
     def mkdirs(self) -> None:
-        # private: a job file holds its submitter's environment
+        # private: a job file holds part of its submitter's environment
         self.root.parent.mkdir(parents=True, exist_ok=True)
         self.root.mkdir(exist_ok=True, mode=0o700)
         self.jobs.mkdir(exist_ok=True, mode=0o700)
@@ -316,14 +360,18 @@ class Queue:
         return hits[0] if len(hits) == 1 else None
 
     def submit(self, cmd: list[str], *, name: str | None = None, priority: int | None = None,
-               cwd: str | None = None, env: dict | None = None) -> tuple[dict, bool]:
-        """Write a queued job; start a worker if none is alive. -> (job, started a worker)."""
+               cwd: str | None = None, env: dict | None = None, extra_env: dict | None = None
+               ) -> tuple[dict, bool]:
+        """Write a queued job; start a worker if none is alive. -> (job, started a worker).
+        `env` (default: this process's) is cut to the allowlist; `extra_env` is kept whole, but a
+        secret name in it raises SecretEnv before anything is written."""
+        stored = job_env(os.environ if env is None else env, extra_env)
         name = name or default_name(cmd)
         rec = {
             "id": None, "name": name,
             "priority": priority if priority is not None else default_priority(name),
             "cmd": list(cmd), "cwd": str(Path(cwd or os.getcwd()).resolve()),
-            "env": dict(os.environ if env is None else env),
+            "env": stored,
             "submitted": now_iso(), "submitted_ns": time.time_ns(), "submitter_pid": os.getpid(),
             "state": "queued", "exit": None, "start": None, "end": None, "start_ts": None, "end_ts": None,
             "worker_pid": None, "worker_start": None, "child_pid": None, "child_start": None,
@@ -467,7 +515,7 @@ def spawn_worker(q: Queue) -> None:
     q.mkdirs()
     log = open(q.root / "worker.log", "ab")
     pkg_parent = str(Path(__file__).resolve().parent.parent)
-    env = dict(os.environ)
+    env = {**base_env(), **job_env(os.environ)}       # the worker carries no tokens either
     env["PYTHONPATH"] = pkg_parent + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     env["SLIDEV_RENDER_LOCK"] = str(q.lock)
     env["XDG_STATE_HOME"] = str(q.root.parent)
@@ -649,7 +697,7 @@ class Worker:
     def run(self, job: dict) -> None:
         q = self.q
         jid = job["id"]
-        env = {**job["env"], "SLIDEV_STAGE_SHOTS_LOCKED": str(q.lock), "SLIDEV_RENDER_QUEUE_JOB": jid}
+        env = {**base_env(), **job["env"], "SLIDEV_STAGE_SHOTS_LOCKED": str(q.lock), "SLIDEV_RENDER_QUEUE_JOB": jid}
         self.say(f"{jid}: start {job['name']} (priority {job['priority']})")
         p = None
         rc, error = None, None
@@ -929,6 +977,10 @@ def _add_job_args(p: argparse.ArgumentParser) -> None:
                    help="0 deploy/ready, 1 record, 2 shots/review, 3 the rest (default: from the name)")
     p.add_argument("--cwd", help="directory to run in (default: here)")
     p.add_argument("--env", action="append", default=[], metavar="K=V", help="set a variable for the command (repeatable)")
+    p.add_argument("--env-from-shell", action="append", default=[], dest="env_from_shell", metavar="K",
+                   help="carry this variable from here to the command (repeatable); the job file keeps only an "
+                        "allowlist of the rest (PATH, HOME, LANG, LC_*, XDG_*, SLIDEV_*, …); tokens, keys "
+                        "and secrets are refused")
     p.add_argument("command", nargs=argparse.REMAINDER, help="the command, after --")
 
 
@@ -974,12 +1026,24 @@ def main(argv: list[str] | None = None) -> int:
         if not cmd:
             print(f"queue {args.verb}: no command (slidev-videos queue {args.verb} -- CMD …)", file=sys.stderr)
             return 2
-        env = {**os.environ, **_parse_env(args.env)}
+        extra = {}
+        for k in args.env_from_shell:
+            if k in os.environ:
+                extra[k] = os.environ[k]
+            else:
+                print(f"queue: --env-from-shell {k}: not set here; left out", file=sys.stderr)
+        extra.update(_parse_env(args.env))
+        try:
+            job_env({}, extra)
+        except SecretEnv as e:
+            print(f"queue {args.verb}: refused: {e}", file=sys.stderr)
+            return 2
+        env = {**os.environ, **extra}
         if args.verb == "run" and held_by_caller(q.lock):
             # already inside the slot (a queue job, `flock <lock> …`, talk render): queueing would deadlock
             print(f"queue: inside the render slot already; running directly", file=sys.stderr)
             return exit_code(subprocess.call(cmd, cwd=args.cwd, env=env))
-        rec, started = q.submit(cmd, name=args.name, priority=args.priority, cwd=args.cwd, env=env)
+        rec, started = q.submit(cmd, name=args.name, priority=args.priority, cwd=args.cwd, extra_env=extra)
         ahead = len([j for j in q.queued() if q.order(j) < q.order(rec)])
         print(f"queue: {rec['id']} ({rec['name']}, priority {rec['priority']}) queued, {ahead} ahead; "
               + ("started a worker" if started else "the worker is running")

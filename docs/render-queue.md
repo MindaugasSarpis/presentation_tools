@@ -62,7 +62,9 @@ argv with no lock; the priority, name and `--wait-max` are the ones
    ```
 
    The job runs in `render_run`'s `cwd` (the queue takes the caller's
-   directory) with `render_run`'s `env`, and its output comes back through
+   directory) with the allowlisted part of `render_run`'s `env` (the GL
+   settings are `SLIDEV_STAGE_*`, so they pass; a variable outside the
+   list needs `--env-from-shell K` in `argv`), and its output comes back through
    `run(..., log=True)` as before: `queue run` streams the job's log to its
    stdout.
 

@@ -448,9 +448,18 @@ its submitter.
 - **Priorities** are the talk CLI's: 0 deploy and ready, 1 record (and
   pptx), 2 shots and review, 3 the rest. Without `--priority` the job's
   name decides (`--name`, default the command's first words).
-- **A job** runs in the submitter's directory (`--cwd`) with the
-  submitter's environment (plus `--env K=V`), stdin from `/dev/null`, in a
-  process group of its own, with `SLIDEV_STAGE_SHOTS_LOCKED` set, so the
+- **A job** runs in the submitter's directory (`--cwd`), stdin from
+  `/dev/null`, in a process group of its own. Its job file keeps only an
+  allowlist of the submitter's environment (`PATH`, `HOME`, `USER`, `LANG`,
+  `LC_*`, `TZ`, `DISPLAY`, `WAYLAND_DISPLAY`, `XDG_*`, `SLIDEV_*`,
+  `OUTREACH_*`, `TALK_*`, `VISUALS_*`, `MESA_*`, `LIBGL_*`, `GALLIUM_*`,
+  `LD_LIBRARY_PATH`, `NODE_OPTIONS`, `NODE_PATH`, `PNPM_HOME`,
+  `npm_config_*`, `PYTHON*`, `CONDA_PREFIX`, `MAMBA_*`), plus `--env K=V`
+  and `--env-from-shell K` (repeatable: carries one variable from the
+  caller's shell); the worker lays it over its own minimal environment.
+  A name like `GH_TOKEN`, `*_TOKEN`, `*_KEY`, `*SECRET*` or `ANTHROPIC_*`
+  is never written: left out of the allowlist, refused (exit 2) when
+  passed on purpose. The job runs with `SLIDEV_STAGE_SHOTS_LOCKED` set, so the
   stage tools, `visuals` and `pnpm talk` inside it do not wait for the lock
   again. `queue run` inside a held slot runs the command directly.
 - **The talk CLI's records.** While a job runs the worker writes
@@ -467,7 +476,7 @@ its submitter.
 
 State lives in `$XDG_STATE_HOME/slidev-render-queue` (default
 `~/.local/state/slidev-render-queue`): `jobs/<id>.json` (the command, cwd,
-environment, state `queued`/`running`/`done`/`failed`/`cancelled`, exit
+allowlisted environment, state `queued`/`running`/`done`/`failed`/`cancelled`, exit
 code, start, end, the worker's pid; written atomically, mode 0600) and
 `jobs/<id>.log`, kept 7 days after the job ends; `worker.pid`,
 `worker.lock`, `worker.log`, `queue.lock`. `SLIDEV_RENDER_LOCK` moves the
