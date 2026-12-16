@@ -325,3 +325,18 @@ test('pentaquark-channels: the committed files are a fresh compile; the generate
   assert.equal(now.version, '1.0.1'); assert.equal(now.spec, 'scene.yaml')
   assert.deepEqual(problems({ ...now, dir: UNIT }), [])
 })
+
+test('tower-field: every count goes through env.count (the tier cap\'s dry run: count returns 0, nothing drawn, no number used)', async () => {
+  const { FORMS } = await import('../lib/engine/forms/index.js')
+  const R = resolve(compileScene(UNIT).scene), [part] = R.parts
+  for (const budget of TIER_BUDGETS) {
+    const t = Math.min(1, budget / 105000)
+    let asked = 0, used = 0
+    const dry = FORMS['tower-field'](part.params, { random: () => { used++; return 0.5 } }, { thin: t, count: (n, f = 1) => { asked += Math.round(n * t * f); return 0 }, place: part.place, scale: 1, reveal: part.reveal })
+    assert.equal(dry.count, 0); assert.equal(used, 0, 'no random number drawn')
+    const [{ set }] = grainsOf(R, { budget })
+    // what the cap sums is what the form draws, but for the dashed outlines' skipped half
+    const dashedTiles = part.layout.items.filter((x) => x.class === 'unexplored').length
+    assert.ok(asked >= set.count && asked - set.count <= dashedTiles * Math.round(240 * t), `budget ${budget}: asked ${asked}, drawn ${set.count}`)
+  }
+})

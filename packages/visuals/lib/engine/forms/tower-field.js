@@ -24,6 +24,9 @@
 // (s = random() · 4: the side and the place on it; a dashed class drops every second sixth), then with a height the
 // walls (the side, the place across, the height), the top (x, z) and the edges (s = random() · run: the uprights,
 // then the top's rim), else the stirring grains (x, z). A grain's m: [kind, group, delay, edge].
+// Every count is env.count(n, factor) (n × thin × factor, rounded; the engine's tier cap runs the form once with it
+// returning 0 to sum them): a tile's fill and outline, a tower's walls (face, 4 · width · height), top (face,
+// width²) and edges (rim, their length), a stirring tile's grains. A dashed outline draws about half its count.
 import { rgb } from '../color.js'
 import { MOTION } from '../grainset.js'
 
@@ -88,7 +91,7 @@ export default function towerField(p, { random }, env) {
   for (const t of L.items) {
     const { group, delay } = t, c = colour(t.class), h = t.height, tileDelay = t.tile
     // the tile: a faint fill and its outline (a dashed class's outline is dashed)
-    const nFill = Math.round(n0.fill * thin), nEdge = Math.round(n0.edge * thin)
+    const nFill = env.count(n0.fill), nEdge = env.count(n0.edge)
     for (let i = 0; i < nFill; i++) put(t.x + (random() - 0.5) * W, 0, t.z + (random() - 0.5) * W, [0, 1, 0], 0, group, tileDelay, 0, c.map((v) => v * 0.55))
     for (let i = 0; i < nEdge; i++) {
       const s = random() * 4, k = Math.floor(s), f = (s - k - 0.5) * W
@@ -98,14 +101,14 @@ export default function towerField(p, { random }, env) {
     }
     if (h > 0) {
       // the walls, the top, and their edges
-      const per = n0.face * thin, nWall = Math.round(per * 4 * W * h), nTop = Math.round(per * W * W)
+      const nWall = env.count(n0.face, 4 * W * h), nTop = env.count(n0.face, W * W)
       for (let i = 0; i < nWall; i++) {
         const k = Math.floor(random() * 4), f = (random() - 0.5) * W, y = random() * h
         const [x, z, n] = k === 0 ? [f, -hw, [0, 0, -1]] : k === 1 ? [hw, f, [1, 0, 0]] : k === 2 ? [f, hw, [0, 0, 1]] : [-hw, f, [-1, 0, 0]]
         put(t.x + x, y, t.z + z, n, 1, group, delay, 0, c)
       }
       for (let i = 0; i < nTop; i++) put(t.x + (random() - 0.5) * W, h, t.z + (random() - 0.5) * W, [0, 1, 0], 1, group, delay, 0, c)
-      const run = 4 * h + 4 * W, nE = Math.round(n0.rim * thin * run)
+      const run = 4 * h + 4 * W, nE = env.count(n0.rim, run)
       for (let i = 0; i < nE; i++) {
         const s = random() * run
         if (s < 4 * h) {
@@ -121,7 +124,7 @@ export default function towerField(p, { random }, env) {
       }
     } else {
       // no tower: grains stir just over the tile, lower than any step (height says class, and this one has none)
-      const nStir = Math.round(n0.stir * thin)
+      const nStir = env.count(n0.stir)
       for (let i = 0; i < nStir; i++) put(t.x + (random() - 0.5) * W * 0.9, 0.02, t.z + (random() - 0.5) * W * 0.9, [0, 1, 0], 2, group, delay, 0, c)
     }
   }
