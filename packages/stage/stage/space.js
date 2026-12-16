@@ -28,6 +28,8 @@ import { createHeatMeter } from './heat.js';
 import { STALL } from './stall.js';
 import { frameSkip } from './modes.js';
 import { createFrameGuard } from './guard.js';
+import { createLayers } from './layers.js';
+import { dipOf } from './dip.js';
 
 // The stage: one persistent 3D world under a whole deck. A path of built
 // scenes (stations) stands in an ambient field of dust; slides steer the
@@ -70,7 +72,7 @@ export const DEFAULTS = {   // the keys of `stage.options` (types.js OPTION_KEYS
   reach: 12,             // a pose within this of a station is *at* it: what stands there gathers on arrival
   flight: [1.4, 4.5],    // shortest and longest flight, seconds
   twinkle: 1,            // how far a form's grains swell and fade as they shine, 0 (steady) … 1
-  guard: true,           // false: no frame-rate guard (the pixel ratio and the dust stay as they are on a slow machine)
+  guard: true,           // false: no frame-rate guard (the pixel ratio and the dust stay as they are on a slow machine); 'hold': no step and no watchdog (?stage-guard=hold)
   watchdog: true,        // false: no frame-time watchdog and no stall guard (a machine still slow after the guard keeps its world; stage/watchdog.js, stage/stall.js)
 };
 
@@ -254,6 +256,9 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   let steadyKeys = [[0, 0]], steadyT0 = 0, steadyNow = 0;          // a slide's calm (`steady`): 1 stills every grain's twinkle (stage/twinkle.js)
   const twinkleBase = Math.max(0, num(opt.twinkle, 1));
   const rateFns = new Set();
+  // picture layers (stage/layers.js): drawn after the post chain; a builder takes one with ctx.layer(name), the
+  // composer is handed over once it is made (below). onEvent('picture', { shows }) as one starts or stops showing
+  const layers = createLayers({ renderer, camera, tier, onShows: (shows) => onEvent?.('picture', { shows }) });
   const ctx = {
     records: byId, states: byId, palette: pal, anisotropy: renderer.capabilities.getMaxAnisotropy(), asset: asset || ((s) => s), helpers, twinkle: Math.max(0, num(opt.twinkle, 1)),
     tier, budget: BUDGETS[tier],                       // the grains a builder may draw at this tier
@@ -263,6 +268,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     audio: () => (typeof audio === 'function' ? audio() : null),
     // 'rate': { rate, cameraRate, keys, cameraKeys } as a ramp is set → off()
     on(kind, fn) { if (kind !== 'rate' || typeof fn !== 'function') return () => {}; rateFns.add(fn); return () => rateFns.delete(fn); },
+    // a picture layer, drawn after bloom, tone mapping and the finish (stage/layers.js): one per name, any number of users
+    layer: (name, o) => layers.get(name, o),
   };
   for (const st of space.stations || []) {
     const built = buildStation(st, ctx);
@@ -343,6 +350,10 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // over a duration that grows with the distance. onArrive fires once per flight.
   const fromPos = new Vector3(), fromLook = new Vector3();
   let flightT0 = -1, flightDur = 1.6, arrived = true;
+  // a dip (space.dip, stage/dip.js): while dipHeld the camera holds where the slide before left it (the page is going
+  // black over it), until cutDip() (Stage.vue, when it marks the page black: one wall-clock callback with the black and
+  // the steps) or, in a window that has no such timer, the wall-clock bound dipBound (down + hold); then it cuts
+  let dipHeld = false, dipBound = 0;
   const smoother = (u) => u * u * u * (u * (u * 6 - 15) + 10);
   let firstFrame = true, currentTarget = 'wide', activeStation = firstStation;
   let atStation = null;      // the station the pose stands at, or null out in the open dust
@@ -433,7 +444,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   const overlay = new Scene();
   const overlayPass = new OverlayPass(overlay, camera, { vignette: finish.uniforms.uVignette });
   composer.addPass(overlayPass);
-  canvas.__space = { scene, overlay, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { guardStage = 2; saidSlow = true; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, get post() { return opt.post !== false; } };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
+  layers.attach(composer);   // the picture layers' passes after the overlay, kept last
+  canvas.__space = { scene, overlay, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { qualityHeld = true; saidSlow = true; if (guardStage) setGuard(0); }, get guardDowns() { return guardDowns; }, get qualityHeld() { return qualityHeld; }, set frameDelay(ms) { opt.frameDelay = Math.max(0, Math.min(1000, Number(ms) || 0)); }, get frameDelay() { return opt.frameDelay || 0; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, get post() { return opt.post !== false; } };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
 
   // what builds itself at each station, on arrival
   const selfBuilders = (id) => stations.get(id)?.built.apis.filter((a) => a.assemble) || [];
@@ -481,8 +493,29 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   let lastT = performance.now(), maxFps = null, raf = 0, paused = false, elapsed = 0, disposed = false, frames = 0;
   // another clock the world keeps pace with (a slide's `clock: music`): () => seconds | null
   let clockSrc = null, srcPrev = null;
-  let guardStage = 0;
-  const guard = createFrameGuard();   // stage/guard.js: 2 s windows of wall time, judged by their median frame
+  // the frame-rate guard (stage/guard.js): its step (0 full, 1 at 0.7 of the pixel ratio, 2 at 0.5 with half the dust),
+  // stepped down and back up by its verdicts. Held (holdQuality(), `guard: 'hold'`, ?stage-guard=hold): no step either way
+  // and no watchdog. guardDowns counts the steps down (the check's guardStepped)
+  let guardStage = 0, qualityHeld = opt.guard === 'hold', guardDowns = 0;
+  const guard = createFrameGuard();   // stage/guard.js: 2 s windows of wall time, judged by the share of slow frames
+  const GUARD_SCALE = [1, 0.7, 0.5];
+  let fullDraw = null;
+  // one setter for both ways: the pixel ratio before this frame's render (applyDpr), the dust halved at 2 and given back
+  // below it; a step down gives the watchdog a fresh window with no grace, a step up below 2 disarms it
+  function setGuard(s) {
+    const was = guardStage;
+    if (s === was) return;
+    guardStage = s; guardScale = GUARD_SCALE[s];
+    applyDpr();
+    if (s >= 2) { fullDraw ??= fieldGeo.drawRange.count; fieldGeo.setDrawRange(0, Math.floor(count / 2)); }
+    else if (fullDraw != null) { fieldGeo.setDrawRange(0, fullDraw); fullDraw = null; }
+    if (s > was) guardDowns++;
+    if (s > was) dog.reset(performance.now() / 1000, { grace: 0 });   // the watchdog judges the guard's last step afresh: a full window, no grace
+    // the heat meter measures a trend at one resolution: a new baseline at the new step (a baseline taken at 0.5 made
+    // the guard's step back up read as heat: the rc.9 review's B2)
+    heat.reset(performance.now() / 1000);
+    onEvent?.('guard', { stage: s, from: was, dpr: renderer.getPixelRatio() });
+  }
   // the watchdog: still slow once the guard has done what it can → onEvent('slow') once (Stage.vue hands the
   // slide to its plate and builds the world a tier lower); never under the recorder, which runs slow on purpose
   // (nor in an automated browser: the smokes and shots run on software GL, slow by design). Its own option
@@ -491,7 +524,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   const dogOn = opt.watchdog !== false && !(typeof navigator !== 'undefined' && navigator.webdriver);
   // the heat meter (stage/heat.js): the slow trend of a laptop warming up → onEvent('heat') once; same gate as the watchdog
   const heat = createHeatMeter();
-  let fpsEma = 60, saidSlow = false;
+  let fpsEma = 60, saidSlow = qualityHeld;
   const getDelta = () => { const t = performance.now(); const d = (t - lastT) / 1000; lastT = t; return d; };
   const period = FIELD_BOUNDS.clone().multiplyScalar(2);
   const gather = new Vector3();
@@ -614,20 +647,29 @@ export function createSpace(canvas, container, { space, records = [], palette, o
 
     applyPose(pose, camT);
     if (firstFrame) { curPos.copy(goalPos); curLook.copy(goalLook); firstFrame = false; }
-    if (pathKeys) {
-      // a slide's timed path, on the camera clock; it holds at its last key
-      const pp = pathAt(pathKeys, camT - pathT0);
-      curPos.set(pp.pos[0], pp.pos[1], pp.pos[2]); curLook.set(pp.look[0], pp.look[1], pp.look[2]);
-      if (pp.done && !pathDone) { pathDone = true; arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
-    } else if (flightT0 >= 0) {
-      const u = Math.min((camT - flightT0) / flightDur, 1);
-      const e = smoother(u);
-      flightU = u;
-      curPos.lerpVectors(fromPos, goalPos, e); curLook.lerpVectors(fromLook, goalLook, e);
-      if (u >= 1) { flightT0 = -1; flightU = 0; arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
+    if (dipHeld && performance.now() < dipBound) {
+      // a dip: the camera holds where it stood (no idle drift) until the page is black
     } else {
-      const k = 1 - Math.exp(-3.0 * camDt);   // parked: follow the idle drift
-      curPos.lerp(goalPos, k); curLook.lerp(goalLook, k);
+      if (dipHeld) {
+        // the page is black: the cut. A pose lands at once; a path goes on from its time since the slide's opening
+        dipHeld = false; havePrev = false;
+        if (!pathKeys) { curPos.copy(goalPos); curLook.copy(goalLook); arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
+      }
+      if (pathKeys) {
+        // a slide's timed path, on the camera clock; it holds at its last key
+        const pp = pathAt(pathKeys, camT - pathT0);
+        curPos.set(pp.pos[0], pp.pos[1], pp.pos[2]); curLook.set(pp.look[0], pp.look[1], pp.look[2]);
+        if (pp.done && !pathDone) { pathDone = true; arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
+      } else if (flightT0 >= 0) {
+        const u = Math.min((camT - flightT0) / flightDur, 1);
+        const e = smoother(u);
+        flightU = u;
+        curPos.lerpVectors(fromPos, goalPos, e); curLook.lerpVectors(fromLook, goalLook, e);
+        if (u >= 1) { flightT0 = -1; flightU = 0; arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
+      } else {
+        const k = 1 - Math.exp(-3.0 * camDt);   // parked: follow the idle drift
+        curPos.lerp(goalPos, k); curLook.lerp(goalLook, k);
+      }
     }
     camera.position.copy(curPos); camera.lookAt(curLook); camera.updateMatrixWorld();
     // streaks: only while flying, swelling and dying with the flight, and only
@@ -687,21 +729,21 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       if (p.vis !== want) showPlace(p, want > p.vis ? Math.min(1, p.vis + dt / PLACE_FADE) : Math.max(0, p.vis - dt / PLACE_FADE));
     }
     if (hiMesh) { const k = 1 + 0.12 * Math.sin(elapsed * 3); hiMesh.scale.set(k, k, k); }
-    // frame-rate guard: step the pixel ratio down, then halve the field, if slow —
+    layers.endFrame({ post: opt.post !== false });   // the picture layers some builder asked for this frame
+    // frame-rate guard: step the pixel ratio down, then halve the field, if slow, and back up when the frames have
+    // come back (stage/guard.js: four good windows, not within 10 s of a step down, backing off a step up that failed) —
     // before this frame's render, so the resized canvas is drawn at once (a resize
     // clears it, and a frame of page background showed through)
-    // (wall time, a window's median frame: stage/guard.js; under a cap, the cap's own rate is not slowness)
-    if (opt.guard !== false && guardStage < 2 && guard.feed(wallDt, maxFps)) {
-      guardScale = guardStage === 0 ? 0.7 : 0.5;
-      applyDpr();
-      if (guardStage === 1) fieldGeo.setDrawRange(0, Math.floor(count / 2));
-      guardStage++;
-      dog.reset(performance.now() / 1000, { grace: 0 });   // the watchdog judges the guard's last step afresh: a full window, no grace
+    // (wall time, a window's share of slow frames; under a cap, the cap's own rate is not slowness)
+    if (opt.guard !== false && !qualityHeld) {
+      const v = guard.feed(wallDt, maxFps, guardStage);
+      if (v === 'down' && guardStage < 2) setGuard(guardStage + 1);
+      else if (v === 'up' && guardStage > 0) setGuard(guardStage - 1);
     }
     // `post: false` (?stage-post=off): the scene straight to the screen, no
     // bloom or finish, to tell a post-processing fault from a scene one
     overlayPass.enabled = overlayPass.active;
-    if (opt.post === false) { renderer.render(scene, camera); overlayPass.drawDirect(renderer); }
+    if (opt.post === false) { renderer.render(scene, camera); overlayPass.drawDirect(renderer); layers.drawDirect(renderer); }
     else composer.render(dt);
     if (dogOn && performance.now() - blankAt >= STALL.blankEveryS * 1000) {
       blankAt = performance.now();
@@ -717,7 +759,9 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     get activeStation() { return activeStation; },
     get hero() { return heroId; },
     get atStation() { return atStation; },
-    get flying() { return flightT0 >= 0 || !pathDone; },
+    get flying() { return flightT0 >= 0 || !pathDone || dipHeld; },
+    // the page is black (Stage.vue's dip timer): the camera cuts to the slide's pose on the next frame
+    cutDip() { if (dipHeld) dipBound = 0; },
     get rate() { return worldRate; },
     get cameraRate() { return camRate; },
     get realTime() { return realT; },
@@ -725,6 +769,12 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     get clockLeft() {
       const path = pathKeys && !pathDone && camRate > 0 ? (pathKeys[pathKeys.length - 1].t - (camT - pathT0)) / camRate : 0;
       return Math.max(rampLeft(rateKeys, realT - rateT0), camKeys ? rampLeft(camKeys, realT - camT0) : 0, rampLeft(ambKeys, realT - ambT0), path);
+    },
+    // real seconds until the rate and ambient ramps stop changing (not the path: a rest waits for these alone)
+    // (a ramp whose keys all hold one value changes nothing: every slide sets one, from the rate in force to its own)
+    get rampsLeft() {
+      const left = (keys, t) => (keys.some(([, v]) => v !== keys[0][1]) ? rampLeft(keys, t) : 0);
+      return Math.max(left(rateKeys, realT - rateT0), camKeys ? left(camKeys, realT - camT0) : 0, left(ambKeys, realT - ambT0));
     },
     // how fast the world runs: a number eased to over `over` seconds, or
     // keyframes [[t, rate], …] in seconds from now. camera: the camera's own,
@@ -791,6 +841,10 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       p = p || {};
       const sig = JSON.stringify([key ?? null, p.rate ?? null, p.rateEase ?? null, p.cameraRate ?? null, p.path ?? null, p.ambient ?? null, !!p.steady]);
       const fresh = sig !== clockSig;
+      // a dip on the slide's arrival (not on a click within it, nor when the pose is placed at once)
+      const dip = fresh && !(immediate || firstFrame) ? dipOf(p.dip) : null;
+      if (dip) { dipHeld = true; dipBound = performance.now() + (dip.down + dip.hold) * 1000; }
+      else if (fresh || immediate) dipHeld = false;
       if (fresh) {
         clockSig = sig; setClock(p.rate ?? 1, num(p.rateEase, 1), p.cameraRate ?? null);
         ambKeys = rampKeys(p.ambient ?? 1, ambient, num(p.rateEase, 1)).map(([t, v]) => [t, Math.min(1, v)]); ambT0 = realT;
@@ -808,7 +862,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       if (!path) { pathKeys = null; pathDone = true; }
       else if (fresh || !pathKeys) {
         pathKeys = path.map(([t, kp]) => { const c = camAt(kp); return { t, pos: c.pos, look: c.look }; });
-        if (pathKeys[0].t > 0 && !(immediate || firstFrame)) pathKeys.unshift({ t: 0, pos: curPos.toArray(), look: curLook.toArray() });
+        // a first key later than 0: the camera flies there from where it is (under a dip it holds, then cuts)
+        if (pathKeys[0].t > 0 && !(immediate || firstFrame) && !dip) pathKeys.unshift({ t: 0, pos: curPos.toArray(), look: curLook.toArray() });
         pathT0 = camT; pathDone = false; flightT0 = -1; flightU = 0; arrived = false;
         if (immediate || firstFrame) firstFrame = false;
       }
@@ -830,6 +885,9 @@ export function createSpace(canvas, container, { space, records = [], palette, o
         for (const api of apis) api.arm();
         if (apis.length) armedFor = atStation;
       }
+      // under a dip, no flight: the camera holds, and the frame loop cuts to the pose when the page is black
+      // (a click while the dip holds: its pose is cut to as well, not flown to from the pose before the dip)
+      if (dip || dipHeld) { flightT0 = -1; flightU = 0; arrived = false; return; }
       const d = fromPos.distanceTo(goalPos) + 0.5 * fromLook.distanceTo(goalLook);
       const [lo, hi2] = opt.flight;
       // a slide's own `flight` (seconds) beats the rule from the distance
@@ -876,15 +934,22 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       heat.reset(performance.now() / 1000); guard.reset(); dog.reset(performance.now() / 1000);
     },
     setPost(on) { opt.post = on === false ? false : post0; },
+    // the world is not what shows (a plate, a still or the fallback stands in): the picture layers are away
+    // (Stage.vue, from its layer); setPaused makes them away by itself
+    setAway(a) { layers.setAway(!!a); },
+    // a picture layer for a component, as ctx.layer gives a builder (stage/layers.js)
+    layer(name, o) { return layers.get(name, o); },
     get maxFps() { return maxFps; },
     setPaused(p) {
       if (disposed || p === paused) return;
       paused = p;
       container.dataset.spacePaused = p ? '1' : '0';
+      layers.setPaused(p);
       havePrev = false;   // no streak across the gap
       blankPx = null; blankAt = performance.now();
       clearTimeout(holdTimer); holdTimer = 0;
-      if (p) cancelAnimationFrame(raf); else { getDelta(); srcPrev = null; dog.reset(performance.now() / 1000); frame(); }
+      // a rest is no frame: the guard's window and the watchdog's start over on waking
+      if (p) cancelAnimationFrame(raf); else { getDelta(); srcPrev = null; guard.reset(); dog.reset(performance.now() / 1000); frame(); }
     },
     dispose() {
       for (const id of [...places.keys()]) dropPlace(id);
@@ -900,6 +965,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       quad.geometry.dispose();
       for (const m of [copyMat, velMat, posMat]) m.dispose();
       scene.environment?.dispose?.();
+      layers.dispose();
       composer.dispose?.();
       renderer.dispose(); renderer.forceContextLoss?.();
     },

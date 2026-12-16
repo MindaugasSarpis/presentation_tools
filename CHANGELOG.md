@@ -6,7 +6,172 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
-## Unreleased (for rc.8)
+## Unreleased (for rc.9)
+
+From LPPM's harvest (16 Dec 2026, `docs/visual-engine/harvest-lppm.md` on the visual-engine branch: E1–E5, E7,
+E10–E16, W1–W3) and the review of what came of it. Each item replaces something the talk wrote around the engine or
+fixes what the review found.
+
+Fixes from the rc.9 review (runtime):
+
+- **A guard step up no longer reads as heat (B2).** The heat meter's baseline could be taken while the guard stood at
+  0.5; its step back up then raised frame times by design and read as heat (on the review's 120 Hz laptop at 180 s: a
+  rebuild a tier lower, and the second time recorded mode to the end). Each guard step starts a new baseline.
+- **The guard's blame window (L1).** A step down blamed a step up only within 6 s, two windows; a load turning heavy
+  3.5 s after each step up flipped the guard 37 times in 300 s. It now blames the step up until the new step has had
+  its four good windows, and failures decay (one per 300 s without a blame).
+- **A dip on one clock (S3).** The cut ran on the world's clock and the black on wall timers: at 3 fps the cut came
+  as the black opened. One timer now marks the page black, lands the steps and cuts. Leaving a dip slide before its
+  black drops its deferred steps (L3); a click while the camera holds is cut to, not flown to (L4).
+- **Shots of a dip slide (S2).** `slidev-stage-shots` waits for a dip's black to open before it ends the transitions;
+  a shot came out black with its after-dip words hidden. The example has a dip held 4 s (slide 10); the smoke shoots it.
+- **`guard: 'hold'` from the address only (S4)**; the check's new `bad-value` warning names a deck's `guard: hold` or
+  `watchdog: false`, and a slide's `dip` or `rest` the stage would drop (L8).
+- The smoke's guard step up runs on a small page at the floor tier and must happen (S7).
+
+For a deck (stage, videos):
+
+- **The frame-rate guard steps back up (stage, E1).** It only stepped down: LPPM's slide 3 (four looping videos over a
+  black world) held frames near 30 a second, the guard stepped the pixel ratio 1 → 0.7 → 0.5 within 5 s, and every
+  later slide ran at half resolution with half the dust, the watchdog armed for the rest of the deck (three frames
+  over 250 ms on any later slide handed it to its plate). Now a 2 s window is down (slow frames fill half of it),
+  good (under 10 %) or neither; four good windows in a row step up one, never sooner than 10 s after a step down; a
+  step down before the step up has had its own four good windows backs the next step up off 30 s, then 120 s, then
+  holds it, and a failure decays after 300 s without a blame. Each step starts the heat meter's baseline over.
+  One setter steps both ways and gives the dust back below stage 2, so the watchdog judges only while the guard is at
+  2. A rest starts the guard's window over. `holdQuality()` holds the guard at full (it set stage 2 before, which
+  now means half resolution). The check counts steps down; `.stage[data-stage-guard]` and the `guard` event say each
+  step; `__stage.frameDelay(ms)` sets slow frames at run time for rehearsing it.
+- **`?stage-guard=off|hold` (stage, E2).** `off`: the guard does not step (the watchdog judges at once, as under a
+  broadcast look's `guard: false`); `hold`: neither the guard nor the watchdog steps, as `__stage.holdQuality()`.
+  From the address only: a deck's `guard: 'hold'` is read as `true` (it would keep the watchdog off for the talk).
+  LPPM's rehearsal check was reading `__stage.state().dpr` by hand.
+- **`space.rest` and `<StageRest />` (stage, E3).** A slide whose picture is the page's own rests the world under it:
+  after 0.6 s (or `rest: <s>`), once the camera has landed and the rate and ambient ramps have run out (2 s past that
+  at most), the world stops drawing where it is; the next slide wakes it at once. Its own state in the stage's rest
+  condition, not the videos addon's cover event, so no event order to get right (LPPM's RestWorld.vue sent a cover
+  from a 0 ms timeout so it landed after the clip slide's uncover). Never under the recorder. `__stage.state().rest`.
+- **`ctx.layer(name)`: picture layers (stage, E4).** A builder's scene drawn with the world's camera into a
+  multisampled target and laid over the finished frame (after the finish and the overlay, kept last), or over the
+  screen with post off; once a frame, on frames some user asked for (`L.frame()`). `L.away` follows a rest and the
+  stage's layer (`space.setAway`); while a picture shows the paper grain fades out (the `picture` event; a class on
+  `.grain`). `space.layer(name)` for a component; `PICTURE_BLEND` exported. The library's hex-board reached the
+  composer through `canvas.__space`, MutationObservers and inline styles on `.grain`; it moves to the hook later.
+- **`space.dip` (stage, E7).** `dip: true` (0.5 s down, 1.1 s black, 1.6 s up) or `{ down, hold, up }`: the stage
+  draws the black over the slides (`StageDip`, from the global-top layer), holds the camera where the slide before
+  left it until the page is black, then cuts to the slide's pose or path (at the path's time since the slide opened;
+  no copied key, no flight), lands the slide's steps (frontmatter and `<StageSteps>`) when the page is black, and
+  marks `html[data-stage-dip]` down, hold, open (`.stage-after-dip` words come as it opens). The audience's window
+  only. A plate and a still never carry the black: it is in the list of what the stage draws live over the world
+  (`STAGE_OVER_WORLD`, with the scrim, the paper grain and the HUD), which the recorder's text-free pass and
+  `slidev-stage-shots --stills` hide; in the fallback the live black plays once over them. Replaces `<BlackDip>`, its
+  three copied hold keys, the `.after-dip` CSS and a step left on so a form would not vanish before the black.
+- **A path's hold key holds (stage, W2).** Two equal keys in a row (pos and look within 1e-6) make a constant
+  segment, and the segments either side meet it at rest, as a path's own start and end. One hold key before a far key
+  made the camera swing back about 7 % before leaving, so LPPM wrote the hold pose three times.
+- **Plates per click, and a plate index (stage, recorder; E5).** Without a world, LPPM's slide 10 showed its click's
+  channel field only as a still of its own, because a plate was the slide before its clicks. The recorder now films a
+  plate for a click on which the world changes (`NN-cK-plate.mp4`: the stage's steps, pose, stop or station differ
+  before and after the click), beginning on the world as it stood at the click before; a click that brings only text
+  gets none (under `--plate-only` no take at all, `textOnly` in the edit list). `--clicks world` takes only the clicks
+  that change the world. `--plate-index PATH` writes the plate index the stage reads, the deck's `public/plates.json`
+  (committed): `{ version: 1, plates: [{ slide, click, file, seconds, fingerprint, world }] }`, one entry per plate; a take of
+  the whole deck replaces it, a take with `--slides` replaces those slides' entries; `--fingerprint` (a string, or a
+  JSON map of slide to string) is stored with each plate of the take. The stage reads the index once a page, the first
+  time a plate is wanted, and plays the plate of the deck's click (the highest click at or below it with a plate, else
+  the slide's own): a forward click onto it plays it from its start, a click back or a jump holds the plate standing
+  then at its last frame, a back-step into the slide holds its last click's plate. `html[data-stage-plate-click]` says
+  which. A deck without an index keeps the rule of before, with no click plates.
+- **A slide the plate index does not list is never asked for a plate (stage; E16).** Its layer goes to the living still
+  at once. Before, a slide was known to be a clip's only once its page had drawn, and a page not drawn in 1.5 s was
+  taken to have a plate and asked for one: on a slow runner the clip slide's layer stood at `plate` until the 404 came
+  (the venue suite's `light-mode` flake; CI 49669508175 went green on a re-run). The 1.5 s rule stays for decks without
+  an index. The index is asked for with a 15 s bound: under load a shorter one fired before the answer was taken in,
+  and the deck fell back to the old rule. A listed slide is still asked for only once its page shows no covering clip
+  (or past its wait), and each plate carries `world`, the stage's hash of its slide's `space` and `steps` when it was
+  recorded; a listed slide whose world the deck no longer has is taken as not listed (review L2: an index taken before
+  slides were inserted fetched a clip slide's plate under the clip, the MasterTalk bandwidth failure).
+- **A music-synced plate slide keeps its click's plate on the music (stage).** `recorded: { kind: plate, music }`
+  steered the slide's first plate, so on a slide with click plates the plate on screen ran free. StagePlate marks the
+  current plate's element `data-current` (the plate of the deck's click, as it picks it), and that is the one kept on
+  the music. A click's plate counts from its click (review S1: it was steered by the slide's origin, so a click 20 s
+  into the music asked a 6 s plate for 18 s and seeked it to its end): its origin is the music's second less the
+  plate's own time when first seen playing (`syncOrigin`). The watchdog's hand-over plays only the slide's own plate
+  from the slide's second; a click's plate holds its settled world (`fromEntry`).
+- **One press before any music still unlocks it (stage).** The listener that unlocks the music on a press
+  (`music.unlockAll()`, rc.8) was installed by the first `<StageSoundtrack>` to mount. A talk opened on a slide with no
+  music near it got its one press in the audience's window (to go full screen) before any soundtrack had mounted, and
+  under Safari's rule every track after it was refused: the venue rules of Licėjus and MasterTalk. The stage now
+  installs it at its boot in the audience's window, once a window (`installMusicPress`, `stage/soundtrack.js`); a
+  soundtrack installs it in a deck without the stage. The presenter's window and print unlock nothing; `sound: false`
+  still silences only the stage's own voices, as before.
+- **The player says what its end logic made of a clip's end, and a key's seek counts its grace from where it lands
+  (videos; E14).** Once `ended` has been decided, the player's root carries `data-video-end` (`advanced` or `held`) and
+  `data-video-end-reason` (the rule's, `video-dust/advance.js`), cleared as its slide is entered again. `]` seeks a hair
+  before the end, where the clip ends at once; the press was stamped when it was made, and a seek that took longer
+  than the 500 ms grace on a loaded machine let the clip's end go on to the next slide. The seek is now stamped again on
+  its `seeked`.
+- **`slidev-stage-shots --probe` times every frame (stage).** It reported only frames a second over 2 s, which the
+  display caps at 60 and which hides a single slow frame, so the rule "no frame over 100 ms on arrival at a slide"
+  (the venue hitch of 8 Dec 2026: 233 ms on arrival, 267 ms on an SVG-heavy slide) could not be checked, and the
+  visual library's gate reported it "not run". Now each slide is probed as the talk comes to it: the page settles on
+  the slide before at its last click, changes to the slide on the real clock, drawing, and records the start of every
+  animation frame through the fps window and the camera's landing. Each report line carries `probe.frames:
+  { arrivalWorstMs, worstMs, p95Ms, n }` (and `arrivalN`, `worstAt`, `landedFrame`, `from`, `sync`): the arrival is the
+  first 30 frames after the change, or all up to the camera's landing when that is later. A frame lasts from its
+  start to the next one's; after each callback that drew, the probe reads one pixel of the world's drawing buffer
+  (`readPixels`; WebGL's `finish()` only flushes in Chromium), so the GPU's work falls in the frame that asked for
+  it, as the library's scene cores time theirs. Only under `--probe` (`--no-gpu-sync` turns it off); on the example
+  deck it cost no fps on d3d12 (a 3–5 ms wait a frame) or llvmpipe. `--probe-hitch MS` rehearses a slow frame on
+  arrival through the engine's `frameDelay`. `probe` in a probe line is an object now (it was `true`); `fps` and
+  `engineSecPerSec` stay, measured over the same 2 s window, 0.8 s after the change. The log flags an arrival frame
+  over 100 ms; the exit code does not change. The example's slide 3 shows one frame of about 85 ms on arrival on
+  d3d12, nearly all of it the GPU's.
+- **`slidev-stage-check`: two wiring warnings and the addons' types (W1, W3, E13).** `absolute-look-target`: a
+  station whose `look.target`, an offset from its `pos`, reads as a place. The target is read both ways, each by the
+  station nearest to it: where `pos + target` is more than 30 from `pos`, it warns when the target alone lands within
+  30 of a station (its own or another), or when `pos + target` lands more than 30 from every station while the target
+  alone lands nearer to one; an offset that looks across at another station is left alone, and so is a station within
+  30 of the origin, where the two readings are one (review S5: a hub at the origin looking across at a station was told
+  to write the vector it had). On LPPM's space (origin/main,
+  16 Dec) it names `lhcb` and `lis` (their offsets land on the `results` and `channels` stations), `rings` (47 from its
+  `pos` as a place, 812 from every station as an offset) and `channels`; a first cut by distance alone missed `rings`.
+  `step-left-on`: a form a step put on on an earlier slide, not set again since, whose station is not the one nearest
+  to where the slide's camera looks at its end, or stands more than 30 from it, and inside the camera's far plane
+  (400), and in view: under half the view's diagonal off the camera's axis (`stage.options.fov`, 50, at the deck's
+  `aspectRatio`: about 43.6° at 16:9) plus 5° and the form's radius as seen (review S6: on MasterTalk, origin/main
+  ccdbf1c, slides 15 and 6 warned of forms 77° and 75° off the axis, off screen; now only Innoday's slide 27, 36°, of
+  the three); named once per form and the slide that set it. A first cut by distance alone missed LPPM's slide 9 as it was
+  before the talk put the board away by hand: the team station stands 20 from the globe. An addon declares
+  the builder types it registers in its `package.json` (`"slidev-stage": { "types": [{ "type", "fields",
+  "enterable" }] }`), and the check reads the deck's `addons:` for them: a deck no longer needs `--types` for a
+  library's types. `addon-types` warns of a declaration it cannot read.
+
+For this repository: the example deck has a rest slide (8) and a dip slide (9); the stage smoke checks the rest, a
+picture layer's pixel with post on and off, the dip's hold, cut, step and marks, and under `stage-force=no-webgl2` the
+dip's black played once over slide 9's plate; it also checks the probe's frame times and an injected slow frame.
+
+The venue suite: `clip-seek-at-end-does-not-advance` (E14) waits on the seek's `seeked`, the clip's `ended` and the
+player's `data-video-end`, 20 s each, instead of fixed sleeps, and wants `held (pressed)`; its control wants
+`advanced`. `music-after-one-early-press` (E15) presses once the page listens for a press (now from the stage's boot;
+a fixed 1.5 s came before slide 2's soundtrack had mounted under load, and nothing was unlocked), and waits up to 15 s
+for each track's `playing` event of its own file since its last pause (review L6: a spare's silent unlock and a
+priming play counted; `scripts/venue-page.mjs`) (and the track unpaused, unmuted, moving, above 0) instead of `currentTime > 0.05`
+within 3 s; it still fails on any play refused after the one press. `light-mode` serves the plate index and wants
+slide 3 on the living still within 3 s, its plate never asked for. New: `stale-index-asks-no-clip-plate` (review L2: an index
+listing clip slides 3 and 5 and slide 4 with another world; under no-webgl2 none of their plates is asked for, slide 4
+stands on its living still); `no-webgl2-click-plate` (slide 16 of the venue
+deck, a world click and a text click: the click plays `16-c1`, the text click keeps it, a click back holds `16` at its
+last frame, slide 15 and `16-c2` are never asked for, and the element marked current is the click's plate);
+`record-click-plates` (the recorder writes `16-plate.mp4` and `16-c1-plate.mp4`, no `16-c2`, and merges slide 16 into
+an index, keeping the other slides' entries); `music-press-before-any-soundtrack` (slide 7 opened, one press there
+before any soundtrack has mounted, then slide 2's `start` music and slide 13's clipAt music by the hash, none refused;
+it fails on rc.8's code, and runs in the WebKit job too).
+
+## 1.0.0-rc.8 — 2026-12-07
+
+The package versions inside this tag still read 1.0.0-rc.7: they were not bumped for it. A talk pins the tag,
+`v1.0.0-rc.8`.
 
 - The clip being watched loads first (videos, stage). A clip on the current slide now counts as settled once it has
   12 s buffered past its playhead (or to its end), or the browser has stopped fetching it of its own accord, not at

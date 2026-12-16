@@ -120,6 +120,9 @@ export function pickTier(gl = {}, dev = {}) {
 //                       frame on any backend, for rehearsing the watchdog)
 //   stage-plates=off    no plates this session: the living still where one would play
 //   stage-motion=floor|respect   `stage.motion` for this session
+//   stage-guard=off     the frame-rate guard does not step the pixel ratio (the watchdog
+//                       judges at once, as under a broadcast look's `guard: false`)
+//   stage-guard=hold    neither the guard nor the watchdog steps (as __stage.holdQuality())
 // A value the stage does not know is dropped, never guessed at.
 export function stageOverrides(loc = globalThis.location) {
   if (!loc) return {};
@@ -136,5 +139,8 @@ export function stageOverrides(loc = globalThis.location) {
   if (fd != null && /^\d+$/.test(fd) && Number(fd) >= 1 && Number(fd) <= 1000) out.frameDelay = Number(fd);
   const m = (q.get('stage-motion') || '').trim().toLowerCase();
   if (m === 'floor' || m === 'respect') out.motion = m;
+  const g = (q.get('stage-guard') || '').trim().toLowerCase();
+  if (/^(off|0|false|no)$/.test(g)) out.guard = false;
+  else if (g === 'hold') out.guard = 'hold';
   return out;
 }

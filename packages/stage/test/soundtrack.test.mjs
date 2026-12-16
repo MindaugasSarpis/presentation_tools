@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createMusic, equalPower, anchorOf, needsReanchor, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES } from '../stage/soundtrack.js';
+import { createMusic, equalPower, anchorOf, needsReanchor, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES, installMusicPress, soundtrackState } from '../stage/soundtrack.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -287,11 +287,13 @@ test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s;
   const src = read('../components/StageSoundtrack.vue');
   assert.match(src, /if \(props\.clipAt != null\) \{\n(\s*\/\/[^\n]*\n)*\s*unlock\(\); music\.prime\(props\.src\)/);
   assert.match(src, /if \(props\.clipAt <= 0\) \{ if \(!\(music\.playing\(\) && music\.current === music\.track\(props\.src\)\)\) music\.begin\(props\.src, props\.level\) \}/);
-  assert.match(src, /for \(const s of cuesToPrime\(G\.cues, nav\.currentSlideNo\?\.value, leaves \|\| !clipsBuffering\(\)\)\) music\.prime\(s\)/);
-  assert.match(src, /leavesForward\(\{ key: ev\.key, code: ev\.code, shiftKey: ev\.shiftKey, clicks: nav\.clicks\?\.value, clicksTotal: nav\.clicksTotal\?\.value \}\)/);
-  assert.match(src, /for \(const s of G\.cues\.keys\(\)\) music\.track\(s, \{ load: false \}\)\n\s*music\.unlockAll\(\)/, 'every press makes each mounted cue, unloaded, and unlocks every track and the spares');
+  // the press (rc.9: stage/soundtrack.js installMusicPress, from the stage's boot)
+  const press = read('../stage/soundtrack.js');
+  assert.match(press, /for \(const s of cuesToPrime\(G\.cues, nav\?\.currentSlideNo\?\.value, leaves \|\| !clipsBuffering\(\)\)\) m\.prime\(s\)/);
+  assert.match(press, /leavesForward\(\{ key: ev\.key, code: ev\.code, shiftKey: ev\.shiftKey, clicks: nav\?\.clicks\?\.value, clicksTotal: nav\?\.clicksTotal\?\.value \}\)/);
+  assert.match(press, /for \(const s of G\.cues\.keys\(\)\) m\.track\(s, \{ load: false \}\);\n\s*m\.unlockAll\(\)/, 'every press makes each mounted cue, unloaded, and unlocks every track and the spares');
   assert.match(src, /G\.cues\.get\(props\.src\)\.add\(page\(\)\)/);
-  assert.doesNotMatch(src, /for \(const s of G\.cues(\.keys\(\))?\) music\.prime/, 'no press primes (loads) every cue in the deck');
+  assert.doesNotMatch(press, /for \(const s of G\.cues(\.keys\(\))?\) m\.prime/, 'no press primes (loads) every cue in the deck');
   // a slide's drop, click and clipAt files load ahead only while it is the current slide or the next, after the clip
   assert.match(src, /if \(live\(\) && loadsAhead\(n, page\(\)\) && ahead\(\)\.length\) offAfter = afterClips\(\(\) => \{ for \(const f of ahead\(\)\) music\.track\(f\) \}\)/);
   assert.match(src, /const ahead = \(\) => \[props\.drop\?\.file, props\.onClick\?\.file, props\.clipAt != null \? props\.src : null\]/);
@@ -454,4 +456,45 @@ test('clipsBuffering / afterClips (rc.8): read html[data-video-buffering]; a loa
     const c2 = afterClips(() => ran++, doc); c2(); assert.ok(obs[1].off, 'cancelled'); assert.equal(ran, 2);
     cancel();
   } finally { delete globalThis.MutationObserver; }
+});
+
+// rc.9: the press that unlocks the music listens from the stage's boot, not from the first <StageSoundtrack>'s mount:
+// a full-screen press on a slide far from the music, then the talk driven from the presenter's window, left Safari
+// refusing every track (the venue suite's music-press-before-any-soundtrack)
+test('installMusicPress: a press before any soundtrack unlocks the spares; once a window; nothing in the presenter\'s window', () => {
+  const G = soundtrackState();
+  G.press?.(); G.cues.clear();
+  const on = {};
+  const win = { addEventListener(t, f) { (on[t] ||= []).push(f); }, removeEventListener(t, f) { on[t] = (on[t] || []).filter((x) => x !== f); } };
+  const calls = [];
+  const m = { pending: () => calls.push('pending'), prime: (s) => calls.push(`prime ${s}`), track: (s, o) => calls.push(`track ${s} ${o?.load}`), unlockAll: () => calls.push('unlockAll') };
+  const nav = { currentSlideNo: { value: 9 }, clicks: { value: 0 }, clicksTotal: { value: 0 } };
+  let presenter = false;
+  const off = installMusicPress({ nav, win, m, live: () => !presenter });
+  assert.equal(typeof G.press, 'function');
+  assert.equal(installMusicPress({ nav, win, m }), off);                        // a second install (a soundtrack's) is the same one
+  assert.equal(on.keydown.length, 1); assert.equal(on.pointerdown.length, 1);
+  // the first press, no soundtrack mounted, no cue known: what was asked to play plays, and the spares are unlocked
+  on.keydown[0]({ type: 'keydown', key: 'Shift' });
+  assert.deepEqual(calls, ['pending', 'unlockAll']);
+  assert.equal(m.pending, null);
+  // a cue registered later: the press on its slide primes it, the others are made without loading
+  G.cues.set('audio/cue.ogg', new Set([9])); G.cues.set('audio/far.ogg', new Set([20]));
+  calls.length = 0;
+  on.pointerdown[0]({ type: 'pointerdown' });
+  assert.deepEqual(calls, ['prime audio/cue.ogg', 'track audio/cue.ogg false', 'track audio/far.ogg false', 'unlockAll']);
+  // the presenter's window (and print): a press unlocks nothing
+  presenter = true; calls.length = 0;
+  on.keydown[0]({ type: 'keydown', key: 'ArrowRight' });
+  assert.deepEqual(calls, []);
+  off();
+  assert.equal(G.press, null);
+  assert.equal(on.keydown.length, 0); assert.equal(on.pointerdown.length, 0);
+  G.cues.clear();
+  // the stage installs it at its boot, outside print; a soundtrack only where there is no stage, and no longer its own
+  const stage = read('../components/Stage.vue'), track = read('../components/StageSoundtrack.vue');
+  assert.match(stage, /if \(!printing\.value\) installMusicPress\(\{ nav, live: \(\) => !printing\.value && !nav\.isPrintMode\?\.value && !nav\.isPresenter\?\.value \}\)/);
+  assert.ok(stage.indexOf('installMusicPress({') < stage.indexOf("if (still) { staticBg.value = true"), 'installed before a still stage returns');
+  assert.match(track, /installMusicPress\(\{ nav, live: /);
+  assert.doesNotMatch(track, /addEventListener\('keydown'/);
 });

@@ -14,12 +14,14 @@ import { scrimDim } from '../stage/scrim.js'
 import { probeGL, stageDebugOn, debugLines, deviceInfo, pickTier, MAX_TIER, stageOverrides } from '../stage/diagnose.js'
 import { createStallGuard, isBlank, STALL } from '../stage/stall.js'
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
-import { fallbackLayer, platesDir, plateRelease, plateLocalFirst, plateUrls } from '../stage/fallback.js'
-import { musicClock } from '../stage/soundtrack.js'
-import { recordedOf, layerNow, slaveRate, plateStart } from '../stage/recorded.js'
+import { fallbackLayer, platesDir, plateRelease, plateLocalFirst, plateUrls, slideWorld } from '../stage/fallback.js'
+import { musicClock, installMusicPress } from '../stage/soundtrack.js'
+import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo, syncOrigin } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
-import { setSteps, stepsAt, allSteps } from '../stage/steps.js'
+import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps, discardSteps, leaveDeferred } from '../stage/steps.js'
+import { dipOf } from '../stage/dip.js'
+import { restOf, restClaimed, onRestChange, restReady, REST_AFTER_S } from '../stage/rest.js'
 
 // The persistent 3D world under a whole deck. The addon mounts it from its
 // own global-bottom.vue whenever the headmatter has a `stage:` block:
@@ -54,6 +56,8 @@ import { setSteps, stepsAt, allSteps } from '../stage/steps.js'
 //     steady: true         # no grain twinkles here (eased in over 0.6 s; stage/twinkle.js)
 //     clock: music         # the world keeps the playing <StageSoundtrack>'s pace, not the wall's
 //     recorded: plate      # the slide is its recording over the world (plate | clip | { kind, music, at }; stage/recorded.js)
+//     rest: true           # the page is the picture: the world rests under it (stage/rest.js; <StageRest /> from a component)
+//     dip: true            # through black to this slide: { down, hold, up } s (stage/dip.js; the camera holds, then cuts)
 //   clicks: 3              # = stops.length
 //
 //   steps: { det: 1 }              # the step bus from this slide on, however it is reached
@@ -106,6 +110,13 @@ const recordsSrc = computed(() => props.records || (CFG.records === false ? '' :
 // the ground off near-black (`lift`), which the CSS takes up with the palette.
 const LOOK = typeof CFG.look === 'string' ? CFG.look : ''
 const OPTIONS = { ...resolveLook(props.palette ?? CFG.palette, LOOK), ...(CFG.options || {}) }
+// `guard: 'hold'` holds the guard and keeps the watchdog off: for a rehearsal, from the address (?stage-guard=hold)
+// only. In a deck it would keep a slow venue machine off its plates for the whole talk: the guard stays on
+// (slidev-stage-check: bad-value)
+if (OPTIONS.guard === 'hold') {
+  console.warn("stage: options.guard: 'hold' is for rehearsal, from the address (?stage-guard=hold); the deck's is read as true")
+  OPTIONS.guard = true
+}
 const palette = liftGround(resolvePalette(props.palette ?? CFG.palette), OPTIONS.lift)
 const soundOn = computed(() => (props.sound ?? CFG.sound ?? true) !== false)
 // which voices: the hum at a station, the whoosh of a flight, the rise of a clip condensing
@@ -118,7 +129,8 @@ const withVideos = CFG.videos !== false
 // under public/ the recorder's NN-plate.mp4 are served from (default videos,
 // false: none); `stage.platesRelease`: where they are pulled from, else the
 // videos addon's own release, in the chain the player builds for a clip.
-// `?stage-force`, `stage-plates=off`, `stage-motion` (and stage-post, stage-targets, stage-tier) in the address: stage/diagnose.js
+// `?stage-force`, `stage-plates=off`, `stage-motion` (and stage-post, stage-targets, stage-tier, stage-frame-delay,
+// stage-guard) in the address: stage/diagnose.js
 const OVERRIDES = typeof location !== 'undefined' ? stageOverrides(location) : {}
 const MOTION = OVERRIDES.motion || (CFG.motion === 'floor' ? 'floor' : 'respect')
 const PLATES = OVERRIDES.plates === false ? '' : platesDir(CFG.plates)
@@ -193,6 +205,8 @@ const onPlateExhausted = (no) => { plateMissing.value = new Set(plateMissing.val
 const onPlateState = (s) => { plateState.value = s }
 // a clip covers the slide (slidev-videos:cover): the world rests, and so do the living still and the plate
 const covered = ref(false)
+// the slide is its own picture and its wait is over: the world rests under it (`space.rest`, <StageRest />; below)
+const restSlide = ref(false)
 // the check's 5 s render runs (StageCheck.vue): the world draws, uncapped, whatever the mode
 const checking = ref(false)
 // the living still carries its own still; the plain one is for print and the still alone
@@ -431,7 +445,38 @@ watch(() => nav.currentSlideNo.value, () => applyPlaces(false))
 // A slide's `steps:` (stage/steps.js stepsAt): the step bus as the deck stands at this slide,
 // however it was reached. Synchronously on the change, so the slide's own <StageSteps> lands after.
 const stepDecls = computed(() => (nav.slides.value || []).map((r) => r?.meta?.slide?.frontmatter?.steps ?? null))
-watch(() => nav.currentSlideNo.value, (n) => { if (!printRoute()) setSteps(stepsAt(stepDecls.value, n)) }, { immediate: true, flush: 'sync' })
+// A slide reached through a dip (`space.dip`, stage/dip.js): in the audience's window the black over the slides
+// (StageDip.vue reads html[data-stage-dip]), and its steps, the frontmatter's and its <StageSteps>', held back. One
+// wall-clock timer at `down` marks the page black, lands the steps and tells the engine to cut, so the three cannot
+// drift apart on a slow machine (the cut ran on the world's clock: at 3 fps it came as the black was opening). The
+// presenter's window has no black and no deferral; its camera cuts on the same timer. A dip slide left before its
+// page was black drops what it deferred: the next slide's steps follow. Not on the first slide shown.
+let dipTimers = []
+function startDip(d, black) {
+  for (const t of dipTimers) clearTimeout(t)
+  dipTimers = []
+  const html = document.documentElement
+  if (!d || !black) delete html.dataset.stageDip
+  if (!d) return
+  if (black) {
+    html.style.setProperty('--stage-dip-down', `${d.down}s`)
+    html.style.setProperty('--stage-dip-up', `${d.up}s`)
+    html.dataset.stageDip = 'down'
+  }
+  dipTimers.push(setTimeout(() => {
+    if (black) { html.dataset.stageDip = 'hold'; releaseSteps(); space?.cutDip?.() } else space?.cutDip?.()
+  }, d.down * 1000))
+  if (black) dipTimers.push(setTimeout(() => { html.dataset.stageDip = 'open' }, (d.down + d.hold) * 1000))
+}
+watch(() => nav.currentSlideNo.value, (n, was) => {
+  if (printRoute()) return
+  leaveDeferred(was == null || n > was)
+  const d = was != null && typeof document !== 'undefined' ? dipOf((nav.slides.value || [])[n - 1]?.meta?.slide?.frontmatter?.space?.dip) : null
+  const black = !!d && !nav.isPresenter?.value
+  if (black) deferSteps()
+  setSteps(stepsAt(stepDecls.value, n))
+  if (typeof document !== 'undefined') startDip(d, black)
+}, { immediate: true, flush: 'sync' })
 
 // the engine time of the last pose or step change, for the probes' settle
 let changedAt = 0
@@ -566,7 +611,7 @@ async function boot() {
       space: spaceDefOf,
       records: records?.records || records?.states || [],
       palette,
-      options: { ...OPTIONS, hero: CFG.hero, tier, ...(OVERRIDES.post === false ? { post: false } : {}), ...(OVERRIDES.targets ? { targets: OVERRIDES.targets } : {}), ...(OVERRIDES.frameDelay ? { frameDelay: OVERRIDES.frameDelay } : {}), ...(forced === 'stall' && !stallHeld ? { stallHold: STALL_HOLD_MS, stallHoldAfter: STALL.graceMs + 500 } : {}) },
+      options: { ...OPTIONS, hero: CFG.hero, tier, ...(OVERRIDES.post === false ? { post: false } : {}), ...(OVERRIDES.targets ? { targets: OVERRIDES.targets } : {}), ...(OVERRIDES.frameDelay ? { frameDelay: OVERRIDES.frameDelay } : {}), ...(OVERRIDES.guard !== undefined ? { guard: OVERRIDES.guard } : {}), ...(forced === 'stall' && !stallHeld ? { stallHold: STALL_HOLD_MS, stallHoldAfter: STALL.graceMs + 500 } : {}) },
       asset,
       // a builder's ctx.audio(): the stage's context and output once a gesture has unlocked it
       audio: () => (soundOn.value && audioUnlocked && !nav.isPresenter?.value ? { context: warmAudio(), out: stageOut(VOICES.level) } : null),
@@ -585,6 +630,8 @@ async function boot() {
         else if (e === 'flight') onFlight(detail)
         else if (e === 'slow') onSlow(detail)
         else if (e === 'heat') onHeat(detail)
+        else if (e === 'picture') onPicture(detail)
+        else if (e === 'guard') { if (root.value) root.value.dataset.stageGuard = String(detail?.stage ?? 0); renderDebug() }   // the frame guard stepped (stage/guard.js), either way
         else if (e === 'fallback') failed = detail
         else if (e === 'stall-hold') { try { window.dispatchEvent(new CustomEvent('slidev-stage:stall-hold', { detail })) } catch {} }   // ?stage-force=stall, for the venue suite
         else if (e === 'shader-error') { events.shaderErrors++; events.lastShaderError = detail?.message || ''; renderDebug() }
@@ -611,6 +658,7 @@ async function boot() {
   applyMode()
   apply(true)
   rest()          // a rebuild under a covering clip, or in a hidden tab, rests at once
+  syncAway()
   // ?stage-force=context-lost: the world up, its live context is lost as past the
   // last restore, so onContextLost runs its final branch (no rebuild: the fallback)
   if (forced === 'context-lost') {
@@ -622,6 +670,20 @@ async function boot() {
     } catch (e) { console.warn('stage: the context could not be lost —', e?.message || e) }
   }
 }
+
+// A picture layer (stage/layers.js, a builder's ctx.layer) shows over the world: the paper grain over the whole canvas
+// fades out (0.4 s) while it does, and back when none shows. The layers are away while the world is not what shows.
+const pictureGrain = ref('')   // '' | 'on' (resting) | 'off' (coming back, 450 ms)
+let pictureTimer = 0
+function onPicture(d) {
+  clearTimeout(pictureTimer)
+  if (d?.shows) { pictureGrain.value = 'on'; return }
+  if (pictureGrain.value !== 'on') return
+  pictureGrain.value = 'off'
+  pictureTimer = setTimeout(() => { if (pictureGrain.value === 'off') pictureGrain.value = '' }, 450)
+}
+const syncAway = () => space?.setAway?.(layer.value !== 'world' && layer.value !== 'world-floor')
+watch(layer, syncAway)
 
 // html[data-space-assembled]: set while no assembly runs (and always without WebGL), so the cover's title shows
 function assembled(on) {
@@ -654,10 +716,33 @@ const onGesture = () => {
   updateHum()
 }
 // (not while the check measures the world: it draws under the overlay whatever the mode)
-const rest = () => space?.setPaused(!checking.value && (document.hidden || covered.value || recordedRest.value || status.status === 'fallback'))
+const rest = () => space?.setPaused(!checking.value && (document.hidden || covered.value || recordedRest.value || restSlide.value || status.status === 'fallback'))
 // before it rests, the world stands where the slide settles (it would rest mid-flight, and the
 // next slide cut back to a pose between the last two)
 watch(recordedRest, (on) => { if (on) apply(true); rest() })
+
+// A slide that is its own picture (`space.rest`, or a <StageRest /> on it; stage/rest.js) rests the world: its wait
+// after entry (0.6 s for `rest: true`, as a covering clip's), then once the camera has landed and the rate and ambient
+// ramps have run out (2 s past the wait at most) the world stops drawing where it is: the canvas keeps its last frame,
+// and waking goes on from it. Leaving the slide wakes it at once, before whatever the next slide's clip announces: a
+// state of its own, not the cover's, so no event order to get right. Never under the recorder: it films the world.
+const restClaim = ref(restClaimed())
+const offRest = onRestChange((on) => { restClaim.value = on })
+let restTimer = 0
+const restWanted = computed(() => !printing.value && (restOf(frontmatterSpace.value?.rest) != null || restClaim.value))
+watch([restWanted, () => nav.currentSlideNo.value], ([want]) => {
+  clearInterval(restTimer); restTimer = 0
+  if (restSlide.value) { restSlide.value = false; rest() }
+  if (!want || globalThis.__stageMaxDt) return
+  const after = restOf(frontmatterSpace.value?.rest) ?? REST_AFTER_S, t0 = performance.now()
+  restTimer = setInterval(() => {
+    if (!restWanted.value) { clearInterval(restTimer); restTimer = 0; return }
+    if (!space || !restReady({ sinceS: (performance.now() - t0) / 1000, after, flying: space.flying, rampsLeft: space.rampsLeft })) return
+    clearInterval(restTimer); restTimer = 0
+    restSlide.value = true
+    rest()
+  }, 100)
+}, { flush: 'sync' })
 
 // A new slide: the watchdog's hand-over was for the slide it came on; a recorded slide's
 // plate starts from its top. With `music`, the video keeps the playing track's time
@@ -670,19 +755,20 @@ watch(() => nav.currentSlideNo.value, (n, was) => {
   entryReal = space?.realTime ?? 0
   keepTime()
 }, { immediate: true })
-const videoOf = (r, no) => (r.kind === 'plate'
-  ? root.value?.querySelector(`.plate video[data-slide="${no}"]`)
-  : document.querySelector(`.slidev-page-${no} .video-player video`)) || null
+// the plate of the deck's click (StagePlate marks it data-current), or the slide's clip (stage/recorded.js syncedVideo)
+const videoOf = (r, no) => syncedVideo(r, no, { plates: root.value, doc: document })
 function keepTime() {
   cancelAnimationFrame(slaveRaf)
   const r = recordedNow(), me = nav.currentSlideNo.value
   if (!r?.sync || printing.value || nav.isPresenter?.value) return
-  let last = null
+  let last = null, sync = null
   const tick = () => {
     if (nav.currentSlideNo.value !== me) { if (last) try { last.playbackRate = 1 } catch { /* gone */ } return }
     const v = videoOf(r, me), m = musicClock(r.sync.track)
-    if (v && m != null && !v.paused) {
-      const k = slaveRate(v.currentTime, m, r.sync.at)
+    // a click's plate counts from its click, the slide's own plate and a clip from the slide (stage/recorded.js syncOrigin)
+    sync = syncOrigin(sync, v, m, r.sync.at)
+    if (v && m != null && !v.paused && sync.at != null) {
+      const k = slaveRate(v.currentTime, m, sync.at)
       if (k.seek != null) { try { v.currentTime = k.seek } catch { /* not seekable yet */ } }
       v.playbackRate = k.rate
       last = v
@@ -844,7 +930,7 @@ const checkRunner = {
       if (!space || status.status !== 'running' || ctl.aborted) return none()
     }
     const sp0 = space, slide = checkSlide(), me = ++checkRuns   // a run started again supersedes this one
-    const guard0 = canvas.value?.__space?.guardStage ?? 0
+    const guard0 = canvas.value?.__space?.guardDowns ?? 0
     checking.value = true
     sp0.setMaxFps?.(null)
     sp0.setPost?.(OVERRIDES.post !== false)
@@ -864,7 +950,7 @@ const checkRunner = {
         times.push(now - last)
         last = now
       }
-      return { frames: times, tier, guardStepped: (canvas.value?.__space?.guardStage ?? 0) > guard0 }
+      return { frames: times, tier, guardStepped: (canvas.value?.__space?.guardDowns ?? 0) > guard0 }   // a step down, whatever came after it
     } finally {
       if (me === checkRuns) {
         checking.value = false
@@ -918,7 +1004,11 @@ let still = false
 //   __stage.settle({ min, max }) → Promise<{ settled, engineSec, ms }>: resolves once the camera
 //                                has landed, nothing assembles and `min` engine-seconds have passed
 //                                since the last pose or step change (`max` wall-seconds at most)
-//   __stage.holdQuality()    the frame-rate guard keeps the full pixel ratio and dust
+//   __stage.holdQuality()    the frame-rate guard keeps the full pixel ratio and dust (it steps back to full
+//                            if it had stepped down, and neither it nor the watchdog steps again)
+//   __stage.frameDelay(ms)   every frame busy-waits ms from now (0: none), as ?stage-frame-delay does from boot:
+//                            for rehearsing the guard's steps down and back up
+//   __stage.maxFps(n)        a frame cap from now (null: none), as light mode's; the guard's slow line follows it
 //   __stage.fps(seconds)     → Promise<{ fps, engineSecPerSec }>, measured on the live page
 //   __stage.space / .probe / .hum   the engine's API, its render handles, the hum probe
 function probeState() {
@@ -941,6 +1031,7 @@ function probeState() {
     mode: mode.value,
     layer: layer.value,                 // what stands under the slide (stage/fallback.js)
     plate: plateState.value,            // the plate's state (StagePlate.vue)
+    rest: restSlide.value,              // the slide is its own picture and the world rests under it (stage/rest.js)
     changedAt,
     elapsed: p?.elapsed ?? 0,
     realTime: space?.realTime ?? 0,     // seconds at rate 1 (what settle counts)
@@ -952,6 +1043,7 @@ function probeState() {
     guard: p?.guardStage ?? null,
     dust: g ? Math.min(g.drawRange.count, g.attributes.position.count) : 0,
     steps: allSteps(),                  // the step bus now (stage/steps.js)
+    world: slideWorld(frontmatter.value),   // the slide's world hash, for the plate index (stage/fallback.js)
   }
 }
 function settle({ min = 6, max = 30 } = {}) {
@@ -993,6 +1085,10 @@ const stageProbe = {
   settle,
   fps,
   holdQuality: () => canvas.value?.__space?.holdQuality(),
+  frameDelay: (ms) => { const p = canvas.value?.__space; if (p) p.frameDelay = ms; return p ? p.frameDelay : null },
+  // a frame cap (fps, or null for none) from now, as light mode's: under it the guard's slow line is 0.8 × the cap, so
+  // a software renderer's slow but steady frames count as good (the smoke's step up on CI's llvmpipe)
+  maxFps: (n) => { space?.setMaxFps?.(Number.isFinite(n) && n > 0 ? n : null); return space?.maxFps ?? null },
   get space() { return space },
   get probe() { return canvas.value?.__space ?? null },
   hum: humProbe,
@@ -1014,6 +1110,11 @@ onMounted(() => {
   still = props.staticGround || printing.value
   layerBase.value = still ? 'still' : 'world'
   watch(layer, (l) => { html.dataset.stageLayer = l }, { immediate: true })
+  // the music's press (stage/soundtrack.js installMusicPress), from the stage's boot in the audience's window: a press
+  // before any <StageSoundtrack> has mounted (the full-screen press, then a talk driven from the presenter's window)
+  // unlocks the music all the same. The presenter's window and print unlock nothing. Not tied to `sound: false`, which
+  // silences the stage's own voices: the music never followed it
+  if (!printing.value) installMusicPress({ nav, live: () => !printing.value && !nav.isPrintMode?.value && !nav.isPresenter?.value })
   if (still) { staticBg.value = true; assembled(true); return }
   checkOn.value = true
   window.addEventListener('slidev-stage:check-choice', onCheckChoice)
@@ -1034,6 +1135,8 @@ onMounted(() => {
 })
 onUnmounted(() => {
   offMode()
+  offRest()
+  clearInterval(restTimer)
   if (still) return   // the printed pages share <html>: what one set, the others still need
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('keydown', onKey)
@@ -1045,6 +1148,9 @@ onUnmounted(() => {
   window.removeEventListener('slidev-stage:check-closed', onCheckClosed)
   window.removeEventListener('slidev-stage:plate-wanted', onPlateWanted)
   clearTimeout(coverTimer)
+  clearTimeout(pictureTimer)
+  for (const t of dipTimers) clearTimeout(t)
+  discardSteps()
   clearInterval(debugTimer)
   clearInterval(stallTimer)
   clearTimeout(restoreTimer)
@@ -1071,6 +1177,7 @@ onUnmounted(() => {
   delete document.documentElement.dataset.stage
   delete document.documentElement.dataset.spaceStop
   // the fallback's marks are this stage's alone (StagePlate takes its own with it)
+  delete document.documentElement.dataset.stageDip
   delete html.dataset.stageFallback
   delete html.dataset.stagePlateNext
   space?.dispose()
@@ -1087,7 +1194,7 @@ onUnmounted(() => {
     <StagePlate v-if="!printing && (layerBase === 'plate' || layer === 'plate')" :from="worldBase ? plateFrom : null" :slide="nav.currentSlideNo.value" :total="nav.total.value" :dir="PLATES" :base="base()" :remote="PLATE_REMOTE" :local-first="PLATE_LOCAL_FIRST" :covered="covered" @state="onPlateState" @exhausted="onPlateExhausted" />
     <div class="scrim" aria-hidden="true" :style="{ opacity: dim }"></div>
     <!-- not in print: an SVG noise filter prints as a page-sized raster on every page -->
-    <div v-if="!printing" class="grain" aria-hidden="true"></div>
+    <div v-if="!printing" class="grain" :class="{ 'picture-on': pictureGrain === 'on', 'picture-off': pictureGrain === 'off' }" aria-hidden="true"></div>
     <Transition name="hud">
       <div v-if="shown && arrived" class="hud" :key="shown.id">
         <slot name="hud" :record="shown" :figure="stopFigure" :rows="rows">
@@ -1139,6 +1246,9 @@ onUnmounted(() => {
   position: absolute; inset: 0; pointer-events: none; opacity: calc(0.05 * var(--stage-ambient, 1));
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+/* a picture layer shows (stage/layers.js): the paper grain rests over it, and comes back when none shows */
+.grain.picture-on, .grain.picture-off { transition: opacity 0.4s linear; }
+.grain.picture-on { opacity: 0; }
 /* the paper texture is fine detail an encoder smears; a broadcast frame goes without it */
 html[data-stage-look="broadcast"] .grain { display: none; }
 /* stop HUD: record left, figure right; sizes in px against the 980-wide canvas,

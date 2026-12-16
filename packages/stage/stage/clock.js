@@ -51,6 +51,15 @@ export const rampLeft = (keys, t) => Math.max(0, (keys.length ? keys[keys.length
 // centripetal Catmull-Rom spline (no loops or overshoot at uneven spacing),
 // with time eased across the whole path so it starts and lands gently. Before
 // the first key: the first key; after the last: the last.
+// A hold: two keys in a row that are equal (pos and look within HOLD_EPS) make a
+// constant segment, and the segments either side of it meet it at rest, as a
+// path's own start and end do (a phantom point beyond the hold, time eased). One
+// hold key is then enough: before, a segment between equal keys took its tangent
+// from the far neighbour and swung back before leaving (LPPM, Dec 2026: ~7 %).
+
+export const HOLD_EPS = 1e-6;
+const near3 = (a, b) => Math.abs(a[0] - b[0]) <= HOLD_EPS && Math.abs(a[1] - b[1]) <= HOLD_EPS && Math.abs(a[2] - b[2]) <= HOLD_EPS;
+export const sameKey = (a, b) => near3(a.pos, b.pos) && near3(a.look, b.look);
 
 function catmull(p0, p1, p2, p3, u) {
   // centripetal: knot intervals by the square root of the distance
@@ -71,10 +80,13 @@ export function pathAt(keys, t) {
   let i = 1;
   while (i < keys.length - 1 && t >= keys[i].t) i++;
   const k1 = keys[i - 1], k2 = keys[i];
-  const k0 = keys[i - 2] || k1, k3 = keys[i + 1] || k2;
-  // ease in at the first segment's start and out at the last segment's end
+  if (sameKey(k1, k2)) return { pos: k1.pos.slice(), look: k1.look.slice(), done: false };   // a hold
+  // a neighbour that is a hold's other key counts as none: the segment starts (or ends) there at rest
+  const k0 = keys[i - 2] && !sameKey(keys[i - 2], k1) ? keys[i - 2] : k1;
+  const k3 = keys[i + 1] && !sameKey(keys[i + 1], k2) ? keys[i + 1] : k2;
+  // ease in at a start (the path's, or a hold's end) and out at an end (the path's, or a hold's start)
   let u = (t - k1.t) / Math.max(1e-6, k2.t - k1.t);
-  const first = i === 1, end = i === keys.length - 1;
+  const first = k0 === k1, end = k3 === k2;
   if (first && end) u = smooth(u);
   else if (first) u = u * u * (2 - u);            // eased in, leaves at speed
   else if (end) u = 1 - (1 - u) * (1 - u) * (1 + u); // arrives at speed, eased out

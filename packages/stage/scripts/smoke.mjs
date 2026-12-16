@@ -37,18 +37,26 @@
 //      it down (context-lost on <html>, the living still in, one event whose
 //      detail is the tier) and the panel names the forced reason and counts
 //      the three losses;
+//  16. a slide with `space.rest` rests the world within 1.5 s, the next wakes it;
+//      a picture layer (ctx.layer, here space.layer) draws over the world, with
+//      post on and off, and rests the paper grain while it shows;
+//      a slide with `space.dip` holds the camera until the page is black, cuts
+//      under it, lands its steps then, and marks html[data-stage-dip] down → hold → open.
+//  17. the frame-rate guard: ?stage-guard=hold keeps the pixel ratio under slow
+//      frames; slow frames step it down twice and, once gone, it steps back up.
 //  15. a back-step holds the settled world: on a copy of the build with
 //      synthetic plates (VP9 in MP4, as the test browser has no H.264), under
 //      stage-force=no-webgl2, 1→2 replays 2's plate; 2→3 and back to 2, once
 //      after 2's plate has ended and once mid-way, never reads `playing`, and
-//      ends `held` (v0.8.2 read `playing` on a back-step at Innoday).
+//      ends `held` (v0.8.2 read `playing` on a back-step at Innoday); 8→9 plays
+//      the dip's black once, live, over 9's plate.
 // Every assertion polls for the state it expects, so a slow runner is only slow.
 import { mkdtemp, mkdir, rm, cp, readdir, utimes, readFile } from 'node:fs/promises'
 import { readFileSync, readdirSync } from 'node:fs'
 import { spawn, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { serve, shoot, parseArgs, failedRequests } from '../bin/shots.mjs'
+import { serve, shoot, parseArgs, failedRequests, ARRIVAL_FRAMES } from '../bin/shots.mjs'
 import { launch } from '../bin/lib/chromium.mjs'
 
 const DIST = new URL('../example/dist', import.meta.url).pathname
@@ -251,7 +259,7 @@ const probe = await page.evaluate(() => {
   const s = window.__stage?.state()
   return s ? { version: window.__stage.version, total: s.total, aliases: !!window.__stage.space && !!window.__stage.probe } : null
 })
-check('window.__stage publishes the deck', probe?.version === 1 && probe.total === 7 && probe.aliases, JSON.stringify(probe))
+check('window.__stage publishes the deck', probe?.version === 1 && probe.total === 10 && probe.aliases, JSON.stringify(probe))
 await goto(3)
 await until((s) => s.at === 'marks')
 const ct = await page.evaluate(() => window.__stage.state().clicksTotal)
@@ -259,14 +267,110 @@ check('window.__stage counts a slide\'s clicks', ct === 2, `clicksTotal=${ct}`)
 const settled = await page.evaluate(() => window.__stage.settle({ min: 0.5, max: 90 }))
 check('window.__stage.settle resolves once the world stands still', settled.settled && settled.engineSec >= 0, JSON.stringify(settled))
 
+// --- 16. a page picture rests the world (space.rest), a picture layer, a dip (space.dip) ----------------------
+await goto(7)
+await until((s) => s.at === '-26.5,-3.4,0' && !s.flying, 60000)
+await goto(8)
+s = await until((s) => s.paused === '1', 5000)
+const restProbe = await page.evaluate(() => window.__stage.state().rest)
+check('a rest slide rests the world', s.paused === '1' && restProbe === true, `paused=${s.paused} rest=${restProbe}`)
+await goto(7)
+s = await until((s) => s.paused === '0', 3000)
+check('the next slide wakes it', s.paused === '0', `paused=${s.paused}`)
+await until((s) => !s.flying, 60000)
+// a picture layer: a red square at the camera's look point, drawn after the post chain; the middle pixel is red
+// with post on and off, and the stage's grain rests while it shows
+const layerRun = async (post) => page.evaluate(async (post) => {
+  const sp = window.__stage.space, probe = window.__stage.probe
+  sp.setPost(post)
+  const L = sp.layer('smoke')
+  const cam = sp.camera
+  // three's classes from what the stage has made: a Mesh of a plane, its material a basic one
+  const hi = probe.scene.children.find((o) => o.isMesh && o.geometry?.type === 'PlaneGeometry')   // the ground quad
+  const quad = hi.clone()
+  quad.material = hi.material.clone()
+  quad.material.vertexShader = 'void main() { gl_Position = vec4(position.xy * 0.2, 0.0, 1.0); }'
+  quad.material.fragmentShader = 'void main() { gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0); }'
+  quad.material.depthTest = false; quad.material.transparent = false; quad.material.needsUpdate = true
+  quad.frustumCulled = false
+  L.scene.add(quad)
+  let on = true
+  const tick = () => { if (on) { L.frame(); requestAnimationFrame(tick) } }
+  tick()
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))
+  await frames(); await frames()
+  const gl = probe.renderer.getContext()
+  const px = new Uint8Array(4)
+  await new Promise((r) => requestAnimationFrame(() => { gl.readPixels(Math.floor(gl.drawingBufferWidth / 2), Math.floor(gl.drawingBufferHeight / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); r() }))
+  const grain = document.querySelector('.stage .grain')?.className || ''
+  on = false
+  L.scene.remove(quad); quad.material.dispose(); L.release()
+  await frames()
+  const after = document.querySelector('.stage .grain')?.className || ''
+  sp.setPost(true)
+  return { px: [...px], grain, after, layers: probe.composer.passes.filter((p) => p.isPictureLayer).length }
+}, post)
+for (const post of [true, false]) {
+  const r = await layerRun(post)
+  check(`a picture layer draws over the world (post ${post ? 'on' : 'off'})`, r.px[0] > 200 && r.px[1] < 40 && r.px[2] < 40, JSON.stringify(r.px))
+  check(`and rests the paper grain while it shows (post ${post ? 'on' : 'off'})`, /picture-on/.test(r.grain) && !/picture-on/.test(r.after) && r.layers === 0, JSON.stringify(r))
+}
+// the dip: camera samples from the slide's opening, the dip's marks and the step's landing, all in the page
+await page.evaluate(() => {
+  const sp = document.querySelector('.stage').__space, html = document.documentElement
+  window.__dip = { marks: [], cam: [], stepAt: null, t0: performance.now() }
+  new MutationObserver(() => window.__dip.marks.push([Math.round(performance.now() - window.__dip.t0), html.dataset.stageDip ?? null])).observe(html, { attributes: true, attributeFilter: ['data-stage-dip'] })
+  window.addEventListener('slidev-stage:steps', (e) => { if (e.detail?.name === 'dipDemo' && e.detail.step === 1 && window.__dip.stepAt == null) window.__dip.stepAt = Math.round(performance.now() - window.__dip.t0) })
+  const p0 = sp.camera.position.clone()
+  const tick = () => { const t = performance.now() - window.__dip.t0; window.__dip.cam.push([Math.round(t), +sp.camera.position.distanceTo(p0).toFixed(4)]); if (t < 4000) requestAnimationFrame(tick) }
+  location.hash = '#/9'
+  requestAnimationFrame(tick)
+})
+await page.waitForTimeout(4500)
+const dip = await page.evaluate(() => window.__dip)
+const held = dip.cam.filter(([t]) => t < 400), moved = dip.cam.filter(([t]) => t > 1200)
+check('a dip holds the camera while the page goes black', held.length > 0 && held.every(([, d]) => d < 1e-3), JSON.stringify(held.slice(0, 8)))
+check('and cuts under the black', moved.length > 0 && moved.every(([, d]) => d > 1), JSON.stringify(moved.slice(0, 4)))
+const marks = dip.marks.map(([, m]) => m).join(' ')
+check('html[data-stage-dip] goes down, hold, open', marks === 'down hold open', JSON.stringify(dip.marks))
+check('the slide\'s steps land when the page is black', dip.stepAt != null && dip.stepAt >= 400 && dip.stepAt < 1500, `step at ${dip.stepAt} ms`)
+// S3: the same dip on slow frames (300 ms each, about 3 fps; the world's clock gains at most 83 ms a frame, so the cut
+// on it came about a second after the black): the cut comes with the
+// page's black, on the first frame after the 'hold' mark, not when the world's clock has counted `down`
+await goto(7)
+await until((s) => s.paused === '0' && !s.flying, 60000)
+await page.evaluate(() => {
+  const sp = document.querySelector('.stage').__space, html = document.documentElement
+  window.__stage.frameDelay(300)
+  window.__dip2 = { hold: null, cut: null, t0: performance.now() }
+  new MutationObserver(() => { if (html.dataset.stageDip === 'hold' && window.__dip2.hold == null) window.__dip2.hold = performance.now() - window.__dip2.t0 }).observe(html, { attributes: true, attributeFilter: ['data-stage-dip'] })
+  const p0 = sp.camera.position.clone()
+  const tick = () => {
+    const t = performance.now() - window.__dip2.t0
+    if (window.__dip2.cut == null && sp.camera.position.distanceTo(p0) > 1) window.__dip2.cut = t
+    if (t < 5000) requestAnimationFrame(tick)
+  }
+  location.hash = '#/9'
+  requestAnimationFrame(tick)
+})
+await page.waitForTimeout(5500)
+const dip2 = await page.evaluate(() => { window.__stage.frameDelay(0); return window.__dip2 })
+check('on slow frames the dip cuts with the black, not on the world\'s clock', dip2.hold != null && dip2.cut != null && dip2.cut >= dip2.hold && dip2.cut - dip2.hold < 450, JSON.stringify(dip2))
+await goto(8)
+await until((s) => s.paused === '1', 5000)
+const dipGone = await page.evaluate(() => document.documentElement.dataset.stageDip ?? null)
+check('a slide without a dip clears the mark', dipGone === null, `data-stage-dip=${dipGone}`)
+await goto(7)
+await until((s) => s.paused === '0', 3000)
+
 check('nothing on the page threw', errors.length === 0, errors.join(' | '))
 
 // --- the fallback, rehearsed: ?stage-force (stage/diagnose.js) ------------------------------
 // A fresh page each, on the same browser: the GL is there, the switch alone takes
 // it away. Page errors only: the plate's 404 is a console error by design.
 const forcedErrors = []
-const forcedPage = async (query) => {
-  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+const forcedPage = async (query, viewport = { width: 1280, height: 720 }) => {
+  const pg = await browser.newPage({ viewport })
   pg.on('pageerror', (e) => { if (!/Wake Lock/i.test(e.message)) forcedErrors.push(`${query}: ${e.message.slice(0, 200)}`) })
   await pg.addInitScript(() => { window.__fallbacks = []; window.addEventListener('slidev-stage:fallback', (e) => window.__fallbacks.push(e.detail)) })
   await pg.goto(`http://localhost:${port}/?${query}`, { waitUntil: 'load' })
@@ -340,6 +444,36 @@ check('the panel says the fallback was forced and counts the three losses',
   panel.some((l) => /^stage: fallback — context-lost \(tier \d\)$/.test(l)) && panel.some((l) => /^forced: context-lost — \?stage-force/.test(l)) && panel.some((l) => /^context lost 3× · shader errors 0$/.test(l)),
   panel.filter((l) => /^(stage|forced|context lost)/.test(l)).join(' | ') || '(no panel)')
 await p14.close()
+// 17. the frame-rate guard in a real browser (stage/guard.js, E1 and E2): ?stage-guard=hold keeps the pixel ratio under
+// slow frames; without it, slow frames step it down twice, and once they are gone (__stage.frameDelay(0)) it steps back
+// up to full. That page is small, at the floor tier and under an 8 fps cap (__stage.maxFps): the guard's slow line is
+// then 0.8 x the cap (156 ms), so a software renderer's steady frames (CI's llvmpipe: 15 fps) count as good, a 250 ms
+// frame as slow, and the step up must happen on any renderer
+const guardOf = (pg) => pg.evaluate(() => { const s = window.__stage.state(); return { guard: s.guard, dpr: s.dpr, dust: s.dust, held: !!window.__stage.probe?.qualityHeld, mark: document.querySelector('.stage')?.dataset.stageGuard ?? null } })
+const p17 = await forcedPage('stage-guard=hold&stage-frame-delay=40')
+await p17.waitForFunction(() => (window.__stage?.state?.().frames ?? 0) > 5, null, { timeout: 60000 })
+const g17a = await guardOf(p17)
+await p17.waitForTimeout(12000)
+const g17 = await guardOf(p17)
+check('?stage-guard=hold keeps the pixel ratio and the dust under slow frames', g17.guard === 0 && g17.dpr === g17a.dpr && g17.dust === g17a.dust && g17.held, JSON.stringify({ before: g17a, after: g17 }))
+await p17.close()
+const p18 = await forcedPage('stage-tier=3', { width: 320, height: 180 })
+await p18.waitForFunction(() => (window.__stage?.state?.().frames ?? 0) > 5, null, { timeout: 60000 })
+await p18.evaluate(() => window.__stage.maxFps(8))   // within the guard's 4 s warm-up: it has judged nothing yet
+const g18a = await guardOf(p18)
+await p18.evaluate(() => window.__stage.frameDelay(250))
+const t18 = Date.now()
+let g18 = g18a
+while (g18.guard !== 2 && Date.now() - t18 < 30000) { await p18.waitForTimeout(250); g18 = await guardOf(p18) }
+check('slow frames step the guard down twice: half the pixel ratio, half the dust', g18a.guard === 0 && g18.guard === 2 && g18.mark === '2' && Math.abs(g18.dpr - g18a.dpr * 0.5) < 1e-6 && g18.dust < g18a.dust, JSON.stringify({ before: g18a, after: g18, s: (Date.now() - t18) / 1000 }))
+await p18.evaluate(() => window.__stage.frameDelay(0))
+const t18b = Date.now()
+while (g18.guard !== 0 && Date.now() - t18b < 45000) { await p18.waitForTimeout(250); g18 = await guardOf(p18) }
+const fps18 = g18.guard === 0 ? null : await p18.evaluate(() => window.__stage.fps(2))
+check('once they are gone it steps back up to full: the pixel ratio and the dust back', g18.guard === 0 && g18.mark === '0' && g18.dpr === g18a.dpr && g18.dust === g18a.dust,
+  g18.guard === 0 ? `full again after ${((Date.now() - t18b) / 1000).toFixed(1)} s` : `not back (${JSON.stringify(g18)}); the world runs at ${fps18?.fps} fps here`)
+await p18.close()
+
 check('nothing threw on a forced page', forcedErrors.length === 0, forcedErrors.join(' | '))
 
 // 15. a back-step holds: plates on a copy of the build, every data-stage-plate value logged
@@ -347,8 +481,8 @@ const plated = await mkdtemp(join(tmpdir(), 'stage-plates-'))
 await cp(DIST, plated, { recursive: true })
 await mkdir(join(plated, 'videos'), { recursive: true })
 const PLATE_S = 2
-const made = [1, 2, 3, 4].map((n) => spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=320x180:rate=25:duration=${PLATE_S}`,
-  '-c:v', 'libvpx-vp9', '-b:v', '200k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(plated, 'videos', `0${n}-plate.mp4`)]).status)
+const made = [1, 2, 3, 4, 8, 9].map((n) => spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=320x180:rate=25:duration=${PLATE_S}`,
+  '-c:v', 'libvpx-vp9', '-b:v', '200k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(plated, 'videos', `${String(n).padStart(2, '0')}-plate.mp4`)]).status)
 check('synthetic plates made (ffmpeg with libvpx-vp9)', made.every((c) => c === 0), made.join(','))
 const { server: plateServer, port: platePort } = await serve(plated)
 const p15 = await browser.newPage({ viewport: { width: 1280, height: 720 } })
@@ -408,6 +542,22 @@ const backB = await untilPlate(['held'], 2, 8000)
 await p15.waitForTimeout(500)
 seen = await valuesFrom(mark, 2)
 check('a back-step 3→2 after leaving 2 mid-way holds: held, never playing', backB === 'held' && seen.length > 0 && !seen.includes('playing') && (await plateNow(2)) === 'held', await logFrom(mark))
+// the dip's black in the fallback (rc.9): played once, live, over slide 9's plate, which does not carry it (a plate and a
+// still are the world alone: lib/record-page.mjs STAGE_OVER_WORLD hides the black from the recorder and --stills)
+await go(8)
+await untilPlate(['playing', 'held'], 8)
+const dipP = await p15.evaluate(async () => {
+  const html = document.documentElement, marks = []
+  new MutationObserver(() => marks.push(html.dataset.stageDip ?? null)).observe(html, { attributes: true, attributeFilter: ['data-stage-dip'] })
+  location.hash = '#/9'
+  await new Promise((r) => setTimeout(r, 800))
+  const els = [...document.querySelectorAll('.stage-dip')], cs = els[0] && getComputedStyle(els[0])
+  const black = { n: els.length, opacity: cs?.opacity ?? null, visibility: cs?.visibility ?? null, layer: html.dataset.stageLayer ?? null }
+  await new Promise((r) => setTimeout(r, 1500))
+  return { marks, black }
+})
+const plate9 = await untilPlate(['playing', 'held'], 9)
+check('under the fallback a dip plays its black once, live, over the slide\'s plate', dipP.marks.join(' ') === 'down hold open' && dipP.black.n === 1 && dipP.black.visibility === 'visible' && Number(dipP.black.opacity) > 0.99 && dipP.black.layer === 'plate' && ['playing', 'held'].includes(plate9), JSON.stringify({ ...dipP, plate9 }))
 await p15.close()
 plateServer.close()
 await rm(plated, { recursive: true, force: true })
@@ -470,6 +620,29 @@ check('shots reads the text on screen', recs.every((r) => r.wordsOnScreen > 0 &&
 check('shots exits 0 on a clean deck', res.code === 0, JSON.stringify(res.problems))
 check('shots says the world stood under every frame', recs.every((r) => r.layer === 'world' && r.fallback === null), brief)
 console.log(`     shots: ${res.renderer} (${res.backend})`)
+// S2: shots of the dip slides, each reached from the slide before it: the black opened, the .stage-after-dip words
+// shown (slide 10 holds its black 4 s: a shot taken on the engine's clock came out black, its words hidden)
+const dipShot = await shoot(parseArgs([dist, join(out, 'dip'), '--slides', '8-10', '--no-lock']), () => {})
+const dipBox = (no, re) => dipShot.records.find((r) => r.slide === no && r.png)?.textBoxes?.find((b) => re.test(b.text))
+const dipBoxes = [dipBox(9, /Through black/), dipBox(9, /^to the ring$/), dipBox(10, /A long black/), dipBox(10, /^and back$/)]
+check('shots of dip slides are not black and show their after-dip words', dipBoxes.every((b) => b && b.lumMean > 0.05) && !dipShot.fatal,
+  JSON.stringify(dipShot.fatal ?? dipShot.records.filter((r) => r.slide > 8).map((r) => [r.slide, r.textBoxes?.map((b) => [b.text, b.lumMean])])))
+
+// --probe: each slide's frames timed on arrival from the slide before, the GPU
+// waited for after each; then one slow frame on purpose (--probe-hitch: the
+// engine's frameDelay for the frame after the change), which the arrival's
+// worst must show
+const probed = await shoot(parseArgs([dist, join(out, 'probe'), '--probe', '--slides', '2,3', '--no-lock']), () => {})
+const pfr = probed.records.map((r) => ({ slide: r.slide, fps: r.fps, frames: r.probe?.frames, error: r.error }))
+const num = (x) => typeof x === 'number' && Number.isFinite(x)
+check('shots --probe times every frame of each slide on arrival', probed.records.length === 2 && !probed.fatal && pfr.every(({ fps, frames: f }) => num(fps) && f
+  && ['arrivalWorstMs', 'worstMs', 'p95Ms', 'n', 'arrivalN'].every((k) => num(f[k])) && f.n >= ARRIVAL_FRAMES && f.arrivalN >= ARRIVAL_FRAMES
+  && f.arrivalWorstMs <= f.worstMs && f.p95Ms <= f.worstMs && f.sync === true) && pfr.every((r) => r.frames.from?.slide === r.slide - 1),
+  probed.fatal || JSON.stringify(pfr))
+const hitched = await shoot(parseArgs([dist, join(out, 'probe-hitch'), '--probe', '--slides', '3', '--probe-hitch', '250', '--no-lock']), () => {})
+const hfr = hitched.records[0]?.probe?.frames
+check('shots --probe sees one slow frame on arrival', !hitched.fatal && hfr?.hitchMs === 250 && hfr.arrivalWorstMs >= 250 && hfr.worstAt <= 2,
+  hitched.fatal || JSON.stringify(hfr))
 
 // --force: the same deck as a device without WebGL2 would show it; the report
 // says the fallback and what stood in (the example has no plates and no stills:

@@ -97,3 +97,22 @@ test('one arming, one advance: a second ended is refused', () => {
   gate.arm(0);
   assert.equal(gate.ended(seen).reason, 'ended');
 });
+
+// E14 (rc.9): the player says what its end logic made of an `ended`, and a key's seek counts its grace from
+// where the seek lands (a loaded machine's seek can outlast NAV_GRACE_MS from the press alone).
+test('the player marks data-video-end once its end logic has run, and stamps a key seek where it lands', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../components/VideoPlayer.vue', import.meta.url), 'utf8');
+  assert.match(src, /el\.dataset\.videoEnd = d\.go \? 'advanced' : 'held'/);
+  assert.match(src, /el\.dataset\.videoEndReason = d\.reason/);
+  // marked for every decision, before the advance: after gate.ended, ahead of `if (!d.go) return`
+  assert.match(src, /lastNavMs, nowMs: performance\.now\(\),\n\s+\}\)\n\s+markEnd\(d\)\n\s+if \(!d\.go\) return/);
+  // cleared as the slide is armed again
+  assert.match(src, /if \(on\) \{ gate\.arm\(clicks\?\.value \?\? 0\); markEnd\(null\) \}/);
+  // the seek: stamped at the press and again on its `seeked`
+  assert.match(src, /seek: \(t\) => \{\n\s+lastNavMs = performance\.now\(\)\n\s+videoRef\.value\?\.addEventListener\('seeked', \(\) => \{ lastNavMs = performance\.now\(\) \}, \{ once: true \}\)\n\s+return seekTo\(videoRef\.value, t\)/);
+  // the grace itself is unchanged: a press within half a second of the end has navigated
+  assert.equal(NAV_GRACE_MS, 500);
+  assert.deepEqual(shouldAdvance({ ...ended, lastNavMs: 9_600 }), { go: false, reason: 'pressed' });
+  assert.deepEqual(shouldAdvance({ ...ended, lastNavMs: 9_400 }), { go: true, reason: 'ended' });
+});

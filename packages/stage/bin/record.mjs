@@ -7,13 +7,15 @@
 // same renderer give the same pictures.
 //
 //   slidev-stage-record <dist> <out-dir> [--fps 50] [--size 1920x1080] [--slides 2-5]
-//                       [--plate | --plate-only] [--hold 8] [--max 40] [--clicks all|none|'{"3":1}']
+//                       [--plate | --plate-only] [--plate-index public/plates.json] [--fingerprint F]
+//                       [--hold 8] [--max 40] [--clicks all|world|none|'{"3":1}']
 //                       [--base auto] [--seed 1] [--flash] [--skip-clips] [--cold all|6,9-10]
 //                       [--gl auto|gpu-nvidia|d3d12|llvmpipe|swiftshader|gl]
 //                       [--chromium path] [--encoder auto|nvenc|x264]
 //
 //   NN.mp4        slide NN as it arrives: the flight, the settle, then --hold seconds
 //   NN-cK.mp4     the same slide after its K-th click (a stop), when it has clicks
+//                 (--clicks world: only the clicks on which the world changes)
 //   NN-plate.mp4  with --plate: the same frames as the world alone — without
 //                 the slide's text, the halo, the stop HUD, the scrim, the
 //                 paper grain or the videos addon's push overlay (the list is
@@ -24,7 +26,21 @@
 //                 Encoded on the plate profile, rate-capped at 4 Mbit/s (the
 //                 stage streams a plate from the talk's release; see
 //                 lib/record-ffmpeg.mjs), where the takes are near lossless.
-//                 --plate-only writes the plates alone, half the frames shot
+//                 --plate-only writes the plates alone, half the frames shot.
+//                 A click has a plate (NN-cK-plate.mp4) only where the world
+//                 changes on it (the stage's steps, pose, stop or station before
+//                 and after the click differ): a click that only brings text in
+//                 has none (and, under --plate-only, no take at all), and the
+//                 stage keeps the plate before it standing. A click's plate
+//                 begins on the world as it stood at the click before, settled
+//   plates.json   with --plate-index PATH: the plate index the stage reads
+//                 (stage/fallback.js: which slides and clicks have a plate,
+//                 each plate's file, seconds and fingerprint), written to PATH —
+//                 the deck's public/plates.json, committed. A take of the whole
+//                 deck replaces it; a take with --slides replaces those slides'
+//                 entries and keeps the rest. --fingerprint F is stored with
+//                 each plate of the take: a string for all, or a JSON map of
+//                 slide to string ('{"4":"…"}'), for whoever tells a stale plate
 //   index.json    the edit list: every file, its length, where the camera
 //                 stood, the clips it shows or could not record, flash warnings;
 //                 `hold` and `plateFps` (the plates' rate, the same as fps) for
@@ -96,8 +112,8 @@
 // or when the deck has none of the slides asked for, 2 on a usage error (an
 // option, or $SLIDEV_STAGE_GL set to none or to a value it does not take);
 // on 2 nothing is written.
-import { mkdir, writeFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { mkdir, writeFile, rm, readFile } from 'node:fs/promises';
+import { join, resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -106,8 +122,9 @@ import { launch, loadPlaywright, MODES } from './lib/chromium.mjs';
 import { resolveFfmpeg, pickEncoder, plateEncoder, encoder, decodeSmall } from './lib/record-ffmpeg.mjs';
 import { seedRandom, recorderHooks, PLATE_HIDDEN } from './lib/record-page.mjs';
 import { findFlashes } from './lib/record-flash.mjs';
+import { mergePlateIndex, readPlateIndex } from '../stage/fallback.js';
 
-const USAGE = "usage: slidev-stage-record <dist> <out-dir> [--fps 50] [--size 1920x1080] [--slides 2-5] [--plate | --plate-only] [--hold 8] [--max 40] [--clicks all|none|'{\"3\":1}'] [--base auto] [--seed 1] [--flash] [--skip-clips] [--cold all|6,9-10] [--gl auto|gpu-nvidia|d3d12|llvmpipe|swiftshader|gl] [--chromium path] [--encoder auto|nvenc|x264]";
+const USAGE = "usage: slidev-stage-record <dist> <out-dir> [--fps 50] [--size 1920x1080] [--slides 2-5] [--plate | --plate-only] [--plate-index public/plates.json] [--fingerprint F] [--hold 8] [--max 40] [--clicks all|world|none|'{\"3\":1}'] [--base auto] [--seed 1] [--flash] [--skip-clips] [--cold all|6,9-10] [--gl auto|gpu-nvidia|d3d12|llvmpipe|swiftshader|gl] [--chromium path] [--encoder auto|nvenc|x264]";
 const GL = MODES.filter((m) => m !== 'none');
 const PREROLL_STEP = 83;     // ms: the engine's own frame-time clamp (12 fps), so the world gets there in the fewest frames
 const NOISE = /Wake Lock/;   // page errors that say nothing about the deck
@@ -115,7 +132,7 @@ const NOISE = /Wake Lock/;   // page errors that say nothing about the deck
 // A malformed or unknown option throws (a usage error, exit 2): a typo would
 // otherwise record something other than what was asked.
 export function parseArgs(argv) {
-  const o = { dist: null, out: null, fps: 50, size: [1920, 1080], slides: null, plate: false, plateOnly: false, skipClips: false, cold: null, hold: 8, max: 40, clicks: 'all', base: 'auto', seed: 1, flash: false, gl: 'auto', chromium: '', encoder: 'auto' };
+  const o = { dist: null, out: null, fps: 50, size: [1920, 1080], slides: null, plate: false, plateOnly: false, plateIndex: null, fingerprint: null, skipClips: false, cold: null, hold: 8, max: 40, clicks: 'all', base: 'auto', seed: 1, flash: false, gl: 'auto', chromium: '', encoder: 'auto' };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -126,6 +143,8 @@ export function parseArgs(argv) {
     else if (a === '--slides') o.slides = checkSlides(value());
     else if (a === '--plate') o.plate = true;
     else if (a === '--plate-only') { o.plate = true; o.plateOnly = true; }   // the plates alone: the texted pipe is not shot
+    else if (a === '--plate-index') o.plateIndex = value();
+    else if (a === '--fingerprint') o.fingerprint = parseFingerprint(value());
     else if (a === '--hold') o.hold = Number(value());
     else if (a === '--max') o.max = Number(value());
     else if (a === '--clicks') o.clicks = parseClicks(value());
@@ -151,7 +170,35 @@ export function parseArgs(argv) {
   if (!(o.fps > 0 && o.fps <= 120)) throw new Error('--fps wants a number of frames a second, 1-120');
   if (!(o.hold >= 0) || !(o.max > 0)) throw new Error('--hold and --max want seconds');
   if (!Number.isFinite(o.seed)) throw new Error('--seed wants a number');
+  if (o.plateIndex && !o.plate) throw new Error('--plate-index wants --plate or --plate-only (it lists the plates the take writes)');
+  if (o.fingerprint != null && !o.plateIndex) throw new Error('--fingerprint goes into the plate index: give --plate-index');
   return o;
+}
+
+// a string for every plate of the take, or '{"4":"…"}' (slide → string)
+function parseFingerprint(v) {
+  if (!v.trimStart().startsWith('{')) return v;
+  let m;
+  try { m = JSON.parse(v); } catch { m = null; }
+  if (!m || typeof m !== 'object' || Array.isArray(m) || !Object.entries(m).every(([k, f]) => /^\d+$/.test(k) && typeof f === 'string')) {
+    throw new Error(`--fingerprint wants a string, or a map of slide to string, e.g. '{"4":"9f2c"}' (got ${v})`);
+  }
+  return m;
+}
+
+// What a click changes in the world, read off the stage (__stage.state()): the pose's target and
+// station, the stop and the step bus. A click whose world is the same before and after it only
+// brings the slide's text in: it has no plate, and the stage keeps the plate before it.
+export const worldOf = (s) => (s ? JSON.stringify({ at: s.at ?? null, station: s.station ?? null, stop: s.stop ?? null, steps: s.steps ?? {} }) : null);
+export const worldChanged = (before, after) => worldOf(before) !== worldOf(after);
+
+// Click k of a slide (k ≥ 1) and whether the world changed on it → { skip, plate }: whether the
+// click gets no take at all, and whether its take films a plate. A click that changes the world
+// is taken (and filmed as a plate under --plate); one that does not gets no plate, and no take
+// under --plate-only (nothing to film) or --clicks world.
+export function clickPlan(o, changed) {
+  if (changed) return { skip: false, plate: !!o.plate };
+  return { skip: !!o.plateOnly || o.clicks === 'world', plate: false };
 }
 
 // The backend the launcher will look for, worked out as launch() does: --gl,
@@ -172,13 +219,13 @@ export function arrivesFrom(o, n) {
   return cold ? n : Math.max(1, n - 1);
 }
 
-// 'all' | 'none' | '{"3":1}' (slide → how many of its clicks)
+// 'all' | 'world' | 'none' | '{"3":1}' (slide → how many of its clicks)
 function parseClicks(v) {
-  if (v === 'all' || v === 'none') return v;
+  if (v === 'all' || v === 'world' || v === 'none') return v;
   let m;
   try { m = JSON.parse(v); } catch { m = null; }
   if (!m || typeof m !== 'object' || Array.isArray(m) || !Object.entries(m).every(([k, n]) => /^\d+$/.test(k) && Number.isInteger(n) && n >= 0)) {
-    throw new Error(`--clicks wants all, none or a map of slide to clicks, e.g. '{"3":1}' (got ${v})`);
+    throw new Error(`--clicks wants all, world, none or a map of slide to clicks, e.g. '{"3":1}' (got ${v})`);
   }
   return m;
 }
@@ -317,7 +364,7 @@ async function clipsToEnd(page, n, warn) {
 // Frames of the slide on screen until it has settled and held, into one file
 // (and its plate, on the plate encoder; with --plate-only the plate alone).
 // → the segment's entry for the edit list, or a skip.
-async function recordSegment({ page, cdp }, n, k, o, ff, enc, plateEnc, named) {
+async function recordSegment({ page, cdp }, n, k, o, ff, enc, plateEnc, named, { plate = true } = {}) {
   const name = k ? `${pad(n)}-c${k}` : pad(n);
   const file = join(o.out, `${name}.mp4`), plateFile = join(o.out, `${name}-plate.mp4`);
   const step = 1000 / o.fps;
@@ -370,7 +417,7 @@ async function recordSegment({ page, cdp }, n, k, o, ff, enc, plateEnc, named) {
           return { slide: n, clicks: k, skipped: true, note: 'a clip slide has no plate: the clip is the picture itself, and the next slide\'s plate begins on the world as it stood under the clip', clip: { src: clip.src }, at: s.at, station: s.station };
         }
         if (!o.plateOnly) pipe = encoder(ff, enc, { fps: o.fps, out: file });
-        if (o.plate && !clip) platePipe = encoder(ff, plateEnc, { fps: o.fps, out: plateFile });
+        if (o.plate && !clip && plate) platePipe = encoder(ff, plateEnc, { fps: o.fps, out: plateFile });
       }
       if (pipe) {
         const png = await snap(cdp);
@@ -420,6 +467,10 @@ export async function record(o, log = console.log) {
   const ff = resolveFfmpeg();
   const enc = pickEncoder(ff, o.encoder);
   const plateEnc = o.plate ? plateEncoder(enc) : null;   // the same codec, capped at 4 Mbit/s
+  // the plate index this take goes into: read before anything is recorded (one that is there and
+  // is not an index would lose the other slides' entries on a partial take)
+  const indexPath = o.plateIndex ? resolve(o.plateIndex) : null;
+  const oldIndex = indexPath ? await readIndex(indexPath) : null;
   const base = normaliseBase(o.base, dist);
   const { server, url, misses } = await serve(dist, { base });
   // a backend asked for and not reached is an error before anything is written
@@ -469,15 +520,27 @@ export async function record(o, log = console.log) {
         }
         const first = await look(deck.page, n);
         report.look = first.look;
+        // the slide's world as the stage hashes it, stored with its plates in the index (review L2)
+        const world = await deck.page.evaluate(() => window.__stage?.state?.()?.world ?? null);
         const total = clicksFor(n, first.clicksTotal);
         for (let k = 0; k <= total; k++) {
+          let plan = { skip: false, plate: true };
           if (k > 0) {
+            const before = await stageState(deck.page);
             await deck.page.keyboard.press('ArrowRight');
             await deck.page.waitForFunction((k) => window.__rec.state(0).clicks >= k, k, { polling: 20, timeout: 10000 }).catch(() => {});
+            plan = clickPlan(o, worldChanged(before, await stageState(deck.page)));
+            if (plan.skip) {
+              log(`${pad(n)}-c${k}  the world does not change on this click: no plate${o.plateOnly ? '' : ', no take (--clicks world)'}`);
+              report.segments.push({ slide: n, clicks: k, skipped: true, textOnly: true, note: 'the world does not change on this click: the stage keeps the plate before it', file: null, plate: null });
+              await save();
+              continue;
+            }
           }
           const t0 = Date.now();
-          const seg = await recordSegment(deck, n, k, o, ff, enc, plateEnc, named);
-          if (seg.skipped) seg.clip.src = named(seg.clip.src);
+          const seg = await recordSegment(deck, n, k, o, ff, enc, plateEnc, named, { plate: plan.plate });
+          if (seg.skipped && seg.clip) seg.clip.src = named(seg.clip.src);
+          if (seg.plate) seg.world = world;
           // the arrival begins on the last frame of these
           if (k === 0 && ended.length) seg.from = { slide: from, clipsEnded: ended.map((c) => named(c.src)) };
           if (cold) seg.cold = true;
@@ -493,8 +556,8 @@ export async function record(o, log = console.log) {
           } else log(`${pad(n)}${k ? `-c${k}` : ''}  skipped: ${seg.note} (${seg.clip.src})`);
           report.segments.push(seg);
           await save();
-          // the clip covers the slide's clicks too
-          if (seg.embed) break;
+          // the clip covers the slide's clicks too (and a clip slide has no plates of its clicks either)
+          if (seg.embed || (o.plateOnly && seg.skipped && seg.clip)) break;
         }
       } finally {
         await deck.context.close();
@@ -511,9 +574,29 @@ export async function record(o, log = console.log) {
   report.secondsPerFrame = frames ? +(wall / frames).toFixed(3) : null;
   report.errors = [...new Set(errors)].slice(0, 20);
   report.missing = [...new Set(misses)].slice(0, 20);
+  if (indexPath) {
+    const ix = mergePlateIndex(oldIndex, report.segments, { taken: o.slides ? parseSlides(o.slides, 500) : null, fingerprint: o.fingerprint });
+    await mkdir(dirname(indexPath), { recursive: true });
+    await writeFile(indexPath, JSON.stringify(ix, null, 2) + '\n');
+    report.plateIndex = { path: indexPath, plates: ix.plates.length };
+    log(`plate index: ${indexPath} (${ix.plates.length} plate(s)${o.slides ? `; slides ${o.slides} from this take, the rest kept` : ''})`);
+  }
   await save();
   return report;
 }
+
+// the plate index at `path` → its JSON, null when there is none; one that is there and unreadable is an error
+async function readIndex(path) {
+  let text;
+  try { text = await readFile(path, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; }
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* below */ }
+  if (!readPlateIndex(json)) throw new Error(`--plate-index ${path}: there is a file and it is not a plate index (stage/fallback.js); move it away`);
+  return json;
+}
+
+// the stage's own state (its probe), for what a click changes
+const stageState = (page) => page.evaluate(() => window.__stage?.state?.() ?? null);
 
 export async function main(argv = process.argv.slice(2)) {
   let o;

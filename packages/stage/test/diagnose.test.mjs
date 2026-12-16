@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stageDebugOn, probeGL, debugLines, pickTier, stageOverrides, FALLBACK_REASONS } from '../stage/diagnose.js';
+import { readFileSync } from 'node:fs';
 
 test('?stage-debug is found before or after the hash', () => {
   assert.equal(stageDebugOn({ search: '?stage-debug', hash: '#/3' }), true);
@@ -98,4 +99,28 @@ test('the debug panel says a fallback was forced, and by what', () => {
   // not forced: no such line
   assert.ok(!debugLines({ status: 'running' }).some((l) => /forced/.test(l)));
   assert.ok(!debugLines({ status: 'fallback', reason: 'no-webgl2' }).some((l) => /forced/.test(l)));
+});
+
+// E2 (LPPM, 16 Dec 2026): the rehearsal check had to read __stage.state().dpr by hand, and the day-of workaround was
+// __stage.holdQuality() in the console. The address says it now: off (no step; the watchdog judges at once, as under
+// a broadcast look's guard: false) or hold (neither the guard nor the watchdog steps).
+test('E2: stageOverrides reads stage-guard', () => {
+  for (const v of ['off', '0', 'no', 'false', 'OFF'])
+    assert.deepEqual(stageOverrides({ search: `?stage-guard=${v}`, hash: '' }), { guard: false }, v);
+  assert.deepEqual(stageOverrides({ search: '?stage-guard=hold', hash: '' }), { guard: 'hold' });
+  assert.deepEqual(stageOverrides({ search: '?stage-guard=Hold', hash: '' }), { guard: 'hold' });
+  for (const v of ['on', '1', 'yes', 'junk', ''])
+    assert.deepEqual(stageOverrides({ search: `?stage-guard=${v}`, hash: '' }), {}, v);
+  // after the hash, as the other switches
+  assert.deepEqual(stageOverrides({ search: '', hash: '#/6?stage-guard=hold&stage-frame-delay=40' }), { guard: 'hold', frameDelay: 40 });
+  const lines = debugLines({ status: 'running', overrides: { guard: 'hold' } });
+  assert.ok(lines.includes('overrides: guard=hold'), lines.join(' | '));
+});
+
+test('E2: Stage.vue hands the stage-guard override to the engine, and the engine reads hold', () => {
+  const vue = readFileSync(new URL('../components/Stage.vue', import.meta.url), 'utf8');
+  assert.match(vue, /\.\.\.\(OVERRIDES\.guard !== undefined \? \{ guard: OVERRIDES\.guard \} : \{\}\)/);
+  const src = readFileSync(new URL('../stage/space.js', import.meta.url), 'utf8');
+  assert.match(src, /qualityHeld = opt\.guard === 'hold'/);
+  assert.match(src, /saidSlow = qualityHeld/);
 });
