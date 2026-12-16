@@ -447,6 +447,7 @@ is checked by one verb:
 node bin/visuals.mjs gate lhc-fcc-rings              # every check; the render slot for the shots
 node bin/visuals.mjs gate lhc-fcc-rings --no-render  # no probe, no golden (CI without a GPU)
 node bin/visuals.mjs gate lhc-fcc-rings --reviewed   # after the review of a code change: records it
+node bin/visuals.mjs gate lhc-fcc-rings --calibrate  # measure on llvmpipe, write budget.frameMs.proxy
 ```
 
 It writes `<id>/gate.json` (`unit`, `version`, `at`, `checks`, `verdict`, `needsReview`, `review.reasons`,
@@ -457,17 +458,29 @@ It writes `<id>/gate.json` (`unit`, `version`, `at`, `checks`, `verdict`, `needs
 | schema | `scene.yaml`, and the compiler's expanded scene, against `lib/engine/scene.schema.json` | a field breaks the schema |
 | compile | `compileScene` twice | the two differ, or differ from the committed `scene.lock.json` (or `scene.json`), or the lock's `source` is not the sha256 of `scene.yaml` |
 | budget | the lock's grains; one draw call per look in use | tier 0 over `budget.grains`; a tier over the stage's per-builder budget (`FORM_BUDGET` in `packages/stage/stage/budget.js`: 300k, 160k, 60k, 30k); looks over `budget.drawCalls` |
-| probe | `visuals shot --probe` on d3d12 at tier 0 and on llvmpipe at tier 2 | a preset's mean frame over `budget.frameMs.strong` or `.weak`; a frame over 100 ms |
+| probe | `visuals shot --probe` on d3d12 at tier 0 and on llvmpipe at tier 2 | a preset's mean frame over `budget.frameMs.strong` (d3d12) or `.proxy` (llvmpipe); a mean frame over 100 ms |
 | golden | `visuals shot --gl d3d12`, then `visuals diff` | a frame off the diff's tolerances (mean \|Δluma\| 3, 2 % of pixels) |
 | lint | the style lint, below | an error |
 
 A check that cannot run is `skipped`, never `pass`: no schema or compiler on the branch, `--no-render`, no
-golden yet, d3d12 not reached on the machine.
+golden yet, d3d12 not reached on the machine, no `budget.frameMs.proxy`.
 
-On the stage the probe reads frames a second (`slidev-stage-shots --probe`): the mean frame is 1000 / fps,
-and no single frame is recorded, so the 100 ms rule is judged on the mean. The browser draws at 60 Hz at most,
-so on the GPU the probe resolves nothing under 16.7 ms: a smaller `frameMs.strong` passes there, and the
-table says so.
+`budget.frameMs` has three numbers:
+
+- `strong`: ms a frame on the GPU (d3d12, tier 0), gated;
+- `proxy`: ms a frame on llvmpipe at tier 2, as measured, gated. It is a regression check, not a statement
+  about laptops. Without it the llvmpipe leg is skipped as uncalibrated, and gate.json keeps the measured ms.
+  `--calibrate` measures and writes `proxy = ceil(measured worst × 1.25)` into `scene.yaml`, editing only
+  that value in place. Then `visuals compile ID` makes the lock again, and the gate runs again;
+- `weak`: the stated estimate for a weak laptop GPU. It is reported, not gated.
+
+On the stage the probe reads frames a second (`slidev-stage-shots --probe`): the mean frame is 1000 / fps.
+The browser draws at 60 Hz at most, so on the GPU the probe resolves nothing under 16.7 ms: a smaller
+`frameMs.strong` passes there, and the table says so. No single frame is recorded, so the 100 ms rule is
+judged on the mean. The table says "mean ms; worst-frame needs the shots tool's per-frame timing".
+
+Open engine item: per-frame timing in `slidev-stage-shots --probe` (the worst frame per slide), so the
+100 ms rule can judge single frames on the stage as it does for the scene cores.
 
 **The style lint** (the owner's steer: the principle as a simplified, photorealistic schematic; no
 environments or scenery; nothing added for atmosphere):
@@ -482,7 +495,8 @@ environments or scenery; nothing added for atmosphere):
 
 The label boxes come from `golden/labels.json`, the pins in each golden's pixels:
 `{ "<preset>": [{ "anchor": "lhc", "x": 812, "y": 300, "w": 160, "h": 40 }] }` (w × h centred on the
-pin, 160 × 40 unless given). A spec with labels and no `labels.json` has that rule skipped. A colour given
+pin, 160 × 40 unless given). Nothing writes it yet; the stage target will. A spec with labels and no
+`labels.json` has that rule skipped. A colour given
 as a swatch name or an expression is not judged by the brightness rule (the table says which part).
 
 `lint.allow: [{ rule, part?, preset?, why }]` in `scene.yaml` silences one warning. An entry without a
