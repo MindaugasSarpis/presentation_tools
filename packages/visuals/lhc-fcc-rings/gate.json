@@ -1,7 +1,7 @@
 {
   "unit": "lhc-fcc-rings",
   "version": "1.0.1",
-  "at": "2026-12-16T04:16:37.665Z",
+  "at": "2026-12-16T06:36:10.760Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -95,14 +95,14 @@
                 "meanMs": 16.67,
                 "worstMs": null,
                 "capped": true,
-                "fps": 60,
+                "fps": 59.99,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "after": {
                 "meanMs": 16.67,
                 "worstMs": null,
                 "capped": true,
-                "fps": 60,
+                "fps": 59.99,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "drift": {
@@ -130,14 +130,14 @@
             ],
             "worstMs": null,
             "meanMs": 50.66,
-            "measuredMs": 52.63,
+            "measuredMs": 52.66,
             "hang": "not run",
             "presets": {
               "look": {
-                "meanMs": 52.63,
+                "meanMs": 52.66,
                 "worstMs": null,
                 "capped": false,
-                "fps": 19,
+                "fps": 18.99,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "clip-end": {
@@ -214,7 +214,7 @@
     ]
   },
   "git": {
-    "head": "e7d91ea401900b09e7ebd7128d8d7aff6fbea81d",
+    "head": "32ce9bb9d404f3b263bb76f46216672accf5519a",
     "base": null
   },
   "render": true,

@@ -1,7 +1,7 @@
 {
   "unit": "globe",
   "version": "2.0.1",
-  "at": "2026-12-16T04:23:49.895Z",
+  "at": "2026-12-16T06:38:05.273Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -63,7 +63,7 @@
     },
     "probe": {
       "status": "pass",
-      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, hang rule not run; strong 4 ms) · weak pass (mean 47.66 ms, hang rule not run; proxy 63 ms, estimate 8 ms, not gated); not run: the hang rule (strong, weak: no single frame recorded)",
+      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, hang rule not run; strong 4 ms) · weak pass (mean 47.09 ms, hang rule not run; proxy 63 ms, estimate 8 ms, not gated); not run: the hang rule (strong, weak: no single frame recorded)",
       "details": {
         "status": "pass",
         "legs": {
@@ -96,7 +96,7 @@
                 "meanMs": 16.67,
                 "worstMs": null,
                 "capped": true,
-                "fps": 59.99,
+                "fps": 60,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "arcs": {
@@ -110,7 +110,7 @@
                 "meanMs": 16.67,
                 "worstMs": null,
                 "capped": true,
-                "fps": 59.99,
+                "fps": 60,
                 "source": "stage: 1000 / fps over 2 s"
               }
             }
@@ -130,15 +130,15 @@
               "budget.frameMs.weak 8 ms is the estimate for a weak laptop GPU: reported, not gated"
             ],
             "worstMs": null,
-            "meanMs": 47.66,
-            "measuredMs": 50,
+            "meanMs": 47.09,
+            "measuredMs": 48.78,
             "hang": "not run",
             "presets": {
               "wide": {
-                "meanMs": 46.51,
+                "meanMs": 45.45,
                 "worstMs": null,
                 "capped": false,
-                "fps": 21.5,
+                "fps": 22,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "europe": {
@@ -156,10 +156,10 @@
                 "source": "stage: 1000 / fps over 2 s"
               },
               "arcs-wide": {
-                "meanMs": 50,
+                "meanMs": 48.78,
                 "worstMs": null,
                 "capped": false,
-                "fps": 20,
+                "fps": 20.5,
                 "source": "stage: 1000 / fps over 2 s"
               }
             }
@@ -207,7 +207,7 @@
     ]
   },
   "git": {
-    "head": "e7d91ea401900b09e7ebd7128d8d7aff6fbea81d",
+    "head": "32ce9bb9d404f3b263bb76f46216672accf5519a",
     "base": null
   },
   "render": true,
