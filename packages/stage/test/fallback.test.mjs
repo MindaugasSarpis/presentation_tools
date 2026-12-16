@@ -7,7 +7,8 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fallbackLayer, plateName, plateUrls, plateRelease, platesDir, plateLocalFirst, plateEntry, plateStep, plateHeld, handOverWithout, capShowsWord, LAYERS, PLATE_REASONS } from '../stage/fallback.js';
+import { fallbackLayer, plateName, plateUrls, plateRelease, platesDir, plateLocalFirst, plateEntry, plateStep, plateHeld, handOverWithout, capShowsWord, LAYERS, PLATE_REASONS,
+  PLATE_INDEX, plateIndexUrl, readPlateIndex, plateFor, lastPlate, plateKey, plateWindow, clickEntry, mergePlateIndex, loadPlateIndex, plateIndexNow, _resetPlateIndex } from '../stage/fallback.js';
 import { STAGE_OVER_WORLD, PLATE_HIDDEN, recorderHooks } from '../bin/lib/record-page.mjs';
 import { FALLBACK_REASONS } from '../stage/diagnose.js';
 import { STAGE_KEYS } from '../stage/types.js';
@@ -248,10 +249,13 @@ test('StagePlate plays the slide\'s plate muted, holds its last frame, says on <
   assert.match(src, /defineEmits\(\['state', 'exhausted'\]\)/);
   const tpl = /<template>([\s\S]*?)<\/template>/.exec(src)[1];
   const videos = [...tpl.matchAll(/<video\b[\s\S]*?<\/video>/g)].map((m) => m[0]);
-  assert.equal(videos.length, 1);                                          // one element per slide of the window, from one tag
+  assert.equal(videos.length, 1);                                          // one element per plate of the window, from one tag
   const video = videos[0];
-  assert.match(video, /\bv-for="no in slots"/);
-  assert.match(video, /:key="no"/);                                        // keyed by the slide: a step keeps the elements it has
+  assert.match(video, /\bv-for="s in slots"/);
+  assert.match(video, /:key="s\.key"/);                                    // keyed by the slide and its click (plateKey): a step keeps the elements it has
+  assert.match(video, /:data-slide="s\.no" :data-click="s\.k"/);
+  assert.match(video, /ahead: s\.no === slide && currentK != null && s\.k > currentK/);   // this slide's plates of clicks still to come are not seen
+  assert.match(src, /\.plate video\.next, \.plate video\.ahead \{ visibility: hidden; \}/);
   assert.match(video, /\bmuted\b/);
   assert.match(video, /\bplaysinline\b/);
   assert.match(video, /preload="auto"/);
@@ -277,16 +281,28 @@ test('StagePlate plays the slide\'s plate muted, holds its last frame, says on <
   // how a plate enters is plateEntry's: a forward step replays from 0, anything else seeks to the end and holds; the next slide's element goes back to its start while hidden
   assert.match(src, /import \{[^}]*\bplateEntry\b[^}]*\} from '\.\.\/stage\/fallback\.js'/);
   assert.match(src, /watch\(\(\) => props\.slide, \(n, was\) => \{/);
-  assert.match(src, /if \(plateEntry\(was, n\) === 'hold'\) hold\.add\(n\); else hold\.delete\(n\)/);
-  assert.match(src, /if \(plateEntry\(null, props\.slide\) === 'hold'\) hold\.add\(props\.slide\)/);   // mounted mid-deck
+  assert.match(src, /enter\(currentKey\.value, plateEntry\(was, n\) === 'replay' && !currentK\.value \? 'replay' : 'hold'\)/);   // a slide entered on a click's plate (a back-step lands on the last click) holds it
+  assert.match(src, /if \(how === 'hold'\) hold\.add\(key\); else hold\.delete\(key\)/);
+  assert.match(src, /else if \(plateEntry\(null, props\.slide\) === 'hold' \|\| currentK\.value\) hold\.add\(key\)/);   // mounted mid-deck, or on a click's plate
+  // a click within the slide: clickEntry's (a forward click onto a recorded click replays; a click back holds; a text-only click stays)
+  assert.match(src, /import \{[^}]*\bclickEntry\b[^}]*\} from '\.\.\/stage\/fallback\.js'/);
+  assert.match(src, /const how = clickEntry\(wasC, c, wasK, k\)\n\s+if \(how !== 'stay'\) enter\(currentKey\.value, how\)/);
   assert.match(src, /el\.currentTime = el\.duration/);
-  assert.match(src, /if \(el && el\.readyState > 0 && !hold\.has\(n\)\) \{ try \{ el\.currentTime = 0 \}/);
-  assert.match(src, /const ahead = els\.get\(n \+ 1\)\n\s+if \(ahead && ahead\.readyState > 0 && ahead\.currentTime > 0\) \{ try \{ ahead\.currentTime = 0 \}/);
+  assert.match(src, /if \(el && el\.readyState > 0 && !hold\.has\(key\)\) \{ try \{ el\.currentTime = 0 \}/);
+  assert.match(src, /const ahead = els\.get\(plateKey\(props\.slide \+ 1\)\)\n\s+if \(ahead && ahead\.readyState > 0 && ahead\.currentTime > 0\) \{ try \{ ahead\.currentTime = 0 \}/);
   // each element's step is plateStep's; the hold lasts the visit (it is not let go when the seek is issued), the seek is made once per visit
-  assert.match(src, /const step = plateStep\(\{ current: no === props\.slide, hold: hold\.has\(no\), sought: sought\.has\(no\), covered: props\.covered, hidden, ended: el\.ended \}\)/);
-  assert.match(src, /if \(step\.seek && seekEnd\(no\)\) sought\.add\(no\)/);
+  assert.match(src, /const step = plateStep\(\{ current: key === currentKey\.value, hold: hold\.has\(key\), sought: sought\.has\(key\), covered: props\.covered, hidden, ended: el\.ended \}\)/);
+  assert.match(src, /if \(step\.seek && seekEnd\(key\)\) sought\.add\(key\)/);
   assert.doesNotMatch(src, /hold\.delete\(no\)/);
-  assert.match(src, /sought\.delete\(n\)/);                                // a new visit seeks again
+  assert.equal([...src.matchAll(/hold\.delete\(key\)/g)].length, 2);         // only an entry to replay, and playFrom (an entry decision)
+  assert.match(src, /sought\.delete\(key\)/);                              // a new visit seeks again
+  // the plate index: asked for once under the base; the current plate is the one for the deck's click
+  assert.match(src, /const index = ref\(plateIndexNow\(props\.base\)\)\nif \(index\.value === undefined\) loadPlateIndex\(props\.base\)\.then/);
+  assert.match(src, /plateFor\(index\.value, props\.slide, click\.value, isDead\)/);
+  assert.match(src, /if \(ix\) return plateWindow\(ix, props\.slide, \{ total: props\.total, dead: isDead \}\)/);
+  assert.match(src, /html\.dataset\.stagePlateClick = String\(currentK\.value \?\? 0\)/);
+  assert.match(src, /delete html\.dataset\.stagePlateClick/);
+  assert.match(src, /if \(!s\.k\) emit\('exhausted', s\.no\)/);          // a click's plate given up leaves the one below; the slide's own says so
   assert.match(src, /emit\('exhausted'/);
   assert.match(src, /emit\('state'/);
   assert.doesNotMatch(src, /\bconfigs\b/);                                  // it reads no headmatter: Stage.vue hands it everything
@@ -401,4 +417,142 @@ test('StagePlate states `held` through plateHeld, not `ended` alone', async () =
   const src = readFileSync(new URL('../components/StagePlate.vue', import.meta.url), 'utf8');
   assert.match(src, /plateHeld\(\{[^}]*seeking: el\.seeking/);
   assert.doesNotMatch(src, /if \(el\.ended\) return 'held'/);
+});
+
+// ---- the plate index (E5, E16) ------------------------------------------------------------------
+// public/plates.json: which slides and clicks have a plate. With it the stage asks for those and no
+// other (a slide it does not list goes to the living still at once); without it, the old rule.
+const INDEX = { version: 1, plates: [
+  { slide: 4, click: 0, file: '04-plate.mp4', seconds: 9.6, fingerprint: 'a' },
+  { slide: 10, click: 0, file: '10-plate.mp4', seconds: 14, fingerprint: 'b' },
+  { slide: 10, click: 1, file: '10-c1-plate.mp4', seconds: 6.2, fingerprint: 'b' },
+  { slide: 10, click: 3, file: '10-c3-plate.mp4', seconds: 5, fingerprint: 'b' },
+  { slide: 11, click: 0, file: '11-plate.mp4', seconds: 8, fingerprint: null },
+] };
+
+test('a click\'s plate is named as the recorder names it: NN-cK-plate.mp4', () => {
+  assert.equal(plateName(10, 1), '10-c1-plate.mp4');
+  assert.equal(plateName(3, 12), '03-c12-plate.mp4');
+  assert.equal(plateName(3, 0), '03-plate.mp4');
+  assert.equal(plateName(3), '03-plate.mp4');
+  assert.equal(plateName(3, -1), '');
+  assert.deepEqual(plateUrls('videos', 10, { base: '/d/', remote: 'https://r', click: 1 }), ['https://r/10-c1-plate.mp4', '/d/videos/10-c1-plate.mp4']);
+  assert.deepEqual(plateUrls('videos', 10, { base: '/d/', remote: 'https://r' }), ['https://r/10-plate.mp4', '/d/videos/10-plate.mp4']);
+  assert.equal(plateIndexUrl('/cern_outreach_talks/2026_12_21_LPPM'), '/cern_outreach_talks/2026_12_21_LPPM/plates.json');
+  assert.equal(plateIndexUrl('/'), '/plates.json');
+  assert.equal(plateIndexUrl(), '/plates.json');
+  assert.equal(PLATE_INDEX, 'plates.json');
+});
+
+test('readPlateIndex: the slides and their clicks with a plate; anything else is no index', () => {
+  assert.deepEqual(readPlateIndex(INDEX), { slides: { 4: [0], 10: [0, 1, 3], 11: [0] } });
+  assert.deepEqual(readPlateIndex({ plates: [] }), { slides: {} });                     // an index that lists none: no slide has a plate
+  assert.deepEqual(readPlateIndex({ plates: [{ slide: 2 }] }), { slides: { 2: [0] } });  // click defaults to the slide's own
+  // a click plate without its slide's own plate is not counted (the recorder writes none such)
+  assert.deepEqual(readPlateIndex({ plates: [{ slide: 5, click: 1 }, { slide: 6, click: 0 }] }), { slides: { 6: [0] } });
+  // junk entries are left out, the rest kept; a duplicate counts once
+  assert.deepEqual(readPlateIndex({ plates: [null, { slide: 0 }, { slide: 1.5 }, { slide: 'x' }, { slide: 2, click: -1 }, { slide: 3 }, { slide: 3, click: 0 }] }), { slides: { 3: [0] } });
+  // not an index: the old rule
+  for (const bad of [null, undefined, 1, 'x', [], {}, { plates: {} }, { version: 2, plates: [] }, { version: 'x', plates: [] }]) assert.equal(readPlateIndex(bad), null, JSON.stringify(bad));
+  assert.deepEqual(readPlateIndex({ version: 1, plates: [] }), { slides: {} });
+});
+
+test('plateFor picks NN-cK, else NN: the highest click at or below the deck\'s with a plate', () => {
+  const ix = readPlateIndex(INDEX);
+  assert.equal(plateFor(ix, 10, 0), 0);
+  assert.equal(plateFor(ix, 10, 1), 1);
+  assert.equal(plateFor(ix, 10, 2), 1);          // a text-only click keeps the plate before it
+  assert.equal(plateFor(ix, 10, 3), 3);
+  assert.equal(plateFor(ix, 10, 9), 3);
+  assert.equal(plateFor(ix, 4, 2), 0);           // no click plates: the slide's own at every click
+  assert.equal(plateFor(ix, 3, 0), null);        // not in the index: no plate at all
+  assert.equal(plateFor(ix, 3, 2), null);
+  assert.equal(plateFor(null, 4, 0), null);
+  assert.equal(lastPlate(ix, 10), 3);            // a back-step into slide 10 lands on its last click
+  assert.equal(lastPlate(ix, 4), 0);
+  assert.equal(lastPlate(ix, 5), null);
+  // a click plate given up leaves the one below it; the slide's own given up leaves none
+  const dead = (no, k) => no === 10 && k === 3;
+  assert.equal(plateFor(ix, 10, 3, dead), 1);
+  assert.equal(lastPlate(ix, 10, dead), 1);
+  assert.equal(plateFor(ix, 10, 3, (no, k) => no === 10 && k === 0), null);
+});
+
+test('a slide absent from the plate index is never a plate slot; the window is the slide before\'s last plate, this slide\'s plates, the next\'s own', () => {
+  const ix = readPlateIndex(INDEX);
+  const keys = (slide, o) => plateWindow(ix, slide, o).map((s) => s.key);
+  assert.deepEqual(keys(10), ['10', '10-c1', '10-c3', '11']);          // slide 9 is not in the index
+  assert.deepEqual(keys(11), ['10-c3', '11']);                         // a back-step from 11 lands on 10's last click
+  assert.deepEqual(keys(5), ['4']);
+  assert.deepEqual(keys(3), ['4']);                                    // slide 3 itself: no slot, never asked for
+  assert.deepEqual(keys(4), ['4']);
+  assert.deepEqual(keys(7), []);
+  assert.deepEqual(keys(10, { total: 10 }), ['10', '10-c1', '10-c3']); // nothing past the deck's end
+  assert.deepEqual(plateWindow(ix, 10)[1], { key: '10-c1', no: 10, k: 1 });
+  const dead = (no, k) => (no === 10 && k === 1) || (no === 11 && k === 0);
+  assert.deepEqual(keys(10, { dead }), ['10', '10-c3']);
+  assert.deepEqual(keys(11, { dead }), ['10-c3']);
+  assert.deepEqual(plateWindow(readPlateIndex({ plates: [] }), 4).map((s) => s.key), []);
+  assert.equal(plateKey(10, 0), '10');
+  assert.equal(plateKey(10, 2), '10-c2');
+});
+
+test('clickEntry: a forward click onto a recorded click replays its plate; a click back or a jump holds; a text-only click stays', () => {
+  assert.equal(clickEntry(0, 1, 0, 1), 'replay');
+  assert.equal(clickEntry(1, 2, 1, 1), 'stay');      // click 2 has no plate: 1's stands
+  assert.equal(clickEntry(2, 3, 1, 3), 'replay');    // 3's plate begins where 1's ended (2 changed nothing in the world)
+  assert.equal(clickEntry(1, 0, 1, 0), 'hold');      // a click back: the settled world before the click
+  assert.equal(clickEntry(3, 2, 3, 1), 'hold');
+  assert.equal(clickEntry(0, 3, 0, 3), 'hold');      // a jump over clicks (#/10?clicks=3)
+  assert.equal(clickEntry(0, 2, 0, 1), 'hold');      // a jump landing past the plate's own click
+  assert.equal(clickEntry(4, 4, 3, 3), 'stay');
+});
+
+test('mergePlateIndex: a whole take replaces the index; a partial take replaces its slides and keeps the rest', () => {
+  const take = [
+    { slide: 4, clicks: 0, plate: '04-plate.mp4', seconds: 9.6 },
+    { slide: 5, clicks: 0, plate: null, skipped: true },                 // a clip slide: no plate
+    { slide: 10, clicks: 1, plate: '10-c1-plate.mp4', seconds: 6.2 },
+    { slide: 10, clicks: 0, plate: '10-plate.mp4', seconds: 14 },
+    { slide: 10, clicks: 2, plate: null, skipped: true, textOnly: true },
+  ];
+  const whole = mergePlateIndex({ version: 1, plates: [{ slide: 2, click: 0, file: '02-plate.mp4', seconds: 1, fingerprint: 'old' }] }, take, { fingerprint: 'fp' });
+  assert.deepEqual(whole, { version: 1, plates: [
+    { slide: 4, click: 0, file: '04-plate.mp4', seconds: 9.6, fingerprint: 'fp' },
+    { slide: 10, click: 0, file: '10-plate.mp4', seconds: 14, fingerprint: 'fp' },
+    { slide: 10, click: 1, file: '10-c1-plate.mp4', seconds: 6.2, fingerprint: 'fp' },
+  ] });
+  // --slides 4-5: slide 2 and 10 kept as they were, 5 (now a clip) gone, 4 the new take's
+  const old = { version: 1, plates: [
+    { slide: 2, click: 0, file: '02-plate.mp4', seconds: 1, fingerprint: 'x' },
+    { slide: 4, click: 0, file: '04-plate.mp4', seconds: 3, fingerprint: 'x' },
+    { slide: 4, click: 1, file: '04-c1-plate.mp4', seconds: 3, fingerprint: 'x' },
+    { slide: 5, click: 0, file: '05-plate.mp4', seconds: 3, fingerprint: 'x' },
+    { slide: 10, click: 0, file: '10-plate.mp4', seconds: 2, fingerprint: 'x' },
+  ] };
+  const part = mergePlateIndex(old, take.slice(0, 2), { taken: [4, 5], fingerprint: { 4: 'h4', 5: 'h5' } });
+  assert.deepEqual(part.plates.map((e) => [e.slide, e.click, e.fingerprint, e.seconds]), [[2, 0, 'x', 1], [4, 0, 'h4', 9.6], [10, 0, 'x', 2]]);
+  // no fingerprint given: null; no old index: the take alone
+  assert.deepEqual(mergePlateIndex(null, take.slice(0, 1), { taken: [4] }).plates, [{ slide: 4, click: 0, file: '04-plate.mp4', seconds: 9.6, fingerprint: null }]);
+  // what it writes reads back
+  assert.deepEqual(readPlateIndex(whole), { slides: { 4: [0], 10: [0, 1] } });
+});
+
+test('loadPlateIndex: fetched once a page; a 404, junk or no answer is no index', async () => {
+  _resetPlateIndex();
+  assert.equal(plateIndexNow('/d/'), undefined);   // not asked for yet
+  const calls = [];
+  const ok = (body) => async (url, init) => { calls.push([url, init?.cache]); return { ok: true, json: async () => body }; };
+  assert.deepEqual(await loadPlateIndex('/d/', { fetch: ok(INDEX) }), readPlateIndex(INDEX));
+  assert.deepEqual(await loadPlateIndex('/d', { fetch: ok({}) }), readPlateIndex(INDEX));   // the same URL: asked once
+  assert.deepEqual(calls, [['/d/plates.json', 'no-cache']]);
+  assert.deepEqual(plateIndexNow('/d/'), readPlateIndex(INDEX));   // settled: a StagePlate mounted later has it at once
+  assert.equal(await loadPlateIndex('/a/', { fetch: async () => ({ ok: false, status: 404 }) }), null);
+  assert.equal(await loadPlateIndex('/b/', { fetch: async () => ({ ok: true, json: async () => { throw new SyntaxError('x') } }) }), null);
+  assert.equal(await loadPlateIndex('/c/', { fetch: async () => { throw new TypeError('file://') } }), null);
+  assert.equal(await loadPlateIndex('/e/', { fetch: () => new Promise(() => {}), ms: 20 }), null);   // no answer in time
+  assert.equal(await loadPlateIndex('/f/', { fetch: null }), null);
+  assert.equal(plateIndexNow('/a/'), null);        // settled as none: the old rule
+  _resetPlateIndex();
+  assert.equal(plateIndexNow('/d/'), undefined);
 });

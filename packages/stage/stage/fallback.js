@@ -74,11 +74,135 @@ export function platesDir(cfg) {
   return d.replace(/^\/+|\/+$/g, '');
 }
 
-// slide no → the file the recorder wrote (bin/record.mjs: NN-plate.mp4)
-export function plateName(no) {
-  const n = Number(no);
-  return n >= 1 ? `${String(Math.round(n)).padStart(2, '0')}-plate.mp4` : '';
+// slide no (and the click whose plate it is, 0 for the slide's own) → the file the
+// recorder wrote (bin/record.mjs: NN-plate.mp4, NN-cK-plate.mp4)
+export function plateName(no, click = 0) {
+  const n = Number(no), k = Number(click) || 0;
+  if (!(n >= 1) || !(k >= 0)) return '';
+  return `${String(Math.round(n)).padStart(2, '0')}${k >= 1 ? `-c${Math.round(k)}` : ''}-plate.mp4`;
 }
+
+// ---- the plate index ----------------------------------------------------------------------
+// public/plates.json, beside the deck (a deploy strips public/videos/, so it cannot live with
+// the plates), written by slidev-stage-record --plate-index and committed with the deck:
+//
+//   { "version": 1,
+//     "plates": [
+//       { "slide": 4,  "click": 0, "file": "04-plate.mp4",    "seconds": 9.6, "fingerprint": "…" },
+//       { "slide": 10, "click": 0, "file": "10-plate.mp4",    "seconds": 14,  "fingerprint": "…" },
+//       { "slide": 10, "click": 1, "file": "10-c1-plate.mp4", "seconds": 6.2, "fingerprint": "…" } ] }
+//
+// One entry per plate, in slide then click order: the slide, the click whose world it films (0:
+// the slide's arrival and hold; K: the K-th click, recorded only when the world changes on it,
+// beginning on the world as it stood before the click), the file under the plates' folder and
+// on the release, its length in seconds and the take's fingerprint of it (a string the caller
+// handed the recorder, null when none). With an index the stage asks for the plates it lists and
+// no other: a slide it does not list has no plate (a clip slide, or one never recorded), and its
+// layer goes to the living still at once. A deck without one (404, unreadable) keeps the rule of
+// before the index: one plate per slide, asked for once the slide's page says it has no clip.
+export const PLATE_INDEX = 'plates.json';
+export const PLATE_INDEX_VERSION = 1;
+
+export const plateIndexUrl = (base = '/') => `${String(base || '/').replace(/\/?$/, '/')}${PLATE_INDEX}`;
+
+// the index file's JSON → { slides: { [no]: [clicks with a plate, ascending] } }, or null for
+// anything that is not an index (the stage then keeps the old rule). An entry without a whole
+// slide ≥ 1 and click ≥ 0 is left out; a slide's click plates count only beside its own plate
+// (click 0): the recorder writes no click plate for a slide it has no plate of (a clip slide).
+export function readPlateIndex(json) {
+  if (!json || typeof json !== 'object' || !Array.isArray(json.plates)) return null;
+  if (json.version != null && !(Number(json.version) <= PLATE_INDEX_VERSION)) return null;
+  const by = new Map();
+  for (const e of json.plates) {
+    const no = Number(e?.slide), k = Number(e?.click ?? 0);
+    if (!Number.isInteger(no) || no < 1 || !Number.isInteger(k) || k < 0) continue;
+    if (!by.has(no)) by.set(no, new Set());
+    by.get(no).add(k);
+  }
+  const slides = {};
+  for (const [no, ks] of by) if (ks.has(0)) slides[no] = [...ks].sort((a, b) => a - b);
+  return { slides };
+}
+
+// Which of slide no's plates stands at `click`: the highest click at or below it that has a plate
+// (a text-only click keeps the plate before it), 0 for the slide's own; null where the index lists
+// no plate for the slide, or the slide's own is given up (`dead(no, k)`). A click plate given up
+// leaves the one below it standing.
+export function plateFor(index, no, click = 0, dead = () => false) {
+  const ks = index?.slides?.[no];
+  if (!ks || !ks.length || dead(no, 0)) return null;
+  const c = Number(click) || 0;
+  let best = 0;
+  for (const k of ks) if (k <= c && !dead(no, k)) best = k;
+  return best;
+}
+
+// the last plate of slide no (the one a back-step into it, which lands on its last click, shows)
+export const lastPlate = (index, no, dead = () => false) => plateFor(index, no, Infinity, dead);
+
+// a plate's key in StagePlate: the slide alone for its own plate, NN-cK for a click's
+export const plateKey = (no, k = 0) => (k ? `${no}-c${k}` : `${no}`);
+
+// With an index, the plates StagePlate keeps an element for, in the order they are laid (each over
+// the ones before it): the slide before's last plate (a back-step lands on its last click), every
+// plate of this slide (its clicks' load under its own), and the next slide's own (it loads under
+// this one). → [{ key, no, k }]. A slide the index does not list has none.
+export function plateWindow(index, slide, { total = 0, dead = () => false } = {}) {
+  const out = [];
+  const last = total > 0 ? total : Infinity;
+  const add = (no, k) => out.push({ key: plateKey(no, k), no, k });
+  const prev = slide - 1, next = slide + 1;
+  if (prev >= 1 && prev <= last) { const k = lastPlate(index, prev, dead); if (k != null) add(prev, k); }
+  if (slide >= 1 && slide <= last && plateFor(index, slide, 0, dead) != null) for (const k of index.slides[slide]) if (!dead(slide, k)) add(slide, k);
+  if (next <= last && plateFor(index, next, 0, dead) != null) add(next, 0);
+  return out;
+}
+
+// How a click's plate enters, the slide the same (plateEntry is a slide step's): a forward click
+// onto the click a plate was recorded for plays it from its start (it begins where the plate
+// before it ended); a click that keeps the plate standing changes nothing; anything else (a click
+// back, a jump over clicks) holds the plate's settled world, its last frame.
+export function clickEntry(wasClick, click, wasK, k) {
+  if (k === wasK) return 'stay';
+  return click === wasClick + 1 && k === click ? 'replay' : 'hold';
+}
+
+// A take's plates into an index: `take` the segments the recorder wrote a plate for ({ slide,
+// clicks, plate, seconds }), `taken` the slides the take was asked for (null: the whole deck, which
+// replaces the index), `fingerprint` a string for every plate of the take or { [slide]: string }.
+// The plates of slides outside the take stay as they were; a slide of the take that has no plate
+// now (it became a clip slide) leaves the index. → the index's JSON.
+export function mergePlateIndex(old, take, { taken = null, fingerprint = null } = {}) {
+  const fp = (no) => (fingerprint && typeof fingerprint === 'object' ? (fingerprint[no] ?? null) : (fingerprint ?? null));
+  const asked = taken ? new Set(taken.map(Number)) : null;
+  const kept = asked && old && Array.isArray(old.plates) ? old.plates.filter((e) => e && !asked.has(Number(e.slide))) : [];
+  const fresh = take.filter((s) => s && s.plate).map((s) => ({
+    slide: s.slide, click: s.clicks || 0, file: s.plate, seconds: s.seconds, fingerprint: fp(s.slide),
+  }));
+  const plates = [...kept, ...fresh].sort((a, b) => a.slide - b.slide || a.click - b.click);
+  return { version: PLATE_INDEX_VERSION, plates };
+}
+
+// The index, fetched once a page (the stage asks for it the first time a plate is wanted, so a
+// deck whose world runs never asks): the parsed index, or null (no index: the old rule). A fetch
+// that has not answered in `ms` counts as none.
+const indexes = new Map(), known = new Map();
+export function loadPlateIndex(base = '/', { fetch: get = globalThis.fetch, ms = 4000 } = {}) {
+  const url = plateIndexUrl(base);
+  if (!indexes.has(url)) {
+    let timer = 0;
+    const p = typeof get !== 'function' ? Promise.resolve(null) : Promise.race([
+      Promise.resolve().then(() => get(url, { cache: 'no-cache' })).then((r) => (r && r.ok ? r.json() : null)).then(readPlateIndex, () => null),
+      new Promise((done) => { timer = setTimeout(() => done(null), ms); }),
+    ]).catch(() => null).finally(() => clearTimeout(timer));
+    indexes.set(url, p.then((ix) => { known.set(url, ix); return ix; }));
+  }
+  return indexes.get(url);
+}
+// the index as loadPlateIndex settled it (null: none), undefined while it is still asked for or
+// before it is: a StagePlate mounted again later has it from its first frame
+export const plateIndexNow = (base = '/') => known.get(plateIndexUrl(base));
+export const _resetPlateIndex = () => { indexes.clear(); known.clear(); };
 
 // The URLs to try for slide no's plate, in order: the deck's own copy under
 // its base (`<base>/<dir>/NN-plate.mp4`) and the release's (`<remote>/NN-plate.mp4`);
@@ -104,8 +228,8 @@ export function plateSlots(window, { dead = {}, urls, clipOf, past = {} }) {
   return window.filter((n) => !dead[n] && urls(n).length && (clipOf(n) === false || (clipOf(n) === null && !!past[n])));
 }
 
-export function plateUrls(dir, no, { base = '/', remote = '', localFirst = false } = {}) {
-  const name = plateName(no);
+export function plateUrls(dir, no, { base = '/', remote = '', localFirst = false, click = 0 } = {}) {
+  const name = plateName(no, click);
   const d = typeof dir === 'string' ? dir.replace(/^\/+|\/+$/g, '') : '';
   if (!name || !d) return [];
   const b = String(base || '/').replace(/\/?$/, '/');
