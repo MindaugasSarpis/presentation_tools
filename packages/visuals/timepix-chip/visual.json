@@ -3,7 +3,7 @@
   "version": "1.0.1",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "4d9f4947d5d8a3f0e8d43297850c73b0784350ed4640690548d32ea396d35971",
+  "source": "0a83ab3d8079a96f51364420924445fe9d0709e3047f5a6f0d3219caa586eda6",
   "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry.",
   "credit": "None needed: an original model, its text from the sources listed",
@@ -21,7 +21,7 @@
       "stats.json": "timepix-chip-{version}.stats.json"
     },
     "tools": {
-      "node": "24, with zlib 1.3.2 (process.versions.zlib): world.mjs deflates the five PNG textures (lib/png.mjs) and refuses another zlib",
+      "node": "24, with zlib 1.3.2 (process.versions.zlib): world.mjs deflates the five PNG textures (lib/png.mjs) and refuses another zlib; V8 13.6: the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)",
       "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)",
       "meshoptimizer": "0.25.0 (packages/visuals)"
     },

@@ -483,7 +483,7 @@ visual:
     cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
     outputs: { explainer.json: "timepix-chip-{version}.explainer.json", scene.glb: "timepix-chip-{version}.glb", stats.json: "timepix-chip-{version}.stats.json" }
     tools:
-      node: "24, with zlib 1.3.2 (process.versions.zlib): world.mjs deflates the five PNG textures (lib/png.mjs) and refuses another zlib"
+      node: "24, with zlib 1.3.2 (process.versions.zlib): world.mjs deflates the five PNG textures (lib/png.mjs) and refuses another zlib; V8 13.6: the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)"
       scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
       meshoptimizer: "0.25.0 (packages/visuals)"
     note: "The engine's Scienced target lays out scene.yaml bare: the draft (the diagrams), compiled by Scienced, then world.mjs (the module, the cut, the magnified pixel, the tracks and the frame from lib/timepix.mjs, timepix.js's sizes and particles), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic (seeded); two builds give the same bytes, 1.0.0's (CHANGELOG.md)."

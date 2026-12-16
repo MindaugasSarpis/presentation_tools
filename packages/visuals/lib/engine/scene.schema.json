@@ -510,7 +510,7 @@
       "required": ["module"],
       "description": "the escape (docs/visual-engine/scienced-migration.md, item 7): a module of the unit's that writes glTF into the Scienced model with lib/scienced/gltf.mjs, after the draft is merged (scienced.layout: bare). It exports build(g, ctx) → { clips, anchors, stats? }; the gate counts it, and what it imports from the unit, as code",
       "properties": {
-        "module": { "type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.m?js$", "description": "the module, from the unit's folder (world.mjs)" },
+        "module": { "type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*\\.m?js$", "description": "the module, a path in the unit's folder (world.mjs): no .., no leading / or ., since the gate counts the unit's code there" },
         "toggles": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }, "description": "the nodes it makes that a step may show or hide (scienced.toggle orders them with the solid parts'); the build checks that each is there" },
         "params": { "type": "object", "description": "its own numbers, worked out like a part's (references, expressions, recipes) and handed to it as ctx.params" }
       }

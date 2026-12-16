@@ -37,6 +37,19 @@ const srgb = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const lin = (hex) => { const n = parseInt(hex.slice(1), 16); return [srgb((n >> 16) / 255), srgb(((n >> 8) & 255) / 255), srgb((n & 255) / 255)]; };
 export const linRgb = (r, g, b) => [srgb(r), srgb(g), srgb(b)];
 
+// The bytes of a model made with these colours hold only on the V8 they were pinned with. V8 12.4 (Node 22) and 13.6
+// (Node 24, the outreach_talks env) round `** 2.4` differently in the last place: srgb(0.67) is 0.406448301146754 on the
+// one and 0.40644830114675407 on the other, and pet-scanner's and timepix-chip's materials and vertex colours move by
+// an ulp (pet-scanner's glb 5809510e… on Node 22, 3576adf3… pinned). checkMath() refuses another V8's answer, as
+// timepix-chip's world.mjs refuses another zlib; SLIDEV_VISUALS_ANY_TOOLS=1 builds anyway (the picture is the same and
+// the bytes differ from the pins). The probe goes through srgb itself, at run time.
+export const MATH_PROBE = { input: 0.67, value: 0.40644830114675407 };
+export const mathProbe = () => srgb(MATH_PROBE.input);
+export function checkMath({ probe = mathProbe(), env = process.env, what = 'the pinned bytes' } = {}) {
+  if (probe === MATH_PROBE.value || env.SLIDEV_VISUALS_ANY_TOOLS) return;
+  throw new Error(`${what} need the V8 they were pinned with (Node 24 of the outreach_talks env): srgb(${MATH_PROBE.input}) is ${probe} on this node ${process.version} (V8 ${process.versions.v8}), not ${MATH_PROBE.value} (put ~/micromamba/envs/outreach_talks/bin first on PATH, or SLIDEV_VISUALS_ANY_TOOLS=1)`);
+}
+
 export class Geo {
   constructor() { this.P = []; this.N = []; this.C = null; this.UV = null; this.I = []; }
   get count() { return this.P.length / 3; }

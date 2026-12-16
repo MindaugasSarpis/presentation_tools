@@ -49,7 +49,7 @@
 //      step), scene.glb, and stats.json when a module gives its stats.
 //   buildBare(unitDir) → { mode: 'bare', glb, explainer, stats, manifest, draft, … } · writeSpecBuild(unitDir, outDir)
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, mkdtempSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, isAbsolute, resolve as resolvePath } from 'node:path'
 import { tmpdir, homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { MeshoptEncoder } from 'meshoptimizer'
@@ -59,6 +59,7 @@ import { MOTION } from '../grainset.js'
 import { stateAt, shows } from '../steps.js'
 import { encodeScene, grainMetres, camPoint, STEP_FOV, FOV, BACKGROUND, stepIds, sha, jpeg } from '../../export/scienced.mjs'
 import { Gltf, readGlb, writeGlb } from '../../scienced/gltf.mjs'
+import { checkMath } from '../../scienced/shapes.mjs'
 import { sciencedCheckout } from '../../scienced/checkout.mjs'
 import { pyRound } from '../recipes/geometry.js'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -304,7 +305,9 @@ export function sciencedLimits({ bytes = 0, toggles = [], steps = [], names = []
 // The Scienced limits as a gate's budget check, for a spec that targets Scienced only (checks/gate.mjs): the model is
 // built (a whole draft by Scienced's compiler; else the merged route) and held to Scienced's limits (the build refuses
 // what Scienced would) and to the spec's own budget (parts, motions, triangles, bytes; the bare layout also nodes,
-// meshNodes, instances and textures; the merged route's own layout, triangles and bytes).
+// meshNodes, instances and textures; the merged route's own layout, triangles and bytes). A whole draft and the bare
+// layout must also be the pinned bytes (visual.build.outputs): scene.glb, explainer.json, stats.json, and a whole
+// draft's draft.json.
 // Skipped, with the reason, where the pinned Scienced checkout is not.
 //   → { status: pass | fail | skipped, summary, details }
 export async function sciencedBudget(unitDir, budget = {}) {
@@ -319,8 +322,31 @@ export async function sciencedBudget(unitDir, budget = {}) {
       : { triangles, bytes: b.bytes.length, steps: b.steps.length, toggles: b.toggles.length }
   const problems = []
   for (const k of ['parts', 'motions', 'triangles', 'bytes', 'nodes', 'meshNodes', 'instances', 'textures']) if (budget[k] != null && used[k] != null && used[k] > budget[k]) problems.push(`${k}: ${used[k]}, over budget.${k} ${budget[k]}`)
+  // a whole draft or the bare layout: the build is the pinned bytes (visual.build.outputs), file by file
+  const pinned = b.mode === 'draft' || b.mode === 'bare' ? pinProblems(b) : []
+  problems.push(...pinned)
   const said = Object.entries(used).map(([k, v]) => `${v} ${k}${budget[k] != null ? ` (budget ${budget[k]})` : ''}`).join(', ')
-  return { status: problems.length ? 'fail' : 'pass', summary: problems.length ? problems.join('; ') : `within Scienced's limits and the budget: ${said}`, details: { route: b.mode === 'draft' ? 'draft' : b.mode === 'bare' ? 'bare' : 'merged', used, budget, problems } }
+  const bytes = b.mode === 'draft' || b.mode === 'bare' ? '; the build is the pinned bytes' : ''
+  return { status: problems.length ? 'fail' : 'pass', summary: problems.length ? problems.join('; ') : `within Scienced's limits and the budget: ${said}${bytes}`, details: { route: b.mode === 'draft' ? 'draft' : b.mode === 'bare' ? 'bare' : 'merged', used, budget, pins: pinned.length ? 'differ' : b.mode === 'draft' || b.mode === 'bare' ? 'same' : 'none', problems } }
+}
+// A built unit's pin of a bake output, by the bake's name (draft.json, explainer.json, scene.glb, stats.json):
+// { name, sha256?, size? } from visual.bake.outputs and visual.build.outputs, or null when the bake has no such output
+function pinsOf(built) {
+  const outputs = built.visual?.bake?.outputs || {}, pins = built.visual?.build?.outputs || {}
+  return (bakeName) => { const name = outputs[bakeName]?.replace('{version}', built.scene.version); return name ? { name, ...(pins[name] || {}) } : null }
+}
+// The build's files against the unit's pins (a whole draft's or the bare layout's): every pinned output the build
+// must give byte for byte (draft.json only where the bake writes it, a whole draft's). → [problem, …]
+function pinProblems(b) {
+  const files = { 'scene.glb': b.glb, 'explainer.json': b.explainer, 'stats.json': b.stats, ...(b.mode === 'draft' ? { 'draft.json': Buffer.from(b.text) } : {}) }
+  const pinOf = pinsOf(b), p = []
+  for (const [bakeName, bytes] of Object.entries(files)) {
+    const pin = pinOf(bakeName)
+    if (!pin?.sha256) continue
+    if (!bytes) p.push(`${pin.name}: pinned (${pin.sha256.slice(0, 12)}…), but the build gave no ${bakeName}`)
+    else if (sha(bytes) !== pin.sha256) p.push(`${pin.name}: the build gives ${sha(bytes).slice(0, 12)}… (${bytes.length} B), not the pinned ${pin.sha256.slice(0, 12)}… (${pin.size} B)`)
+  }
+  return p
 }
 // a model's nodes, the ones that draw a mesh, the instances of its instanced nodes, and its textures
 function modelCounts(json) {
@@ -528,9 +554,7 @@ function exportBuilt(unitDir, built, { dir, ffmpeg }) {
     : [['scene.glb', built.glb, 'scene.glb'], ['explainer.json', built.explainer, 'explainer.json'], ...(built.stats ? [['stats.json', built.stats, 'stats.json']] : []), [draftFile, Buffer.from(built.text), null]]
   for (const [f, b] of files) writeFileSync(join(dir, f), b)
   // the unit's pins (visual.build.outputs) by the bake's names
-  const outputs = built.visual?.bake?.outputs || {}
-  const pins = built.visual?.build?.outputs || {}
-  const pinOf = (bakeName) => { const name = outputs[bakeName]?.replace('{version}', scene.version); return name ? { name, ...(pins[name] || {}) } : null }
+  const pinOf = pinsOf(built)
   const build = Object.fromEntries(files.filter(([, , bakeName]) => bakeName).map(([f, b, bakeName]) => {
     const pin = pinOf(bakeName)
     return [f, { bytes: b.length, sha256: sha(b), pinned: pin?.sha256 ? { name: pin.name, sha256: pin.sha256, same: pin.sha256 === sha(b) } : null }]
@@ -587,6 +611,12 @@ export async function buildBare(unitDir, { res = compileScene(unitDir), log = ()
   g.merge(compiled.glb)
   // 2. the escape: each gltf-builder's module, in spec order
   const builders = R.parts.filter((p) => p.form === 'gltf-builder').map((p) => ({ id: p.id, module: scene.parts.find((x) => x.id === p.id).module, params: p.params }))
+  // a module writes with lib/scienced/shapes.mjs, whose colours are V8's Math: another V8 gives other bytes
+  if (builders.length) checkMath({ what: `${id}'s pinned bytes (its gltf-builder writes with lib/scienced/shapes.mjs)` })
+  for (const b of builders) {
+    const at = resolvePath(unitDir, b.module), rel = relative(resolvePath(unitDir), at)
+    if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new Error(`parts (${b.id}).module: '${b.module}' is not in the unit's folder (the gate counts the unit's code there)`)
+  }
   const clips = [], stats = []
   const work = mkdtempSync(join(tmpdir(), `visuals-${id}-`))
   try {

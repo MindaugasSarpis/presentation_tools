@@ -19,6 +19,7 @@ import { evaluate } from '../lib/engine/expr.js'
 import { orbit } from '../lib/engine/recipes/geometry.js'
 import { bareDraft, buildBare, sciencedBudget } from '../lib/engine/targets/scienced.mjs'
 import { readGlb } from '../lib/scienced/gltf.mjs'
+import { checkMath, mathProbe, MATH_PROBE } from '../lib/scienced/shapes.mjs'
 import { sciencedCheckout } from '../lib/scienced/checkout.mjs'
 import { unitCode } from '../lib/engine/checks/gate.mjs'
 
@@ -26,6 +27,8 @@ const sha = (b) => createHash('sha256').update(b).digest('hex')
 let hasScienced = true
 try { sciencedCheckout() } catch { hasScienced = false }
 const NO_SCIENCED = !hasScienced && 'no Scienced checkout at the pinned commit'
+// a build with a gltf-builder needs the V8 the bytes were pinned with (checkMath): Node 24
+const NO_BUILD = NO_SCIENCED || (mathProbe() !== MATH_PROBE.value && `this node's V8 rounds ** 2.4 otherwise (${process.version}): the bytes need Node 24`)
 
 // ---- the orbit recipe ------------------------------------------------------------------------------------------
 
@@ -39,6 +42,16 @@ test('orbit: a camera d from its target, az from +z toward +x, el up, as the uni
     assert.deepEqual(orbit({ target: t, az: a, el: e, d }), was(t, a, e, d))
   }
   assert.deepEqual(evaluate({ recipe: 'orbit', target: '$t', az: 30, el: 10, d: 2 }, { vars: { t: [1, 1, 1] }, inputs: {} }), orbit({ target: [1, 1, 1], az: 30, el: 10, d: 2 }))
+})
+
+// ---- the V8 the bytes need -------------------------------------------------------------------------------------
+
+test('checkMath: another V8\'s ** 2.4 is refused, with the escape timepix-chip has for zlib', () => {
+  assert.doesNotThrow(() => checkMath({ probe: MATH_PROBE.value, env: {} }))
+  assert.throws(() => checkMath({ probe: 0.406448301146754, env: {}, what: 'the bytes' }), /the bytes need the V8 they were pinned with \(Node 24 of the outreach_talks env\): srgb\(0\.67\) is 0\.406448301146754 .*SLIDEV_VISUALS_ANY_TOOLS=1/)
+  assert.doesNotThrow(() => checkMath({ probe: 0.406448301146754, env: { SLIDEV_VISUALS_ANY_TOOLS: '1' } }))
+  // the probe is the colour function itself, at run time: Node 22 (V8 12.4) gives the other value
+  assert.ok([MATH_PROBE.value, 0.406448301146754].includes(mathProbe()), String(mathProbe()))
 })
 
 // ---- a small bare spec ----------------------------------------------------------------------------------------
@@ -126,6 +139,13 @@ test('scienced.layout: bare refuses what it cannot lay out', () => {
   assert.match(refusal(track), /tracks\[0\]: no solid part 'lamp'/, 'a draft motion moves a solid part, never a module\'s node')
   const stage = bareSpec({ targets: ['stage', 'scienced'] })
   assert.ok(refusal(stage), 'a gltf-builder is Scienced-only')
+  // a module outside the unit's folder would escape the gate's count of the unit's code
+  for (const module of ['../world.mjs', 'lib/../../world.mjs', '/tmp/world.mjs', '.hidden/world.mjs']) {
+    const away = bareSpec(); away.parts[1].module = module
+    assert.match(refusal(away), /parts\[1\] \(lamp\)\.module/, module)
+  }
+  const inLib = bareSpec(); inLib.parts[1].module = 'lib/world.v2.mjs'
+  assert.deepEqual(validateSpec(inLib), [])
   // the merged route's own layout still refuses a placed camera and a step's show (it places cam_ from the pose)
   const merged = bareSpec(); delete merged.scienced.layout; for (const k of ['generator', 'cameraIds', 'toggle', 'words', 'draft']) delete merged.scienced[k]; merged.parts.pop()
   assert.match(refusal(merged), /presets\.near-box\.camera: a placed or framed camera goes to Scienced with scienced\.compile: draft or scienced\.layout: bare/)
@@ -134,7 +154,7 @@ test('scienced.layout: bare refuses what it cannot lay out', () => {
   assert.deepEqual(validateSpec(many), [])
 })
 
-test('scienced.layout: bare builds in build.mjs\'s order: the draft, the module, its clips, the steps\' cameras', { skip: NO_SCIENCED }, async () => {
+test('scienced.layout: bare builds in build.mjs\'s order: the draft, the module, its clips, the steps\' cameras', { skip: NO_BUILD }, async () => {
   const dir = unit(bareSpec())
   const said = []
   const b = await buildBare(dir, { log: (s) => said.push(s) })
@@ -165,6 +185,13 @@ test('scienced.layout: bare builds in build.mjs\'s order: the draft, the module,
   assert.deepEqual(JSON.parse(b.stats.toString()), { bytes: b.glb.length, steps: 2, toggled: 2 })
   // deterministic
   assert.equal(sha((await buildBare(dir)).glb), sha(b.glb))
+  // the budget check holds a kind-scienced unit's build to its pins, file by file
+  const pinned = (glb, stats) => bareSpec({ visual: { kind: 'scienced', bake: { cmd: ['node'], outputs: { 'scene.glb': 'bare-demo-{version}.glb', 'stats.json': 'bare-demo-{version}.stats.json' } }, build: { outputs: { 'bare-demo-0.1.0.glb': { sha256: glb, size: b.glb.length }, 'bare-demo-0.1.0.stats.json': { sha256: stats, size: b.stats.length } } }, scienced: { slug: 'bare-demo' } } })
+  const held = await sciencedBudget(unit(pinned(sha(b.glb), sha(b.stats))), {})
+  assert.equal(held.status, 'pass', held.summary); assert.equal(held.details.pins, 'same'); assert.match(held.summary, /the build is the pinned bytes$/)
+  const moved = await sciencedBudget(unit(pinned(sha(b.glb), '0'.repeat(64))), {})
+  assert.equal(moved.status, 'fail'); assert.equal(moved.details.pins, 'differ')
+  assert.match(moved.summary, /^bare-demo-0\.1\.0\.stats\.json: the build gives [0-9a-f]{12}… \(\d+ B\), not the pinned 000000000000…/)
   // the budget check of the bare layout: the draft's parts and motions and the model's counts
   const budget = await sciencedBudget(dir, { parts: 1, motions: 1, nodes: 5 })
   assert.equal(budget.status, 'fail')
@@ -172,7 +199,7 @@ test('scienced.layout: bare builds in build.mjs\'s order: the draft, the module,
   assert.equal(budget.details.route, 'bare')
 })
 
-test('scienced.layout: bare refuses a build whose names are not in the model, or whose words are not the unit\'s', { skip: NO_SCIENCED }, async () => {
+test('scienced.layout: bare refuses a build whose names are not in the model, or whose words are not the unit\'s', { skip: NO_BUILD }, async () => {
   // a toggle the module did not make
   await assert.rejects(buildBare(unit(bareSpec({ parts: [...bareSpec().parts.slice(0, 1), { ...bareSpec().parts[1], params: { y: 1, skip: true } }] }))), /world\.mjs made no node 'lamp'/)
   // a clip no step can play, a label no node carries
@@ -229,7 +256,7 @@ for (const [id, u] of Object.entries(UNITS)) {
     assert.deepEqual(unitCode(dir), [{ dir, exts: ['js', 'mjs', 'py'], except: ['golden', 'build', 'node_modules'] }])
   })
 
-  test(`${id}: the spec route gives the pinned explainer.json, scene.glb and stats.json, 1.0.0's bytes`, { skip: NO_SCIENCED }, async () => {
+  test(`${id}: the spec route gives the pinned explainer.json, scene.glb and stats.json, 1.0.0's bytes`, { skip: NO_BUILD }, async () => {
     const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === id)
     const pin = (f) => v.build.outputs[`${id}-${v.version}.${f}`].sha256
     const b = await buildBare(dir)

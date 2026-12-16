@@ -504,7 +504,7 @@ visual:
     cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
     outputs: { explainer.json: "pet-scanner-{version}.explainer.json", scene.glb: "pet-scanner-{version}.glb", stats.json: "pet-scanner-{version}.stats.json" }
     tools:
-      node: "24"
+      node: "24 (V8 13.6): the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)"
       python: "3 (the outreach_talks env): lib/bake.py with numpy 2.5.0, Pillow 12.2.0, libwebp 1.6.0 (world.mjs checks them: the pinned bytes need them)"
       scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the body draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
       meshoptimizer: "0.25.0 (packages/visuals)"
