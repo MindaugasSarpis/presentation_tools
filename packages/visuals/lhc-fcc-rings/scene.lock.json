@@ -1,5 +1,5 @@
 {
-  "source": "548cc77589d24c32d580503f43a9df72feeabb87064f603289805efbe07c664b",
+  "source": "31c2e8ab90d33927a394e6f349e5dec583ed69810e270d9fc05642b8f40624bc",
   "tiers": {
     "0": {
       "total": 131474,
@@ -41,16 +41,16 @@
       }
     },
     "3": {
-      "total": 41781,
+      "total": 28592,
       "parts": {
-        "lines": { "grains": 6569, "sha256": "f9dc53b55e1e3c497f74280c3576d44963dd70b8f05da5259d6ccb6b263c1408" },
-        "ground": { "grains": 13282, "sha256": "7ddd85a17acf141ad7ee45ecff166d8efe44074c1d074345644fa17b7028d70f" },
-        "fcc": { "grains": 8222, "sha256": "740789ba847b3c8b7f03e835428ced3e06311d96a94b64d2031d8b60982c1a1e" },
-        "tunnel": { "grains": 1581, "sha256": "88265bbb8629a906e03ba2c3f8bb8c436225cd08686a9a9cb2ac55366346bdd8" },
-        "beams": { "grains": 6957, "sha256": "e9e6368a36f97c81f92e4f9ee0011d96bc38642edc705e6ae532c2ae245c6b7b" },
-        "p8_shaft": { "grains": 822, "sha256": "bea6fa0566aaf4085d9f6e0146e552384900b56a25ec1b56edd187a0ea67786e" },
-        "p8": { "grains": 300, "sha256": "9175f51234458c3813ebfebd13b64f65de37dda627f0258de9f6fcde9dd11f6f" },
-        "fcc_shafts": { "grains": 4048, "sha256": "98dbc109628ed0c51219d9a164d91b675927f2ba341ef474c7c9abae7a8e8340" }
+        "lines": { "grains": 4478, "sha256": "709f75ec4e80be9f70356ed35478915c4784a9fe26574f5a5436a9edf6993462" },
+        "ground": { "grains": 9060, "sha256": "0caf2ec7001cff5c6027435497ff2c7fe883e904b9286558d1cf5dbfe2bdf0df" },
+        "fcc": { "grains": 5608, "sha256": "2dfc5bc65a6041dd784e2cdffe7f01bedbdc66ae79679a7ecafd5c6cfe1393a8" },
+        "tunnel": { "grains": 1079, "sha256": "48bba2faf8669d56ad77c79d167ad7e594c4cf95ce0753437a945fd3cb5defe7" },
+        "beams": { "grains": 4746, "sha256": "ee28de5cd57e6a0c4d6d77d93dbb62d04c3114293b1ddd922393cbfabf66f004" },
+        "p8_shaft": { "grains": 561, "sha256": "9119568b49f620a270cb8d7945874189490743c26ed80ef4b6a8f2e03534f237" },
+        "p8": { "grains": 300, "sha256": "c3a205f8f57c7fa6f6424b69a608999f7a177ee652e8c3eea0345f3886191884" },
+        "fcc_shafts": { "grains": 2760, "sha256": "b0a8ec58b26f070a852750434606d16246fba7777dafee2b7cbf0c67ecd19b28" }
       }
     }
   }
