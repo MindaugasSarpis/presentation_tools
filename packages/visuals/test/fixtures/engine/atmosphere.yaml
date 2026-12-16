@@ -1,0 +1,8 @@
+# A part added for atmosphere: the role does not exist (design §3.1).
+spec: 1
+id: hazy-rings
+version: 1.0.0
+parts:
+  - { id: ring, role: principle, form: ring, radius: 3, count: 20000, color: '#ff9a5c' }
+  - { id: glow_field, role: atmosphere, form: sphere-fill, radius: 30, count: 40000, color: '#334466', alpha: 0.1 }
+budget: { grains: 60000, drawCalls: 1 }

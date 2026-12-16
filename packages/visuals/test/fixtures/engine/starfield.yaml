@@ -1,0 +1,10 @@
+# Scenery behind the principle: a part named starfield and one drawn as terrain.
+spec: 1
+id: starry-rings
+version: 1.0.0
+parts:
+  - { id: ring, role: principle, form: ring, radius: 3, count: 20000, color: '#ff9a5c' }
+  - { id: starfield, role: context, form: sphere-fill, radius: 300, count: 30000, color: '#ffffff', alpha: 0.05 }
+  - { id: ground, role: context, form: terrain, count: 10000, color: '#445566', alpha: 0.2 }
+  - { id: cloud_chamber, role: principle, form: box-fill, count: 5000, color: '#ffffff' }
+budget: { grains: 65000, drawCalls: 1 }

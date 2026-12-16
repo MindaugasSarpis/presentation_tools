@@ -68,9 +68,9 @@
         "frameMs": {
           "anyOf": [
             { "type": "number", "exclusiveMinimum": 0 },
-            { "type": "object", "additionalProperties": false, "required": ["weak", "strong"], "properties": { "weak": { "type": "number", "exclusiveMinimum": 0 }, "strong": { "type": "number", "exclusiveMinimum": 0 } } }
+            { "type": "object", "additionalProperties": false, "required": ["weak", "strong"], "properties": { "weak": { "type": "number", "exclusiveMinimum": 0, "description": "the stated estimate on a weak laptop GPU at 1080p; reported, not gated" }, "strong": { "type": "number", "exclusiveMinimum": 0, "description": "on the strong GPU (d3d12), gated" }, "proxy": { "type": "number", "exclusiveMinimum": 0, "description": "worst ms on llvmpipe at tier 2, measured by visuals gate --calibrate; gated" } } }
           ],
-          "description": "GPU ms a frame: a number, or { weak, strong } (the weak proxy and the strong GPU)"
+          "description": "GPU ms a frame: a number, or { weak, strong, proxy? }"
         },
         "notes": { "type": "string" }
       }

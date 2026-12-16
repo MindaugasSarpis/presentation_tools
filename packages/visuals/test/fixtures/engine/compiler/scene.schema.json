@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "A stand-in for lib/engine/scene.schema.json in the gate's tests: the few fields the gate reads.",
+  "type": "object",
+  "required": ["spec", "id", "version", "parts", "budget"],
+  "properties": {
+    "spec": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "version": { "type": "string" },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "form"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+          "role": { "enum": ["principle", "context", "label"] },
+          "form": { "type": "string" }
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["grains"],
+      "properties": {
+        "grains": { "type": "integer", "minimum": 0 },
+        "drawCalls": { "type": "integer", "minimum": 0 },
+        "frameMs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "strong": { "type": "number", "exclusiveMinimum": 0 },
+            "weak": { "type": "number", "exclusiveMinimum": 0 },
+            "proxy": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

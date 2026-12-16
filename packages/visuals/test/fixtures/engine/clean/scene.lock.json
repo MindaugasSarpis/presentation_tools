@@ -1,0 +1,9 @@
+{
+  "source": "fixture",
+  "tiers": {
+    "0": { "total": 40000, "parts": { "ring": { "grains": 20000, "sha256": "r0" }, "beams": { "grains": 12000, "sha256": "b0" }, "ground": { "grains": 8000, "sha256": "g0" }, "ring_name": { "grains": 0, "sha256": "n0" } } },
+    "1": { "total": 40000, "parts": { "ring": { "grains": 20000, "sha256": "r1" }, "beams": { "grains": 12000, "sha256": "b1" }, "ground": { "grains": 8000, "sha256": "g1" }, "ring_name": { "grains": 0, "sha256": "n1" } } },
+    "2": { "total": 17889, "parts": { "ring": { "grains": 8944, "sha256": "r2" }, "beams": { "grains": 5367, "sha256": "b2" }, "ground": { "grains": 3578, "sha256": "g2" }, "ring_name": { "grains": 0, "sha256": "n2" } } },
+    "3": { "total": 12650, "parts": { "ring": { "grains": 6325, "sha256": "r3" }, "beams": { "grains": 3795, "sha256": "b3" }, "ground": { "grains": 2530, "sha256": "g3" }, "ring_name": { "grains": 0, "sha256": "n3" } } }
+  }
+}

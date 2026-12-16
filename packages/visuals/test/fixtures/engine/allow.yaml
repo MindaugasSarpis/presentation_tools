@@ -1,0 +1,16 @@
+# A context part brighter than the principle (a coast drawn white), two lint.allow entries: one with a why,
+# which silences context-bright for that part; one without, which is an error and silences nothing; and one
+# that names an error's rule, which no allow silences.
+spec: 1
+id: bright-coast
+version: 1.0.0
+parts:
+  - { id: tunnel, role: principle, form: ring, radius: 3, count: 20000, color: '#6070a0', alpha: 0.5 }
+  - { id: coast, role: context, form: polylines, count: 4000, color: '#ffffff', alpha: 0.9 }
+  - { id: border, role: context, form: polylines, count: 2000, color: '#ffffff', alpha: 0.8 }
+lint:
+  allow:
+    - { rule: context-bright, part: coast, why: the lake's shore is how the audience finds Geneva; it is a thin line }
+    - { rule: context-bright, part: border, why: '  ' }
+    - { rule: scenery, part: tunnel, why: not scenery }
+budget: { grains: 26000, drawCalls: 1 }
