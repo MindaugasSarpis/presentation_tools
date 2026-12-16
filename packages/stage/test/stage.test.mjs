@@ -11,7 +11,7 @@ import { resolvePalette, PALETTES, DEFAULT_PALETTE, LOOKS, hexToRgb, rgbTriplet,
 import { checkStage, readStageConfig, deckPoses, deckSlides, deckTypes, deckClocks, deckComponents, readYaml, deckPlaces, deckPlaceList, deckPlaceGroups, deckPages, main as checkMain } from '../bin/check.mjs';
 import { formatCount, countRun, countAt, countSpan, COUNT_DOWN_MS } from '../stage/count.js';
 import { deckHasThree } from '../vite.config.js';
-import { parseSlides, parseArgs, detectBase, clicksFor, frameName, parseProcLocks, problemsOf, cacheable, split, serve, staticKey, clipName, deckUrl, forcedSettled, LIVING_FRAMES, FULL_BLEED } from '../bin/shots.mjs';
+import { parseSlides, parseArgs, detectBase, clicksFor, frameName, parseProcLocks, problemsOf, cacheable, split, serve, staticKey, clipName, deckUrl, forcedSettled, LIVING_FRAMES, FULL_BLEED, frameStats, ARRIVAL_FRAMES, HANG_MS } from '../bin/shots.mjs';
 import { placesDecl, placeGroupsAt } from '../stage/place-groups.js';
 
 const here = (p) => new URL(p, import.meta.url);
@@ -592,6 +592,64 @@ test('options', () => {
   assert.equal(dev.dev, 'deck.md'); assert.equal(dev.out, 'shots'); assert.equal(dev.dist, null);
   assert.equal(parseArgs(['--base', 'repo/talk', 'd', 'o']).base, '/');
   assert.equal(parseArgs(['--base', '/repo/talk', 'd', 'o']).base, '/repo/talk/');
+});
+
+// frame starts from frame lengths: start 0, then each length added
+const startsOf = (ms, t0 = 1000) => ms.reduce((a, m) => [...a, a.at(-1) + m], [t0]);
+
+test('the probe times each frame from its start to the next one\'s, from the change on', () => {
+  assert.equal(ARRIVAL_FRAMES, 30); assert.equal(HANG_MS, 100);
+  // 5 frames of the slide before (a 300 ms one among them), then 60 of this slide's, all 16 ms but one of 233 ms, 3 after the change
+  const ms = [16, 16, 300, 16, 16, ...Array(60).fill(16)];
+  ms[5 + 3] = 233;
+  const f = frameStats(startsOf(ms), { change: 5, landed: 5 + 10 });
+  assert.equal(f.n, 60);                 // the slide before's frames are not the slide's
+  assert.equal(f.worstMs, 233); assert.equal(f.worstAt, 3);
+  assert.equal(f.arrivalWorstMs, 233);
+  assert.equal(f.arrivalN, 30);          // landed after 10 frames: the first 30 still count
+  assert.equal(f.p95Ms, 16);             // one slow frame in 60 is under the 95th percentile
+});
+
+test('the arrival runs through the camera\'s landing, or all frames when it never landed', () => {
+  const ms = Array(100).fill(16.66);
+  ms[50] = 120.04;
+  // landed 70 frames after the change: frame 50 is in the arrival
+  const late = frameStats(startsOf(ms), { change: 0, landed: 70 });
+  assert.equal(late.arrivalN, 70); assert.equal(late.arrivalWorstMs, 120); assert.equal(late.worstMs, 120);
+  // landed at once: the first 30 frames, and the slow one is after them
+  const early = frameStats(startsOf(ms), { change: 0, landed: 2 });
+  assert.equal(early.arrivalN, 30); assert.equal(early.arrivalWorstMs, 16.7); assert.equal(early.worstMs, 120); assert.equal(early.worstAt, 50);
+  // never landed within the cap: every frame is the arrival's
+  assert.equal(frameStats(startsOf(ms), { change: 0, landed: null }).arrivalN, 100);
+  // fewer frames than the arrival asks for: what there is
+  const short = frameStats(startsOf([20, 40, 30]), { change: 0, landed: 1 });
+  assert.deepEqual(short, { arrivalWorstMs: 40, worstMs: 40, p95Ms: 40, n: 3, arrivalN: 3, worstAt: 1 });
+  // a custom arrival length
+  assert.equal(frameStats(startsOf(ms), { change: 0, landed: 0, arrival: 60 }).arrivalWorstMs, 120);
+});
+
+test('the probe\'s p95 is the nearest rank, and no frames are nulls', () => {
+  // 20 frames of 1..20 ms: the 95th percentile is the 19th
+  const ms = Array.from({ length: 20 }, (_, i) => i + 1);
+  assert.equal(frameStats(startsOf(ms)).p95Ms, 19);
+  assert.equal(frameStats(startsOf([5])).p95Ms, 5);
+  // a single start is no frame; none at all neither
+  for (const starts of [[1000], [], null]) {
+    assert.deepEqual(frameStats(starts, { change: 0 }), { arrivalWorstMs: null, worstMs: null, p95Ms: null, n: 0, arrivalN: 0, worstAt: null });
+  }
+  // a change at the last start leaves no frame of the slide's
+  assert.equal(frameStats(startsOf([16, 16]), { change: 2 }).n, 0);
+});
+
+test('--probe waits for the GPU unless --no-gpu-sync; --probe-hitch only with --probe', () => {
+  assert.equal(parseArgs(['d', 'o', '--probe']).gpuSync, true);
+  assert.equal(parseArgs(['d', 'o', '--probe', '--no-gpu-sync']).gpuSync, false);
+  assert.equal(parseArgs(['d', 'o']).hitch, 0);
+  const h = parseArgs(['d', 'o', '--probe', '--probe-hitch', '250']);
+  assert.equal(h.hitch, 250); assert.deepEqual(h.errors, []);
+  assert.equal(parseArgs(['d', 'o', '--probe', '--probe-hitch', '5000']).hitch, 1000);   // the engine's frameDelay caps at 1 s
+  assert.match(parseArgs(['d', 'o', '--probe-hitch', '250']).errors.join(), /only with --probe/);
+  assert.match(parseArgs(['d', 'o', '--probe', '--probe-hitch', '0']).errors.join(), /--probe-hitch/);
 });
 
 test('bad options are errors, not positionals', () => {

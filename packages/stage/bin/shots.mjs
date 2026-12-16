@@ -48,6 +48,36 @@ const NOISE = /Wake Lock|favicon/i;
 // runs past the slide's edges on purpose; a component's root, and all inside it)
 export const FULL_BLEED = '.video-player, [data-full-bleed]';
 const STEP_MS = 100;   // a fast frame: past the engine's 1/12 s clamp, so every frame is one full engine step
+// --probe: the frames after a slide change that count as its arrival (at least;
+// through the camera's landing when that takes longer), and the hang rule a
+// frame is flagged by (the venue hitch of 8 Dec 2026: 233 ms on arrival)
+export const ARRIVAL_FRAMES = 30;
+export const HANG_MS = 100;
+
+// --probe's frame times. `starts`: each animation frame's start, ms on the real
+// clock; `change`: the index of the frame the slide changed in; `landed`: the
+// index of the first frame the camera was seen landed in (null: not within the
+// cap). Frame i lasts starts[i+1] − starts[i]; the frames from the change on are
+// the slide's (those before are the slide before's). The arrival is the first
+// `arrival` of them, or all up to the landing when that is later; never landed:
+// all of them.
+// → { arrivalWorstMs, worstMs, p95Ms (nearest rank), n, arrivalN, worstAt (frames after the change) }
+const r1 = (x) => Math.round(x * 10) / 10;
+export function frameStats(starts, { change = 0, landed = null, arrival = ARRIVAL_FRAMES } = {}) {
+  const ms = [];
+  for (let i = Math.max(0, change); i + 1 < (starts?.length ?? 0); i++) ms.push(starts[i + 1] - starts[i]);
+  if (!ms.length) return { arrivalWorstMs: null, worstMs: null, p95Ms: null, n: 0, arrivalN: 0, worstAt: null };
+  const arrivalN = Math.min(ms.length, landed == null ? ms.length : Math.max(arrival, landed - change));
+  let worstAt = 0;
+  for (let i = 1; i < ms.length; i++) if (ms[i] > ms[worstAt]) worstAt = i;
+  const sorted = [...ms].sort((a, b) => a - b);
+  return {
+    arrivalWorstMs: r1(Math.max(...ms.slice(0, arrivalN))),
+    worstMs: r1(ms[worstAt]),
+    p95Ms: r1(sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)]),
+    n: ms.length, arrivalN, worstAt,
+  };
+}
 
 // ---- serving ------------------------------------------------------------------------------
 
@@ -150,7 +180,12 @@ export const USAGE = `usage: slidev-stage-shots <dist> <out-dir> [options]
   --base PATH          the base the deck was built for (default: read from index.html)
   --changed            photograph only frames whose slide, styles or data changed
   --sheet              a labelled contact sheet, <out-dir>/sheet.png
-  --probe              measure fps and engine-seconds per second per slide; no photographs
+  --probe              measure each slide on arrival from the slide before: every frame's time (the worst of the
+                       first ${ARRIVAL_FRAMES} after the change, through the camera's landing; the worst; p95), fps and
+                       engine-seconds per second; no photographs
+  --no-gpu-sync        --probe without waiting for the GPU after each drawn frame (frame times then leave the GPU's
+                       work out; fps as before rc.9)
+  --probe-hitch MS     --probe rehearsal: the engine busy-waits MS ms in the frame after each change (frameDelay)
   --console            record console warnings
   --jobs N             N pages in parallel (default 2; 1 with --probe)
   --gl MODE            auto (default: $SLIDEV_STAGE_GL, else the fastest the machine reaches:
@@ -174,7 +209,7 @@ export function parseArgs(argv) {
     dist: null, out: null, dev: null, slides: null, clicks: 'none', clickMap: null,
     settle: 6, wait: 30000, dust: 12, size: [1600, 900], draft: false, burst: 1, every: 1, seed: 1,
     halo: true, base: null, changed: false, sheet: false, probe: false, console: false, jobs: null,
-    gl: null, json: null, lock: LOCK, stills: false, stillsAt: 'last', force: null, help: false, errors: [],
+    gl: null, json: null, lock: LOCK, stills: false, stillsAt: 'last', force: null, gpuSync: true, hitch: 0, help: false, errors: [],
   };
   const rest = [];
   const num = (v, name, min = 0) => { const n = Number(v); if (!Number.isFinite(n) || n < min) o.errors.push(`${name}: not a number ≥ ${min}: ${v}`); return n; };
@@ -201,6 +236,8 @@ export function parseArgs(argv) {
     else if (a === '--changed') o.changed = true;
     else if (a === '--sheet') o.sheet = true;
     else if (a === '--probe') o.probe = true;
+    else if (a === '--no-gpu-sync') o.gpuSync = false;
+    else if (a === '--probe-hitch') o.hitch = Math.min(1000, num(val(), a, 1));
     else if (a === '--console') o.console = true;
     else if (a === '--jobs') o.jobs = Math.max(1, Math.round(num(val(), a, 1)));
     else if (a === '--gl') { const g = val(); if (!MODES.includes(g) || g === 'none') o.errors.push(`--gl: ${MODES.filter((m) => m !== 'none').join(', ')}; not ${g}`); else o.gl = g; }
@@ -223,6 +260,7 @@ export function parseArgs(argv) {
   if (o.stills) { o.clicks = o.stillsAt === 'first' ? 'none' : 'last'; o.clickMap = null; o.burst = 1; o.halo = false; }
   // a still is the world as it stands; a forced fallback has no world to photograph
   if (o.stills && o.force) o.errors.push('--force: not with --stills (a still is the world alone; a forced fallback has none)');
+  if (o.hitch && !o.probe) o.errors.push('--probe-hitch: only with --probe');
   if (!o.help && !o.out) o.errors.push(o.dev ? 'usage: --dev deck.md <out-dir>' : 'usage: <dist> <out-dir>');
   return o;
 }
@@ -359,15 +397,39 @@ function pageInit(cfg) {
   };
   performance.now = () => (mode === 'real' ? realNow() + offset : virt);
   const tickers = new Set();
-  // once per animation frame, before any callback of it: the tickers decide,
-  // then the clock moves for the callbacks
+  // --probe: each animation frame's start on the real clock, while a probe
+  // records (starts), and the GPU waited for after every callback that drew
+  // (cfg.sync; see gpuSync below)
+  let starts = null, drew = false;
+  // once per animation frame, before any callback of it: the frame's start is
+  // recorded, the tickers decide, then the clock moves for the callbacks
   const tick = (ts) => {
     if (ts === lastTs) return;
     lastTs = ts;
+    if (starts) starts.push(realNow());
     for (const t of [...tickers]) t();
     if (mode === 'fast') virt += cfg.step;
   };
-  window.requestAnimationFrame = (cb) => realRaf((ts) => { tick(ts); cb(mode === 'real' ? ts + offset : virt); });
+  // Wait for the GPU: Chromium's finish() only flushes, so read one pixel of the
+  // drawing buffer (a round trip that returns once the frame's commands have
+  // run), with the read bindings put back as they were (three caches its
+  // bindings). As the library's scene cores time a frame (visuals lib/core/clock.mjs).
+  const px = new Uint8Array(4);
+  const gpuSync = () => {
+    const gl = read(() => probe.renderer.getContext(), null);
+    if (!gl) return;
+    const rb = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), pb = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);
+    if (rb) gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    if (pb) gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    if (rb) gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rb);
+    if (pb) gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb);
+  };
+  window.requestAnimationFrame = (cb) => realRaf((ts) => {
+    tick(ts);
+    cb(mode === 'real' ? ts + offset : virt);
+    if (drew) { drew = false; if (starts) gpuSync(); }
+  });
   const pump = (ts) => { realRaf(pump); tick(ts); };
   realRaf(pump);
 
@@ -387,7 +449,8 @@ function pageInit(cfg) {
     const { composer, renderer } = probe;
     original ??= { c: composer.render, r: renderer.render };
     composer.render = draw === 'on' ? original.c : () => {};
-    renderer.render = draw === 'off' ? () => {} : original.r;
+    // under --probe (cfg.sync) a render marks the callback as one that drew, for gpuSync
+    renderer.render = draw === 'off' ? () => {} : cfg.sync ? function (...a) { drew = true; return original.r.apply(this, a); } : original.r;
   };
   Object.defineProperty(HTMLCanvasElement.prototype, '__space', {
     configurable: true,
@@ -623,17 +686,55 @@ function pageInit(cfg) {
     else location.hash = `#/${n}${k ? `?clicks=${k}` : ''}`;
   };
 
-  // live measurement on the real clock, drawing: frames and engine-seconds per wall second
-  const measureFps = (ms) => whenEven().then(() => new Promise((ok) => {
+  // --probe on one slide, on the real clock, drawing: `pre` frames of the slide
+  // the page shows, then the change to slide n (go, called at the start of a
+  // frame: `change`, that frame's index in `starts`), and every frame's start
+  // recorded until the fps window (frames and engine-seconds per wall second,
+  // warmMs after the change, windowMs long) has closed, the camera has landed
+  // (`landed`: the first frame, from two frames after slide n showed, in which
+  // the world was not flying) and `arrival` frames have passed; capMs after the
+  // change at most. `hitch`: the engine busy-waits that many ms in the frame
+  // after the change (frameDelay), a slow frame on purpose, to rehearse the probe.
+  const probeSlide = (n, { pre = 10, arrival = 30, warmMs = 800, windowMs = 2000, capMs = 30000, hitch = 0 } = {}) => whenEven().then(() => new Promise((ok) => {
+    const api = handles().api, p = handles().p;
+    const rec = starts = [];
+    let change = -1, shownAt = -1, landed = null, t0 = 0, a = null, fpsOut = null, from = null, timer = null;
+    const end = () => {
+      tickers.delete(f); clearTimeout(timer);
+      if (hitch) read(() => { p.frameDelay = 0; });
+      starts = null; drew = false;
+      setMode('hold'); setDraw('off');
+      const z = rec[0] ?? 0;
+      ok({ starts: rec.map((x) => +(x - z).toFixed(2)), change, landed, shown: shownAt >= 0, from, ...(fpsOut || { fps: null, engineSecPerSec: null }) });
+    };
+    const f = () => {
+      const i = rec.length - 1;   // this frame's index
+      if (change < 0) {
+        if (i < pre) return;
+        change = i; t0 = realNow();
+        const w = where();
+        from = w.slide === n ? null : w;
+        go(n, 0).catch(() => {});
+        setTimeout(() => {
+          a = state();
+          const ta = realNow();
+          setTimeout(() => {
+            const b = state(), s = (realNow() - ta) / 1000;
+            fpsOut = { fps: +((b.frames - a.frames) / s).toFixed(2), engineSecPerSec: +((b.elapsed - a.elapsed) / s).toFixed(3) };
+          }, windowMs);
+        }, warmMs);
+        timer = setTimeout(end, capMs + warmMs + windowMs + 5000);   // the frames stopped coming
+        return;
+      }
+      if (hitch && i === change + 1) read(() => { p.frameDelay = hitch; });
+      if (hitch && i === change + 2) read(() => { p.frameDelay = 0; });
+      if (shownAt < 0 && where().slide === n && document.querySelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`)) shownAt = i;
+      if (landed == null && shownAt >= 0 && i >= shownAt + 2 && !read(() => api.flying, false)) landed = i;
+      const wall = realNow() - t0;
+      if (fpsOut && ((landed != null && i - change >= arrival) || wall >= capMs)) end();
+    };
     setMode('real'); setDraw('on');
-    setTimeout(() => {
-      const a = state(), t0 = realNow();
-      setTimeout(() => {
-        const b = state(), s = (realNow() - t0) / 1000;
-        setMode('hold'); setDraw('off');
-        ok({ fps: +((b.frames - a.frames) / s).toFixed(2), engineSecPerSec: +((b.elapsed - a.elapsed) / s).toFixed(3) });
-      }, ms);
-    }, 800);
+    tickers.add(f);
   }));
 
   // --no-halo: the halo layer never draws, so it takes nothing from Math.random either
@@ -658,7 +759,7 @@ function pageInit(cfg) {
     });
   }
 
-  window.__shots = { state, where, settle, frames, finish, measure, lum, fingerprint, go, measureFps, setMode, setDraw };
+  window.__shots = { state, where, settle, frames, finish, measure, lum, fingerprint, go, probeSlide, setMode, setDraw };
 }
 
 // ---- one page ------------------------------------------------------------------------------
@@ -670,7 +771,7 @@ class Deck {
     const { o } = this;
     this.context = await this.browser.newContext({ viewport: { width: o.size[0], height: o.size[1] }, deviceScaleFactor: o.draft ? 0.5 : 1 });
     const page = this.page = await this.context.newPage();
-    await page.addInitScript(pageInit, { seed: o.seed, step: STEP_MS, halo: o.halo, stills: o.stills, over: STAGE_OVER_WORLD, bleed: FULL_BLEED });
+    await page.addInitScript(pageInit, { seed: o.seed, step: STEP_MS, halo: o.halo, stills: o.stills, over: STAGE_OVER_WORLD, bleed: FULL_BLEED, sync: o.probe && o.gpuSync });
     const origin = new URL(this.url).origin;
     page.on('pageerror', (e) => { if (!NOISE.test(e.message)) this.sink.errors.push(`pageerror: ${e.message.slice(0, 300)}`); });
     page.on('console', (m) => {
@@ -805,6 +906,32 @@ async function forcedWait(deck, o) {
     if (wall >= cap) return { settled: false, forcedMs: wall, plate: s.plate, ...(stretched ? { stretchedMs: stretched } : {}) };
     await deck.page.waitForTimeout(100);
   }
+}
+
+// --probe on slide n, as the talk comes to it: the page first stands on the
+// slide before at its last click, the world settled there (fast and undrawn,
+// as a shot settles), then the page's probeSlide changes to n on the real
+// clock, drawing, and times every frame (frameStats). Slide 1 has no slide
+// before: the page boots on it, and its arrival is its first frames drawn
+// (from: null). → the report's line for the slide
+async function probeOne(deck, o, n) {
+  const { page } = deck;
+  if (n > 1) {
+    if (!(await deck.go(n - 1, 0))) throw new Error(`slide ${n - 1} did not appear`);
+    const last = await deck.clicksTotal(n - 1);
+    if (last > 0 && !(await deck.go(n - 1, last))) throw new Error(`click ${last} of slide ${n - 1} did not come`);
+    const b = await deck.state();
+    await page.evaluate((a) => window.__shots.settle(a), { min: 1, since: b.clock ?? b.elapsed, capMs: o.wait, dust: 0, frames: 1 });
+  }
+  const raw = await page.evaluate(([n, a]) => window.__shots.probeSlide(n, a), [n, { arrival: ARRIVAL_FRAMES, capMs: o.dev ? Math.max(o.wait, 120000) : o.wait, hitch: o.hitch }]);
+  if (!raw.shown) throw new Error(`slide ${n} did not appear`);
+  const s = await deck.state();
+  const frames = {
+    ...frameStats(raw.starts, { change: raw.change, landed: raw.landed }),
+    landedFrame: raw.landed == null ? null : raw.landed - raw.change,
+    from: raw.from, sync: o.gpuSync, ...(o.hitch ? { hitchMs: o.hitch } : {}),
+  };
+  return { slide: n, probe: { frames }, renderer: deck.renderer, fps: raw.fps, engineSecPerSec: raw.engineSecPerSec, dpr: s.dpr, dust: s.dust, station: s.station, fallback: s.fallback, layer: s.layer, ...deck.drain() };
 }
 
 async function shootFrame(deck, o, rec, { sec = null } = {}) {
@@ -1108,15 +1235,14 @@ export async function shoot(o, logTo = console.log) {
         if (stopped) return;
         try {
           if (deck.page.isClosed()) deck = await new Deck(launched.browser, o, url, renderer).open();
-          if (!(await deck.go(n, 0))) throw new Error(`slide ${n} did not appear`);
           if (o.probe) {
-            const f = await deck.page.evaluate(() => window.__shots.measureFps(2000));
-            const s = await deck.state();
-            const r = { slide: n, probe: true, renderer, fps: f.fps, engineSecPerSec: f.engineSecPerSec, dpr: s.dpr, dust: s.dust, station: s.station, fallback: s.fallback, layer: s.layer, ...deck.drain() };
+            const r = await probeOne(deck, o, n);
             await emit(r);
-            log(`${frameName(n)}  ${String(f.fps).padStart(6)} fps  ${String(f.engineSecPerSec).padStart(6)} engine-s/s  station=${s.station ?? '-'}${f.engineSecPerSec < 0.5 ? '  slow: shots rely on settle here' : ''}`);
+            const fr = r.probe.frames;
+            log(`${frameName(n)}  ${String(r.fps).padStart(6)} fps  ${String(r.engineSecPerSec).padStart(6)} engine-s/s  frames: arrival ${fr.arrivalWorstMs} ms, worst ${fr.worstMs} ms, p95 ${fr.p95Ms} ms (${fr.n}${fr.sync ? '' : ', no GPU sync'})  station=${r.station ?? '-'}${r.engineSecPerSec < 0.5 ? '  slow: shots rely on settle here' : ''}${fr.arrivalWorstMs > HANG_MS ? `  ! a frame of ${fr.arrivalWorstMs} ms on arrival (over ${HANG_MS} ms)` : ''}`);
             continue;
           }
+          if (!(await deck.go(n, 0))) throw new Error(`slide ${n} did not appear`);
           const ks = clicksFor(o, n, !o.clickMap && o.clicks !== 'none' ? await deck.clicksTotal(n) : 0);
           for (const k of ks) {
             for (let b = 0; b < o.burst && !stopped; b++) {
