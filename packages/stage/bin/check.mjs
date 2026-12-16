@@ -58,14 +58,18 @@
 //                       read as a number (the grain budget counts the default)
 //   unknown-component   (warning) a <Count> tag, and no Count the deck registers itself:
 //                       the addon's counter is <StageCount> (a talk's own Count.vue removed, a tag not renamed)
-//   absolute-look-target (warning) a station whose look.target, an offset from its pos, reads as a place:
-//                       pos + target is farther than REACH (30) from pos, the target alone within REACH of
-//                       pos. A slide's `at: <station>` would look REACH and more away from the station
+//   absolute-look-target (warning) a station whose look.target, an offset from its pos, reads as a place. The
+//                       target is read both ways: as the engine reads it (pos + target, the relative reading) and
+//                       as a place (the absolute one). Where the relative reading stands farther than REACH (30)
+//                       from pos, it warns when the absolute reading lands within REACH of a station (its own or
+//                       another), or when the relative reading lands farther than REACH from every station while
+//                       the absolute one lands nearer to one. A slide's `at: <station>` would look away from it
 //   step-left-on        (warning) a form a step put on (steps:, <StageSteps>) on an earlier slide and that no
-//                       later one set again, whose station stands farther than REACH from where the slide's
-//                       camera looks at its end (its path's last key, its last stop, else its pose), and
-//                       nearer to the camera than its far plane (400): it is drawn in this slide's world.
-//                       Once per form and slide that set it, naming the later slides it stays on through
+//                       later one set again, whose station is not the station nearest to where the slide's
+//                       camera looks at its end (its path's last key, its last stop, else its pose), or stands
+//                       farther than REACH from it, and nearer to the camera than its far plane (400): it is
+//                       drawn in this slide's world. Once per form and slide that set it, naming the later slides
+//                       it stays on through
 //   addon-types         (warning) an addon's `slidev-stage` declaration the check could not read
 //
 // Exit 1 on any error; warnings do not fail. --json prints
@@ -446,6 +450,7 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
     return result(issues, { stations: 0, objects: 0 });
   }
   const stations = new Map(), anchors = new Map(), forms = [];
+  const placed = space.stations.filter((st) => isVec(st?.pos)).map((st) => ({ id: String(st.id), pos: st.pos }));
   let objects = 0;
   for (const st of space.stations) {
     const name = st.id ?? '(no id)', where = { station: String(name) };
@@ -456,9 +461,15 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
     if (!st.look || typeof st.look.dist !== 'number') add('missing-look', `${name}: look.dist missing`, where);
     if (st.look?.target && !isVec(st.look.target)) add('bad-vector', `${name}: look.target must be [x, y, z]`, where);
     else if (sp && isVec(st.look?.target)) {
-      // an offset written as a place (LPPM, 16 Dec: `at: lis` looked about 240 off; space.js adds the target to pos)
-      const t = st.look.target, off = len(t), asPlace = len(minus(t, sp));
-      if (off > REACH && asPlace <= REACH) add('absolute-look-target', `${name}: look.target ${vec(t)} is an offset from pos ${vec(sp)}: the camera looks at ${vec(plus(sp, t))}, ${round(off)} from the station; read as a place it is ${round(asPlace)} from pos. If the place is meant, write ${vec(minus(t, sp))}`, where, 'warning');
+      // an offset written as a place (LPPM, 16 Dec: `at: lis` looked about 240 off; space.js adds the target to pos).
+      // Both readings, each by the station nearest to it (rc.9: LPPM's `rings` looks 47 from its pos read as a place,
+      // past REACH, but read as an offset 810 from every station)
+      const t = st.look.target, rel = plus(sp, t), off = len(t), asPlace = len(minus(t, sp));
+      const a = nearestStation(placed, t), r = nearestStation(placed, rel), own = String(st.id);
+      if (off > REACH && a && r && (a.d <= REACH || (r.d > REACH && a.d < r.d))) {
+        const at = (n) => (n.d <= REACH ? (n.id === own ? '' : `, at station ${n.id}`) : `, ${round(n.d)} from the nearest station${n.id === own ? ', its own' : ` (${n.id})`}`);
+        add('absolute-look-target', `${name}: look.target ${vec(t)} is an offset from pos ${vec(sp)}: the camera looks at ${vec(rel)}, ${round(off)} from the station${at(r)}; read as a place it is ${round(asPlace)} from pos${a.id === own ? '' : `, ${round(a.d)} from station ${a.id}`}. If the place is meant, write ${vec(minus(t, sp))}`, where, 'warning');
+      }
     }
     for (const o of st.objects || []) {
       objects++;
@@ -622,6 +633,7 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
 // farther than REACH from where the camera looks at the slide's end, and nearer to the camera than its far plane, is
 // drawn in that slide's world. Once per form and the slide that set it; the later slides it stays on through are named.
 function checkStepsLeftOn({ slides, steps, stepped, stations, ends, add }) {
+  const placed = [...stations].filter(([, st]) => isVec(st.pos)).map(([id, st]) => ({ id, pos: st.pos }));
   const own = slides.map((s) => slideSteps([s.body], [s.fm.steps ?? null])[0]);   // what each slide sets itself
   const forms = new Map();   // step key → [{ station, type, pos }]
   for (const [id, st] of stations) {
@@ -643,17 +655,20 @@ function checkStepsLeftOn({ slides, steps, stepped, stations, ends, add }) {
       let from = i;
       while (from > 0 && !(key in own[from])) from--;
       if (!(key in own[from])) continue;   // on from the deck's start: never set by a slide
-      const out = list.filter((f) => len(minus(f.pos, end.target)) > REACH && len(minus(f.pos, end.cam)) < FAR);
+      // by the station nearest to where the camera looks (rc.9: LPPM's team station stands 20 from the globe, inside
+      // REACH, and its board was drawn beside the globe), and as before by REACH
+      const near = nearestStation(placed, end.target);
+      const out = list.filter((f) => { const d = len(minus(f.pos, end.target)); return (d > REACH || (near && d > near.d + 1e-6)) && len(minus(f.pos, end.cam)) < FAR; });
       if (!out.length) continue;
       const id = `${key}@${from}`;
       if (said.has(id)) { said.get(id).later.push(s.no); continue; }
-      const f = out[0];
-      said.set(id, { slide: s, key, step, from: slides[from].no, f, d: len(minus(f.pos, end.target)), later: [] });
+      const f = out[0], d = len(minus(f.pos, end.target));
+      said.set(id, { slide: s, key, step, from: slides[from].no, f, d, nearer: near && d > near.d + 1e-6 ? near : null, later: [] });
     }
   });
   for (const w of said.values()) {
     const also = w.later.length ? ` (also on slide${w.later.length > 1 ? 's' : ''} ${w.later.join(', ')})` : '';
-    add('step-left-on', `slide ${w.slide.no}: steps.${w.key} is ${w.step} since slide ${w.from}: its ${w.f.type} at station ${w.f.station} stands ${round(w.d)} from where the camera looks, inside the far plane: it is drawn in this slide's world. If it should be gone, set ${w.key}: 0 on slide ${w.slide.no}${also}`, { slide: w.slide.no, line: w.slide.line }, 'warning');
+    add('step-left-on', `slide ${w.slide.no}: steps.${w.key} is ${w.step} since slide ${w.from}: its ${w.f.type} at station ${w.f.station} stands ${round(w.d)} from where the camera looks${w.nearer ? ` (the nearest station there is ${w.nearer.id}, ${round(w.nearer.d)} from it)` : ''}, inside the far plane: it is drawn in this slide's world. If it should be gone, set ${w.key}: 0 on slide ${w.slide.no}${also}`, { slide: w.slide.no, line: w.slide.line }, 'warning');
   }
 }
 
@@ -711,6 +726,12 @@ const format = (p) => (p.slide != null && !/^slide \d+:/.test(p.msg) ? `slide ${
 function result(issues, stats) {
   const errors = issues.filter((p) => p.level === 'error'), warnings = issues.filter((p) => p.level !== 'error');
   return { ...stats, issues, problems: errors.map(format), warnings: warnings.map(format) };
+}
+// the station nearest to p, { id, d } (the first of equals), null with none
+function nearestStation(list, p) {
+  let best = null;
+  for (const s of list) { const d = len(minus(s.pos, p)); if (!best || d < best.d) best = { id: s.id, d }; }
+  return best;
 }
 const isVec = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

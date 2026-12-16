@@ -34,6 +34,39 @@ test('absolute-look-target on LPPM\'s station shapes: pos [400,0,0] with target 
   assert.equal(checkStage({ space: space([400, 0, 0]), deck }).problems.length, 0);   // a warning, not a failure
 });
 
+// rc.9: both readings, each by its nearest station. LPPM's `rings` (space.json at origin/main, 16 Dec) reads 47 from its
+// pos as a place, past REACH, so the rule of rc.9's first cut let it through; read as an offset it lands 812 from every station
+const LPPM_LINE = { stations: [
+  { id: 'cover', pos: [0, 0, 0], look: { dist: 11, target: [0, 0, 0] } },
+  { id: 'globe', pos: [200, 0, 0], look: { dist: 13 } },
+  { id: 'lhcb', pos: [400, 0, 0], look: { dist: 6, target: [400, 0, 0] } },
+  { id: 'results', pos: [800, 0, 0], look: { dist: 18.5, target: [0, -0.2, 0] } },
+  { id: 'rings', pos: [1000, 0, 0], look: { dist: 61.317, target: [1010.56, -10.024, 44.912] } },
+  { id: 'channels', pos: [1200, 0, 0], look: { dist: 12.8, target: [1199.25, 0, 1.45] } },
+] };
+test('absolute-look-target reads the target both ways, by the nearest station: LPPM\'s rings, lhcb and channels warn; results and cover do not', () => {
+  const deck = '---\ntitle: t\n---\n# a\n';
+  const w = warned(checkStage({ space: LPPM_LINE, deck }), 'absolute-look-target');
+  assert.deepEqual(w.map((p) => p.station), ['lhcb', 'rings', 'channels']);
+  const by = Object.fromEntries(w.map((p) => [p.station, p.msg]));
+  // rings: as an offset nowhere near a station, as a place 47 from its own
+  assert.match(by.rings, /rings: look\.target \[1010\.56, -10\.024, 44\.912\] is an offset from pos \[1000, 0, 0\]: the camera looks at \[2010\.56, -10\.024, 44\.912\], 1011\.6 from the station, 811\.9 from the nearest station \(channels\); read as a place it is 47\.2 from pos\. If the place is meant, write \[10\.56, -10\.024, 44\.912\]/);
+  // lhcb: read as an offset it lands on another station
+  assert.match(by.lhcb, /the camera looks at \[800, 0, 0\], 400 from the station, at station results; read as a place it is 0 from pos/);
+  assert.match(by.channels, /1199\.3 from the nearest station, its own; read as a place it is 1\.6 from pos/);
+  // a target written as another station's place: the absolute reading lands there
+  const other = { stations: [...LPPM_LINE.stations.slice(0, 3), { id: 'pointer', pos: [600, 0, 0], look: { dist: 9, target: [400.5, 0, 0] } }] };
+  const wo = warned(checkStage({ space: other, deck }), 'absolute-look-target').filter((p) => p.station === 'pointer');
+  assert.equal(wo.length, 1);
+  assert.match(wo[0].msg, /read as a place it is 199\.5 from pos, 0\.5 from station lhcb/);
+  // an offset that looks across at another station (the relative reading lands on it, the absolute one nowhere): none
+  const across = { stations: [{ id: 'a', pos: [0, 0, 0], look: { dist: 9 } }, { id: 'b', pos: [500, 0, 0], look: { dist: 9, target: [200, 0, 0] } }, { id: 'c', pos: [700, 0, 0], look: { dist: 9 } }] };
+  assert.deepEqual(warned(checkStage({ space: across, deck }), 'absolute-look-target'), []);
+  // a long offset into empty space, as near as a place to no station: none (the first test's [0, 0, 60] too)
+  const open = { stations: [{ id: 'a', pos: [0, 0, 0], look: { dist: 9 } }, { id: 'b', pos: [500, 0, 0], look: { dist: 9, target: [0, 80, 0] } }] };
+  assert.deepEqual(warned(checkStage({ space: open, deck }), 'absolute-look-target'), []);
+});
+
 // ---- W3: a stepped form left on ---------------------------------------------------------------
 // LPPM: the board on at slide 7 (the team station), the camera at the globe on slide 9 without `team: 0`.
 const W3_SPACE = { stations: [
@@ -75,6 +108,26 @@ test('step-left-on names the slide that set it: the board on at slide 7, the cam
   const carried = checkStage({ space: W3_SPACE, deck: w3deck('space: { at: globe }', 'title: ten'), deckOwn: own });
   assert.deepEqual(warned(carried, 'step-left-on').map((p) => p.slide), [9]);
   assert.match(warned(carried, 'step-left-on')[0].msg, /also on slide 10/);
+});
+
+// rc.9: LPPM's own layout, the team station 20 from the globe (inside REACH): the board was drawn beside the globe on
+// slide 9 and the rule by distance alone said nothing. By the nearest station it warns.
+test('step-left-on by the nearest station: LPPM\'s team station 20 from the globe, slide 9 at the globe without team: 0 warns', () => {
+  const space = { stations: [
+    { id: 'globe', pos: [200, 0, 0], look: { dist: 13 }, objects: [{ type: 'globe', pos: [0, 0, 0] }] },
+    { id: 'team', pos: [220, 0, 0], look: { dist: 9.6 }, objects: [{ type: 'board', name: 'team', pos: [0, 0, 0] }] },
+    { id: 'lhcb', pos: [400, 0, 0], look: { dist: 6 } },
+  ] };
+  const r = checkStage({ space, deck: w3deck('space: { at: globe }', 'space: { at: lhcb }'), deckOwn: own });
+  const w = warned(r, 'step-left-on');
+  assert.deepEqual(w.map((p) => p.slide), [9]);
+  assert.match(w[0].msg, /^slide 9: steps\.team is 1 since slide 7: its board at station team stands 20 from where the camera looks \(the nearest station there is globe, 0 from it\), inside the far plane/);
+  assert.match(w[0].msg, /also on slide 10/);
+  // slide 8 looks at the team: its nearest station, no warning; put away on 9: none at all
+  assert.deepEqual(warned(checkStage({ space, deck: w3deck('space: { at: globe }\nsteps: { team: 0 }', 'space: { at: lhcb }'), deckOwn: own }), 'step-left-on'), []);
+  // a slide that looks between the two, nearer the team: the board is where it looks
+  const between = w3deck('space: { at: [212, 0, 0] }', 'space: { at: [212, 0, 0] }');
+  assert.deepEqual(warned(checkStage({ space, deck: between, deckOwn: own }), 'step-left-on'), []);
 });
 
 test('step-left-on reads where a slide ends: its path\'s last key, else its last stop', () => {
