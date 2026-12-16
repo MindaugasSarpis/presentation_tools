@@ -60,6 +60,7 @@ import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } from
 import { useIsSlideActive, useNav, useSlideContext, configs } from '@slidev/client'
 import { getOverlay, announce, cutCovers, warmStrip, stripFrame, liveFrame, fitPicture, meanColor, isLit, firstLitFrame, loadFrameIndex } from './video-dust/bus.js'
 import { advanceGate } from './video-dust/advance.js'
+import { armTapToPlay } from './video-dust/tap.js'
 
 // Config resolution (headmatter beats env beats built-ins):
 //   videos:                       VITE_VIDEO_REPO
@@ -411,10 +412,34 @@ async function enter() {
     if (id !== run) return
     if (!props.muted) v.muted = false
     rampVolume(v, targetVolume(), AUDIO_IN_MS)
-  }).catch(() => { try { v.volume = targetVolume() } catch {} })
+    pausedOnSound(v, () => id === run)
+  }).catch(() => { try { v.volume = targetVolume() } catch {} ; if (id === run) tapToPlay(v) })
+}
+
+// (rc.10, E11) a start the browser refused: the next press on the page starts the clip, and is used up by it
+// (components/video-dust/tap.js). Only the audience's window, only while this slide is the current one.
+let disarmTap = null
+function tapToPlay(v) {
+  disarmTap?.(); disarmTap = null
+  if ($renderContext.value !== 'slide' || PRINTING || !isActive.value || !v || !v.paused || v.ended) return
+  document.documentElement.dataset.videoTapToPlay = '1'
+  disarmTap = armTapToPlay(() => {
+    disarmTap = null
+    delete document.documentElement.dataset.videoTapToPlay
+    if (!isActive.value || videoRef.value !== v) return
+    v.muted = props.muted
+    v.volume = props.muted ? v.volume : 0
+    v.play().then(() => { if (!props.muted) rampVolume(v, targetVolume(), AUDIO_IN_MS) }).catch(() => { try { v.volume = targetVolume() } catch {} })
+  })
+}
+function untap() { disarmTap?.(); disarmTap = null; if (typeof document !== 'undefined') delete document.documentElement.dataset.videoTapToPlay }
+// Chromium lets a muted clip start without a gesture and pauses it the moment its sound is turned on: a start refused too
+function pausedOnSound(v, still) {
+  setTimeout(() => { if (still() && v.paused && !v.ended && isActive.value) tapToPlay(v) }, 120)
 }
 
 async function exit() {
+  untap()
   const id = ++run
   const wasShown = phase === 'shown' && status.value === 'ready'
   phase = 'leaving'
@@ -488,8 +513,10 @@ function syncPlayback() {
     video.muted = true
     video.play().then(() => {
       if (!props.muted) video.muted = false
-    }).catch(() => {})
+      pausedOnSound(video, () => isActive.value)
+    }).catch(() => tapToPlay(video))
   } else {
+    untap()
     video.pause()
     video.muted = true
     video.currentTime = 0
@@ -632,6 +659,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   unregisterClip?.()
+  untap()
   setCounted(clipPages, false); setCounted(loadedPages, false)
   clearTimeout(capTimer); clearTimeout(suspendTimer)
   // (rc.8 review) the flag is set and cleared by the live players' watchers: the last player on the
