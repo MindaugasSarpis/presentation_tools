@@ -447,10 +447,10 @@ await p14.close()
 // 17. the frame-rate guard in a real browser (stage/guard.js, E1 and E2): ?stage-guard=hold keeps the pixel ratio under
 // slow frames; without it, slow frames step it down twice, and once they are gone (__stage.frameDelay(0)) it steps back
 // up to full. The step up wants windows of good frames, and a shared runner's rate is noise (CI's llvmpipe drew this
-// page at 15, 12, 5.5 and 5 fps on four runs). So the rate is measured on the test page itself, at the guard's second
-// step, once the slow frames are gone, and the page is capped from it (__stage.maxFps): 2 fps under 15 fps measured,
-// else half the rate (1.5 fps at least). Under a cap the guard's slow line is 0.8 x the cap, so steady frames are
-// good; every wait follows the cap. Locally the step up is always required. On CI only, a page that draws under 3 fps
+// page at 15, 12, 5.5 and 5 fps on four runs, and from 16 fps to 6 within a minute on a fifth). So the page runs the
+// step up under a fixed 2 fps cap (__stage.maxFps) on every renderer: under a cap the guard's slow line is 0.8 x the
+// cap (625 ms), so a page that draws at 1.6 fps or better has only good frames, however its rate wanders. Its rate is
+// measured at the guard's second step, for the report and the skip below; every wait follows the cap. Locally the step up is always required. On CI only, a page that draws under 3 fps
 // even so cannot be judged and is reported as skipped with its numbers: the step-up rule itself is held by the unit
 // tests (test/guard-review.test.mjs, test/watchdog.test.mjs)
 const guardOf = (pg) => pg.evaluate(() => { const s = window.__stage.state(); return { guard: s.guard, dpr: s.dpr, dust: s.dust, total: window.__stage.probe?.field?.geometry?.attributes?.position?.count ?? null, held: !!window.__stage.probe?.qualityHeld, mark: document.querySelector('.stage')?.dataset.stageGuard ?? null } })
@@ -475,7 +475,7 @@ const down18 = g18
 // the cap from it
 await p18.evaluate(() => window.__stage.frameDelay(0))
 const rate18 = (await p18.evaluate(() => window.__stage.fps(3))).fps
-const cap18 = rate18 < 15 ? 2 : Math.max(1.5, Math.floor(0.5 * rate18 * 10) / 10)
+const cap18 = 2
 await p18.evaluate((c) => window.__stage.maxFps(c), cap18)
 // two steps up: the 10 s cool-down, then four good windows each (2 s of wall time, or a frame past it), with room
 // to spare: x2 on 10 s and six windows a step

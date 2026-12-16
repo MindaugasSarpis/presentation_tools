@@ -111,23 +111,16 @@ test('L1: a step up that has had its four good windows is not blamed for a later
 });
 
 // S7 on CI: a shared runner's rate is noise (llvmpipe drew the smoke's 320x180 floor-tier page at 15, 12, 5.5 and 5
-// fps on four runs): a fixed cap, or a cap from a separate measuring page, left the page under its own cap and the step
-// up never came. The smoke measures the rate on the test page at the guard's second step and caps it: 2 fps under 15
-// fps measured, else half the rate (1.5 at least). Under a cap the slow line is 0.8 x cap.
-test('S7: the smoke\'s cap keeps a page\'s steady frames good, and its 100 ms slow frames step the guard down uncapped', async () => {
+// fps on four runs, and from 16 to 6 fps within a minute on a fifth): any cap set from a measurement was undercut and
+// the step up never came. The smoke runs it under a fixed 2 fps cap: the slow line is then 625 ms.
+test('S7: under the smoke\'s 2 fps cap a page at 1.6 fps or better has only good frames; its 100 ms slow frames step the guard down uncapped', async () => {
   const vue = read('../components/Stage.vue');
   assert.match(vue, /maxFps: \(n\) => \{ space\?\.setMaxFps\?\.\(/);
   const { slowFrameS, GUARD } = await import('../stage/guard.js');
-  const capOf = (rate) => (rate < 15 ? 2 : Math.max(1.5, Math.floor(0.5 * rate * 10) / 10));
-  for (const rate of [3, 5, 5.5, 12, 15, 30, 60, 120]) {
-    const cap = capOf(rate);
-    // a steady frame (the cap's interval or the page's own, the longer) is under the slow line, even if the page
-    // later draws at 0.6 x what was measured (down to 1.6 fps under the 2 fps cap)
-    const frame = Math.max(1 / cap, 1 / (rate < 15 ? Math.min(rate, 1.6) : 0.6 * rate));
-    assert.ok(frame <= slowFrameS(cap) + 1e-9, `${rate} fps: frame ${frame} vs line ${slowFrameS(cap)}`);
-  }
+  for (const rate of [1.6, 3, 6, 16, 60, 120]) assert.ok(Math.max(1 / 2, 1 / rate) <= slowFrameS(2) + 1e-9, `${rate} fps`);
+  assert.ok(1 / 1.5 > slowFrameS(2));
   assert.ok(0.1 > slowFrameS(null) && 0.1 < GUARD.gapS);
   const smoke = read('../scripts/smoke.mjs');
-  assert.match(smoke, /const cap18 = rate18 < 15 \? 2 : Math\.max\(1\.5, Math\.floor\(0\.5 \* rate18 \* 10\) \/ 10\)/);
+  assert.match(smoke, /const cap18 = 2\n/);
   assert.match(smoke, /if \(process\.env\.CI && end18 < 3\)/);
 });
