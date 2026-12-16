@@ -291,13 +291,19 @@ test('gate: a clean spec unit with every check run passes and needs no review', 
 });
 
 test('gate: --no-render skips the probe and the golden, says so, and sends the unit to review', async () => {
-  const d = await unitDir();
+  const d = await unitDir(), earlier = readFileSync(join(d, 'gate.json'), 'utf8')
   const g = await gateUnit(d, opts({ render: false, run: () => assert.fail('no shots with --no-render') }));
   assert.equal(g.verdict, 'pass');
   assert.equal(g.checks.probe.status, 'skipped'); assert.equal(g.checks.golden.status, 'skipped');
   assert.equal(g.checks.probe.summary, '--no-render');
   assert.equal(g.needsReview, true);
   assert.deepEqual(g.review.reasons, ['probe skipped: --no-render', 'golden skipped: --no-render']);
+  // a partial run leaves the full run's gate.json as it was and writes gate.partial.json
+  assert.equal(readFileSync(join(d, 'gate.json'), 'utf8'), earlier); assert.equal(JSON.parse(readFileSync(join(d, 'gate.partial.json'), 'utf8')).render, false)
+  const full = await gateUnit(d, opts({ run: fakeRun().run })), before = readFileSync(join(d, 'gate.json'), 'utf8')
+  assert.equal(full.file, 'gate.json')
+  await gateUnit(d, opts({ render: false, run: () => assert.fail('no shots') }))
+  assert.equal(readFileSync(join(d, 'gate.json'), 'utf8'), before, 'gate.json is the full run\'s')
 });
 
 test('gate: a golden off its tolerances, or a probe over budget, fails the verdict', async () => {

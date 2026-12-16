@@ -17,7 +17,8 @@
 //   scenery            error    a part's id or form names scenery (SCENERY, as a whole word or an _/- part)
 //   allow              error    a lint.allow entry without a why, or one that names an error's rule
 //   context-share      warning  context parts carry over 40 % of the tier-0 grains (from the lock)
-//   context-bright     warning  a context part's alpha × luma(color) is above the dimmest principle part's
+//   context-bright     warning  a context part's alpha × luma(color) is above the dimmest principle part's (a
+//                               `colors` block: its brightest colour)
 //   part-count         warning  more than 12 parts
 //   glare              warning  a preset's golden has over 6 % of its pixels at luma > 235 (a blown-out glow)
 //   busy-behind-label  warning  the mean luma inside a label's box is over 70 (words over a busy picture)
@@ -71,10 +72,18 @@ export function lumaOf(color) {
 }
 
 // a part's brightness, alpha × luma(color), or { why } when it cannot be read
+// A part's colour is its `color`, or, with a `colors` block ({ base, hot, lit }: the crisp and glow looks), the
+// brightest of the block's colours (the brightest the part draws in: a node's core goes to `lit`).
 export function brightnessOf(spec, part) {
-  const color = param(spec, part.color), alpha = param(spec, part.alpha ?? 1);
+  const alpha = param(spec, part.alpha ?? 1);
+  let color = param(spec, part.color), l
+  if (color == null && part.colors && typeof part.colors === 'object' && !Array.isArray(part.colors)) {
+    const ls = Object.values(part.colors).map((c) => lumaOf(param(spec, c)))
+    if (!ls.length || ls.some((x) => x == null)) return { why: `colors ${JSON.stringify(part.colors)} are not hex colours the lint reads` }
+    color = part.colors; l = Math.max(...ls)
+  }
   if (color == null) return { why: 'no color of its own (its form or input colours it)' };
-  const l = lumaOf(color);
+  l ??= lumaOf(color);
   if (l == null) return { why: `color ${JSON.stringify(part.color)} is not a hex colour the lint reads` };
   if (typeof alpha !== 'number' || !(alpha >= 0)) return { why: `alpha ${JSON.stringify(part.alpha)} is not a number the lint reads` };
   return { value: alpha * l };

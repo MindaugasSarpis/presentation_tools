@@ -224,3 +224,15 @@ test('globe: the Scienced spec route refuses the sphere looks and the sequence b
   const v = JSON.parse(readFileSync(join(GLOBE, 'visual.json'), 'utf8'))
   assert.ok(v.export.scienced.groups, 'the data route\'s recipe (groups by kind) is in visual.json')
 })
+
+test('lint: context-bright reads a part\'s `colors` block (its brightest colour), so globe\'s parts are judged', async () => {
+  await data()
+  const { lintSpec, brightnessOf } = await import('../lib/engine/checks/lint.mjs')
+  const res = compileScene(GLOBE)
+  const spec = { ...res.scene, params: res.scene.params }
+  const f = lintSpec(spec, { lock: res.lock }).filter((x) => x.rule === 'context-bright')
+  assert.ok(!f.some((x) => x.level === 'skipped'), f.map((x) => x.message).join('; '))
+  assert.ok(!f.some((x) => x.level === 'warning'), f.map((x) => x.message).join('; '))
+  assert.equal(brightnessOf(spec, { colors: { base: '#000000', lit: '#ffffff' }, alpha: 0.5 }).value, 0.5)
+  assert.match(brightnessOf(spec, { colors: { base: 'steel' } }).why, /not hex colours/)
+})

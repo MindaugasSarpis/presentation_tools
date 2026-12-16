@@ -7,3 +7,4 @@ node_modules/
 lhcb-mesh/*.glb
 pet-scanner/build/
 timepix-chip/build/
+*/gate.partial.json

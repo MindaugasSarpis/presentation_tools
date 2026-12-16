@@ -726,7 +726,7 @@ environments or scenery; nothing added for atmosphere):
   cloud, backdrop, environment, as a whole word or a part of an `_` or `-` name; "cloud chamber" is not
   scenery);
 - warnings: context parts over 40 % of the tier-0 grains; a context part with a higher alpha × luma(color)
-  than the dimmest principle part; more than 12 parts; a golden with over 6 % of its pixels at luma > 235;
+  than the dimmest principle part (a `colors` block, the crisp and glow looks', counts its brightest colour); more than 12 parts; a golden with over 6 % of its pixels at luma > 235;
   a mean luma over 70 inside a label's box.
 
 The label boxes come from `golden/labels.json`, the pins in each golden's pixels:
@@ -754,4 +754,5 @@ no base, so it goes to review once.
 **gate.json is committed** with the unit, in the same commit as the change it judged (or the one after). It
 records the reviewed base (`git.base`) for the next gate, and the verdict the change was merged on. Its
 `git.head` is the commit the gate ran on, which is the commit before the one that adds gate.json. A unit's
-gate.json is renewed by running the gate again; nothing edits it by hand. New primitives, looks, motions and engine code keep their xhigh review.
+gate.json is renewed by running the gate again; nothing edits it by hand. Only a run of every check writes it: a
+`--no-render` run writes `<id>/gate.partial.json` (ignored by git) and leaves the committed record as it was. New primitives, looks, motions and engine code keep their xhigh review.

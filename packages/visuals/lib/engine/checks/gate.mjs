@@ -1,6 +1,7 @@
 // The gate (design §7): every check of a spec unit, its verdict, and whether it still needs a person's review.
 //
-//   gateUnit(dir, { render?, reviewed?, bin?, run?, engineDir?, git?, now?, write? }) → gate (also <dir>/gate.json)
+//   gateUnit(dir, { render?, reviewed?, bin?, run?, engineDir?, git?, now?, write? }) → gate (also <dir>/gate.json; with
+//   render false, <dir>/gate.partial.json: gate.json keeps the last run of every check)
 //   printGate(gate) → a short table
 //
 // gate.json: { unit, version, at, checks: { <name>: { status: pass|fail|skipped|warn, summary, details } },
@@ -277,7 +278,10 @@ export async function gateUnit(dir, { render = true, reviewed = false, bin = joi
     render,
     ...(calibrated ? { calibrated } : {}),
   };
-  if (write) writeFileSync(join(dir, 'gate.json'), JSON.stringify(gate, null, 2) + '\n');
+  // gate.json is the record of the last run of every check (committed with the unit); a --no-render run, which
+  // skips the probe and the golden, goes to gate.partial.json (not committed) and leaves that record as it was
+  gate.file = render ? 'gate.json' : 'gate.partial.json'
+  if (write) writeFileSync(join(dir, gate.file), JSON.stringify(gate, null, 2) + '\n');
   return gate;
 }
 
@@ -286,6 +290,6 @@ export function printGate(g, { dir = null } = {}) {
   if (g.calibrated) lines.push(`  calibrated: budget.frameMs.proxy ${g.calibrated.proxyMs} ms written to scene.yaml (measured ${g.calibrated.measuredMs} ms on ${g.calibrated.renderer}); visuals compile ${g.unit}, then the gate again`);
   for (const n of CHECKS) { const c = g.checks[n]; lines.push(`  ${n.padEnd(8)} ${c.status.padEnd(8)} ${c.summary || ''}`); }
   if (g.needsReview) { lines.push('  review, because:'); for (const r of g.review.reasons) lines.push(`    - ${r}`); }
-  if (dir) lines.push(`  → ${relative(process.cwd(), join(dir, 'gate.json')) || 'gate.json'}`);
+  if (dir) { const f = g.file || 'gate.json'; lines.push(`  → ${relative(process.cwd(), join(dir, f)) || f}${f === 'gate.json' ? '' : ' (a partial run: gate.json keeps the last full one)'}`) }
   return lines.join('\n');
 }
