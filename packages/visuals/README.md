@@ -411,9 +411,14 @@ A spec has:
   name when the object has none.
 - `seed`; `rng: part` (a stream per part, the default) or `shared` (one
   stream in the parts' order, for a migrated builder).
-- `thin: { ref, power }`: a count at a tier is
+- `thin: { ref, power, cap }`: a count at a tier is
   `count × min(1, budget / ref) ^ power`. `thin: false` on a part keeps
-  its count.
+  its count. With `cap` (the default), a tier whose grains would pass the
+  stage's budget for one builder (`FORM_BUDGET`: 300k, 160k, 60k, 30k) has
+  every thinned part scaled by `budget × 0.95 / total`; a tier under it
+  keeps its counts. A form asks for its counts through `env.count`, one
+  call per group of grains, so the cap sees them.
+- `recipes: [{ use, with }]`, and a part `{ use, with }`: recipes, below.
 - `inputs`: `{ path, sha256, licence, provenance }` (JSON, up to 256 KB,
   written into `scene.json`) or `{ data, licence, provenance }`.
 - `params`: the object's fields a talk may set, with their defaults.
@@ -479,6 +484,26 @@ generator, which the compiler turns into keys:
 - `{ recipe: dolly, from, to, over }`;
 - `{ recipe: orbit, around, deg, period }`;
 - `{ recipe: journey, stops, over, dwell }`.
+
+**Recipes.** A recipe is a fragment of spec with declared params,
+`lib/engine/recipes/<name>.yaml` (checked against `recipe.schema.json`).
+The compiler expands it before the schema check. A problem in what it
+added ends with `[from recipes[0] (clip-handoff)]`. In a fragment:
+
+- `'%name'` is a param's value;
+- `'%{name}'` is its text inside a string;
+- `{ '%each': list, as, do }` maps a list (`%i` is the index);
+- `{ '%add' | '%mul': […] }` is worked out at expansion.
+
+`$` references pass through to the scene.
+
+| recipe | adds | params |
+|---|---|---|
+| `clip-handoff` | presets `look`, `clip-end`, `after`, `drift`; step 2 (snap from 1, the swing) | `bus`, `end`, `rest`, `path` (keys, or the default `ease-out`), `swing`, the notes |
+| `zoom-journey` | a preset with a `journey` path through presets; a step whose timeline brings a part up at each stop, at `i × (over + dwell)` s | `bus`, `stops: [{ preset, part }]`, `preset`, `step`, `over`, `dwell`, `keys`, `reveal`, `note` |
+
+`zoom-journey`'s timing holds when `dwell` is a multiple of
+`over / keys`, as with the defaults.
 
 **The builder.** A spec unit's `builder.js` is three lines; `index.js`
 and `package.json` list it as any other:
@@ -622,4 +647,9 @@ checks alone, with no xhigh review. `needsReview` is true when:
   than the three-line `specUnit` `builder.js`, or any file under `lib/engine/forms`, `looks` or `motions`.
 
 `git.base` moves to HEAD when none of that code changed since it, or with `--reviewed`. A unit's first gate has
-no base, so it goes to review once. New primitives, looks, motions and engine code keep their xhigh review.
+no base, so it goes to review once.
+
+**gate.json is committed** with the unit, in the same commit as the change it judged (or the one after). It
+records the reviewed base (`git.base`) for the next gate, and the verdict the change was merged on. Its
+`git.head` is the commit the gate ran on, which is the commit before the one that adds gate.json. A unit's
+gate.json is renewed by running the gate again; nothing edits it by hand. New primitives, looks, motions and engine code keep their xhigh review.

@@ -4,7 +4,9 @@
 
 - The visual engine (`lib/engine/`, design `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md` §3–§5): a stage visual as a spec, `<id>/scene.yaml`, checked against `lib/engine/scene.schema.json`. The forms (`polylines`, `disc-fill`, `ring`, `column`, `cluster`) are pure JS, so the stage and Node draw the same grains. The stage target (`specUnit(scene)`) makes a unit's builder in three lines. Path generators: `ease-out`, `dolly`, `orbit`, `journey`.
 - `visuals compile ID… | --all [--check]`: scene.yaml → `scene.json` (what the builder imports), `scene.lock.json` (every part's grains at tiers 0–3 by sha256, a golden with no GPU) and a generated `visual.json`. `visuals validate` flags a spec unit whose files were compiled from another scene.yaml.
-- `lhc-fcc-rings` 1.0.1: the first spec unit, the same grains as 1.0.0 bit for bit and frames byte for byte the same as its goldens (its CHANGELOG).
+- The tier cap (`thin.cap`, on by default): a tier whose grains would pass the stage's `FORM_BUDGET` for one builder is scaled to 95 % of it; a tier under its budget keeps its counts.
+- Recipes: `lib/engine/recipes/<name>.yaml`, spec fragments with declared params, used as `recipes: [{ use, with }]` or a part `{ use, with }`, expanded before the schema. `clip-handoff` and `zoom-journey`.
+- `lhc-fcc-rings` 1.0.1: the first spec unit, the same grains as 1.0.0 bit for bit at tiers 0–2 (tier 3 capped), frames byte for byte the same as its goldens, its presets through `clip-handoff`, and its first gate.json (its CHANGELOG).
 
 ## 0.9.0 (16 Dec 2026)
 
