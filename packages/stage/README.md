@@ -50,11 +50,13 @@ Then each slide steers the camera from its frontmatter:
 | `asof` | tell a stop's record as of this year (`status_year`, `note_year`) |
 | `rate` | how fast the world runs on this slide: a number (`0.08`), eased to over `rateEase` seconds (default 1), or keyframes `[[0, 1], [1.5, 0.05], [5, 3]]` in seconds from the slide's opening, eased between, the last holding. 0 stands it still, at most 8. A slide without one eases back to 1 |
 | `cameraRate` | the camera's own rate, the same way (default: the world's). `cameraRate: 1` keeps the camera moving while the world freezes |
-| `path` | a timed camera move: `[[0, { at, dist, yaw, pitch }], [2.4, { … }], …]`, seconds on the camera clock from the slide's opening, through every key on a smooth curve, holding at the last. Before a first key later than 0 the camera flies there from where it was. With `path`, `at` and the rest are the last key's |
+| `path` | a timed camera move: `[[0, { at, dist, yaw, pitch }], [2.4, { … }], …]`, seconds on the camera clock from the slide's opening, through every key on a smooth curve, holding at the last. Before a first key later than 0 the camera flies there from where it was. With `path`, `at` and the rest are the last key's. Two keys in a row that are equal are a hold: the camera stands still between them and leaves from rest (rc.9; before, one hold key made it swing back first, and decks wrote three) |
 | `ambient` | how much of the ambient world shows, 0–1, eased like `rate` (a number or keyframes): the ground and its glows, the nebula, the dust field and the halo together. 0 is black, for a deck's own forms alone; a slide without one eases back to 1. By hand: `space.setAmbient(0, { over })` |
 | `hum` | `false`: no hum on this slide |
 | `steady` | `true`: no grain twinkles on this slide, eased in over 0.6 s (every grain material shares one twinkle uniform; see *Steps*). By hand: `space.setSteady(true, { over })` |
 | `clock` | `music`: the world keeps the playing `<StageSoundtrack>`'s pace instead of the wall's, so a long frame cannot leave it behind the music (its step is the music's, up to half a second a frame). By hand: `space.setClockSource(() => seconds \| null)` |
+| `rest` | `true`: the page is the picture on this slide (looping videos in tiles, a full-frame photograph over a black world), and the world rests under it: 0.6 s after the slide opens (or a number of seconds: `rest: 1.5`), once the camera has landed and the slide's rate and ambient ramps have run out (2 s past that at most), it stops drawing where it is, and the next slide wakes it at once. The GPU is the page's, and the frame-rate guard is not fed frames the world did not cost (LPPM's four looping tiles held 30 fps and the guard halved the resolution for the rest of the deck). A component that is its own picture says the same with `<StageRest />`. Not under the recorder; `__stage.state().rest` says it (rc.9) |
+| `dip` | `true`, or `{ down, hold, up }` in seconds (default 0.5, 1.1, 1.6): the slide is reached through black, for a change of place where no clip covers the cut. The stage draws the black over the slides; the camera holds where the slide before left it until the page is black, then cuts to this slide's pose, or to its `path` at the path's time since the slide opened (a first key from `down` on is reached under the black; no key is copied, nothing flies); the slide's steps (its `steps:` and its `<StageSteps>`) land when the page is black, so a form set to 0 goes out unseen; `html[data-stage-dip]` is `down`, `hold`, then `open`, and words in a `.stage-after-dip` element come in as the black opens. Only the audience's window dips; a plate (the world alone) has no black, the live black plays over it. Replaces the decks' `<BlackDip>` and its three hold keys (rc.9) |
 | `recorded` | the slide is its recording over a running world: `plate` (its `NN-plate.mp4`, from its top; the world rests under it), `clip` (its own clip is the picture), or `{ kind, music, at }`: the video also keeps the time of the playing track whose path holds `music`, its 0 s at the track's `at` s (±10 %, set where it belongs when a second off). Reached by a forward step it plays from its top; by a back-step or a jump it holds its settled end, as the fallback's plates do. A slide whose plate does not answer, or with `plates: false`, runs live; the recorder films it live. See [When the world cannot run](#when-the-world-cannot-run) |
 
 A slide without `space` keeps the previous pose. Flights take 1.4–4.5 s by
@@ -106,7 +108,7 @@ not only in a `<StageSteps>` on the slide before.
 | `halo` | `true` | the dust borders; `haloOn: '.card, .halo'` picks what gets one |
 | `dim` | `0.6` | the content-slide scrim; `layoutDim: { cover: 0.15, … }` per layout |
 | `hud` | — | `{ kicker, fields: [...] }` for the default stop panel |
-| `options` | — | engine numbers: `nebula` (far clouds in the palette's colours, 0–1), `streak` (grains drawn out along their path while the camera flies, 0–2, default 1), `reach` (a pose within this of a station is *at* it, default 12), `bloom`, `vignette`, `grain`, `aberration`, `exposure`, `density`, `dustSize`, `dustGain`, `gather`, `fov`, `flight: [min, max]`, `maxBufferWidth`, `twinkle` (how far every grain swells as it shines, 0–1; a slide's `steady` stills it), `guard` (`false`: no frame-rate guard), `watchdog` (`false`: no hand-over to the plate and a lower tier when the machine stays slow), `lift` (the ground's lightness raised this far toward white, its hue kept, 0–1) |
+| `options` | — | engine numbers: `nebula` (far clouds in the palette's colours, 0–1), `streak` (grains drawn out along their path while the camera flies, 0–2, default 1), `reach` (a pose within this of a station is *at* it, default 12), `bloom`, `vignette`, `grain`, `aberration`, `exposure`, `density`, `dustSize`, `dustGain`, `gather`, `fov`, `flight: [min, max]`, `maxBufferWidth`, `twinkle` (how far every grain swells as it shines, 0–1; a slide's `steady` stills it), `guard` (`false`: no frame-rate guard; `'hold'`: neither the guard nor the watchdog steps, as `?stage-guard=hold`), `watchdog` (`false`: no hand-over to the plate and a lower tier when the machine stays slow), `lift` (the ground's lightness raised this far toward white, its hue kept, 0–1) |
 | `auto` | `true` | `false`: the deck mounts `<Stage>` itself from its `global-bottom.vue`, to fill the `#hud` slot |
 | `lang` | — | how `<StageCount>` writes numbers: `lt` or `en` (else the deck's `htmlAttrs.lang`) |
 | `check` | — | the check (Shift+C): `{ slide, lang }`, the slide whose scene its 5 s render measures (default: the slide whose station declares the most grains, else the one on screen) and its language (`en`, `lt`; else `lang`). See [The check](#the-check-shiftc) |
@@ -310,13 +312,14 @@ Two things a talk's components ran into (Tokyo, 12 Nov):
 A builder is `(object, ctx) => parts`, called once per object of its type
 when the world is built. `object` is the entry from space.json, `ctx` is
 `{ palette, records, anisotropy, asset(src), helpers, tier, budget, rate(),
-cameraRate(), on('rate', fn), audio() }`:
+cameraRate(), on('rate', fn), audio(), layer(name) }`:
 
 | ctx | |
 | --- | --- |
 | `tier` · `budget` | the quality tier (0 full … 3) and the grains a builder may draw there: 300k, 160k, 60k, 30k. A lost context rebuilds a tier lower, with the lower budget |
 | `rate()` · `cameraRate()` | the rates now. `t` follows the world's already; these are for what runs on real time (sound, streaks drawn from the rate) |
 | `on('rate', fn)` | `fn({ rate, cameraRate, keys, cameraKeys })` as a ramp is set (a slide opening, `setRate`); returns `off()` |
+| `layer(name, { samples })` | a picture layer: see *Picture layers* below (rc.9) |
 | `audio()` | `{ context, out }`: the stage's AudioContext and its output (at `stage.sound.level`: the voices' level; the music is not on it, it plays on its own element and follows the master `+` / `-`), once a gesture has unlocked audio; `null` before, in the presenter window, and with `sound: false`. Connect a deck's own voices to `out` |
 
 | part | |
@@ -364,6 +367,42 @@ true while it moves). `slidev-stage-check` warns (`unsaid-clock`) about a
 deck builder that looks like this and never mentions `busy`; one whose
 steps land at once can say `busy: false`.
 
+**Picture layers.** The world goes through bloom, ACES tone mapping, the
+vignette and film grain; a photograph or a face drawn there comes out with
+other colours, a haze over bright skin and darker toward the corners.
+`ctx.layer(name)` gives a builder a picture layer the engine owns: a scene
+drawn with the world's camera into a multisampled target of its own (with
+its own depth, for pictures that pass one another) and laid over the
+finished frame, after the finish and the overlay, as a page lays an `<img>`
+over a canvas: `out = world × (1 − a) + picture`, the picture's colour
+premultiplied by its coverage (give its materials `PICTURE_BLEND`, exported
+by the package). One layer per name; any number of builders share it.
+
+    update(t) {
+      layer ??= ctx.layer('picture')        // in the first update (or at build: it attaches once the composer exists)
+      if (!added) { layer.scene.add(mesh); layer.upload(texture); layer.warm(); added = true }
+      mesh.visible = showing
+      layer.frame()                         // this frame, draw it
+    },
+    dispose() { layer?.release() },
+
+| handle | |
+| --- | --- |
+| `scene`, `camera` | what to draw (`object.visible` says whether it shows); the world's camera |
+| `frame()` | in `update()`, each frame the layer should draw. It draws once a frame, whoever asked; a frame where no user asks, or nothing in it is visible, draws nothing and costs nothing |
+| `upload(texture)`, `warm()` | upload a texture now, ahead of the frame that first shows it; draw everything once, hidden or not, so programs compile and buffers upload |
+| `away`, `on('away', fn)` | true while the world is not what shows (it rests: a covering clip, a rest slide, a hidden tab; a plate, a still or the fallback stands in); `fn(away)` on each change, returns `off()` |
+| `samples`, `target` | the multisampling (4, 4, 2, 2 by tier, at most the GPU's; `{ samples }` sets it) and the render target |
+| `release()` | in the builder's `dispose()`, once per `ctx.layer()` call; the last one removes the layer |
+
+With post-processing off (`?stage-post=off`, light mode) the layer is laid
+over the screen after the scene and the overlay. While a picture shows over
+a world that shows, the stage's paper grain (a DOM layer over the whole
+canvas: a level of noise on a face) fades out over 0.4 s, and comes back
+when none does (the engine's `picture` event). A component takes one from
+the engine, `space.layer(name)`. The library's hex-board did all this
+against `canvas.__space`; it moves to the hook.
+
 **Readiness.** What a headless tool or a deck's own script can wait on:
 
 | | set |
@@ -371,7 +410,9 @@ steps land at once can say `busy: false`.
 | `html[data-space-assembled]` | while no assembly runs (and always without WebGL): the cover's title waits for it |
 | `.stage[data-space-at]` | the pose the slide asked for (`11.5,-2.6,0` for a point) |
 | `.stage[data-space-station]`, `[data-space-at-station]` | the nearest station; the station the pose stands *at* (empty out in the open dust) |
-| `.stage[data-space-paused]` | `1` while the renderer rests (a clip covers the slide, the tab is hidden) |
+| `.stage[data-space-paused]` | `1` while the renderer rests (a clip covers the slide, a rest slide, the tab is hidden) |
+| `.stage[data-stage-guard]` | the frame-rate guard's step, `0` (full) … `2`, once it has stepped (either way) |
+| `html[data-stage-dip]` | a slide's dip: `down`, `hold`, `open`; absent on a slide without one |
 | `.stage[data-flights]`, `[data-assemblies]` | counters, one up per flight and per assembly started |
 | `html[data-space-stop]` | while a stop's record is shown |
 | `html[data-stage-layer]` | what stands under the slide, from the first mount on: `world`, `world-floor`, `plate`, `living` or `still` (see [When the world cannot run](#when-the-world-cannot-run)) |
@@ -452,6 +493,8 @@ over. With no gate set, the work starts at once.
   - **The camera JSON, depth PNG and still** come from `tools/lis/lis_scene.py`. The light injection system's set is in `stage-data` by name (`lis_last.jpg`, `lis_last.depth.png`, `lis.json`, fetched like the geometry), its clip `lis_flag.mp4` in the shared library.
 - `StageTakeover` — the element `takeover` (`elements/takeover/`, its README has a working slide): on the slide after a clip, the clip's last frame becomes grains in the world, each on its pixel's line of sight from the camera as it stands on the slide; the still fades into them, and the slide's `path`, if it has one, moves the camera through them. `<StageTakeover src="figures/clip_last.jpg" :n="140000" />` (500 000 for a detailed full frame; the slide wants `space: { dim: 0, sway: 0 }`, and `turned: 'cloud'` lets the dimmer grains go dark as the camera turns: the element's README). Use the clip's last frame as a still for the venue zip (a clip over `file://` cannot be read back). Drawn by the stage's renderer, in its overlay (after bloom, tone mapping and the vignette), one grain a pixel of the frame: from the slide's pose the grains are the still, so the hand-over does not show (`scripts/takeover-fidelity.mjs` gates it); without a world the slide's plate plays under the still. `look="world"` (1.0.0-rc.5) is rc.2's look instead: grains where the frame is bright, drawn in the world under its bloom and vignette, a bright cloud as the camera turns, with rc.2's `size` and `gain` (MasterTalk on rc.5: `look="world" :n="500000" :size="2.2" :gain="0.42"`); the switch from the still shows. `look="seamless"` (1.0.0-rc.6) is invisible at the pose and the bright cloud as the camera moves: the overlay grains at the pose, cross-faded into the world grains as the slide's `path` takes the camera away (MasterTalk: `look="seamless" :n="300000" :size="2.84" :gain="0.5"`; `size` and `gain` are the world part's). Turned, the `'world'` grains' border frays, so seen from the side it is no straight edge (rc.6).
 - `StageSoundtrack` — the deck's music, one piece across the slides that carry it: `<StageSoundtrack src="audio/piece.m4a" :level="0.3" start />`. Only the audience's window plays it; going to a slide without one fades it out; `+` / `-` step every level by a tenth (0 … 2×) and `0` mutes, on every slide and in every window, with a badge (`stage.sound.labels: { level: 'Garsas {n} %', off: 'Garsas išjungtas', output: 'Garsas: {name}', outputChanged: 'Garso išvestis pakeista' }` words it); the effects (`stage.sound.level`: the collision, the hum, the whoosh, the rise, a deck's `ctx.audio()`) follow the level, never past what was written, and the mute; when the machine's audio outputs change (an HDMI plugged, a headset pulled; not a camera or an input) the music and the effects move to the new output and the badge, in every window, names it (`output`), or says that it changed where the browser shows no names before a media permission (`outputChanged`); a clip stays at what was written (above 100 % only the music is louder); `keys` is kept for 0.x decks and does nothing. `resync`, `tail`, `tailAt`: a finale's second file. `clipAt`: start when the slide's clip reaches that second; each press in the audience's window unlocks every track there is without loading it, and spare elements for the tracks made after it, so with one press there (to go full screen) a slide brought from the presenter's window plays its `clipAt`, `start`, `drop` and `onClick` music in Safari too. A slide's `clipAt`, `onClick` and `drop` files load while it is the current slide or the next, once the clip being watched has its buffer (html[data-video-buffering] gone). `onClick: { click, file, level, xfade }`: a cross-fade on a click. `drop: { at, file, hit, duck, quiet, out?, fade?, xfade?, clock? }`: the music falls away at `duck`, `file` (cut `hit` s before its peak) comes in quiet so its peak lands at `at`, and the level opens on the peak file's own clock; `clock` counts those seconds on `clip` (the slide's clip, its rate nudged ±10 % to the music; the default on a slide with a clip, as the talks had it), `music` (the audio clock since the slide opened; the default without a clip, where the talks needed `clock: 'world'`) or `world`. Fades are one equal-power curve on the AudioContext and accents are set at the context time of a music second (`music.accent(src, at, { level, call })`), never stepped on frames: Užsikrauk karjerai's accent, timed off the world, missed whenever a frame ran long. `musicClock(src?)` reads the playing track's time off the audio clock; `space.clock: music` keeps the world on it. From Innoday's and Užsikrauk karjerai's `setup/Soundtrack.vue` and `soundLevel.js`, whose props it keeps.
+- `StageRest` — `<StageRest />` on a slide whose picture is the page's own: the world rests under it while its slide is the live one, as the slide key `space.rest` says (for a component that is its own picture, as the library's tiles). `:on="false"` lets go. The overview and the presenter's previews never claim it.
+- `StageDip` — the black of a slide's `space.dip`. Mounted for you, over the slides.
 - `StagePanel` — a translucent panel with a `kicker`, haloed.
 - `StageHalo` — the dust borders. Mounted for you.
 - `StageHero` — a full-bleed hero slide with its own live scene, for a deck without the persistent world: `<StageHero mode="galaxy" kicker="Part I" title="Line one|line two" sound counter />`, modes `proton | galaxy | collider`.
@@ -726,10 +769,14 @@ per slide instead. A run that fails, or is stopped by a signal, ends with a
 
 The deck publishes `window.__stage` for tools like this one:
 `state()` (slide, `total`, `clicks`, `clicksTotal`, `at`, `station`,
-`flying`, `assembled`, `changedAt` — the engine time of the last pose or step
-change — `elapsed`, `dpr`, `guard`, `dust`, `layer`, `plate` — what stands
-under the slide, and its plate's state), `settle({ min, max })`,
-`holdQuality()`, `fps(seconds)`, and `space` / `probe` / `hum`, the handles
+`flying` (also while a dip holds the camera), `assembled`, `changedAt` — the
+engine time of the last pose or step change — `elapsed`, `dpr`, `guard`,
+`dust`, `layer`, `plate` — what stands under the slide, and its plate's state —
+and `rest` — the world rests under a page picture), `settle({ min, max })`,
+`holdQuality()` (the guard back at full, and neither it nor the watchdog steps
+again), `frameDelay(ms)` (every frame busy-waits that long from now, 0 none:
+rehearsing the guard's steps down and back up on a fast machine),
+`fps(seconds)`, and `space` / `probe` / `hum`, the handles
 older probes read as `root.__space`, `canvas.__space` and `root.__hum`. The
 tool falls back to those handles on decks built with an older engine.
 
@@ -1068,7 +1115,10 @@ onto the plate, as at the venue. Beside it:
 targets, the simulation size, the frame rate and any shader errors: the way
 to find out from a phone, and the first thing to open on a venue's PC),
 `stage-post=off` (the scene straight to the screen, no bloom or finish),
-`stage-targets=half` (half-float simulation targets) and `stage-tier=0..3`.
+`stage-targets=half` (half-float simulation targets), `stage-tier=0..3`,
+`stage-frame-delay=MS` (every frame busy-waits that long: a slow machine on a
+fast one) and `stage-guard=off|hold` (the frame-rate guard does not step; or
+neither it nor the watchdog does).
 Headless, `slidev-stage-shots dist out --force no-webgl2` photographs every
 slide as that venue would show it, `fallback`, `layer` and `plate` on each
 report line; it is refused with `--stills` (a still is the world). Each
@@ -1099,11 +1149,22 @@ range from the hash's own query and printed every slide; the addon sets it
 from the address).
 
 **Too slow.** The frame guard lowers the pixel ratio, then halves the dust,
-below 40 fps. A machine still slow once it has taken both steps (or with no
+below 40 fps: in 2 s windows of wall time, a window is slow when frames over
+25 ms fill half of it. It steps back up when the frames have come back (rc.9;
+before, a slow slide left the rest of the deck at half resolution): four
+windows in a row with under 10 % slow (8 s) step up one, never sooner than
+10 s after a step down; a step down within 6 s of a step up backs the next
+step up off 30 s, then 120 s, and after the third the step holds for the
+rest of the world. A rest (a covering clip, a rest slide) starts its window
+over. `?stage-guard=off` (no step) and `?stage-guard=hold` (neither the guard
+nor the watchdog steps, as `__stage.holdQuality()`) in the address, or the
+option `guard: false | 'hold'`, decide it for the session.
+A machine still slow once it has taken both steps (or with no
 guard: a `broadcast` look's `guard: false` keeps the pixel ratio, not the
 world) is the watchdog's (`stage/watchdog.js`): frames past 83 ms filling half
 of two seconds, or three past 250 ms, not in the first 4 s, and a gap of over
-a second is a resume, not slowness.
+a second is a resume, not slowness. It judges only while the guard stands at
+its second step: a step back up disarms it.
 Then the slide goes to its plate from where it is, and the world is built again a
 tier lower behind it, as after a lost context; the next slide is the world
 again. At the floor tier the plates take over for the rest (`slow`).

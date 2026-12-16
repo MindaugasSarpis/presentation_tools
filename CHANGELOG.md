@@ -6,6 +6,48 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased (for rc.9)
+
+From LPPM's harvest (16 Dec 2026, `docs/visual-engine/harvest-lppm.md` on the visual-engine branch): the engine's
+runtime items. Each replaces something the talk wrote around the engine.
+
+- **The frame-rate guard steps back up (stage, E1).** It only stepped down: LPPM's slide 3 (four looping videos over a
+  black world) held frames near 30 a second, the guard stepped the pixel ratio 1 → 0.7 → 0.5 within 5 s, and every
+  later slide ran at half resolution with half the dust, the watchdog armed for the rest of the deck (three frames
+  over 250 ms on any later slide handed it to its plate). Now a 2 s window is down (slow frames fill half of it),
+  good (under 10 %) or neither; four good windows in a row step up one, never sooner than 10 s after a step down; a
+  step down within 6 s of a step up backs the next step up off 30 s, then 120 s, then holds for the rest of the world.
+  One setter steps both ways and gives the dust back below stage 2, so the watchdog judges only while the guard is at
+  2. A rest starts the guard's window over. `holdQuality()` holds the guard at full (it set stage 2 before, which
+  now means half resolution). The check counts steps down; `.stage[data-stage-guard]` and the `guard` event say each
+  step; `__stage.frameDelay(ms)` sets slow frames at run time for rehearsing it.
+- **`?stage-guard=off|hold` (stage, E2).** `off`: the guard does not step (the watchdog judges at once, as under a
+  broadcast look's `guard: false`); `hold`: neither the guard nor the watchdog steps, as `__stage.holdQuality()`.
+  Also the option `guard: 'hold'`. LPPM's rehearsal check was reading `__stage.state().dpr` by hand.
+- **`space.rest` and `<StageRest />` (stage, E3).** A slide whose picture is the page's own rests the world under it:
+  after 0.6 s (or `rest: <s>`), once the camera has landed and the rate and ambient ramps have run out (2 s past that
+  at most), the world stops drawing where it is; the next slide wakes it at once. Its own state in the stage's rest
+  condition, not the videos addon's cover event, so no event order to get right (LPPM's RestWorld.vue sent a cover
+  from a 0 ms timeout so it landed after the clip slide's uncover). Never under the recorder. `__stage.state().rest`.
+- **`ctx.layer(name)`: picture layers (stage, E4).** A builder's scene drawn with the world's camera into a
+  multisampled target and laid over the finished frame (after the finish and the overlay, kept last), or over the
+  screen with post off; once a frame, on frames some user asked for (`L.frame()`). `L.away` follows a rest and the
+  stage's layer (`space.setAway`); while a picture shows the paper grain fades out (the `picture` event; a class on
+  `.grain`). `space.layer(name)` for a component; `PICTURE_BLEND` exported. The library's hex-board reached the
+  composer through `canvas.__space`, MutationObservers and inline styles on `.grain`; it moves to the hook later.
+- **`space.dip` (stage, E7).** `dip: true` (0.5 s down, 1.1 s black, 1.6 s up) or `{ down, hold, up }`: the stage
+  draws the black over the slides (`StageDip`, from the global-top layer), holds the camera where the slide before
+  left it until the page is black, then cuts to the slide's pose or path (at the path's time since the slide opened;
+  no copied key, no flight), lands the slide's steps (frontmatter and `<StageSteps>`) when the page is black, and
+  marks `html[data-stage-dip]` down, hold, open (`.stage-after-dip` words come as it opens). The audience's window
+  only; a plate has no black (the live black plays over it). Replaces `<BlackDip>`, its three copied hold keys, the
+  `.after-dip` CSS and a step left on so a form would not vanish before the black.
+- **A path's hold key holds (stage, W2).** Two equal keys in a row (pos and look within 1e-6) make a constant
+  segment, and the segments either side meet it at rest, as a path's own start and end. One hold key before a far key
+  made the camera swing back about 7 % before leaving, so LPPM wrote the hold pose three times.
+- The example deck has a rest slide (8) and a dip slide (9); the stage smoke checks the rest, a picture layer's pixel
+  with post on and off, and the dip's hold, cut, step and marks.
+
 ## Unreleased (for rc.8)
 
 - The clip being watched loads first (videos, stage). A clip on the current slide now counts as settled once it has
