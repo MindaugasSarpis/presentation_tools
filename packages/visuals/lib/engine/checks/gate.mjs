@@ -28,8 +28,9 @@
 // Review (design §2, §7: "a spec that passes every check needs no xhigh review"): needsReview is true when a
 // check was skipped (or a lint rule or the hang rule could not run), when a lint warning is not allowed, or when,
 // since the commit the last review covered (`git.base`):
-//   - code changed: a .js/.mjs file in the unit other than the three-line specUnit builder.js; the engine's code
-//     (CODE below); the shared libs it imports and <VisualLabels>;
+//   - code changed: a .js/.mjs/.py file in the unit or below it (a gltf-builder's module and the unit's libs it imports)
+//     other than the three-line specUnit builder.js; the engine's code (CODE below); the shared libs it imports and
+//     <VisualLabels>;
 //   - the gate's own checks changed (lib/engine/checks/);
 //   - a golden changed (golden/*.png: `visuals golden ID` retook it, so the golden check passes on it);
 //   - a budget.* number rose or was set (`--calibrate` writes budget.frameMs.proxy);
@@ -62,7 +63,9 @@ export const CHECKS = ['schema', 'compile', 'budget', 'probe', 'golden', 'lint']
 // is its own review reason (`CHECKS_CODE`: "the gate's own checks changed"), not "code changed". Recipe YAML is not
 // counted: what a recipe adds is in each unit's compiled scene.json and lock, which the compile check holds to the
 // committed bytes. Then the package's shared libs the engine imports, and the labels component.
-export const CODE = { engine: { exts: ['js', 'mjs'], except: ['checks'] }, shared: ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue'] };
+// The Scienced target's own libs count too (the glb writer and its shapes, which a gltf-builder module writes with, the
+// PNG writer, the pinned checkout, the data route's encoder the merged route uses).
+export const CODE = { engine: { exts: ['js', 'mjs'], except: ['checks'] }, shared: ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue', 'lib/scienced/gltf.mjs', 'lib/scienced/shapes.mjs', 'lib/scienced/checkout.mjs', 'lib/png.mjs', 'lib/export/scienced.mjs'] };
 // the package root an engine folder sits in (packages/visuals for lib/engine)
 const packageOf = (engineDir) => dirname(dirname(engineDir));
 // what the gate asks git about: { code: [path | { dir, exts, except }], goldens: [{ dir, exts }], checks: [{ dir, exts }] }
@@ -91,9 +94,14 @@ export function isSpecBuilder(src) {
   return lines.length === SPEC_BUILDER.length && lines.every((l, i) => SPEC_BUILDER[i].test(l));
 }
 
-// the unit's own code: its .js and .mjs files, but for a builder.js in the specUnit form
+// the unit's own code: its .js, .mjs and .py files, in its folder and below (a gltf-builder's module and what it
+// imports from the unit: pet-scanner's world.mjs, lib/pet-ring.mjs and lib/bake.py), as one path to ask git about, so
+// a file added or taken away counts too; but for a builder.js in the specUnit form and the folders that hold no code
+// (golden/, a build's output, node_modules)
 export function unitCode(dir) {
-  return readdirSync(dir).filter((f) => /\.m?js$/.test(f)).filter((f) => !(f === 'builder.js' && isSpecBuilder(readFileSync(join(dir, f), 'utf8')))).map((f) => join(dir, f));
+  const except = ['golden', 'build', 'node_modules'];
+  if (existsSync(join(dir, 'builder.js')) && isSpecBuilder(readFileSync(join(dir, 'builder.js'), 'utf8'))) except.push('builder.js');
+  return [{ dir, exts: ['js', 'mjs', 'py'], except }];
 }
 
 // git, from the unit's folder. A path to ask about is a file or folder, or { dir, exts, except }: every file under

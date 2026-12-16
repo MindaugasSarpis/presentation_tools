@@ -27,7 +27,8 @@
 //                               whose look colours it in its shader (crisp, glow) is judged from the spec: alpha ×
 //                               luma(color), a `colors` block by its brightest colour. A part that neither can judge
 //                               is `skipped` (a review reason), never passed.
-//                               A solid part (form: solid, Scienced's draft) has no grains and is not judged (an info).
+//                               A solid part (form: solid, Scienced's draft) has no grains and is not judged (an info),
+//                               nor a gltf-builder part (the Scienced target's escape: a module writes its glTF).
 //   part-count         warning  more than 12 parts
 //   glare              warning  a preset's golden has over 6 % of its pixels at luma > 235 (a blown-out glow)
 //   busy-behind-label  warning  the mean luma inside a label's box is over 70 (words over a busy picture)
@@ -157,9 +158,12 @@ export function lintSpec(spec, { lock = null, goldens = null, grains = null } = 
 
   // ---- context-bright: from the tier-0 grains where the look draws them in their own colour, else from the spec
   // a solid part (form: solid) has no grains: Scienced paints it from its palette (a swatch and a finish), so the
-  // brightness rule does not judge it; it is said once, for the record
-  const solids = parts.filter((p) => p.form === 'solid'), grainy = parts.filter((p) => p.form !== 'solid');
+  // brightness rule does not judge it; nor a gltf-builder (its module writes glTF: no grains either); each is said
+  // once, for the record
+  const solids = parts.filter((p) => p.form === 'solid'), modules = parts.filter((p) => p.form === 'gltf-builder');
+  const grainy = parts.filter((p) => p.form !== 'solid' && p.form !== 'gltf-builder');
   if (solids.length) add('context-bright', 'info', `${solids.length} solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains`);
+  if (modules.length) add('context-bright', 'info', `${modules.length} gltf-builder part(s) not judged: a module writes their glTF (${modules.map((p) => `${p.id}: ${p.module}`).join(', ')}), they have no grains; the goldens show them`);
   const principle = grainy.filter((p) => p.role === 'principle'), context = grainy.filter((p) => p.role === 'context');
   const setOf = new Map((Array.isArray(grains) ? grains : []).map((g) => [g.id, g.set]));
   const bright = (p) => {

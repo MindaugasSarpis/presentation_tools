@@ -468,19 +468,21 @@ test('gate: a builder.js in the three-line specUnit form is not code; any other 
   assert.equal(isSpecBuilder("import scene from './scene.json'\nimport { specUnit } from '../lib/engine/stage.js'\nexport const { install, VERSION, layout } = specUnit(scene)\n"), true);
   assert.equal(isSpecBuilder('// the rings\nimport scene from "./scene.json";\nimport {specUnit} from "../lib/engine/stage.js";\n\nexport const { install, VERSION, layout } = specUnit(scene);\n'), true);
   assert.equal(isSpecBuilder("import scene from './scene.json'\nimport { specUnit } from '../lib/engine/stage.js'\nscene.parts.pop()\nexport const { install, VERSION, layout } = specUnit(scene)\n"), false);
-  // what the gate asks git about: the unit's code, the engine's (every .js and .mjs under it but the checks), the shared
-  // libs it imports and <VisualLabels>
+  // what the gate asks git about: the unit's code (every .js, .mjs and .py in its folder and below, a gltf-builder's
+  // module and its libs among them, but the goldens), the engine's (every .js and .mjs under it but the checks), the
+  // shared libs it imports, <VisualLabels> and the Scienced target's libs
   const d = await unitDir({ builder: "import { Group } from 'three'\nexport const install = () => {}\n" });
   const pkg = tmp(), engine = join(pkg, 'lib', 'engine'); mkdirSync(engine, { recursive: true });
   cpSync(join(COMPILER, 'compile.mjs'), join(engine, 'compile.mjs')); cpSync(join(COMPILER, 'scene.schema.json'), join(engine, 'scene.schema.json'));
-  const shared = ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue'].map((f) => join(pkg, f));
+  const shared = ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue', 'lib/scienced/gltf.mjs', 'lib/scienced/shapes.mjs', 'lib/scienced/checkout.mjs', 'lib/png.mjs', 'lib/export/scienced.mjs'].map((f) => join(pkg, f));
   let asked = null;
   const spy = { head: () => 'c0ffee', changedSince: (base, paths) => { if (!paths[0]?.exts?.includes('png') && !isChecks(paths)) asked = paths; return []; }, show: () => null };
+  const own = (dir, ...also) => ({ dir, exts: ['js', 'mjs', 'py'], except: ['golden', 'build', 'node_modules', ...also] });
   await gateUnit(d, opts({ render: false, engineDir: engine, git: spy }));
-  assert.deepEqual(asked, [join(d, 'builder.js'), { dir: engine, exts: ['js', 'mjs'], except: ['checks'] }, ...shared]);
+  assert.deepEqual(asked, [own(d), { dir: engine, exts: ['js', 'mjs'], except: ['checks'] }, ...shared]);
   const spec = await unitDir();
   await gateUnit(spec, opts({ render: false, engineDir: engine, git: spy }));
-  assert.deepEqual(asked, [{ dir: engine, exts: ['js', 'mjs'], except: ['checks'] }, ...shared]);
+  assert.deepEqual(asked, [own(spec, 'builder.js'), { dir: engine, exts: ['js', 'mjs'], except: ['checks'] }, ...shared]);
 });
 
 test('gate: canonical JSON ignores key order only', () => {
@@ -501,7 +503,7 @@ test('gate verb: a unit without scene.yaml is a usage error; the usage is in --h
 
 // ---- against real git and a real unit -------------------------------------------------------------
 
-test('gitOps in a real repository: every engine .js/.mjs (looks.js as well as looks/), the shared libs and <VisualLabels> count; the checks and recipe YAML do not', () => {
+test('gitOps in a real repository: every engine .js/.mjs (looks.js as well as looks/), the shared libs, <VisualLabels> and the unit\'s own code below it count; the checks and recipe YAML do not', () => {
   const repo = tmp(), sh = (...a) => { const r = spawnSync('git', a, { cwd: repo, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
   const put = (f, text = `// ${f}\n`) => { mkdirSync(dirname(join(repo, f)), { recursive: true }); writeFileSync(join(repo, f), text); };
   const P = 'packages/visuals';
@@ -532,6 +534,11 @@ test('gitOps in a real repository: every engine .js/.mjs (looks.js as well as lo
   assert.deepEqual(git.changedSince(base, paths.goldens), []);
   put(`${P}/unit/golden/look.png`, 'other'); put(`${P}/unit/golden/labels.json`, '{}');
   assert.deepEqual(git.changedSince(base, paths.goldens), [`${P}/unit/golden/look.png`]);
+  // the unit's own code in its folder and below counts, new files too (a gltf-builder's module, the libs it imports, a
+  // Python bake it runs); the specUnit builder.js, a comment added, and the goldens do not
+  put(`${P}/unit/world.mjs`); put(`${P}/unit/lib/bake.py`); put(`${P}/unit/golden/x.js`)
+  put(`${P}/unit/builder.js`, "// the rings\nimport scene from './scene.json'\nimport { specUnit } from '../lib/engine/stage.js'\nexport const { install, VERSION, layout } = specUnit(scene)\n")
+  assert.deepEqual(git.changedSince(base, paths.code).filter((f) => f.includes('/unit/')), [`${P}/unit/lib/bake.py`, `${P}/unit/world.mjs`])
   // scene.yaml at the base; a commit that is not there
   put(`${P}/unit/scene.yaml`, 'budget: { grains: 2 }\n');
   assert.equal(git.show(base, join(unit, 'scene.yaml')), `// ${P}/unit/scene.yaml`);
