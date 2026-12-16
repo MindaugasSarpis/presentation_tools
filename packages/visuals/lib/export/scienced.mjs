@@ -51,7 +51,7 @@ function readBin(buf, T, unit = 1) {
 // A grain's diameter in metres that matches the stage's look: the stage draws a grain size·72·(H/900)/depth
 // px wide; a world diameter d at that depth is d·H/(2·tan(fov/2)·depth) px, so d = size·72/900·2·tan(fov/2)
 // stage units, over S for metres.
-const grainMetres = (size, S) => r6(size * 72 / 900 * 2 * Math.tan(FOV / 2 * D2R) / S);
+export const grainMetres = (size, S) => r6(size * 72 / 900 * 2 * Math.tan(FOV / 2 * D2R) / S);
 
 // A recipe returns { S, pos (Float32, metres), groups, body? }. A group: { name, subs: [{ suffix, idx, size (m),
 // rgb(i) → linear [r, g, b], bright(i) → the shader's alpha (may pass 1) }], look: { maxSize, near (m), twinkle, cover } }.
@@ -270,7 +270,7 @@ export const RECIPES = {
   },
 };
 
-const camPoint = (p, S) => {
+export const camPoint = (p, S) => {
   const at = p.at || [0, 0, 0], yaw = (p.yaw ?? 0) * D2R, pitch = (p.pitch ?? 0) * D2R, d = p.dist ?? 10;
   const eye = [at[0] + d * Math.sin(yaw) * Math.cos(pitch), at[1] + d * Math.sin(pitch), at[2] + d * Math.cos(yaw) * Math.cos(pitch)];
   return { eye: eye.map((x) => r6(x / S)), look: at.map((x) => r6(x / S)) };
@@ -278,16 +278,27 @@ const camPoint = (p, S) => {
 
 // ---- the scene ------------------------------------------------------------------------------------
 
-export async function buildScene(v, { data, route = 'points', theme = 'dark', maxGrains = Infinity, mobileGrains = 120000, seed = 7, presets, focus = true }) {
+// A scene spec's unit (visual.json `spec`: generated from scene.yaml) goes through the engine's Scienced target
+// (lib/engine/targets/scienced.mjs), which takes its grains from the compiler and encodes them here.
+const specTarget = () => import('../engine/targets/scienced.mjs');
+
+export async function buildScene(v, opts) {
+  if (v.spec) return (await specTarget()).buildSpec(v.dir, opts);
+  return encodeScene(v, opts);
+}
+
+// `made`: a recipe's result handed in whole (the spec target's grains) in place of RECIPES[v.id]; `meshopt: false`
+// leaves the buffers plain (the spec target merges this glb into its own, which compresses it all once).
+export async function encodeScene(v, { data, route = 'points', theme = 'dark', maxGrains = Infinity, mobileGrains = 120000, seed = 7, presets, focus = true, made = null, meshopt = true }) {
   await ready();
-  const recipe = RECIPES[v.id];
+  const recipe = made ? () => made : RECIPES[v.id];
   if (!recipe) throw new Error(`${v.id}: no Scienced route (procedural, or not written yet); its fallback stills are what there is`);
   const { S, pos, groups, body } = recipe(v, data, { focus });
   const total = groups.reduce((s, g) => s + g.subs.reduce((t, x) => t + x.idx.length, 0), 0);
   const keep = Math.min(1, maxGrains / total);
   const mobileShare = Math.min(1, mobileGrains / Math.max(1, Math.min(total, maxGrains)));
   const dark = theme !== 'light';
-  const glb = new Glb();
+  const glb = new Glb({ meshopt });
   if (route === 'points') glb.ext('KHR_mesh_quantization', true);
   glb.ext('KHR_materials_unlit');
   const root = glb.node({ name: v.id.replace(/-/g, '_'), extras: dark ? { visual: `${v.id}@${v.version}`, castShadow: false, stageBackground: BACKGROUND, fog: false, toneMapping: 'aces', exposure: 1.05 } : { visual: `${v.id}@${v.version}`, castShadow: false } });
@@ -394,10 +405,23 @@ export async function buildScene(v, { data, route = 'points', theme = 'dark', ma
 
 // ---- the folder -----------------------------------------------------------------------------------
 
-const sha = (b) => createHash('sha256').update(b).digest('hex');
+// Step ids: slugs of the preset names (Scienced's: lower case, digits and hyphens, 3 to 80), unique, never `credits`.
+export function stepIds() {
+  const ids = new Set(['credits']);
+  return (s) => {
+    let x = s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'view';
+    while (x.length < 3) x += 'x';
+    x = x.slice(0, 80);
+    let y = x, k = 2; while (ids.has(y)) y = `${x.slice(0, 76)}-${k++}`;
+    ids.add(y); return y;
+  };
+}
+
+export const sha = (b) => createHash('sha256').update(b).digest('hex');
 const focusOff = (opts) => opts.focus === false;
 
 export async function exportScienced(v, opts) {
+  if (v.spec) return (await specTarget()).exportSpec(v.dir, opts);
   const { out, route = 'points', theme = 'dark', ffmpeg = 'ffmpeg' } = opts;
   const scene = await buildScene(v, opts);
   const ex = v.export?.scienced || {};
@@ -407,14 +431,7 @@ export async function exportScienced(v, opts) {
   mkdirSync(join(dir, 'fallback'), { recursive: true });
   writeFileSync(join(dir, 'scene.glb'), scene.bytes);
   const groupNames = scene.toggles;
-  const ids = new Set(['credits']);
-  const stepId = (s) => {
-    let x = s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'view';
-    while (x.length < 3) x += 'x';
-    x = x.slice(0, 80);
-    let y = x, k = 2; while (ids.has(y)) y = `${x.slice(0, 76)}-${k++}`;
-    ids.add(y); return y;
-  };
+  const stepId = stepIds();
   const steps = scene.shots.map(({ preset, id }) => {
     const p = v.presets[preset];
     const show = (focusOff(opts) && ex.focus?.preset === preset ? null : ex.show?.[preset]) || scene.shown;
@@ -466,7 +483,7 @@ export async function exportScienced(v, opts) {
   return { dir, manifest, contract, scene };
 }
 
-function jpeg(ffmpeg, src, dst, vf) {
+export function jpeg(ffmpeg, src, dst, vf) {
   const args = ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, ...(vf ? ['-vf', vf] : []), '-q:v', '3', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', dst];
   const r = spawnSync(ffmpeg, args, { stdio: 'inherit' });
   if (r.status !== 0) throw new Error(`ffmpeg failed on ${src}`);
