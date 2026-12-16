@@ -198,22 +198,54 @@ test('probe: the stage\'s fps become frame times; at the display\'s rate a small
   const weak = judgeLeg(LEGS[1], r, 4);
   assert.equal(weak.status, 'fail');
   assert.match(weak.problems[0], /after: mean 50 ms, over budget\.frameMs\.proxy 4 ms/);
-  const hung = judgeLeg(LEGS[1], readProbe(stageShots('u', [8], 'llvmpipe'), { id: 'u', presets: ['look'] }), null);
+  const hung = judgeLeg(LEGS[0], readProbe(stageShots('u', [8], 'd3d12'), { id: 'u', presets: ['look'] }), null);
   assert.match(hung.problems[0], /a mean frame of 125 ms, so some frame was over 100 ms \(the hang rule\)/);
   assert.equal(hung.hang, 'fail');
-  // a mean under 100 ms says nothing of single frames: the hang rule is not run, never passed
-  assert.equal(weak.hang, 'not run'); assert.match(weak.notes.join(' '), /the hang rule \(no frame over 100 ms\) is not run/);
-  // a core's frames: its worst frame is judged
-  const core = readProbe({ frames: [{ id: 'c', preset: 'p', ms: { frames: 30, median: 3, p95: 9, max: 140 }, backend: 'llvmpipe' }] }, { id: 'c' });
-  assert.deepEqual(judgeLeg(LEGS[1], core, 10).problems, ['p: a frame of 140 ms, over 100 ms (the hang rule)']);
-  const fine = readProbe({ frames: [{ id: 'c', preset: 'p', ms: { frames: 30, median: 3, p95: 9, max: 40 }, backend: 'llvmpipe' }] }, { id: 'c' });
-  assert.equal(judgeLeg(LEGS[1], fine, 10).hang, 'pass');
+  // on llvmpipe the hang rule is reported, never gated
+  const slowWeak = judgeLeg(LEGS[1], readProbe(stageShots('u', [8], 'llvmpipe'), { id: 'u', presets: ['look'] }), null);
+  assert.deepEqual(slowWeak.problems, []); assert.equal(slowWeak.hang, 'not gated');
+  assert.match(slowWeak.notes.join(' '), /a mean frame of 125 ms, .*: reported, not gated on llvmpipe/);
+  // a mean under 100 ms says nothing of single frames: on the strong leg the hang rule is not run, never passed
+  assert.equal(strong.hang, 'not run'); assert.match(strong.notes.join(' '), /the hang rule \(no frame over 100 ms\) is not run/);
+  assert.equal(weak.hang, 'not gated');
+  // a core's frames: its worst frame is judged on the strong leg, reported on the weak one
+  const core = readProbe({ frames: [{ id: 'c', preset: 'p', ms: { frames: 30, median: 3, p95: 9, max: 140 }, backend: 'd3d12' }] }, { id: 'c' });
+  assert.deepEqual(judgeLeg(LEGS[0], core, 10).problems, ['p: a frame of 140 ms on arrival, over 100 ms (the hang rule)']);
+  assert.deepEqual(judgeLeg(LEGS[1], core, 10).problems, []);
+  assert.equal(judgeLeg(LEGS[1], core, 10).arrivalWorstMs, 140);
+  const fine = readProbe({ frames: [{ id: 'c', preset: 'p', ms: { frames: 30, median: 3, p95: 9, max: 40 }, backend: 'd3d12' }] }, { id: 'c' });
+  assert.equal(judgeLeg(LEGS[0], fine, 10).hang, 'pass');
+});
+
+// a stage row as slidev-stage-shots --probe writes it from rc.9: fps and probe.frames
+const frameRows = (id, rows, backend) => ({ frames: [], report: rows.map(([fps, frames], i) => ({ visual: id, slide: i + 1, probe: frames === undefined ? true : { frames }, fps, renderer: `fake ${backend}`, backend })) });
+const probeFrames = (arrivalWorstMs, extra = {}) => ({ arrivalWorstMs, worstMs: arrivalWorstMs, worstAt: 3, p95Ms: 17.1, n: 120, arrivalN: 30, landedFrame: 24, from: { slide: 1, clicks: 0 }, sync: true, ...extra });
+
+test('probe: the hang rule judges probe.frames.arrivalWorstMs on the strong leg; on llvmpipe it is reported, not gated', () => {
+  const r = readProbe(frameRows('u', [[60, probeFrames(85.2)], [59, probeFrames(233)]], 'd3d12'), { id: 'u', presets: ['look', 'after'] });
+  assert.equal(r.presets.look.arrivalWorstMs, 85.2); assert.equal(r.presets.look.frames.n, 120);
+  assert.equal(r.presets.look.worstMs, null, 'the stage\'s worst frame is not the calibrated mean');
+  const strong = judgeLeg(LEGS[0], r, 20);
+  assert.equal(strong.status, 'fail'); assert.equal(strong.hang, 'fail'); assert.equal(strong.arrivalWorstMs, 233);
+  assert.deepEqual(strong.problems, ['after: a frame of 233 ms on arrival, over 100 ms (the hang rule)']);
+  const fineStrong = judgeLeg(LEGS[0], readProbe(frameRows('u', [[60, probeFrames(85.2)]], 'd3d12'), { id: 'u', presets: ['look'] }), 20);
+  assert.equal(fineStrong.status, 'pass'); assert.equal(fineStrong.hang, 'pass'); assert.equal(fineStrong.arrivalWorstMs, 85.2);
+  // llvmpipe: the arrival's worst frame is in the leg, a note says it was over, nothing fails on it
+  const weak = judgeLeg(LEGS[1], readProbe(frameRows('u', [[12, probeFrames(310)]], 'llvmpipe'), { id: 'u', presets: ['look'] }), 100);
+  assert.equal(weak.status, 'pass'); assert.equal(weak.hang, 'not gated'); assert.equal(weak.arrivalWorstMs, 310);
+  assert.match(weak.notes.join(' '), /look: a frame of 310 ms on arrival, over 100 ms \(the hang rule\): reported, not gated on llvmpipe/);
+  // no frame recorded (n 0), or an older stage's `probe: true`: not run on the strong leg
+  for (const row of [[60, probeFrames(null, { n: 0, arrivalN: 0 })], [60]]) {
+    const l = judgeLeg(LEGS[0], readProbe(frameRows('u', [row], 'd3d12'), { id: 'u', presets: ['look'] }), 20);
+    assert.equal(l.hang, 'not run'); assert.equal(l.arrivalWorstMs, null); assert.equal(l.status, 'pass');
+  }
 });
 
 // a stand-in for `visuals shot` and `visuals diff`: d3d12 reached or not, the fps each backend gives
 // perFrame: the probe gives single frames (shots.json frames[].ms, as a scene core's), worst = 2 × mean, so the hang
-// rule runs: what the stage's probe will give once it records per-frame timing
-function fakeRun({ d3d12 = true, fps = { d3d12: 60, llvmpipe: 300 }, diffOk = true, id = 'clean-rings', presets = ['look'], perFrame = false } = {}) {
+// rule runs as it does for a scene core (the stage's rows give probe.frames instead: `arrival`)
+// arrival: the stage's probe.frames per backend ({ d3d12: ms, llvmpipe: ms }), as slidev-stage-shots writes it from rc.9
+function fakeRun({ d3d12 = true, fps = { d3d12: 60, llvmpipe: 300 }, diffOk = true, id = 'clean-rings', presets = ['look'], perFrame = false, arrival = null } = {}) {
   const calls = [];
   const run = (args) => {
     calls.push(args);
@@ -221,7 +253,7 @@ function fakeRun({ d3d12 = true, fps = { d3d12: 60, llvmpipe: 300 }, diffOk = tr
     if (args[0] === 'diff') return { status: diffOk ? 0 : 1, stdout: presets.map((p) => `${id}/${p}.png: mean |Δluma| ${diffOk ? '0.10' : '9.00'}, 0.00 % of pixels off by > 24 ${diffOk ? '  ok' : '  OVER'}`).join('\n'), stderr: '' };
     if (gl === 'd3d12' && !d3d12) return { status: 1, stdout: '', stderr: 'slidev-stage-shots: no browser reached d3d12 (d3d12: no /dev/dxg)\n' };
     const frames = args.includes('--probe') ? (perFrame ? presets.map((p) => ({ id, preset: p, ms: { frames: 30, median: 1000 / fps[gl], p95: 1500 / fps[gl], max: 2000 / fps[gl] }, renderer: `fake ${gl}`, backend: gl })) : []) : presets.map((p) => ({ id, preset: p, file: `${id}/${p}.png`, renderer: `fake ${gl}`, backend: gl }));
-    const report = args.includes('--probe') && !perFrame ? presets.map((p, i) => ({ visual: id, slide: i + 1, probe: true, fps: fps[gl], renderer: `fake ${gl}`, backend: gl })) : [];
+    const report = args.includes('--probe') && !perFrame ? presets.map((p, i) => ({ visual: id, slide: i + 1, probe: true, fps: fps[gl], ...(arrival?.[gl] != null ? { probe: { frames: probeFrames(arrival[gl]) } } : {}), renderer: `fake ${gl}`, backend: gl })) : [];
     writeFileSync(join(out, 'shots.json'), JSON.stringify({ gl, frames, report }));
     return { status: args.includes('--probe') ? 1 : 0, stdout: '', stderr: '' };   // a stage probe takes no photographs: shot counts the frames missing
   };
@@ -253,10 +285,11 @@ test('probe: the weak leg is gated by the measured proxy; without one it is skip
   assert.equal(w.measuredMs, 50); assert.equal(w.presets.look.meanMs, 50);
   assert.equal(w.estimateMs, 4);   // the laptop estimate: reported, 50 ms over it fails nothing
   assert.deepEqual(w.problems, []);
-  // within its proxy it passes; past it, it fails; the hang rule fails it uncalibrated too
+  // within its proxy it passes; past it, it fails; a mean over 100 ms on llvmpipe is reported, not gated (uncalibrated: skipped)
   assert.equal(probeUnit(unit, { run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run, budget: { frameMs: { ...budget.frameMs, proxy: 63 } } }).status, 'pass');
   assert.equal(probeUnit(unit, { run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run, budget: { frameMs: { ...budget.frameMs, proxy: 40 } } }).status, 'fail');
-  assert.equal(probeUnit(unit, { run: fakeRun({ fps: { d3d12: 60, llvmpipe: 5 } }).run, budget }).legs.weak.status, 'fail');
+  assert.equal(probeUnit(unit, { run: fakeRun({ fps: { d3d12: 60, llvmpipe: 5 } }).run, budget }).legs.weak.status, 'skipped');
+  assert.equal(probeUnit(unit, { run: fakeRun({ fps: { d3d12: 60, llvmpipe: 5 } }).run, budget: { frameMs: { ...budget.frameMs, proxy: 250 } } }).legs.weak.status, 'pass');
   assert.equal(proxyOf(50), 63); assert.equal(proxyOf(3.33), 5);
 });
 
@@ -394,13 +427,25 @@ test('gate: code changed since the reviewed commit needs review until --reviewed
   assert.equal(first.git.base, null);
 });
 
-test('gate: the stage\'s probe (frames a second) leaves the hang rule not run: a review reason, the 60 fps cap said', async () => {
+test('gate: a stage probe without probe.frames leaves the hang rule not run: a review reason, the 60 fps cap said', async () => {
   const g = await gateUnit(await unitDir(), opts({ run: fakeRun().run }));
   assert.equal(g.checks.probe.status, 'pass'); assert.equal(g.verdict, 'pass'); assert.equal(g.needsReview, true);
   assert.deepEqual(g.checks.probe.details.notRun, ['hang']);
   assert.match(g.checks.probe.summary, /^strong pass \(mean 16\.67 ms, at the display's 60 fps cap, so ≤ 16\.7 ms is all it resolves, hang rule not run; strong 1 ms\)/);
-  assert.match(g.checks.probe.summary, /; not run: the hang rule \(strong, weak: no single frame recorded\)$/);
-  assert.deepEqual(g.review.reasons, ['probe: the hang rule (no frame over 100 ms on arrival) not run: the stage\'s probe records frames a second, not single frames (open engine item: per-frame timing in slidev-stage-shots --probe)']);
+  assert.match(g.checks.probe.summary, /; not run: the hang rule \(strong: no frame recorded on arrival\)$/);
+  assert.deepEqual(g.review.reasons, ['probe: the hang rule (no frame over 100 ms on arrival) not run: the strong leg\'s probe recorded no frame on arrival (probe.frames absent or n 0: a slidev-addon-stage before rc.9, or no frame drawn)']);
+})
+
+test('gate: with probe.frames the hang rule runs on d3d12 (a hitch fails it) and is reported on llvmpipe', async () => {
+  const ok = await gateUnit(await unitDir(), opts({ run: fakeRun({ arrival: { d3d12: 42.5, llvmpipe: 180 } }).run }));
+  assert.equal(ok.checks.probe.status, 'pass'); assert.deepEqual(ok.checks.probe.details.notRun, []);
+  assert.equal(ok.checks.probe.details.legs.strong.arrivalWorstMs, 42.5); assert.equal(ok.checks.probe.details.legs.weak.arrivalWorstMs, 180);
+  assert.equal(ok.checks.probe.details.legs.strong.hang, 'pass'); assert.equal(ok.checks.probe.details.legs.weak.hang, 'not gated');
+  assert.match(ok.checks.probe.summary, /^strong pass \(mean 16\.67 ms, at the display's 60 fps cap, so ≤ 16\.7 ms is all it resolves, arrival worst 42\.5 ms; strong 1 ms\) · weak pass \(mean 3\.33 ms, .*arrival worst 180 ms, not gated;/);
+  assert.ok(!ok.review.reasons.some((r) => /hang/.test(r)), ok.review.reasons.join('; '));
+  const hitch = await gateUnit(await unitDir(), opts({ run: fakeRun({ arrival: { d3d12: 233, llvmpipe: 90 } }).run }));
+  assert.equal(hitch.checks.probe.status, 'fail'); assert.equal(hitch.verdict, 'fail');
+  assert.match(hitch.checks.probe.summary, /look: a frame of 233 ms on arrival, over 100 ms \(the hang rule\)/);
 })
 
 test('gate: since the reviewed commit, retaken goldens, a budget that rose or was set, and a lint.allow that grew need review', async () => {
@@ -439,7 +484,7 @@ test('gate: --calibrate writes proxy = ceil(measured × 1.25) into scene.yaml, c
   writeFileSync(join(d, 'scene.lock.json'), JSON.stringify(compileScene(d).lock));
   const before = await gateUnit(d, opts({ run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run }));
   assert.equal(before.checks.probe.status, 'skipped');
-  assert.match(before.checks.probe.summary, /weak skipped \(mean 50 ms, hang rule not run; estimate 4 ms, not gated\): uncalibrated: run visuals gate clean-rings --calibrate/);
+  assert.match(before.checks.probe.summary, /weak skipped \(mean 50 ms; estimate 4 ms, not gated\): uncalibrated: run visuals gate clean-rings --calibrate/);
   assert.equal(before.checks.probe.details.legs.weak.measuredMs, 50);
   const g = await gateUnit(d, opts({ calibrate: true, run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run }));
   assert.deepEqual(g.calibrated, { proxyMs: 63, measuredMs: 50, renderer: 'fake llvmpipe' });

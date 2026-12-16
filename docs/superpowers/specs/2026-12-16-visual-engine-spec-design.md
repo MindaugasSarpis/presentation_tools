@@ -316,10 +316,11 @@ escape, counted by the gate as the unit's code; then the steps' cameras, placed 
    budgets (300k, 160k, 60k, 30k); draw calls = looks in use against `budget.drawCalls`.
 4. **probe**: `visuals shot ID --probe` on the GPU (d3d12) at tier 0 and on llvmpipe at tier 2
    (the weak proxy): worst and mean frame ms over the presets against `budget.frameMs`, and no
-   frame over 100 ms on arrival. Under the render lock. The stage's probe gives frames a second
-   (capped at the display's 60 fps), not single frames, so for a stage unit the 100 ms rule is
-   reported as not run (a review reason) until `slidev-stage-shots --probe` records per-frame
-   times.
+   frame over 100 ms on arrival. Under the render lock. The mean comes from the stage's frames a
+   second (capped at the display's 60 fps); the 100 ms rule from `probe.frames.arrivalWorstMs`
+   (`slidev-stage-shots --probe`, slidev-addon-stage rc.9 on: every frame from the slide change
+   through the camera's landing, the GPU waited for). It is gated on d3d12; on llvmpipe it is
+   reported, not gated. A strong leg with no frame recorded leaves it not run (a review reason).
 5. **golden**: `visuals shot` and `diff` against `golden/` (the library's tolerances).
 6. **style lint** (the owner's schematic steer), from the spec and the goldens:
    - error: a part whose `role` is not `principle`, `context` or `label`; a form or an id from

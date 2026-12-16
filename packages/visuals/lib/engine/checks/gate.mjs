@@ -19,8 +19,9 @@
 //            bytes); skipped where the pinned Scienced checkout is not
 //   probe    frame times on d3d12 at tier 0 and llvmpipe at tier 2 (probe.mjs); skipped with --no-render, and for a
 //            Scienced-only spec (the stage does not draw it, and Scienced's runtime has no frame probe here). The hang
-//            rule (no frame over 100 ms on arrival) needs single frames; the stage's probe gives frames a second, so
-//            for a spec unit it is `not run` (a review reason), unless a mean is over 100 ms (then some frame was)
+//            rule (no frame over 100 ms on arrival) judges the stage probe's probe.frames.arrivalWorstMs on the strong
+//            leg; on llvmpipe it is reported, not gated. A strong leg with no frame recorded (frames absent or n 0)
+//            leaves it `not run` (a review reason), unless a mean is over 100 ms (then some frame was)
 //   golden   `visuals shot ID --gl d3d12` and `visuals diff ID` against golden/ (the library's tolerances);
 //            skipped with --no-render, without a golden, or when d3d12 is not reached
 //   lint     the style lint (lint.mjs), with the compiled tier-0 grains (context-bright)
@@ -348,12 +349,13 @@ export async function gateUnit(dir, { render = true, reviewed = null, bin = join
     const leg = (n) => {
       const l = p.legs[n]; if (!l) return '';
       const capped = l.presets && Object.values(l.presets).some((x) => x.capped);
-      const nums = l.meanMs == null ? '' : [`mean ${l.meanMs} ms`, capped ? `at the display's 60 fps cap, so ≤ ${DISPLAY_MS.toFixed(1)} ms is all it resolves` : '', l.worstMs != null ? `worst frame ${l.worstMs} ms` : '', l.hang === 'not run' ? 'hang rule not run' : ''].filter(Boolean).join(', ');
+      const arrival = l.arrivalWorstMs != null ? `arrival worst ${l.arrivalWorstMs} ms${l.hang === 'not gated' ? ', not gated' : ''}` : '';
+      const nums = l.meanMs == null ? '' : [`mean ${l.meanMs} ms`, capped ? `at the display's 60 fps cap, so ≤ ${DISPLAY_MS.toFixed(1)} ms is all it resolves` : '', l.worstMs != null && l.worstMs !== l.arrivalWorstMs ? `worst frame ${l.worstMs} ms` : '', arrival, l.hang === 'not run' ? 'hang rule not run' : ''].filter(Boolean).join(', ');
       const lim = [l.budgetMs != null ? `${l.key} ${l.budgetMs} ms` : '', l.estimateMs != null ? `estimate ${l.estimateMs} ms, not gated` : ''].filter(Boolean).join(', ');
       return `${n} ${l.status}${nums || lim ? ` (${[nums, lim].filter(Boolean).join('; ')})` : ''}${l.why ? `: ${l.why}` : ''}${l.problems?.length ? ': ' + l.problems.join('; ') : ''}`;
     };
     const notRun = Object.entries(p.legs).filter(([, l]) => l.hang === 'not run').map(([n]) => n);
-    checks.probe = { status: p.status, summary: ['strong', 'weak'].map(leg).filter(Boolean).join(' · ') + (notRun.length ? `; not run: the hang rule (${notRun.join(', ')}: no single frame recorded)` : ''), details: { ...p, notRun: notRun.length ? ['hang'] : [] } };
+    checks.probe = { status: p.status, summary: ['strong', 'weak'].map(leg).filter(Boolean).join(' · ') + (notRun.length ? `; not run: the hang rule (${notRun.join(', ')}: no frame recorded on arrival)` : ''), details: { ...p, notRun: notRun.length ? ['hang'] : [] } };
     checks.golden = goldenCheck(unit, dir, run);
   }
 
@@ -366,7 +368,7 @@ export async function gateUnit(dir, { render = true, reviewed = null, bin = join
   for (const name of CHECKS) if (checks[name].status === 'skipped') reasons.push(`${name} skipped: ${checks[name].summary}`);
   for (const r of skippedRules) reasons.push(`lint rule ${r} not run: ${findings.find((f) => f.rule === r && f.level === 'skipped').message}`);
   for (const f of findings) if (f.level === 'warning' && !f.allowed) reasons.push(`lint ${f.rule}: ${f.message}`);
-  if (checks.probe.details?.notRun?.length) reasons.push(`probe: the hang rule (no frame over ${HANG_MS} ms on arrival) not run: the stage's probe records frames a second, not single frames (open engine item: per-frame timing in slidev-stage-shots --probe)`);
+  if (checks.probe.details?.notRun?.length) reasons.push(`probe: the hang rule (no frame over ${HANG_MS} ms on arrival) not run: the strong leg's probe recorded no frame on arrival (probe.frames absent or n 0: a slidev-addon-stage before rc.9, or no frame drawn)`);
   const { parse } = await import('yaml');
   const code = reviewSince(dir, engineDir, prev, { git, reviewed, raw, parse });
   reasons.push(...code.reasons);

@@ -721,7 +721,7 @@ It writes `<id>/gate.json` (`unit`, `version`, `at`, `checks`, `verdict`, `needs
 | schema | `scene.yaml` against `lib/engine/scene.schema.json`, by the compiler's own validator (`validateSpec`; the compiler checks its expanded scene in the compile check) | a field breaks the schema |
 | compile | `compileScene` twice, then `checkCompiled` | the two differ; the committed `scene.json`, `scene.lock.json` or `visual.json` is missing or is not the compiler's bytes; the lock's `source` is not the sha256 of `scene.yaml` |
 | budget | the lock's grains; one draw call per look in use | tier 0 over `budget.grains`; a tier over the stage's per-builder budget (`FORM_BUDGET` in `packages/stage/stage/budget.js`: 300k, 160k, 60k, 30k); looks over `budget.drawCalls` |
-| probe | `visuals shot --probe` on d3d12 at tier 0 and on llvmpipe at tier 2 | a preset's mean frame over `budget.frameMs.strong` (d3d12) or `.proxy` (llvmpipe); a frame over 100 ms (the hang rule; on the stage only a mean over 100 ms shows one, below) |
+| probe | `visuals shot --probe` on d3d12 at tier 0 and on llvmpipe at tier 2 | a preset's mean frame over `budget.frameMs.strong` (d3d12) or `.proxy` (llvmpipe); on d3d12, a frame over 100 ms on arrival (the hang rule, from `probe.frames.arrivalWorstMs`, below) |
 | golden | `visuals shot --gl d3d12`, then `visuals diff` | a frame off the diff's tolerances (mean \|Δluma\| 3, 2 % of pixels) |
 | lint | the style lint, below | an error |
 
@@ -737,16 +737,23 @@ golden yet, d3d12 not reached on the machine, no `budget.frameMs.proxy`.
   that value in place. Then `visuals compile ID` makes the lock again, and the gate runs again;
 - `weak`: the stated estimate for a weak laptop GPU. It is reported, not gated.
 
-On the stage the probe reads frames a second (`slidev-stage-shots --probe`): the mean frame is 1000 / fps.
-The browser draws at 60 Hz at most, so on the GPU the probe resolves nothing under 16.7 ms: a smaller
-`frameMs.strong` passes there, and the table says "at the display's 60 fps cap, so ≤ 16.7 ms is all it
-resolves". No single frame is recorded, so the hang rule (no frame over 100 ms on arrival) is **not run** on
-the stage: a 500 ms first frame inside 2 s at 60 fps averages about 21 ms. The table says "hang rule not
-run", the check's details have `notRun: ['hang']`, and it is a review reason. Only a mean over 100 ms judges
-it (some frame was over: fail).
+On the stage the probe reads, per slide, frames a second and every frame's time (`slidev-stage-shots --probe`,
+slidev-addon-stage rc.9 on: `probe.frames`, its README's "Frame times"). The mean frame is 1000 / fps. The browser
+draws at 60 Hz at most, so on the GPU the mean resolves nothing under 16.7 ms: a smaller `frameMs.strong` passes
+there, and the table says "at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves".
 
-Open engine item: per-frame timing in `slidev-stage-shots --probe` (the worst frame per slide, and an
-uncapped run), so the hang rule can judge single frames on the stage as it does for the scene cores.
+**The hang rule** (no frame over 100 ms on arrival; the venue hitch of 8 Dec 2026) judges
+`probe.frames.arrivalWorstMs`, the longest frame from the slide change through the camera's landing, with the GPU
+waited for after each drawn frame. It is gated on the strong leg (d3d12, tier 0): a preset's arrival frame over
+100 ms fails the probe. On llvmpipe, where most frames are drawn near 100 ms, it is reported (`arrival worst … ms,
+not gated`; `hang: 'not gated'` in the leg) and fails nothing. Each leg in gate.json has `arrivalWorstMs` (the worst
+over its presets) and every preset's `frames` as the probe gave them. A strong leg with no frame recorded on arrival
+(`probe.frames` absent, as from a slidev-addon-stage before rc.9, or `frames.n` 0) leaves the rule **not run**: the
+table says "hang rule not run", the check's details have `notRun: ['hang']`, and it is a review reason. Only a mean
+over 100 ms judges it then (some frame was over: fail).
+
+Slide 1 of the probe's deck is a unit's first preset, and the page boots on it: its arrival is the first frames
+drawn (`from: null`), the shaders' compile included.
 
 **The style lint** (the owner's steer: the principle as a simplified, photorealistic schematic; no
 environments or scenery; nothing added for atmosphere):

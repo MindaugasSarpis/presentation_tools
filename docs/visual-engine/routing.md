@@ -31,10 +31,11 @@ written only for something no primitive, look, motion or recipe can do yet.
   `visual.json`, byte for byte, twice the same;
 - grains and draw calls are within the budget and the engine's tier budgets;
 - the probe holds the frame-time budget on the GPU and on the weak proxy, and the hang rule (no
-  frame over 100 ms on arrival) ran and held. The stage's probe gives frames a second, not single
-  frames, so for a spec unit the hang rule does not run yet and every spec unit goes to review on
-  it, until `slidev-stage-shots --probe` records per-frame times. On the GPU the display caps the
-  probe at 60 fps: it resolves nothing under 16.7 ms;
+  frame over 100 ms on arrival) ran and held on the GPU. It judges `probe.frames.arrivalWorstMs`
+  from `slidev-stage-shots --probe` (slidev-addon-stage rc.9 on); without it (`frames.n` 0, or an
+  older stage) the rule is not run and the unit goes to review. On llvmpipe the arrival's worst
+  frame is reported, not gated. On the GPU the display caps the mean at 60 fps: it resolves
+  nothing under 16.7 ms;
 - the goldens match, and none was retaken since the last reviewed commit (retaken goldens go to
   review: the owner looks at them, then `--reviewed`);
 - no `budget.*` number rose or was set since the last reviewed commit (`--calibrate` sets
