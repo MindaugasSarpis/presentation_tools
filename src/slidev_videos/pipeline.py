@@ -3247,7 +3247,13 @@ def main(argv: list[str] | None = None) -> int:
     # ['pull', '--', '--include-shared'] and argparse rejects the rest.
     # No subcommand takes a positional that starts with "-", so every bare
     # `--` is dropped, wherever it lands (`--project X pull -- --prune`).
-    args_list = [a for a in (sys.argv[1:] if argv is None else argv) if a != "--"]
+    raw = list(sys.argv[1:] if argv is None else argv)
+    # `queue` keeps its `--`: what follows it is the command to run.
+    at, first = _leading_command(raw)
+    if first == "queue":
+        from . import queue
+        return queue.main(raw[at + 1:])
+    args_list = [a for a in raw if a != "--"]
     # `discover` is a self-contained archive search (CDS/NASA/ESO/Commons);
     # it needs no project, so it bypasses videos.toml discovery entirely.
     at, first = _leading_command(args_list)
@@ -3275,6 +3281,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     add = functools.partial(sub.add_parser, parents=[common])
     add("discover", help="search open archives (CDS/NASA/ESO/Hubble/Webb/NOIRLab/Commons) for clips; prints [[videos]] snippets")
+    add("queue", help="the machine's render slot as a queue: submit, wait, run, status, cancel (slidev-videos queue -h)")
 
     p_sync = add("sync", help="rclone manifest-listed raw files from Drive")
     p_sync.add_argument("--dry-run", action="store_true")
