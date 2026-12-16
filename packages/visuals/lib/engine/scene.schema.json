@@ -87,12 +87,18 @@
         "motions": { "type": "integer", "minimum": 0, "maximum": 24, "description": "Scienced: the draft's motions (at most 24)" },
         "triangles": { "type": "integer", "minimum": 0, "description": "Scienced: the compiled model's triangles" },
         "bytes": { "type": "integer", "minimum": 1, "maximum": 12582912, "description": "Scienced: the compiled model's bytes (at most 12 MB)" },
+        "nodes": { "type": "integer", "minimum": 1, "description": "Scienced, the merged route: the model's nodes" },
+        "meshNodes": { "type": "integer", "minimum": 0, "description": "Scienced, the merged route: the nodes that draw a mesh" },
+        "instances": { "type": "integer", "minimum": 0, "description": "Scienced, the merged route: the instances of the instanced nodes (EXT_mesh_gpu_instancing)" },
+        "textures": { "type": "integer", "minimum": 0, "description": "Scienced, the merged route: the model's textures" },
+        "trianglesPerStep": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 }, "description": "Scienced, the merged route: the fewest and most triangles a step draws (reported, from the build's stats)" },
+        "phoneProxyMs": { "type": "object", "description": "Scienced: frame ms on the phone proxy (lib/scienced/journey.mjs --mode bench), by renderer and theme: [fastest, slowest] step (reported)" },
         "notes": { "type": "string" }
       }
     },
     "motions": {
       "type": "array", "maxItems": 24, "items": { "$ref": "#/$defs/draftMotion" },
-      "description": "a Scienced draft's motions, in the draft's shape (Scienced-only, with scienced.compile: draft): a step plays one by its id (text.play)"
+      "description": "a Scienced draft's motions, in the draft's shape (Scienced-only, with scienced.compile: draft or scienced.layout: bare): a step plays one by its id (text.play)"
     },
     "lint": {
       "type": "object", "additionalProperties": false,
@@ -116,9 +122,9 @@
   "allOf": [
     { "if": { "not": { "required": ["recipes"] } }, "then": { "required": ["presets"] } },
     {
-      "if": { "required": ["targets"], "properties": { "targets": { "contains": { "const": "scienced" } } }, "not": { "required": ["scienced"], "properties": { "scienced": { "required": ["compile"], "properties": { "compile": { "const": "draft" } } } } } },
+      "if": { "required": ["targets"], "properties": { "targets": { "contains": { "const": "scienced" } } }, "not": { "required": ["scienced"], "properties": { "scienced": { "anyOf": [{ "required": ["compile"], "properties": { "compile": { "const": "draft" } } }, { "required": ["layout"], "properties": { "layout": { "const": "bare" } } }] } } } },
       "then": { "properties": { "parts": { "maxItems": 32, "description": "Scienced: at most 32 toggles (every part is one)" } } },
-      "else": { "properties": { "parts": { "maxItems": 160, "description": "Scienced's draft: at most 160 parts (a step's show list is what toggles)" } } }
+      "else": { "properties": { "parts": { "maxItems": 160, "description": "Scienced's draft: at most 160 parts (a step's show list, or scienced.toggle, is what toggles)" } } }
     },
     {
       "if": { "required": ["targets"], "properties": { "targets": { "not": { "contains": { "const": "stage" } } } } },
@@ -127,6 +133,10 @@
     {
       "if": { "required": ["parts"], "properties": { "parts": { "contains": { "type": "object", "required": ["form"], "properties": { "form": { "const": "solid" } } } } } },
       "then": { "required": ["targets"], "properties": { "targets": { "contains": { "const": "scienced" }, "not": { "contains": { "const": "stage" } }, "description": "a spec with solid parts (form: solid) targets Scienced only: the stage does not draw solids yet" } } }
+    },
+    {
+      "if": { "required": ["parts"], "properties": { "parts": { "contains": { "type": "object", "required": ["form"], "properties": { "form": { "const": "gltf-builder" } } } } } },
+      "then": { "required": ["targets"], "properties": { "targets": { "const": ["scienced"], "description": "a spec with a gltf-builder part targets Scienced only: its module writes glTF, which the stage does not draw (and into scienced.layout: bare only, which the compiler says)" } } }
     }
   ],
   "$defs": {
@@ -170,8 +180,8 @@
     },
     "geometry": {
       "type": "object", "required": ["recipe"],
-      "properties": { "recipe": { "enum": ["polar", "helix", "along", "entry", "racetrack", "shift", "join", "affine", "extreme"] } },
-      "description": "a geometry recipe (lib/engine/recipes/geometry.js): { recipe: polar | helix | along | entry | racetrack | shift | join | affine | extreme, … }, worked out into a point or a path"
+      "properties": { "recipe": { "enum": ["polar", "helix", "along", "entry", "racetrack", "shift", "join", "affine", "extreme", "orbit"] } },
+      "description": "a geometry recipe (lib/engine/recipes/geometry.js): { recipe: polar | helix | along | entry | racetrack | shift | join | affine | extreme | orbit, … }, worked out into a point or a path"
     },
     "points": {
       "anyOf": [{ "type": "array", "minItems": 2, "maxItems": 32, "items": { "$ref": "#/$defs/vec3" } }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/geometry" }],
@@ -247,7 +257,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/partId" },
         "role": { "enum": ["principle", "context", "label"], "description": "principle (the thing explained), context (what places it), label" },
-        "form": { "enum": ["polylines", "disc-fill", "ring", "column", "cluster", "solid", "tower-field", "points", "limb", "nodes", "sparks", "arc", "arc-ends"], "description": "a form: polylines, disc-fill, ring, column, cluster, tower-field, points, limb, nodes, sparks, arc or arc-ends (lib/engine/forms/), or solid (a Scienced draft part: lib/engine/targets/scienced.mjs)" },
+        "form": { "enum": ["polylines", "disc-fill", "ring", "column", "cluster", "solid", "tower-field", "points", "limb", "nodes", "sparks", "arc", "arc-ends", "gltf-builder"], "description": "a form: polylines, disc-fill, ring, column, cluster, tower-field, points, limb, nodes, sparks, arc or arc-ends (lib/engine/forms/), solid (a Scienced draft part: lib/engine/targets/scienced.mjs), or gltf-builder (the escape: a unit's module that writes glTF into the Scienced model, scienced.layout: bare)" },
         "look": { "$ref": "#/$defs/look" },
         "show": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "the bus values at which the part shows (default: wherever its state shows it)" },
         "thin": { "type": "boolean", "description": "false: the count is not thinned by tier" },
@@ -270,7 +280,8 @@
         { "if": { "required": ["form"], "properties": { "form": { "const": "nodes" } } }, "then": { "$ref": "#/$defs/form-nodes" } },
         { "if": { "required": ["form"], "properties": { "form": { "const": "sparks" } } }, "then": { "$ref": "#/$defs/form-sparks" } },
         { "if": { "required": ["form"], "properties": { "form": { "const": "arc" } } }, "then": { "$ref": "#/$defs/form-arc" } },
-        { "if": { "required": ["form"], "properties": { "form": { "const": "arc-ends" } } }, "then": { "$ref": "#/$defs/form-arc-ends" } }
+        { "if": { "required": ["form"], "properties": { "form": { "const": "arc-ends" } } }, "then": { "$ref": "#/$defs/form-arc-ends" } },
+        { "if": { "required": ["form"], "properties": { "form": { "const": "gltf-builder" } } }, "then": { "$ref": "#/$defs/form-gltf-builder" } }
       ],
       "unevaluatedProperties": false
     },
@@ -495,6 +506,15 @@
         { "if": { "properties": { "shape": { "const": "arrow" } } }, "then": { "required": ["from", "to"] } }
       ]
     },
+    "form-gltf-builder": {
+      "required": ["module"],
+      "description": "the escape (docs/visual-engine/scienced-migration.md, item 7): a module of the unit's that writes glTF into the Scienced model with lib/scienced/gltf.mjs, after the draft is merged (scienced.layout: bare). It exports build(g, ctx) → { clips, anchors, stats? }; the gate counts it, and what it imports from the unit, as code",
+      "properties": {
+        "module": { "type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.m?js$", "description": "the module, from the unit's folder (world.mjs)" },
+        "toggles": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }, "description": "the nodes it makes that a step may show or hide (scienced.toggle orders them with the solid parts'); the build checks that each is there" },
+        "params": { "type": "object", "description": "its own numbers, worked out like a part's (references, expressions, recipes) and handed to it as ctx.params" }
+      }
+    },
     "draftMotion": {
       "type": "object", "additionalProperties": false, "required": ["id", "tracks"],
       "description": "a motion as Scienced's draft has it: tracks on solid parts, looped over `duration` s",
@@ -529,10 +549,11 @@
     },
     "draftCamera": {
       "anyOf": [
-        { "type": "object", "additionalProperties": false, "required": ["position", "target"], "properties": { "position": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } }, "target": { "anyOf": [{ "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } }, { "$ref": "#/$defs/partId" }] }, "fov": { "type": "number", "minimum": 15, "maximum": 90 } } },
+        { "type": "object", "additionalProperties": false, "required": ["position", "target"], "properties": { "position": { "$ref": "#/$defs/vec3" }, "target": { "anyOf": [{ "$ref": "#/$defs/vec3" }, { "$ref": "#/$defs/partId" }] }, "fov": { "type": "number", "minimum": 15, "maximum": 90 }, "parent": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$", "description": "scienced.layout: bare: the node whose frame the position and target are in (a gltf-builder's node); default the model's root" } } },
+        { "type": "object", "additionalProperties": false, "required": ["draft"], "properties": { "draft": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "scienced.layout: bare: the camera Scienced's compiler gave this step of scienced.draft.steps, at the root, rounded to 4 decimals" } } },
         { "type": "object", "additionalProperties": false, "properties": { "focus": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/partId" } }, "view": { "enum": ["three-quarter", "front", "side", "top", "low"] }, "orbit": { "type": "number", "minimum": -180, "maximum": 180 }, "zoom": { "type": "number", "minimum": 0.25, "maximum": 4 } } }
       ],
-      "description": "a Scienced step's camera (scienced.compile: draft): placed { position, target (a point or a part), fov 15-90 }, or framed by Scienced { focus, view, orbit, zoom }"
+      "description": "a Scienced step's camera: placed { position, target (a point, or a part with scienced.compile: draft), fov 15-90, parent (bare) }, framed by Scienced { focus, view, orbit, zoom } (scienced.compile: draft), or { draft: <a scienced.draft step> } (bare)"
     },
     "stepText": {
       "type": "object", "additionalProperties": false,
@@ -545,11 +566,11 @@
           "items": { "type": "object", "additionalProperties": false, "required": ["label", "value"], "properties": { "label": { "type": "string", "minLength": 1, "maxLength": 40 }, "value": { "type": "string", "minLength": 1, "maxLength": 60 } } }
         },
         "labels": {
-          "type": "array", "maxItems": 8, "description": "at most 8 labels a step (default: the spec's labels): on an anchor, or on a solid part (scienced.compile: draft)",
+          "type": "array", "maxItems": 8, "description": "at most 8 labels a step (default: the spec's labels): on an anchor (scienced.layout: bare: label_<anchor>, a node a gltf-builder made), or on a solid part (scienced.compile: draft; bare: label_<part>, which a scienced.draft step labels)",
           "items": { "type": "object", "additionalProperties": false, "required": ["text"], "oneOf": [{ "required": ["anchor"] }, { "required": ["part"] }], "properties": { "anchor": { "type": "string" }, "part": { "$ref": "#/$defs/partId" }, "text": { "type": "string", "minLength": 1, "maxLength": 80 } } }
         },
-        "show": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "$ref": "#/$defs/partId" }, "description": "the parts this step shows, in place of its state's (scienced.compile: draft: a part named in any step's show appears only in the steps that list it)" },
-        "play": { "type": "array", "maxItems": 16, "uniqueItems": true, "items": { "$ref": "#/$defs/partId" }, "description": "the motions (ids in `motions`) this step plays" }
+        "show": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "$ref": "#/$defs/partId" }, "description": "the parts this step shows, in place of its state's (scienced.compile: draft: a part named in any step's show appears only in the steps that list it; bare: nodes of scienced.toggle)" },
+        "play": { "type": "array", "maxItems": 16, "uniqueItems": true, "items": { "$ref": "#/$defs/partId" }, "description": "the motions (ids in `motions`) this step plays; bare: a gltf-builder's clips too" }
       }
     },
     "scienced": {
@@ -568,6 +589,33 @@
         "sources": {
           "type": "array", "maxItems": 20,
           "items": { "type": "object", "additionalProperties": false, "required": ["title", "url"], "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 200 }, "url": { "type": "string", "pattern": "^https://" } } }
+        },
+        "layout": { "enum": ["bare"], "description": "bare: the merged model laid out as a unit's own build.mjs laid it (docs/visual-engine/scienced-migration.md, item 6): the draft first, no <unit> root and no name prefix, the gltf-builder parts, their clips, then the steps' cameras; no shareStep and no credits step. Solid and gltf-builder parts only (default: the merged route's own layout, under a <unit> root)" },
+        "generator": { "type": "string", "minLength": 1, "description": "layout bare: the glTF asset's generator (the unit's own, for its bytes)" },
+        "cameraIds": { "enum": ["preset", "underscore"], "description": "layout bare: the cam_/look_ empties are named after the preset's id as it is (preset, the default) or with its hyphens as underscores" },
+        "toggle": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }, "description": "layout bare: the manifest's toggle list, in this order (solid parts and gltf-builder toggles); default: the presets' show lists, in the order they first name each node" },
+        "words": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 }, "description": "layout bare: the fewest and most words a step's body may have (the unit's own rule; Scienced's guide asks 40 to 110)" },
+        "draft": {
+          "type": "object", "additionalProperties": false,
+          "description": "layout bare: the draft's own steps, which only Scienced's compiler reads: it frames their cameras (a preset takes one with camera: { draft }) and places label_<part> for each part they label, in the order they first label it",
+          "properties": {
+            "steps": {
+              "type": "array", "minItems": 1, "maxItems": 24,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["id"],
+                "properties": {
+                  "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+                  "camera": { "anyOf": [
+                    { "type": "object", "additionalProperties": false, "required": ["position", "target"], "properties": { "position": { "$ref": "#/$defs/vec3" }, "target": { "anyOf": [{ "$ref": "#/$defs/vec3" }, { "$ref": "#/$defs/partId" }] }, "fov": { "type": "number", "minimum": 15, "maximum": 90 } } },
+                    { "type": "object", "additionalProperties": false, "properties": { "focus": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/partId" } }, "view": { "enum": ["three-quarter", "front", "side", "top", "low"] }, "orbit": { "type": "number", "minimum": -180, "maximum": 180 }, "zoom": { "type": "number", "minimum": 0.25, "maximum": 4 } } }
+                  ] },
+                  "show": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "$ref": "#/$defs/partId" } },
+                  "play": { "type": "array", "maxItems": 16, "uniqueItems": true, "items": { "$ref": "#/$defs/partId" } },
+                  "labels": { "type": "array", "maxItems": 8, "uniqueItems": true, "items": { "$ref": "#/$defs/partId" }, "description": "the parts it labels: the compiler places label_<part> on each" }
+                }
+              }
+            }
+          }
         },
         "sha256": {
           "type": "object", "description": "the export's pins: scene.glb's sha256 by <route>-<theme> (visuals export scienced ID --pin)",

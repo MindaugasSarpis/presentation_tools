@@ -191,8 +191,10 @@ function semantic(spec) {
 
 // A Scienced draft (scienced.compile: draft, targets/scienced.mjs): every part a solid, the motions on parts, the
 // presets' steps naming parts and motions that are there, within the draft's limits (Scienced's draft.ts at the
-// pinned checkout: 24 steps, 32 toggled parts). Without it, the draft's own fields (motions, a preset's camera, a
-// step's show, play or a label on a part) are refused: the merged route does not carry them yet.
+// pinned checkout: 24 steps, 32 toggled parts). The merged route in its bare layout (scienced.layout: bare) takes the
+// draft's own fields too (motions, a placed camera, a step's show, play and a label on a part), with its draft steps
+// in scienced.draft.steps and its gltf-builder parts (bareProblems). The merged route's own layout refuses them: it
+// places cam_<preset> from the preset's pose and shows the state's parts.
 const DRAFT_STEPS = 24, DRAFT_TOGGLED = 32
 function draftProblems(spec, known) {
   const p = [], sc = spec.scienced || {}, targets = spec.targets ?? ['stage']
@@ -201,12 +203,16 @@ function draftProblems(spec, known) {
     if (!(targets.length === 1 && targets[0] === 'scienced')) p.push('visual.kind: a Scienced explainer (kind scienced) targets Scienced only (targets: [scienced])')
     for (const k of ['bake', 'build', 'scienced']) if (!spec.visual[k]) p.push(`visual.${k}: a Scienced explainer (kind scienced) needs it (lib/manifest.mjs problems)`)
   }
+  const bareOnly = ['generator', 'cameraIds', 'toggle', 'words', 'draft'].filter((k) => sc[k] != null)
+  if (sc.layout !== 'bare' && bareOnly.length) p.push(`scienced.${bareOnly.join(', scienced.')}: with scienced.layout: bare only`)
+  for (const part of spec.parts) if (part.form === 'gltf-builder' && sc.layout !== 'bare') p.push(`parts (${part.id}): a gltf-builder writes into the bare layout only (scienced.layout: bare)`)
+  if (sc.layout === 'bare') return sc.compile === 'draft' ? [...p, 'scienced.layout: bare lays out the merged route; a whole draft (scienced.compile: draft) is laid out by Scienced\'s compiler'] : [...p, ...bareProblems(spec, known)]
   if (sc.compile !== 'draft') {
-    if (spec.motions?.length) p.push('motions: a draft\'s motions go to Scienced with scienced.compile: draft (the merged route does not carry them yet)')
+    if (spec.motions?.length) p.push('motions: a draft\'s motions go to Scienced with scienced.compile: draft or scienced.layout: bare (the merged route\'s own layout does not carry them)')
     for (const [id, x] of presets) {
-      if (x.camera) p.push(`presets.${id}.camera: a placed or framed camera goes to Scienced with scienced.compile: draft (the merged route places cam_${id} from the preset's pose)`)
-      for (const k of ['show', 'play']) if (x.text?.[k]) p.push(`presets.${id}.text.${k}: with scienced.compile: draft only (the merged route shows the state's parts)`)
-      for (const l of x.text?.labels || []) if (l.part != null) p.push(`presets.${id}.text.labels: a label on a part ('${l.part}') goes with scienced.compile: draft; here a label names an anchor`)
+      if (x.camera) p.push(`presets.${id}.camera: a placed or framed camera goes to Scienced with scienced.compile: draft or scienced.layout: bare (the merged route places cam_${id} from the preset's pose)`)
+      for (const k of ['show', 'play']) if (x.text?.[k]) p.push(`presets.${id}.text.${k}: with scienced.compile: draft or scienced.layout: bare only (the merged route shows the state's parts)`)
+      for (const l of x.text?.labels || []) if (l.part != null) p.push(`presets.${id}.text.labels: a label on a part ('${l.part}') goes with scienced.compile: draft or scienced.layout: bare; here a label names an anchor`)
     }
     return p
   }
@@ -235,12 +241,70 @@ function draftProblems(spec, known) {
       else if (!known.has(l.part)) p.push(`presets.${id}.text.labels: no part '${l.part}'`)
     }
     const c = x.camera
-    if (typeof c?.target === 'string' && !known.has(c.target)) p.push(`presets.${id}.camera.target: no part '${c.target}'`)
+    if (c?.draft != null || c?.parent != null) p.push(`presets.${id}.camera: ${c.draft != null ? 'draft' : 'parent'} is for scienced.layout: bare (here the presets are the draft's steps)`)
+    if (isPartName(c?.target) && !known.has(c.target)) p.push(`presets.${id}.camera.target: no part '${c.target}'`)
     for (const n of c?.focus || []) if (!known.has(n)) p.push(`presets.${id}.camera.focus: no part '${n}'`)
   }
   if (toggled.size > DRAFT_TOGGLED) p.push(`the steps show ${toggled.size} parts in all: a Scienced draft toggles at most ${DRAFT_TOGGLED}`)
   return p
 }
+
+// The merged route laid out bare (scienced.layout: bare, targets/scienced.mjs buildBare): solid parts (the draft, with
+// the motions and scienced.draft.steps) and gltf-builder parts (the escape: a module of the unit's), nothing with
+// grains. A preset is a step: its show names nodes of the toggle list (solid parts and the builders' toggles), its play
+// motions or a builder's clips (those are checked at the build, as are labels on a builder's anchors and a camera's
+// parent), a label on a part names one a draft step labels (its label_<part> is the compiler's), and its camera is
+// placed or a draft step's. The draft's own steps are within its limits and name its parts and motions.
+function bareProblems(spec, known) {
+  const p = [], sc = spec.scienced, targets = spec.targets ?? ['stage']
+  if (!(targets.length === 1 && targets[0] === 'scienced')) p.push('scienced.layout: bare is for a spec that targets Scienced only (targets: [scienced])')
+  if (sc.unit != null && sc.unit !== 1) p.push('scienced.unit: the bare layout is in metres, as the draft is (leave unit at 1)')
+  if (Object.keys(spec.anchors || {}).length) p.push('anchors: the bare layout labels a solid part (label_<part>, which a draft step places) or a gltf-builder\'s anchor (label_<anchor>)')
+  const solid = new Set(spec.parts.filter((x) => x.form === 'solid').map((x) => x.id))
+  const toggles = new Set(solid)
+  for (const part of spec.parts) {
+    if (part.form === 'solid') { if (part.parent != null && !solid.has(part.parent)) p.push(`parts (${part.id}).parent: no solid part '${part.parent}'`) }
+    else if (part.form === 'gltf-builder') for (const t of part.toggles || []) { if (toggles.has(t)) p.push(`parts (${part.id}).toggles: '${t}' is also a part's or another builder's`); toggles.add(t) }
+    else p.push(`parts (${part.id}): the bare layout takes solid and gltf-builder parts only (grains need the merged route's own layout)`)
+  }
+  const motions = (spec.motions || []).map((m) => m.id), played = new Set(motions)
+  for (const [i, m] of (spec.motions || []).entries()) {
+    if (motions.indexOf(m.id) !== i) p.push(`motions[${i}]: the id '${m.id}' is used twice`)
+    if (known.has(m.id)) p.push(`motions[${i}]: the id '${m.id}' is also a part's`)
+    for (const [j, t] of m.tracks.entries()) if (!solid.has(t.part)) p.push(`motions[${i}] (${m.id}).tracks[${j}]: no solid part '${t.part}'`)
+  }
+  // the draft's own steps
+  const dsteps = sc.draft?.steps || [], dids = dsteps.map((s) => s.id), labelled = new Set()
+  for (const [i, s] of dsteps.entries()) {
+    const at = `scienced.draft.steps[${i}] (${s.id})`
+    if (dids.indexOf(s.id) !== i) p.push(`${at}: the id is used twice`)
+    for (const n of s.show || []) if (!solid.has(n)) p.push(`${at}.show: no solid part '${n}'`)
+    for (const n of s.play || []) if (!played.has(n)) p.push(`${at}.play: no motion '${n}'`)
+    for (const n of s.labels || []) { if (!solid.has(n)) p.push(`${at}.labels: no solid part '${n}'`); labelled.add(n) }
+    for (const n of s.camera?.focus || []) if (!solid.has(n)) p.push(`${at}.camera.focus: no solid part '${n}'`)
+    if (isPartName(s.camera?.target) && !solid.has(s.camera.target)) p.push(`${at}.camera.target: no solid part '${s.camera.target}'`)
+  }
+  const draftToggled = new Set(dsteps.flatMap((s) => s.show || []))
+  if (draftToggled.size > DRAFT_TOGGLED) p.push(`scienced.draft.steps show ${draftToggled.size} parts in all: a Scienced draft toggles at most ${DRAFT_TOGGLED}`)
+  // the toggle list and the steps
+  for (const n of sc.toggle || []) if (!toggles.has(n)) p.push(`scienced.toggle: '${n}' is no solid part and no gltf-builder's toggle`)
+  const toggled = new Set(sc.toggle || presets(spec).flatMap(([, x]) => x.text?.show || []))
+  for (const n of sc.presets || []) if (!spec.presets?.[n]) p.push(`scienced.presets: no preset '${n}'`)
+  for (const [id, x] of presets(spec)) {
+    const t = x.text || {}
+    for (const n of t.show || []) { if (!toggles.has(n)) p.push(`presets.${id}.text.show: '${n}' is no solid part and no gltf-builder's toggle`); else if (!toggled.has(n)) p.push(`presets.${id}.text.show: '${n}' is not in scienced.toggle`) }
+    for (const l of t.labels || []) if (l.part != null && !labelled.has(l.part)) p.push(`presets.${id}.text.labels: no scienced.draft step labels '${l.part}', so the compiler places no label_${l.part}`)
+    const c = x.camera
+    if (c?.focus || c?.view) p.push(`presets.${id}.camera: a framed camera is the draft's (a scienced.draft step's camera, taken with camera: { draft: <its id> })`)
+    if (c?.draft != null && !dids.includes(c.draft)) p.push(`presets.${id}.camera.draft: no scienced.draft step '${c.draft}'`)
+    if (isPartName(c?.target)) p.push(`presets.${id}.camera.target: a point (the bare layout places the camera itself), not a part`)
+  }
+  if (sc.words && sc.words[0] > sc.words[1]) p.push(`scienced.words: [${sc.words}] is not [fewest, most]`)
+  return p
+}
+const presets = (spec) => Object.entries(spec.presets || {})
+// a camera's target that names a part (a string that is no reference: '$name' is a let)
+const isPartName = (v) => typeof v === 'string' && !/^-?\$/.test(v)
 
 // ---- the inputs -------------------------------------------------------------------------------------
 

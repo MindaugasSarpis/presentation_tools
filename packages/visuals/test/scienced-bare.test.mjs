@@ -1,0 +1,184 @@
+// The Scienced target's bare layout (scienced.layout: bare, lib/engine/targets/scienced.mjs buildBare) and its escape,
+// the gltf-builder part: a unit moved from its own build.mjs keeps its bytes. A small spec here shows the layout's order
+// (the draft first, the modules' nodes, their clips, then the steps' cameras), its cameras (placed in a module's frame,
+// or a draft step's) and what it refuses.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { stringify as yaml } from 'yaml'
+import { ROOT } from '../lib/manifest.mjs'
+import { compileScene, validateSpec, CompileError } from '../lib/engine/compile.mjs'
+import { resolve } from '../lib/engine/scene.js'
+import { evaluate } from '../lib/engine/expr.js'
+import { orbit } from '../lib/engine/recipes/geometry.js'
+import { bareDraft, buildBare, sciencedBudget } from '../lib/engine/targets/scienced.mjs'
+import { readGlb } from '../lib/scienced/gltf.mjs'
+import { sciencedCheckout } from '../lib/scienced/checkout.mjs'
+
+const sha = (b) => createHash('sha256').update(b).digest('hex')
+let hasScienced = true
+try { sciencedCheckout() } catch { hasScienced = false }
+const NO_SCIENCED = !hasScienced && 'no Scienced checkout at the pinned commit'
+
+// ---- the orbit recipe ------------------------------------------------------------------------------------------
+
+test('orbit: a camera d from its target, az from +z toward +x, el up, as the units\' build.mjs placed them', () => {
+  const [x, y, z] = orbit({ target: [1, 2, 3], az: 90, el: 0, d: 2 })
+  assert.ok(Math.abs(x - 3) < 1e-15 && y === 2 && Math.abs(z - 3) < 1e-15)
+  assert.deepEqual(orbit({ target: [0, 0, 0], az: 0, el: 90, d: 1 }).map((v) => Math.round(v * 1e12) / 1e12), [0, 1, 0])
+  // build.mjs's orbit(), its operations in its order: az·π/180, then t + d·sin(az)·cos(el)
+  const was = (t, azDeg, elDeg, d) => { const az = azDeg * Math.PI / 180, el = elDeg * Math.PI / 180; return [t[0] + d * Math.sin(az) * Math.cos(el), t[1] + d * Math.sin(el), t[2] + d * Math.cos(az) * Math.cos(el)] }
+  for (const [t, a, e, d] of [[[0.605, 0.22574999999999998, 0.0546875], 78, 15, 0.25], [[0.429, 0, 0.25], -50, 26, 0.245], [[-6.35, 0.25, 0.30000000000000004], -24, 36, 6.2]]) {
+    assert.deepEqual(orbit({ target: t, az: a, el: e, d }), was(t, a, e, d))
+  }
+  assert.deepEqual(evaluate({ recipe: 'orbit', target: '$t', az: 30, el: 10, d: 2 }, { vars: { t: [1, 1, 1] }, inputs: {} }), orbit({ target: [1, 1, 1], az: 30, el: 10, d: 2 }))
+})
+
+// ---- a small bare spec ----------------------------------------------------------------------------------------
+
+const tmp = () => mkdtempSync(join(tmpdir(), 'scienced-bare-'))
+const MODULE = `import { Geo } from ${JSON.stringify(join(ROOT, 'lib', 'scienced', 'shapes.mjs'))}
+export async function build(g, ctx) {
+  const m = g.material({ name: 'lamp_glass', pbrMetallicRoughness: { baseColorFactor: [1, 0.8, 0.2, 1], metallicFactor: 0, roughnessFactor: 1 } })
+  if (!ctx.params.skip) g.node({ name: 'lamp', t: [0, ctx.params.y, 0], mesh: g.mesh('lamp', [{ geo: new Geo().box([0, 0, 0], [0.2, 0.2, 0.2]).out(), material: m }]) })
+  g.node({ name: 'label_lamp', parent: ctx.params.skip ? null : 'lamp', t: [0, 0.1, 0] })
+  ctx.log('lamp made')
+  return {
+    clips: { lamp_blinks: [{ node: 'label_lamp', path: 'scale', times: [0, 1], values: [1, 1, 1, 0, 0, 0], step: true }] },
+    anchors: ['label_lamp'],
+    stats: ({ glb, steps, toggle }) => ({ bytes: glb.length, steps: steps.length, toggled: toggle.length }),
+  }
+}
+`
+const bareSpec = (more = {}) => ({
+  spec: 1, id: 'bare-demo', version: '0.1.0', title: 'A bare layout', licence: 'CC0', credit: 'none', type: 'bare-demo', name: 'demo', seed: 1,
+  targets: ['scienced'],
+  scienced: {
+    layout: 'bare', generator: 'the demo\'s own build', cameraIds: 'underscore', words: [3, 40], ground: 'floor',
+    title: 'A bare layout', summary: 'A box from the draft and a lamp from a module, for the tests.', toggle: ['box', 'lamp'],
+    draft: { steps: [{ id: 'first', camera: { focus: ['box'], view: 'front' }, show: ['box'], labels: ['box'] }] },
+  },
+  let: { at: [0, 0.5, 0] },
+  parts: [
+    { id: 'box', role: 'principle', form: 'solid', shape: 'box', size: [1, 1, 1], at: [0, 0.5, 0], color: 'steel' },
+    { id: 'lamp', role: 'principle', form: 'gltf-builder', module: 'world.mjs', toggles: ['lamp'], params: { y: { add: [1, 0.5] } } },
+  ],
+  motions: [{ id: 'box_bobs', duration: 2, tracks: [{ kind: 'bob', part: 'box', offset: [0, 0.2, 0] }] }],
+  presets: {
+    'near-box': { note: 'the box, as the draft framed it', camera: { draft: 'first' }, text: { title: 'The box', body: 'A box, seen from the front, and a lamp.', show: ['box', 'lamp'], play: ['box_bobs', 'lamp_blinks'], labels: [{ part: 'box', text: 'Box' }, { anchor: 'lamp', text: 'Lamp' }] } },
+    'lamp-close': { note: 'the lamp, in its own frame', camera: { position: { recipe: 'orbit', target: '$at', az: 30, el: 20, d: 3 }, target: '$at', fov: 30, parent: 'lamp' }, text: { title: 'The lamp', body: 'The lamp alone, from close by.', show: ['lamp'] } },
+  },
+  budget: { parts: 1, motions: 1 },
+  ...more,
+})
+function unit(spec, module = MODULE) {
+  const dir = join(tmp(), spec.id)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'scene.yaml'), yaml(spec))
+  writeFileSync(join(dir, 'world.mjs'), module)
+  return dir
+}
+const refusal = (spec) => { try { compileScene(unit(spec)); return null } catch (e) { if (!(e instanceof CompileError)) throw e; return e.problems.join('\n') } }
+
+test('scienced.layout: bare: the draft of the solid parts, the motions and the draft\'s own steps', () => {
+  const s = bareSpec()
+  assert.deepEqual(validateSpec(s), [])
+  const res = compileScene(unit(s))
+  const d = bareDraft(resolve(res.scene), res.scene)
+  assert.deepEqual(d.scene.parts, [{ id: 'box', shape: 'box', size: [1, 1, 1], at: [0, 0.5, 0], color: 'steel' }], 'the solid parts only, their keys as written')
+  assert.deepEqual(d.scene.motions.map((m) => m.id), ['box_bobs'])
+  assert.deepEqual(d.steps.map(({ id, camera, show, play, labels }) => ({ id, camera, show, play, labels })), [{ id: 'first', camera: { focus: ['box'], view: 'front' }, show: ['box'], play: [], labels: [{ part: 'box', text: 'box' }] }])
+  assert.equal(d.scene.ground, 'floor')
+  // the gltf-builder part: no grains, its module a name (never worked out), its params worked out
+  assert.equal(res.lock.tiers[0].total, 0)
+  const lamp = resolve(res.scene).parts.find((p) => p.id === 'lamp')
+  assert.deepEqual(lamp.params.params, { y: 1.5 })
+  assert.equal(lamp.params.module, undefined)
+})
+
+test('scienced.layout: bare refuses what it cannot lay out', () => {
+  const grain = bareSpec(); grain.parts.push({ id: 'dust', role: 'context', form: 'cluster', at: [0, 0], sigma: 1, count: 10, color: '#ffffff' })
+  assert.match(refusal(grain), /dust\): the bare layout takes solid and gltf-builder parts only/)
+  const nolayout = bareSpec(); delete nolayout.scienced.layout
+  const why = refusal(nolayout)
+  assert.match(why, /scienced\.generator, scienced\.cameraIds, scienced\.toggle, scienced\.words, scienced\.draft: with scienced\.layout: bare only/)
+  assert.match(why, /a gltf-builder writes into the bare layout only/)
+  const draft = bareSpec(); draft.scienced.compile = 'draft'
+  assert.match(refusal(draft), /scienced\.layout: bare lays out the merged route/)
+  const unlabelled = bareSpec(); unlabelled.scienced.draft.steps[0].labels = []
+  assert.match(refusal(unlabelled), /no scienced\.draft step labels 'box', so the compiler places no label_box/)
+  const nostep = bareSpec(); nostep.presets['near-box'].camera = { draft: 'second' }
+  assert.match(refusal(nostep), /camera\.draft: no scienced\.draft step 'second'/)
+  const framed = bareSpec(); framed.presets['near-box'].camera = { focus: ['box'], view: 'front' }
+  assert.match(refusal(framed), /a framed camera is the draft's/)
+  const shown = bareSpec(); shown.presets['lamp-close'].text.show = ['lamp', 'ghost']
+  assert.match(refusal(shown), /text\.show: 'ghost' is no solid part and no gltf-builder's toggle/)
+  const untoggled = bareSpec(); untoggled.scienced.toggle = ['lamp']
+  assert.match(refusal(untoggled), /text\.show: 'box' is not in scienced\.toggle/)
+  const track = bareSpec(); track.motions[0].tracks[0].part = 'lamp'
+  assert.match(refusal(track), /tracks\[0\]: no solid part 'lamp'/, 'a draft motion moves a solid part, never a module\'s node')
+  const stage = bareSpec({ targets: ['stage', 'scienced'] })
+  assert.ok(refusal(stage), 'a gltf-builder is Scienced-only')
+  // the merged route's own layout still refuses a placed camera and a step's show (it places cam_ from the pose)
+  const merged = bareSpec(); delete merged.scienced.layout; for (const k of ['generator', 'cameraIds', 'toggle', 'words', 'draft']) delete merged.scienced[k]; merged.parts.pop()
+  assert.match(refusal(merged), /presets\.near-box\.camera: a placed or framed camera goes to Scienced with scienced\.compile: draft or scienced\.layout: bare/)
+  // 77 parts are fine in the bare layout (the toggle list is what toggles), not on the merged route's own
+  const many = bareSpec(); for (let i = 0; i < 40; i++) many.parts.push({ id: `p${i}`, role: 'principle', form: 'solid', shape: 'sphere', radius: 0.1 })
+  assert.deepEqual(validateSpec(many), [])
+})
+
+test('scienced.layout: bare builds in build.mjs\'s order: the draft, the module, its clips, the steps\' cameras', { skip: NO_SCIENCED }, async () => {
+  const dir = unit(bareSpec())
+  const said = []
+  const b = await buildBare(dir, { log: (s) => said.push(s) })
+  assert.deepEqual(said, ['lamp made'])
+  const { json } = readGlb(b.glb)
+  assert.equal(json.asset.generator, 'the demo\'s own build')
+  const names = json.nodes.map((n) => n.name)
+  // the draft whole, first, unprefixed: Scienced's box, its floor and the label it places
+  assert.deepEqual(names.slice(0, 3).sort(), ['box', 'ground', 'label_box'])
+  assert.deepEqual(names.slice(3), ['lamp', 'label_lamp', 'cam_near_box', 'look_near_box', 'cam_lamp_close', 'look_lamp_close'])
+  assert.deepEqual((json.animations || []).map((a) => a.name), ['box_bobs', 'lamp_blinks'], 'the draft\'s motions, then the module\'s clips')
+  // a placed camera in the module's node's frame, its place the orbit recipe's
+  const lamp = names.indexOf('lamp'), cam = names.indexOf('cam_lamp_close')
+  assert.ok(json.nodes[lamp].children.includes(cam))
+  assert.deepEqual(json.nodes[cam].translation, orbit({ target: [0, 0.5, 0], az: 30, el: 20, d: 3 }).map((v) => Math.round(v * 1e7) / 1e7))
+  // a draft step's camera, at the root, rounded to 4 decimals
+  const framed = b.compiled.steps[0].camera
+  assert.deepEqual(json.nodes[names.indexOf('cam_near_box')].translation, framed.position.map((v) => Math.round(v * 1e4) / 1e4))
+  // the manifest: no shareStep, no credits step; the toggle list as written; labels on the draft's part and the module's anchor
+  assert.deepEqual(Object.keys(b.manifest), ['format', 'title', 'summary', 'scene', 'steps', 'sources'])
+  assert.deepEqual(b.manifest.scene, { model: './scene.glb', toggle: ['box', 'lamp'] })
+  assert.deepEqual(b.manifest.steps.map((s) => s.id), ['near-box', 'lamp-close'])
+  assert.deepEqual(b.manifest.steps[0].camera, { position: 'cam_near_box', target: 'look_near_box', fov: framed.fov ?? 45 })
+  assert.deepEqual(b.manifest.steps[0].labels, [{ anchor: 'label_box', text: 'Box' }, { anchor: 'label_lamp', text: 'Lamp' }])
+  assert.deepEqual(b.manifest.steps[1].play, [])
+  assert.equal(b.explainer.toString(), JSON.stringify(b.manifest, null, 2) + '\n')
+  // the module's stats, from the built model
+  assert.deepEqual(JSON.parse(b.stats.toString()), { bytes: b.glb.length, steps: 2, toggled: 2 })
+  // deterministic
+  assert.equal(sha((await buildBare(dir)).glb), sha(b.glb))
+  // the budget check of the bare layout: the draft's parts and motions and the model's counts
+  const budget = await sciencedBudget(dir, { parts: 1, motions: 1, nodes: 5 })
+  assert.equal(budget.status, 'fail')
+  assert.match(budget.summary, /nodes: 9, over budget\.nodes 5/)
+  assert.equal(budget.details.route, 'bare')
+})
+
+test('scienced.layout: bare refuses a build whose names are not in the model, or whose words are not the unit\'s', { skip: NO_SCIENCED }, async () => {
+  // a toggle the module did not make
+  await assert.rejects(buildBare(unit(bareSpec({ parts: [...bareSpec().parts.slice(0, 1), { ...bareSpec().parts[1], params: { y: 1, skip: true } }] }))), /world\.mjs made no node 'lamp'/)
+  // a clip no step can play, a label no node carries
+  const play = bareSpec(); play.presets['lamp-close'].text.play = ['lamp_fades']
+  await assert.rejects(buildBare(unit(play)), /step lamp-close: no clip lamp_fades/)
+  const label = bareSpec(); label.presets['lamp-close'].text.labels = [{ anchor: 'bulb', text: 'Bulb' }]
+  await assert.rejects(buildBare(unit(label)), /no node label_bulb \(no gltf-builder made it\)/)
+  // the unit's own rule on words
+  const words = bareSpec(); words.scienced.words = [10, 40]
+  await assert.rejects(buildBare(unit(words)), /step near-box: 9 words \(scienced\.words asks for 10 to 40\)/)
+  // a module that exports no build
+  await assert.rejects(buildBare(unit(bareSpec(), 'export const nothing = 1\n')), /world\.mjs exports no build\(g, ctx\)/)
+})

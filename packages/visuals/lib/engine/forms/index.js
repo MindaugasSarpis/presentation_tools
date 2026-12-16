@@ -17,7 +17,9 @@ import nodes from './nodes.js'
 import sparks from './sparks.js'
 import arc from './arc.js'
 import arcEnds from './arc-ends.js'
+import gltfBuilder from './gltf-builder.js'
 
 export const FORMS = { polylines, 'disc-fill': discFill, ring, column, cluster, solid }
 FORMS['tower-field'] = towerField
 Object.assign(FORMS, { points, limb, nodes, sparks, arc, 'arc-ends': arcEnds })   // globe 2.0.1's (a form may also give anchors(params, reveal, place) and duration(params, place))
+FORMS['gltf-builder'] = gltfBuilder   // the Scienced target's escape (no grains: targets/scienced.mjs runs its module)

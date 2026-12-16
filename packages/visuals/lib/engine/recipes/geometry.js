@@ -21,6 +21,10 @@
 //   affine   { of, rows: [[ax, ay, az, c] ×3] }    each output coordinate c + Σ a·p (a term with a = 0 is left out,
 //                                                  a = ±1 adds ±p exactly): a path laid into another plane
 //   extreme  { of, axis: 0|1|2, end: min|max }     the point of a path lowest (or highest) along an axis: the first such
+//   orbit    { target, az, el, d }                 a camera's place d from target, az degrees from +z toward +x, el
+//                                                  degrees up: [t + d·sin(az)·cos(el), t + d·sin(el), t + d·cos(az)·cos(el)],
+//                                                  with az·π/180 (timepix-chip's and pet-scanner's build.mjs orbit(),
+//                                                  ported in their order of operations)
 //
 // pyRound(x, digits) is Python's round(x, digits) for a float: the decimal nearest the double's exact value, a tie
 // to the even digit, then the double nearest that decimal; −0 stays −0 (Python's round(-1e-17, 4) is -0.0).
@@ -195,4 +199,10 @@ export function extreme({ of, axis, end = 'min' }) {
   return [...best]
 }
 
-export const GEOMETRY = { polar, helix, along, entry, racetrack, shift, join, affine, extreme }
+export function orbit({ target, az, el, d }) {
+  const t = vec3(target, 'orbit.target'), r = num(d, 'orbit.d')
+  const a = num(az, 'orbit.az') * Math.PI / 180, e = num(el, 'orbit.el') * Math.PI / 180
+  return [t[0] + r * Math.sin(a) * Math.cos(e), t[1] + r * Math.sin(e), t[2] + r * Math.cos(a) * Math.cos(e)]
+}
+
+export const GEOMETRY = { polar, helix, along, entry, racetrack, shift, join, affine, extreme, orbit }

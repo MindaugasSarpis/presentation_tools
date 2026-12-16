@@ -39,7 +39,8 @@ export const TIER_BUDGETS = [300000, 160000, 60000, 30000]
 // the keys of a part that are the engine's, not the form's
 //   tiers: [f0, f1, f2, f3]   the part's count factor at each tier, in place of the scene's `thin`
 //   channels: { level, clock, dim, lit }   which of the sequence's channels drive the part (sequence.js)
-export const PART_KEYS = ['id', 'role', 'form', 'look', 'show', 'thin', 'frame', 'note', 'tiers', 'channels']
+//   module: a gltf-builder's file (targets/scienced.mjs reads it from the spec): a name, never worked out
+export const PART_KEYS = ['id', 'role', 'form', 'look', 'show', 'thin', 'frame', 'note', 'tiers', 'channels', 'module']
 
 export function thinOf(scene, budget) {
   const ref = scene.thin?.ref ?? 300000, power = scene.thin?.power ?? 1

@@ -34,6 +34,20 @@
 //   explainer.json and scene.glb (a kind-scienced unit's bake: `node lib/engine/targets/scienced.mjs <unit> <out>`)
 // With scienced.round: n, every number of a part is rounded to n decimals as Python's round() does (geometry.js
 // pyRound), so a draft ported from a Python generator holds its values; motions and cameras are written as worked out.
+//
+// scienced.layout: bare (docs/visual-engine/scienced-migration.md, "What the target needs" 6 and 7): the merged route
+// laid out as a unit's own build.mjs laid its model, so a unit moved from one keeps its bytes:
+//   1. the draft (the solid parts as the spec writes them, its `motions`, and scienced.draft.steps: steps only the
+//      compiler reads, for their framed cameras and the label_<part> each label places), compiled by Scienced and
+//      merged first, whole: no <unit> root, no name prefix;
+//   2. each gltf-builder part's module (the escape: build(g, ctx) → { clips, anchors, stats? }), in spec order, writing
+//      into the same Gltf (the unit's scienced.generator string);
+//   3. the modules' clips, in the order they made them;
+//   4. a step a preset, in order: its camera's cam_/look_ empties (placed, in a node's frame; or a draft step's,
+//      at the root, rounded to 4 decimals), its text, show (nodes of scienced.toggle), play and labels;
+//   5. explainer.json { format, title, summary, scene: { model, toggle }, steps, sources } (no shareStep, no credits
+//      step), scene.glb, and stats.json when a module gives its stats.
+//   buildBare(unitDir) → { mode: 'bare', glb, explainer, stats, manifest, draft, … } · writeSpecBuild(unitDir, outDir)
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir, homedir } from 'node:os'
@@ -47,7 +61,8 @@ import { encodeScene, grainMetres, camPoint, STEP_FOV, FOV, BACKGROUND, stepIds,
 import { Gltf, readGlb, writeGlb } from '../../scienced/gltf.mjs'
 import { sciencedCheckout } from '../../scienced/checkout.mjs'
 import { pyRound } from '../recipes/geometry.js'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { evaluate } from '../expr.js'
 
 // Scienced's limits (packages/core/src/explainers at the pinned checkout: index.ts, manifest-limits.ts, studio.ts)
 export const LIMITS = { toggles: 32, labels: 8, facts: 4, steps: 40, show: 32, play: 16, bytes: 12 * 1024 * 1024, title: 120, summary: 500, body: 4000, label: 80 }
@@ -174,21 +189,30 @@ const deep = (v, f) => (Array.isArray(v) ? v.map((x) => deep(x, f)) : typeof v =
 
 // The draft of a whole explainer: the parts as the spec writes them (its keys in its order, but the engine's), the
 // motions, the presets as steps. Nothing is added that the spec does not say: Scienced fills its own defaults.
-export function wholeDraft(R, scene) {
-  const sc = sciencedOf(scene)
+// The solid parts as the draft has them: the spec's keys in its order (but the engine's), worked out, rounded as
+// scienced.round says. The key order is in the bytes: Scienced's compiler shares a mesh between parts whose fields
+// (but their places) are the same JSON.
+function draftParts(R, sc, what) {
   const round = sc.round == null ? (x) => x : (x) => pyRound(x, sc.round)
-  const parts = R.parts.map(({ id, form, params }) => {
-    if (form !== 'solid') throw new Error(`parts (${id}): scienced.compile: draft takes solid parts only`)
+  return R.parts.filter((p) => p.form !== 'gltf-builder').map(({ id, form, params }) => {
+    if (form !== 'solid') throw new Error(`parts (${id}): ${what} takes solid parts only`)
     const d = { id }
     for (const [k, v] of Object.entries(params)) if (v !== undefined) d[k] = deep(v, round)
     return d
   })
+}
+// a preset's or a draft step's camera, its references, expressions and recipes worked out (the lets are R's)
+const cameraOf = (R, c, what) => (c == null ? c : evaluate(c, { vars: R.vars, inputs: {} }, what))
+
+export function wholeDraft(R, scene) {
+  const sc = sciencedOf(scene)
+  const parts = draftParts(R, sc, 'scienced.compile: draft')
   const order = sc.presets || Object.keys(scene.presets)
   const steps = order.map((pid) => {
     const p = scene.presets[pid]
     if (!p) throw new Error(`scienced.presets: no preset '${pid}'`)
     const t = p.text || {}
-    let camera = p.camera
+    let camera = cameraOf(R, p.camera, `presets.${pid}.camera`)
     if (!camera && p.dist != null) { const { eye, look } = camPoint(poseOf(p), 1); camera = { position: eye, target: look, fov: STEP_FOV } }
     return {
       id: pid,
@@ -279,7 +303,8 @@ export function sciencedLimits({ bytes = 0, toggles = [], steps = [], names = []
 
 // The Scienced limits as a gate's budget check, for a spec that targets Scienced only (checks/gate.mjs): the model is
 // built (a whole draft by Scienced's compiler; else the merged route) and held to Scienced's limits (the build refuses
-// what Scienced would) and to the spec's own budget (parts, motions, triangles, bytes; for the merged route, bytes).
+// what Scienced would) and to the spec's own budget (parts, motions, triangles, bytes; the bare layout also nodes,
+// meshNodes, instances and textures; the merged route's own layout, triangles and bytes).
 // Skipped, with the reason, where the pinned Scienced checkout is not.
 //   → { status: pass | fail | skipped, summary, details }
 export async function sciencedBudget(unitDir, budget = {}) {
@@ -289,11 +314,24 @@ export async function sciencedBudget(unitDir, budget = {}) {
   const triangles = trianglesOf(b.json)
   const used = b.mode === 'draft'
     ? { parts: b.draft.scene.parts.length, motions: b.draft.scene.motions.length, triangles, bytes: b.glb.length, steps: b.manifest.steps.length, toggles: b.manifest.scene?.toggle?.length ?? 0 }
-    : { triangles, bytes: b.bytes.length, steps: b.steps.length, toggles: b.toggles.length }
+    : b.mode === 'bare'
+      ? { parts: b.draft.scene.parts.length, motions: b.draft.scene.motions.length, triangles, bytes: b.glb.length, ...modelCounts(b.json), steps: b.manifest.steps.length, toggles: b.manifest.scene.toggle.length }
+      : { triangles, bytes: b.bytes.length, steps: b.steps.length, toggles: b.toggles.length }
   const problems = []
-  for (const k of ['parts', 'motions', 'triangles', 'bytes']) if (budget[k] != null && used[k] != null && used[k] > budget[k]) problems.push(`${k}: ${used[k]}, over budget.${k} ${budget[k]}`)
+  for (const k of ['parts', 'motions', 'triangles', 'bytes', 'nodes', 'meshNodes', 'instances', 'textures']) if (budget[k] != null && used[k] != null && used[k] > budget[k]) problems.push(`${k}: ${used[k]}, over budget.${k} ${budget[k]}`)
   const said = Object.entries(used).map(([k, v]) => `${v} ${k}${budget[k] != null ? ` (budget ${budget[k]})` : ''}`).join(', ')
-  return { status: problems.length ? 'fail' : 'pass', summary: problems.length ? problems.join('; ') : `within Scienced's limits and the budget: ${said}`, details: { route: b.mode === 'draft' ? 'draft' : 'merged', used, budget, problems } }
+  return { status: problems.length ? 'fail' : 'pass', summary: problems.length ? problems.join('; ') : `within Scienced's limits and the budget: ${said}`, details: { route: b.mode === 'draft' ? 'draft' : b.mode === 'bare' ? 'bare' : 'merged', used, budget, problems } }
+}
+// a model's nodes, the ones that draw a mesh, the instances of its instanced nodes, and its textures
+function modelCounts(json) {
+  let meshNodes = 0, instances = 0
+  for (const n of json.nodes || []) {
+    if (n.mesh == null) continue
+    meshNodes++
+    const inst = n.extensions?.EXT_mesh_gpu_instancing
+    if (inst) instances += json.accessors[Object.values(inst.attributes)[0]].count
+  }
+  return { nodes: (json.nodes || []).length, meshNodes, instances, textures: (json.textures || []).length }
 }
 // the triangles the model draws: every node's mesh, its primitives' indices (or vertices) / 3
 function trianglesOf(json) {
@@ -310,6 +348,7 @@ export async function buildSpec(unitDir, { route = 'points', theme = 'dark', max
   if (!scene.targets.includes('scienced')) throw new Error(`${scene.id}: targets ${scene.targets.join(', ')}; the Scienced export is for a spec that names scienced in its targets (and so keeps Scienced's limits)`)
   const sc = sciencedOf(scene), unit = sc.unit, U = prefix(scene.id), dark = theme !== 'light'
   if (sc.compile === 'draft') return buildDraft(unitDir)
+  if (sc.layout === 'bare') return buildBare(unitDir, { res })
   const R = resolve(scene)
   const parts = res.grains[0]
   const problems = []
@@ -432,7 +471,7 @@ export async function exportSpec(unitDir, opts = {}) {
   const dir = join(out, slug)
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(join(dir, 'fallback'), { recursive: true })
-  if (built.mode === 'draft') return exportDraft(unitDir, built, { dir, ffmpeg })
+  if (built.mode === 'draft' || built.mode === 'bare') return exportBuilt(unitDir, built, { dir, ffmpeg })
   writeFileSync(join(dir, 'scene.glb'), built.bytes)
   if (built.draft) writeFileSync(join(dir, `${scene.id}.draft.json`), JSON.stringify(built.draft, null, 2) + '\n')
   const steps = built.steps.slice()
@@ -477,24 +516,32 @@ export async function exportSpec(unitDir, opts = {}) {
   return { dir, manifest, contract, scene: built }
 }
 
-// A whole draft's folder: Scienced's explainer.json and scene.glb as its compiler wrote them, the draft beside them,
-// the contract (the build's files and their sha256, against the unit's pins), and the stills from the goldens.
-function exportDraft(unitDir, built, { dir, ffmpeg }) {
+// A whole draft's folder, or a bare layout's: explainer.json and scene.glb (Scienced's compiler wrote them, or the bare
+// build), stats.json where a module gave its stats, the draft beside them (`<id>.draft.json`), the contract (the
+// build's files and their sha256, against the unit's pins), and the stills from the goldens.
+function exportBuilt(unitDir, built, { dir, ffmpeg }) {
   const { scene, manifest } = built
-  const files = { 'scene.glb': built.glb, 'explainer.json': built.explainer, [`${scene.id}.draft.json`]: Buffer.from(built.text) }
-  for (const [f, b] of Object.entries(files)) writeFileSync(join(dir, f), b)
-  // the unit's pins (visual.build.outputs) by the bake's names: draft.json, explainer.json, scene.glb
+  const draftFile = `${scene.id}.draft.json`
+  // [the file here, its bytes, its name in the bake (visual.bake.outputs), or null: not a build output]
+  const files = built.mode === 'draft'
+    ? [['scene.glb', built.glb, 'scene.glb'], ['explainer.json', built.explainer, 'explainer.json'], [draftFile, Buffer.from(built.text), 'draft.json']]
+    : [['scene.glb', built.glb, 'scene.glb'], ['explainer.json', built.explainer, 'explainer.json'], ...(built.stats ? [['stats.json', built.stats, 'stats.json']] : []), [draftFile, Buffer.from(built.text), null]]
+  for (const [f, b] of files) writeFileSync(join(dir, f), b)
+  // the unit's pins (visual.build.outputs) by the bake's names
   const outputs = built.visual?.bake?.outputs || {}
   const pins = built.visual?.build?.outputs || {}
   const pinOf = (bakeName) => { const name = outputs[bakeName]?.replace('{version}', scene.version); return name ? { name, ...(pins[name] || {}) } : null }
-  const build = Object.fromEntries([['scene.glb', built.glb, 'scene.glb'], ['explainer.json', built.explainer, 'explainer.json'], [`${scene.id}.draft.json`, Buffer.from(built.text), 'draft.json']].map(([f, b, bakeName]) => {
+  const build = Object.fromEntries(files.filter(([, , bakeName]) => bakeName).map(([f, b, bakeName]) => {
     const pin = pinOf(bakeName)
     return [f, { bytes: b.length, sha256: sha(b), pinned: pin?.sha256 ? { name: pin.name, sha256: pin.sha256, same: pin.sha256 === sha(b) } : null }]
   }))
+  const toggles = manifest.scene?.toggle?.length ?? 0
   const contract = {
-    file: 'scene.glb', route: 'draft', units: 'metres (a Scienced draft)', upAxis: '+Y (glTF)',
-    build, stats: { bytes: built.glb.length, sha256: sha(built.glb), nodes: built.json.nodes.length, clips: (built.json.animations || []).map((a) => a.name), parts: built.draft.scene.parts.length, motions: built.draft.scene.motions.length, steps: manifest.steps.length, toggles: manifest.scene?.toggle?.length ?? 0 },
-    hints: { draft: `${scene.id}.draft.json is the whole explainer as one Scienced draft; Scienced's compiler (the pinned checkout) wrote explainer.json and scene.glb from it, and nothing was added to either` },
+    file: 'scene.glb', route: built.mode, units: 'metres (a Scienced draft)', upAxis: '+Y (glTF)',
+    build, stats: { bytes: built.glb.length, sha256: sha(built.glb), nodes: built.json.nodes.length, clips: (built.json.animations || []).map((a) => a.name), parts: built.draft.scene.parts.length, motions: built.draft.scene.motions.length, steps: manifest.steps.length, toggles },
+    hints: built.mode === 'draft'
+      ? { draft: `${draftFile} is the whole explainer as one Scienced draft; Scienced's compiler (the pinned checkout) wrote explainer.json and scene.glb from it, and nothing was added to either` }
+      : { draft: `${draftFile} is the draft of the solid parts (their motions, and steps only the compiler reads); Scienced's compiler (the pinned checkout) built it, and the bare layout merged it first`, builders: built.builders.length ? `the gltf-builder parts: ${built.builders.map((b) => `${b.id} (${b.module})`).join(', ')}, then their clips, then the steps' cameras` : 'none' },
     source: { visual: scene.id, version: scene.version, spec: 'scene.yaml', specSha256: scene.source },
   }
   writeFileSync(join(dir, 'scene-contract.json'), JSON.stringify(contract, null, 2) + '\n')
@@ -506,6 +553,128 @@ function exportDraft(unitDir, built, { dir, ffmpeg }) {
     if (k === 0) jpeg(ffmpeg, png, join(dir, 'share.jpg'), 'crop=iw:iw*630/1200,scale=1200:630')
   }
   return { dir, manifest, contract, scene: built }
+}
+
+// ---- the bare layout (scienced.layout: bare) -------------------------------------------------------------------
+
+const round4 = (v) => v.map((x) => Math.round(x * 1e4) / 1e4)
+const DRAFT_STEP_BODY = (id) => `A step of the draft of ${id}'s solid parts, read by Scienced's compiler only: its camera and the anchors its labels place.`
+
+// The draft of the bare layout: the solid parts, the motions and scienced.draft.steps (or one step that labels nothing)
+export function bareDraft(R, scene) {
+  const sc = sciencedOf(scene), id = scene.id
+  const parts = draftParts(R, sc, 'scienced.layout: bare')
+  const steps = (sc.draft?.steps || [{ id: 'model' }]).map((s, i) => ({
+    id: s.id, title: s.id, body: DRAFT_STEP_BODY(id),
+    ...(s.camera ? { camera: cameraOf(R, s.camera, `scienced.draft.steps[${i}].camera`) } : {}),
+    show: s.show || [], play: s.play || [], labels: (s.labels || []).map((part) => ({ part, text: part })), facts: [],
+  }))
+  return { draft: 1, title: `${id}: solid parts`, summary: `The solid parts of the scene spec ${id}, for the Scienced target's bare layout.`, scene: { ground: sc.ground, parts, motions: R.motions || [] }, steps, sources: [] }
+}
+
+export async function buildBare(unitDir, { res = compileScene(unitDir), log = () => {} } = {}) {
+  const { scene } = res
+  const sc = sciencedOf(scene), id = scene.id
+  const R = resolve(scene)
+  const problems = []
+  // 1. the draft, compiled by Scienced, merged first
+  const draft = bareDraft(R, scene)
+  const text = draftText(draft)
+  const compiled = compileDraft(draft, { text, what: `the draft of ${id}` })
+  const draftManifest = JSON.parse(compiled.explainer.toString('utf8'))
+  const draftStep = Object.fromEntries(draftManifest.steps.map((s) => [s.id, s]))
+  const g = new Gltf(sc.generator || `slidev-addon-visuals, the Scienced target of ${id}@${scene.version} (lib/engine/targets/scienced.mjs, layout bare)`)
+  g.merge(compiled.glb)
+  // 2. the escape: each gltf-builder's module, in spec order
+  const builders = R.parts.filter((p) => p.form === 'gltf-builder').map((p) => ({ id: p.id, module: scene.parts.find((x) => x.id === p.id).module, params: p.params }))
+  const clips = [], stats = []
+  const work = mkdtempSync(join(tmpdir(), `visuals-${id}-`))
+  try {
+    for (const b of builders) {
+      const mod = await import(pathToFileURL(join(unitDir, b.module)).href)
+      if (typeof mod.build !== 'function') throw new Error(`parts (${b.id}): ${b.module} exports no build(g, ctx)`)
+      const out = join(work, b.id); mkdirSync(out, { recursive: true })
+      const made = (await mod.build(g, { part: b.id, unit: id, version: scene.version, dir: unitDir, params: b.params.params ?? {}, vars: R.vars, draft: { manifest: draftManifest, steps: draftStep }, work: out, log })) || {}
+      for (const [name, channels] of Object.entries(made.clips || {})) {
+        if (clips.some(([n]) => n === name) || draft.scene.motions.some((m) => m.id === name)) problems.push(`parts (${b.id}): the clip '${name}' is made twice`)
+        clips.push([name, channels])
+      }
+      for (const t of b.params.toggles || []) if (!g.has(t)) problems.push(`parts (${b.id}).toggles: ${b.module} made no node '${t}'`)
+      for (const a of made.anchors || []) if (!g.has(a)) problems.push(`parts (${b.id}): ${b.module} names an anchor '${a}' it did not make`)
+      if (made.stats) stats.push(made.stats)
+    }
+  } finally { rmSync(work, { recursive: true, force: true }) }
+  if (stats.length > 1) problems.push(`${stats.length} gltf-builders give stats: stats.json is one module's`)
+  if (problems.length) throw new Error(`${id}: ${problems.join('; ')}`)
+  // 3. their clips, in the order they made them
+  for (const [name, channels] of clips) g.clip(name, channels)
+  // 4. the steps: a preset each, its camera's empties in step order
+  const camId = sc.cameraIds === 'underscore' ? (pid) => pid.replace(/-/g, '_') : (pid) => pid
+  const toggle = sc.toggle || [...new Set((sc.presets || Object.keys(scene.presets)).flatMap((pid) => scene.presets[pid]?.text?.show || []))]
+  const steps = (sc.presets || Object.keys(scene.presets)).map((pid) => {
+    const p = scene.presets[pid]
+    if (!p) throw new Error(`scienced.presets: no preset '${pid}'`)
+    const t = p.text || {}, c = cameraOf(R, p.camera, `presets.${pid}.camera`)
+    const cam = `cam_${camId(pid)}`, look = `look_${camId(pid)}`
+    let fov
+    if (c?.draft != null) {
+      // the camera Scienced's compiler gave that draft step, as the unit's build.mjs took it (4 decimals; the viewer's lens of 45° when none)
+      const d = draftStep[c.draft]?.camera
+      if (!d) throw new Error(`presets.${pid}.camera.draft: the compiled draft has no step '${c.draft}'`)
+      g.node({ name: cam, t: round4(d.position) }); g.node({ name: look, t: round4(d.target) }); fov = d.fov ?? 45
+    } else if (c?.position) {
+      if (c.parent != null && !g.has(c.parent)) throw new Error(`presets.${pid}.camera.parent: no node '${c.parent}'`)
+      g.node({ name: cam, parent: c.parent ?? null, t: c.position }); g.node({ name: look, parent: c.parent ?? null, t: c.target }); fov = c.fov
+    } else {
+      const { eye, look: at } = camPoint(poseOf(p), 1)
+      g.node({ name: cam, t: eye }); g.node({ name: look, t: at }); fov = STEP_FOV
+    }
+    const labels = (t.labels ?? []).map((l) => {
+      const anchor = `label_${l.part ?? l.anchor}`
+      if (!g.has(anchor)) problems.push(`presets.${pid}.text.labels: no node ${anchor}${l.part != null ? ' (no draft step labels that part)' : ' (no gltf-builder made it)'}`)
+      return { anchor, text: l.text }
+    })
+    return {
+      id: pid,
+      title: t.title ?? `TODO: ${p.note.split(/[:(;]/)[0].trim().slice(0, 100)}`,
+      body: t.body ?? `TODO: the text for this view (preset \`${pid}\` of ${id}@${scene.version}).`,
+      camera: { position: cam, target: look, ...(fov != null ? { fov } : {}) },
+      show: [...(t.show ?? [])], play: t.play ?? [], labels, facts: t.facts ?? [],
+    }
+  })
+  // the unit's own rules on its words, and that every name a step uses is in the model
+  if (sc.words) for (const s of steps) {
+    const words = s.body.split(/\s+/).filter(Boolean).length
+    if (words < sc.words[0] || words > sc.words[1]) problems.push(`step ${s.id}: ${words} words (scienced.words asks for ${sc.words[0]} to ${sc.words[1]})`)
+  }
+  for (const s of steps) for (const n of s.show) if (!toggle.includes(n)) problems.push(`step ${s.id}: ${n} is not toggled`)
+  for (const n of toggle) if (!g.has(n)) problems.push(`scienced.toggle: no node '${n}' in the model`)
+  const clipNames = new Set(g.json.animations.map((a) => a.name))
+  for (const s of steps) for (const c of s.play) if (!clipNames.has(c)) problems.push(`step ${s.id}: no clip ${c}`)
+  if (problems.length) throw new Error(`${id}: ${problems.join('; ')}`)
+  // 5. the model, the manifest and the module's stats
+  const out = await g.toGlb({ MeshoptEncoder })
+  problems.push(...sciencedLimits({ bytes: out.glb.length, toggles: toggle, steps, names: out.json.nodes.map((n) => n.name) }))
+  if (problems.length) throw new Error(`${id}: ${problems.join('; ')}`)
+  const manifest = { format: 1, title: sc.title || `TODO: ${scene.title}`.slice(0, 120), summary: sc.summary || `TODO: ${scene.title}`.slice(0, 500).padEnd(10, '.'), scene: { model: './scene.glb', toggle: [...toggle] }, steps, sources: sc.sources }
+  const explainer = Buffer.from(JSON.stringify(manifest, null, 2) + '\n')
+  const statsJson = stats.length ? Buffer.from(JSON.stringify(stats[0]({ ...out, steps, toggle }), null, 2) + '\n') : null
+  return { mode: 'bare', glb: out.glb, bytes: out.glb, json: out.json, spend: out.spend, explainer, manifest, stats: statsJson, draft, text, compiled: draftManifest, builders, scene, sc, visual: res.visual, steps }
+}
+
+// A kind-scienced spec unit's bake (visual.json bake.cmd): a whole draft's draft.json, explainer.json and scene.glb, or
+// a bare layout's explainer.json, scene.glb and stats.json (when a module gives its stats), into outDir.
+export async function writeSpecBuild(unitDir, outDir, { log } = {}) {
+  const res = compileScene(unitDir)
+  const sc = sciencedOf(res.scene)
+  if (sc.compile === 'draft') return writeDraftBuild(unitDir, outDir)
+  if (sc.layout !== 'bare') throw new Error(`${res.scene.id}: neither a whole draft (scienced.compile: draft) nor the bare layout (scienced.layout: bare): export it with visuals export scienced`)
+  const b = await buildBare(unitDir, { res, log })
+  mkdirSync(outDir, { recursive: true })
+  writeFileSync(join(outDir, 'explainer.json'), b.explainer)
+  writeFileSync(join(outDir, 'scene.glb'), b.glb)
+  if (b.stats) writeFileSync(join(outDir, 'stats.json'), b.stats)
+  return b
 }
 
 // ---- the pin ------------------------------------------------------------------------------------------------
@@ -542,12 +711,14 @@ export function pinSpec(unitDir, key, sha256) {
   writeCompiled(unitDir, compileScene(unitDir))
 }
 
-// `node lib/engine/targets/scienced.mjs <unitDir> <outDir>`: a whole draft's build (a kind-scienced unit's bake.cmd)
+// `node lib/engine/targets/scienced.mjs <unitDir> <outDir>`: a whole draft's build, or a bare layout's (a
+// kind-scienced spec unit's bake.cmd)
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [unitDir, outDir] = process.argv.slice(2)
   if (!unitDir || !outDir) { process.stderr.write('usage: node lib/engine/targets/scienced.mjs <unitDir> <outDir>\n'); process.exit(2) }
   try {
-    const b = writeDraftBuild(unitDir, outDir)
-    process.stdout.write(`${b.scene.id}@${b.scene.version}: ${b.draft.scene.parts.length} parts, ${b.draft.scene.motions.length} motions, ${b.draft.steps.length} steps → draft.json, explainer.json, scene.glb (${b.glb.length} B)\n`)
+    const b = await writeSpecBuild(unitDir, outDir, { log: (s) => process.stdout.write(`${s}\n`) })
+    const files = b.mode === 'draft' ? 'draft.json, explainer.json, scene.glb' : `explainer.json, scene.glb${b.stats ? ', stats.json' : ''}`
+    process.stdout.write(`${b.scene.id}@${b.scene.version}: ${b.draft.scene.parts.length} parts, ${b.draft.scene.motions.length} motions, ${b.manifest.steps.length} steps${b.mode === 'bare' ? `, ${b.builders.length} gltf-builder(s)` : ''} → ${files} (${b.glb.length} B)\n`)
   } catch (e) { process.stderr.write(`${e.message}\n`); process.exit(1) }
 }

@@ -8,7 +8,7 @@
 //   { circle: [[cx, cy], r, rad] }    → [cx + r·cos(rad), cy + r·sin(rad)]
 //   { or: [a, b, …] }                 the first that is not null or undefined
 //   { recipe: <name>, … }             a geometry recipe (recipes/geometry.js: polar, helix, along, entry, racetrack,
-//                                     shift, join, affine, extreme), its arguments worked out first: points or a path
+//                                     shift, join, affine, extreme, orbit), its arguments worked out first: points or a path
 //
 // The arithmetic runs left to right in doubles, in the order written: `{ mul: [-$lhcDepth, $depth] }` is
 // (−lhcDepth)·depth, as a builder that wrote `-(o.lhcDepth) * D` computed it, so a migrated spec draws its grains
