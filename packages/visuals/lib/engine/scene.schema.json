@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MindaugasSarpis/presentation_tools/packages/visuals/lib/engine/scene.schema.json",
+  "title": "scene.yaml: a visual of the library as a spec (docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md §3)",
+  "type": "object",
+  "required": ["spec", "id", "version", "title", "licence", "credit", "type", "name", "seed", "parts", "presets", "budget"],
+  "additionalProperties": false,
+  "properties": {
+    "spec": { "const": 1, "description": "the spec format's version: 1" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "the unit's id, kebab-case, the folder's name" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$", "description": "semver, e.g. 1.0.1" },
+    "title": { "type": "string", "minLength": 1 },
+    "licence": { "type": "string", "minLength": 1 },
+    "credit": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "the stage type the unit registers (a talk's space.json names it)" },
+    "name": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$", "description": "the step bus name and the pins' `of`, when the object has no name of its own" },
+    "seed": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+    "rng": { "enum": ["shared", "part"], "description": "shared: one stream through the parts in order (migrations only); part (the default): a stream per part" },
+    "thin": {
+      "type": "object", "additionalProperties": false, "required": ["ref", "power"],
+      "description": "a part's count at a tier: count × min(1, budget / ref) ^ power",
+      "properties": { "ref": { "type": "number", "exclusiveMinimum": 0 }, "power": { "type": "number", "minimum": 0 } }
+    },
+    "defaultStep": { "type": "integer", "minimum": 0, "description": "the step the preview deck and visual.json's `steps` start the bus at (default 1)" },
+    "inputs": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/input" }
+    },
+    "params": {
+      "type": "object",
+      "description": "the object's fields a talk may set, with their defaults; `$name` refers to one",
+      "propertyNames": { "pattern": "^[a-zA-Z][a-zA-Z0-9]*$", "not": { "enum": ["type", "name", "pos", "seed", "pi"] } }
+    },
+    "let": {
+      "type": "object",
+      "description": "named values worked out from params and inputs, in order; `$name` refers to one",
+      "propertyNames": { "pattern": "^[a-zA-Z][a-zA-Z0-9]*$", "not": { "enum": ["type", "name", "pos", "seed", "pi"] } },
+      "additionalProperties": { "$ref": "#/$defs/value" }
+    },
+    "frame": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/frame" }
+    },
+    "parts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/part" } },
+    "anchors": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/anchor" }
+    },
+    "steps": {
+      "type": "object",
+      "propertyNames": { "pattern": "^\\d+$" },
+      "additionalProperties": { "$ref": "#/$defs/state" }
+    },
+    "labels": { "type": "array", "items": { "$ref": "#/$defs/label" } },
+    "presets": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/preset" }
+    },
+    "budget": {
+      "type": "object", "additionalProperties": false, "required": ["grains", "drawCalls", "frameMs"],
+      "properties": {
+        "grains": { "type": "integer", "minimum": 0, "description": "grains at tier 0" },
+        "drawCalls": { "type": "integer", "minimum": 1 },
+        "frameMs": {
+          "anyOf": [
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "type": "object", "additionalProperties": false, "required": ["weak", "strong"], "properties": { "weak": { "type": "number", "exclusiveMinimum": 0 }, "strong": { "type": "number", "exclusiveMinimum": 0 } } }
+          ],
+          "description": "GPU ms a frame: a number, or { weak, strong } (the weak proxy and the strong GPU)"
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "lint": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["rule", "why"], "properties": { "rule": { "type": "string", "minLength": 1 }, "part": { "$ref": "#/$defs/partId" }, "why": { "type": "string", "minLength": 1 } } }
+        }
+      }
+    },
+    "targets": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["stage", "scienced"] } },
+    "usedBy": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["talk", "branch", "how"], "properties": { "talk": { "type": "string" }, "branch": { "type": "string" }, "how": { "type": "string" }, "pin": { "type": "string" } } }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["targets"], "properties": { "targets": { "contains": { "const": "scienced" } } } },
+      "then": { "properties": { "parts": { "maxItems": 32, "description": "Scienced: at most 32 toggles" } } }
+    }
+  ],
+  "$defs": {
+    "partId": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "a part id: lower case letters, digits and _, starting with a letter, at most 40 characters (^[a-z][a-z0-9_]{0,39}$, Scienced's draft ids)" },
+    "ref": {
+      "type": "string",
+      "pattern": "^-?(\\$[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*|[a-z][a-z0-9_]*(\\.[A-Za-z0-9_-]+)+)$",
+      "description": "a reference: '$param', '$param.key', a let, or an input path such as map.rings.0.c ('-' before it negates)"
+    },
+    "op": {
+      "type": "object", "minProperties": 1, "maxProperties": 1, "additionalProperties": false,
+      "description": "an expression: one of { add | mul | min | max: [a, b, …] }, { sub | div: [a, b] }, { neg: a }, { polar: [r, deg] }, { circle: [[cx, cy], r, rad] }, { or: [a, b, …] }",
+      "properties": {
+        "add": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/num" } },
+        "mul": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/num" } },
+        "min": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/num" } },
+        "max": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/num" } },
+        "sub": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/num" } },
+        "div": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/num" } },
+        "neg": { "$ref": "#/$defs/num" },
+        "polar": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/num" } },
+        "circle": { "type": "array", "minItems": 3, "maxItems": 3, "prefixItems": [{ "$ref": "#/$defs/vec2" }, { "$ref": "#/$defs/num" }, { "$ref": "#/$defs/num" }] },
+        "or": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/value" } }
+      }
+    },
+    "num": {
+      "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/op" }],
+      "description": "a number, a $param or let, an input path, or an expression ({ add | sub | mul | div | neg | min | max | or: … })"
+    },
+    "count": {
+      "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/op" }],
+      "description": "a whole number of grains (at tier 0, before thinning), a $param, or an expression"
+    },
+    "vec2": {
+      "anyOf": [{ "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/num" } }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/op" }],
+      "description": "a point [u, v] in the part's frame, a reference to one, or { polar } / { circle } / { or }"
+    },
+    "vec3": {
+      "anyOf": [{ "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/num" } }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/op" }],
+      "description": "a point [x, y, z] in the object's frame, or a reference to one"
+    },
+    "color": {
+      "anyOf": [{ "type": "string", "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$" }, { "$ref": "#/$defs/ref" }],
+      "description": "a colour '#rrggbb' or '#rgb' (quote it in YAML), or a $param"
+    },
+    "value": { "description": "any value; strings may be references, objects with one operation key expressions" },
+    "per": {
+      "type": "object", "additionalProperties": false, "required": ["per"],
+      "description": "a line's own field: { per: <field>, default?, factor? }",
+      "properties": { "per": { "type": "string", "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$" }, "default": {}, "factor": { "type": "number" } }
+    },
+    "input": {
+      "type": "object", "additionalProperties": false, "required": ["licence", "provenance"],
+      "oneOf": [{ "required": ["path", "sha256"] }, { "required": ["data"] }],
+      "description": "an input: { path, sha256, licence, provenance } (a JSON file in the unit) or { data, licence, provenance } (inline)",
+      "properties": {
+        "path": { "type": "string", "pattern": "^[^/].*$" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "data": {},
+        "licence": { "type": "string", "minLength": 1 },
+        "provenance": { "type": "string", "minLength": 1 }
+      }
+    },
+    "frame": {
+      "type": "object", "additionalProperties": false,
+      "description": "how an input's 2D coordinates [u, v] become the object's frame: { east: x | -x | z | -z, north: …, scale }",
+      "properties": { "east": { "enum": ["x", "-x", "z", "-z"] }, "north": { "enum": ["x", "-x", "z", "-z"] }, "scale": { "$ref": "#/$defs/num" } }
+    },
+    "orbit": {
+      "type": "object", "additionalProperties": false, "required": ["lap", "lanes"],
+      "properties": {
+        "lap": { "$ref": "#/$defs/num", "description": "seconds a round" },
+        "lanes": {
+          "type": "array", "minItems": 1,
+          "items": { "type": "object", "additionalProperties": false, "required": ["dir"], "properties": { "dir": { "enum": [1, -1] }, "color": { "$ref": "#/$defs/color" }, "offset": { "$ref": "#/$defs/num" } } }
+        },
+        "trains": { "type": "integer", "minimum": 0 },
+        "bunched": { "type": "number", "minimum": 0, "maximum": 1 },
+        "spread": { "type": "number", "minimum": 0 },
+        "jitter": { "$ref": "#/$defs/jitter" },
+        "alpha": { "$ref": "#/$defs/num" },
+        "flicker": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" }, "description": "[base, gain]: a grain's alpha × (base + gain · hash(seed))" }
+      }
+    },
+    "jitter": { "type": "object", "additionalProperties": false, "properties": { "radial": { "$ref": "#/$defs/num" }, "y": { "$ref": "#/$defs/num" } } },
+    "motion": {
+      "anyOf": [
+        { "const": "still" },
+        { "type": "object", "additionalProperties": false, "required": ["orbit"], "properties": { "orbit": { "$ref": "#/$defs/orbit" } } }
+      ],
+      "description": "still (the default), or { orbit: { lap, lanes, … } } (form ring only)"
+    },
+    "look": { "enum": ["grains"], "description": "a look: grains (lib/engine/looks.js)" },
+    "part": {
+      "type": "object",
+      "required": ["id", "role", "form"],
+      "properties": {
+        "id": { "$ref": "#/$defs/partId" },
+        "role": { "enum": ["principle", "context", "label"], "description": "principle (the thing explained), context (what places it), label" },
+        "form": { "enum": ["polylines", "disc-fill", "ring", "column", "cluster"], "description": "a form: polylines, disc-fill, ring, column or cluster (lib/engine/forms/)" },
+        "look": { "$ref": "#/$defs/look" },
+        "show": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "the bus values at which the part shows (default: wherever its state shows it)" },
+        "thin": { "type": "boolean", "description": "false: the count is not thinned by tier" },
+        "frame": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "note": { "type": "string" },
+        "motion": { "$ref": "#/$defs/motion" }
+      },
+      "allOf": [
+        { "if": { "required": ["form"], "properties": { "form": { "const": "polylines" } } }, "then": { "$ref": "#/$defs/form-polylines" } },
+        { "if": { "required": ["form"], "properties": { "form": { "const": "disc-fill" } } }, "then": { "$ref": "#/$defs/form-disc-fill" } },
+        { "if": { "required": ["form"], "properties": { "form": { "const": "ring" } } }, "then": { "$ref": "#/$defs/form-ring" } },
+        { "if": { "required": ["form"], "properties": { "form": { "const": "column" } } }, "then": { "$ref": "#/$defs/form-column" } },
+        { "if": { "required": ["form"], "properties": { "form": { "const": "cluster" } } }, "then": { "$ref": "#/$defs/form-cluster" } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "form-polylines": {
+      "required": ["from"],
+      "properties": {
+        "from": { "$ref": "#/$defs/ref", "description": "the lines: an input path to a list of { pts: [[u, v], …], … }" },
+        "grains": { "anyOf": [{ "$ref": "#/$defs/count" }, { "$ref": "#/$defs/per" }] },
+        "color": { "anyOf": [{ "$ref": "#/$defs/color" }, { "$ref": "#/$defs/per" }] },
+        "alpha": { "anyOf": [{ "$ref": "#/$defs/num" }, { "$ref": "#/$defs/per" }] },
+        "width": { "anyOf": [{ "$ref": "#/$defs/num" }, { "$ref": "#/$defs/per" }] },
+        "dash": { "anyOf": [{ "$ref": "#/$defs/num" }, { "$ref": "#/$defs/per" }] },
+        "duty": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "size": { "$ref": "#/$defs/num" },
+        "y": { "$ref": "#/$defs/num" }
+      }
+    },
+    "form-disc-fill": {
+      "required": ["radius", "count"],
+      "properties": {
+        "centre": { "$ref": "#/$defs/vec2" }, "radius": { "$ref": "#/$defs/num" }, "count": { "$ref": "#/$defs/count" },
+        "y": { "$ref": "#/$defs/num" }, "spread": { "enum": ["even", "gauss"] },
+        "color": { "$ref": "#/$defs/color" }, "alpha": { "$ref": "#/$defs/num" }, "size": { "$ref": "#/$defs/num" }
+      }
+    },
+    "form-ring": {
+      "required": ["radius", "count"],
+      "properties": {
+        "centre": { "$ref": "#/$defs/vec2" }, "radius": { "$ref": "#/$defs/num" }, "count": { "$ref": "#/$defs/count" },
+        "y": { "$ref": "#/$defs/num" },
+        "dash": { "type": "object", "additionalProperties": false, "required": ["count", "duty"], "properties": { "count": { "type": "integer", "minimum": 1 }, "duty": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 } } },
+        "jitter": { "$ref": "#/$defs/jitter" },
+        "color": { "$ref": "#/$defs/color" }, "alpha": { "$ref": "#/$defs/num" }, "size": { "$ref": "#/$defs/num" }
+      }
+    },
+    "form-column": {
+      "required": ["depth", "count"],
+      "oneOf": [{ "required": ["at"] }, { "required": ["around"] }],
+      "properties": {
+        "at": { "anyOf": [{ "$ref": "#/$defs/vec2" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/vec2" } }] },
+        "around": {
+          "type": "object", "additionalProperties": false, "required": ["centre", "radius", "count"],
+          "properties": { "centre": { "$ref": "#/$defs/vec2" }, "radius": { "$ref": "#/$defs/num" }, "count": { "type": "integer", "minimum": 1 }, "phase": { "type": "number" } }
+        },
+        "depth": { "$ref": "#/$defs/num" }, "top": { "$ref": "#/$defs/num" }, "count": { "$ref": "#/$defs/count" },
+        "jitter": { "$ref": "#/$defs/num" },
+        "taper": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" }, "description": "[a, b]: alpha × (a + b · h), h from 0 at the top to 1 at the foot" },
+        "color": { "$ref": "#/$defs/color" }, "alpha": { "$ref": "#/$defs/num" }, "size": { "$ref": "#/$defs/num" }
+      }
+    },
+    "form-cluster": {
+      "required": ["at", "sigma", "count"],
+      "properties": {
+        "at": { "$ref": "#/$defs/vec2" }, "y": { "$ref": "#/$defs/num" },
+        "sigma": { "anyOf": [{ "$ref": "#/$defs/num" }, { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/num" } }] },
+        "count": { "$ref": "#/$defs/count" },
+        "color": { "$ref": "#/$defs/color" }, "alpha": { "$ref": "#/$defs/num" }, "size": { "$ref": "#/$defs/num" }
+      }
+    },
+    "anchor": {
+      "type": "object", "additionalProperties": false,
+      "oneOf": [{ "required": ["map"] }, { "required": ["at"] }],
+      "description": "a named place: { map: [u, v], y } in a frame, or { at: [x, y, z] } in the object's frame",
+      "properties": { "map": { "$ref": "#/$defs/vec2" }, "y": { "$ref": "#/$defs/num" }, "frame": { "type": "string" }, "at": { "$ref": "#/$defs/vec3" }, "note": { "type": "string" } }
+    },
+    "state": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "show": { "anyOf": [{ "enum": ["all", "none"] }, { "type": "array", "items": { "$ref": "#/$defs/partId" } }], "description": "all, none, or a list of part ids" },
+        "fade": { "type": "number", "exclusiveMinimum": 0 },
+        "snap": { "type": "object", "additionalProperties": false, "required": ["from"], "properties": { "from": { "type": "array", "items": { "type": "integer", "minimum": 0 } } } },
+        "swing": {
+          "type": "object", "additionalProperties": false, "required": ["deg", "period"],
+          "properties": {
+            "deg": { "$ref": "#/$defs/num" }, "period": { "$ref": "#/$defs/num" }, "ease": { "$ref": "#/$defs/num" }, "settle": { "$ref": "#/$defs/num" },
+            "pivot": { "description": "an anchor's name, [x, y, z], or an expression giving one" }
+          }
+        },
+        "timeline": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["at", "show"],
+            "properties": {
+              "at": { "type": "number", "minimum": 0 },
+              "show": { "anyOf": [{ "$ref": "#/$defs/partId" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/partId" } }] },
+              "over": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "note": { "type": "string" }
+      }
+    },
+    "label": {
+      "type": "object", "additionalProperties": false, "required": ["anchor", "text"],
+      "properties": {
+        "anchor": { "type": "string" }, "text": { "type": "string", "minLength": 1 },
+        "side": { "enum": ["left", "right", "above", "below"] }, "class": { "type": "string" },
+        "rise-with": { "$ref": "#/$defs/partId" }, "legend": { "type": "string" }
+      }
+    },
+    "pose": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "at": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } }, "dist": { "type": "number" }, "yaw": { "type": "number" }, "pitch": { "type": "number" } }
+    },
+    "poseRef": { "anyOf": [{ "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, { "$ref": "#/$defs/pose" }], "description": "a preset's name, or { at, dist, yaw, pitch }" },
+    "path": {
+      "anyOf": [
+        { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/pose" }] } },
+        { "$ref": "#/$defs/generator" }
+      ],
+      "description": "explicit keys [[t, { at?, dist?, yaw?, pitch? }], …], or a generator { recipe: ease-out | orbit | dolly | journey, … }"
+    },
+    "generator": {
+      "type": "object", "required": ["recipe"],
+      "properties": { "recipe": { "enum": ["ease-out", "orbit", "dolly", "journey"] } },
+      "allOf": [
+        { "if": { "properties": { "recipe": { "const": "ease-out" } } }, "then": { "required": ["from", "to", "over"], "properties": { "recipe": true, "from": { "$ref": "#/$defs/poseRef" }, "to": { "$ref": "#/$defs/poseRef" }, "over": { "type": "number", "exclusiveMinimum": 0 }, "keys": { "type": "integer", "minimum": 1 }, "lead": { "type": "number", "minimum": 0 } }, "additionalProperties": false } },
+        { "if": { "properties": { "recipe": { "const": "orbit" } } }, "then": { "required": ["around", "deg", "period"], "properties": { "recipe": true, "around": { "$ref": "#/$defs/poseRef" }, "deg": { "type": "number" }, "period": { "type": "number", "exclusiveMinimum": 0 }, "keys": { "type": "integer", "minimum": 1 } }, "additionalProperties": false } },
+        { "if": { "properties": { "recipe": { "const": "dolly" } } }, "then": { "required": ["from", "to", "over"], "properties": { "recipe": true, "from": { "$ref": "#/$defs/poseRef" }, "to": { "$ref": "#/$defs/poseRef" }, "over": { "type": "number", "exclusiveMinimum": 0 }, "keys": { "type": "integer", "minimum": 1 } }, "additionalProperties": false } },
+        { "if": { "properties": { "recipe": { "const": "journey" } } }, "then": { "required": ["stops"], "properties": { "recipe": true, "stops": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/poseRef" } }, "over": { "type": "number", "exclusiveMinimum": 0 }, "dwell": { "type": "number", "minimum": 0 }, "keys": { "type": "integer", "minimum": 1 } }, "additionalProperties": false } }
+      ]
+    },
+    "preset": {
+      "type": "object", "additionalProperties": false, "required": ["note"],
+      "properties": {
+        "at": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+        "dist": { "type": "number" }, "yaw": { "type": "number" }, "pitch": { "type": "number" },
+        "path": { "$ref": "#/$defs/path" },
+        "steps": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "clicks": { "type": "object" },
+        "body": { "type": "string" },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
