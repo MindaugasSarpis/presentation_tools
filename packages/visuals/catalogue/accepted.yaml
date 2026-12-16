@@ -2,16 +2,19 @@
 # Source: outreach_talks talks/2026_12_21_LPPM/CLAUDE.md (origin/main) and the talk's commits.
 # Quotes are the owner's words on taste only, as that file quotes them.
 #
-# An entry: type (clip | sound), file (the name; for a sound kept in git: name@commit),
+# An entry: type (clip | sound | unit | shot), file (the name; for a sound kept in git: name@commit; a unit, a shot
+# or a sound of sounds/ by its id),
 # status (accepted | superseded | current), date, note, owner (words quoted), talk, release,
 # at (the second of the event a still is taken at), source ({commit, path}: where a sound's bytes are,
-# in the talks repo), licence, credit, tags, title.
+# in the talks repo), licence, credit, tags, title, pattern (a name or a list: the LPPM pattern the entry is the
+# accepted, current or rejected form of; docs/visual-engine/lppm-patterns.md; searchable as `pattern:<name>`).
 # The clips merge into the manifest's clip of the same name (which adds the talks that play it).
 entries:
   - type: clip
     file: lhcb_to_fcc2.mp4
     title: LHCb to FCC, the first take of the outlook clip (SciFi module, flag to grains, the detector, the rings)
     status: superseded
+    pattern: [clip-handoff]
     date: 2026-12-02
     talk: 2026_12_02_LDFK
     release: videos-2026-12-21-lppm
@@ -23,6 +26,7 @@ entries:
     file: lhcb_to_fcc3.mp4
     title: LHCb to FCC, take 3 of the LPPM finale
     status: superseded
+    pattern: [finale-hit]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     release: videos-2026-12-21-lppm
@@ -33,6 +37,7 @@ entries:
     file: lhcb_to_fcc4.mp4
     title: LHCb to FCC, take 4 of the LPPM finale (the crossing at 17.42 s)
     status: superseded
+    pattern: [finale-hit, crossing-slowmo]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     release: videos-2026-12-21-lppm
@@ -45,6 +50,7 @@ entries:
     file: lhcb_to_fcc5.mp4
     title: LHCb to FCC, take 5 of the LPPM finale (the slow motion, the wide camera)
     status: superseded
+    pattern: [crossing-camera, crossing-slowmo]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     release: videos-2026-12-21-lppm
@@ -55,6 +61,7 @@ entries:
     file: lhcb_to_fcc6.mp4
     title: LHCb to FCC, the LPPM finale (49.4 s, silent; the SciFi module, the whole detector, the push in, the collision in slow motion)
     status: accepted
+    pattern: [crossing-slowmo, crossing-camera, collision-look, clip-handoff, detector-last]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     release: videos-2026-12-21-lppm
@@ -67,6 +74,7 @@ entries:
     file: starfire_lhcb.m4a
     title: Starfire mixed to the finale's clock (crescendo, riser, silence, the boom on the crossing, the arrival on the debris)
     status: current
+    pattern: [finale-hit, music-bed]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     source: {commit: "origin/main", path: talks/2026_12_21_LPPM/public/audio/starfire_lhcb.m4a}
@@ -79,6 +87,7 @@ entries:
     file: starfire_bed.m4a
     title: Starfire's quiet bed under the LPPM slides from the globe on
     status: current
+    pattern: [music-bed]
     date: 2026-12-08
     talk: 2026_12_21_LPPM
     source: {commit: "origin/main", path: talks/2026_12_21_LPPM/public/audio/starfire_bed.m4a}
@@ -90,6 +99,7 @@ entries:
     file: lhcb_boom@7a8b287.wav
     title: Boom, first version (on the detector slide)
     status: superseded
+    pattern: [finale-hit]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     source: {commit: "7a8b287", path: talks/2026_12_21_LPPM/audio/lhcb_boom.wav}
@@ -101,6 +111,7 @@ entries:
     file: lhcb_boom@9e081e1.wav
     title: Boom 6.5 s, the 85 to 31 Hz body with saturated partials, the thud and the roll (also the bytes of e390c4a and 7a50874)
     status: superseded
+    pattern: [finale-hit]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     source: {commit: "9e081e1", path: talks/2026_12_21_LPPM/audio/lhcb_boom.wav}
@@ -112,6 +123,7 @@ entries:
     file: lhcb_boom@b0bb078.wav
     title: Boom in Tokyo's style (the low glide)
     status: superseded
+    pattern: [finale-hit]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     source: {commit: "b0bb078", path: talks/2026_12_21_LPPM/audio/lhcb_boom.wav}
@@ -122,6 +134,7 @@ entries:
     file: lhcb_boom@8917644.wav
     title: Boom 12 s, on the bunch crossing, carrying on under the music (the body decays over 0.8 and 3.4 s, the roll over about 5.5 s, a 7 s room)
     status: current
+    pattern: [finale-hit]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     source: {commit: "8917644", path: talks/2026_12_21_LPPM/audio/lhcb_boom.wav}
@@ -133,9 +146,113 @@ entries:
     file: lhcb_riser@8917644.wav
     title: Riser, noise swept 70 to 700 Hz with a sine rising 30 to 62 Hz, ending on the crossing
     status: current
+    pattern: [finale-hit]
     date: 2026-12-16
     talk: 2026_12_21_LPPM
     source: {commit: "8917644", path: talks/2026_12_21_LPPM/audio/lhcb_riser.wav}
     tags: [finale, riser]
     note: The riser as played with the current boom (the bytes changed at 8917644).
     licence: Synthesised for the talk (scripts/lhcb_boom.py), MIT
+  # The shot and the sounds of sounds/ that hold the accepted finale as a spec.
+  - type: shot
+    file: lppm-finale
+    status: current
+    pattern: [crossing-slowmo, crossing-camera, finale-hit, collision-look, clip-handoff]
+    date: 2026-12-17
+    talk: 2026_12_21_LPPM
+    tags: [finale, slow-motion, crossing]
+    note: The accepted finale (lhcb_to_fcc6.mp4 under starfire_lhcb.m4a) as a spec. Its warp, the six camera keys bound to the crossing, the riser, boom and ducks, the detector's fields and the look are the defaults of the shot recipes crossing-slowmo, crossing-camera, finale-hit and collision-look (test/lppm-patterns.test.mjs).
+  - type: sound
+    file: lhcb-boom
+    status: current
+    pattern: finale-hit
+    date: 2026-12-17
+    talk: 2026_12_21_LPPM
+    note: The 12 s boom (lhcb_boom@8917644.wav's bytes), made from its synthesis. Placed on the event by finale-hit at -1 dB.
+    owner: "boom can continue a bit with the music"
+  - type: sound
+    file: lhcb-riser
+    status: current
+    pattern: finale-hit
+    date: 2026-12-17
+    talk: 2026_12_21_LPPM
+    note: The 3.2 s riser (lhcb_riser@8917644.wav's bytes). finale-hit cuts it 0.14 s before the event, at -13 dB.
+  - type: sound
+    file: starfire
+    status: current
+    pattern: [music-bed, finale-hit]
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    note: The master the bed and the finale are cut from. Its marks finale (81.38 s) and arrival (97.38 s) are the finale's music start and the chord change that lands 4.14 s after the crossing.
+  # The units whose looks LPPM settled after several rounds (each preset named in lppm-patterns.md).
+  - type: unit
+    file: pentaquark
+    status: accepted
+    pattern: cover-particle
+    date: 2026-12-15
+    talk: 2026_12_21_LPPM
+    note: "Preset `cover`: in from 31 units through the gathering cloud to rest at dist 13.9 (7.6 s), then a 17-degree drift to 300 s; every quark in the frame and right of 0.44 of its width. Tokyo's dist 10.8 was rejected: a quark crossed the title and left the frame."
+    owner: "some generic title with my name, maybe a pentaquark"
+  - type: unit
+    file: hex-board
+    status: accepted
+    pattern: board-in-world
+    date: 2026-12-15
+    talk: 2026_12_21_LPPM
+    note: "The group's board in the world (presets `look`, `photos`, `to-photos`; field `arrive`), the students' photographs behind it (`photo-panel`). Replaced the DOM honeycomb and a CSS push-in of two photos; 1.0.1 draws the names once the deck's font is in."
+    owner: "7 -> 8 shouldn't be a strong jump like this"
+  - type: unit
+    file: augustas-flow
+    status: accepted
+    pattern: world-at-work
+    date: 2026-12-15
+    talk: 2026_12_21_LPPM
+    note: "Presets `drift` and `click`: the world at work fills the frame, and on the click it draws back and its output runs into the channel field with no camera move. Replaced an SVG schematic whose arrival cost a 267 ms frame."
+    owner: "something cool schematic on AUGUSTAS erc diagram"
+  - type: unit
+    file: pentaquark-channels
+    status: accepted
+    pattern: channel-field
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    note: "Height and colour are the status only; the towers rise observed, evidence, searched, seen with no search, proposed; names on the observed and evidence channels only, at 18 px or more; preset `drift`."
+    owner: "show like a heatmap with possible pentaquark channels in 3d where the output is"
+  - type: unit
+    file: globe
+    status: accepted
+    pattern: institutes-and-arcs
+    date: 2026-12-15
+    talk: 2026_12_21_LPPM
+    note: "Presets `europe` and `arcs`; the institutes light from CERN outward (recipe sequence-light), Vilnius last; packets on the solid arcs, none on the dashed (recipe packets-on-arcs); no borders but Lithuania's, no night lights. Replaced the talk's own re-bake."
+    owner: "Make UK better resolved and the earth less blurry overall"
+  - type: unit
+    file: lis-module
+    status: accepted
+    pattern: module-orbit
+    date: 2026-12-14
+    talk: 2026_12_21_LPPM
+    note: "1.2.0 from the module's CAD; preset `orbit`: 137 s round the module's end, then the form's own slow turn."
+    owner: "could be more resolved and dynamic, some panning, orbitting"
+  - type: unit
+    file: lhc-fcc-rings
+    status: accepted
+    pattern: clip-handoff
+    date: 2026-12-14
+    talk: 2026_12_21_LPPM
+    note: "Presets `clip-end`, `after` and `drift` (recipe clip-handoff): the live rings take over from the clip's last frame, come to rest over 24 s and swing 7 degrees over 96 s."
+    owner: "last one shouldn't be static as well"
+  - type: unit
+    file: lhcb-shaded
+    status: accepted
+    pattern: [collision-look, detector-last]
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    note: "The whole detector seen first in the finale, drawn with the collision-look fields; the slide that showed it before the finale was removed."
+    owner: "show scifi module directly and only at the very end the full detector. Will be bigger impact"
+  - type: unit
+    file: pentaquark-interiors
+    status: accepted
+    pattern: three-interiors
+    date: 2026-12-15
+    talk: 2026_12_21_LPPM
+    note: "2.0.0, the three rebuilt so they differ at a glance; preset `three` (closer: the three across two thirds of the frame); the names are page words pinned to the forms, not canvas labels."

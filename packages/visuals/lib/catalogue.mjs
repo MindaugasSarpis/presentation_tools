@@ -203,17 +203,22 @@ export function loadAccepted(file = join(CATALOGUE_DIR, 'accepted.yaml')) {
   return y.entries || [];
 }
 
-// Merge a curated entry into the clip or sound of the same name, or add it.
+// Merge a curated entry into the clip, sound or unit of the same name, or add it. A unit, a shot and a sound of
+// sounds/ are named by their id (`type: unit, file: pentaquark`; `type: sound, file: lhcb-boom`). `pattern` (a name or a list) links the entry to docs/visual-engine/lppm-patterns.md:
+// kept as `pattern` and as a tag `pattern:<name>`, so `catalogue search pattern:crossing-slowmo` finds it.
 export function mergeAccepted(entries, accepted) {
   const byId = new Map(entries.map((e) => [e.id, e]));
   for (const a of accepted) {
     const type = a.type || 'clip';
-    const id = `${type}:${a.file}`;
+    const own = byId.get(a.file);
+    const id = (own && own.type === type) || type === 'unit' ? a.file : `${type}:${a.file}`;
     const e = byId.get(id) || { id, type, file: a.file, title: '', releases: [], usedBy: [], licence: '', credit: '', tags: [type], notes: '', goldens: [], budget: null, thumbSource: null };
     if (!byId.has(id)) { byId.set(id, e); entries.push(e); }
     e.status = a.status; e.date = a.date; e.curated = true;
     e.title = a.title || e.title;
-    e.tags = [...new Set([...e.tags, a.status, ...(a.tags || [])])];
+    const patterns = [].concat(a.pattern || []);
+    e.tags = [...new Set([...e.tags, a.status, ...(a.tags || []), ...patterns.map((p) => `pattern:${p}`)])];
+    if (patterns.length) e.pattern = [...new Set([...(e.pattern || []), ...patterns])];
     e.notes = first([a.note, a.owner ? `owner: ${a.owner}` : '', e.notes].filter(Boolean).join(' · '), 1200);
     if (a.owner) e.owner = a.owner;
     if (a.licence) e.licence = a.licence;
@@ -286,6 +291,7 @@ export function oneLine(e) {
 export function detail(e) {
   const L = [`${e.id}  (${e.type}${e.kind ? ' ' + e.kind : ''}${e.version ? ' ' + e.version : ''})`, `  title:   ${e.title}`];
   if (e.status) L.push(`  status:  ${e.status}${e.date ? ' ' + e.date : ''}`);
+  if (e.pattern?.length) L.push(`  pattern: ${e.pattern.join(', ')} (docs/visual-engine/lppm-patterns.md)`);
   if (e.budget) L.push(`  budget:  ${Object.entries(e.budget).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   if (e.usedBy?.length) L.push(`  used by: ${e.usedBy.join(', ')}`);
   for (const r of e.releases || []) L.push(`  release: ${r.tag} (${r.repo})${e.file ? ' / ' + e.file : ''}`);

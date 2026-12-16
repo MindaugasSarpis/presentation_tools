@@ -85,7 +85,7 @@ An entry is one of:
 - **unit** (`visual.json`, kind stage, core, scienced or spec): id, version, title, kind, budget, `usedBy`, licence, credit and its goldens.
 - **shot** and **sound**, read from `shots/<id>/shot.yaml` and `sounds/<id>/sound.yaml` when those folders exist (the render work); the catalogue runs without them.
 - **clip**: every clip of every talk's `videos/manifest.toml`, read with `git show` from outreach_talks `origin/main` (`$CATALOGUE_TALKS_REPO`, `$CATALOGUE_TALKS_REF`; no branch is switched), with its release tag and file name and the talks that play it; a library clip a deck plays by name is listed under `videos-shared`. Plates and venue zips are left out.
-- **curated** (`catalogue/accepted.yaml`): the accepted and superseded finales and sounds, each with a status, the date, a note and, where the talk's notes quote the owner on taste, his words. An entry there is merged into the manifest's clip of the same name, or added (a sound kept in git carries `source: {commit, path}`). Add an entry when the owner accepts or replaces a take.
+- **curated** (`catalogue/accepted.yaml`): the accepted and superseded finales and sounds, and the units whose looks LPPM settled, each with a status, the date, a note, the `pattern` it is a form of (`docs/visual-engine/lppm-patterns.md`; `catalogue search pattern:<name>`) and, where the talk's notes quote the owner on taste, his words. An entry there is merged into the manifest's clip of the same name, or added (a sound kept in git carries `source: {commit, path}`). Add an entry when the owner accepts or replaces a take.
 
 `search` is plain word matching; a hit on the id counts most, then the title, the tags, the notes.
 
