@@ -236,6 +236,7 @@ export async function buildSpec(unitDir, { route = 'points', theme = 'dark', max
   // the steps: a preset each
   const presetIds = (sc.presets || Object.keys(scene.presets)).filter((p) => !only || only.includes(p))
   for (const pid of presetIds) if (!scene.presets[pid]) problems.push(`scienced.presets: no preset '${pid}'`)
+  if (!presetIds.length) problems.push('no preset becomes a step (scienced.presets, --presets)')
   if (problems.length) throw new Error(`${scene.id}: ${problems.join('; ')}`)
   const nodeOf = new Map(R.parts.map((p) => [p.id, `${U}_${p.id}`]))
   const toggles = R.parts.map((p) => p.id).filter((id) => g.has(nodeOf.get(id))).map((id) => nodeOf.get(id))
