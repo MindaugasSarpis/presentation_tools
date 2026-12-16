@@ -1,0 +1,49 @@
+{
+  "source": "1d59f02747653e0e36331efae41f9ff414857d18f22c780a3ea86d6f2e58660e",
+  "tiers": {
+    "0": {
+      "total": 154103,
+      "parts": {
+        "earth": { "grains": 141431, "sha256": "07e838e0245de995ae27f207862c0a6b84dfc458b8b4020eadf7d9dcdd904e07" },
+        "limb": { "grains": 9000, "sha256": "a42bf89f85616e7b05ea1dcab460da7176f137f071731438a1c55b858d083d02" },
+        "institutes": { "grains": 111, "sha256": "866a5bf625361f7bd660892524031c31cf439e2673e321d964d5c96ffc0416e8" },
+        "ends": { "grains": 2, "sha256": "32a75e72c83a3489f7b84541dd9d052774eee79b96b117250969445101192e31" },
+        "sparks": { "grains": 1848, "sha256": "d06ce4f48593d005725429e21e34fd06b8c89122056a159798aa733dfd828596" },
+        "arcs": { "grains": 1711, "sha256": "ab7e283088bb915b69573a4bd376861697bf7a9202ba53d758e54d716a356f42" }
+      }
+    },
+    "1": {
+      "total": 154103,
+      "parts": {
+        "earth": { "grains": 141431, "sha256": "07e838e0245de995ae27f207862c0a6b84dfc458b8b4020eadf7d9dcdd904e07" },
+        "limb": { "grains": 9000, "sha256": "a42bf89f85616e7b05ea1dcab460da7176f137f071731438a1c55b858d083d02" },
+        "institutes": { "grains": 111, "sha256": "866a5bf625361f7bd660892524031c31cf439e2673e321d964d5c96ffc0416e8" },
+        "ends": { "grains": 2, "sha256": "32a75e72c83a3489f7b84541dd9d052774eee79b96b117250969445101192e31" },
+        "sparks": { "grains": 1848, "sha256": "d06ce4f48593d005725429e21e34fd06b8c89122056a159798aa733dfd828596" },
+        "arcs": { "grains": 1711, "sha256": "ab7e283088bb915b69573a4bd376861697bf7a9202ba53d758e54d716a356f42" }
+      }
+    },
+    "2": {
+      "total": 56490,
+      "parts": {
+        "earth": { "grains": 49285, "sha256": "6f46fe68fe7f4ae8c5db82c8af4bbe8040bb0558f3ab11a963870b7c9df6bb46" },
+        "limb": { "grains": 4500, "sha256": "a1f4d5ed377b829a2bee2cda59e137f628f732a710b4ef575a697d1caaf2ea5e" },
+        "institutes": { "grains": 111, "sha256": "81080d00341bee17847c646284b06fa908a4afed8eb7e815d5df0f1df2144a74" },
+        "ends": { "grains": 2, "sha256": "2cd5f0cb148fd133b84bdff046bf19cd6c5d521b5e32f088a8bda5b8d307e387" },
+        "sparks": { "grains": 1386, "sha256": "63c1818f75b78d242de20d2b781e2d6236afd8558c08d564ef5ac46caadfaecf" },
+        "arcs": { "grains": 1206, "sha256": "255e3ba947f681fd692a83be454c2dfc405ab9265d33425e775ec9b8778e1b25" }
+      }
+    },
+    "3": {
+      "total": 28371,
+      "parts": {
+        "earth": { "grains": 23779, "sha256": "61b65bc95079a9ab28e150670a46340b5c7b9f0b892049fbc12b94063e53cca4" },
+        "limb": { "grains": 2700, "sha256": "624979254317408366add7939e3882a04f19ef951d0953eea4b3606204d50fd1" },
+        "institutes": { "grains": 111, "sha256": "3fd21c8be0ace17aa9c374ebd28418693a9fbe7ec619fc218dfddbfd72f723b9" },
+        "ends": { "grains": 2, "sha256": "d17407fc1ab8295ccc9a86cbc44729db603a8e0453825d3df07853ea65f8fe62" },
+        "sparks": { "grains": 924, "sha256": "05a3a4e76274f6bd8c3e6d62f14efec0d917fd5f38a4feecf0e29933750bd8a9" },
+        "arcs": { "grains": 855, "sha256": "5e1d5760ff45c301ff4a4c881071cb460d73f43f93f09b386286c8cb78ad20b5" }
+      }
+    }
+  }
+}

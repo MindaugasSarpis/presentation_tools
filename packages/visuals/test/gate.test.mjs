@@ -423,9 +423,9 @@ test('gate: canonical JSON ignores key order only', () => {
 
 test('gate verb: a unit without scene.yaml is a usage error; the usage is in --help', () => {
   const bin = join(ROOT, 'bin', 'visuals.mjs');
-  const r = spawnSync(process.execPath, [bin, 'gate', 'globe', '--no-render'], { encoding: 'utf8' });
-  assert.equal(r.status, 2); assert.match(r.stderr, /no spec unit 'globe'/);
+  const r = spawnSync(process.execPath, [bin, 'gate', 'lis-module', '--no-render'], { encoding: 'utf8' });
+  assert.equal(r.status, 2); assert.match(r.stderr, /no spec unit 'lis-module'/);
   assert.equal(spawnSync(process.execPath, [bin, 'gate'], { encoding: 'utf8' }).status, 2);
   assert.match(spawnSync(process.execPath, [bin, '--help'], { encoding: 'utf8' }).stdout, /visuals gate ID \[--no-render\] \[--reviewed\]/);
-  assert.ok(!existsSync(join(ROOT, 'globe', 'gate.json')));
+  assert.ok(!existsSync(join(ROOT, 'lis-module', 'gate.json')));
 });

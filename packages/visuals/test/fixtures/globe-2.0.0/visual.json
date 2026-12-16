@@ -1,0 +1,474 @@
+{
+  "id": "globe",
+  "version": "2.0.0",
+  "title": "The Earth in grains with relief, LHCb's institutes lighting from CERN outward, Vilnius last and brightest, Lithuania outlined, the projects as light travelling out of Vilnius",
+  "builders": [
+    "globe"
+  ],
+  "licence": "Data: public domain (Natural Earth; NOAA ETOPO5); LHCb institutes' places from CERN's Greybook (public listing, city level), 15 of them located with OpenStreetMap Nominatim (© OpenStreetMap contributors, ODbL). Code: MIT.",
+  "credit": "Natural Earth (public domain); relief: NOAA ETOPO5 (public domain); LHCb institutes: CERN Greybook; places: Natural Earth and © OpenStreetMap contributors",
+  "inputs": [
+    {
+      "name": "ne_10m_coastline.geojson",
+      "sha256": "6f75ae0e0de157b14946e2255eb1f5486d9a13819032e26d4610852d296788f6",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_coastline.geojson",
+      "licence": "public domain (Natural Earth)",
+      "provenance": "Natural Earth v5.1.2 (tag f1890d9f152c896d250a77557a5751a93d494776); the coasts inside the detail boxes (Europe, Japan)"
+    },
+    {
+      "name": "ne_50m_coastline.geojson",
+      "sha256": "271f1c4c1908312bac6b29d158ea1356544beafc129f260005300913aa5ea283",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_coastline.geojson",
+      "licence": "public domain (Natural Earth)",
+      "provenance": "Natural Earth v5.1.2 (tag f1890d9f152c896d250a77557a5751a93d494776); the coasts elsewhere"
+    },
+    {
+      "name": "ne_10m_land.geojson",
+      "sha256": "1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+      "licence": "public domain (Natural Earth)",
+      "provenance": "Natural Earth v5.1.2 (tag f1890d9f152c896d250a77557a5751a93d494776); which land points are kept inside the detail boxes"
+    },
+    {
+      "name": "ne_50m_land.geojson",
+      "sha256": "e874b27a51d146452be360cafb3cc50c86001074a67d534113e6534682f9826b",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_land.geojson",
+      "licence": "public domain (Natural Earth)",
+      "provenance": "Natural Earth v5.1.2 (tag f1890d9f152c896d250a77557a5751a93d494776); which land points are kept elsewhere"
+    },
+    {
+      "name": "ne_10m_lakes.geojson",
+      "sha256": "2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_lakes.geojson",
+      "licence": "public domain (Natural Earth)",
+      "provenance": "Natural Earth v5.1.2 (tag f1890d9f152c896d250a77557a5751a93d494776); lake shores, and no land grain inside a lake"
+    },
+    {
+      "name": "ne_10m_admin_0_countries.geojson",
+      "sha256": "239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_0_countries.geojson",
+      "licence": "public domain (Natural Earth)",
+      "provenance": "Natural Earth v5.1.2 (tag f1890d9f152c896d250a77557a5751a93d494776); only Lithuania's polygons (ADM0_A3 LTU: the mainland and its part of the Curonian Spit) are read: their rings and which land grains lie inside them. No other border is drawn"
+    },
+    {
+      "name": "ETOPO5.DAT",
+      "sha256": "471d3dd534144aa9a6551fe3e76320a06a45dade6fd8d45f7d6ad981d59f93c3",
+      "url": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO5/TOPO/ETOPO5/ETOPO5.DAT",
+      "licence": "public domain (US Government work, NOAA National Geophysical Data Center)",
+      "provenance": "ETOPO5, 5-minute gridded elevation (Data Announcement 88-MGG-02, Digital relief of the Surface of the Earth, NOAA NGDC, Boulder, Colorado, 1988); the big-endian file, 2160 x 4320 int16 from 90N 0E, fetched 15 Dec 2026. The land grains' height and hillshade"
+    },
+    {
+      "name": "globe-base.json",
+      "sha256": "02460ae113aea8f81406f901439820fdf7e23b65d7c5a71b1a8c79128ed2def2",
+      "path": "input/globe-base.json",
+      "licence": "public domain (Natural Earth 1:50m coasts, 1:110m land); public institute places, 15 of them from OpenStreetMap Nominatim (© OpenStreetMap contributors, ODbL)",
+      "provenance": "talks/2026_12_21_LPPM/public/data/globe.json at outreach_talks 956435c, before the 13 Dec re-bake: Innoday's globe of 21 Oct 2026 (coast 1:50m v5.1.2, land 1:110m; 111 LHCb institutes at 92 places from CERN's Greybook API, retrieved 2026-10-21; places from Natural Earth 1:10m populated places and OpenStreetMap Nominatim). Since 2.0.0 the bake reads only its institutes (`inst`, `count`)."
+    }
+  ],
+  "bake": {
+    "cmd": [
+      "{python}",
+      "{dir}/bake/globe.py",
+      "{indir}",
+      "{in:globe-base.json}",
+      "{out:globe.bin}"
+    ],
+    "tools": {
+      "python": "3.14 (outreach_talks env)",
+      "numpy": "2.5.0",
+      "matplotlib": "3.11.0",
+      "scipy": "1.18.0"
+    },
+    "seed": 7,
+    "note": "numpy RandomState(7) for every draw; matplotlib's point-in-polygon; scipy's cKDTree for the Poisson-disc passes (single-threaded).",
+    "outputs": {
+      "globe.bin": "globe-{version}.bin"
+    }
+  },
+  "data": {
+    "globe-2.0.0.bin": {
+      "release": "visuals-data",
+      "size": 1143776,
+      "sha256": "52a2a8899fc0f00fa13599b87da6834d8056a31e11162b821743fbacec1049ce",
+      "from": "visuals bake globe, 2026-12-15"
+    }
+  },
+  "object": {
+    "type": "globe",
+    "src": "visual-data/globe-2.0.0.bin",
+    "radius": 3.8,
+    "tilt": 26,
+    "roll": -8,
+    "lon": 30,
+    "turn": 14,
+    "turnTau": 34,
+    "creep": 0.03,
+    "size": 1,
+    "coast": 1,
+    "land": 1,
+    "relief": 1,
+    "graticule": 1,
+    "lakes": 1,
+    "atmosphere": 1,
+    "outlineGain": 1,
+    "lithuania": 1,
+    "color": "#c4dcff",
+    "hot": "#eef3ff",
+    "lit": "#ffffff",
+    "light": [
+      -0.45,
+      0.5,
+      0.74
+    ],
+    "night": 0.5,
+    "grains": 154100,
+    "delay": 1.5,
+    "arcsDelay": 0.3,
+    "sparks": 0.75,
+    "instSpan": 4.2,
+    "instCore": 3.8,
+    "instDim": 0.2,
+    "beacon": 3.8,
+    "arcsLon": 18,
+    "arcsHold": 1.6,
+    "arcsTurn": 6.5,
+    "focusLon": 60,
+    "sway": 2,
+    "swayPeriod": 90,
+    "from": [
+      25.28,
+      54.69
+    ],
+    "arcs": [
+      {
+        "to": [
+          136.91,
+          35.18
+        ],
+        "lift": 0.24,
+        "side": 0,
+        "delay": 0,
+        "travel": 5,
+        "period": 7.5
+      },
+      {
+        "to": [
+          4.35,
+          50.85
+        ],
+        "lift": 0.05,
+        "side": 0,
+        "delay": 0.9,
+        "travel": 1.2,
+        "period": 3.4
+      },
+      {
+        "to": [
+          4.35,
+          50.85
+        ],
+        "lift": 0.085,
+        "side": 0.015,
+        "dash": true,
+        "delay": 1.6,
+        "travel": 1.4
+      },
+      {
+        "to": [
+          4.35,
+          50.85
+        ],
+        "lift": 0.12,
+        "side": -0.015,
+        "dash": true,
+        "delay": 2,
+        "travel": 1.4
+      }
+    ],
+    "arcSize": 1
+  },
+  "steps": {
+    "globe": 1
+  },
+  "presets": {
+    "wide": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 13,
+      "yaw": 0,
+      "pitch": 0,
+      "steps": {
+        "globe": 1
+      },
+      "note": "the whole Earth"
+    },
+    "europe": {
+      "at": [
+        0,
+        1.85,
+        0
+      ],
+      "dist": 6.5,
+      "yaw": 0,
+      "pitch": 2,
+      "steps": {
+        "globe": 1
+      },
+      "path": [
+        [
+          0,
+          {
+            "dist": 7.1,
+            "yaw": 0,
+            "pitch": 2
+          }
+        ],
+        [
+          64,
+          {
+            "dist": 6.5,
+            "yaw": 0,
+            "pitch": 2
+          }
+        ]
+      ],
+      "note": "LPPM slide 6 (the owner, 8 Dec: 'focus on europe - earth spanning the frame'): close on Europe, a slow push in while the globe turns"
+    },
+    "arcs": {
+      "at": [
+        0,
+        1.25,
+        0
+      ],
+      "dist": 7.7,
+      "yaw": 4,
+      "pitch": 8,
+      "steps": {
+        "globe": 2
+      },
+      "path": [
+        [
+          0,
+          {
+            "at": [
+              0,
+              1.85,
+              0
+            ],
+            "dist": 6.6,
+            "yaw": 0,
+            "pitch": 2
+          }
+        ],
+        [
+          1.9,
+          {
+            "at": [
+              0,
+              1.85,
+              0
+            ],
+            "dist": 6.4,
+            "yaw": 0,
+            "pitch": 2
+          }
+        ],
+        [
+          8.6,
+          {
+            "at": [
+              0,
+              1.25,
+              0
+            ],
+            "dist": 7.9,
+            "yaw": 4,
+            "pitch": 8
+          }
+        ],
+        [
+          60,
+          {
+            "at": [
+              0,
+              1.25,
+              0
+            ],
+            "dist": 7.7,
+            "yaw": 4,
+            "pitch": 8
+          }
+        ]
+      ],
+      "note": "LPPM slide 9 (projects): close on Europe as the arcs leave Vilnius, then back and east after the long one, to Vilnius and Japan in one view"
+    },
+    "arcs-wide": {
+      "at": [
+        0,
+        1.25,
+        0
+      ],
+      "dist": 7.7,
+      "yaw": 4,
+      "pitch": 8,
+      "steps": {
+        "globe": 2
+      },
+      "note": "where `arcs` comes to rest"
+    }
+  },
+  "budget": {
+    "grains": 154100,
+    "drawCalls": 3,
+    "frameMs": 8,
+    "tiers": {
+      "0": 154100,
+      "1": 154100,
+      "2": 56500,
+      "3": 28400
+    },
+    "notes": "Tier 0 and 1 draw every grain (the show machine, an M-series Mac, starts at tier 1, so the designed look is kept within the stage's 160 000 there): 141 431 from the bake, 9 000 in the halo, 113 nodes, about 3 600 in the sparks and the arcs. Tier 2 and 3 thin by the bake's ranks, each grain then larger: the land at rank < 100 and < 44 (a Poisson-disc order: even at any threshold), a line's grains at rank < 64 and < 32 (every 4th and every 8th along it). Probe on d3d12 (RTX 5080): 60 fps at tier 0 and at tier 2 (capped by the display), as 1.0.0. On llvmpipe (a CPU renderer, the proxy for a weak GPU here) at 1600x900: 12 to 14 fps at tier 0 (1.0.0: 13.5 to 14, with 61 000 grains), 19.5 to 21.5 fps at tier 2. Not measured on an Intel UHD 620 or on the Mac. `frameMs` is the brief's limit for a weak laptop GPU, a target, not a measurement."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_12_21_LPPM",
+      "branch": "talk/lppm",
+      "how": "`type: globe` in public/data/space.json (the library's, since globe 2.0.0; before: setup/globe.js as `collab-globe` with its own data); slides 6 and 9",
+      "pin": "slidev-videos#visuals-v0.7.0"
+    },
+    {
+      "talk": "2026_00_00_MasterTalk",
+      "branch": "talk/mastertalk",
+      "how": "setup/globe.js @ 9ea9c10 (LPPM's ancestor) with Innoday's 1:50m globe.json",
+      "pin": "slidev-videos#v1.0.0-rc.8"
+    },
+    {
+      "talk": "2026_10_23_Innoday",
+      "branch": "main",
+      "how": "the original setup/globe.js (df30e62) with a photo and a latch; delivered",
+      "pin": "slidev-videos#v0.8.3"
+    },
+    {
+      "talk": "2026_11_18_Tokyo, 2026_12_02_Licejus",
+      "branch": "main / talk/tokyo",
+      "how": "their own copy (Tokyo's: a tour, a strand, a pentaquark) and Innoday's globe.json with 3 cities and Japan at 1:10m",
+      "pin": "slidev-videos#v0.11.0"
+    }
+  ],
+  "export": {
+    "scienced": {
+      "slug": "lhcb-collaboration-globe",
+      "title": "TODO: where LHCb's institutes are",
+      "groups": {
+        "coast": {
+          "name": "coasts"
+        },
+        "lakes": {
+          "name": "lakes"
+        },
+        "land": {
+          "name": "land"
+        },
+        "land_mid": {
+          "name": "land_eurasia"
+        },
+        "land_far": {
+          "name": "land_world"
+        },
+        "lithuania_land": {
+          "name": "lithuania_land"
+        },
+        "graticule": {
+          "name": "graticule"
+        },
+        "cores": {
+          "name": "institutes"
+        },
+        "vilnius": {
+          "name": "vilnius"
+        },
+        "outline": {
+          "name": "lithuania"
+        },
+        "arcs": {
+          "name": "arcs"
+        }
+      },
+      "show": {
+        "wide": [
+          "coasts",
+          "lakes",
+          "land",
+          "land_eurasia",
+          "land_world",
+          "lithuania_land",
+          "graticule",
+          "institutes",
+          "vilnius",
+          "lithuania",
+          "globe_body"
+        ],
+        "europe": [
+          "coasts",
+          "lakes",
+          "land",
+          "land_eurasia",
+          "land_world",
+          "lithuania_land",
+          "graticule",
+          "institutes",
+          "vilnius",
+          "lithuania",
+          "globe_body"
+        ],
+        "arcs-wide": [
+          "coasts",
+          "lakes",
+          "land",
+          "land_eurasia",
+          "land_world",
+          "lithuania_land",
+          "graticule",
+          "institutes",
+          "vilnius",
+          "lithuania",
+          "globe_body",
+          "arcs"
+        ]
+      },
+      "sources": [
+        {
+          "title": "Natural Earth (public domain): coastlines and land",
+          "url": "https://www.naturalearthdata.com/"
+        },
+        {
+          "title": "LHCb institutes: CERN Greybook (city level)",
+          "url": "https://greybook.cern.ch/"
+        }
+      ],
+      "credits": "Coastlines and land: Natural Earth (public domain). The places of LHCb's institutes: CERN Greybook, at city level (Natural Earth populated places and OpenStreetMap Nominatim, © OpenStreetMap contributors). Made with slidev-addon-visuals.",
+      "sha256": {
+        "points-dark": "4d781c3cae7053b28f5f99cfdc79237ac457939194dcce4b8eddff00fdfaf1c0",
+        "instanced-dark": "ef9f796475ba06e52df3453461fa0274359cfc8d178700fcbd045338e69a69cb",
+        "points-light": "d5fff7d53a2012e038a9decb7a0c104917cd1f18d625b9d150776943abe03d2e"
+      }
+    }
+  },
+  "published": {
+    "globe-1.0.0.json": {
+      "release": "visuals-data",
+      "size": 519099,
+      "sha256": "3a09b5e769c27dd3f2f98b4744621d6b78cb38dbd08345b68143e8f311b4b5ee",
+      "from": "bake output globe.json; identical to talks/2026_12_21_LPPM/public/data/globe.json @ 188430c"
+    },
+    "globe-1.0.0-lithuania.json": {
+      "release": "visuals-data",
+      "size": 5417,
+      "sha256": "e5cfe8d45f8d99be9d9e4c0a881b9cd5b5506ceb7c65efcfc697d40703f6a963",
+      "from": "input/lithuania-lonlat.json, copied"
+    }
+  }
+}

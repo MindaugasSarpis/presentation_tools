@@ -1,0 +1,343 @@
+{
+  "spec": 1,
+  "source": "1d59f02747653e0e36331efae41f9ff414857d18f22c780a3ea86d6f2e58660e",
+  "id": "globe",
+  "version": "2.0.1",
+  "title": "The Earth in grains with relief, LHCb's institutes lighting from CERN outward, Vilnius last and brightest, Lithuania outlined, the projects as light travelling out of Vilnius",
+  "licence": "Data: public domain (Natural Earth; NOAA ETOPO5); LHCb institutes' places from CERN's Greybook (public listing, city level), 15 of them located with OpenStreetMap Nominatim (© OpenStreetMap contributors, ODbL). Code: MIT.",
+  "credit": "Natural Earth (public domain); relief: NOAA ETOPO5 (public domain); LHCb institutes: CERN Greybook; places: Natural Earth and © OpenStreetMap contributors",
+  "type": "globe",
+  "name": "globe",
+  "seed": 20261215,
+  "rng": "shared",
+  "inputs": {
+    "earth": {
+      "file": "globe-2.0.0.bin",
+      "release": "visuals-data",
+      "size": 1143776,
+      "sha256": "52a2a8899fc0f00fa13599b87da6834d8056a31e11162b821743fbacec1049ce",
+      "from": "visuals bake globe, 2026-12-15",
+      "src": "$src",
+      "layout": { "magic": "GLBE", "header": "json", "stride": 8, "count": "count" },
+      "licence": "public domain (Natural Earth; NOAA ETOPO5); LHCb institutes' places from CERN's Greybook, 15 located with OpenStreetMap Nominatim (© OpenStreetMap contributors, ODbL)",
+      "provenance": "`visuals bake globe` (bake/globe.py over the inputs in visual.json), 15 Dec 2026: 141 431 grains of 8 bytes (lon, lat in hundredths of a degree; kind + 8 × spacing, two values, a thinning rank) after a JSON header with the 111 institutes at 92 places. `visuals check globe` reproduces it byte for byte."
+    }
+  },
+  "params": {
+    "src": "visual-data/globe-2.0.0.bin",
+    "radius": 3.8,
+    "tilt": 26,
+    "roll": -8,
+    "lon": 30,
+    "turn": 14,
+    "turnTau": 34,
+    "creep": 0.03,
+    "size": 1,
+    "coast": 1,
+    "land": 1,
+    "relief": 1,
+    "graticule": 1,
+    "lakes": 1,
+    "atmosphere": 1,
+    "outlineGain": 1,
+    "lithuania": 1,
+    "color": "#c4dcff",
+    "hot": "#eef3ff",
+    "lit": "#ffffff",
+    "light": [-0.45, 0.5, 0.74],
+    "night": 0.5,
+    "grains": 154100,
+    "delay": 1.5,
+    "arcsDelay": 0.3,
+    "sparks": 0.75,
+    "instSpan": 4.2,
+    "instCore": 3.8,
+    "instDim": 0.2,
+    "beacon": 3.8,
+    "arcsLon": 18,
+    "arcsHold": 1.6,
+    "arcsTurn": 6.5,
+    "focusLon": 60,
+    "sway": 2,
+    "swayPeriod": 90,
+    "from": [25.28, 54.69],
+    "arcs": [
+      { "to": [136.91, 35.18], "lift": 0.24, "side": 0, "delay": 0, "travel": 5, "period": 7.5 },
+      { "to": [4.35, 50.85], "lift": 0.05, "side": 0, "delay": 0.9, "travel": 1.2, "period": 3.4 },
+      { "to": [4.35, 50.85], "lift": 0.085, "side": 0.015, "dash": true, "delay": 1.6, "travel": 1.4 },
+      { "to": [4.35, 50.85], "lift": 0.12, "side": -0.015, "dash": true, "delay": 2, "travel": 1.4 }
+    ],
+    "arcSize": 1,
+    "hub": null
+  },
+  "let": {
+    "tVil": { "add": ["$instSpan", 0.7] },
+    "lightsBusy": { "add": [0.9, "$tVil", 2.7] },
+    "tau": { "max": [1, "$turnTau"] },
+    "swayP": { "max": [10, "$swayPeriod"] },
+    "arcsOver": { "max": [0.5, "$arcsTurn"] },
+    "core": { "max": [0.5, "$instCore"] },
+    "beaconS": { "max": [1.5, "$beacon"] }
+  },
+  "frame": {
+    "earth": {
+      "sphere": { "radius": "$radius", "tilt": "$tilt", "roll": "$roll" }
+    }
+  },
+  "parts": [
+    {
+      "id": "earth",
+      "role": "context",
+      "form": "points",
+      "look": "crisp",
+      "note": "the bake's grains in their groups; they appear outward from Vilnius as the form rises, Lithuania's lighting with Vilnius",
+      "channels": { "level": "reveal", "lit": "lit" },
+      "thin": false,
+      "from": "earth.records",
+      "record": { "lonlat": "int16", "per": 100, "bytes": 4 },
+      "group": { "byte": 0, "mod": 8 },
+      "spacing": { "byte": 0, "div": 8, "unit": 0.015 },
+      "rank": 3,
+      "ranks": {
+        "of": 256,
+        "area": [256, 256, 100, 44],
+        "line": [256, 256, 64, 32],
+        "areaGain": 0.45,
+        "lineGain": 0.3
+      },
+      "reveal": { "from": "$from" },
+      "light": "$light",
+      "night": "$night",
+      "scale": "$size",
+      "colors": { "base": "$color", "hot": "$hot", "lit": "$lit" },
+      "groups": {
+        "coast": { "kind": 0, "size": 2, "alpha": 0.85, "gain": "$coast", "overlap": "line", "lift": 1.002 },
+        "land": {
+          "kind": 1,
+          "size": { "spacing": 0.155, "power": 0.4, "at": 1.6 },
+          "relief": { "gain": "$relief" },
+          "gain": "$land",
+          "overlap": "area",
+          "lag": 0.1
+        },
+        "graticule": { "kind": 2, "size": 1.2, "alpha": 0.3, "gain": "$graticule", "thin": "line", "lag": 0.15 },
+        "outline": {
+          "kind": 5,
+          "size": 2.4,
+          "alpha": 1.15,
+          "gain": "$outlineGain",
+          "color": "lit",
+          "overlap": "line",
+          "lift": 1.004,
+          "lit": { "scale": [0.5, 1] }
+        },
+        "lithuania": {
+          "kind": 6,
+          "size": { "spacing": 0.155, "power": 0.4, "at": 1.6 },
+          "relief": { "gain": "$relief" },
+          "gain": "$land",
+          "overlap": "area",
+          "lit": { "size": 1.4, "alpha": 0.42, "gain": "$lithuania", "mix": 0.8 }
+        },
+        "lakes": { "kind": 7, "size": 1.5, "alpha": 0.5, "gain": "$lakes", "overlap": "line", "lift": 1.002 }
+      }
+    },
+    {
+      "id": "limb",
+      "role": "context",
+      "form": "limb",
+      "look": "crisp",
+      "note": "the rim as the camera sees it, a thin line and a faint glow beyond, brighter on the lit side (2.0.0's halo; `atmosphere` is its gain)",
+      "channels": { "level": "reveal" },
+      "count": 9000,
+      "tiers": [1, 1, 0.5, 0.3],
+      "gain": "$atmosphere",
+      "light": "$light",
+      "scale": "$size",
+      "colors": { "base": "$color", "hot": "$hot", "lit": "$lit" },
+      "ranks": {
+        "of": 256,
+        "area": [256, 256, 100, 44],
+        "line": [256, 256, 64, 32],
+        "areaGain": 0.45,
+        "lineGain": 0.3
+      }
+    },
+    {
+      "id": "institutes",
+      "role": "principle",
+      "form": "nodes",
+      "look": "glow",
+      "note": "LHCb's institutes lighting from CERN outward, Vilnius last (the sequence-light's nodes)",
+      "channels": { "level": "rise", "clock": "lights", "dim": "dim", "lit": "lit" },
+      "thin": false,
+      "from": "earth.head.inst",
+      "per": 100,
+      "hub": "$hub",
+      "span": "$instSpan",
+      "last": { "field": "v", "after": 0.7 },
+      "core": "$core",
+      "beacon": "$beaconS",
+      "colors": { "base": "$color", "hot": "$hot", "lit": "$lit" }
+    },
+    {
+      "id": "ends",
+      "role": "principle",
+      "form": "arc-ends",
+      "look": "glow",
+      "note": "a solid arc's far end, pulsing as each packet lands",
+      "channels": { "level": "arcs.fade", "clock": "arcs" },
+      "thin": false,
+      "from": "$from",
+      "arcs": "$arcs",
+      "core": "$core",
+      "colors": { "base": "$color", "hot": "$hot", "lit": "$lit" }
+    },
+    {
+      "id": "sparks",
+      "role": "principle",
+      "form": "sparks",
+      "look": "glow",
+      "note": "a spark from CERN to each institute as it lights (the sequence-light's sparks)",
+      "channels": { "level": "rise", "clock": "lights" },
+      "of": "institutes",
+      "gain": "$sparks",
+      "tiers": [1, 1, 0.75, 0.5],
+      "colors": { "base": "$color", "hot": "$hot", "lit": "$lit" }
+    },
+    {
+      "id": "arcs",
+      "role": "principle",
+      "form": "arc",
+      "look": "glow",
+      "note": "the projects out of Vilnius, packets on solid arcs, drifting dashes on dashed ones (packets-on-arcs)",
+      "channels": { "level": "arcs.fade", "clock": "arcs" },
+      "thin": false,
+      "from": "$from",
+      "arcs": "$arcs",
+      "track": { "tiers": [1, 1, 0.7, 0.5] },
+      "packets": { "count": 70, "tiers": [1, 1, 0.75, 0.5] },
+      "size": "$arcSize",
+      "colors": { "base": "$color", "hot": "$hot", "lit": "$lit" }
+    }
+  ],
+  "anchors": {
+    "vilnius": { "lonlat": "$from", "lift": 1.006 }
+  },
+  "sequence": {
+    "rise": { "over": 1.9, "reveal": 1.2 },
+    "clocks": {
+      "lights": { "at": 0.9, "busy": "$lightsBusy" },
+      "arcs": {
+        "at": 1.3,
+        "fade": 0.9,
+        "busy": { "part": "arcs", "plus": 0.8 }
+      }
+    },
+    "lit": { "clock": "lights", "after": "$tVil", "rate": 2.2 },
+    "dim": { "rate": 2.5 },
+    "far": { "from": 40, "over": 25 }
+  },
+  "steps": {
+    "0": { "show": "none" },
+    "1": {
+      "show": "all",
+      "form": { "delay": "$delay" },
+      "turn": { "from": "$lon", "by": "$turn", "tau": "$tau", "creep": "$creep" },
+      "note": "the Earth appears outward from Europe, the institutes light from CERN, Vilnius last; the globe turns and creeps on"
+    },
+    "2": {
+      "show": "all",
+      "form": { "delay": "$arcsDelay", "whole": true },
+      "dim": "$instDim",
+      "run": ["arcs"],
+      "turn": {
+        "to": "$focusLon",
+        "hold": "$arcsHold",
+        "over": "$arcsOver",
+        "sway": { "deg": "$sway", "period": "$swayP" },
+        "start": "$arcsLon"
+      },
+      "note": "the institutes step back, the arcs leave Vilnius with Europe in front, then the globe turns after the long one and sways there"
+    }
+  },
+  "budget": {
+    "grains": 154103,
+    "drawCalls": 2,
+    "frameMs": { "weak": 8, "strong": 4 },
+    "notes": "Counted in scene.lock.json: 154 103 at tier 0 and 1, 56 490 at tier 2, 28 371 at tier 3 (2.0.0 said 154 100, 56 500, 28 400, rounded). Tier 0 and 1 draw every grain (the show machine, an M-series Mac, starts at tier 1, so the designed look is kept within the stage's 160 000 there): 141 431 from the bake, 9 000 in the limb, 113 nodes, the sparks and the arcs. Tier 2 and 3 thin by the bake's ranks, each grain then larger: the land at rank < 100 and < 44 (a Poisson-disc order: even at any threshold), a line's grains at rank < 64 and < 32 (every 4th and every 8th along it); 2.0.0 sent every grain and hid the others in its shader, 2.0.1 does not send them. Two draw calls (2.0.0: three; its light and its nodes are one glow program now). `weak` is the brief's limit for a weak laptop GPU, a target, not a measurement."
+  },
+  "lint": {
+    "allow": [
+      {
+        "rule": "context-share",
+        "why": "The Earth is the map the institutes and the arcs are placed on: 141 431 baked grains of coast, land, lakes, graticule and Lithuania, and the limb's 9 000, against 3 672 of nodes, sparks and arcs. 2.0.0's picture, kept on purpose (the owner picked it on 15 Dec: 'focus on europe - earth spanning the frame', 'sharper globe points'); the principle reads through brightness and motion, not count: the nodes are 2.3 to 4 times a land grain's size with a halo, and the arcs move."
+      }
+    ]
+  },
+  "presets": {
+    "wide": {
+      "at": [0, 0, 0],
+      "dist": 13,
+      "yaw": 0,
+      "pitch": 0,
+      "steps": { "globe": 1 },
+      "note": "the whole Earth"
+    },
+    "europe": {
+      "at": [0, 1.85, 0],
+      "dist": 6.5,
+      "yaw": 0,
+      "pitch": 2,
+      "steps": { "globe": 1 },
+      "path": [
+        [
+          0,
+          { "dist": 7.1, "yaw": 0, "pitch": 2 }
+        ],
+        [
+          64,
+          { "dist": 6.5, "yaw": 0, "pitch": 2 }
+        ]
+      ],
+      "note": "LPPM slide 6 (the owner, 8 Dec: 'focus on europe - earth spanning the frame'): close on Europe, a slow push in while the globe turns"
+    },
+    "arcs": {
+      "at": [0, 1.25, 0],
+      "dist": 7.7,
+      "yaw": 4,
+      "pitch": 8,
+      "steps": { "globe": 2 },
+      "path": [
+        [
+          0,
+          { "at": [0, 1.85, 0], "dist": 6.6, "yaw": 0, "pitch": 2 }
+        ],
+        [
+          1.9,
+          { "at": [0, 1.85, 0], "dist": 6.4, "yaw": 0, "pitch": 2 }
+        ],
+        [
+          8.6,
+          { "at": [0, 1.25, 0], "dist": 7.9, "yaw": 4, "pitch": 8 }
+        ],
+        [
+          60,
+          { "at": [0, 1.25, 0], "dist": 7.7, "yaw": 4, "pitch": 8 }
+        ]
+      ],
+      "note": "LPPM slide 9 (projects): close on Europe as the arcs leave Vilnius, then back and east after the long one, to Vilnius and Japan in one view"
+    },
+    "arcs-wide": {
+      "at": [0, 1.25, 0],
+      "dist": 7.7,
+      "yaw": 4,
+      "pitch": 8,
+      "steps": { "globe": 2 },
+      "note": "where `arcs` comes to rest"
+    }
+  },
+  "thin": { "ref": 300000, "power": 1 },
+  "defaultStep": 1,
+  "targets": ["stage"]
+}

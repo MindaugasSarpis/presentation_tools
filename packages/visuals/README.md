@@ -415,13 +415,24 @@ A spec has:
   `count × min(1, budget / ref) ^ power`. `thin: false` on a part keeps
   its count.
 - `inputs`: `{ path, sha256, licence, provenance }` (JSON, up to 256 KB,
-  written into `scene.json`) or `{ data, licence, provenance }`.
+  written into `scene.json`), `{ data, licence, provenance }`, or a data
+  file on a release, `{ file, release, sha256, size, layout, src?, from?,
+  licence, provenance }` (`lib/engine/inputs.js`): read from the visuals
+  cache by the compiler (`visuals compile` fetches it), fetched by the stage
+  as the builder starts, listed in `visual.json`'s `data`. Its header and its
+  records are input paths: `earth.head.inst`, `earth.records`.
 - `params`: the object's fields a talk may set, with their defaults.
 - `let`: named values worked out from params and inputs.
 - `frame`: how an input's 2D `[u, v]` becomes the object's frame
-  (`{ east: x, north: -z, scale }`).
+  (`{ east: x, north: -z, scale }`), or a sphere (`{ sphere: { radius,
+  tilt, roll } }`: places in `[lon, lat]` degrees, turned by a step's
+  `turn`; an anchor there is `{ lonlat, lift }`).
 - `parts`, `anchors`, `steps`, `labels`, `presets`, `budget`, `lint`,
   `targets`, `usedBy`.
+- `sequence`: a forming sequence (`lib/engine/sequence.js`, below).
+- `visual`: fields that go into `visual.json` as they are: `object` (the
+  object it shows, when not every param: each key a param at its default),
+  a baked unit's `inputs` and `bake`, `export`, `published`.
 
 **Values.** These forms work wherever a part, a `let`, an anchor or a step
 takes a value:
@@ -440,7 +451,10 @@ References are kept in `scene.json`, so a talk's own fields still count.
 **Parts.** Every part has `id` (`^[a-z][a-z0-9_]{0,39}$`), `role`
 (`principle`, `context` or `label`; nothing else) and `form`. It may also
 have `look` (default `grains`), `motion`, `show: [k, …]` (the bus values
-it shows at), `thin`, `frame` and `note`. The form's own fields:
+it shows at), `thin`, `tiers: [f0, f1, f2, f3]` (its count factor per tier,
+in place of `thin`), `channels` (a sequence's), `frame` and `note`. A form
+asks `env.count(n[, factor])` for every group of grains it draws. The
+form's own fields:
 
 | form | grains | fields |
 |---|---|---|
@@ -449,10 +463,22 @@ it shows at), `thin`, `frame` and `note`. The form's own fields:
 | `ring` | a circle, dashed, jittered; with `motion: { orbit }` going round in lanes | `centre`, `radius`, `count`, `y`, `dash: { count, duty }`, `jitter: { radial, y }`, `color`, `alpha`, `size` |
 | `column` | vertical shafts | `at` (a point or a list) or `around: { centre, radius, count, phase }`, `depth`, `top`, `count` (each), `jitter`, `taper: [a, b]`, `color`, `alpha`, `size` |
 | `cluster` | a Gaussian knot | `at`, `y`, `sigma`, `count`, `color`, `alpha`, `size` |
+| `points` | a data file's records on a sphere, in groups (look `crisp`) | `from: <input>.records`, `record`, `group`, `spacing`, `rank`, `ranks`, `groups: { <name>: { kind, size, alpha, gain, relief?, color?, overlap?, thin?, lift?, lag?, lit? } }`, `reveal`, `light`, `night`, `scale`, `colors` |
+| `limb` | the rim of a sphere as the camera sees it (look `crisp`) | `count`, `share`, `depth`, `glow`, `gain`, `light`, `scale`, `colors`, `ranks`, `alpha`, `shade`, `day`, `size`, `tint` |
+| `nodes` | places lighting in order from a hub, the last after the others (look `glow`) | `from`, `per`, `hub`, `match`, `at`, `span`, `power`, `last`, `cluster`, `core`, `beacon`, `colors` |
+| `sparks` | a spark from the hub to each node of a `nodes` part as it lights | `of`, `gain`, `grains`, `fly`, `tail`, `lift`, `side`, `colors` |
+| `arc` | lifted great-circle arcs from a place, a track each, packets on the solid ones | `from`, `arcs: [{ to, lift?, side?, dash?, delay?, travel?, period?, tail? }]`, `track`, `packets`, `size`, `colors`; anchors `arc<k>`, `to<k>` |
+| `arc-ends` | a node at each solid arc's end, pulsing as a packet lands | `from`, `arcs`, `core`, `beacon`, `colors` |
+
+`sequence-light` and `packets-on-arcs` (design §3.8) are, for now, these
+forms written out in a spec (globe's `institutes` + `sparks`, `arcs` +
+`ends`): this branch has no recipe mechanism.
 
 | look | what |
 |---|---|
 | `grains` | `lib/grains.js`: a soft additive disc, a slow shallow twinkle, a near fade |
+| `crisp` | a small disc with a one-pixel edge, sub-pixel coverage, on a sphere: a surface's groups, the limb (`lib/engine/looks/crisp.js`) |
+| `glow` | a core, a halo and a ring for nodes; comets, tracks and packets on arcs (`lib/engine/looks/glow.js`) |
 
 | motion | what |
 |---|---|
@@ -470,6 +496,16 @@ it. A state is:
   and fro about a vertical axis;
 - `timeline: [{ at, show, over }]`: parts come up in order on each
   arrival, with `api.busy` true until the last one is up.
+
+**A forming sequence** (`sequence`, `lib/engine/sequence.js`; drawn by
+`lib/engine/stage-forming.js`, on a sphere frame): `rise: { over, reveal }`,
+`clocks: { <name>: { at, fade?, busy? } }`, `lit: { clock, after, rate }`,
+`dim: { rate }`, `far: { from, over }`. A step state then takes `form: {
+delay, whole }` (arriving from hidden), `turn` (`{ from, by, tau, creep }` or
+`{ to, hold, over, sway, start }`, `lib/engine/motions/turn.js`), `dim`, and
+`run: [clock]`; `show: none` hides it at once. A part names the channels
+that drive it: `channels: { level, clock, dim, lit }` (levels `rise`,
+`reveal`, `lit`, `dim`, `<clock>.fade`). globe is the worked example.
 
 **Presets.** Presets use the library's format. A `path` may be a
 generator, which the compiler turns into keys:
