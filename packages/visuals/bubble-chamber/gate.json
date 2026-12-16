@@ -1,0 +1,129 @@
+{
+  "unit": "bubble-chamber",
+  "version": "1.0.1",
+  "at": "2026-12-16T06:16:05.868Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 160 parts (budget 160), 14 motions (budget 14), 80972 triangles (budget 80972), 1164072 bytes (budget 1164072), 14 steps, 24 toggles",
+      "details": {
+        "route": "draft",
+        "used": {
+          "parts": 160,
+          "motions": 14,
+          "triangles": 80972,
+          "bytes": 1164072,
+          "steps": 14,
+          "toggles": 24
+        },
+        "budget": {
+          "parts": 160,
+          "motions": 14,
+          "triangles": 80972,
+          "bytes": 1164072,
+          "notes": "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark."
+        },
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "4 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "bubble-chamber/an-event.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "bubble-chamber/legacy.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "bubble-chamber/magnetic-field.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "bubble-chamber/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s), 4 allowed, not run: busy-behind-label",
+      "details": {
+        "findings": [
+          {
+            "rule": "part-count",
+            "level": "warning",
+            "message": "160 parts, over 12: a schematic shows few things",
+            "allowed": true,
+            "why": "A Scienced draft of the whole machine: 160 solid parts at Scienced's limit, most of them anchors, tracks and bubbles; a step shows a few of its toggles at a time"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "160 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "legacy",
+            "message": "golden legacy: 42.5 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "magnetic-field",
+            "message": "golden magnetic-field: 16.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "overview",
+            "message": "golden overview: 37.9 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "busy-behind-label",
+            "level": "skipped",
+            "message": "the spec has labels, but no golden/labels.json gives their boxes: the picture behind them is not judged"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "lint rule busy-behind-label not run: the spec has labels, but no golden/labels.json gives their boxes: the picture behind them is not judged",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+    ]
+  },
+  "git": {
+    "head": "89cd3e77b4704f7fbe6511876029b11df5490f60",
+    "base": null
+  },
+  "render": true,
+  "file": "gate.json"
+}

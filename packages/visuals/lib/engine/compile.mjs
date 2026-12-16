@@ -19,6 +19,8 @@
 // `data` lists it. A spec's `visual: { object?, inputs?, bake?, export?, published? }` goes into visual.json as it is:
 // a baked unit's bake and its inputs, its Scienced recipe, its earlier files, and the object it has always shown
 // (every key of which must be `type` or a param, at the param's default).
+// `visual.kind: scienced` (with bake, build, scienced and goldens) makes a Scienced explainer's visual.json instead: no
+// builder, object or bus (a spec that targets Scienced only, built by its bake: a whole draft, targets/scienced.mjs).
 import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -180,9 +182,63 @@ function semantic(spec) {
     for (const part of spec.parts) if (['crisp', 'glow'].includes(part.look)) p.push(`parts (${part.id}): look ${part.look} has no Scienced mapping (its grains are placed by its shader on a sphere frame): drop scienced from targets and export by the data route`)
     if (spec.sequence) p.push('sequence: a forming sequence has no Scienced mapping (its clocks and turn are the stage\'s): drop scienced from targets')
   }
+  p.push(...draftProblems(spec, known))
   for (const k of Object.keys(spec.visual?.object || {})) if (k !== 'type' && !(k in (spec.params || {}))) p.push(`visual.object.${k}: not a param (visual.json's object shows the params, at their defaults)`)
   for (const [k, v] of Object.entries(spec.visual?.object || {})) if (k !== 'type' && k in (spec.params || {}) && JSON.stringify(v) !== JSON.stringify(spec.params[k])) p.push(`visual.object.${k}: not the param's default`)
   if (spec.visual?.object && spec.visual.object.type !== spec.type) p.push(`visual.object.type: '${spec.visual.object.type}' is not the spec's type '${spec.type}'`)
+  return p
+}
+
+// A Scienced draft (scienced.compile: draft, targets/scienced.mjs): every part a solid, the motions on parts, the
+// presets' steps naming parts and motions that are there, within the draft's limits (Scienced's draft.ts at the
+// pinned checkout: 24 steps, 32 toggled parts). Without it, the draft's own fields (motions, a preset's camera, a
+// step's show, play or a label on a part) are refused: the merged route does not carry them yet.
+const DRAFT_STEPS = 24, DRAFT_TOGGLED = 32
+function draftProblems(spec, known) {
+  const p = [], sc = spec.scienced || {}, targets = spec.targets ?? ['stage']
+  const presets = Object.entries(spec.presets || {})
+  if (spec.visual?.kind === 'scienced') {
+    if (!(targets.length === 1 && targets[0] === 'scienced')) p.push('visual.kind: a Scienced explainer (kind scienced) targets Scienced only (targets: [scienced])')
+    for (const k of ['bake', 'build', 'scienced']) if (!spec.visual[k]) p.push(`visual.${k}: a Scienced explainer (kind scienced) needs it (lib/manifest.mjs problems)`)
+  }
+  if (sc.compile !== 'draft') {
+    if (spec.motions?.length) p.push('motions: a draft\'s motions go to Scienced with scienced.compile: draft (the merged route does not carry them yet)')
+    for (const [id, x] of presets) {
+      if (x.camera) p.push(`presets.${id}.camera: a placed or framed camera goes to Scienced with scienced.compile: draft (the merged route places cam_${id} from the preset's pose)`)
+      for (const k of ['show', 'play']) if (x.text?.[k]) p.push(`presets.${id}.text.${k}: with scienced.compile: draft only (the merged route shows the state's parts)`)
+      for (const l of x.text?.labels || []) if (l.part != null) p.push(`presets.${id}.text.labels: a label on a part ('${l.part}') goes with scienced.compile: draft; here a label names an anchor`)
+    }
+    return p
+  }
+  if (!(targets.length === 1 && targets[0] === 'scienced')) p.push('scienced.compile: draft is for a spec that targets Scienced only (targets: [scienced])')
+  if (sc.unit != null && sc.unit !== 1) p.push('scienced.unit: a whole draft is in metres (leave unit at 1)')
+  for (const part of spec.parts) {
+    if (part.form !== 'solid') p.push(`parts (${part.id}): scienced.compile: draft takes solid parts only (a draft has no grains)`)
+    else if (part.parent != null && !known.has(part.parent)) p.push(`parts (${part.id}).parent: no part '${part.parent}'`)
+  }
+  if (Object.keys(spec.anchors || {}).length) p.push('anchors: a whole draft labels parts (an empty group part, shape: group, is a place for a label), not anchors')
+  const motions = (spec.motions || []).map((m) => m.id), played = new Set(motions)
+  for (const [i, m] of (spec.motions || []).entries()) {
+    if (motions.indexOf(m.id) !== i) p.push(`motions[${i}]: the id '${m.id}' is used twice`)
+    if (known.has(m.id)) p.push(`motions[${i}]: the id '${m.id}' is also a part's`)
+    for (const [j, t] of m.tracks.entries()) if (!known.has(t.part)) p.push(`motions[${i}] (${m.id}).tracks[${j}]: no part '${t.part}'`)
+  }
+  const order = sc.presets || presets.map(([id]) => id)
+  if (order.length > DRAFT_STEPS) p.push(`${order.length} steps: a Scienced draft takes at most ${DRAFT_STEPS}`)
+  const toggled = new Set()
+  for (const [id, x] of presets) {
+    const t = x.text || {}
+    for (const n of t.show || []) { toggled.add(n); if (!known.has(n)) p.push(`presets.${id}.text.show: no part '${n}'`) }
+    for (const n of t.play || []) if (!played.has(n)) p.push(`presets.${id}.text.play: no motion '${n}'`)
+    for (const l of t.labels || []) {
+      if (l.anchor != null) p.push(`presets.${id}.text.labels: '${l.anchor}' is an anchor; a whole draft labels a part (part: <id>)`)
+      else if (!known.has(l.part)) p.push(`presets.${id}.text.labels: no part '${l.part}'`)
+    }
+    const c = x.camera
+    if (typeof c?.target === 'string' && !known.has(c.target)) p.push(`presets.${id}.camera.target: no part '${c.target}'`)
+    for (const n of c?.focus || []) if (!known.has(n)) p.push(`presets.${id}.camera.focus: no part '${n}'`)
+  }
+  if (toggled.size > DRAFT_TOGGLED) p.push(`the steps show ${toggled.size} parts in all: a Scienced draft toggles at most ${DRAFT_TOGGLED}`)
   return p
 }
 
@@ -250,6 +306,15 @@ export function lockOf(scene, data = {}) {
 // visual.json for a spec unit: every field the library's manifest checks and verbs read, from the spec.
 function visualOf(spec, scene, source) {
   const V = spec.visual || {}
+  // a Scienced explainer (kind scienced): no builder, object or bus; its build, pins and publications as the spec has them
+  if (V.kind === 'scienced') {
+    return {
+      id: spec.id, version: spec.version, kind: 'scienced', spec: 'scene.yaml', source,
+      title: spec.title, licence: spec.licence, credit: spec.credit, inputs: V.inputs || [],
+      bake: V.bake, data: {}, build: V.build, scienced: V.scienced,
+      presets: scene.presets, ...(V.goldens ? { goldens: V.goldens } : {}), budget: spec.budget, usedBy: spec.usedBy || [],
+    }
+  }
   let object = V.object
   if (!object) { object = { type: spec.type, ...(spec.params || {}) }; if (!('seed' in object)) object.seed = spec.seed }
   const inputs = V.inputs || Object.entries(spec.inputs || {}).filter(([, i]) => i.path).map(([, i]) => ({ name: basename(i.path), sha256: i.sha256, path: i.path, licence: i.licence, provenance: i.provenance }))

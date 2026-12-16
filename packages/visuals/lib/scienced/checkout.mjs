@@ -4,7 +4,7 @@
 //   git -C <scienced clone> worktree add --detach $D da3c6b3 && (cd $D && pnpm install --frozen-lockfile)
 // The default is beside the library's data cache, so it survives a reboot (until 15 Dec 2026 it was
 // /tmp/scienced-prod; a checkout left there is used with SLIDEV_VISUALS_SCIENCED=/tmp/scienced-prod).
-// The shell scripts (build.sh, check.sh) read the same variable and default; test/visuals.test.mjs checks
+// The shell script check.sh reads the same variable and default; test/visuals.test.mjs checks
 // that they and this file agree.
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';

@@ -31,7 +31,7 @@ The design, the inventory and the decisions are in
 
 | unit | version | on Scienced | what |
 |---|---|---|---|
-| `bubble-chamber` | 1.0.0 | [@mindaugas/explainers/bubble-chamber](https://scienced.org/@mindaugas/explainers/bubble-chamber) v1 | how a bubble chamber photographs particles, 14 steps (a Scienced draft: `make_draft.py`, `text.json`) |
+| `bubble-chamber` | 1.0.1 | [@mindaugas/explainers/bubble-chamber](https://scienced.org/@mindaugas/explainers/bubble-chamber) v1 | how a bubble chamber photographs particles, 14 steps (a scene spec, `scene.yaml`, as one Scienced draft: `scienced.compile: draft`) |
 | `pet-scanner` | 1.0.0 | [@mindaugas/explainers/pet-scanner](https://scienced.org/@mindaugas/explainers/pet-scanner) v1 | the PET scanner, 15 steps: the body scene and World of Particles' pet-ring in one glb (`build.mjs`) |
 | `lhcb-mesh` | 1.0.0 | [@mindaugas/explainers/lhcb-detector](https://scienced.org/@mindaugas/explainers/lhcb-detector) v3–v4 | LHCb's Run 3 geometry as plain meshes, from Phoenix's geometry through Blender, `build_mesh.py` and gltfpack (GPL-3.0) |
 | `timepix-chip` | 1.0.0 | not published (built and checked; it waits for the owner's word) | how a Timepix chip sees single particles, 15 steps: World of Particles' timepix chip at 125 times life size, cut open, and the draft's diagrams in one glb (`build.mjs`, `PLAN.md`) |

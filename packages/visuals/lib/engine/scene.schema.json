@@ -71,7 +71,8 @@
       "additionalProperties": { "$ref": "#/$defs/preset" }
     },
     "budget": {
-      "type": "object", "additionalProperties": false, "required": ["grains", "drawCalls", "frameMs"],
+      "type": "object", "additionalProperties": false,
+      "description": "the stage's grains, draw calls and frame ms (required unless the spec targets Scienced only); a Scienced draft's parts, motions, triangles and bytes",
       "properties": {
         "grains": { "type": "integer", "minimum": 0, "description": "grains at tier 0" },
         "drawCalls": { "type": "integer", "minimum": 1 },
@@ -82,8 +83,16 @@
           ],
           "description": "GPU ms a frame: a number (an estimate, not gated), or { strong, proxy?, weak? }"
         },
+        "parts": { "type": "integer", "minimum": 1, "maximum": 160, "description": "Scienced: the draft's parts (at most 160)" },
+        "motions": { "type": "integer", "minimum": 0, "maximum": 24, "description": "Scienced: the draft's motions (at most 24)" },
+        "triangles": { "type": "integer", "minimum": 0, "description": "Scienced: the compiled model's triangles" },
+        "bytes": { "type": "integer", "minimum": 1, "maximum": 12582912, "description": "Scienced: the compiled model's bytes (at most 12 MB)" },
         "notes": { "type": "string" }
       }
+    },
+    "motions": {
+      "type": "array", "maxItems": 24, "items": { "$ref": "#/$defs/draftMotion" },
+      "description": "a Scienced draft's motions, in the draft's shape (Scienced-only, with scienced.compile: draft): a step plays one by its id (text.play)"
     },
     "lint": {
       "type": "object", "additionalProperties": false,
@@ -101,14 +110,19 @@
     "scienced": { "$ref": "#/$defs/scienced" },
     "usedBy": {
       "type": "array",
-      "items": { "type": "object", "additionalProperties": false, "required": ["talk", "branch", "how"], "properties": { "talk": { "type": "string" }, "branch": { "type": "string" }, "how": { "type": "string" }, "pin": { "type": "string" } } }
+      "items": { "type": "object", "additionalProperties": false, "required": ["talk", "how"], "properties": { "talk": { "type": "string", "description": "a talk, or where else it is used (scienced.org)" }, "branch": { "type": "string" }, "how": { "type": "string" }, "pin": { "type": "string" } } }
     }
   },
   "allOf": [
     { "if": { "not": { "required": ["recipes"] } }, "then": { "required": ["presets"] } },
     {
-      "if": { "required": ["targets"], "properties": { "targets": { "contains": { "const": "scienced" } } } },
-      "then": { "properties": { "parts": { "maxItems": 32, "description": "Scienced: at most 32 toggles" } } }
+      "if": { "required": ["targets"], "properties": { "targets": { "contains": { "const": "scienced" } } }, "not": { "required": ["scienced"], "properties": { "scienced": { "required": ["compile"], "properties": { "compile": { "const": "draft" } } } } } },
+      "then": { "properties": { "parts": { "maxItems": 32, "description": "Scienced: at most 32 toggles (every part is one)" } } },
+      "else": { "properties": { "parts": { "maxItems": 160, "description": "Scienced's draft: at most 160 parts (a step's show list is what toggles)" } } }
+    },
+    {
+      "if": { "required": ["targets"], "properties": { "targets": { "not": { "contains": { "const": "stage" } } } } },
+      "else": { "properties": { "budget": { "required": ["grains", "drawCalls", "frameMs"] } } }
     },
     {
       "if": { "required": ["parts"], "properties": { "parts": { "contains": { "type": "object", "required": ["form"], "properties": { "form": { "const": "solid" } } } } } },
@@ -151,8 +165,17 @@
       "description": "a point [u, v] in the part's frame, a reference to one, or { polar } / { circle } / { or }"
     },
     "vec3": {
-      "anyOf": [{ "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/num" } }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/op" }],
-      "description": "a point [x, y, z] in the object's frame, or a reference to one"
+      "anyOf": [{ "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/num" } }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/op" }, { "$ref": "#/$defs/geometry" }],
+      "description": "a point [x, y, z] in the object's frame, a reference to one, or a geometry recipe that gives one"
+    },
+    "geometry": {
+      "type": "object", "required": ["recipe"],
+      "properties": { "recipe": { "enum": ["polar", "helix", "along", "entry", "racetrack", "shift", "join", "affine", "extreme"] } },
+      "description": "a geometry recipe (lib/engine/recipes/geometry.js): { recipe: polar | helix | along | entry | racetrack | shift | join | affine | extreme, … }, worked out into a point or a path"
+    },
+    "points": {
+      "anyOf": [{ "type": "array", "minItems": 2, "maxItems": 32, "items": { "$ref": "#/$defs/vec3" } }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/geometry" }],
+      "description": "a path: 2 to 32 points, a reference to one (a let), or a geometry recipe that gives one"
     },
     "color": {
       "anyOf": [{ "type": "string", "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$" }, { "$ref": "#/$defs/ref" }],
@@ -434,7 +457,11 @@
     "visual": {
       "type": "object", "additionalProperties": false,
       "description": "fields of the generated visual.json taken as they are: the object it shows, a bake's inputs and bake, the Scienced recipe, earlier published files",
-      "properties": { "object": { "type": "object", "required": ["type"] }, "inputs": { "type": "array" }, "bake": { "type": "object" }, "export": { "type": "object" }, "published": { "type": "object" } }
+      "properties": { "object": { "type": "object", "required": ["type"] }, "inputs": { "type": "array" }, "bake": { "type": "object" }, "export": { "type": "object" }, "published": { "type": "object" },
+        "kind": { "const": "scienced", "description": "a Scienced explainer (lib/manifest.mjs kindOf): the stage's verbs leave it alone; its build is visual.bake, pinned in visual.build.outputs" },
+        "build": { "type": "object", "required": ["outputs"], "properties": { "outputs": { "type": "object", "additionalProperties": { "type": "object", "required": ["sha256", "size"], "properties": { "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "size": { "type": "integer", "minimum": 1 } } } } }, "description": "kind scienced: the build's pinned bytes, by file name" },
+        "scienced": { "type": "object", "required": ["slug"], "description": "kind scienced: where it is published (slug, url, published: [{ version, date, visual, model_sha256, … }])" },
+        "goldens": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "kind scienced: the steps shot in Scienced's runtime for golden/" } }
     },
     "swatch": {
       "enum": ["paper", "bone", "graphite", "ink", "steel", "brass", "copper", "cobalt", "sky", "water", "green", "amber", "vermilion", "oxblood", "violet", "glass"],
@@ -453,7 +480,7 @@
         "scale": { "anyOf": [{ "$ref": "#/$defs/num" }, { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/num" } }] },
         "size": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/length" }, "description": "box: width (x), height (y), depth (z)" },
         "radius": { "$ref": "#/$defs/length" }, "radiusTop": { "$ref": "#/$defs/length" }, "height": { "$ref": "#/$defs/length" }, "tube": { "$ref": "#/$defs/length" },
-        "path": { "type": "array", "minItems": 2, "maxItems": 32, "items": { "$ref": "#/$defs/vec3" } },
+        "path": { "$ref": "#/$defs/points" },
         "straight": { "type": "boolean" },
         "from": { "$ref": "#/$defs/vec3" }, "to": { "$ref": "#/$defs/vec3" },
         "color": { "$ref": "#/$defs/swatch" },
@@ -468,6 +495,45 @@
         { "if": { "properties": { "shape": { "const": "arrow" } } }, "then": { "required": ["from", "to"] } }
       ]
     },
+    "draftMotion": {
+      "type": "object", "additionalProperties": false, "required": ["id", "tracks"],
+      "description": "a motion as Scienced's draft has it: tracks on solid parts, looped over `duration` s",
+      "properties": {
+        "id": { "$ref": "#/$defs/partId" },
+        "duration": { "anyOf": [{ "type": "number", "minimum": 0.5, "maximum": 60 }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/op" }] },
+        "tracks": { "type": "array", "minItems": 1, "maxItems": 24, "items": { "$ref": "#/$defs/draftTrack" } },
+        "note": { "type": "string" }
+      }
+    },
+    "draftTrack": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "part"],
+      "properties": {
+        "kind": { "enum": ["spin", "swing", "bob", "pulse", "travel"] },
+        "part": { "$ref": "#/$defs/partId" },
+        "axis": { "enum": ["x", "y", "z"] },
+        "turns": { "type": "integer", "minimum": -12, "maximum": 12 },
+        "angle": { "$ref": "#/$defs/num" },
+        "offset": { "$ref": "#/$defs/vec3" },
+        "to": { "$ref": "#/$defs/num" },
+        "path": { "$ref": "#/$defs/points" },
+        "mode": { "enum": ["loop", "pingpong"] },
+        "straight": { "type": "boolean" },
+        "cycles": { "type": "integer", "minimum": 1, "maximum": 16 }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "swing" } } }, "then": { "required": ["angle"] } },
+        { "if": { "properties": { "kind": { "const": "bob" } } }, "then": { "required": ["offset"] } },
+        { "if": { "properties": { "kind": { "const": "pulse" } } }, "then": { "required": ["to"] } },
+        { "if": { "properties": { "kind": { "const": "travel" } } }, "then": { "required": ["path"] } }
+      ]
+    },
+    "draftCamera": {
+      "anyOf": [
+        { "type": "object", "additionalProperties": false, "required": ["position", "target"], "properties": { "position": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } }, "target": { "anyOf": [{ "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } }, { "$ref": "#/$defs/partId" }] }, "fov": { "type": "number", "minimum": 15, "maximum": 90 } } },
+        { "type": "object", "additionalProperties": false, "properties": { "focus": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/partId" } }, "view": { "enum": ["three-quarter", "front", "side", "top", "low"] }, "orbit": { "type": "number", "minimum": -180, "maximum": 180 }, "zoom": { "type": "number", "minimum": 0.25, "maximum": 4 } } }
+      ],
+      "description": "a Scienced step's camera (scienced.compile: draft): placed { position, target (a point or a part), fov 15-90 }, or framed by Scienced { focus, view, orbit, zoom }"
+    },
     "stepText": {
       "type": "object", "additionalProperties": false,
       "description": "what a Scienced step says at this preset (Scienced's limits): title, body, up to 4 facts and 8 labels; a step without its text is written with TODO placeholders, which Scienced's publish check refuses",
@@ -479,9 +545,11 @@
           "items": { "type": "object", "additionalProperties": false, "required": ["label", "value"], "properties": { "label": { "type": "string", "minLength": 1, "maxLength": 40 }, "value": { "type": "string", "minLength": 1, "maxLength": 60 } } }
         },
         "labels": {
-          "type": "array", "maxItems": 8, "description": "at most 8 labels a step (default: the spec's labels)",
-          "items": { "type": "object", "additionalProperties": false, "required": ["anchor", "text"], "properties": { "anchor": { "type": "string" }, "text": { "type": "string", "minLength": 1, "maxLength": 80 } } }
-        }
+          "type": "array", "maxItems": 8, "description": "at most 8 labels a step (default: the spec's labels): on an anchor, or on a solid part (scienced.compile: draft)",
+          "items": { "type": "object", "additionalProperties": false, "required": ["text"], "oneOf": [{ "required": ["anchor"] }, { "required": ["part"] }], "properties": { "anchor": { "type": "string" }, "part": { "$ref": "#/$defs/partId" }, "text": { "type": "string", "minLength": 1, "maxLength": 80 } } }
+        },
+        "show": { "type": "array", "maxItems": 32, "uniqueItems": true, "items": { "$ref": "#/$defs/partId" }, "description": "the parts this step shows, in place of its state's (scienced.compile: draft: a part named in any step's show appears only in the steps that list it)" },
+        "play": { "type": "array", "maxItems": 16, "uniqueItems": true, "items": { "$ref": "#/$defs/partId" }, "description": "the motions (ids in `motions`) this step plays" }
       }
     },
     "scienced": {
@@ -493,6 +561,8 @@
         "summary": { "type": "string", "minLength": 10, "maxLength": 500 },
         "unit": { "type": "number", "exclusiveMinimum": 0, "description": "metres per object unit in the model (default 1); Scienced's camera sees 0.01 m to 500 m" },
         "ground": { "enum": ["none", "floor"], "description": "the solid parts' draft: Scienced's matte floor under them, or none (the default)" },
+        "compile": { "enum": ["draft"], "description": "draft: the whole explainer is one Scienced draft (solid parts, motions, the presets as steps), and Scienced's compiler writes explainer.json and scene.glb; the target adds nothing to either (default: the merged route, grains and solids in one model the target writes)" },
+        "round": { "type": "integer", "minimum": 0, "maximum": 10, "description": "scienced.compile: draft: every number of a part rounded to this many decimals as Python's round() does (a draft ported from a Python generator keeps its bytes); motions and cameras are written as worked out" },
         "presets": { "type": "array", "minItems": 1, "maxItems": 39, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "description": "the presets that become steps, in order (default: every preset)" },
         "credits": { "type": "string", "minLength": 1, "description": "the closing step's body (default: credit and licence)" },
         "sources": {
@@ -646,6 +716,7 @@
         "clicks": { "type": "object" },
         "body": { "type": "string" },
         "text": { "$ref": "#/$defs/stepText" },
+        "camera": { "$ref": "#/$defs/draftCamera" },
         "note": { "type": "string", "minLength": 1 }
       }
     }

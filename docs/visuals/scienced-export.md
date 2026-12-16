@@ -268,6 +268,50 @@ not depend on the spec's text, its pins or its sha256, so pinning or rewording a
 - the export: at most 32 toggles and 40 steps; at most 8 labels, 4 facts, 32 shown nodes and 16 clips a step; node
   names `^[A-Za-z0-9_-]{1,64}$` (with the `<unit>_` prefix); at most 12 MB.
 
+### A whole draft (`scienced.compile: draft`)
+
+A spec can be one Scienced draft and nothing else: Scienced's compiler writes explainer.json and scene.glb, and the
+target adds nothing to either. bubble-chamber 1.0.1 is built this way.
+
+| spec | in the draft |
+|---|---|
+| a part (`form: solid`, every part) | a draft part: its keys as the spec writes them, in its order (not `role` or `form`); with `scienced.round: n`, every number rounded to n decimals as Python's `round()` does |
+| `motions: [{ id, duration, tracks }]` | the draft's motions, as worked out (not rounded); a track is `spin`, `swing`, `bob`, `pulse` or `travel` on a part |
+| a preset | a step `{ id: <preset>, title, body, camera, show, play, labels, facts }`, in `scienced.presets` order (default: every preset) |
+| a preset's `camera` | placed `{ position, target (a point or a part), fov 15–90 }`, or framed by Scienced `{ focus, view, orbit, zoom }`; without one, a pose (`at`, `dist`, `yaw`, `pitch`) is placed at fov 54.8° |
+| `text.show`, `text.play` | the step's show (parts) and play (motions); a part in any step's show appears only in the steps that list it |
+| `text.labels: [{ part, text }]` | the step's labels; Scienced places `label_<part>`. A place for a label is an empty `shape: group` part |
+| `scienced.title`, `summary`, `sources`, `ground` | the draft's |
+
+Numbers can be written out, computed (`{ add: … }`, a `$let`) or given by a geometry recipe
+(`lib/engine/recipes/geometry.js`), wherever a let, a part or a motion takes a point or a path:
+
+| recipe | gives |
+|---|---|
+| `polar { r, deg, y }` | `[r cos a, y, r sin a]`, the azimuth from +x toward +z |
+| `helix { p0, heading, radius, charge, slope, length, radiusEnd, n, byAngle, clip: { radius, y: [lo, hi] }, reverse }` | a charged track in a field along +y, stepped 2 mm at a time and sampled at n points |
+| `along { path, fraction }` | the point a fraction of the way along a polyline (lengths by Python's `math.dist`) |
+| `entry { radius, y, z, inset }` | where a line along +x enters a cylinder about the y axis |
+| `racetrack { y, z, half, radius, seam }` | a stadium in the x-y plane |
+| `shift { of, plus \| minus }`, `join { paths }`, `affine { of, rows }`, `extreme { of, axis, end }` | a point or a path moved, joined, laid into another plane, or its lowest point along an axis |
+
+The draft is written with one space an indent, characters past ASCII as `\uXXXX` and −0 as `-0.0` (a −0 in a part's
+place is a −0 in the model). Integer-valued numbers are written as JavaScript writes them: `2`, not Python's `2.0`.
+
+A kind-scienced unit made from a spec says so in `visual:` (`kind: scienced`, `bake`, `build.outputs`, `scienced`,
+`goldens`); the compiler copies them into visual.json, so `visuals check`, `bake`, `shot` and `diff` work as for any
+Scienced unit. Its bake is `node lib/engine/targets/scienced.mjs <unit> <out>` (draft.json, explainer.json, scene.glb).
+`visuals export scienced ID` writes the folder (explainer.json, scene.glb, `<id>.draft.json`, scene-contract.json
+with each file's sha256 against the build's pins, share.jpg and fallback/ from the goldens); `--check` fails unless all
+three are the pinned bytes. Its pins are written in scene.yaml (`visual.build.outputs`), by hand: `visuals bake --pin`
+refuses a spec unit. The gate holds a Scienced-only spec to Scienced's limits and its own `budget` (parts, motions,
+triangles, bytes; the model is built), and skips its probe with the reason.
+
+**bubble-chamber 1.0.1** (16 Dec 2026): 160 solid parts, 14 motions, 14 steps, from 588 lines of scene.yaml.
+explainer.json and scene.glb are 1.0.0's bytes, the model published as version 1. draft.json is re-pinned: 54
+integer-valued floats and 7 last digits in one motion's path, where V8's `sin`/`cos` differ from glibc's
+(bubble-chamber/CHANGELOG.md). `lib/scienced/check.sh` passes, and its four goldens are the same (mean |Δluma| 0.00).
+
 **lhc-fcc-rings 1.0.1** (16 Dec 2026, points, dark):
 - scene.glb is 659 520 B: 630 KB of grains, 13 KB of JSON and a 0.4 KB clip.
 - 131 474 grains in 8 parts, with a mobile prefix of 115 039. 32 nodes. 3 steps plus credits, one clip (`swing_2`).
