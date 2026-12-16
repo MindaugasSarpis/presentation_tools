@@ -1,8 +1,8 @@
 // A forming sequence (pure JS): a scene that forms after a delay, lights things in order on a clock, turns, and on a
 // later step plays a second clock (globe: the Earth appearing outward from Europe, the institutes lighting from CERN
-// with Vilnius last, then the projects' arcs going out). The stage target (stage-forming.js) runs it each frame; the
-// tests run it in Node. Its numbers are globe 2.0.0's controller's, in the same order of operations, so a migrated
-// unit's uniforms are its builder's frame for frame.
+// with Vilnius last, then the projects' arcs going out). A state machine the stage's shell (stage.js) runs each frame,
+// as it runs the steps' (steps.js, where the interface is); the tests run it in Node. Its numbers are globe 2.0.0's
+// controller's, in the same order of operations, so a migrated unit's uniforms are its builder's frame for frame.
 //
 // The spec's `sequence`:
 //   rise: { over: 1.9, reveal: 1.2 }   from the forming the form comes up over `over` s (smootherstep): the channel
@@ -21,7 +21,7 @@
 //                                    `after` s (at once, formed whole), and falls so when the form is hidden… never:
 //                                    it is set again as the form next forms
 //   dim: { rate }                    the channel `dim` goes to its state's `dim` (default 1), at `rate` a second
-//   far: { from: 40, over: 25 }      (read by the stage) the form fades out from `from` units off the camera over `over`
+//   far: { from: 40, over: 25 }      (m.far, read by the shell) it fades out from `from` units off the camera over `over`
 //   whole: 1000                      a whole forming's long-run offset, s
 //
 // A step state (steps.<k>): show: none hides it at once (its state clocks stopped); otherwise it shows, and
@@ -30,14 +30,16 @@
 //   turn: { from, by, tau, creep } | { to, hold, over, sway, start }   motions/turn.js
 //   dim: d, run: [clock, …]
 //
-//   sequence(R) → { fresh(t, step), begin(t), frame(t, dt), out, busyUntil(), state() }
-//   out: { shown, angle, channels: { rise, reveal, lit, dim, <clock>: seconds, <clock>.fade: level } }
+//   sequence(R) → the machine (steps.js) with busyUntil(); out: { shown, lon (the longitude at the centre, the turn),
+//   channels: { rise, reveal, lit, dim, <clock>: seconds, <clock>.fade: level } }. A part's channels (`channels: { level,
+//   clock, dim, lit }`) name the ones that drive it. Its pins are sent while it shows and its first part's level is over
+//   ½. A frame first begins the sequence (begin, below) and takes at most 0.25 s of world time.
 import { sm5, near, isTo, easeAt, toAt } from './motions/turn.js'
+import { stateAt } from './steps.js'
 
 export function sequence(R) {
   const S = R.sequence || {}, steps = R.steps || {}
   const keys = Object.keys(steps).map(Number).sort((a, b) => a - b)
-  const stateAt = (s) => { let at = null; for (const k of keys) if (k <= s) at = k; return at == null ? null : { key: at, st: steps[at] } }
   const clocks = S.clocks || {}
   const runBy = new Set(keys.flatMap((k) => steps[k].run || []))
   const forming = Object.keys(clocks).filter((c) => !runBy.has(c)), running = Object.keys(clocks).filter((c) => runBy.has(c))
@@ -51,7 +53,9 @@ export function sequence(R) {
   const ch = { rise: 0, reveal: 0, lit: 0, dim: 1 }
   for (const c of Object.keys(clocks)) ch[c] = -1
   for (const c of running) ch[`${c}.fade`] = 0
-  const out = { shown: false, angle: lon0, channels: ch }
+  const out = { shown: false, lon: lon0, channels: ch }
+  const names = R.parts.map((p) => p.channels || {})
+  const channel = (i, key) => (names[i][key] == null ? undefined : ch[names[i][key]])
   const bandState = () => (band == null ? null : steps[band])
   const runs = (st, c) => !!st && (st.run || []).includes(c)
   const clockBusy = (c, s0) => {
@@ -73,15 +77,32 @@ export function sequence(R) {
       for (const c of at.st.run || []) { if (start[c] == null) start[c] = Math.max(t, tForm) + clocks[c].at; ends.push(clockBusy(c, start[c])) }
       if (ends.length) busyUntil = Math.max(busyUntil, ...ends)
     }
-    band = at.key
+    band = at.at
+  }
+
+  // the data came after the forming's start (a slow line, a page opened on its slide): the sequence starts now,
+  // whole, not part-way through
+  function begin(t) {
+    if (!shown || begun) return
+    begun = true
+    const late = t - tForm
+    if (late > 0) {
+      tForm += late; cT += late
+      if (isTo(bandState()?.turn) && whole) fT += late
+      for (const c of running) if (start[c] != null) start[c] += late
+      busyUntil += late
+    }
   }
 
   return {
-    out,
+    out, perPart: true, far: { from: S.far?.from ?? 40, over: S.far?.over ?? 25 },
+    channel, raw: (i) => channel(i, 'level'),
+    on: () => out.shown,
+    busy: (t) => out.shown && (t == null || t < busyUntil),
+    pinned: () => out.shown && (channel(0, 'level') ?? 1) > 0.5,
     busyUntil: () => busyUntil,
-    state: () => ({ shown, whole, tForm, band, busyUntil, cNow, fT, start: { ...start } }),
     fresh(t, s) {
-      const at = stateAt(s)
+      const at = stateAt(steps, s)
       if (!at || at.st.show === 'none') {
         shown = false; band = null
         for (const c of running) { start[c] = null; fade[c] = 0 }
@@ -101,23 +122,12 @@ export function sequence(R) {
         busyUntil = tForm + (Number.isFinite(b) ? b : rise.over)
         band = null
       }
-      if (band !== at.key) enter(at, t)
+      if (band !== at.at) enter(at, t)
       out.shown = shown
     },
-    // the data came after the forming's start (a slow line, a page opened on its slide): the sequence starts now,
-    // whole, not part-way through
-    begin(t) {
-      if (!shown || begun) return
-      begun = true
-      const late = t - tForm
-      if (late > 0) {
-        tForm += late; cT += late
-        if (isTo(bandState()?.turn) && whole) fT += late
-        for (const c of running) if (start[c] != null) start[c] += late
-        busyUntil += late
-      }
-    },
     frame(t, dt) {
+      begin(t)
+      dt = Math.min(0.25, dt)
       const e = t - tForm
       const show = shown ? sm5(e / rise.over) : 0
       ch.reveal = shown ? rise.reveal * show : 0
@@ -134,7 +144,7 @@ export function sequence(R) {
       const turn = st?.turn
       if (isTo(turn)) cNow = toAt(turn, fFrom, t - fT - turn.hold)
       else cNow = easeAt(ease, cBase, cTurn, Math.max(0, t - cT))
-      out.angle = cNow
+      out.lon = cNow
       for (const c of running) {
         const fadeTo = runs(st, c) && start[c] != null ? 1 : 0
         fade[c] = Math.max(0, Math.min(1, fade[c] + (fadeTo ? 1 : -1) * dt / clocks[c].fade))

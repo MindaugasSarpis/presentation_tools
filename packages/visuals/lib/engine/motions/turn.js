@@ -1,6 +1,6 @@
 // The turn of a sphere frame about its own axis (design §3.3, the whole form's motions): the longitude C at the
 // centre of the view, as a step state's `turn` says. Pure JS; sequence.js runs it, the stage turns the grains by
-// Rz(roll) · Rx(tilt) · Ry(−C) (stage-forming.js).
+// Rz(roll) · Rx(tilt) · Ry(−C) (the shell, stage.js).
 //
 //   ease  { from, by, tau, creep }   C = base − by · (1 − e^(−x / tau)) − creep · x, x the seconds since it began:
 //                                    `by` degrees, most of it in the first 3 tau, easing into a creep for as long as

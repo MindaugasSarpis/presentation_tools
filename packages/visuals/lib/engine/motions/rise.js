@@ -1,6 +1,7 @@
 // The rise motion (design §3.3 `reveal`: a grain's arrival time, for timelines): grains that come up in a timeline's
-// order, by groups (form tower-field). pentaquark-channels 1.0.0's vertex shader, as a branch of the engine's
-// (stage.js vertexShader): the same expressions, its timing constants now the timeline's.
+// order, by groups (form tower-field). pentaquark-channels 1.0.0's vertex shader, as a branch of the grain looks'
+// (looks/grain.js): the same expressions, its timing constants now the timeline's. One rising part a look: its
+// uniforms are the look's.
 //
 // A grain's m: [kind, group, delay, edge] (forms/tower-field.js); `position` is its place whole (y from the floor).
 //   kind 0, a tile: its grains fly in from uFrom on an arc and settle, from uLand.x + its delay + 0.3·seed s, over
@@ -10,11 +11,14 @@
 //   kind 1, a tower's wall or top: it grows from its tile from uAt[group] + delay, over uOver[group] s, brighter while
 //          it does; lit by the look (uShade, uEdge, uKey: looks.js `tower`)
 //   kind 2, a stirring grain (no tower): from its turn on, it rises a little over its tile and fades, again and again
-// Uniforms: uT0 (when the timeline began, world s), uLand (the landing entry's at, over), uAt[G], uOver[G], uTile[G]
-// (each group's at, over, tile light), uFrom (the object's frame). The look must declare uShade, uEdge and uKey.
+// Uniforms: uT0 (when the timeline began, world s: the machine's out.t0), uLand (the landing entry's at, over), uAt[G],
+// uOver[G], uTile[G] (each group's at, over, tile light), uFrom (the object's frame). The look must declare uShade,
+// uEdge and uKey.
+//   motion(part) → the branch of looks/grain.js for the part ({ set, reveal })
+import { Vector2, Vector3 } from 'three'
+import { MOTION } from '../grainset.js'
 
 export const head = (groups) => [
-  'attribute vec3 aN;',
   'uniform float uT0;',
   'uniform vec2 uLand;   // the entry that lands the tiles: at, over',
   `uniform float uAt[${groups}], uOver[${groups}];`,
@@ -65,5 +69,13 @@ export function uniforms(reveal, rise, { Vector2, Vector3 }) {
     uOver: { value: groups.map((g) => (g.over > 1e-4 ? g.over : 1e-4)) },
     uTile: { value: groups.map((g) => new Vector2(g.tile[0], g.tile[1])) },
     uFrom: { value: new Vector3(...rise.from) },
+  }
+}
+
+export function motion(part) {
+  return {
+    kind: MOTION.rise, init: true, sized: true, attributes: { aM: 'vec4', aN: 'vec3' }, head: head(part.set.rise.groups), code: body,
+    uniforms: () => uniforms(part.reveal, part.set.rise, { Vector2, Vector3 }),
+    frame: (u, out) => { u.uT0.value = out.t0 ?? -1e5 },
   }
 }

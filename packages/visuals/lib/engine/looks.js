@@ -1,47 +1,67 @@
-// The looks: how a part's grains are drawn on the stage. A look gives the GLSL that defines
-// `place(p, size, alpha, color, seed)` (and uTime, uPixelRatio), and a material for a vertex shader the engine
-// writes round it (stage.js: the motions in use, the step's show). One draw call per look in use.
+// The looks: how a part's grains are drawn on the stage, one draw call per look in use. Each is a program the shell
+// (stage.js) draws the same way:
+//   look.program(parts, env) → { material, attributes: [name, …], arrays?: { name: [array, size] }, frame?(out) }
+//     parts: the look's, in its draw order ({ id, form, params, set, reveal }). env: { tier, shared (the shell's
+//     uniforms: uTime, uPixelRatio, uView, uFar, uMaxPS, uTwinkle; on a sphere frame uRot, uR, uZ0), channels ({ uLevel,
+//     uClock, uDim, uLitOn }: a value a part, from the machine), show (one level for all, when the machine has none a
+//     part), perPart, params (the spec's `looks.<name>`), what }. An attribute is the program's own (arrays), aPart (the
+//     part's index in the look), a form's extra, or a GrainSet's field (aCol, aSeed, aSize, aAlpha, aM, aN: the normal,
+//     aMotion). frame(out): its own uniforms from the machine's out, each frame.
+//   look.drawOrder (by form) sorts its parts, else the spec's order; look.layer: its first renderOrder; look.sphere: it
+//   draws on a sphere frame
 //
-//   grains   soft additive disc, slow shallow twinkle, near fade: lib/grains.js PLACE and material, as every
-//            hand-written grain builder of the library draws (lhc-fcc-rings 1.0.0 among them)
-//   tower    a crisper disc (its edge from 0.22 of the radius), the stage's grain (GRAIN_GLSL: the deck's twinkle),
-//            faded within 1 to 3 units of the camera and at most 14 px a grain at 900 high; lit grains: a grain with a
-//            normal is shaded by a key light (`shade` the share of light a face turned away keeps; `key` the light's
-//            direction), dimmed where its face turns edge-on to the camera, and an edge grain gains `edge`. The
-//            light's numbers are the spec's `looks: { tower: { shade, edge, key } }` (defaults 0.35, 0.8,
-//            [0.45, 0.6, 0.66]). pentaquark-channels 1.0.0's material; the shading is drawn by the rise motion
-//            (motions/rise.js) for a tower's walls
-//
-//   crisp    a small disc with a one-pixel edge, sub-pixel coverage, on a sphere frame: a baked surface's grains in
-//            groups, the limb (looks/crisp.js; globe 2.0.0's earth program)
-//   glow     nodes with a core, a halo and a ring, and comets on lifted arcs (looks/glow.js; globe 2.0.0's node and
-//            light programs)
-//
-// A look with a `program(parts, { tier })` writes its whole vertex and fragment shader for the parts that use it and
-// names the extra attributes it reads (stage-forming.js draws it): { vertexShader, fragmentShader, uniforms,
-// attributes }; its `drawOrder` (by form) sorts its parts within its one call, else the spec's order. One with a `header` defines place() for the vertex shader the engine writes round it (stage.js).
+//   grains   lib/grains.js PLACE and material: a soft additive disc, a slow shallow twinkle, a near fade (lhc-fcc-rings)
+//   tower    a crisper disc (edge from 0.22 of the radius), the stage's grain (GRAIN_GLSL), faded 1–3 units from the
+//            camera, at most 14 px at 900 high; a grain with a normal is shaded by a key light (`shade`: the light a face
+//            turned away keeps, `key`: its direction), dimmed edge-on, an edge grain gains `edge`: the spec's `looks:
+//            { tower: { shade, edge, key } }` (0.35, 0.8, [0.45, 0.6, 0.66]); pentaquark-channels 1.0.0's material
+//   (both: looks/grain.js writes the vertex shader round the look's `header` for its parts' motions)
+//   crisp    a small disc with a one-pixel edge on a sphere frame: a baked surface in groups, the limb (looks/crisp.js)
+//   glow     nodes with a core, a halo and a ring, comets on lifted arcs (looks/glow.js)
+//   (both globe 2.0.0's programs, drawn additively by onSphere below)
 // A new look (schematic: the design's §3.3): an entry here, its name in scene.schema.json's $defs/look, a row in the
 // README's table, and goldens of a scene that uses it.
-// material(vertexShader, uniforms, params) → a three.js material; params: the look's entry in the spec's `looks`.
-import { Vector3 } from 'three'
+import { Vector3, ShaderMaterial, AdditiveBlending } from 'three'
 import { GRAIN_GLSL, grainMaterial } from 'slidev-addon-stage'
 import { material, PLACE } from '../grains.js'
+import { grainProgram } from './looks/grain.js'
 import { crispProgram } from './looks/crisp.js'
 import { glowProgram, DRAW_ORDER } from './looks/glow.js'
 
+// a look with a header and material(vertexShader, uniforms, params)
+const grain = (look) => Object.assign(look, { program: (parts, env) => grainProgram(look, parts, env) })
+
+// a look on a sphere frame: its GLSL in one additive material with the shared uniforms it reads and its parts' channels
+const SPHERE = ['uTime', 'uView', 'uRot', 'uR', 'uFar', 'uZ0', 'uTwinkle', 'uMaxPS']
+const onSphere = (write, more = {}) => ({
+  sphere: true, layer: 10, ...more,
+  program(parts, env) {
+    if (!env.shared.uRot) throw new Error(`${env.what} draws on a sphere frame (frame: { <name>: { sphere: { radius } } })`)
+    const prog = write(parts, env)
+    return {
+      material: new ShaderMaterial({
+        vertexShader: prog.vertexShader, fragmentShader: prog.fragmentShader, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending,
+        uniforms: { ...Object.fromEntries(SPHERE.map((k) => [k, env.shared[k]])), ...env.channels, ...prog.uniforms },
+      }),
+      attributes: [...(parts.length > 1 ? ['aPart'] : []), ...prog.attributes],
+    }
+  },
+})
+
 export const LOOKS = {
-  grains: { header: PLACE, material: (vertexShader, uniforms) => material(vertexShader, uniforms) },
-}
-LOOKS.tower = {
-  header: GRAIN_GLSL + 'uniform float uShade, uEdge;\nuniform vec3 uKey;\n',
-  material: (vertexShader, uniforms, o = {}) => grainMaterial(vertexShader, {
-    ...uniforms, uShade: { value: o.shade ?? 0.35 }, uEdge: { value: o.edge ?? 0.8 }, uKey: { value: new Vector3(...(o.key || [0.45, 0.6, 0.66])).normalize() },
-  }, { near: { size: 14, from: 1, to: 3 }, fragmentShader: /* glsl */ `
+  grains: grain({ header: PLACE, material: (vertexShader, uniforms) => material(vertexShader, uniforms) }),
+  tower: grain({
+    header: GRAIN_GLSL + 'uniform float uShade, uEdge;\nuniform vec3 uKey;\n',
+    material: (vertexShader, uniforms, o = {}) => grainMaterial(vertexShader, {
+      ...uniforms, uShade: { value: o.shade ?? 0.35 }, uEdge: { value: o.edge ?? 0.8 }, uKey: { value: new Vector3(...(o.key || [0.45, 0.6, 0.66])).normalize() },
+    }, { near: { size: 14, from: 1, to: 3 }, fragmentShader: /* glsl */ `
 varying vec3 vColor; varying float vAlpha;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = (1.0 - smoothstep(0.22, 0.5, d)) * vAlpha;
   gl_FragColor = vec4(pow(max(vColor * a, 0.0), vec3(2.2)), 1.0);   // max: a deck's negative gain gives no NaN
 }` }),
+  }),
+  crisp: onSphere(crispProgram),
+  glow: onSphere(glowProgram, { drawOrder: DRAW_ORDER }),
 }
-Object.assign(LOOKS, { crisp: { program: crispProgram, sphere: true }, glow: { program: glowProgram, sphere: true, drawOrder: DRAW_ORDER } })

@@ -16,6 +16,7 @@ import { ROOT, problems } from '../lib/manifest.mjs'
 import { compileScene, checkCompiled, CompileError } from '../lib/engine/compile.mjs'
 import { resolve, grainsOf, TIER_BUDGETS, selection } from '../lib/engine/scene.js'
 import { machine } from '../lib/engine/steps.js'
+import { ticker } from './helpers/machine.mjs'
 import { labelsOf, labelBoxes, levelOf, project, plain, scripts } from '../lib/engine/labels.js'
 import { isSpecBuilder } from '../lib/engine/checks/gate.mjs'
 
@@ -23,7 +24,8 @@ const url = (p) => pathToFileURL(join(ROOT, p)).href
 register(url('test/helpers/stage-hooks.mjs'), { data: { stub: url('test/helpers/stage-stub.mjs'), three: import.meta.resolve('three') } })
 const THREE = await import('three')
 // after the hooks: the engine's stage target and looks import slidev-addon-stage (the stand-in)
-const { vertexShader } = await import('../lib/engine/stage.js')
+const { vertexShader, STILL } = await import('../lib/engine/looks/grain.js')
+const orbit = await import('../lib/engine/motions/orbit.js')
 const { LOOKS } = await import('../lib/engine/looks.js')
 
 const UNIT = join(ROOT, 'pentaquark-channels')
@@ -197,9 +199,9 @@ test('pentaquark-channels: the vertex shader is 1.0.0\'s main, its timing from t
   assert.match(vb, /uniform float uAt\[3\], uOver\[3\];/)
   assert.ok(vb.startsWith('attribute vec3 aCol;'))
   assert.equal(LOOKS.tower.header.includes('uniform float uShade, uEdge;'), true)
-  // the grains look's shader is as it was: the rise motion adds nothing to a look without it
-  assert.equal(vertexShader(LOOKS.grains, {}), vertexShader(LOOKS.grains, { rise: 0 }))
-  assert.doesNotMatch(vertexShader(LOOKS.grains, { orbit: 1 }), /aN|uLand/)
+  // a motion adds nothing to a look without it: still grains declare no motion's attributes, orbiting ones not rise's
+  assert.doesNotMatch(vertexShader(LOOKS.grains.header, [STILL]), /aMotion|aM\b|aN|uOrb|uLand/)
+  assert.doesNotMatch(vertexShader(LOOKS.grains.header, [STILL, orbit.motion([{ set: { orbit: { centre: [0, 0] } } }])]), /aN|uLand/)
 })
 
 test('pentaquark-channels: layout(o) gives 1.0.0\'s anchors; the unit\'s layout.js (augustas-flow reads it) agrees with the form', async () => {
@@ -228,7 +230,7 @@ test('pentaquark-channels: the labels\' levels are layout.js\'s levelsAt, and th
     assert.equal(model.span, L0.span(L, timing))
     assert.deepEqual(model.rising, ['field'])
     const m = machine(R), s = { step: 1, prev: 0, fresh: true }
-    m.tick(10, s)
+    ticker(m, R.parts.length)(10, s)
     assert.ok(m.busy(10 + L0.span(L, timing) - 1e-9)); assert.ok(!m.busy(10 + L0.span(L, timing)))
   }
 })
@@ -276,13 +278,13 @@ test('timeline: where(class=…) groups a tower-field\'s items; stagger, over an
   assert.deepEqual(p.layout.items.map((t) => [t.id, t.group, t.delay]), [['a1', 0, 0], ['a2', 1, 0], ['b1', 1, 0.25], ['b2', 1, 0.5]])
   assert.deepEqual(R.steps[1].timeline.map((e) => e.end), [1, 2, 4.5])
   assert.deepEqual(Object.keys(R.anchors), ['a1', 'a2', 'b1', 'b2', 'row-0', 'row-1'])
-  const m = machine(R), s = { step: 1, prev: 0, fresh: true }
-  let f = m.tick(0, s)
+  const m = machine(R), s = { step: 1, prev: 0, fresh: true }, tick = ticker(m, R.parts.length)
+  let f = tick(0, s)
   assert.equal(f.levels[0], 1, 'a part that rises in its order is whole at its entry'); assert.equal(f.t0, 0)
   assert.ok(m.busy(4.99)); assert.ok(!m.busy(5))
-  Object.assign(s, { step: 2, prev: 1, fresh: true }); f = m.tick(6, s)
+  Object.assign(s, { step: 2, prev: 1, fresh: true }); f = tick(6, s)
   assert.equal(f.t0, 6, 'stepping on within the state plays it again'); assert.ok(m.busy(6))
-  Object.assign(s, { step: 0, prev: 2, fresh: true }); f = m.tick(7, s)
+  Object.assign(s, { step: 0, prev: 2, fresh: true }); f = tick(7, s)
   assert.equal(f.t0, 6, 'a step with no timeline keeps the clock'); assert.ok(!m.busy(7))
   const lv = labelsOf(R).levels(2.5)
   assert.deepEqual(Object.keys(lv), ['towers', 'up', 'rest', 'ids'])
@@ -290,9 +292,9 @@ test('timeline: where(class=…) groups a tower-field\'s items; stagger, over an
 
 test('timeline: ease smooth draws smoothstep of the linear level; raw keeps it', () => {
   const s0 = towers(); s0.steps[0] = { show: 'none', fade: 1, ease: 'smooth' }
-  const R = resolve(compileScene(unit(s0)).scene), m = machine(R), st = { step: 1, prev: 0, fresh: true }
-  m.tick(0, st); m.tick(1, st); Object.assign(st, { step: 0, prev: 1, fresh: true }); m.tick(1, st)
-  const f = m.tick(1.25, st)
+  const R = resolve(compileScene(unit(s0)).scene), m = machine(R), st = { step: 1, prev: 0, fresh: true }, tick = ticker(m, R.parts.length)
+  tick(0, st); tick(1, st); Object.assign(st, { step: 0, prev: 1, fresh: true }); tick(1, st)
+  const f = tick(1.25, st)
   assert.equal(f.raw[0], 0.75); assert.equal(f.levels[0], 0.75 * 0.75 * (3 - 1.5))
 })
 

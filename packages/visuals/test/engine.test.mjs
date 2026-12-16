@@ -22,6 +22,7 @@ import { evaluate } from '../lib/engine/expr.js'
 import { expandPath, expandPresets } from '../lib/engine/paths.js'
 import { resolve, grainsOf, TIER_BUDGETS, thinOf, paramsOf } from '../lib/engine/scene.js'
 import { machine } from '../lib/engine/steps.js'
+import { ticker } from './helpers/machine.mjs'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
 register(url('test/helpers/stage-hooks.mjs'), { data: { stub: url('test/helpers/stage-stub.mjs'), three: import.meta.resolve('three') } })
@@ -249,17 +250,17 @@ test('paths: orbit, dolly and journey; a generated path in a spec is expanded in
 test('steps: a timeline brings its parts up in order and is busy until the last; parts named in a state', () => {
   const s = base()
   s.steps = { 0: { show: 'none' }, 1: { show: ['rim'] }, 2: { show: 'all', timeline: [{ at: 0, show: 'rim', over: 0 }, { at: 1, show: 'core', over: 2 }] } }
-  const R = resolve(compileScene(unit(s)).scene), m = machine(R), st = { step: 1, prev: 0, fresh: true }
+  const R = resolve(compileScene(unit(s)).scene), m = machine(R), st = { step: 1, prev: 0, fresh: true }, tick = ticker(m, R.parts.length)
   assert.equal(m.perPart, true)
   let f
-  for (let t = 0; t <= 2; t += 0.1) f = m.tick(t, st)
+  for (let t = 0; t <= 2; t += 0.1) f = tick(t, st)
   assert.deepEqual([...f.levels], [0, 1])
   Object.assign(st, { step: 2, prev: 1, fresh: true })
-  f = m.tick(3, st)
+  f = tick(3, st)
   // the parts in the spec's order: core, rim
   assert.ok(m.busy(3)); assert.equal(f.levels[1], 1, 'rim at once'); assert.equal(f.levels[0], 0, 'core from 1 s')
-  f = m.tick(5, st); assert.equal(f.levels[0], 0.5)
-  f = m.tick(6.01, st); assert.equal(f.levels[0], 1); assert.ok(!m.busy(6.01))
+  f = tick(5, st); assert.equal(f.levels[0], 0.5)
+  f = tick(6.01, st); assert.equal(f.levels[0], 1); assert.ok(!m.busy(6.01))
 })
 
 // ---- lhc-fcc-rings 1.0.1 against 1.0.0 --------------------------------------------------------------

@@ -1,5 +1,11 @@
 # slidev-addon-visuals
 
+## Unreleased
+
+- The engine has one stage runtime (design §9, "one stage runtime"): `lib/engine/stage.js` is the shell every spec runs in (the group, the data files' fetch and its 20 s timeout, the warm-up, the pins, busy, the uniforms each frame, dispose), with a state machine behind one interface (`lib/engine/steps.js`: the steps; `lib/engine/sequence.js`: the forming sequence). `stage-forming.js` is gone. One `stateAt(states, k)` (the state with the largest key at or below k) in `steps.js`.
+- Every look is a program the shell draws the same way (`lib/engine/looks.js`). The grain looks' vertex shader (`lib/engine/looks/grain.js`) is written from the motions the parts use (`still`, `orbit` in `lib/engine/motions/orbit.js`, `rise`), not from five flags; its text is as before for the three units.
+- The warm-up is the first three frames once the data is in, shown or not, for every scene (globe counted only the frames it was hidden; the frames differ only in a draw of hidden grains).
+
 ## 0.10.0 (16 Dec 2026)
 
 The visual engine: a stage visual as a spec, compiled, checked by one gate, and three units migrated to it with their goldens unchanged (mean |Δluma| 0.00). Design: `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`; who does what: `docs/visual-engine/routing.md`.

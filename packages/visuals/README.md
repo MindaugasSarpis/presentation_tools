@@ -521,8 +521,8 @@ it. A state is:
   the group in the labels' levels;
 - `hold` (s, default 0); `ease: linear | smooth` (the fades' curve).
 
-**A forming sequence** (`sequence`, `lib/engine/sequence.js`; drawn by
-`lib/engine/stage-forming.js`, on a sphere frame): `rise: { over, reveal }`,
+**A forming sequence** (`sequence`, `lib/engine/sequence.js`, the state
+machine of a spec that has one, on a sphere frame): `rise: { over, reveal }`,
 `clocks: { <name>: { at, fade?, busy? } }`, `lit: { clock, after, rate }`,
 `dim: { rate }`, `far: { from, over }`. A step state then takes `form: {
 delay, whole }` (arriving from hidden), `turn` (`{ from, by, tau, creep }` or
@@ -570,10 +570,21 @@ import { specUnit } from '../lib/engine/stage.js'
 export const { install, VERSION, layout } = specUnit(scene)
 ```
 
-`specUnit` registers one builder under `type`, fields `['pos', 'name']`,
-and draws one `Points` per look. Its anchors are pins and stops
-(`<name>-<anchor>`). It warms hidden for three frames and returns
-`frameScale`.
+`specUnit` registers one builder under `type`, fields `['pos', 'name']`.
+Every scene runs in one shell (`lib/engine/stage.js`): it fetches the
+spec's data files (busy while its step shows it and the data is out, for
+at most 20 s), draws one `Points` per
+look in use, warms for its first three frames once its data is in, sends
+the pins and runs a state machine each frame: the steps
+(`lib/engine/steps.js`), or the forming sequence (`lib/engine/sequence.js`)
+for a spec with a `sequence`. The interface a machine gives the shell is
+in `steps.js`; `specUnit(scene, { machine })` takes another. Each look is
+a program (`lib/engine/looks.js`): `grains` and `tower` are written round
+their `place()` for the motions their parts use (`looks/grain.js`),
+`crisp` and `glow` are whole programs on a sphere frame. On a flat frame
+the anchors are pins and stops (`<name>-<anchor>`); on a sphere frame they
+are pins only (they turn under the camera). A scene with a grain look
+returns `frameScale`.
 
 **Labels.** `labels` are words pinned to anchors, drawn as HTML by
 `<VisualLabels of="<name>" unit="<id>">` (components/), which reads the

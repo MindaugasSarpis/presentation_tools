@@ -227,7 +227,7 @@ test('globe: frame for frame when the data comes after the forming has begun (la
 
 test('globe: data later than the timeout: one warning and busy false while it is out, then drawn as 2.0.0 drew it, frame for frame', async () => {
   await data()
-  const { FETCH } = await import(url('lib/engine/stage-forming.js'))
+  const { FETCH } = await import(url('lib/engine/stage.js'))
   const stub = await import(url('test/helpers/stage-stub.mjs'))
   const old = builderOf(await oldBuilder()), neu = builderOf(await import(url('globe/builder.js')))
   const real = globalThis.fetch, was = FETCH.timeoutMs, warned = [], warn = console.warn
