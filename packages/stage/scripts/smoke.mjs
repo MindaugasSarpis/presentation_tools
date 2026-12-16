@@ -48,7 +48,8 @@
 //      synthetic plates (VP9 in MP4, as the test browser has no H.264), under
 //      stage-force=no-webgl2, 1→2 replays 2's plate; 2→3 and back to 2, once
 //      after 2's plate has ended and once mid-way, never reads `playing`, and
-//      ends `held` (v0.8.2 read `playing` on a back-step at Innoday).
+//      ends `held` (v0.8.2 read `playing` on a back-step at Innoday); 8→9 plays
+//      the dip's black once, live, over 9's plate.
 // Every assertion polls for the state it expects, so a slow runner is only slow.
 import { mkdtemp, mkdir, rm, cp, readdir, utimes, readFile } from 'node:fs/promises'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -455,8 +456,8 @@ const plated = await mkdtemp(join(tmpdir(), 'stage-plates-'))
 await cp(DIST, plated, { recursive: true })
 await mkdir(join(plated, 'videos'), { recursive: true })
 const PLATE_S = 2
-const made = [1, 2, 3, 4].map((n) => spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=320x180:rate=25:duration=${PLATE_S}`,
-  '-c:v', 'libvpx-vp9', '-b:v', '200k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(plated, 'videos', `0${n}-plate.mp4`)]).status)
+const made = [1, 2, 3, 4, 8, 9].map((n) => spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=320x180:rate=25:duration=${PLATE_S}`,
+  '-c:v', 'libvpx-vp9', '-b:v', '200k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(plated, 'videos', `${String(n).padStart(2, '0')}-plate.mp4`)]).status)
 check('synthetic plates made (ffmpeg with libvpx-vp9)', made.every((c) => c === 0), made.join(','))
 const { server: plateServer, port: platePort } = await serve(plated)
 const p15 = await browser.newPage({ viewport: { width: 1280, height: 720 } })
@@ -516,6 +517,22 @@ const backB = await untilPlate(['held'], 2, 8000)
 await p15.waitForTimeout(500)
 seen = await valuesFrom(mark, 2)
 check('a back-step 3→2 after leaving 2 mid-way holds: held, never playing', backB === 'held' && seen.length > 0 && !seen.includes('playing') && (await plateNow(2)) === 'held', await logFrom(mark))
+// the dip's black in the fallback (rc.9): played once, live, over slide 9's plate, which does not carry it (a plate and a
+// still are the world alone: lib/record-page.mjs STAGE_OVER_WORLD hides the black from the recorder and --stills)
+await go(8)
+await untilPlate(['playing', 'held'], 8)
+const dipP = await p15.evaluate(async () => {
+  const html = document.documentElement, marks = []
+  new MutationObserver(() => marks.push(html.dataset.stageDip ?? null)).observe(html, { attributes: true, attributeFilter: ['data-stage-dip'] })
+  location.hash = '#/9'
+  await new Promise((r) => setTimeout(r, 800))
+  const els = [...document.querySelectorAll('.stage-dip')], cs = els[0] && getComputedStyle(els[0])
+  const black = { n: els.length, opacity: cs?.opacity ?? null, visibility: cs?.visibility ?? null, layer: html.dataset.stageLayer ?? null }
+  await new Promise((r) => setTimeout(r, 1500))
+  return { marks, black }
+})
+const plate9 = await untilPlate(['playing', 'held'], 9)
+check('under the fallback a dip plays its black once, live, over the slide\'s plate', dipP.marks.join(' ') === 'down hold open' && dipP.black.n === 1 && dipP.black.visibility === 'visible' && Number(dipP.black.opacity) > 0.99 && dipP.black.layer === 'plate' && ['playing', 'held'].includes(plate9), JSON.stringify({ ...dipP, plate9 }))
 await p15.close()
 plateServer.close()
 await rm(plated, { recursive: true, force: true })

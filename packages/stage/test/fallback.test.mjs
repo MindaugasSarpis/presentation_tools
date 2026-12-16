@@ -145,7 +145,12 @@ test('plateStep: a slide to hold is seeked to its end once and never played on t
 // ---- what a plate holds ---------------------------------------------------------------------
 test('a plate is the world alone: the recorder\'s text-free pass hides what the stage draws live over it, as --stills does, and the push overlay', () => {
   // what the stage draws over the world, live, over a plate and a still alike: baked in, the scrim would be drawn twice (the world at dim² of its light)
-  assert.deepEqual(STAGE_OVER_WORLD, ['.stage .scrim', '.stage .grain', '.stage .hud']);
+  assert.deepEqual(STAGE_OVER_WORLD, ['.stage .scrim', '.stage .grain', '.stage .hud', '.stage-dip']);
+  // rc.9: a dip's black is one of them, hidden from a plate and from a still by this one list (StageDip.vue had a rule of
+  // its own for plates, and a still could carry the black); the live black plays once over either (the smoke's 8→9)
+  const dip = read('../components/StageDip.vue');
+  assert.match(dip, /<div class="stage-dip"/);
+  assert.doesNotMatch(dip, /data-rec-plate/);
   for (const s of STAGE_OVER_WORLD) assert.ok(PLATE_HIDDEN.includes(s), s);
   // the slide's own layer (its clip with it), the halo, and the videos addon's push and dust overlay (components/VideoDust.vue's class names): a plate never holds a push
   for (const s of ['.slidev-layout', '.halo-layer', '.video-dust', '.video-zoom']) assert.ok(PLATE_HIDDEN.includes(s), s);

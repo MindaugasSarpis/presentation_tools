@@ -19,10 +19,12 @@
 
 // What the stage draws live over a plate as over the world, so a plate (and
 // a still: shots.mjs --stills) must not carry it: the scrim, whose opacity is
-// the slide's `dim`, the paper grain and the stop HUD. Baked into a plate and
-// drawn again over it, the scrim left the world at dim² of its light and the
-// grain doubled — the picture darkened the moment a plate's first frame landed.
-export const STAGE_OVER_WORLD = ['.stage .scrim', '.stage .grain', '.stage .hud'];
+// the slide's `dim`, the paper grain, the stop HUD, and a dip's black
+// (StageDip.vue, `space.dip`). Baked into a plate and drawn again over it, the
+// scrim left the world at dim² of its light and the grain doubled — the picture
+// darkened the moment a plate's first frame landed; a dip's black would play
+// twice in the fallback, or stand on a still for good.
+export const STAGE_OVER_WORLD = ['.stage .scrim', '.stage .grain', '.stage .hud', '.stage-dip'];
 
 // The text-free pass (--plate) hides, besides: the slide's own layer (its
 // clip with it), the halo, and the videos addon's push and dust overlay
