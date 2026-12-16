@@ -6,7 +6,7 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
-## Unreleased (for rc.9)
+## 1.0.0-rc.9 — 2026-12-16
 
 From LPPM's harvest (16 Dec 2026, `docs/visual-engine/harvest-lppm.md` on the visual-engine branch: E1–E5, E7,
 E10–E16, W1–W3) and the review of what came of it. Each item replaces something the talk wrote around the engine or
