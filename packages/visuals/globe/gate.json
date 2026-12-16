@@ -1,7 +1,7 @@
 {
   "unit": "globe",
   "version": "2.0.1",
-  "at": "2026-12-16T03:16:08.318Z",
+  "at": "2026-12-16T04:00:19.305Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -12,9 +12,14 @@
     },
     "compile": {
       "status": "pass",
-      "summary": "deterministic, and equal to the committed lock",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
       "details": {
-        "problems": []
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
       }
     },
     "budget": {
@@ -58,7 +63,7 @@
     },
     "probe": {
       "status": "pass",
-      "summary": "strong pass (mean 16.67 ms; worst-frame needs the shots tool's per-frame timing; strong 4 ms) · weak pass (mean 47.35 ms; worst-frame needs the shots tool's per-frame timing; proxy 63 ms, estimate 8 ms, not gated)",
+      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, hang rule not run; strong 4 ms) · weak pass (mean 47.66 ms, hang rule not run; proxy 63 ms, estimate 8 ms, not gated); not run: the hang rule (strong, weak: no single frame recorded)",
       "details": {
         "status": "pass",
         "legs": {
@@ -72,12 +77,13 @@
             "status": "pass",
             "problems": [],
             "notes": [
-              "at the display's rate (about 60 fps) the stage's probe says only ≤ 16.7 ms; the budget 4 ms is below what it resolves: passed as drawn at the display's rate",
-              "the stage's probe records no single frame: the hang rule is judged on the mean"
+              "at the display's 60 fps cap the stage's probe says only ≤ 16.7 ms; the budget 4 ms is below what it resolves: passed as drawn at the display's rate",
+              "the stage's probe records no single frame: the hang rule (no frame over 100 ms) is not run; a mean under it does not say every frame was"
             ],
             "worstMs": null,
             "meanMs": 16.67,
             "measuredMs": 16.67,
+            "hang": "not run",
             "presets": {
               "wide": {
                 "meanMs": 16.67,
@@ -120,18 +126,19 @@
             "status": "pass",
             "problems": [],
             "notes": [
-              "the stage's probe records no single frame: the hang rule is judged on the mean",
+              "the stage's probe records no single frame: the hang rule (no frame over 100 ms) is not run; a mean under it does not say every frame was",
               "budget.frameMs.weak 8 ms is the estimate for a weak laptop GPU: reported, not gated"
             ],
             "worstMs": null,
-            "meanMs": 47.35,
-            "measuredMs": 48.78,
+            "meanMs": 47.66,
+            "measuredMs": 50,
+            "hang": "not run",
             "presets": {
               "wide": {
-                "meanMs": 46.51,
+                "meanMs": 46.53,
                 "worstMs": null,
                 "capped": false,
-                "fps": 21.5,
+                "fps": 21.49,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "europe": {
@@ -149,15 +156,18 @@
                 "source": "stage: 1000 / fps over 2 s"
               },
               "arcs-wide": {
-                "meanMs": 48.78,
+                "meanMs": 50,
                 "worstMs": null,
                 "capped": false,
-                "fps": 20.5,
+                "fps": 20,
                 "source": "stage: 1000 / fps over 2 s"
               }
             }
           }
-        }
+        },
+        "notRun": [
+          "hang"
+        ]
       }
     },
     "golden": {
@@ -192,11 +202,12 @@
   "needsReview": true,
   "review": {
     "reasons": [
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed after the review)"
+      "probe: the hang rule (no frame over 100 ms on arrival) not run: the stage's probe records frames a second, not single frames (open engine item: per-frame timing in slidev-stage-shots --probe)",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
     ]
   },
   "git": {
-    "head": "5deed1c05419cce4bd9f88aaa162d52c6330aa1e",
+    "head": "d58a95ca75afd3a8f63e80205d7efe95894f116f",
     "base": null
   },
   "render": true,
