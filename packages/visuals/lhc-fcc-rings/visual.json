@@ -1,6 +1,8 @@
 {
   "id": "lhc-fcc-rings",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "spec": "scene.yaml",
+  "source": "548cc77589d24c32d580503f43a9df72feeabb87064f603289805efbe07c664b",
   "title": "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains",
   "builders": [
     "lhc-fcc-rings"
@@ -18,7 +20,7 @@
   ],
   "bake": {
     "seed": 7,
-    "note": "Nothing to bake: the builder draws the grains at build time from input/accel_map.json (built into the package) with a seeded generator (mulberry32, `seed`), so every build draws the same grains. The check is the goldens."
+    "note": "Nothing to bake: a scene spec (scene.yaml). The builder draws the grains at build time from the spec's forms with a seeded generator; `visuals compile` draws them in Node and pins every part at every tier in scene.lock.json. The checks are the lock and the goldens."
   },
   "data": {},
   "object": {
@@ -29,12 +31,12 @@
     "fccDepth": 200,
     "lap": 14,
     "fccColor": "#ff9a5c",
-    "seed": 7,
     "turn": {
       "deg": 7,
       "period": 96,
       "ease": 12
-    }
+    },
+    "seed": 7
   },
   "steps": {
     "rings": 1
@@ -407,10 +409,10 @@
     }
   },
   "budget": {
-    "grains": 113000,
+    "grains": 131474,
     "drawCalls": 1,
     "frameMs": 4,
-    "notes": "About 113 000 grains at tier 0 (thinned by the square root of the tier's budget share, as Karjera's accel: about 82 000 at tier 1, 50 000 at tier 2), one draw call, no texture."
+    "notes": "131 474 grains at tier 0, 96 089 at tier 1, 58 967 at tier 2, 41 781 at tier 3 (scene.lock.json; thinned by the square root of the tier's budget share, as Karjera's accel; the cluster at Point 8 is not thinned). Tier 3 is over the stage's 30 000, as 1.0.0 was. One draw call, no texture."
   },
   "usedBy": [
     {

@@ -1,0 +1,835 @@
+{
+  "spec": 1,
+  "source": "548cc77589d24c32d580503f43a9df72feeabb87064f603289805efbe07c664b",
+  "id": "lhc-fcc-rings",
+  "version": "1.0.1",
+  "title": "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains",
+  "licence": "The map is derived from OpenStreetMap (ODbL 1.0: the tunnels, the lake's shores, the border, the river) and Natural Earth (public domain). A deck that shows it credits OpenStreetMap.",
+  "credit": "Map data © OpenStreetMap contributors; Natural Earth",
+  "type": "lhc-fcc-rings",
+  "name": "rings",
+  "seed": 7,
+  "rng": "shared",
+  "thin": { "ref": 300000, "power": 0.5 },
+  "inputs": {
+    "map": {
+      "path": "input/accel_map.json",
+      "sha256": "a6619a1c5d1d6960f019f7619b2990efcd5291d35ecb84e0c5f8dbaa2c3c3c1d",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors) for the tunnels, shores, border and river; Natural Earth v5.1.2 (public domain) for the ridges",
+      "provenance": "talks/2026_10_26_UzsikraukKarjerai/public/data/accel_map.json @ outreach_talks 2b5f849, the same bytes as Innoday's ring_map.json: made by Innoday's hero/ring_map.py (seed 22) from OpenStreetMap (Overpass) and Natural Earth as fetched on 22 Oct 2026. Those fetches were not kept and Overpass does not answer the same twice, so this file is the pinned input. km east and north of the LHC's centre; the FCC's ring as a circle of 90.7 km.",
+      "data": {
+        "km": 4.22,
+        "p8": -55.78,
+        "rings": [
+          {
+            "c": [4.322, -16.247],
+            "r": 14.435,
+            "grains": 12000,
+            "alpha": 1,
+            "color": "#ffb054",
+            "dash": 72,
+            "width": 0.12
+          }
+        ],
+        "lines": [
+          {
+            "pts": [
+              [-0.312, -3.497],
+              [0.133, -3.446],
+              [1.827, -2.92],
+              [2.161, -2.183],
+              [2.089, -1.16],
+              [2.129, 0.034],
+              [2.678, 3.165],
+              [2.932, 4.028],
+              [4.052, 6.522],
+              [5.421, 9.571],
+              [5.318, 10.793],
+              [4.38, 12.468],
+              [3.25, 13.679],
+              [-0.533, 15.988]
+            ],
+            "grains": 1260,
+            "alpha": 0.75,
+            "color": "#d8dde6",
+            "width": 0.04,
+            "dash": 22
+          },
+          {
+            "pts": [
+              [25.526, 14.97],
+              [23.029, 14.336],
+              [20.5, 14.219],
+              [18.13, 13.456],
+              [15.633, 11.305],
+              [13.438, 8.422],
+              [11.816, 6.228],
+              [11.402, 4.72],
+              [11.72, 3.617],
+              [12.428, 1.737],
+              [12.468, 1.291],
+              [13.207, -0.537],
+              [13.533, -1.006],
+              [14.337, -1.423]
+            ],
+            "grains": 1260,
+            "alpha": 0.75,
+            "color": "#d8dde6",
+            "width": 0.04,
+            "dash": 22
+          },
+          {
+            "pts": [
+              [15.625, -0.834],
+              [16.166, -1.069],
+              [16.563, -3.617],
+              [14.575, -5.714],
+              [9.652, -8.965],
+              [5.724, -13.553],
+              [3.227, -14.833]
+            ],
+            "grains": 630,
+            "alpha": 0.75,
+            "color": "#d8dde6",
+            "width": 0.04,
+            "dash": 11
+          },
+          {
+            "pts": [
+              [14.337, -1.423],
+              [15.625, -0.834]
+            ],
+            "grains": 180,
+            "alpha": 0.75,
+            "color": "#d8dde6",
+            "width": 0.04,
+            "dash": 4
+          },
+          {
+            "pts": [
+              [-1.521, -3.234],
+              [-0.774, -3.44],
+              [-0.312, -3.497]
+            ],
+            "grains": 270,
+            "alpha": 0.75,
+            "color": "#d8dde6",
+            "width": 0.04,
+            "dash": 4
+          },
+          {
+            "pts": [
+              [-8.241, -15.736],
+              [-7.216, -13.336],
+              [-6.627, -12.222],
+              [-6.388, -11.274],
+              [-7.748, -9.571],
+              [-8.552, -8.057],
+              [-8.265, -6.725],
+              [-6.388, -5.537],
+              [-1.776, -3.286],
+              [-1.521, -3.234]
+            ],
+            "grains": 900,
+            "alpha": 0.75,
+            "color": "#d8dde6",
+            "width": 0.04,
+            "dash": 16
+          },
+          {
+            "pts": [
+              [3.227, -14.833],
+              [0.61, -13.668]
+            ],
+            "grains": 180,
+            "alpha": 0.75,
+            "color": "#d8dde6",
+            "width": 0.04,
+            "dash": 4
+          },
+          {
+            "pts": [
+              [0.61, -13.668],
+              [-2.897, -13.805],
+              [-6.388, -14.633],
+              [-8.241, -15.736]
+            ],
+            "grains": 360,
+            "alpha": 0.75,
+            "color": "#d8dde6",
+            "width": 0.04,
+            "dash": 6
+          },
+          {
+            "pts": [
+              [5.184, -7.537],
+              [5.747, -6.372],
+              [6.324, -5.819],
+              [7.469, -4.455],
+              [8.396, -2.669],
+              [9.185, -0.465],
+              [11.358, 4.75],
+              [11.771, 6.257],
+              [13.393, 8.448],
+              [15.585, 11.336],
+              [18.09, 13.483],
+              [20.457, 14.247],
+              [22.987, 14.364],
+              [25.492, 15.003]
+            ],
+            "grains": 980,
+            "alpha": 0.8,
+            "color": "#6f9fe0",
+            "width": 0.05
+          },
+          {
+            "pts": [
+              [5.184, -7.537],
+              [4.338, -7.465],
+              [3.28, -7.204],
+              [2.51, -6.853],
+              [2.115, -6.727],
+              [1.239, -6.826],
+              [0.468, -7.087],
+              [-0.321, -7.213],
+              [-1.166, -7.537],
+              [-3.533, -9.877],
+              [-4.942, -10.745],
+              [-7.559, -14.772],
+              [-8.568, -15.982],
+              [-9.319, -16.104],
+              [-10.972, -15.834],
+              [-11.711, -15.982],
+              [-12.344, -16.603],
+              [-13.308, -18.452],
+              [-13.828, -19.181],
+              [-14.955, -19.842],
+              [-15.562, -19.41],
+              [-16.082, -18.547],
+              [-16.927, -17.885],
+              [-18.524, -19.626],
+              [-18.599, -24.607],
+              [-17.454, -33.416],
+              [-17.341, -37.578],
+              [-18.005, -41.416]
+            ],
+            "grains": 1960,
+            "alpha": 0.8,
+            "color": "#6f9fe0",
+            "width": 0.05
+          },
+          {
+            "pts": [
+              [33.355, 15.091],
+              [32.992, 14.765],
+              [32.177, 13.203],
+              [31.792, 12.845],
+              [30.682, 12.487],
+              [28.236, 10.925],
+              [27.058, 10.567],
+              [26.333, 10.241],
+              [25.223, 8.679],
+              [24.453, 8.321],
+              [23.864, 8.614],
+              [22.279, 10.925],
+              [17.613, 11.185],
+              [13.173, 4.383],
+              [9.005, -3.754],
+              [5.177, -7.53],
+              [5.404, -6.586],
+              [5.721, -5.805],
+              [6.151, -5.121],
+              [6.718, -4.601],
+              [7.239, -0.434],
+              [8.507, 3.016]
+            ],
+            "grains": 2000,
+            "alpha": 1,
+            "color": "#7fb0ff",
+            "width": 0.06
+          },
+          {
+            "pts": [
+              [4.318, -21.853],
+              [5.705, -19.76],
+              [5.896, -19.491],
+              [6.164, -19.236],
+              [6.625, -18.953],
+              [7.437, -17.768],
+              [8.093, -16.977],
+              [8.139, -16.939],
+              [8.159, -16.909],
+              [8.169, -16.879],
+              [8.162, -16.779],
+              [8.147, -16.69],
+              [8.117, -16.587],
+              [8.111, -16.518],
+              [8.13, -16.413],
+              [8.19, -16.269],
+              [8.167, -16.157],
+              [8.159, -16.094],
+              [8.158, -16.072],
+              [8.163, -16.058],
+              [8.189, -16.016],
+              [8.207, -15.999],
+              [8.23, -15.982],
+              [8.235, -15.983],
+              [8.237, -15.983],
+              [8.238, -15.982],
+              [8.333, -15.88],
+              [8.246, -15.7],
+              [8.933, -14.858],
+              [9.081, -14.677],
+              [9.425, -13.848],
+              [9.798, -13.359]
+            ],
+            "grains": 1000,
+            "alpha": 0.7,
+            "color": "#6fae78",
+            "width": 0.6
+          },
+          {
+            "pts": [
+              [21.891, -10.012],
+              [21.886, -9.89],
+              [21.854, -9.257],
+              [21.842, -9.161],
+              [21.84, -9.047],
+              [21.828, -8.862],
+              [21.682, -8.674],
+              [21.652, -8.626],
+              [21.654, -8.575],
+              [21.7, -8.435],
+              [21.738, -8.361],
+              [21.81, -8.196],
+              [21.831, -8.055],
+              [21.785, -7.925],
+              [21.777, -7.846],
+              [21.952, -7.229],
+              [22.018, -7.061],
+              [22.049, -7.036],
+              [22.109, -6.826],
+              [22.271, -6.42],
+              [22.21, -6.284],
+              [22.078, -5.933],
+              [22.063, -5.684],
+              [22.113, -5.473],
+              [22.115, -5.406],
+              [22.1, -5.366],
+              [22.135, -5.115],
+              [22.196, -4.929],
+              [22.255, -4.69],
+              [22.396, -4.312]
+            ],
+            "grains": 1000,
+            "alpha": 0.7,
+            "color": "#6fae78",
+            "width": 0.6
+          },
+          {
+            "pts": [
+              [-11.236, -21.565],
+              [-11.035, -21.71],
+              [-10.796, -21.924],
+              [-10.514, -22.32],
+              [-10.324, -22.575],
+              [-10.156, -22.917],
+              [-9.987, -23.289],
+              [-9.813, -23.556],
+              [-9.731, -23.676],
+              [-9.648, -23.865],
+              [-9.421, -24.126],
+              [-9.328, -24.24],
+              [-9.203, -24.361],
+              [-9.12, -24.404],
+              [-9.069, -24.447],
+              [-9.021, -24.502],
+              [-8.926, -24.644],
+              [-8.85, -24.783],
+              [-8.737, -25.014],
+              [-8.683, -25.15],
+              [-8.632, -25.226],
+              [-8.609, -25.265],
+              [-8.563, -25.408],
+              [-8.523, -25.536],
+              [-8.486, -25.618],
+              [-8.462, -25.704],
+              [-8.422, -25.756],
+              [-8.382, -25.799],
+              [-8.33, -25.87],
+              [-8.247, -26.019],
+              [-8.192, -26.171]
+            ],
+            "grains": 1000,
+            "alpha": 0.7,
+            "color": "#6fae78",
+            "width": 0.6
+          },
+          {
+            "pts": [
+              [-0.487, -34.443],
+              [-0.096, -34.183],
+              [0.176, -33.986],
+              [0.44, -33.741],
+              [0.865, -33.309]
+            ],
+            "grains": 1000,
+            "alpha": 0.7,
+            "color": "#6fae78",
+            "width": 0.6
+          },
+          {
+            "pts": [
+              [-12.997, -17.683],
+              [-12.926, -17.93],
+              [-12.886, -18.174],
+              [-12.828, -18.316],
+              [-12.746, -18.458],
+              [-12.658, -18.661],
+              [-12.549, -18.884],
+              [-12.487, -19.034],
+              [-12.414, -19.171],
+              [-12.289, -19.293],
+              [-12.239, -19.622],
+              [-12.237, -19.828],
+              [-12.221, -20.044],
+              [-12.144, -20.192],
+              [-12.075, -20.385],
+              [-11.912, -20.71],
+              [-11.865, -20.837],
+              [-11.319, -21.448],
+              [-11.236, -21.565]
+            ],
+            "grains": 1000,
+            "alpha": 0.7,
+            "color": "#6fae78",
+            "width": 0.6
+          },
+          {
+            "pts": [
+              [-15.218, -14.779],
+              [-15.556, -13.533],
+              [-15.476, -12.733],
+              [-11.03, -2.953],
+              [-10.474, -1.747],
+              [-9.72, -0.206],
+              [-8.632, 0.733],
+              [-8.011, 1.594],
+              [-5.432, 5.473],
+              [-4.726, 7.89],
+              [-3.739, 9.343],
+              [-1.942, 10.061],
+              [2.586, 16.902]
+            ],
+            "grains": 1000,
+            "alpha": 0.7,
+            "color": "#6fae78",
+            "width": 0.6
+          }
+        ],
+        "fills": [
+          {
+            "pts": [
+              [61.963, 20.559],
+              [65.451, 18.704],
+              [66.901, 16.621],
+              [65.247, 14.538],
+              [61.691, 14.342],
+              [48.576, 16.621],
+              [33.355, 15.091],
+              [32.992, 14.765],
+              [32.177, 13.203],
+              [31.792, 12.845],
+              [30.682, 12.487],
+              [28.236, 10.925],
+              [27.058, 10.567],
+              [26.333, 10.241],
+              [25.223, 8.679],
+              [24.453, 8.321],
+              [23.864, 8.614],
+              [22.279, 10.925],
+              [17.613, 11.185],
+              [13.173, 4.383],
+              [9.005, -3.754],
+              [5.177, -7.53],
+              [5.404, -6.586],
+              [5.721, -5.805],
+              [6.151, -5.121],
+              [6.718, -4.601],
+              [7.239, -0.434],
+              [8.507, 3.016],
+              [19.425, 19.713],
+              [20.67, 20.852],
+              [22.075, 21.503],
+              [27.171, 22.154],
+              [28.462, 22.87],
+              [33.015, 26.58],
+              [34.238, 27.069],
+              [40.92, 27.589],
+              [42.642, 27.264],
+              [55.281, 22.74],
+              [61.963, 20.559]
+            ],
+            "grains": 6000,
+            "alpha": 1,
+            "color": "#4f86da",
+            "box": [-46, -42, 46, 16]
+          }
+        ]
+      }
+    }
+  },
+  "params": {
+    "scale": 2.2,
+    "depth": 0.08,
+    "lhcDepth": 100,
+    "fccDepth": 200,
+    "lap": 14,
+    "fccColor": "#ff9a5c",
+    "turn": { "deg": 7, "period": 96, "ease": 12 }
+  },
+  "let": {
+    "yL": { "mul": ["-$lhcDepth", "$depth"] },
+    "yF": { "mul": ["-$fccDepth", "$depth"] },
+    "p8": { "polar": ["map.km", "map.p8"] }
+  },
+  "frame": {
+    "map": { "east": "x", "north": "-z", "scale": "$scale" }
+  },
+  "parts": [
+    {
+      "id": "lines",
+      "role": "context",
+      "form": "polylines",
+      "from": "map.lines",
+      "grains": { "per": "grains", "default": 1500, "factor": 1.3 },
+      "color": { "per": "color", "default": "#9cc4ff" },
+      "alpha": { "per": "alpha", "default": 0.5, "factor": 1.5 },
+      "width": { "per": "width", "default": 0.03 },
+      "dash": { "per": "dash", "default": 0 },
+      "duty": 0.5,
+      "size": 2,
+      "look": "grains"
+    },
+    {
+      "id": "ground",
+      "role": "context",
+      "form": "disc-fill",
+      "centre": "map.rings.0.c",
+      "radius": { "add": ["map.rings.0.r", 6] },
+      "count": 42000,
+      "color": "#8fa8e8",
+      "alpha": 0.2,
+      "size": 1.4,
+      "look": "grains"
+    },
+    {
+      "id": "fcc",
+      "role": "principle",
+      "form": "ring",
+      "note": "dashed, warm (proposed)",
+      "centre": "map.rings.0.c",
+      "radius": "map.rings.0.r",
+      "y": "$yF",
+      "dash": { "count": 90, "duty": 0.55 },
+      "jitter": { "radial": 0.06, "y": 0.1 },
+      "count": 26000,
+      "color": "$fccColor",
+      "alpha": 1,
+      "size": 2.6,
+      "look": "grains"
+    },
+    {
+      "id": "tunnel",
+      "role": "principle",
+      "form": "ring",
+      "note": "the LHC's tunnel, faint, round the object's origin",
+      "radius": "map.km",
+      "y": "$yL",
+      "jitter": { "y": 0.06 },
+      "count": 5000,
+      "color": "#9cc4ff",
+      "alpha": 0.5,
+      "size": 1.8,
+      "look": "grains"
+    },
+    {
+      "id": "beams",
+      "role": "principle",
+      "form": "ring",
+      "note": "the two beams, both ways round the LHC's ring, 18 trains",
+      "radius": "map.km",
+      "y": "$yL",
+      "count": 22000,
+      "size": 2.4,
+      "motion": {
+        "orbit": {
+          "lap": "$lap",
+          "lanes": [
+            { "dir": 1, "color": "#9cc4ff", "offset": 0.22 },
+            { "dir": -1, "color": "#ffffff", "offset": -0.22 }
+          ],
+          "trains": 18,
+          "bunched": 0.4,
+          "spread": 0.1,
+          "jitter": { "radial": 0.07, "y": 0.07 },
+          "alpha": 0.75,
+          "flicker": [0.45, 0.55]
+        }
+      },
+      "look": "grains"
+    },
+    {
+      "id": "p8_shaft",
+      "role": "principle",
+      "form": "column",
+      "note": "LHCb's shaft at Point 8, bright",
+      "at": "$p8",
+      "depth": "$yL",
+      "jitter": 0.02,
+      "count": 2600,
+      "color": "#ffffff",
+      "alpha": 1,
+      "taper": [0.55, 0.45],
+      "size": 2.4,
+      "look": "grains"
+    },
+    {
+      "id": "p8",
+      "role": "principle",
+      "form": "cluster",
+      "note": "LHCb's cavern at the shaft's foot",
+      "at": "$p8",
+      "y": "$yL",
+      "sigma": 0.12,
+      "count": 300,
+      "thin": false,
+      "color": "#ffffff",
+      "alpha": 1,
+      "size": 2.6,
+      "look": "grains"
+    },
+    {
+      "id": "fcc_shafts",
+      "role": "principle",
+      "form": "column",
+      "note": "the FCC's eight shafts",
+      "around": { "centre": "map.rings.0.c", "radius": "map.rings.0.r", "count": 8, "phase": 0.5 },
+      "depth": "$yF",
+      "jitter": 0.02,
+      "count": 1600,
+      "color": "$fccColor",
+      "alpha": 1,
+      "taper": [0.55, 0.45],
+      "size": 2.2,
+      "look": "grains"
+    }
+  ],
+  "anchors": {
+    "p8": {
+      "map": "$p8",
+      "y": { "mul": ["$yL", 0.5] }
+    },
+    "lhc": {
+      "map": [
+        { "mul": ["-map.km", 0.95] },
+        { "mul": ["map.km", 0.45] }
+      ],
+      "y": "$yL"
+    },
+    "lhcEast": {
+      "map": [
+        { "mul": ["map.km", 1.04] },
+        { "mul": ["-map.km", 0.05] }
+      ],
+      "y": "$yL",
+      "note": "the ring's east side, for a name to its right"
+    },
+    "fcc": {
+      "map": { "circle": ["map.rings.0.c", "map.rings.0.r", -0.35] },
+      "y": "$yF"
+    },
+    "fccShaft": {
+      "map": {
+        "circle": [
+          "map.rings.0.c",
+          "map.rings.0.r",
+          {
+            "mul": [
+              { "div": [3.5, 8] },
+              "$pi",
+              2
+            ]
+          }
+        ]
+      },
+      "y": { "mul": ["$yF", 0.5] }
+    },
+    "centre": { "map": "map.rings.0.c", "y": 0 }
+  },
+  "steps": {
+    "0": { "show": "none", "fade": 0.8 },
+    "1": {
+      "show": "all",
+      "fade": 0.8,
+      "note": "shown, still but for the beams: the clip's last frame, the hand-off's picture"
+    },
+    "2": {
+      "show": "all",
+      "fade": 0.8,
+      "snap": { "from": [1] },
+      "swing": {
+        "deg": "$turn.deg",
+        "period": "$turn.period",
+        "ease": "$turn.ease",
+        "settle": 3,
+        "pivot": { "or": ["$turn.pivot", "centre"] }
+      },
+      "note": "the whole form swings slowly about the vertical through the pivot, so the picture that stays up through the questions never stands still"
+    }
+  },
+  "budget": {
+    "grains": 131474,
+    "drawCalls": 1,
+    "frameMs": 4,
+    "notes": "131 474 grains at tier 0, 96 089 at tier 1, 58 967 at tier 2, 41 781 at tier 3 (scene.lock.json; thinned by the square root of the tier's budget share, as Karjera's accel; the cluster at Point 8 is not thinned). Tier 3 is over the stage's 30 000, as 1.0.0 was. One draw call, no texture."
+  },
+  "presets": {
+    "look": {
+      "at": [10.56, -10.024, 44.912],
+      "dist": 61.317,
+      "yaw": 20.478,
+      "pitch": 31.384,
+      "steps": { "rings": 1 },
+      "note": "both rings whole, about 32 degrees above the ground: where the hand-off's path comes to rest"
+    },
+    "clip-end": {
+      "at": [10.41, -8.124, 35.181],
+      "dist": 70.114,
+      "yaw": 4.557,
+      "pitch": 47.576,
+      "path": [
+        [
+          0,
+          { "dist": 70.114, "yaw": 4.557, "pitch": 47.576 }
+        ]
+      ],
+      "steps": { "rings": 1 },
+      "note": "the camera of lhcb_to_fcc2.mp4's last frame: Karjera's close path at 45.21 s (LDFK cut the recording at 45.3 s; fitted to the clip's last frame on 14 Dec 2026, correlation 0.98), the object as Karjera's accel station drew it. A path of one key, so the stage's idle breathing does not move it. LPPM slide 14 stands here under the clip."
+    },
+    "after": {
+      "at": [10.56, -10.024, 44.912],
+      "dist": 61.317,
+      "yaw": 20.478,
+      "pitch": 31.384,
+      "path": [
+        [
+          0,
+          { "at": [10.01, -7.526, 32.092], "dist": 71.908, "yaw": 3.175, "pitch": 51.243 }
+        ],
+        [
+          0,
+          { "at": [10.41, -8.124, 35.181], "dist": 70.114, "yaw": 4.557, "pitch": 47.576 }
+        ],
+        [
+          1.2,
+          { "at": [10.767, -8.733, 38.185], "dist": 67.551, "yaw": 6.13, "pitch": 43.26 }
+        ],
+        [
+          2.4,
+          { "at": [11.117, -9.285, 40.807], "dist": 65.025, "yaw": 7.868, "pitch": 38.785 }
+        ],
+        [
+          3.6,
+          { "at": [11.529, -9.716, 42.78], "dist": 63.101, "yaw": 9.744, "pitch": 34.85 }
+        ],
+        [
+          4.8,
+          { "at": [12.053, -9.979, 43.904], "dist": 62.065, "yaw": 11.728, "pitch": 32.218 }
+        ],
+        [
+          6,
+          { "at": [12.172, -10.032, 44.129], "dist": 61.895, "yaw": 12.861, "pitch": 31.512 }
+        ],
+        [
+          7.2,
+          { "at": [12.188, -10.053, 44.231], "dist": 61.791, "yaw": 13.89, "pitch": 31.179 }
+        ],
+        [
+          8.4,
+          { "at": [12.175, -10.062, 44.29], "dist": 61.702, "yaw": 14.917, "pitch": 31.022 }
+        ],
+        [
+          9.6,
+          { "at": [12.129, -10.063, 44.328], "dist": 61.625, "yaw": 15.903, "pitch": 30.98 }
+        ],
+        [
+          10.8,
+          { "at": [12.05, -10.059, 44.36], "dist": 61.56, "yaw": 16.817, "pitch": 31.006 }
+        ],
+        [
+          12,
+          { "at": [11.941, -10.053, 44.395], "dist": 61.505, "yaw": 17.637, "pitch": 31.066 }
+        ],
+        [
+          13.2,
+          { "at": [11.806, -10.046, 44.439], "dist": 61.458, "yaw": 18.35, "pitch": 31.136 }
+        ],
+        [
+          14.4,
+          { "at": [11.649, -10.04, 44.494], "dist": 61.419, "yaw": 18.949, "pitch": 31.203 }
+        ],
+        [
+          15.6,
+          { "at": [11.476, -10.035, 44.556], "dist": 61.387, "yaw": 19.434, "pitch": 31.26 }
+        ],
+        [
+          16.8,
+          { "at": [11.296, -10.031, 44.626], "dist": 61.363, "yaw": 19.81, "pitch": 31.305 }
+        ],
+        [
+          18,
+          { "at": [11.116, -10.028, 44.696], "dist": 61.344, "yaw": 20.086, "pitch": 31.338 }
+        ],
+        [
+          19.2,
+          { "at": [10.945, -10.026, 44.763], "dist": 61.331, "yaw": 20.275, "pitch": 31.361 }
+        ],
+        [
+          20.4,
+          { "at": [10.793, -10.025, 44.823], "dist": 61.323, "yaw": 20.392, "pitch": 31.374 }
+        ],
+        [
+          21.6,
+          { "at": [10.672, -10.024, 44.869], "dist": 61.319, "yaw": 20.452, "pitch": 31.381 }
+        ],
+        [
+          22.8,
+          { "at": [10.59, -10.024, 44.901], "dist": 61.318, "yaw": 20.475, "pitch": 31.384 }
+        ],
+        [
+          24,
+          { "at": [10.56, -10.024, 44.912], "dist": 61.317, "yaw": 20.478, "pitch": 31.384 }
+        ]
+      ],
+      "steps": { "rings": 2 },
+      "note": "the hand-off: from the clip's last frame on along the path the clip's camera was on (its first key twice at 0 s: the one before the clip's end gives the curve its speed there, so the picture does not stop), slowing to rest over 24 s, the scene moving 4.5 units to the right of the frame as it does (room for a deck's words on the left); step 2 then swings the form. <VisualAfterClip> gives it to the stage as the clip ends."
+    },
+    "drift": {
+      "at": [10.56, -10.024, 44.912],
+      "dist": 61.317,
+      "yaw": 20.478,
+      "pitch": 31.384,
+      "steps": { "rings": 2 },
+      "note": "at rest with the form's slow swing (step 2): what stays up through the questions; LPPM's credits slide shares it",
+      "path": [
+        [
+          0,
+          { "dist": 61.317, "yaw": 20.478, "pitch": 31.384 }
+        ]
+      ]
+    }
+  },
+  "defaultStep": 1,
+  "targets": ["stage"]
+}

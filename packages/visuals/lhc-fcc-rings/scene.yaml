@@ -1,0 +1,241 @@
+# lhc-fcc-rings: the LHC and the proposed FCC under the land between the Jura and the Salève, as grains: the map's
+# lines on the surface (Lake Geneva's shores, the border, the Rhône, the ridges, the tunnels), a faint sheet of
+# ground, the LHC's ring 100 m down with its two beams going round it both ways, the FCC's ring dashed 200 m down, a
+# shaft from the surface to each ring at LHCb's Point 8 and at the FCC's eight sites (evenly placed: the sites'
+# places are indicative, as in the clip). Užsikrauk karjerai's `accel` (24 Oct 2026), which Licėjus recorded as
+# close2.mp4 and LDFK cut to lhcb_to_fcc2.mp4; 1.0.0 was its hand-written builder, 1.0.1 is this spec and draws
+# the same grains bit for bit (`rng: shared`: one stream through the parts in the builder's order).
+#
+# The object: { type: lhc-fcc-rings, name, pos, scale?: 2.2 (units a km), depth?: 0.08 (units a metre down: the
+# depths are drawn many times deeper than true, so the two levels read), lhcDepth?: 100, fccDepth?: 200 (m),
+# lap?: 14 (s for a beam to go round), fccColor?: '#ff9a5c', seed?: 7, turn?: { deg: 7, period: 96, ease: 12,
+# pivot: [x, y, z] } }. Generated from this file by `visuals compile lhc-fcc-rings`: scene.json, scene.lock.json,
+# visual.json (do not edit those by hand).
+spec: 1
+id: lhc-fcc-rings
+version: 1.0.1
+title: "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains"
+licence: "The map is derived from OpenStreetMap (ODbL 1.0: the tunnels, the lake's shores, the border, the river) and Natural Earth (public domain). A deck that shows it credits OpenStreetMap."
+credit: Map data © OpenStreetMap contributors; Natural Earth
+type: lhc-fcc-rings
+name: rings
+seed: 7
+rng: shared
+thin: { ref: 300000, power: 0.5 }
+
+inputs:
+  map:
+    path: input/accel_map.json
+    sha256: a6619a1c5d1d6960f019f7619b2990efcd5291d35ecb84e0c5f8dbaa2c3c3c1d
+    licence: ODbL 1.0 (© OpenStreetMap contributors) for the tunnels, shores, border and river; Natural Earth v5.1.2 (public domain) for the ridges
+    provenance: "talks/2026_10_26_UzsikraukKarjerai/public/data/accel_map.json @ outreach_talks 2b5f849, the same bytes as Innoday's ring_map.json: made by Innoday's hero/ring_map.py (seed 22) from OpenStreetMap (Overpass) and Natural Earth as fetched on 22 Oct 2026. Those fetches were not kept and Overpass does not answer the same twice, so this file is the pinned input. km east and north of the LHC's centre; the FCC's ring as a circle of 90.7 km."
+
+params:
+  scale: 2.2
+  depth: 0.08
+  lhcDepth: 100
+  fccDepth: 200
+  lap: 14
+  fccColor: '#ff9a5c'
+  turn: { deg: 7, period: 96, ease: 12 }
+
+let:
+  yL: { mul: [-$lhcDepth, $depth] }   # the LHC's level
+  yF: { mul: [-$fccDepth, $depth] }   # the FCC's level
+  p8: { polar: [map.km, map.p8] }     # LHCb's Point 8 on the LHC's ring
+
+frame:
+  map: { east: x, north: -z, scale: $scale }   # km east and north of the LHC's centre
+
+parts:
+  - id: lines
+    role: context
+    form: polylines
+    from: map.lines
+    grains: { per: grains, default: 1500, factor: 1.3 }
+    color: { per: color, default: '#9cc4ff' }
+    alpha: { per: alpha, default: 0.5, factor: 1.5 }
+    width: { per: width, default: 0.03 }
+    dash: { per: dash, default: 0 }
+    duty: 0.5
+    size: 2.0
+  - id: ground
+    role: context
+    form: disc-fill
+    centre: map.rings.0.c
+    radius: { add: [map.rings.0.r, 6] }
+    count: 42000
+    color: '#8fa8e8'
+    alpha: 0.2
+    size: 1.4
+  - id: fcc
+    role: principle
+    form: ring
+    note: dashed, warm (proposed)
+    centre: map.rings.0.c
+    radius: map.rings.0.r
+    y: $yF
+    dash: { count: 90, duty: 0.55 }
+    jitter: { radial: 0.06, y: 0.1 }
+    count: 26000
+    color: $fccColor
+    alpha: 1
+    size: 2.6
+  - id: tunnel
+    role: principle
+    form: ring
+    note: the LHC's tunnel, faint, round the object's origin
+    radius: map.km
+    y: $yL
+    jitter: { y: 0.06 }
+    count: 5000
+    color: '#9cc4ff'
+    alpha: 0.5
+    size: 1.8
+  - id: beams
+    role: principle
+    form: ring
+    note: the two beams, both ways round the LHC's ring, 18 trains
+    radius: map.km
+    y: $yL
+    count: 22000
+    size: 2.4
+    motion:
+      orbit:
+        lap: $lap
+        lanes:
+          - { dir: 1, color: '#9cc4ff', offset: 0.22 }
+          - { dir: -1, color: '#ffffff', offset: -0.22 }
+        trains: 18
+        bunched: 0.4
+        spread: 0.1
+        jitter: { radial: 0.07, y: 0.07 }
+        alpha: 0.75
+        flicker: [0.45, 0.55]
+  - id: p8_shaft
+    role: principle
+    form: column
+    note: LHCb's shaft at Point 8, bright
+    at: $p8
+    depth: $yL
+    jitter: 0.02
+    count: 2600
+    color: '#ffffff'
+    alpha: 1
+    taper: [0.55, 0.45]
+    size: 2.4
+  - id: p8
+    role: principle
+    form: cluster
+    note: LHCb's cavern at the shaft's foot
+    at: $p8
+    y: $yL
+    sigma: 0.12
+    count: 300
+    thin: false
+    color: '#ffffff'
+    alpha: 1
+    size: 2.6
+  - id: fcc_shafts
+    role: principle
+    form: column
+    note: the FCC's eight shafts
+    around: { centre: map.rings.0.c, radius: map.rings.0.r, count: 8, phase: 0.5 }
+    depth: $yF
+    jitter: 0.02
+    count: 1600
+    color: $fccColor
+    alpha: 1
+    taper: [0.55, 0.45]
+    size: 2.2
+
+anchors:   # the pins (<VisualPin of="rings" anchor="lhc">) and the swing's pivot
+  p8: { map: $p8, y: { mul: [$yL, 0.5] } }
+  lhc: { map: [{ mul: [-map.km, 0.95] }, { mul: [map.km, 0.45] }], y: $yL }
+  lhcEast: { map: [{ mul: [map.km, 1.04] }, { mul: [-map.km, 0.05] }], y: $yL, note: "the ring's east side, for a name to its right" }
+  fcc: { map: { circle: [map.rings.0.c, map.rings.0.r, -0.35] }, y: $yF }
+  fccShaft: { map: { circle: [map.rings.0.c, map.rings.0.r, { mul: [{ div: [3.5, 8] }, $pi, 2] }] }, y: { mul: [$yF, 0.5] } }
+  centre: { map: map.rings.0.c, y: 0 }
+
+steps:
+  0: { show: none, fade: 0.8 }
+  1: { show: all, fade: 0.8, note: "shown, still but for the beams: the clip's last frame, the hand-off's picture" }
+  2:
+    show: all
+    fade: 0.8
+    snap: { from: [1] }
+    swing: { deg: $turn.deg, period: $turn.period, ease: $turn.ease, settle: 3, pivot: { or: [$turn.pivot, centre] } }
+    note: the whole form swings slowly about the vertical through the pivot, so the picture that stays up through the questions never stands still
+
+budget:
+  grains: 131474
+  drawCalls: 1
+  frameMs: 4
+  notes: "131 474 grains at tier 0, 96 089 at tier 1, 58 967 at tier 2, 41 781 at tier 3 (scene.lock.json; thinned by the square root of the tier's budget share, as Karjera's accel; the cluster at Point 8 is not thinned). Tier 3 is over the stage's 30 000, as 1.0.0 was. One draw call, no texture."
+
+presets:
+  look:
+    at: [10.56, -10.024, 44.912]
+    dist: 61.317
+    yaw: 20.478
+    pitch: 31.384
+    steps: { rings: 1 }
+    note: "both rings whole, about 32 degrees above the ground: where the hand-off's path comes to rest"
+  clip-end:
+    at: [10.41, -8.124, 35.181]
+    dist: 70.114
+    yaw: 4.557
+    pitch: 47.576
+    path:
+      - [0, { dist: 70.114, yaw: 4.557, pitch: 47.576 }]
+    steps: { rings: 1 }
+    note: "the camera of lhcb_to_fcc2.mp4's last frame: Karjera's close path at 45.21 s (LDFK cut the recording at 45.3 s; fitted to the clip's last frame on 14 Dec 2026, correlation 0.98), the object as Karjera's accel station drew it. A path of one key, so the stage's idle breathing does not move it. LPPM slide 14 stands here under the clip."
+  after:
+    at: [10.56, -10.024, 44.912]
+    dist: 61.317
+    yaw: 20.478
+    pitch: 31.384
+    path:
+      - [0, { at: [10.01, -7.526, 32.092], dist: 71.908, yaw: 3.175, pitch: 51.243 }]
+      - [0, { at: [10.41, -8.124, 35.181], dist: 70.114, yaw: 4.557, pitch: 47.576 }]
+      - [1.2, { at: [10.767, -8.733, 38.185], dist: 67.551, yaw: 6.13, pitch: 43.26 }]
+      - [2.4, { at: [11.117, -9.285, 40.807], dist: 65.025, yaw: 7.868, pitch: 38.785 }]
+      - [3.6, { at: [11.529, -9.716, 42.78], dist: 63.101, yaw: 9.744, pitch: 34.85 }]
+      - [4.8, { at: [12.053, -9.979, 43.904], dist: 62.065, yaw: 11.728, pitch: 32.218 }]
+      - [6, { at: [12.172, -10.032, 44.129], dist: 61.895, yaw: 12.861, pitch: 31.512 }]
+      - [7.2, { at: [12.188, -10.053, 44.231], dist: 61.791, yaw: 13.89, pitch: 31.179 }]
+      - [8.4, { at: [12.175, -10.062, 44.29], dist: 61.702, yaw: 14.917, pitch: 31.022 }]
+      - [9.6, { at: [12.129, -10.063, 44.328], dist: 61.625, yaw: 15.903, pitch: 30.98 }]
+      - [10.8, { at: [12.05, -10.059, 44.36], dist: 61.56, yaw: 16.817, pitch: 31.006 }]
+      - [12, { at: [11.941, -10.053, 44.395], dist: 61.505, yaw: 17.637, pitch: 31.066 }]
+      - [13.2, { at: [11.806, -10.046, 44.439], dist: 61.458, yaw: 18.35, pitch: 31.136 }]
+      - [14.4, { at: [11.649, -10.04, 44.494], dist: 61.419, yaw: 18.949, pitch: 31.203 }]
+      - [15.6, { at: [11.476, -10.035, 44.556], dist: 61.387, yaw: 19.434, pitch: 31.26 }]
+      - [16.8, { at: [11.296, -10.031, 44.626], dist: 61.363, yaw: 19.81, pitch: 31.305 }]
+      - [18, { at: [11.116, -10.028, 44.696], dist: 61.344, yaw: 20.086, pitch: 31.338 }]
+      - [19.2, { at: [10.945, -10.026, 44.763], dist: 61.331, yaw: 20.275, pitch: 31.361 }]
+      - [20.4, { at: [10.793, -10.025, 44.823], dist: 61.323, yaw: 20.392, pitch: 31.374 }]
+      - [21.6, { at: [10.672, -10.024, 44.869], dist: 61.319, yaw: 20.452, pitch: 31.381 }]
+      - [22.8, { at: [10.59, -10.024, 44.901], dist: 61.318, yaw: 20.475, pitch: 31.384 }]
+      - [24, { at: [10.56, -10.024, 44.912], dist: 61.317, yaw: 20.478, pitch: 31.384 }]
+    steps: { rings: 2 }
+    note: "the hand-off: from the clip's last frame on along the path the clip's camera was on (its first key twice at 0 s: the one before the clip's end gives the curve its speed there, so the picture does not stop), slowing to rest over 24 s, the scene moving 4.5 units to the right of the frame as it does (room for a deck's words on the left); step 2 then swings the form. <VisualAfterClip> gives it to the stage as the clip ends."
+  drift:
+    at: [10.56, -10.024, 44.912]
+    dist: 61.317
+    yaw: 20.478
+    pitch: 31.384
+    steps: { rings: 2 }
+    note: "at rest with the form's slow swing (step 2): what stays up through the questions; LPPM's credits slide shares it"
+    path:
+      - [0, { dist: 61.317, yaw: 20.478, pitch: 31.384 }]
+
+usedBy:
+  - talk: 2026_10_26_UzsikraukKarjerai
+    branch: main
+    how: its own setup/accel.js (`accel`), live on slide 16; recorded as Licėjus' close2.mp4, cut by LDFK to lhcb_to_fcc2.mp4
+    pin: slidev-videos#v0.8.3
+  - talk: 2026_12_21_LPPM
+    branch: talk/lppm
+    how: slide 14 after its clip (lhcb_to_fcc2.mp4) and the credits slide; talk on 21 Dec 2026
+    pin: slidev-videos#v1.0.0-rc.8

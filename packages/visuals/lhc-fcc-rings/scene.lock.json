@@ -1,0 +1,57 @@
+{
+  "source": "548cc77589d24c32d580503f43a9df72feeabb87064f603289805efbe07c664b",
+  "tiers": {
+    "0": {
+      "total": 131474,
+      "parts": {
+        "lines": { "grains": 20774, "sha256": "ad04dd1c3efb1ffac4b8b231abd1b6a6c9fc61aff7c05102f75a12169cd394b2" },
+        "ground": { "grains": 42000, "sha256": "1bf9f561096580c4a04d3541c3a1eaa74b90f7d69fed627338c452cd0e2c427b" },
+        "fcc": { "grains": 26000, "sha256": "631e1e881a8a5b3dd17b33fbd8a528ab7a7e508226ddecff019be5dace855c7e" },
+        "tunnel": { "grains": 5000, "sha256": "730ca578cd02f3046f2d2d8accaf7725b8031e584c5d8b1e19f63b876af63e19" },
+        "beams": { "grains": 22000, "sha256": "ef8c1548803091e6da54ee927c4b84562fd33be95051a939c139f94d893e423b" },
+        "p8_shaft": { "grains": 2600, "sha256": "b7eeeba795e7db4d63808d21a200db312e416e7ebd451d67ae19612d2e173da0" },
+        "p8": { "grains": 300, "sha256": "0223eaeb0605e55b58da11b4e12db55e017b604ae0cc735acd514bdeb481ead8" },
+        "fcc_shafts": { "grains": 12800, "sha256": "2125a8b540bc55f3aa775fc579c7c9c96ea169483dbc923a1269bafefdf02073" }
+      }
+    },
+    "1": {
+      "total": 96089,
+      "parts": {
+        "lines": { "grains": 15168, "sha256": "652995e9897556ee214fb7fec0e4c995ac17d9dc0493b2dcdc024a0a376d7aab" },
+        "ground": { "grains": 30672, "sha256": "522f369da9dd03d4600f1c8bb1e1e0d2a80d80b796f587cbcb8aa5ef4c2f2149" },
+        "fcc": { "grains": 18988, "sha256": "88d9f95e3aa31e80c0a048c8885f20b688ec4d8bd9e97bc869ef706d9b40f682" },
+        "tunnel": { "grains": 3651, "sha256": "d87611a0c0b8f894684fbb690802af9439e6bbe0ad91d1f718f402a1aef5cc90" },
+        "beams": { "grains": 16067, "sha256": "6dda531d89b31e5ee48495090ebca70b0deb3b6efa882de6c41962df6519bff6" },
+        "p8_shaft": { "grains": 1899, "sha256": "fa3bc9740e810d5a367e3870698950261cef202ae5e3075657287b461aa4063d" },
+        "p8": { "grains": 300, "sha256": "cf47532a1f294e17834ff80d7734eb730de79e38ea8649fad63b14c2160ed0d4" },
+        "fcc_shafts": { "grains": 9344, "sha256": "d6ee1dfe8a8f8b9d8b1b01cdfe9bfa30f2e3c044fea669810d5eb333dc6c3ba1" }
+      }
+    },
+    "2": {
+      "total": 58967,
+      "parts": {
+        "lines": { "grains": 9290, "sha256": "c4e5b3955928b8d82ea032e94b1affd8b4b43ef2e6e8b2423b867ba6b719c0e6" },
+        "ground": { "grains": 18783, "sha256": "c85b3221037511598f9d21955279050381b6ee0e014ff4f823d39c046e77c701" },
+        "fcc": { "grains": 11628, "sha256": "961f792387dd75e00c24cc4e1cef27422a30892aa6c6c163a9d9c9d0126992d7" },
+        "tunnel": { "grains": 2236, "sha256": "3685b878883b5b35c7552f6a92d479e905f4735200dc7ad7c9a22caf7b391111" },
+        "beams": { "grains": 9839, "sha256": "284d9fa2c9370519cc05e7a09a8bb0449c134f3ad55ac14cc81cc48ab8d84c3a" },
+        "p8_shaft": { "grains": 1163, "sha256": "66914f783ce0e8f50b64d0b5a135ad62831b8e6cf090602eca217278bd1807cc" },
+        "p8": { "grains": 300, "sha256": "f21e2c91f8f028efe8d1726abf6690038d230fa594291a4b69ced8f9fb4d7ea4" },
+        "fcc_shafts": { "grains": 5728, "sha256": "5258499d0d5a9bdb144a3a5ba1356aa116b8c0c93e176a2dbcd62e02bc814082" }
+      }
+    },
+    "3": {
+      "total": 41781,
+      "parts": {
+        "lines": { "grains": 6569, "sha256": "f9dc53b55e1e3c497f74280c3576d44963dd70b8f05da5259d6ccb6b263c1408" },
+        "ground": { "grains": 13282, "sha256": "7ddd85a17acf141ad7ee45ecff166d8efe44074c1d074345644fa17b7028d70f" },
+        "fcc": { "grains": 8222, "sha256": "740789ba847b3c8b7f03e835428ced3e06311d96a94b64d2031d8b60982c1a1e" },
+        "tunnel": { "grains": 1581, "sha256": "88265bbb8629a906e03ba2c3f8bb8c436225cd08686a9a9cb2ac55366346bdd8" },
+        "beams": { "grains": 6957, "sha256": "e9e6368a36f97c81f92e4f9ee0011d96bc38642edc705e6ae532c2ae245c6b7b" },
+        "p8_shaft": { "grains": 822, "sha256": "bea6fa0566aaf4085d9f6e0146e552384900b56a25ec1b56edd187a0ea67786e" },
+        "p8": { "grains": 300, "sha256": "9175f51234458c3813ebfebd13b64f65de37dda627f0258de9f6fcde9dd11f6f" },
+        "fcc_shafts": { "grains": 4048, "sha256": "98dbc109628ed0c51219d9a164d91b675927f2ba341ef474c7c9abae7a8e8340" }
+      }
+    }
+  }
+}
