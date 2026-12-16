@@ -4,7 +4,12 @@
 
 - The visual engine (`lib/engine/`, design `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md` §3–§5): a stage visual as a spec, `<id>/scene.yaml`, checked against `lib/engine/scene.schema.json`. The forms (`polylines`, `disc-fill`, `ring`, `column`, `cluster`) are pure JS, so the stage and Node draw the same grains. The stage target (`specUnit(scene)`) makes a unit's builder in three lines. Path generators: `ease-out`, `dolly`, `orbit`, `journey`.
 - `visuals compile ID… | --all [--check]`: scene.yaml → `scene.json` (what the builder imports), `scene.lock.json` (every part's grains at tiers 0–3 by sha256, a golden with no GPU) and a generated `visual.json`. `visuals validate` flags a spec unit whose files were compiled from another scene.yaml.
-- `lhc-fcc-rings` 1.0.1: the first spec unit, the same grains as 1.0.0 bit for bit and frames byte for byte the same as its goldens (its CHANGELOG).
+- The tier cap (`thin.cap`, on by default): a tier whose grains would pass the stage's `FORM_BUDGET` for one builder is scaled to 95 % of it; a tier under its budget keeps its counts.
+- Recipes: `lib/engine/recipes/<name>.yaml`, spec fragments with declared params, used as `recipes: [{ use, with }]` or a part `{ use, with }`, expanded before the schema. `clip-handoff` and `zoom-journey`.
+- `lhc-fcc-rings` 1.0.1: the first spec unit, the same grains as 1.0.0 bit for bit at tiers 0–2 (tier 3 capped), frames byte for byte the same as its goldens, its presets through `clip-handoff`, and its first gate.json (its CHANGELOG).
+- The engine's Scienced target (`lib/engine/targets/scienced.mjs`, design §6–§6.1): `visuals export scienced ID` takes a spec unit with `scienced` in its `targets`. The compiler's grains go through the data route's encoder, solid parts (`form: solid`, Scienced's draft vocabulary) go through Scienced's own compiler, a state's swing becomes a clip, a preset becomes a step with its `text`, and the contract lists what is exported at rest. Scienced's limits are checked in the schema and the export. The output is deterministic, and the pin goes into `scene.yaml` (`scienced.sha256`). `docs/visuals/scienced-export.md`, "From a scene spec".
+- The engine's form `tower-field`, look `tower`, motion `rise`; timelines with groups by class (`<part>.where(class=a|b)`, `stagger`, `hold`, `ease: smooth`); `labels` (one, each item or row, a legend) drawn by the new `<VisualLabels of unit>`, their boxes written by `visuals shot` to `golden/labels.json` for the gate's lint.
+- `pentaquark-channels` 1.0.1: a spec, the same grains as 1.0.0 bit for bit; `<PentaquarkChannelLabels>` is `<VisualLabels>` with the same props (its CHANGELOG).
 
 ## 0.9.0 (16 Dec 2026)
 

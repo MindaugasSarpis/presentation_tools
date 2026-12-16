@@ -70,9 +70,9 @@ export default function arc(p, { random }, env) {
   return set
 }
 
-arc.anchors = (p, place) => {
-  const R = place.sphere?.radius ?? 1, { from, list } = arcsOf(p), out = []
-  list.forEach((a, k) => { out.push([`arc${k}`, arcPoint(from, a, 0.5, R)], [`to${k}`, a.B.map((x) => x * (R * 1.006))]) })
+arc.anchors = (p, _reveal, place) => {
+  const R = place?.sphere?.radius ?? 1, { from, list } = arcsOf(p), out = {}
+  list.forEach((a, k) => { out[`arc${k}`] = arcPoint(from, a, 0.5, R); out[`to${k}`] = a.B.map((x) => x * (R * 1.006)) })
   return out
 }
 arc.duration = (p) => arcsOf(p).list.reduce((m, a) => Math.max(m, a.delay + a.travel), 0)

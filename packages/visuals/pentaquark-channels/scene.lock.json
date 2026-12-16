@@ -1,0 +1,29 @@
+{
+  "source": "880b4cb236dafd539e2f227948f3e33058a377c35cbeb86b45983ec5e16806eb",
+  "tiers": {
+    "0": {
+      "total": 102627,
+      "parts": {
+        "field": { "grains": 102627, "sha256": "9c961ae8d30fd90e7babf01ec78bb88851b536105effd35fa21e533fb9e899de" }
+      }
+    },
+    "1": {
+      "total": 102627,
+      "parts": {
+        "field": { "grains": 102627, "sha256": "9c961ae8d30fd90e7babf01ec78bb88851b536105effd35fa21e533fb9e899de" }
+      }
+    },
+    "2": {
+      "total": 58634,
+      "parts": {
+        "field": { "grains": 58634, "sha256": "be203a6a6e714e26321c276a6ef37897bb5b23d2c3b7b9933ce83268a5ff4bf7" }
+      }
+    },
+    "3": {
+      "total": 29325,
+      "parts": {
+        "field": { "grains": 29325, "sha256": "71183d9834050231bec2223039e6b04efef6a817e30cfa02c6a4d822dd00ca86" }
+      }
+    }
+  }
+}

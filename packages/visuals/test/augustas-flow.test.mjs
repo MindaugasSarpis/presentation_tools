@@ -128,10 +128,13 @@ test('augustas-flow: a deck\'s slip (null, a short array, a word) takes the defa
 // tiles, in their order and at their times) with no version check of its own. This pair is what the stream's targets
 // were made against: a new pentaquark-channels, or another table, wants the stream looked at (the field's `from`,
 // the trunk clear of the tiles, the runs' timing against the field's own), then the pins here moved.
-test('augustas-flow: made against pentaquark-channels 1.0.0 and its table as pinned', () => {
+// pentaquark-channels 1.0.1 (a spec) keeps layout.js and the table as 1.0.0 had them, and its visual.json's object
+// gains only dim, key and from (layout.js reads none of them); test/channels.test.mjs holds the form's layout to
+// layout.js's, and the shots of augustas-flow (its companion field drawn by the spec) to its goldens.
+test('augustas-flow: made against pentaquark-channels 1.0.1 and its table as pinned', () => {
   const fv = JSON.parse(readFileSync(join(ROOT, 'pentaquark-channels', 'visual.json'), 'utf8')).version;
   const sha = createHash('sha256').update(readFileSync(join(ROOT, 'pentaquark-channels', 'input', 'channels.json'))).digest('hex');
   const why = 'pentaquark-channels moved under augustas-flow: check augustas-flow\'s stream to the field (builder.js, its companion\'s `from`), then pin the pair here';
-  assert.equal(fv, '1.0.0', why);
+  assert.equal(fv, '1.0.1', why);
   assert.equal(sha, 'f4a325f213988875f1f2666d01c41c5f6ae55236f30ebe8484b759c9aa14f7c1', why);
 });

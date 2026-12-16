@@ -140,8 +140,9 @@ so the word stays with its part while the camera or the form moves:
 when no frame is drawn (the fallback's plates and stills, print). Put it straight in the slide (or in a full-frame
 wrapper), not inside a card: it is placed within its offset parent. A pose can name an anchor too: `at: lis-block`.
 
-**The channels' names.** `pentaquark-channels` draws towers; their words are the addon's component, which reads
-the same table and follows the builder's pins:
+**The channels' names.** `pentaquark-channels` draws towers; their words are its spec's `labels`, drawn by
+`<VisualLabels of="channels" unit="pentaquark-channels">` (below, "Scenes as specs"). `<PentaquarkChannelLabels>` is
+that component with the unit named and keeps its props; it follows the builder's pins:
 
 ```html
 <StageSteps :set="{ channels: 0 }" :clicks="{ 1: { channels: 1 } }" />
@@ -411,9 +412,14 @@ A spec has:
   name when the object has none.
 - `seed`; `rng: part` (a stream per part, the default) or `shared` (one
   stream in the parts' order, for a migrated builder).
-- `thin: { ref, power }`: a count at a tier is
+- `thin: { ref, power, cap }`: a count at a tier is
   `count × min(1, budget / ref) ^ power`. `thin: false` on a part keeps
-  its count.
+  its count. With `cap` (the default), a tier whose grains would pass the
+  stage's budget for one builder (`FORM_BUDGET`: 300k, 160k, 60k, 30k) has
+  every thinned part scaled by `budget × 0.95 / total`; a tier under it
+  keeps its counts. A form asks for its counts through `env.count`, one
+  call per group of grains, so the cap sees them.
+- `recipes: [{ use, with }]`, and a part `{ use, with }`: recipes, below.
 - `inputs`: `{ path, sha256, licence, provenance }` (JSON, up to 256 KB,
   written into `scene.json`), `{ data, licence, provenance }`, or a data
   file on a release, `{ file, release, sha256, size, layout, src?, from?,
@@ -463,6 +469,7 @@ form's own fields:
 | `ring` | a circle, dashed, jittered; with `motion: { orbit }` going round in lanes | `centre`, `radius`, `count`, `y`, `dash: { count, duty }`, `jitter: { radial, y }`, `color`, `alpha`, `size` |
 | `column` | vertical shafts | `at` (a point or a list) or `around: { centre, radius, count, phase }`, `depth`, `top`, `count` (each), `jitter`, `taper: [a, b]`, `color`, `alpha`, `size` |
 | `cluster` | a Gaussian knot | `at`, `y`, `sigma`, `count`, `color`, `alpha`, `size` |
+| `tower-field` | a table's rows as towers, one an item: a tile (fill and outline) each, walls, top and edges with their normals where its class has a height, else grains stirring over the tile; it comes up by its step's timeline (motion `rise`); look `tower` | `rows` (an input path), `items`, `class`, `ids`, `heights`, `colors`, `dim` (by class), `dashed` (classes), `pitch`, `stagger`, `width`, `size`, `alpha`, `from`, `grains: { fill, edge, face, rim, stir }`, `light` |
 | `points` | a data file's records on a sphere, in groups (look `crisp`) | `from: <input>.records`, `record`, `group`, `spacing`, `rank`, `ranks`, `groups: { <name>: { kind, size, alpha, gain, relief?, color?, overlap?, thin?, lift?, lag?, lit? } }`, `reveal`, `light`, `night`, `scale`, `colors` |
 | `limb` | the rim of a sphere as the camera sees it (look `crisp`) | `count`, `share`, `depth`, `glow`, `gain`, `light`, `scale`, `colors`, `ranks`, `alpha`, `shade`, `day`, `size`, `tint` |
 | `nodes` | places lighting in order from a hub, the last after the others (look `glow`) | `from`, `per`, `hub`, `match`, `at`, `span`, `power`, `last`, `cluster`, `core`, `beacon`, `colors` |
@@ -470,13 +477,13 @@ form's own fields:
 | `arc` | lifted great-circle arcs from a place, a track each, packets on the solid ones | `from`, `arcs: [{ to, lift?, side?, dash?, delay?, travel?, period?, tail? }]`, `track`, `packets`, `size`, `colors`; anchors `arc<k>`, `to<k>` |
 | `arc-ends` | a node at each solid arc's end, pulsing as a packet lands | `from`, `arcs`, `core`, `beacon`, `colors` |
 
-`sequence-light` and `packets-on-arcs` (design §3.8) are, for now, these
-forms written out in a spec (globe's `institutes` + `sparks`, `arcs` +
-`ends`): this branch has no recipe mechanism.
+`sequence-light` and `packets-on-arcs` (design §3.8) are recipes (`lib/engine/recipes/`):
+the `nodes` + `sparks` parts and the `arc` + `arc-ends` parts, as globe writes them out.
 
 | look | what |
 |---|---|
 | `grains` | `lib/grains.js`: a soft additive disc, a slow shallow twinkle, a near fade |
+| `tower` | a crisper disc (edge from 0.22 of the radius), the stage's grain (`GRAIN_GLSL`), at most 14 px, faded 1–3 units from the camera; a grain with a normal is lit by a key light and dimmed edge-on, an edge grain gains. Its numbers: the spec's `looks: { tower: { shade, edge, key } }` |
 | `crisp` | a small disc with a one-pixel edge, sub-pixel coverage, on a sphere: a surface's groups, the limb (`lib/engine/looks/crisp.js`) |
 | `glow` | a core, a halo and a ring for nodes; comets, tracks and packets on arcs (`lib/engine/looks/glow.js`) |
 
@@ -484,6 +491,7 @@ forms written out in a spec (globe's `institutes` + `sparks`, `arcs` +
 |---|---|
 | `still` | the default |
 | `orbit` | `{ lap, lanes: [{ dir, color, offset }], trains, bunched, spread, jitter, alpha, flicker }`: round a `ring` in its frame's xz plane |
+| `rise` | the grains of a `tower-field` (`lib/engine/motions/rise.js`): tiles fly in from `from` and land, towers grow in their group's turn, a class without a height stirs; timed by the step's timeline |
 
 **Steps.** A bus value picks the state with the largest key at or below
 it. A state is:
@@ -494,8 +502,17 @@ it. A state is:
   once;
 - `swing: { deg, period, ease, settle, pivot }`: the whole form turns to
   and fro about a vertical axis;
-- `timeline: [{ at, show, over }]`: parts come up in order on each
-  arrival, with `api.busy` true until the last one is up.
+- `timeline: [{ at, show, over, stagger, name, tile, labels }]`: parts come
+  up in order on each arrival (every arrival plays it again), with
+  `api.busy` true until the last one is up and `hold` s more. `show` is a
+  part, a list, or `<part>.where(class=a|b)`: the items of a `tower-field`
+  of those classes, a group whose towers rise one after another in the
+  table's order, `stagger` s apart, each over `over` s. The entry that shows
+  a `tower-field` whole lands its tiles over its `over`. `tile: [before,
+  after]` is a group's tiles' light before and after its turn (default
+  [0.7, 0.7]); `labels: { lag, over }` when its words come up; `name` names
+  the group in the labels' levels;
+- `hold` (s, default 0); `ease: linear | smooth` (the fades' curve).
 
 **A forming sequence** (`sequence`, `lib/engine/sequence.js`; drawn by
 `lib/engine/stage-forming.js`, on a sphere frame): `rise: { over, reveal }`,
@@ -516,6 +533,27 @@ generator, which the compiler turns into keys:
 - `{ recipe: orbit, around, deg, period }`;
 - `{ recipe: journey, stops, over, dwell }`.
 
+**Recipes.** A recipe is a fragment of spec with declared params,
+`lib/engine/recipes/<name>.yaml` (checked against `recipe.schema.json`).
+The compiler expands it before the schema check. A problem in what it
+added ends with `[from recipes[0] (clip-handoff)]`. In a fragment:
+
+- `'%name'` is a param's value;
+- `'%{name}'` is its text inside a string;
+- `{ '%each': list, as, do }` maps a list (`%i` is the index); as an element of a list it is spliced into it;
+- `{ '%add' | '%mul': […] }` is worked out at expansion.
+
+`$` references pass through to the scene.
+
+| recipe | adds | params |
+|---|---|---|
+| `clip-handoff` | presets `look`, `clip-end`, `after`, `drift`; step 2 (snap from 1, the swing) | `bus`, `end`, `rest`, `path` (keys, or the default `ease-out`), `swing`, the notes |
+| `zoom-journey` | a preset with a `journey` path through presets; a step whose timeline brings a part up at each stop, at `i × (over + dwell)` s | `bus`, `stops: [{ preset, part }]`, `preset`, `step`, `over`, `dwell`, `keys`, `reveal`, `note` |
+| `tower-field` | a `tower-field` part (look `tower`); the step that lands its tiles and raises its towers by class (`groups: [{ where: 'a\|b', at, over, stagger, name, tile, labels }]`); a label under each tower rising with it, the rows' names, a legend | `id`, `rows`, the form's fields, `step`, `hold`, `land`, `groups`, `item`, `row`, `legend` |
+
+`zoom-journey`'s timing holds when `dwell` is a multiple of
+`over / keys`, as with the defaults.
+
 **The builder.** A spec unit's `builder.js` is three lines; `index.js`
 and `package.json` list it as any other:
 
@@ -530,8 +568,59 @@ and draws one `Points` per look. Its anchors are pins and stops
 (`<name>-<anchor>`). It warms hidden for three frames and returns
 `frameScale`.
 
+**Labels.** `labels` are words pinned to anchors, drawn as HTML by
+`<VisualLabels of="<name>" unit="<id>">` (components/), which reads the
+compiled `scene.json` (`lib/engine/labels.js`). An entry is one of:
+
+- `{ anchor, text, side, class, rise-with, style }`: one label;
+- `{ each: <part> | <part>.rows, text, class, side, rise-with, markup,
+  style, styles }`: one per item (at the item's id) or per row (`row-<k>`)
+  of a `tower-field`; `text` and `class` are templates (`{field}` the item's
+  or row's own field, `{input.path|date}` an input's);
+- `{ legend: { entries: [{ class, text, style, swatch }], note, style },
+  rise-with }`: the key, in the slide's bottom right corner.
+
+`text` is HTML; what a template fills in is escaped, and with `markup:
+scripts` `_x`, `^x` and `~X` become a subscript, a superscript and an
+overline. `style`, `styles` (by class) and `swatch` are CSS properties.
+`rise-with: <part>`: an item's label comes up with its own tower, a row's,
+the legend and a single label with the part (the timeline's `labels`); the
+builder sends the levels with its pins (`levels: { <part>, <group>…, ids }`).
+`side` is `below` (each), `left`, `right` (one) or `above`. The component's
+props: `of`, `unit`, `pose` (where the words stand with no frame drawn),
+`legend`, `shown`, `object` (the deck's fields), `aspect`, `fov`, `measure`
+(laid out, not drawn: the preview's shots use it). `visuals shot` writes the
+words' boxes in each frame to `golden/labels.json` (the gate's lint).
+
 A new form, look or motion is engine code: a module in `lib/engine/`, its
 fields in the schema, a row in the tables above and a test.
+
+**The Scienced target.** A spec whose `targets` include `scienced`
+exports to a Scienced explainer folder (`lib/engine/targets/scienced.mjs`;
+`docs/visuals/scienced-export.md`, "From a scene spec"):
+
+```sh
+node bin/visuals.mjs export scienced lhc-fcc-rings          # → export/scienced/points/lhc-fcc-rings/
+node bin/visuals.mjs export scienced lhc-fcc-rings --pin    # scene.glb's sha256 into scene.yaml, compiled again
+bash lib/scienced/check.sh export/scienced/points/lhc-fcc-rings   # Scienced's own checks
+```
+
+- `scienced:` in the spec: `slug`, `title`, `summary`, `unit` (metres an
+  object unit, default 1), `ground` (`none` or `floor`, for solid parts),
+  `presets` (the steps, in order; default every preset), `sources`,
+  `credits`, `sha256` (the pins).
+- A preset's `text: { title, body, facts, labels }` is its step's words
+  (at most 4 facts and 8 labels). A step without them gets TODO
+  placeholders, which Scienced's publish check refuses.
+- `form: solid` is a part of Scienced's draft: `shape` (`box`, `sphere`,
+  `cylinder`, `cone`, `torus`, `capsule`, `tube`, `arrow`, `group`), its
+  sizes, `at`, `turn`, `scale`, `parent`, a swatch `color` (`steel`,
+  `cobalt`, `sky`, …) and a `finish`. Scienced's compiler builds it. A spec
+  with a solid part targets Scienced only, since the stage does not draw
+  solids yet.
+- With `scienced` in `targets`, the schema and the export keep Scienced's
+  limits: at most 32 parts (toggles), 8 labels and 4 facts a step, 40
+  steps, node names `^[A-Za-z0-9_-]{1,64}$`, 12 MB.
 
 ## Working on a scene core
 
@@ -642,7 +731,9 @@ environments or scenery; nothing added for atmosphere):
 
 The label boxes come from `golden/labels.json`, the pins in each golden's pixels:
 `{ "<preset>": [{ "anchor": "lhc", "x": 812, "y": 300, "w": 160, "h": 40 }] }` (w × h centred on the
-pin, 160 × 40 unless given). Nothing writes it yet; the stage target will. A spec with labels and no
+pin, 160 × 40 unless given). `visuals shot` writes it for a spec unit with labels: each box is a label's words as
+the frame lays them out (`<VisualLabels measure>` on the preview's slides: laid out, not drawn), its centre and size;
+the legend's entries are `legend:<class>`, its note `legend:note`. A spec with labels and no
 `labels.json` has that rule skipped. A colour given
 as a swatch name or an expression is not judged by the brightness rule (the table says which part).
 
@@ -658,4 +749,9 @@ checks alone, with no xhigh review. `needsReview` is true when:
   than the three-line `specUnit` `builder.js`, or any file under `lib/engine/forms`, `looks` or `motions`.
 
 `git.base` moves to HEAD when none of that code changed since it, or with `--reviewed`. A unit's first gate has
-no base, so it goes to review once. New primitives, looks, motions and engine code keep their xhigh review.
+no base, so it goes to review once.
+
+**gate.json is committed** with the unit, in the same commit as the change it judged (or the one after). It
+records the reviewed base (`git.base`) for the next gate, and the verdict the change was merged on. Its
+`git.head` is the commit the gate ran on, which is the commit before the one that adds gate.json. A unit's
+gate.json is renewed by running the gate again; nothing edits it by hand. New primitives, looks, motions and engine code keep their xhigh review.

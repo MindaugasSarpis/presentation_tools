@@ -11,7 +11,8 @@
 //                                                                      data files, decoded (inputs.js), by input name
 //   setHash(set) → sha256 hex of a GrainSet's arrays (grainset.js ARRAYS order, then its extras by name)
 //   fetchFiles(dir) → the unit's data files into the visuals cache (lib/data.mjs ensure; async: the CLI's compile)
-//   isSpecUnit(dir) · SPEC_FILES
+//   isSpecUnit(dir) · SPEC_FILES · STAGE_BUDGETS (the stage's FORM_BUDGET, read from slidev-addon-stage)
+// Recipes (`use:`, recipes.mjs) are expanded before the schema; a problem in what one added names it.
 //
 // A data file (inputs.<k>: { file, release, sha256, size, layout, … }, inputs.js) is read from the visuals cache,
 // checked against its sha256 and decoded; it is not written into scene.json (the stage fetches it), and visual.json's
@@ -23,16 +24,22 @@ import { join, basename } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { resolve, grainsOf, TIER_BUDGETS, thinOf } from './scene.js'
+import { resolve, grainsOf, thinOf, selection } from './scene.js'
+import { FORMS } from './forms/index.js'
+import { labelsOf } from './labels.js'
 import { setBytes } from './grainset.js'
 import { expandPresets } from './paths.js'
 import { SpecError } from './expr.js'
 import { isFile, decode } from './inputs.js'
 import { cacheDir, cachedName, ensure } from '../data.mjs'
+import { expandRecipes, nameRecipe } from './recipes.mjs'
+import { engineTiers } from './checks/budget.mjs'
 
 export const SPEC_FILES = ['scene.json', 'scene.lock.json', 'visual.json']
 export const EMBED_LIMIT = 256 * 1024   // an input up to this size is written into scene.json
 const SCHEMA = JSON.parse(readFileSync(new URL('./scene.schema.json', import.meta.url), 'utf8'))
+// the grains one builder may draw at tiers 0..3, the stage's own (stage/budget.js FORM_BUDGET): the lock's tiers
+export const STAGE_BUDGETS = await engineTiers()
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 
 export class CompileError extends Error {
@@ -66,7 +73,7 @@ function where(path, spec) {
 }
 
 const FORM_KEYS = Object.fromEntries(Object.keys(SCHEMA.$defs).filter((k) => k.startsWith('form-')).map((k) => [k.slice(5), Object.keys(SCHEMA.$defs[k].properties)]))
-const COMMON_KEYS = Object.keys(SCHEMA.$defs.part.properties)
+const COMMON_KEYS = Object.keys(SCHEMA.$defs.partBody.properties)
 
 export function validateSpec(spec) {
   const v = validate()
@@ -115,15 +122,33 @@ function semantic(spec) {
   const ids = spec.parts.map((x) => x.id), known = new Set(ids)
   for (const [i, id] of ids.entries()) if (ids.indexOf(id) !== i) p.push(`parts[${i}]: the id '${id}' is used twice`)
   for (const part of spec.parts) if (part.motion?.orbit && part.form !== 'ring') p.push(`parts (${part.id}): motion orbit is for form ring (round a ring, by lane)`)
+  // a part that rises in its order is drawn by the tower look (its light); one such part a look (one set of rise uniforms)
+  const risers = new Map()
+  for (const part of spec.parts.filter((x) => FORMS[x.form]?.reveal)) {
+    if ((part.look ?? 'grains') !== 'tower') p.push(`parts (${part.id}): a ${part.form} is drawn with look: tower`)
+    const look = part.look ?? 'grains'
+    if (risers.has(look)) p.push(`parts (${part.id}): look ${look} already draws ${risers.get(look)}, which rises in its order: one such part a look`)
+    else risers.set(look, part.id)
+  }
+  const byId = new Map(spec.parts.map((x) => [x.id, x]))
   const anchors = new Set(Object.keys(spec.anchors || {}))
   for (const [k, s] of Object.entries(spec.steps || {})) {
     for (const id of Array.isArray(s.show) ? s.show : []) if (!known.has(id)) p.push(`steps.${k}.show: no part '${id}'`)
-    for (const [j, e] of (s.timeline || []).entries()) for (const id of Array.isArray(e.show) ? e.show : [e.show]) if (!known.has(id)) p.push(`steps.${k}.timeline[${j}]: no part '${id}'`)
+    for (const [j, e] of (s.timeline || []).entries()) {
+      for (const x of Array.isArray(e.show) ? e.show : [e.show]) {
+        const sel = selection(x)
+        if (!sel || !known.has(sel.part)) p.push(`steps.${k}.timeline[${j}]: no part '${x}'`)
+        else if (sel.where && !FORMS[byId.get(sel.part).form]?.reveal) p.push(`steps.${k}.timeline[${j}]: '${x}' selects by class, which a ${byId.get(sel.part).form} part has not (a tower-field has)`)
+      }
+    }
     if (typeof s.swing?.pivot === 'string' && !s.swing.pivot.startsWith('$') && !anchors.has(s.swing.pivot)) p.push(`steps.${k}.swing.pivot: no anchor '${s.swing.pivot}'`)
   }
+  // a form's own anchors (a tower-field's) are known only once it is laid out: compileScene checks those labels
+  const formAnchors = spec.parts.some((x) => FORMS[x.form]?.anchors)
   for (const [j, l] of (spec.labels || []).entries()) {
-    if (!anchors.has(l.anchor)) p.push(`labels[${j}]: no anchor '${l.anchor}'`)
+    if (l.anchor != null && !anchors.has(l.anchor) && !formAnchors) p.push(`labels[${j}]: no anchor '${l.anchor}'`)
     if (l['rise-with'] && !known.has(l['rise-with'])) p.push(`labels[${j}]: rise-with names no part '${l['rise-with']}'`)
+    if (l.each) { const id = String(l.each).split('.')[0]; if (!known.has(id)) p.push(`labels[${j}]: each names no part '${id}'`); else if (!FORMS[byId.get(id).form]?.layout) p.push(`labels[${j}]: each names ${id}, a ${byId.get(id).form}, which lays out no items (a tower-field does)`) }
   }
   for (const k of Object.keys(spec.let || {})) if (k in (spec.params || {})) p.push(`let.${k}: shadows the param of the same name`)
   for (const a of spec.lint?.allow || []) if (a.part && !known.has(a.part)) p.push(`lint.allow: no part '${a.part}'`)
@@ -144,6 +169,11 @@ function semantic(spec) {
     if (part.of != null && !known.has(part.of)) p.push(`parts (${part.id}).of: no part '${part.of}'`)
   }
   if (spec.sequence && !Object.values(spec.frame || {}).some((f) => f.sphere)) p.push('sequence: a forming sequence draws on a sphere frame (frame.<name>.sphere)')
+  if ((spec.targets || []).includes('scienced')) {
+    // the spec route cannot carry a sphere frame's looks or a forming sequence (targets/scienced.mjs UNMAPPED)
+    for (const part of spec.parts) if (['crisp', 'glow'].includes(part.look)) p.push(`parts (${part.id}): look ${part.look} has no Scienced mapping (its grains are placed by its shader on a sphere frame): drop scienced from targets and export by the data route`)
+    if (spec.sequence) p.push('sequence: a forming sequence has no Scienced mapping (its clocks and turn are the stage\'s): drop scienced from targets')
+  }
   for (const k of Object.keys(spec.visual?.object || {})) if (k !== 'type' && !(k in (spec.params || {}))) p.push(`visual.object.${k}: not a param (visual.json's object shows the params, at their defaults)`)
   for (const [k, v] of Object.entries(spec.visual?.object || {})) if (k !== 'type' && k in (spec.params || {}) && JSON.stringify(v) !== JSON.stringify(spec.params[k])) p.push(`visual.object.${k}: not the param's default`)
   if (spec.visual?.object && spec.visual.object.type !== spec.type) p.push(`visual.object.type: '${spec.visual.object.type}' is not the spec's type '${spec.type}'`)
@@ -184,12 +214,12 @@ function loadInputs(dir, spec, problems, data = {}) {
 function normalise(spec, source, inputs) {
   const out = {}
   for (const [k, v] of Object.entries(spec)) {
-    if (k === 'usedBy' || k === 'visual') continue
+    if (k === 'usedBy' || k === 'recipes' || k === 'visual') continue
     out[k] = v
     if (k === 'spec') out.source = source
   }
   out.rng = spec.rng ?? 'part'
-  out.thin = spec.thin ?? { ref: TIER_BUDGETS[0], power: 1 }
+  out.thin = spec.thin ?? { ref: STAGE_BUDGETS[0], power: 1 }
   out.defaultStep = spec.defaultStep ?? 1
   out.targets = spec.targets ?? ['stage']
   out.inputs = inputs
@@ -203,7 +233,7 @@ export const setHash = (set) => { const h = createHash('sha256'); for (const b o
 export function lockOf(scene, data = {}) {
   const R = resolve(scene, {}, { data })
   const tiers = {}, grains = {}
-  TIER_BUDGETS.forEach((budget, tier) => {
+  STAGE_BUDGETS.forEach((budget, tier) => {
     const parts = grainsOf(R, { budget })
     grains[tier] = parts
     tiers[tier] = { total: parts.reduce((s, x) => s + x.set.count, 0), parts: Object.fromEntries(parts.map((x) => [x.id, { grains: x.set.count, sha256: setHash(x.set) }])) }
@@ -224,7 +254,9 @@ function visualOf(spec, scene, source) {
     bake: V.bake || { seed: spec.seed, note: 'Nothing to bake: a scene spec (scene.yaml). The builder draws the grains at build time from the spec\'s forms with a seeded generator; `visuals compile` draws them in Node and pins every part at every tier in scene.lock.json. The checks are the lock and the goldens.' },
     data, object, steps: { [spec.name]: scene.defaultStep }, name: spec.name,
     presets: scene.presets, budget: spec.budget, usedBy: spec.usedBy || [],
-    ...(V.export ? { export: V.export } : {}), ...(V.published ? { published: V.published } : {}),
+    // the Scienced target's block (its slug, text and pins), where `visuals export scienced` reads a visual's; a unit
+    // exported by the data route keeps its recipe in `visual.export`
+    ...(spec.scienced ? { export: { scienced: spec.scienced } } : V.export ? { export: V.export } : {}), ...(V.published ? { published: V.published } : {}),
   }
 }
 
@@ -235,11 +267,14 @@ export async function fetchFiles(unitDir) {
 }
 
 export function compileScene(unitDir) {
-  const { spec, source } = loadSpec(unitDir)
-  const id = spec?.id || basename(unitDir)
-  let problems = validateSpec(spec)
+  const loaded = loadSpec(unitDir), source = loaded.source
+  const id = loaded.spec?.id || basename(unitDir)
+  const { spec, origins, problems: used } = expandRecipes(loaded.spec)
+  if (used.length) throw new CompileError(id, used)
+  const named = (list) => list.map((p) => nameRecipe(p, origins))
+  let problems = named(validateSpec(spec))
   if (problems.length) throw new CompileError(id, problems)
-  problems = semantic(spec)
+  problems = named(semantic(spec))
   if (spec.id !== basename(unitDir)) problems.push(`id '${spec.id}' is not the folder's name '${basename(unitDir)}'`)
   const data = {}
   const inputs = loadInputs(unitDir, spec, problems, data)
@@ -250,12 +285,14 @@ export function compileScene(unitDir) {
     ;({ lock, grains } = lockOf(scene, data))
     const R = resolve(scene, {}, { data })
     for (const [k, s] of Object.entries(R.steps)) if (typeof s.swing?.pivot === 'string' && !(s.swing.pivot in R.anchors)) problems.push(`steps.${k}.swing.pivot: no anchor '${s.swing.pivot}'`)
+    for (const [j, l] of (scene.labels || []).entries()) if (l.anchor != null && !(l.anchor in R.anchors)) problems.push(`labels[${j}]: no anchor '${l.anchor}'`)
+    try { labelsOf(R) } catch (e) { problems.push(e.message) }
   } catch (e) {
-    if (e instanceof SpecError || /^presets\./.test(e.message)) throw new CompileError(id, [e.message])
+    if (e instanceof SpecError || /^presets\./.test(e.message)) throw new CompileError(id, named([e.message]))
     throw e
   }
-  if (problems.length) throw new CompileError(id, problems)
-  return { scene, lock, visual: visualOf(spec, scene, source), grains, data, thin: TIER_BUDGETS.map((b) => thinOf(scene, b)) }
+  if (problems.length) throw new CompileError(id, named(problems))
+  return { scene, lock, visual: visualOf(spec, scene, source), grains, data, thin: STAGE_BUDGETS.map((b) => thinOf(scene, b)) }
 }
 
 // JSON with lists of numbers (points, colours, keys' at) on one line, so scene.json and the lock stay readable.

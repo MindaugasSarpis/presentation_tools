@@ -22,6 +22,9 @@
 //                                     build the preview deck and photograph its slides (the stage's
 //                                     shots, on the GPU when it is reached: --gl d3d12 here); the
 //                                     frames land as DIR/<id>/<preset>.png (default preview/shots).
+//                                     A spec unit with labels: its words are laid out on each slide but
+//                                     not drawn (<VisualLabels measure>), and their boxes in each frame go
+//                                     to DIR/<id>/labels.json and <id>/golden/labels.json (the gate's lint)
 //                                     A scene core (kind core) is mounted alone in a page and driven
 //                                     frame by frame to each preset on a seeded clock (lib/core/);
 //                                     --probe times its frames before each preset (shots.json `ms`)
@@ -45,7 +48,9 @@
 //                                     [--mobile-grains N] [--slug S] [--no-focus]: the visual as a Scienced explainer folder
 //                                     (explainer.json, scene.glb, scene-contract.json, share.jpg, fallback/);
 //                                     deterministic: --pin records scene.glb's sha256, --check compares
-//                                     (docs/visuals/scienced-export.md)
+//                                     (docs/visuals/scienced-export.md); a spec unit (scene.yaml with scienced in its targets)
+//                                     goes through the engine's Scienced target (lib/engine/targets/scienced.mjs), its pin
+//                                     into scene.yaml's scienced.sha256
 //   visuals compile ID… | --all [--check]
 //                                     a scene spec (<id>/scene.yaml, lib/engine/) → scene.json, scene.lock.json and a
 //                                     generated visual.json; --check writes nothing and exits 1 if the committed files
@@ -71,6 +76,8 @@ import { cacheDir, cachedName, sha, store } from '../lib/data.mjs';
 import { decodePng, lumaDiff, pixelDelta } from '../lib/png.mjs';
 import { poseOf } from '../lib/pose.mjs';
 import { ensure } from '../lib/data.mjs';
+import { resolve as resolveScene } from '../lib/engine/scene.js';
+import { labelsOf, labelBoxes, hasLabels } from '../lib/engine/labels.js';
 
 const LOCK = '/tmp/slidev-stage-shots.lock';
 const ENV_BIN = join(homedir(), 'micromamba', 'envs', 'outreach_talks', 'bin');
@@ -258,6 +265,7 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
     const objects = [{ ...v.object, name, pos: v.object.pos || [0, 0, 0] }, ...(v.companions || []).map((c) => ({ pos: [0, 0, 0], ...c }))];
     const look = v.presets.look || Object.values(v.presets)[0];
     stations.push({ id: v.id, pos: [x, 0, 0], look: { target: [x + (look.at?.[0] || 0), look.at?.[1] || 0, look.at?.[2] || 0], dist: look.dist, yaw: look.yaw, pitch: look.pitch, sway: 0 }, objects });
+    const words = labelled(v) ? `<VisualLabels of="${name}" unit="${v.id}" measure />` : '';
     for (const [pid, p] of Object.entries(v.presets)) {
       // the preset where the preview put the station (lib/pose.mjs: a key may carry an `at` of its own, a pan)
       const { at, path, ...rest } = poseOf(p, [x, 0, 0]);
@@ -267,7 +275,9 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
       // a preset may carry `clicks: { 1: { name: step } }` (the slide gets that many clicks and a <StageSteps>) and
       // `body` (what a talk's slide puts over the visual: its labels' components), so a click's movement and the
       // words can be shot and recorded here as a talk shows them (augustas-flow)
-      slides.push({ space, steps, clicks: p.clicks || null, body: p.body || '', comment: `${v.id}@${v.version} · ${pid}: ${p.note || ''}` });
+      // a spec unit's words, laid out and not drawn, so a shot measures their boxes (labels.json) over its picture;
+      // they leave the slide's layout as it was (a first slide is a cover: its frame differs from a default slide's)
+      slides.push({ space, steps, clicks: p.clicks || null, body: p.body || '', words: p.body ? '' : words, comment: `${v.id}@${v.version} · ${pid}: ${p.note || ''}` });
       index.push({ slide: slides.length, id: v.id, version: v.version, preset: pid });
     }
   });
@@ -295,11 +305,34 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
     const fm = [`space: ${JSON.stringify(s.space)}`, `steps: ${JSON.stringify(s.steps)}`];
     if (s.clicks) fm.push(`clicks: ${Math.max(...Object.keys(s.clicks).map(Number))}`);
     if (s.clicks || s.body) fm.push('layout: default');   // a deck's first slide is a cover otherwise, which centres what the body holds
-    const body = [...(s.clicks ? [`<StageSteps :set='${JSON.stringify(s.steps)}' :clicks='${JSON.stringify(s.clicks)}' />`] : []), ...(s.body ? [s.body] : [])];
+    const body = [...(s.clicks ? [`<StageSteps :set='${JSON.stringify(s.steps)}' :clicks='${JSON.stringify(s.clicks)}' />`] : []), ...(s.body ? [s.body] : []), ...(s.words ? [s.words] : [])];
     if (i === 0) md.push(...head, ...fm, '---', '', `<!-- ${s.comment} -->`, ...body, '');
     else md.push('---', ...fm, '---', '', `<!-- ${s.comment} -->`, ...body, '');
   });
   return { md: md.join('\n'), space: { hero: list[0]?.id, stations }, index };
+}
+
+// A spec unit's compiled scene with words for <VisualLabels>, or null.
+function labelled(v) {
+  const f = v.spec && v.dir ? join(v.dir, 'scene.json') : null;
+  if (!f || !existsSync(f)) return null;
+  const scene = JSON.parse(readFileSync(f, 'utf8'));
+  return hasLabels(scene) ? scene : null;
+}
+
+// The label boxes of a spec unit's shots (lib/engine/labels.js labelBoxes): per preset, from each frame's measured
+// text boxes, in the format the gate's lint reads (checks/lint.mjs busy-behind-label). → { <preset>: [{ anchor, x, y,
+// w, h }] } or null when the unit has no labels.
+export function labelsJson(v, lines, want) {
+  const scene = labelled(v);
+  if (!scene) return null;
+  const model = labelsOf(resolveScene(scene, v.object || {}));
+  const out = {};
+  for (const e of want) {
+    const line = lines.find((x) => x.slide === e.slide && Array.isArray(x.textBoxes));
+    if (line) out[e.preset] = labelBoxes(model, line.textBoxes);
+  }
+  return out;
 }
 
 // A deck lives in a folder directly under the package, so its `addons: [./]` is the package (Slidev
@@ -367,6 +400,15 @@ function shoot(list, { gl, out, dev }) {
       for (const l of lines) { try { mine.push({ visual: v.id, ...JSON.parse(l) }); } catch { /* not a frame line */ } }
       report.push(...mine);
       const pngs = readdirSync(raw).filter((f) => f.endsWith('.png') && f !== 'sheet.png');
+      const boxes = flag('--probe') ? null : labelsJson(v, mine, want);
+      if (boxes) {
+        const text = `{\n${Object.entries(boxes).map(([k, list]) => `  ${JSON.stringify(k)}: [\n${list.map((b) => `    ${JSON.stringify(b)}`).join(',\n')}\n  ]`).join(',\n')}\n}\n`;
+        mkdirSync(join(outDir, v.id), { recursive: true });
+        writeFileSync(join(outDir, v.id, 'labels.json'), text);
+        // the boxes are where the words stand on the frame, whatever drew it: they go beside the goldens for the lint
+        if (existsSync(join(v.dir, 'golden'))) writeFileSync(join(v.dir, 'golden', 'labels.json'), text);
+        say(`  ${v.id}/labels.json: ${Object.entries(boxes).map(([k, b]) => `${k} ${b.length}`).join(', ')} boxes`);
+      }
       for (const e of want) {
         const n = String(e.slide).padStart(2, '0');
         const f = pngs.find((p) => p === `${n}.png`) || pngs.find((p) => p.startsWith(n));
@@ -683,8 +725,12 @@ if (MAIN) {
     // the export's pin: the scene.glb's sha256 for this route and theme (visual.json export.scienced.sha256)
     const key = `${route}-${theme}${flag('--no-focus') ? '-nofocus' : ''}`;
     const pinned = v.export?.scienced?.sha256?.[key];
-    if (flag('--pin') && v.spec) fail(`${id} is a scene spec: its visual.json is generated. Pin ${key} in scene.yaml (visual.export.scienced.sha256.${key}: ${st.sha256}), then visuals compile ${id}`);
-    if (flag('--pin')) {
+    if (flag('--pin') && v.spec) {
+      // a spec unit's pin goes into its scene.yaml (scienced.sha256), and the unit is compiled again
+      const { pinSpec } = await import('../lib/engine/targets/scienced.mjs');
+      pinSpec(v.dir, key, st.sha256);
+      say(`  pinned ${key} ${st.sha256.slice(0, 16)}… in ${join(v.dir, 'scene.yaml')} (compiled again)`);
+    } else if (flag('--pin')) {
       const f = join(v.dir, 'visual.json'), j = JSON.parse(readFileSync(f, 'utf8'));
       j.export.scienced.sha256 = { ...(j.export.scienced.sha256 || {}), [key]: st.sha256 };
       writeFileSync(f, JSON.stringify(j, null, 2) + '\n');

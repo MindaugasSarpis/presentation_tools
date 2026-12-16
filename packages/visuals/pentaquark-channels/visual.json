@@ -1,6 +1,8 @@
 {
   "id": "pentaquark-channels",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "spec": "scene.yaml",
+  "source": "880b4cb236dafd539e2f227948f3e33058a377c35cbeb86b45983ec5e16806eb",
   "title": "The b-hadron decay channels in which hidden-charm pentaquarks are, or could be, searched for: a field of towers, height and colour by status",
   "builders": [
     "pentaquark-channels"
@@ -18,7 +20,7 @@
   ],
   "bake": {
     "seed": 7,
-    "note": "Nothing to bake: the builder lays the towers out from input/channels.json (built into the package) and draws their grains from a seeded generator. The check is the goldens; the test checks the table."
+    "note": "Nothing to bake: a scene spec (scene.yaml). The builder draws the grains at build time from the spec's forms with a seeded generator; `visuals compile` draws them in Node and pins every part at every tier in scene.lock.json. The checks are the lock and the goldens."
   },
   "data": {},
   "object": {
@@ -51,8 +53,17 @@
     "alpha": 0.62,
     "shade": 0.35,
     "edge": 0.6,
-    "seed": 7,
-    "stagger": 0.5
+    "stagger": 0.5,
+    "dim": {
+      "decay_seen": 0.62
+    },
+    "key": [
+      0.45,
+      0.6,
+      0.66
+    ],
+    "from": null,
+    "seed": 7
   },
   "steps": {
     "channels": 1
@@ -62,7 +73,7 @@
     "look": {
       "at": [
         -0.75,
-        0.0,
+        0,
         1.45
       ],
       "dist": 12.8,
@@ -73,7 +84,7 @@
     "drift": {
       "at": [
         -0.75,
-        0.0,
+        0,
         1.45
       ],
       "dist": 12.8,
@@ -99,7 +110,7 @@
         [
           100,
           {
-            "dist": 13.0,
+            "dist": 13,
             "yaw": 4,
             "pitch": 53
           }
@@ -127,7 +138,11 @@
   "budget": {
     "grains": 105000,
     "drawCalls": 1,
-    "frameMs": 3,
+    "frameMs": {
+      "weak": 3,
+      "strong": 3,
+      "proxy": 72
+    },
     "notes": "About 105 000 grains at tier 0 and tier 1; a weaker tier draws its budget's share of them (60 000, 30 000). One draw call, no texture."
   },
   "usedBy": [

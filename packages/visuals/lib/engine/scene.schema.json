@@ -3,7 +3,7 @@
   "$id": "https://github.com/MindaugasSarpis/presentation_tools/packages/visuals/lib/engine/scene.schema.json",
   "title": "scene.yaml: a visual of the library as a spec (docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md §3)",
   "type": "object",
-  "required": ["spec", "id", "version", "title", "licence", "credit", "type", "name", "seed", "parts", "presets", "budget"],
+  "required": ["spec", "id", "version", "title", "licence", "credit", "type", "name", "seed", "parts", "budget"],
   "additionalProperties": false,
   "properties": {
     "spec": { "const": 1, "description": "the spec format's version: 1" },
@@ -18,8 +18,11 @@
     "rng": { "enum": ["shared", "part"], "description": "shared: one stream through the parts in order (migrations only); part (the default): a stream per part" },
     "thin": {
       "type": "object", "additionalProperties": false, "required": ["ref", "power"],
-      "description": "a part's count at a tier: count × min(1, budget / ref) ^ power",
-      "properties": { "ref": { "type": "number", "exclusiveMinimum": 0 }, "power": { "type": "number", "minimum": 0 } }
+      "description": "a part's count at a tier: count × min(1, budget / ref) ^ power; with cap (the default), never over the tier's budget",
+      "properties": {
+        "ref": { "type": "number", "exclusiveMinimum": 0 }, "power": { "type": "number", "minimum": 0 },
+        "cap": { "type": "boolean", "description": "true (the default): at a tier where the grains would pass the stage's per-builder budget, every thinned part's count is scaled by budget × 0.95 / total" }
+      }
     },
     "defaultStep": { "type": "integer", "minimum": 0, "description": "the step the preview deck and visual.json's `steps` start the bus at (default 1)" },
     "inputs": {
@@ -55,6 +58,7 @@
       "additionalProperties": { "$ref": "#/$defs/state" }
     },
     "labels": { "type": "array", "items": { "$ref": "#/$defs/label" } },
+    "looks": { "$ref": "#/$defs/looks" },
     "presets": {
       "type": "object", "minProperties": 1,
       "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
@@ -68,9 +72,9 @@
         "frameMs": {
           "anyOf": [
             { "type": "number", "exclusiveMinimum": 0 },
-            { "type": "object", "additionalProperties": false, "required": ["weak", "strong"], "properties": { "weak": { "type": "number", "exclusiveMinimum": 0, "description": "the stated estimate on a weak laptop GPU at 1080p; reported, not gated" }, "strong": { "type": "number", "exclusiveMinimum": 0, "description": "on the strong GPU (d3d12), gated" }, "proxy": { "type": "number", "exclusiveMinimum": 0, "description": "worst ms on llvmpipe at tier 2, measured by visuals gate --calibrate; gated" } } }
+            { "type": "object", "additionalProperties": false, "required": ["strong"], "properties": { "weak": { "type": "number", "exclusiveMinimum": 0, "description": "the stated estimate on a weak laptop GPU at 1080p; reported, not gated" }, "strong": { "type": "number", "exclusiveMinimum": 0, "description": "on the strong GPU (d3d12), gated" }, "proxy": { "type": "number", "exclusiveMinimum": 0, "description": "worst ms on llvmpipe at tier 2, measured by visuals gate --calibrate; gated" } } }
           ],
-          "description": "GPU ms a frame: a number, or { weak, strong, proxy? }"
+          "description": "GPU ms a frame: a number (an estimate, not gated), or { strong, proxy?, weak? }"
         },
         "notes": { "type": "string" }
       }
@@ -80,22 +84,29 @@
       "properties": {
         "allow": {
           "type": "array",
-          "items": { "type": "object", "additionalProperties": false, "required": ["rule", "why"], "properties": { "rule": { "type": "string", "minLength": 1 }, "part": { "$ref": "#/$defs/partId" }, "why": { "type": "string", "minLength": 1 } } }
+          "items": { "type": "object", "additionalProperties": false, "required": ["rule", "why"], "properties": { "rule": { "type": "string", "minLength": 1 }, "part": { "$ref": "#/$defs/partId" }, "preset": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "why": { "type": "string", "minLength": 1 } } }
         }
       }
     },
+    "recipes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/use" }, "description": "recipes (lib/engine/recipes/<name>.yaml) expanded into the spec before it is checked: [{ use, with }]" },
     "targets": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["stage", "scienced"] } },
     "sequence": { "$ref": "#/$defs/sequence" },
     "visual": { "$ref": "#/$defs/visual" },
+    "scienced": { "$ref": "#/$defs/scienced" },
     "usedBy": {
       "type": "array",
       "items": { "type": "object", "additionalProperties": false, "required": ["talk", "branch", "how"], "properties": { "talk": { "type": "string" }, "branch": { "type": "string" }, "how": { "type": "string" }, "pin": { "type": "string" } } }
     }
   },
   "allOf": [
+    { "if": { "not": { "required": ["recipes"] } }, "then": { "required": ["presets"] } },
     {
       "if": { "required": ["targets"], "properties": { "targets": { "contains": { "const": "scienced" } } } },
       "then": { "properties": { "parts": { "maxItems": 32, "description": "Scienced: at most 32 toggles" } } }
+    },
+    {
+      "if": { "required": ["parts"], "properties": { "parts": { "contains": { "type": "object", "required": ["form"], "properties": { "form": { "const": "solid" } } } } } },
+      "then": { "required": ["targets"], "properties": { "targets": { "contains": { "const": "scienced" }, "not": { "contains": { "const": "stage" } }, "description": "a spec with solid parts (form: solid) targets Scienced only: the stage does not draw solids yet" } } }
     }
   ],
   "$defs": {
@@ -194,14 +205,20 @@
       ],
       "description": "still (the default), or { orbit: { lap, lanes, … } } (form ring only)"
     },
-    "look": { "enum": ["grains", "crisp", "glow"], "description": "a look: grains, crisp or glow (lib/engine/looks.js)" },
-    "part": {
+    "look": { "enum": ["grains", "tower", "crisp", "glow"], "description": "a look: grains, tower, crisp or glow (lib/engine/looks.js)" },
+    "use": {
+      "type": "object", "additionalProperties": false, "required": ["use"],
+      "description": "{ use: <recipe>, with: { … } }: a recipe (lib/engine/recipes/<name>.yaml) and its params",
+      "properties": { "use": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "with": { "type": "object" } }
+    },
+    "part": { "if": { "type": "object", "required": ["use"] }, "then": { "$ref": "#/$defs/use" }, "else": { "$ref": "#/$defs/partBody" } },
+    "partBody": {
       "type": "object",
       "required": ["id", "role", "form"],
       "properties": {
         "id": { "$ref": "#/$defs/partId" },
         "role": { "enum": ["principle", "context", "label"], "description": "principle (the thing explained), context (what places it), label" },
-        "form": { "enum": ["polylines", "disc-fill", "ring", "column", "cluster", "points", "limb", "nodes", "sparks", "arc", "arc-ends"], "description": "a form: polylines, disc-fill, ring, column, cluster, points, limb, nodes, sparks, arc or arc-ends (lib/engine/forms/)" },
+        "form": { "enum": ["polylines", "disc-fill", "ring", "column", "cluster", "solid", "tower-field", "points", "limb", "nodes", "sparks", "arc", "arc-ends"], "description": "a form: polylines, disc-fill, ring, column, cluster, tower-field, points, limb, nodes, sparks, arc or arc-ends (lib/engine/forms/), or solid (a Scienced draft part: lib/engine/targets/scienced.mjs)" },
         "look": { "$ref": "#/$defs/look" },
         "show": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "the bus values at which the part shows (default: wherever its state shows it)" },
         "thin": { "type": "boolean", "description": "false: the count is not thinned by tier" },
@@ -217,6 +234,8 @@
         { "if": { "required": ["form"], "properties": { "form": { "const": "ring" } } }, "then": { "$ref": "#/$defs/form-ring" } },
         { "if": { "required": ["form"], "properties": { "form": { "const": "column" } } }, "then": { "$ref": "#/$defs/form-column" } },
         { "if": { "required": ["form"], "properties": { "form": { "const": "cluster" } } }, "then": { "$ref": "#/$defs/form-cluster" } },
+        { "if": { "required": ["form"], "properties": { "form": { "const": "solid" } } }, "then": { "$ref": "#/$defs/form-solid" } },
+        { "if": { "required": ["form"], "properties": { "form": { "const": "tower-field" } } }, "then": { "$ref": "#/$defs/form-tower-field" } },
         { "if": { "required": ["form"], "properties": { "form": { "const": "points" } } }, "then": { "$ref": "#/$defs/form-points" } },
         { "if": { "required": ["form"], "properties": { "form": { "const": "limb" } } }, "then": { "$ref": "#/$defs/form-limb" } },
         { "if": { "required": ["form"], "properties": { "form": { "const": "nodes" } } }, "then": { "$ref": "#/$defs/form-nodes" } },
@@ -411,6 +430,76 @@
       "description": "fields of the generated visual.json taken as they are: the object it shows, a bake's inputs and bake, the Scienced recipe, earlier published files",
       "properties": { "object": { "type": "object", "required": ["type"] }, "inputs": { "type": "array" }, "bake": { "type": "object" }, "export": { "type": "object" }, "published": { "type": "object" } }
     },
+    "swatch": {
+      "enum": ["paper", "bone", "graphite", "ink", "steel", "brass", "copper", "cobalt", "sky", "water", "green", "amber", "vermilion", "oxblood", "violet", "glass"],
+      "description": "one of Scienced's 16 palette swatches (packages/core/src/explainers/palette.ts at the pinned checkout)"
+    },
+    "finish": { "enum": ["matte", "satin", "gloss", "metal", "glass", "glow"], "description": "one of Scienced's finishes" },
+    "length": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/ref" }, { "$ref": "#/$defs/op" }], "description": "a length in object units (× scienced.unit for metres)" },
+    "form-solid": {
+      "required": ["shape"],
+      "description": "a solid part, as Scienced's Explainer Draft has it: compiled by Scienced into its palette; lengths and places in object units",
+      "properties": {
+        "shape": { "enum": ["group", "box", "sphere", "cylinder", "cone", "torus", "capsule", "tube", "arrow"] },
+        "parent": { "$ref": "#/$defs/partId", "description": "another solid part this one rides on" },
+        "at": { "$ref": "#/$defs/vec3" },
+        "turn": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/num" }, "description": "degrees about x, then y, then z" },
+        "scale": { "anyOf": [{ "$ref": "#/$defs/num" }, { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/num" } }] },
+        "size": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/length" }, "description": "box: width (x), height (y), depth (z)" },
+        "radius": { "$ref": "#/$defs/length" }, "radiusTop": { "$ref": "#/$defs/length" }, "height": { "$ref": "#/$defs/length" }, "tube": { "$ref": "#/$defs/length" },
+        "path": { "type": "array", "minItems": 2, "maxItems": 32, "items": { "$ref": "#/$defs/vec3" } },
+        "straight": { "type": "boolean" },
+        "from": { "$ref": "#/$defs/vec3" }, "to": { "$ref": "#/$defs/vec3" },
+        "color": { "$ref": "#/$defs/swatch" },
+        "finish": { "$ref": "#/$defs/finish" }
+      },
+      "allOf": [
+        { "if": { "properties": { "shape": { "const": "box" } } }, "then": { "required": ["size"] } },
+        { "if": { "properties": { "shape": { "enum": ["sphere"] } } }, "then": { "required": ["radius"] } },
+        { "if": { "properties": { "shape": { "enum": ["cylinder", "cone", "capsule"] } } }, "then": { "required": ["radius", "height"] } },
+        { "if": { "properties": { "shape": { "const": "torus" } } }, "then": { "required": ["radius", "tube"] } },
+        { "if": { "properties": { "shape": { "const": "tube" } } }, "then": { "required": ["path", "radius"] } },
+        { "if": { "properties": { "shape": { "const": "arrow" } } }, "then": { "required": ["from", "to"] } }
+      ]
+    },
+    "stepText": {
+      "type": "object", "additionalProperties": false,
+      "description": "what a Scienced step says at this preset (Scienced's limits): title, body, up to 4 facts and 8 labels; a step without its text is written with TODO placeholders, which Scienced's publish check refuses",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "facts": {
+          "type": "array", "maxItems": 4, "description": "at most 4 facts a step",
+          "items": { "type": "object", "additionalProperties": false, "required": ["label", "value"], "properties": { "label": { "type": "string", "minLength": 1, "maxLength": 40 }, "value": { "type": "string", "minLength": 1, "maxLength": 60 } } }
+        },
+        "labels": {
+          "type": "array", "maxItems": 8, "description": "at most 8 labels a step (default: the spec's labels)",
+          "items": { "type": "object", "additionalProperties": false, "required": ["anchor", "text"], "properties": { "anchor": { "type": "string" }, "text": { "type": "string", "minLength": 1, "maxLength": 80 } } }
+        }
+      }
+    },
+    "scienced": {
+      "type": "object", "additionalProperties": false,
+      "description": "the Scienced target (`visuals export scienced ID`): the folder's name and text, the model's scale, which presets become steps, and the export's pins",
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "minLength": 3, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "unit": { "type": "number", "exclusiveMinimum": 0, "description": "metres per object unit in the model (default 1); Scienced's camera sees 0.01 m to 500 m" },
+        "ground": { "enum": ["none", "floor"], "description": "the solid parts' draft: Scienced's matte floor under them, or none (the default)" },
+        "presets": { "type": "array", "minItems": 1, "maxItems": 39, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "description": "the presets that become steps, in order (default: every preset)" },
+        "credits": { "type": "string", "minLength": 1, "description": "the closing step's body (default: credit and licence)" },
+        "sources": {
+          "type": "array", "maxItems": 20,
+          "items": { "type": "object", "additionalProperties": false, "required": ["title", "url"], "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 200 }, "url": { "type": "string", "pattern": "^https://" } } }
+        },
+        "sha256": {
+          "type": "object", "description": "the export's pins: scene.glb's sha256 by <route>-<theme> (visuals export scienced ID --pin)",
+          "propertyNames": { "pattern": "^(points|instanced)-(dark|light)$" },
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
     "anchor": {
       "type": "object", "additionalProperties": false,
       "oneOf": [{ "required": ["map"] }, { "required": ["at"] }, { "required": ["lonlat"] }],
@@ -430,17 +519,9 @@
             "pivot": { "description": "an anchor's name, [x, y, z], or an expression giving one" }
           }
         },
-        "timeline": {
-          "type": "array", "minItems": 1,
-          "items": {
-            "type": "object", "additionalProperties": false, "required": ["at", "show"],
-            "properties": {
-              "at": { "type": "number", "minimum": 0 },
-              "show": { "anyOf": [{ "$ref": "#/$defs/partId" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/partId" } }] },
-              "over": { "type": "number", "minimum": 0 }
-            }
-          }
-        },
+        "timeline": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/timeline-entry" } },
+        "hold": { "$ref": "#/$defs/num", "description": "s the timeline stays busy after its last entry's end" },
+        "ease": { "enum": ["linear", "smooth"], "description": "the fades' curve: linear (the default) or smooth (smoothstep)" },
         "form": { "type": "object", "additionalProperties": false, "properties": { "delay": { "$ref": "#/$defs/num" }, "whole": { "type": "boolean" } }, "description": "a sequence's forming, arriving from hidden at this state: { delay, whole } (lib/engine/sequence.js)" },
         "turn": { "$ref": "#/$defs/turn" },
         "dim": { "$ref": "#/$defs/num", "description": "a sequence's dim channel at this state (default 1)" },
@@ -449,11 +530,82 @@
       }
     },
     "label": {
+      "anyOf": [{ "$ref": "#/$defs/label-one" }, { "$ref": "#/$defs/label-each" }, { "$ref": "#/$defs/label-legend" }],
+      "description": "a label { anchor, text, … }, one per item or row of a part { each: <part> | <part>.rows, text, … }, or a legend { legend: { entries, note? } }"
+    },
+    "label-one": {
       "type": "object", "additionalProperties": false, "required": ["anchor", "text"],
       "properties": {
         "anchor": { "type": "string" }, "text": { "type": "string", "minLength": 1 },
         "side": { "enum": ["left", "right", "above", "below"] }, "class": { "type": "string" },
-        "rise-with": { "$ref": "#/$defs/partId" }, "legend": { "type": "string" }
+        "rise-with": { "$ref": "#/$defs/partId" }, "legend": { "type": "string" },
+        "markup": { "enum": ["scripts"] }, "style": { "$ref": "#/$defs/css" }
+      }
+    },
+    "label-each": {
+      "type": "object", "additionalProperties": false, "required": ["each", "text"],
+      "description": "a label for each item of a part that lays out items (a tower-field), at the item's anchor, or for each of its rows (row-<k>); text and class are templates: {field} an item's (row's) own field, {input.path|date} an input's",
+      "properties": {
+        "each": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}(\\.rows)?$", "description": "<part> or <part>.rows" },
+        "text": { "type": "string", "minLength": 1 }, "class": { "type": "string" },
+        "side": { "enum": ["left", "right", "above", "below"] }, "rise-with": { "$ref": "#/$defs/partId" },
+        "markup": { "enum": ["scripts"], "description": "scripts: _x a subscript, ^x a superscript ({…} for more than one character), ~X an overline" },
+        "style": { "$ref": "#/$defs/css" }, "styles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/css" }, "description": "by class" }
+      }
+    },
+    "label-legend": {
+      "type": "object", "additionalProperties": false, "required": ["legend"],
+      "properties": {
+        "legend": {
+          "type": "object", "additionalProperties": false, "required": ["entries"],
+          "properties": {
+            "entries": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["text"], "properties": { "class": { "type": "string" }, "text": { "type": "string", "minLength": 1 }, "style": { "$ref": "#/$defs/css" }, "swatch": { "$ref": "#/$defs/css" } } } },
+            "note": { "type": "string" }, "style": { "$ref": "#/$defs/css" }
+          }
+        },
+        "rise-with": { "$ref": "#/$defs/partId" }, "markup": { "enum": ["scripts"] }
+      }
+    },
+    "css": {
+      "type": "object", "additionalProperties": false, "description": "CSS properties of a label's words or a legend's swatch",
+      "properties": { "font-size": { "type": "string" }, "font-weight": { "type": ["string", "number"] }, "color": { "type": "string" }, "background": { "type": "string" }, "height": { "type": "string" }, "width": { "type": "string" }, "vertical-align": { "type": ["string", "number"] }, "border-color": { "type": "string" }, "border-style": { "type": "string" }, "line-height": { "type": ["string", "number"] }, "margin-top": { "type": "string" }, "opacity": { "type": "number" } }
+    },
+    "selection": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}(\\.where\\(class=[A-Za-z0-9_-]+(\\|[A-Za-z0-9_-]+)*\\))?$", "description": "a part id, or <part>.where(class=a|b): the items of a tower-field of those classes" },
+    "timeline-entry": {
+      "type": "object", "additionalProperties": false, "required": ["at", "show"],
+      "properties": {
+        "at": { "$ref": "#/$defs/num", "description": "s after the arrival at the step" },
+        "show": { "anyOf": [{ "$ref": "#/$defs/selection" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/selection" } }] },
+        "over": { "$ref": "#/$defs/num", "description": "s to come up (a part's fade; a tower-field's tiles landing, or a group's towers growing)" },
+        "stagger": { "$ref": "#/$defs/num", "description": "s between the selected items, in the table's order" },
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "the group's name in the labels' levels" },
+        "tile": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/num" }, "description": "[before, after]: the light of the group's tiles before and after its turn (default [0.7, 0.7])" },
+        "labels": { "type": "object", "additionalProperties": false, "properties": { "lag": { "$ref": "#/$defs/num" }, "over": { "$ref": "#/$defs/num" } }, "description": "its words come up lag s after it, over `over` s" },
+        "note": { "type": "string" }
+      }
+    },
+    "looks": {
+      "type": "object", "additionalProperties": false, "description": "a look's own numbers",
+      "properties": {
+        "tower": { "type": "object", "additionalProperties": false, "properties": { "shade": { "$ref": "#/$defs/num" }, "edge": { "$ref": "#/$defs/num" }, "key": { "$ref": "#/$defs/vec3" } } }
+      }
+    },
+    "form-tower-field": {
+      "required": ["rows"],
+      "properties": {
+        "rows": { "$ref": "#/$defs/ref", "description": "the table's rows: an input path to a list of rows, each with its items" },
+        "items": { "type": "string", "description": "the key of a row's items (default channels)" },
+        "class": { "type": "string", "description": "an item's field that holds its class (default class)" },
+        "ids": { "type": "string", "description": "an item's field that names it (default id): its anchor" },
+        "heights": { "anyOf": [{ "$ref": "#/$defs/ref" }, { "type": "object", "additionalProperties": { "$ref": "#/$defs/num" } }], "description": "units by class; a class not named has no tower" },
+        "colors": { "anyOf": [{ "$ref": "#/$defs/ref" }, { "type": "object", "additionalProperties": { "$ref": "#/$defs/color" } }] },
+        "dim": { "anyOf": [{ "$ref": "#/$defs/ref" }, { "type": "object", "additionalProperties": { "$ref": "#/$defs/num" } }], "description": "a class's share of its colour's light" },
+        "dashed": { "type": "array", "items": { "type": "string" }, "description": "classes whose tile's outline is dashed" },
+        "pitch": { "$ref": "#/$defs/vec2" }, "stagger": { "$ref": "#/$defs/num" }, "width": { "$ref": "#/$defs/num" },
+        "size": { "$ref": "#/$defs/num" }, "alpha": { "$ref": "#/$defs/num" },
+        "from": { "anyOf": [{ "$ref": "#/$defs/vec3" }, { "type": "null" }], "description": "where the tiles' grains fly in from (default: right of the field, 2 up)" },
+        "grains": { "type": "object", "additionalProperties": false, "properties": { "fill": { "$ref": "#/$defs/count" }, "edge": { "$ref": "#/$defs/count" }, "face": { "$ref": "#/$defs/count" }, "rim": { "$ref": "#/$defs/count" }, "stir": { "$ref": "#/$defs/count" } } },
+        "light": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" }, "description": "[s, a]: a grain's size × thin^-s, alpha × thin^-a on a weaker tier" }
       }
     },
     "pose": {
@@ -487,6 +639,7 @@
         "steps": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
         "clicks": { "type": "object" },
         "body": { "type": "string" },
+        "text": { "$ref": "#/$defs/stepText" },
         "note": { "type": "string", "minLength": 1 }
       }
     }

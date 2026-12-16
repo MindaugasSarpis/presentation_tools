@@ -206,3 +206,21 @@ test('globe: the sequence in Node gives busy until the arcs are home and the tur
   assert.deepEqual(Object.keys(R.anchors), ['vilnius', 'arc0', 'to0', 'arc1', 'to1', 'arc2', 'to2', 'arc3', 'to3'])
   assert.equal(glslFloat(2), '2.0'); assert.equal(glslFloat(0.015), '0.015'); assert.throws(() => glslFloat(NaN))
 })
+
+test('globe: the Scienced spec route refuses the sphere looks and the sequence by name; the data route keeps 2.0.0\'s recipe', async () => {
+  await data()
+  const { validateSpec, loadSpec } = await import('../lib/engine/compile.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'globe-sc-')), unit = join(dir, 'globe')
+  const { mkdirSync, copyFileSync } = await import('node:fs')
+  mkdirSync(unit)
+  writeFileSync(join(unit, 'scene.yaml'), readFileSync(join(GLOBE, 'scene.yaml'), 'utf8') + '\ntargets: [stage, scienced]\n')
+  assert.deepEqual(validateSpec(loadSpec(unit).spec), [])
+  let err = null
+  try { compileScene(unit) } catch (e) { err = e }
+  assert.ok(err?.problems?.some((x) => /parts \(earth\): look crisp has no Scienced mapping/.test(x)), String(err?.message))
+  assert.ok(err.problems.some((x) => /parts \(arcs\): look glow has no Scienced mapping/.test(x)))
+  assert.ok(err.problems.some((x) => /^sequence: a forming sequence has no Scienced mapping/.test(x)))
+  copyFileSync(join(GLOBE, 'scene.yaml'), join(unit, 'scene.yaml'))
+  const v = JSON.parse(readFileSync(join(GLOBE, 'visual.json'), 'utf8'))
+  assert.ok(v.export.scienced.groups, 'the data route\'s recipe (groups by kind) is in visual.json')
+})

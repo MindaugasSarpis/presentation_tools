@@ -1,0 +1,164 @@
+{
+  "unit": "pentaquark-channels",
+  "version": "1.0.1",
+  "at": "2026-12-16T03:06:28.993Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed lock",
+      "details": {
+        "problems": []
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "tier 0 102627 of 105000 grains; 1 of 1 draw call(s)",
+      "details": {
+        "status": "pass",
+        "problems": [],
+        "notes": [],
+        "tiers": {
+          "0": {
+            "total": 102627,
+            "budget": 300000
+          },
+          "1": {
+            "total": 102627,
+            "budget": 160000
+          },
+          "2": {
+            "total": 58634,
+            "budget": 60000
+          },
+          "3": {
+            "total": 29325,
+            "budget": 30000
+          }
+        },
+        "grains": {
+          "tier0": 102627,
+          "budget": 105000
+        },
+        "drawCalls": {
+          "used": 1,
+          "budget": 1,
+          "looks": [
+            "tower"
+          ]
+        }
+      }
+    },
+    "probe": {
+      "status": "pass",
+      "summary": "strong pass (mean 16.67 ms; worst-frame needs the shots tool's per-frame timing; strong 3 ms) · weak pass (mean 55.59 ms; worst-frame needs the shots tool's per-frame timing; proxy 72 ms, estimate 3 ms, not gated)",
+      "details": {
+        "status": "pass",
+        "legs": {
+          "strong": {
+            "gl": "d3d12",
+            "tier": 0,
+            "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+            "backend": "d3d12",
+            "key": "strong",
+            "budgetMs": 3,
+            "status": "pass",
+            "problems": [],
+            "notes": [
+              "at the display's rate (about 60 fps) the stage's probe says only ≤ 16.7 ms; the budget 3 ms is below what it resolves: passed as drawn at the display's rate",
+              "the stage's probe records no single frame: the hang rule is judged on the mean"
+            ],
+            "worstMs": null,
+            "meanMs": 16.67,
+            "measuredMs": 16.67,
+            "presets": {
+              "look": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "capped": true,
+                "fps": 59.99,
+                "source": "stage: 1000 / fps over 2 s"
+              },
+              "drift": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "capped": true,
+                "fps": 59.99,
+                "source": "stage: 1000 / fps over 2 s"
+              }
+            }
+          },
+          "weak": {
+            "gl": "llvmpipe",
+            "tier": 2,
+            "renderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5)",
+            "backend": "llvmpipe",
+            "key": "proxy",
+            "budgetMs": 72,
+            "estimateMs": 3,
+            "status": "pass",
+            "problems": [],
+            "notes": [
+              "the stage's probe records no single frame: the hang rule is judged on the mean",
+              "budget.frameMs.weak 3 ms is the estimate for a weak laptop GPU: reported, not gated"
+            ],
+            "worstMs": null,
+            "meanMs": 55.59,
+            "measuredMs": 57.14,
+            "presets": {
+              "look": {
+                "meanMs": 57.14,
+                "worstMs": null,
+                "capped": false,
+                "fps": 17.5,
+                "source": "stage: 1000 / fps over 2 s"
+              },
+              "drift": {
+                "meanMs": 54.05,
+                "worstMs": null,
+                "capped": false,
+                "fps": 18.5,
+                "source": "stage: 1000 / fps over 2 s"
+              }
+            }
+          }
+        }
+      }
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "2 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "pentaquark-channels/drift.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "pentaquark-channels/look.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s)",
+      "details": {
+        "findings": []
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed after the review)"
+    ]
+  },
+  "git": {
+    "head": "732e6c0421b6fe0569be07a19e2e458c32497d3f",
+    "base": null
+  },
+  "render": true
+}

@@ -214,3 +214,84 @@ Scienced's limits:
   with no recipe yet. They are not in the export.
 - **Text:** labels, counters, facts. These are authored in Scienced (the `label_<group>` empties are
   there for them).
+
+## From a scene spec
+
+A spec unit (`<id>/scene.yaml` with `scienced` in its `targets`) is exported by the engine's Scienced target,
+`packages/visuals/lib/engine/targets/scienced.mjs` (design: `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`
+§6, §6.1). The command, the options and the folder are the ones above: `visuals export scienced <id>` routes a
+spec unit to the target.
+
+```js
+import { buildSpec, exportSpec } from 'slidev-addon-visuals/lib/engine/targets/scienced.mjs'
+const { dir, manifest, contract } = await exportSpec('packages/visuals/lhc-fcc-rings', { out: '/tmp/x', theme: 'dark', route: 'points' })
+```
+
+**Where the model comes from.** The grains are the compiler's at tier 0: the ones the stage draws and
+`scene.lock.json` pins, computed in Node. No data file is involved. They go through the same encoder as a
+data-route visual (`encodeScene`): the same routes, themes, LOD chunks, mobile prefix and `extras.grains`. The
+whole model is then written by `lib/scienced/gltf.mjs`, the writer pet-scanner and timepix-chip use, and is
+compressed once at the end.
+
+| spec | in the folder |
+|---|---|
+| a grain part `p` | the POINTS node `<unit>_p`. A part whose grains have more than one size gets a sub-node per size (`_s0`, `_s1`, …), since the hook draws a node at one size. |
+| look `grains` | `extras.grains`: maxSize 48, near `[1.5, 5] × unit` m, twinkle 0.14, no `cover`. These are the stage's `PLACE`. |
+| a solid part (`form: solid`) | `<id>.draft.json`, Scienced's Explainer Draft format 1 with lengths × `unit`. The pinned checkout compiles it (`pnpm explainer:compile`) and its nodes are merged as `<unit>_<part>`. |
+| every part | a toggle |
+| an anchor `a` | the empty `label_a`, for a step's labels |
+| a state's `swing` | the clip `swing_<k>` on `<unit>_swing`, at the pivot: ±deg about the vertical, one period, from rest. A step whose state swings plays it. |
+| a preset | a step, with `cam_<preset>` and `look_<preset>` at the root (outside the swing) at the pose of the path's last key, and fov 54.8° |
+| the bus value a preset sets (`steps: { <name>: k }`) | the step's `show`: the parts the state at k shows |
+| a preset's `text` | the step's title, body, facts and labels. Without `text` the step gets TODO placeholders, and a label list defaults to the spec's `labels`. |
+| `scienced.unit` | metres per object unit (default 1). Scienced's camera sees 0.01–500 m and a draft spans 0.05–400 m. |
+
+The root node `<unit>` carries `visual`, `stageBackground`, `fog: false`, `toneMapping` and `exposure` (on the dark
+theme). Scienced reads these from a top-level node.
+
+`scene-contract.json` adds:
+- `motions`: what is exported at rest or left out. Covered: orbit and travel of grains (at t = 0, with the orbit's
+  flicker baked in), the swing's ease-in and settle, timelines, snaps, fades, and camera paths (their last key).
+- the spec's sha256;
+- the unit;
+- the steps with their presets and bus values.
+
+**Pins.** `--pin` writes scene.glb's sha256 into `scene.yaml` under `scienced.sha256["<route>-<theme>"]` as a line
+edit, so comments and flow lists stay as written. It then compiles the unit again, so `visual.json` carries the pin
+under `export.scienced`, where `--check` and `test/export.test.mjs` read a data-route visual's pins. The model does
+not depend on the spec's text, its pins or its sha256, so pinning or rewording a step leaves its bytes as they are.
+
+**Limits.** These are checked in two places:
+- the schema, on a spec with `scienced` in `targets`: at most 32 parts, at most 4 facts and 8 labels in a preset's
+  `text`, a title of at most 120 characters, a body of at most 4000, a swatch name on a solid part. A solid part
+  also requires a Scienced-only target.
+- the export: at most 32 toggles and 40 steps; at most 8 labels, 4 facts, 32 shown nodes and 16 clips a step; node
+  names `^[A-Za-z0-9_-]{1,64}$` (with the `<unit>_` prefix); at most 12 MB.
+
+**lhc-fcc-rings 1.0.1** (16 Dec 2026, points, dark):
+- scene.glb is 659 520 B: 630 KB of grains, 13 KB of JSON and a 0.4 KB clip.
+- 131 474 grains in 8 parts, with a mobile prefix of 115 039. 32 nodes. 3 steps plus credits, one clip (`swing_2`).
+- On light: 653 092 B. Instanced: 330 772 B with 35 999 grains.
+- The Khronos validator reports 0 errors and 0 warnings.
+- A render in Scienced's own runtime on d3d12 (`lib/scienced/journey.mjs --mode stills`, steps `clip-end`, `look`,
+  `drift`; also `scripts/scienced-reference.mjs`) matches the golden `look` in framing and structure: both rings,
+  the eight shafts, Point 8, the lake and the border. The differences are the 16:10 frame (a little more above and
+  below) and no bloom (the stage's halo round Point 8 and the FCC's dashes).
+- `lib/scienced/check.sh`: manifest, glb, references and size pass. The text check fails because the TODO
+  placeholders are still there, which is by design: the text is written in Scienced.
+
+**Against the data route.** globe 2.0.0, the data-route unit closest to it, exported today:
+- 944 976 B, 142 959 grains in 12 groups, 32 nodes.
+- The differences:
+
+| | data route (`RECIPES`, e.g. globe) | spec target |
+|---|---|---|
+| grains from | a data file on the visuals-data release, and a hand-written recipe that repeats the builder's shader at rest | the compiler, in Node: the same code as the stage. No recipe and no data file. |
+| writer | `lib/export/glb.mjs`, each accessor compressed as written | the same encoder unpacked, merged by `lib/scienced/gltf.mjs` and compressed once. The layout differs but the encoder is the same. |
+| root | `<id>` with the stage extras and `castShadow: false`. Cameras and labels hang under it. | `<unit>` with the stage extras. The grains are under `<unit>_grains` (`castShadow: false`), solids and anchors under `<unit>_body`, and the cameras at the scene root. |
+| steps | every preset (or `--presets`), show from `export.scienced.show` | `scienced.presets`, show from the spec's states |
+| text | always TODO | the preset's `text`, or TODO |
+| motion | none (the settled picture) | the swing as a clip; everything else listed in `motions` |
+| solids | none (the globe's inner sphere is a hand-made mesh) | Scienced's draft, compiled and merged |
+| pins | `visual.json` `export.scienced.sha256` | `scene.yaml` `scienced.sha256`, carried into the generated `visual.json` |
+| focus nodes | lhcb-shaded's `<part>_focus`, `context`, `person_dim` | not yet: no spec feature recolours a part a step |

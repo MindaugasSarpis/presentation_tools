@@ -16,11 +16,11 @@ export function columnsOf(p) {
 }
 
 export default function column(p, { random, gauss }, env) {
-  const cols = columnsOf(p), per = env.count(p.count), j = p.jitter ?? 0, top = p.top ?? 0, depth = p.depth
+  const cols = columnsOf(p), counts = cols.map(() => env.count(p.count)), j = p.jitter ?? 0, top = p.top ?? 0, depth = p.depth
   const col = rgb(p.color ?? '#ffffff'), alpha = p.alpha ?? 1, size = p.size ?? 2, [t0, t1] = p.taper ?? [1, 0]
-  const out = writer(per * cols.length)
-  for (const [e, n] of cols) {
-    for (let i = 0; i < per; i++) {
+  const out = writer(counts.reduce((s, n) => s + n, 0))
+  for (const [c, [e, n]] of cols.entries()) {
+    for (let i = 0; i < counts[c]; i++) {
       const h = random()
       const u = j ? e + gauss() * j : e, v = j ? n + gauss() * j : n
       out.put(env.place(u, v, top ? top + (depth - top) * h : depth * h), col, size, alpha * (t0 + t1 * h))

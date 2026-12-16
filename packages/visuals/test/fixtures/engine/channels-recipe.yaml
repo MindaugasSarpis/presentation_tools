@@ -1,0 +1,44 @@
+# pentaquark-channels' field, timeline and words through the tower-field recipe (lib/engine/recipes/tower-field.yaml):
+# test/channels.test.mjs puts this part (a `use`) in place of the unit's parts, step 1 and labels and compiles it to the same grains,
+# parts, steps and labels.
+parts:
+  - use: tower-field
+    with:
+      rows: table.families
+      items: channels
+      class: status
+      heights: $heights
+      colors: $colors
+      dim: $dim
+      dashed: [unexplored]
+      pitch: $pitch
+      stagger: $stagger
+      width: $width
+      size: $size
+      alpha: $alpha
+      from: $from
+      hold: 0.9
+      land: { over: $timing.field, labels: { lag: { mul: [$timing.field, 0.6] }, over: 0.8 }, note: "the tiles land; the rows' names and the legend come up" }
+      groups:
+        - { where: observed|evidence, at: $timing.known, over: 1.5, stagger: 0.55, name: known, labels: { lag: 0.6, over: 1.0 }, note: 'Λb⁰ → J/ψ p K⁻ first, one by one' }
+        - { where: searched, at: $timing.searched, over: 1.5, stagger: 0.14, name: searched, labels: { lag: 0.6, over: 1.0 } }
+        - { where: decay_seen|unexplored, at: $timing.open, over: 1.5, stagger: 0.14, name: open, tile: [0.5, 1.25], labels: { lag: 0.6, over: 1.4 }, note: "the open field's tiles are faint until its turn, then they stand out" }
+      row: { text: '{system}', markup: scripts, style: { font-size: 0.74rem, font-weight: 600, color: '#fff' } }
+      item:
+        text: '{parent} →<br>{final}'
+        class: '{status}'
+        markup: scripts
+        style: { font-size: 0.64rem, color: '#cfe2ff' }
+        styles:
+          observed: { font-size: 0.74rem, color: '#fff', font-weight: 600 }
+          evidence: { font-size: 0.68rem, color: '#e6efff' }
+          decay_seen: { color: '#9cc4ff' }
+          unexplored: { color: '#9cc4ff' }
+      legend:
+        entries:
+          - { class: observed, text: state observed, style: { color: '#fff' }, swatch: { background: '#fff', height: 1.0rem, vertical-align: -0.1rem } }
+          - { class: evidence, text: evidence, style: { color: '#e6efff' }, swatch: { background: '#cfe2ff', height: 0.8rem } }
+          - { class: searched, text: 'searched, no signal', swatch: { background: '#7fa9ff', border-color: '#7fa9ff' } }
+          - { class: decay_seen, text: 'decay seen, no search published', swatch: { background: 'rgba(143, 182, 255, 0.45)', height: 0.34rem, vertical-align: '0' } }
+          - { class: unexplored, text: 'proposed, decay not yet published', swatch: { border-style: dashed, background: none, height: 0.34rem, vertical-align: '0' } }
+        note: 'height and colour: status on {table.as_of|date}<br>sources: LHCb, CMS, PDG 2026, proposals in print'

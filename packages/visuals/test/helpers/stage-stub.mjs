@@ -1,4 +1,4 @@
-// A stand-in for slidev-addon-stage in Node (the tests): the step bus and stepper() as the stage has them
+// A stand-in for slidev-addon-stage in Node (the tests): the step bus and stepper() as the stage has them, and its grain helpers
 // (packages/stage/stage/steps.js), without Vue or a page.
 const state = new Map(), subs = new Map()
 export const stepOf = (name) => state.get(name)
@@ -17,3 +17,5 @@ export function stepper(name, initial = 0) {
 // the stage's twinkle level (stage/twinkle.js): one uniform object every builder shares
 export const twinkleUniform = { value: 1 }
 export function resetSteps() { state.clear(); subs.clear() }
+// the stage's grain helpers as they are (packages/stage/stage/grains.js: three and the page-wide twinkle uniform only)
+export { GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry } from '../../../stage/stage/grains.js'

@@ -2,7 +2,7 @@
   "id": "lhc-fcc-rings",
   "version": "1.0.1",
   "spec": "scene.yaml",
-  "source": "548cc77589d24c32d580503f43a9df72feeabb87064f603289805efbe07c664b",
+  "source": "3036846c9ab8e92fa6a1c9983697a46bb0aaa18f98ad4f77a6a24ce9543d7c6f",
   "title": "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains",
   "builders": [
     "lhc-fcc-rings"
@@ -411,8 +411,11 @@
   "budget": {
     "grains": 131474,
     "drawCalls": 1,
-    "frameMs": 4,
-    "notes": "131 474 grains at tier 0, 96 089 at tier 1, 58 967 at tier 2, 41 781 at tier 3 (scene.lock.json; thinned by the square root of the tier's budget share, as Karjera's accel; the cluster at Point 8 is not thinned). Tier 3 is over the stage's 30 000, as 1.0.0 was. One draw call, no texture."
+    "frameMs": {
+      "strong": 4,
+      "proxy": 68
+    },
+    "notes": "131 474 grains at tier 0, 96 089 at tier 1, 58 967 at tier 2 (scene.lock.json; thinned by the square root of the tier's budget share, as Karjera's accel; the cluster at Point 8 is not thinned), 28 592 at tier 3 (the tier cap: 1.0.0 drew 41 781 there, over the stage's 30 000). One draw call, no texture. frameMs.strong: 1.0.0's budget of 4 ms on the RTX 5080 (60 fps at tiers 0 and 2)."
   },
   "usedBy": [
     {
@@ -427,5 +430,19 @@
       "how": "slide 14 after its clip (lhcb_to_fcc2.mp4) and the credits slide; talk on 21 Dec 2026",
       "pin": "slidev-videos#v1.0.0-rc.8"
     }
-  ]
+  ],
+  "export": {
+    "scienced": {
+      "slug": "lhc-fcc-rings",
+      "unit": 1,
+      "presets": [
+        "clip-end",
+        "look",
+        "drift"
+      ],
+      "sha256": {
+        "points-dark": "0222ec9396a81c2e147d618de281bd37e27b4e2be3b584a45f058dcb11f4e63e"
+      }
+    }
+  }
 }

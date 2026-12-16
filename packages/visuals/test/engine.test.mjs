@@ -13,13 +13,14 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { stringify } from 'yaml'
 import { ROOT, problems, loadVisuals } from '../lib/manifest.mjs'
-import { compileScene, compiledFiles, checkCompiled, validateSpec, loadSpec, writeCompiled, CompileError, setHash, fetchFiles } from '../lib/engine/compile.mjs'
+import { compileScene, compiledFiles, checkCompiled, validateSpec, loadSpec, writeCompiled, CompileError, setHash, STAGE_BUDGETS, fetchFiles } from '../lib/engine/compile.mjs'
+import { expandRecipes } from '../lib/engine/recipes.mjs'
 import { concat } from '../lib/engine/grainset.js'
 import { seeded, partSeed } from '../lib/engine/rng.mjs'
 import { rgb } from '../lib/engine/color.js'
 import { evaluate } from '../lib/engine/expr.js'
 import { expandPath, expandPresets } from '../lib/engine/paths.js'
-import { resolve, grainsOf, TIER_BUDGETS } from '../lib/engine/scene.js'
+import { resolve, grainsOf, TIER_BUDGETS, thinOf } from '../lib/engine/scene.js'
 import { machine } from '../lib/engine/steps.js'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
@@ -244,11 +245,14 @@ async function oldBuilder() {
 }
 const builderOf = (mod) => { let b; mod.install((type, fn, opts) => { b = { type, fn, opts } }); return b }
 
-test('lhc-fcc-rings: the spec\'s grains are 1.0.0\'s builder\'s, bit for bit, at every tier', async () => {
+test('lhc-fcc-rings: the spec\'s grains are 1.0.0\'s builder\'s, bit for bit, at tiers 0-2, and at tier 3 without the cap', async () => {
   const old = builderOf(await oldBuilder()), res = compileScene(RINGS)
+  const uncapped = resolve({ ...res.scene, thin: { ...res.scene.thin, cap: false } })
   for (const [tier, budget] of TIER_BUDGETS.entries()) {
     const A = old.fn({ name: 'rings' }, { budget }).group.children[0].geometry.attributes
-    const set = concat(res.grains[tier].map((p) => p.set)), n = set.count
+    // tiers 0-2 are under the stage's budgets: the cap leaves them alone; tier 3 (41 781 in 1.0.0) is capped
+    const parts = tier < 3 ? res.grains[tier] : grainsOf(uncapped, { budget })
+    const set = concat(parts.map((p) => p.set)), n = set.count
     assert.equal(A.aKind.count, n, `tier ${tier}: grains`)
     // 1.0.0 packed a grain as aA: still xyz + alpha, a beam's angle, offset, height, direction
     const aA = new Float32Array(4 * n)
@@ -330,4 +334,102 @@ test('grains: `thin` and the tier budgets give each tier its count; a part with 
   const R = resolve(compileScene(unit(s)).scene)
   const counts = TIER_BUDGETS.map((budget) => grainsOf(R, { budget }).map((p) => p.set.count))
   assert.deepEqual(counts, [[500, 800], [500, 427], [500, 160], [500, 80]])
+})
+
+// ---- the tier cap -----------------------------------------------------------------------------------
+
+test('the tier cap: a tier over the stage\'s budget is scaled to 95 % of it, the thinned parts only; a tier under it does not move', async () => {
+  const { capOf } = await import('../lib/engine/scene.js')
+  assert.deepEqual(STAGE_BUDGETS, TIER_BUDGETS, 'the browser\'s copy is the stage\'s FORM_BUDGET')
+  const res = compileScene(RINGS), R = resolve(res.scene)
+  assert.deepEqual(TIER_BUDGETS.map((b) => capOf(R, b).total), [131474, 96089, 58967, 41781])
+  assert.deepEqual(TIER_BUDGETS.map((b) => capOf(R, b).k), [1, 1, 1, 30000 * 0.95 / 41781])
+  const t3 = res.lock.tiers[3]
+  assert.equal(t3.total, 28592)
+  assert.ok(t3.total <= TIER_BUDGETS[3])
+  assert.equal(t3.parts.p8.grains, 300, 'thin: false keeps its count')
+  assert.equal(t3.parts.ground.grains, Math.round(42000 * thinOf(res.scene, 30000) * 1 * (30000 * 0.95 / 41781)))
+  // cap: false gives 1.0.0's tier 3
+  const s = base(); s.thin = { ref: 300000, power: 0, cap: false }; s.parts[1].count = 40000
+  assert.equal(compileScene(unit(s)).lock.tiers[3].total, 40500)
+  s.thin.cap = true
+  const capped = compileScene(unit(s)).lock.tiers
+  assert.ok(capped[3].total <= 30000 && capped[2].total <= 60000)
+  assert.equal(capped[0].total, 40500, 'under budget: as without the cap')
+  assert.equal(capped[3].parts.core.grains, Math.round(500 * (30000 * 0.95 / 40500)))
+})
+
+// ---- recipes ----------------------------------------------------------------------------------------
+
+test('recipes: lhc-fcc-rings\' presets and step 2 come from clip-handoff; scene.yaml validates as written and expanded', () => {
+  const { spec } = loadSpec(RINGS)
+  assert.equal(spec.presets, undefined); assert.deepEqual(Object.keys(spec.steps), ['0', '1'])
+  assert.deepEqual(validateSpec(spec), [])
+  const { spec: x, problems } = expandRecipes(spec)
+  assert.deepEqual(problems, [])
+  assert.deepEqual(Object.keys(x.presets), ['look', 'clip-end', 'after', 'drift'])
+  assert.deepEqual(x.steps[2].snap, { from: [1] })
+  assert.equal(x.recipes, undefined)
+  assert.deepEqual(validateSpec(x), [])
+  assert.deepEqual(expandRecipes(spec), expandRecipes(spec), 'deterministic')
+  const old = JSON.parse(readFileSync(join(FIXTURE, 'visual.json'), 'utf8'))
+  assert.deepEqual(compileScene(RINGS).visual.presets, old.presets)
+})
+
+test('recipes: a wrong param, a missing one, a clash with the spec and a problem in what one added name the recipe', () => {
+  const s = base(); delete s.presets
+  s.recipes = [{ use: 'clip-handoff', with: { bus: 'demo', end: { at: [0, 0, 0], dist: 9, yaw: 0, pitch: 'high' }, rest: { at: [0, 0, 0], dist: 5, yaw: 0, pitch: 10 }, colour: 1 } }]
+  let p = compileErrors(unit(s))
+  assert.ok(p.some((x) => /^recipes\[0\] \(clip-handoff\): no param 'colour' \(it takes bus, end, rest/.test(x)), p.join('\n'))
+  assert.ok(p.some((x) => /^recipes\[0\] \(clip-handoff\)\.with\.end: pitch must be number/.test(x)), p.join('\n'))
+  s.recipes[0].with = { bus: 'demo', rest: s.recipes[0].with.rest }
+  assert.deepEqual(compileErrors(unit(s)), ["recipes[0] (clip-handoff): missing param 'end' (the camera of the clip's last frame: { at, dist, yaw, pitch })"])
+  s.recipes[0].with.end = { at: [1, 1, 1], dist: 9, yaw: 3, pitch: 30 }
+  s.presets = { look: { dist: 3, yaw: 0, pitch: 0, note: 'mine' } }
+  assert.deepEqual(compileErrors(unit(s)), ['recipes[0] (clip-handoff): presets.look is in the spec already'])
+  delete s.presets
+  s.recipes[0].with.swing = { deg: 5, period: 60, pivot: 'nowhere' }
+  assert.deepEqual(compileErrors(unit(s)), ["steps.2.swing.pivot: no anchor 'nowhere' [from recipes[0] (clip-handoff)]"])
+  s.recipes[0].with.swing = { deg: 5, period: 60, ease: 'slow' }
+  p = compileErrors(unit(s))
+  assert.ok(p.length && p.every((x) => / \[from recipes\[0\] \(clip-handoff\)\]$/.test(x)), p.join('\n'))
+  s.recipes = [{ use: 'no-such' }]
+  assert.match(compileErrors(unit(s))[0], /^recipes\[0\] \(no-such\): no recipe 'no-such'/)
+  // with the default path (ease-out from clip-end to look) it compiles
+  s.recipes = [{ use: 'clip-handoff', with: { bus: 'demo', end: { at: [1, 1, 1], dist: 9, yaw: 3, pitch: 30 }, rest: { at: [0, 0, 0], dist: 5, yaw: 40, pitch: 10 }, swing: { deg: 5, period: 60, pivot: 'mid' } } }]
+  const r = compileScene(unit(s))
+  assert.equal(r.scene.presets.after.path.length, 22)
+  assert.deepEqual(r.scene.presets.after.path[1][1], { at: [1, 1, 1], dist: 9, yaw: 3, pitch: 30 })
+})
+
+test('recipes: zoom-journey - the journey path through the stops, and each stop\'s part up as the camera reaches it', () => {
+  const s = base()
+  s.presets.far = { at: [0, 0, 0], dist: 40, yaw: 0, pitch: 20, note: 'far' }
+  s.recipes = [{ use: 'zoom-journey', with: { bus: 'demo', step: 2, stops: [{ preset: 'far', part: 'rim' }, { preset: 'look', part: 'core' }, { preset: 'near', part: 'core' }], over: 3, dwell: 1.5, keys: 6 } }]
+  const r = compileScene(unit(s))
+  const j = r.scene.presets.journey, tl = r.scene.steps[2].timeline
+  assert.deepEqual(j.steps, { demo: 2 })
+  assert.deepEqual(tl.map((e) => [e.at, e.show]), [[0, 'rim'], [4.5, 'core'], [9, 'core']])
+  // the camera stands on each stop when its part comes up
+  for (const [i, stop] of ['far', 'look', 'near'].entries()) {
+    const key = j.path.find((k) => Math.abs(k[0] - tl[i].at) < 1e-9)
+    const p = r.scene.presets[stop]
+    assert.deepEqual(key?.[1], { at: p.at, dist: p.dist, yaw: p.yaw, pitch: p.pitch }, stop)
+  }
+  assert.deepEqual({ at: j.at, dist: j.dist }, { at: s.presets.near.at, dist: s.presets.near.dist })
+})
+
+test('recipes: a part that `use`s a recipe gets its parts there, in order', () => {
+  const dir = pathToFileURL(tmp() + '/')
+  writeFileSync(new URL('halo.yaml', dir), stringify({
+    recipe: 'halo', description: 'a ring round a point', params: { at: { description: 'where', required: true }, r: { description: 'radius', default: 2, schema: { type: 'number' } } },
+    fragment: { parts: [{ id: 'halo', role: 'context', form: 'ring', centre: '%at', radius: '%r', count: 100 }], anchors: { halo: { map: '%at', y: 0 } } },
+  }))
+  const s = base(); s.parts.splice(1, 0, { use: 'halo', with: { at: [3, 4] } })
+  const { spec, problems } = expandRecipes(s, { dir })
+  assert.deepEqual(problems, [])
+  assert.deepEqual(spec.parts.map((p) => p.id), ['core', 'halo', 'rim'])
+  assert.deepEqual(spec.parts[1].centre, [3, 4]); assert.equal(spec.parts[1].radius, 2)
+  assert.deepEqual(Object.keys(spec.anchors), ['mid', 'halo'])
+  assert.deepEqual(validateSpec(spec), [])
 })
