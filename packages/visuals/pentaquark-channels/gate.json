@@ -1,7 +1,7 @@
 {
   "unit": "pentaquark-channels",
   "version": "1.0.1",
-  "at": "2026-12-16T06:36:54.099Z",
+  "at": "2026-12-16T08:39:36.570Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -62,7 +62,7 @@
     },
     "probe": {
       "status": "pass",
-      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, hang rule not run; strong 3 ms) · weak pass (mean 56.35 ms, hang rule not run; proxy 72 ms, estimate 3 ms, not gated); not run: the hang rule (strong, weak: no single frame recorded)",
+      "summary": "strong pass (mean 16.68 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, arrival worst 18.2 ms; strong 3 ms) · weak pass (mean 55.42 ms, arrival worst 75.3 ms, not gated; proxy 72 ms, estimate 3 ms, not gated)",
       "details": {
         "status": "pass",
         "legs": {
@@ -76,27 +76,54 @@
             "status": "pass",
             "problems": [],
             "notes": [
-              "at the display's 60 fps cap the stage's probe says only ≤ 16.7 ms; the budget 3 ms is below what it resolves: passed as drawn at the display's rate",
-              "the stage's probe records no single frame: the hang rule (no frame over 100 ms) is not run; a mean under it does not say every frame was"
+              "at the display's 60 fps cap the stage's probe says only ≤ 16.7 ms; the budget 3 ms is below what it resolves: passed as drawn at the display's rate"
             ],
             "worstMs": null,
-            "meanMs": 16.67,
-            "measuredMs": 16.67,
-            "hang": "not run",
+            "arrivalWorstMs": 18.2,
+            "meanMs": 16.68,
+            "measuredMs": 16.68,
+            "hang": "pass",
             "presets": {
               "look": {
-                "meanMs": 16.67,
+                "meanMs": 16.68,
                 "worstMs": null,
+                "arrivalWorstMs": 16.8,
                 "capped": true,
-                "fps": 59.99,
-                "source": "stage: 1000 / fps over 2 s"
+                "fps": 59.97,
+                "frames": {
+                  "arrivalWorstMs": 16.8,
+                  "worstMs": 16.9,
+                  "worstAt": 138,
+                  "p95Ms": 16.8,
+                  "n": 169,
+                  "arrivalN": 30,
+                  "landedFrame": 3,
+                  "from": null,
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "drift": {
                 "meanMs": 16.67,
                 "worstMs": null,
+                "arrivalWorstMs": 18.2,
                 "capped": true,
                 "fps": 59.99,
-                "source": "stage: 1000 / fps over 2 s"
+                "frames": {
+                  "arrivalWorstMs": 18.2,
+                  "worstMs": 18.2,
+                  "worstAt": 65,
+                  "p95Ms": 16.8,
+                  "n": 1801,
+                  "arrivalN": 1801,
+                  "landedFrame": null,
+                  "from": {
+                    "slide": 1,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               }
             }
           },
@@ -111,34 +138,59 @@
             "status": "pass",
             "problems": [],
             "notes": [
-              "the stage's probe records no single frame: the hang rule (no frame over 100 ms) is not run; a mean under it does not say every frame was",
               "budget.frameMs.weak 3 ms is the estimate for a weak laptop GPU: reported, not gated"
             ],
             "worstMs": null,
-            "meanMs": 56.35,
-            "measuredMs": 57.14,
-            "hang": "not run",
+            "arrivalWorstMs": 75.3,
+            "meanMs": 55.42,
+            "measuredMs": 56.47,
+            "hang": "not gated",
             "presets": {
               "look": {
-                "meanMs": 57.14,
+                "meanMs": 56.47,
                 "worstMs": null,
+                "arrivalWorstMs": 75.3,
                 "capped": false,
-                "fps": 17.5,
-                "source": "stage: 1000 / fps over 2 s"
+                "fps": 17.71,
+                "frames": {
+                  "arrivalWorstMs": 75.3,
+                  "worstMs": 75.3,
+                  "worstAt": 2,
+                  "p95Ms": 67.8,
+                  "n": 51,
+                  "arrivalN": 30,
+                  "landedFrame": 3,
+                  "from": null,
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "drift": {
-                "meanMs": 55.56,
+                "meanMs": 54.38,
                 "worstMs": null,
+                "arrivalWorstMs": 62.8,
                 "capped": false,
-                "fps": 18,
-                "source": "stage: 1000 / fps over 2 s"
+                "fps": 18.39,
+                "frames": {
+                  "arrivalWorstMs": 62.8,
+                  "worstMs": 62.8,
+                  "worstAt": 12,
+                  "p95Ms": 57.1,
+                  "n": 550,
+                  "arrivalN": 550,
+                  "landedFrame": null,
+                  "from": {
+                    "slide": 1,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               }
             }
           }
         },
-        "notRun": [
-          "hang"
-        ]
+        "notRun": []
       }
     },
     "golden": {
@@ -163,12 +215,11 @@
   "needsReview": true,
   "review": {
     "reasons": [
-      "probe: the hang rule (no frame over 100 ms on arrival) not run: the stage's probe records frames a second, not single frames (open engine item: per-frame timing in slidev-stage-shots --probe)",
       "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
     ]
   },
   "git": {
-    "head": "32ce9bb9d404f3b263bb76f46216672accf5519a",
+    "head": "9576437912d1d2a22228f66ac7b48fc08243e0c0",
     "base": null
   },
   "render": true,
