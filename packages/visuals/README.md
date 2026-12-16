@@ -583,6 +583,19 @@ added ends with `[from recipes[0] (clip-handoff)]`. In a fragment:
 `zoom-journey`'s timing holds when `dwell` is a multiple of
 `over / keys`, as with the defaults.
 
+**Shot recipes** (`lib/engine/recipes/shot/<name>.yaml`, `for: shot`) are fragments of a shot spec: its `events`,
+`warp`, `camera`, `audio`, `units` and `look`. They hold LPPM's iterated decisions with LPPM's values as defaults
+(`docs/visual-engine/lppm-patterns.md`). A shot's `recipes:` is not expanded by the compiler yet (that file's X1), so a
+shot writes the expansion out; `test/lppm-patterns.test.mjs` holds each recipe to `lppm-finale` and `test-rings`. A
+scene spec cannot `use` one.
+
+| shot recipe | adds | params |
+|---|---|---|
+| `crossing-slowmo` | `warp`: 1 → `rate` over `ramp`, held to `hold`, the `release` keys back to 1 (fcc6's 1/12) | `anchor`, `rate`, `ramp: { from, to }`, `hold`, `release`, `note` |
+| `crossing-camera` | `camera.keys` bound to an event: in close, an arc round it, out with the debris | `event`, `vertex`, `keys: [{ offset, at, dist, yaw, pitch }]` |
+| `finale-hit` | `audio.cues` (the music `tracks`, the riser ending at `cut`, the boom on the event) and `audio.ducks` on each `music` cue (under the riser, the breath, back to the arrival) | `event`, `riser`, `boom`, `cut`, `riserGain`, `boomGain`, `tracks`, `music`, `under`, `breath`, `back`, `arrival` |
+| `collision-look` | `units.<name>` (lhcb-shaded's collision fields) and the black-ground broadcast `look` | `name`, `station`, `fields`, `palette`, `options` |
+
 **The builder.** A spec unit's `builder.js` is three lines; `index.js`
 and `package.json` list it as any other:
 

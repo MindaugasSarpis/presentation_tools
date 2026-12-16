@@ -1,0 +1,41 @@
+# collision-look: LHCb drawn for a collision in a recorded shot, and the stage's look round it (LPPM's finale, from
+# Užsikrauk karjerai's deck: its `detp` object and headmatter). Two field sets: the detector unit's fields (alpha,
+# size, light, the cascade's timing, the opening a module stood in) and the shot's look (a true black ground, the
+# broadcast look, bloom 0.42, no aberration). The detector's scenery (the cavern floor and cradles) is off: the owner's
+# steer is a schematic of the principle, not the environment round it. docs/visual-engine/lppm-patterns.md,
+# "collision-look".
+recipe: collision-look
+for: shot
+description: lhcb-shaded's fields for a collision shot, and the shot's black-ground broadcast look
+params:
+  name:
+    description: the detector's key in the shot's units
+    default: lhcb
+    schema: { type: string, pattern: '^[a-z][a-z0-9-]*$' }
+  station:
+    description: the station the detector stands at (its origin the interaction point)
+    required: true
+    schema: { type: string }
+  fields:
+    description: lhcb-shaded's fields over its defaults
+    default: { alpha: 0.8, size: 0.85, hot: '#e4eeff', scale: 1.2, stretch: 1.0, pulse: inside, light: 4.0, edgeGain: 0.9, cascade: { after: 4, rate: 0.34, speed: 12 }, hole: [9.54, -2.4, 0.96, 0] }
+    schema: { type: object }
+  palette:
+    description: the stage's palette
+    default: { base: blue, bg: '#000206', accent: '#5b6fd6', dust: '#5b4fd6', dustBright: '#ebe6ff', nebula: '#3a2a9e', nebulaAlt: '#0f6e86', sky: '#9a8cff', fill: '#c9b8ff', highlight: '#fff0d0', dim: '#a39dc0' }
+    schema: { type: object }
+  options:
+    description: the stage's options
+    default: { reach: 22, nebula: 0.12, aberration: 0, vignette: 0.45, bloom: 0.42 }
+    schema: { type: object }
+fragment:
+  units:
+    '%{name}':
+      unit: lhcb-shaded
+      station: '%station'
+      companions: false
+      fields: '%fields'
+  look:
+    palette: '%palette'
+    look: broadcast
+    options: '%options'

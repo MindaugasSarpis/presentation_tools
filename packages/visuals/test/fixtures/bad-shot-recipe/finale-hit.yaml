@@ -1,0 +1,7 @@
+# a shot recipe with a scene section: recipe.schema.json refuses it
+recipe: finale-hit
+for: shot
+description: wrong on purpose
+params: {}
+fragment:
+  presets: { look: { dist: 1, yaw: 0, pitch: 0 } }

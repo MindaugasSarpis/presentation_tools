@@ -1,0 +1,47 @@
+# crossing-slowmo: the world slowed round one event and brought back (LPPM's finale, lhcb_to_fcc6.mp4: the bunch
+# crossing at 1/12). The rate falls from 1 over a short ramp that ends just before the event, holds there through the
+# event and a little after, and comes back to 1 in two steps. The camera is not slowed (a shot's camera runs on output
+# time). docs/visual-engine/lppm-patterns.md, "crossing-slowmo".
+#
+# Times are output seconds from the anchor event's moment, as a shot's `warp.keys` are. The defaults are fcc6's
+# (karjera-slomo6.patch): 1 → 1/12 from 1.01 s to 0.41 s before the crossing, 1/12 held to 2.2 s after it, 0.35 at
+# 4.4 s, 1 at 6.347 s. Rejected, with the reasons: a deck's speed patch that slowed the world but not the camera's
+# path (read as a stall); fcc5's wide camera under the same warp (read as a stall: the camera was 28.6 units off);
+# a 2 s return (kept in /tmp only); Tokyo's `freeze` of [[0, 0.4], [0.25, 0.15], [0.8, 0.15], [1.6, 1]] (too short to
+# see the bunches meet).
+recipe: crossing-slowmo
+for: shot
+description: a shot's warp, anchored on an event - a ramp down to a slow rate, a hold through the event, a release back to 1
+params:
+  anchor:
+    description: the event the warp keeps in place (the shot's `events` key)
+    default: crossing
+    schema: { type: string, pattern: '^[a-z][a-z0-9-]*$' }
+  rate:
+    description: the slow rate, world s an output s (1/12 written as the take wrote it)
+    default: 0.083333
+    schema: { type: number, exclusiveMinimum: 0, maximum: 1 }
+  ramp:
+    description: "{ from, to }: the fall from 1 to `rate`, output s from the anchor (both before it)"
+    default: { from: -1.01, to: -0.41 }
+    schema: { type: object, additionalProperties: false, required: [from, to], properties: { from: { type: number }, to: { type: number } } }
+  hold:
+    description: output s after the anchor until which the slow rate holds
+    default: 2.2
+    schema: { type: number, exclusiveMinimum: 0 }
+  release:
+    description: "the keys back to full speed, [[T, rate], …] from the anchor; the last has rate 1"
+    default: [[4.4, 0.35], [6.347, 1]]
+    schema: { type: array, minItems: 1, items: { type: array, minItems: 2, maxItems: 2, items: { type: number } } }
+  note:
+    description: the warp's note
+    schema: { type: string, minLength: 1 }
+fragment:
+  warp:
+    anchor: '%anchor'
+    note: '%note'
+    keys:
+      - ['%ramp.from', 1]
+      - ['%ramp.to', '%rate', { hold: true }]
+      - ['%hold', '%rate']
+      - { '%each': '%release', as: k, do: '%k' }

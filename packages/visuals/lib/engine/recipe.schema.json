@@ -1,10 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "lib/engine/recipes/<name>.yaml: a fragment of scene spec with declared params (recipes.mjs)",
+  "title": "lib/engine/recipes/<name>.yaml: a fragment of scene spec with declared params (recipes.mjs); lib/engine/recipes/shot/<name>.yaml (`for: shot`): a fragment of shot spec",
   "type": "object", "additionalProperties": false,
   "required": ["recipe", "description", "params", "fragment"],
   "properties": {
     "recipe": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "the recipe's name, the file's name" },
+    "for": { "enum": ["scene", "shot"], "default": "scene", "description": "a scene spec's fragment (the compiler expands it), or a shot spec's (lib/engine/recipes/shot/). A shot's `recipes:` is not expanded yet (docs/visual-engine/lppm-patterns.md, X1): a shot recipe is held to the shot it came from by test/lppm-patterns.test.mjs" },
     "description": { "type": "string", "minLength": 1 },
     "params": {
       "type": "object",
@@ -21,11 +22,16 @@
     },
     "fragment": {
       "type": "object", "additionalProperties": false, "minProperties": 1,
-      "description": "what the recipe adds to the spec: parts (appended, or put where a part `use`s it) and entries of these sections (a key the spec already has is a problem)",
+      "description": "what the recipe adds to the spec: parts (appended, or put where a part `use`s it) and entries of these sections (a key the spec already has is a problem); a shot recipe's: entries of a shot's events, warp, camera, audio, units and look",
       "properties": {
         "parts": { "type": "array" }, "presets": { "type": "object" }, "steps": { "type": "object" },
-        "anchors": { "type": "object" }, "let": { "type": "object" }, "labels": { "type": "array" }
+        "anchors": { "type": "object" }, "let": { "type": "object" }, "labels": { "type": "array" },
+        "events": { "type": "object" }, "warp": { "type": "object" }, "camera": { "type": "object" },
+        "audio": { "type": "object" }, "units": { "type": "object" }, "look": { "type": "object" }
       }
     }
-  }
+  },
+  "if": { "required": ["for"], "properties": { "for": { "const": "shot" } } },
+  "then": { "properties": { "fragment": { "propertyNames": { "enum": ["events", "warp", "camera", "audio", "units", "look"] } } } },
+  "else": { "properties": { "fragment": { "propertyNames": { "enum": ["parts", "presets", "steps", "anchors", "let", "labels"] } } } }
 }

@@ -1,0 +1,80 @@
+# finale-hit: the sound of one event (LPPM's finale on the bunch crossing). A riser cut just before the event, a
+# breath, the boom on the event's frame; the music eased back under the riser, held low through the breath, and
+# brought back from the event into the music's arrival. docs/visual-engine/lppm-patterns.md, "finale-hit".
+#
+# Times are output s from the event (signed). The defaults are LPPM's as played from 17 Dec (8917644):
+#   the riser ends 0.14 s before the event (`cut`), at -13 dB; the boom at the event, at -1 dB (sounds lhcb-riser,
+#   lhcb-boom 1.0.0: the 12 s boom);
+#   the music: -4 dB (raised cosine) from 3.34 s before to the cut, -9 dB held through the breath, back from -6 dB
+#   (sin^2) to 0 at 4.14 s after: the arrival, where Starfire's 1:37.38 lands on the debris' first light.
+# Rejected (owner's words on taste): the hit on the debris' bloom 4 s after the crossing ("it was not on bunch
+# crossing but on first interaction with detector. I want slowmo effect and the sound on bunch crossing"); a 6.5 s
+# boom ("a slightly longer boom sound"); the music at -10 dB under the riser, silent in the breath and back from
+# silence ("don't quiet the soundtrack that much, it's a bit of a junp"); a first boom too short ("boom is too
+# short and not substantial, no suspence"); a Tokyo-style gliding boom (replaced by the one the owner called nice).
+#
+# `tracks` places the music cues themselves (pass-through: their gain keys are the mix's own). For a track whose
+# arrival is a mark M s into the source and which starts at source s F, `offset` is arrival - (M - F): LPPM's
+# Starfire, 4.14 - (97.38 - 81.38) = -11.86.
+recipe: finale-hit
+for: shot
+description: a shot's sound on one event - the riser cut before it, the boom on it, the music's ducks round it and its arrival after
+params:
+  event:
+    description: the event the hit is on
+    default: crossing
+    schema: { type: string, pattern: '^[a-z][a-z0-9-]*$' }
+  riser:
+    description: the riser's input (audio.inputs key)
+    default: riser
+    schema: { type: string }
+  boom:
+    description: the boom's input (audio.inputs key)
+    default: boom
+    schema: { type: string }
+  cut:
+    description: where the riser ends and the breath begins, output s from the event (negative)
+    default: -0.14
+    schema: { type: number, maximum: 0 }
+  riserGain:
+    description: the riser's gain, dB
+    default: -13
+    schema: { type: number }
+  boomGain:
+    description: the boom's gain, dB
+    default: -1
+    schema: { type: number }
+  tracks:
+    description: music cues to place (each a whole cue, as the shot's audio.cues takes it; its id is what `music` names)
+    default: []
+    schema: { type: array, items: { type: object, required: [id, sound] } }
+  music:
+    description: the ids of the music cues the ducks act on ([] for none)
+    default: [music]
+    schema: { type: array, items: { type: string } }
+  under:
+    description: "{ from, db }: the music's dip under the riser, from `from` s to the cut (raised cosine)"
+    default: { from: -3.34, db: -4 }
+    schema: { type: object, additionalProperties: false, required: [from, db], properties: { from: { type: number }, db: { type: number } } }
+  breath:
+    description: the music's level from the cut to the event, dB (held)
+    default: -9
+    schema: { type: number }
+  back:
+    description: the music's level at the event, dB, rising (sin^2) to 0 by the arrival
+    default: -6
+    schema: { type: number }
+  arrival:
+    description: output s after the event when the music is whole again (the track's arrival)
+    default: 4.14
+    schema: { type: number, exclusiveMinimum: 0 }
+fragment:
+  audio:
+    cues:
+      - { '%each': '%tracks', as: t, do: '%t' }
+      - { sound: '%riser', ends: '%event', offset: '%cut', gain: '%riserGain' }
+      - { sound: '%boom', at: '%event', gain: '%boomGain' }
+    ducks:
+      - { '%each': '%music', as: m, do: { target: '%m', from: '%event', offset: '%under.from', to: '%event', toOffset: '%cut', db: '%under.db', shape: raised-cosine } }
+      - { '%each': '%music', as: m, do: { target: '%m', from: '%event', offset: '%cut', to: '%event', db: '%breath', shape: hold } }
+      - { '%each': '%music', as: m, do: { target: '%m', from: '%event', to: '%event', toOffset: '%arrival', db: '%back', shape: sin2 } }

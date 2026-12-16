@@ -1,0 +1,48 @@
+# crossing-camera: the camera in close on an event in slow motion, arcing round it, and back out with the debris
+# (LPPM's finale, lhcb_to_fcc6.mp4; the owner after its deploy: "timing and animation is all good, zooming in is really
+# good"). Six poses bound to the event: in from the whole detector (15.5 units at 2.6 s before, 9.8 at 1 s before), the
+# closest 2.2 s after (7.2 units, the yaw swung 17° since 2.6 s before: the arc), then back with the debris to the
+# detector's pose (25 units at 8.4 s after). At the crossing the camera is about 8 units from the vertex.
+# docs/visual-engine/lppm-patterns.md, "crossing-camera".
+#
+# Rejected: fcc5's wide camera (28.6 units at the crossing) under the same slow motion, which read as a stall.
+# Each key's `at` is `vertex` plus the key's `at` (an offset in world units); the defaults are fcc6's control poses
+# (poses6.json) less the cavern station's [1000, -480, 0]. The shot's own `interp: pchip` sampled them.
+recipe: crossing-camera
+for: shot
+description: camera keys bound to an event - in close, an arc round it under the slow motion, out with the debris
+params:
+  event:
+    description: the event the keys are bound to
+    default: crossing
+    schema: { type: string, pattern: '^[a-z][a-z0-9-]*$' }
+  vertex:
+    description: "the event's place in the world, [x, y, z] (the interaction point)"
+    required: true
+    schema: { type: array, minItems: 3, maxItems: 3, items: { type: number } }
+  keys:
+    description: "[{ offset, at: [dx, dy, dz], dist, yaw, pitch }]: output s from the event, the target off the vertex"
+    default:
+      - { offset: -2.6, at: [4.5, -0.6, 1.0], dist: 15.5, yaw: -38, pitch: 4.5 }
+      - { offset: -1.0, at: [1.1, -0.2, 0.3], dist: 9.8, yaw: -36, pitch: 5 }
+      - { offset: 2.2, at: [0.6, 0, 0.1], dist: 7.2, yaw: -21, pitch: 5.5 }
+      - { offset: 4.1, at: [1.4, -0.1, 0.2], dist: 9.0, yaw: -15.5, pitch: 5.5 }
+      - { offset: 5.6, at: [6.5, -0.9, 1.4], dist: 17.5, yaw: -13, pitch: 4.5 }
+      - { offset: 8.4, at: [12, -1.5, 2.5], dist: 25, yaw: -12, pitch: 4 }
+    schema:
+      type: array
+      minItems: 1
+      items: { type: object, additionalProperties: false, required: [offset, at, dist, yaw, pitch], properties: { offset: { type: number }, at: { type: array, minItems: 3, maxItems: 3, items: { type: number } }, dist: { type: number }, yaw: { type: number }, pitch: { type: number } } }
+fragment:
+  camera:
+    keys:
+      - '%each': '%keys'
+        as: k
+        do:
+          at: '%event'
+          offset: '%k.offset'
+          pose:
+            at: [{ '%add': ['%vertex.0', '%k.at.0'] }, { '%add': ['%vertex.1', '%k.at.1'] }, { '%add': ['%vertex.2', '%k.at.2'] }]
+            dist: '%k.dist'
+            yaw: '%k.yaw'
+            pitch: '%k.pitch'
