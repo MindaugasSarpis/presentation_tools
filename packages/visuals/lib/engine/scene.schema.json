@@ -55,6 +55,7 @@
       "additionalProperties": { "$ref": "#/$defs/state" }
     },
     "labels": { "type": "array", "items": { "$ref": "#/$defs/label" } },
+    "looks": { "$ref": "#/$defs/looks" },
     "presets": {
       "type": "object", "minProperties": 1,
       "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
@@ -186,14 +187,14 @@
       ],
       "description": "still (the default), or { orbit: { lap, lanes, … } } (form ring only)"
     },
-    "look": { "enum": ["grains"], "description": "a look: grains (lib/engine/looks.js)" },
+    "look": { "enum": ["grains", "tower"], "description": "a look: grains or tower (lib/engine/looks.js)" },
     "part": {
       "type": "object",
       "required": ["id", "role", "form"],
       "properties": {
         "id": { "$ref": "#/$defs/partId" },
         "role": { "enum": ["principle", "context", "label"], "description": "principle (the thing explained), context (what places it), label" },
-        "form": { "enum": ["polylines", "disc-fill", "ring", "column", "cluster"], "description": "a form: polylines, disc-fill, ring, column or cluster (lib/engine/forms/)" },
+        "form": { "enum": ["polylines", "disc-fill", "ring", "column", "cluster", "tower-field"], "description": "a form: polylines, disc-fill, ring, column, cluster or tower-field (lib/engine/forms/)" },
         "look": { "$ref": "#/$defs/look" },
         "show": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "the bus values at which the part shows (default: wherever its state shows it)" },
         "thin": { "type": "boolean", "description": "false: the count is not thinned by tier" },
@@ -206,7 +207,8 @@
         { "if": { "required": ["form"], "properties": { "form": { "const": "disc-fill" } } }, "then": { "$ref": "#/$defs/form-disc-fill" } },
         { "if": { "required": ["form"], "properties": { "form": { "const": "ring" } } }, "then": { "$ref": "#/$defs/form-ring" } },
         { "if": { "required": ["form"], "properties": { "form": { "const": "column" } } }, "then": { "$ref": "#/$defs/form-column" } },
-        { "if": { "required": ["form"], "properties": { "form": { "const": "cluster" } } }, "then": { "$ref": "#/$defs/form-cluster" } }
+        { "if": { "required": ["form"], "properties": { "form": { "const": "cluster" } } }, "then": { "$ref": "#/$defs/form-cluster" } },
+        { "if": { "required": ["form"], "properties": { "form": { "const": "tower-field" } } }, "then": { "$ref": "#/$defs/form-tower-field" } }
       ],
       "unevaluatedProperties": false
     },
@@ -285,26 +287,89 @@
             "pivot": { "description": "an anchor's name, [x, y, z], or an expression giving one" }
           }
         },
-        "timeline": {
-          "type": "array", "minItems": 1,
-          "items": {
-            "type": "object", "additionalProperties": false, "required": ["at", "show"],
-            "properties": {
-              "at": { "type": "number", "minimum": 0 },
-              "show": { "anyOf": [{ "$ref": "#/$defs/partId" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/partId" } }] },
-              "over": { "type": "number", "minimum": 0 }
-            }
-          }
-        },
+        "timeline": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/timeline-entry" } },
+        "hold": { "$ref": "#/$defs/num", "description": "s the timeline stays busy after its last entry's end" },
+        "ease": { "enum": ["linear", "smooth"], "description": "the fades' curve: linear (the default) or smooth (smoothstep)" },
         "note": { "type": "string" }
       }
     },
     "label": {
+      "anyOf": [{ "$ref": "#/$defs/label-one" }, { "$ref": "#/$defs/label-each" }, { "$ref": "#/$defs/label-legend" }],
+      "description": "a label { anchor, text, … }, one per item or row of a part { each: <part> | <part>.rows, text, … }, or a legend { legend: { entries, note? } }"
+    },
+    "label-one": {
       "type": "object", "additionalProperties": false, "required": ["anchor", "text"],
       "properties": {
         "anchor": { "type": "string" }, "text": { "type": "string", "minLength": 1 },
         "side": { "enum": ["left", "right", "above", "below"] }, "class": { "type": "string" },
-        "rise-with": { "$ref": "#/$defs/partId" }, "legend": { "type": "string" }
+        "rise-with": { "$ref": "#/$defs/partId" }, "legend": { "type": "string" },
+        "markup": { "enum": ["scripts"] }, "style": { "$ref": "#/$defs/css" }
+      }
+    },
+    "label-each": {
+      "type": "object", "additionalProperties": false, "required": ["each", "text"],
+      "description": "a label for each item of a part that lays out items (a tower-field), at the item's anchor, or for each of its rows (row-<k>); text and class are templates: {field} an item's (row's) own field, {input.path|date} an input's",
+      "properties": {
+        "each": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}(\\.rows)?$", "description": "<part> or <part>.rows" },
+        "text": { "type": "string", "minLength": 1 }, "class": { "type": "string" },
+        "side": { "enum": ["left", "right", "above", "below"] }, "rise-with": { "$ref": "#/$defs/partId" },
+        "markup": { "enum": ["scripts"], "description": "scripts: _x a subscript, ^x a superscript ({…} for more than one character), ~X an overline" },
+        "style": { "$ref": "#/$defs/css" }, "styles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/css" }, "description": "by class" }
+      }
+    },
+    "label-legend": {
+      "type": "object", "additionalProperties": false, "required": ["legend"],
+      "properties": {
+        "legend": {
+          "type": "object", "additionalProperties": false, "required": ["entries"],
+          "properties": {
+            "entries": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["text"], "properties": { "class": { "type": "string" }, "text": { "type": "string", "minLength": 1 }, "style": { "$ref": "#/$defs/css" }, "swatch": { "$ref": "#/$defs/css" } } } },
+            "note": { "type": "string" }, "style": { "$ref": "#/$defs/css" }
+          }
+        },
+        "rise-with": { "$ref": "#/$defs/partId" }, "markup": { "enum": ["scripts"] }
+      }
+    },
+    "css": {
+      "type": "object", "additionalProperties": false, "description": "CSS properties of a label's words or a legend's swatch",
+      "properties": { "font-size": { "type": "string" }, "font-weight": { "type": ["string", "number"] }, "color": { "type": "string" }, "background": { "type": "string" }, "height": { "type": "string" }, "width": { "type": "string" }, "vertical-align": { "type": ["string", "number"] }, "border-color": { "type": "string" }, "border-style": { "type": "string" }, "line-height": { "type": ["string", "number"] }, "margin-top": { "type": "string" }, "opacity": { "type": "number" } }
+    },
+    "selection": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}(\\.where\\(class=[A-Za-z0-9_-]+(\\|[A-Za-z0-9_-]+)*\\))?$", "description": "a part id, or <part>.where(class=a|b): the items of a tower-field of those classes" },
+    "timeline-entry": {
+      "type": "object", "additionalProperties": false, "required": ["at", "show"],
+      "properties": {
+        "at": { "$ref": "#/$defs/num", "description": "s after the arrival at the step" },
+        "show": { "anyOf": [{ "$ref": "#/$defs/selection" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/selection" } }] },
+        "over": { "$ref": "#/$defs/num", "description": "s to come up (a part's fade; a tower-field's tiles landing, or a group's towers growing)" },
+        "stagger": { "$ref": "#/$defs/num", "description": "s between the selected items, in the table's order" },
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "the group's name in the labels' levels" },
+        "tile": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/num" }, "description": "[before, after]: the light of the group's tiles before and after its turn (default [0.7, 0.7])" },
+        "labels": { "type": "object", "additionalProperties": false, "properties": { "lag": { "$ref": "#/$defs/num" }, "over": { "$ref": "#/$defs/num" } }, "description": "its words come up lag s after it, over `over` s" },
+        "note": { "type": "string" }
+      }
+    },
+    "looks": {
+      "type": "object", "additionalProperties": false, "description": "a look's own numbers",
+      "properties": {
+        "tower": { "type": "object", "additionalProperties": false, "properties": { "shade": { "$ref": "#/$defs/num" }, "edge": { "$ref": "#/$defs/num" }, "key": { "$ref": "#/$defs/vec3" } } }
+      }
+    },
+    "form-tower-field": {
+      "required": ["rows"],
+      "properties": {
+        "rows": { "$ref": "#/$defs/ref", "description": "the table's rows: an input path to a list of rows, each with its items" },
+        "items": { "type": "string", "description": "the key of a row's items (default channels)" },
+        "class": { "type": "string", "description": "an item's field that holds its class (default class)" },
+        "ids": { "type": "string", "description": "an item's field that names it (default id): its anchor" },
+        "heights": { "anyOf": [{ "$ref": "#/$defs/ref" }, { "type": "object", "additionalProperties": { "$ref": "#/$defs/num" } }], "description": "units by class; a class not named has no tower" },
+        "colors": { "anyOf": [{ "$ref": "#/$defs/ref" }, { "type": "object", "additionalProperties": { "$ref": "#/$defs/color" } }] },
+        "dim": { "anyOf": [{ "$ref": "#/$defs/ref" }, { "type": "object", "additionalProperties": { "$ref": "#/$defs/num" } }], "description": "a class's share of its colour's light" },
+        "dashed": { "type": "array", "items": { "type": "string" }, "description": "classes whose tile's outline is dashed" },
+        "pitch": { "$ref": "#/$defs/vec2" }, "stagger": { "$ref": "#/$defs/num" }, "width": { "$ref": "#/$defs/num" },
+        "size": { "$ref": "#/$defs/num" }, "alpha": { "$ref": "#/$defs/num" },
+        "from": { "anyOf": [{ "$ref": "#/$defs/vec3" }, { "type": "null" }], "description": "where the tiles' grains fly in from (default: right of the field, 2 up)" },
+        "grains": { "type": "object", "additionalProperties": false, "properties": { "fill": { "$ref": "#/$defs/count" }, "edge": { "$ref": "#/$defs/count" }, "face": { "$ref": "#/$defs/count" }, "rim": { "$ref": "#/$defs/count" }, "stir": { "$ref": "#/$defs/count" } } },
+        "light": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" }, "description": "[s, a]: a grain's size × thin^-s, alpha × thin^-a on a weaker tier" }
       }
     },
     "pose": {

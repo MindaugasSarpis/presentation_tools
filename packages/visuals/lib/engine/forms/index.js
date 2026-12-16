@@ -7,5 +7,7 @@ import discFill from './disc-fill.js'
 import ring from './ring.js'
 import column from './column.js'
 import cluster from './cluster.js'
+import towerField from './tower-field.js'
 
 export const FORMS = { polylines, 'disc-fill': discFill, ring, column, cluster }
+FORMS['tower-field'] = towerField

@@ -15,7 +15,9 @@ import { join, basename } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { resolve, grainsOf, TIER_BUDGETS, thinOf } from './scene.js'
+import { resolve, grainsOf, TIER_BUDGETS, thinOf, selection } from './scene.js'
+import { FORMS } from './forms/index.js'
+import { labelsOf } from './labels.js'
 import { setBytes } from './grainset.js'
 import { expandPresets } from './paths.js'
 import { SpecError } from './expr.js'
@@ -105,15 +107,33 @@ function semantic(spec) {
   const ids = spec.parts.map((x) => x.id), known = new Set(ids)
   for (const [i, id] of ids.entries()) if (ids.indexOf(id) !== i) p.push(`parts[${i}]: the id '${id}' is used twice`)
   for (const part of spec.parts) if (part.motion?.orbit && part.form !== 'ring') p.push(`parts (${part.id}): motion orbit is for form ring (round a ring, by lane)`)
+  // a part that rises in its order is drawn by the tower look (its light); one such part a look (one set of rise uniforms)
+  const risers = new Map()
+  for (const part of spec.parts.filter((x) => FORMS[x.form]?.reveal)) {
+    if ((part.look ?? 'grains') !== 'tower') p.push(`parts (${part.id}): a ${part.form} is drawn with look: tower`)
+    const look = part.look ?? 'grains'
+    if (risers.has(look)) p.push(`parts (${part.id}): look ${look} already draws ${risers.get(look)}, which rises in its order: one such part a look`)
+    else risers.set(look, part.id)
+  }
+  const byId = new Map(spec.parts.map((x) => [x.id, x]))
   const anchors = new Set(Object.keys(spec.anchors || {}))
   for (const [k, s] of Object.entries(spec.steps || {})) {
     for (const id of Array.isArray(s.show) ? s.show : []) if (!known.has(id)) p.push(`steps.${k}.show: no part '${id}'`)
-    for (const [j, e] of (s.timeline || []).entries()) for (const id of Array.isArray(e.show) ? e.show : [e.show]) if (!known.has(id)) p.push(`steps.${k}.timeline[${j}]: no part '${id}'`)
+    for (const [j, e] of (s.timeline || []).entries()) {
+      for (const x of Array.isArray(e.show) ? e.show : [e.show]) {
+        const sel = selection(x)
+        if (!sel || !known.has(sel.part)) p.push(`steps.${k}.timeline[${j}]: no part '${x}'`)
+        else if (sel.where && !FORMS[byId.get(sel.part).form]?.reveal) p.push(`steps.${k}.timeline[${j}]: '${x}' selects by class, which a ${byId.get(sel.part).form} part has not (a tower-field has)`)
+      }
+    }
     if (typeof s.swing?.pivot === 'string' && !s.swing.pivot.startsWith('$') && !anchors.has(s.swing.pivot)) p.push(`steps.${k}.swing.pivot: no anchor '${s.swing.pivot}'`)
   }
+  // a form's own anchors (a tower-field's) are known only once it is laid out: compileScene checks those labels
+  const formAnchors = spec.parts.some((x) => FORMS[x.form]?.anchors)
   for (const [j, l] of (spec.labels || []).entries()) {
-    if (!anchors.has(l.anchor)) p.push(`labels[${j}]: no anchor '${l.anchor}'`)
+    if (l.anchor != null && !anchors.has(l.anchor) && !formAnchors) p.push(`labels[${j}]: no anchor '${l.anchor}'`)
     if (l['rise-with'] && !known.has(l['rise-with'])) p.push(`labels[${j}]: rise-with names no part '${l['rise-with']}'`)
+    if (l.each) { const id = String(l.each).split('.')[0]; if (!known.has(id)) p.push(`labels[${j}]: each names no part '${id}'`); else if (!FORMS[byId.get(id).form]?.layout) p.push(`labels[${j}]: each names ${id}, a ${byId.get(id).form}, which lays out no items (a tower-field does)`) }
   }
   for (const k of Object.keys(spec.let || {})) if (k in (spec.params || {})) p.push(`let.${k}: shadows the param of the same name`)
   for (const a of spec.lint?.allow || []) if (a.part && !known.has(a.part)) p.push(`lint.allow: no part '${a.part}'`)
@@ -200,6 +220,8 @@ export function compileScene(unitDir) {
     ;({ lock, grains } = lockOf(scene))
     const R = resolve(scene)
     for (const [k, s] of Object.entries(R.steps)) if (typeof s.swing?.pivot === 'string' && !(s.swing.pivot in R.anchors)) problems.push(`steps.${k}.swing.pivot: no anchor '${s.swing.pivot}'`)
+    for (const [j, l] of (scene.labels || []).entries()) if (l.anchor != null && !(l.anchor in R.anchors)) problems.push(`labels[${j}]: no anchor '${l.anchor}'`)
+    try { labelsOf(R) } catch (e) { problems.push(e.message) }
   } catch (e) {
     if (e instanceof SpecError || /^presets\./.test(e.message)) throw new CompileError(id, [e.message])
     throw e

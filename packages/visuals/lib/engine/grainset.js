@@ -10,11 +10,15 @@
 //     motion   Uint8Array(n)      MOTION below
 //     m        Float32Array(4n)   the motion's own numbers (orbit: angle at t = 0, radial offset, height offset, direction ±1)
 //     orbit?   { centre: [x, z], radius, y, speed, flicker: [base, gain] }   a part's orbit (object frame; speed in rad/s)
+//     normal?  Float32Array(3n)   the face a grain lies on (a lit look shades by it); m holds the motion's numbers
+//     rise?    { from: [x, y, z], groups }   a part whose grains come up in a timeline's order (motion rise,
+//                                  motions/rise.js; m: kind (0 a tile, 1 a tower's wall or top, 2 a stirring grain),
+//                                  group (the timeline entry that raises it), delay (s within its entry), edge (1 on one))
 //   }
 //
 // The lock file hashes a set's arrays in the order of ARRAYS, as their bytes (little-endian, as every machine the
-// engine runs on stores them).
-export const MOTION = { still: 0, orbit: 1 }
+// engine runs on stores them), then `normal` when the set has one.
+export const MOTION = { still: 0, orbit: 1, rise: 2 }
 export const ARRAYS = ['position', 'color', 'size', 'alpha', 'seed', 'motion', 'm']
 
 export function grainSet(n) {
@@ -43,13 +47,16 @@ export function writer(n) {
   }
 }
 
-// The sets of several parts as one (the stage draws a look's parts in one call, in the spec's order).
+// The sets of several parts as one (the stage draws a look's parts in one call, in the spec's order). A set
+// without normals, beside one with, gets normals of 0.
 export function concat(sets) {
   const n = sets.reduce((s, g) => s + g.count, 0), out = grainSet(n)
+  if (sets.some((g) => g.normal)) out.normal = new Float32Array(3 * n)
   let o = 0
   for (const g of sets) {
     out.position.set(g.position, 3 * o); out.color.set(g.color, 3 * o); out.size.set(g.size, o); out.alpha.set(g.alpha, o)
     out.seed.set(g.seed, o); out.motion.set(g.motion, o); out.m.set(g.m, 4 * o)
+    if (g.normal) out.normal.set(g.normal, 3 * o)
     o += g.count
   }
   return out
@@ -57,5 +64,5 @@ export function concat(sets) {
 
 // The bytes the lock file hashes, in a fixed order (an array's bytes as stored).
 export function setBytes(set) {
-  return ARRAYS.map((k) => new Uint8Array(set[k].buffer, set[k].byteOffset, set[k].byteLength))
+  return [...ARRAYS, ...(set.normal ? ['normal'] : [])].map((k) => new Uint8Array(set[k].buffer, set[k].byteOffset, set[k].byteLength))
 }
