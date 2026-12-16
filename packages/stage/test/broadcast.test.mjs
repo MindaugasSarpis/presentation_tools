@@ -404,3 +404,11 @@ test('a click has a plate only where the world changes on it; a text-only click 
   assert.match(rec, /mergePlateIndex\(oldIndex, report\.segments, \{ taken: o\.slides \? parseSlides\(o\.slides, 500\) : null, fingerprint: o\.fingerprint \}\)/);
   assert.ok(rec.indexOf('const oldIndex = indexPath ? await readIndex(indexPath) : null') < rec.indexOf('await launch('), 'read before the browser launches');
 });
+
+// Review L2: the recorder stores the stage's hash of each plate's slide world with it (the probe's `world`)
+test('the recorder writes each plate\'s slide world into the index', () => {
+  const rec = readFileSync(here('../bin/record.mjs'), 'utf8');
+  assert.match(rec, /const world = await deck\.page\.evaluate\(\(\) => window\.__stage\?\.state\?\.\(\)\?\.world \?\? null\)/);
+  assert.match(rec, /if \(seg\.plate\) seg\.world = world/);
+  assert.match(readFileSync(here('../components/Stage.vue'), 'utf8'), /world: slideWorld\(frontmatter\.value\),/);
+});

@@ -49,7 +49,7 @@ test('StagePlate asks for no plate where a clip covers the slide, and waits to k
   assert.match(read('../stage/fallback.js'), /!dead\[n\] && urls\(n\)\.length && \(clipOf\(n\) === false \|\| \(clipOf\(n\) === null && !!past\[n\]\)\)/);
   // a covering clip (its page's player, whose fit the cover signal carries): given up as a missing plate is, never requested
   // (with an index: a slide it does not list, at once, E16)
-  assert.match(src, /if \(dead\[n\]\) continue\n\s+if \(ix \? plateFor\(ix, n, 0\) == null : clipOf\(n\) === true\) \{ dead\[n\] = true; emit\('exhausted', n\) \}/);
+  assert.match(src, /if \(dead\[n\]\) continue\n\s+if \(ix \? plateFor\(ix, n, 0\) == null \|\| clipOf\(n\) === true \|\| indexStale\(ix, n, deckWorld\) : clipOf\(n\) === true\) \{ dead\[n\] = true; emit\('exhausted', n\) \}/);   // with an index the clip still vetoes (review L2)
 });
 
 test('the venue suite checks it under no-webgl2: no request for slides 3 and 5 (clips), slide 4\'s plate asked for', () => {

@@ -14,7 +14,7 @@ import { scrimDim } from '../stage/scrim.js'
 import { probeGL, stageDebugOn, debugLines, deviceInfo, pickTier, MAX_TIER, stageOverrides } from '../stage/diagnose.js'
 import { createStallGuard, isBlank, STALL } from '../stage/stall.js'
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
-import { fallbackLayer, platesDir, plateRelease, plateLocalFirst, plateUrls } from '../stage/fallback.js'
+import { fallbackLayer, platesDir, plateRelease, plateLocalFirst, plateUrls, slideWorld } from '../stage/fallback.js'
 import { musicClock, installMusicPress } from '../stage/soundtrack.js'
 import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo, syncOrigin } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
@@ -1026,6 +1026,7 @@ function probeState() {
     guard: p?.guardStage ?? null,
     dust: g ? Math.min(g.drawRange.count, g.attributes.position.count) : 0,
     steps: allSteps(),                  // the step bus now (stage/steps.js)
+    world: slideWorld(frontmatter.value),   // the slide's world hash, for the plate index (stage/fallback.js)
   }
 }
 function settle({ min = 6, max = 30 } = {}) {

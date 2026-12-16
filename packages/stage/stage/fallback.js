@@ -94,17 +94,19 @@ export function plateName(no, click = 0) {
 //
 //   { "version": 1,
 //     "plates": [
-//       { "slide": 4,  "click": 0, "file": "04-plate.mp4",    "seconds": 9.6, "fingerprint": "…" },
-//       { "slide": 10, "click": 0, "file": "10-plate.mp4",    "seconds": 14,  "fingerprint": "…" },
-//       { "slide": 10, "click": 1, "file": "10-c1-plate.mp4", "seconds": 6.2, "fingerprint": "…" } ] }
+//       { "slide": 4,  "click": 0, "file": "04-plate.mp4",    "seconds": 9.6, "fingerprint": "…", "world": "3f1c09ab" },
+//       { "slide": 10, "click": 0, "file": "10-plate.mp4",    "seconds": 14,  "fingerprint": "…", "world": "a07e5d21" },
+//       { "slide": 10, "click": 1, "file": "10-c1-plate.mp4", "seconds": 6.2, "fingerprint": "…", "world": "a07e5d21" } ] }
 //
 // One entry per plate, in slide then click order: the slide, the click whose world it films (0:
 // the slide's arrival and hold; K: the K-th click, recorded only when the world changes on it,
 // beginning on the world as it stood before the click), the file under the plates' folder and
 // on the release, its length in seconds and the take's fingerprint of it (a string the caller
-// handed the recorder, null when none). With an index the stage asks for the plates it lists and
-// no other: a slide it does not list has no plate (a clip slide, or one never recorded), and its
-// layer goes to the living still at once. A deck without one (404, unreadable) keeps the rule of
+// handed the recorder, null when none), and `world`, the stage's hash of the slide's space and steps
+// at the take (slideWorld; null from an older recorder). With an index the stage asks for the plates
+// it lists and no other: a slide it does not list has no plate (a clip slide, or one never recorded),
+// and its layer goes to the living still at once. A listed slide is still vetoed by a covering clip
+// on its page, and taken as not listed when its world is no longer the deck's (review L2). A deck without one (404, unreadable) keeps the rule of
 // before the index: one plate per slide, asked for once the slide's page says it has no clip.
 export const PLATE_INDEX = 'plates.json';
 export const PLATE_INDEX_VERSION = 1;
@@ -118,16 +120,43 @@ export const plateIndexUrl = (base = '/') => `${String(base || '/').replace(/\/?
 export function readPlateIndex(json) {
   if (!json || typeof json !== 'object' || !Array.isArray(json.plates)) return null;
   if (json.version != null && !(Number(json.version) <= PLATE_INDEX_VERSION)) return null;
-  const by = new Map();
+  const by = new Map(), worlds = {};
   for (const e of json.plates) {
     const no = Number(e?.slide), k = Number(e?.click ?? 0);
     if (!Number.isInteger(no) || no < 1 || !Number.isInteger(k) || k < 0) continue;
     if (!by.has(no)) by.set(no, new Set());
     by.get(no).add(k);
+    if (k === 0 && typeof e.world === 'string' && e.world) worlds[no] = e.world;
   }
   const slides = {};
   for (const [no, ks] of by) if (ks.has(0)) slides[no] = [...ks].sort((a, b) => a - b);
-  return { slides };
+  for (const no of Object.keys(worlds)) if (!slides[no]) delete worlds[no];
+  return { slides, worlds };
+}
+
+// A slide's world as the stage hashes it (review L2): its frontmatter's `space` and `steps`, keys sorted, FNV-1a, 8 hex
+// digits; null for a slide with neither. The recorder stores it with each plate (`world`, the probe's), so a deck whose
+// slides moved after the take (a slide inserted: every later plate is another slide's) can tell.
+const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(',')}]` : v && typeof v === 'object'
+  ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}` : JSON.stringify(v ?? null));
+export function slideWorld(fm) {
+  if (!fm || typeof fm !== 'object' || (fm.space == null && fm.steps == null)) return null;
+  const text = canon({ space: fm.space ?? null, steps: fm.steps ?? null });
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+// whether the index's plates of slide no were taken of another world than the deck's slide no has now (`deckWorld(no)`);
+// unknown on either side (an index without worlds, a deck that cannot say) is not stale
+export function indexStale(index, no, deckWorld = () => null) {
+  const was = index?.worlds?.[no], now = deckWorld(no);
+  return !!(was && now && was !== now);
+}
+// The index's window less what the slide's page vetoes, as without an index: a slide whose page shows a covering clip
+// never, one whose page has not drawn only once past its wait (review L2: a stale index listed a clip slide, and its
+// plate was fetched under the clip). → the slots of `list` (plateWindow's) to ask for
+export function indexSlots(list, { clipOf, past = {} }) {
+  return list.filter((s) => clipOf(s.no) === false || (clipOf(s.no) === null && !!past[s.no]));
 }
 
 // Which of slide no's plates stands at `click`: the highest click at or below it that has a plate
@@ -183,7 +212,7 @@ export function mergePlateIndex(old, take, { taken = null, fingerprint = null } 
   const asked = taken ? new Set(taken.map(Number)) : null;
   const kept = asked && old && Array.isArray(old.plates) ? old.plates.filter((e) => e && !asked.has(Number(e.slide))) : [];
   const fresh = take.filter((s) => s && s.plate).map((s) => ({
-    slide: s.slide, click: s.clicks || 0, file: s.plate, seconds: s.seconds, fingerprint: fp(s.slide),
+    slide: s.slide, click: s.clicks || 0, file: s.plate, seconds: s.seconds, fingerprint: fp(s.slide), world: s.world ?? null,
   }));
   const plates = [...kept, ...fresh].sort((a, b) => a.slide - b.slide || a.click - b.click);
   return { version: PLATE_INDEX_VERSION, plates };

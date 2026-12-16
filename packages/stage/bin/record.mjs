@@ -520,6 +520,8 @@ export async function record(o, log = console.log) {
         }
         const first = await look(deck.page, n);
         report.look = first.look;
+        // the slide's world as the stage hashes it, stored with its plates in the index (review L2)
+        const world = await deck.page.evaluate(() => window.__stage?.state?.()?.world ?? null);
         const total = clicksFor(n, first.clicksTotal);
         for (let k = 0; k <= total; k++) {
           let plan = { skip: false, plate: true };
@@ -538,6 +540,7 @@ export async function record(o, log = console.log) {
           const t0 = Date.now();
           const seg = await recordSegment(deck, n, k, o, ff, enc, plateEnc, named, { plate: plan.plate });
           if (seg.skipped && seg.clip) seg.clip.src = named(seg.clip.src);
+          if (seg.plate) seg.world = world;
           // the arrival begins on the last frame of these
           if (k === 0 && ended.length) seg.from = { slide: from, clipsEnded: ended.map((c) => named(c.src)) };
           if (cold) seg.cold = true;

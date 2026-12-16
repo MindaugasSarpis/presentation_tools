@@ -1156,18 +1156,24 @@ Click plates need the plate index: without one the stage asks for none.
 
     { "version": 1,
       "plates": [
-        { "slide": 4,  "click": 0, "file": "04-plate.mp4",    "seconds": 9.6, "fingerprint": "…" },
-        { "slide": 10, "click": 0, "file": "10-plate.mp4",    "seconds": 14,  "fingerprint": "…" },
-        { "slide": 10, "click": 1, "file": "10-c1-plate.mp4", "seconds": 6.2, "fingerprint": "…" } ] }
+        { "slide": 4,  "click": 0, "file": "04-plate.mp4",    "seconds": 9.6, "fingerprint": "…", "world": "3f1c09ab" },
+        { "slide": 10, "click": 0, "file": "10-plate.mp4",    "seconds": 14,  "fingerprint": "…", "world": "a07e5d21" },
+        { "slide": 10, "click": 1, "file": "10-c1-plate.mp4", "seconds": 6.2, "fingerprint": "…", "world": "a07e5d21" } ] }
 
 One entry per plate, in slide then click order: `slide`; `click` (0 the
 slide's own plate, K the K-th click's); `file`, its name under `stage.plates`
 and on the release; `seconds`, its length; `fingerprint`, what the recorder
 was handed for it (`--fingerprint`; `null` when nothing was), for the talks'
-tools to tell a stale plate. A click's entry counts only beside its slide's
-own. With an index the stage asks for the plates it lists and no other: a
-slide it does not list (a clip slide, a slide never recorded) has no plate,
-and its layer goes to the living still at once, with no request and no wait.
+tools to tell a stale plate; `world`, the stage's own hash of the slide's
+`space` and `steps` when the plate was recorded (`null` from an older
+recorder). A click's entry counts only beside its slide's own. With an index
+the stage asks for the plates it lists and no other: a slide it does not
+list (a clip slide, a slide never recorded) has no plate, and its layer goes
+to the living still at once, with no request and no wait. A listed slide is
+still asked for only once its page shows no covering clip (or 1.5 s on), and
+a listed slide whose `world` is not the deck's slide's now (slides inserted
+since the take) is taken as not listed: a stale index fetches no plate under
+a clip and no plate of another slide.
 The stage reads it once a page, under the deck's base, the first time a plate
 is wanted (a deck whose world runs never asks); in the venue zip it rides in
 the sidecar with the rest of `public/`. While it is asked for, no plate is,
