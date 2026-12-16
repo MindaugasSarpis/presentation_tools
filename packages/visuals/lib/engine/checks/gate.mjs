@@ -8,8 +8,8 @@
 //              verdict: pass|fail, needsReview, review: { reasons }, git: { head, base } }
 //
 // The checks, in order:
-//   schema   scene.yaml against lib/engine/scene.schema.json (JSON Schema 2020-12), and the compiler's expanded
-//            scene again; skipped when the schema is not there
+//   schema   scene.yaml against lib/engine/scene.schema.json (JSON Schema 2020-12) by the compiler's validateSpec (the
+//            compiler checks its expanded scene itself); skipped when lib/engine/compile.mjs is not there
 //   compile  compileScene(dir) twice: the same lock and scene both times, its `source` the sha256 of scene.yaml, and
 //            checkCompiled: the committed scene.json, scene.lock.json and visual.json each the compiler's bytes (a
 //            missing one fails); skipped when lib/engine/compile.mjs is not there
@@ -47,12 +47,12 @@ import { pathToFileURL } from 'node:url';
 import { ROOT } from '../../manifest.mjs';
 import { lintSpec, lintStatus } from './lint.mjs';
 import { checkBudget, engineTiers } from './budget.mjs';
-import { measureUnit, judgeProbe, judgeLeg, proxyOf, DISPLAY_MS, HANG_MS } from './probe.mjs';
+import { measureUnit, judgeProbe, judgeLeg, proxyOf, runVisuals, DISPLAY_MS, HANG_MS } from './probe.mjs';
 
 export const ENGINE = join(ROOT, 'lib', 'engine');
 export const CHECKS = ['schema', 'compile', 'budget', 'probe', 'golden', 'lint'];
 // The code a spec unit runs, besides its own. Under lib/engine/: every .js and .mjs file (forms, looks, motions, the
-// stage targets stage.js and stage-forming.js, steps, sequence, scene, expr, labels, paths, the compiler and what it
+// stage's shell stage.js, the machines steps and sequence, scene, expr, labels, paths, the compiler and what it
 // imports (tiers.mjs: the lock's tiers), recipes.mjs, the Scienced target), but the checks: lib/engine/checks/ judges
 // a unit and nothing outside it imports from there (the compiler's tier budgets are tiers.mjs). A change in the checks
 // is its own review reason (`CHECKS_CODE`: "the gate's own checks changed"), not "code changed". Recipe YAML is not
@@ -134,11 +134,6 @@ export function gitOps(cwd) {
   };
 }
 
-const runVisuals = (bin) => (args) => {
-  const r = spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 });
-  return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', error: r.error?.message };
-};
-
 // budget.frameMs.proxy = ms into scene.yaml's text. The yaml Document API finds the nodes; only the text at the
 // proxy (or where it goes) changes, so comments, flow or block style and spacing stay as they were (a whole
 // re-stringify would re-pad every flow sequence). The result is parsed again and must say proxy = ms.
@@ -180,17 +175,17 @@ async function loadYaml(file) {
   return parse(readFileSync(file, 'utf8'));
 }
 
-async function schemaCheck(engineDir, raw, expanded) {
-  const file = join(engineDir, 'scene.schema.json');
-  if (!existsSync(file)) return { status: 'skipped', summary: 'no lib/engine/scene.schema.json on this branch' };
-  const { default: Ajv2020 } = await import('ajv/dist/2020.js');
-  const ajv = new Ajv2020({ allErrors: true, strict: false });
-  const validate = ajv.compile(JSON.parse(readFileSync(file, 'utf8')));
-  const errs = (x) => (validate(x) ? [] : validate.errors.map((e) => `${e.instancePath || '/'} ${e.message}`));
-  const details = { spec: errs(raw) };
-  if (expanded) details.expanded = errs(expanded);
-  const n = details.spec.length + (details.expanded?.length || 0);
-  return { status: n ? 'fail' : 'pass', summary: n ? `${n} problem(s): ${[...details.spec, ...(details.expanded || []).map((e) => `expanded ${e}`)].slice(0, 3).join('; ')}` : `scene.yaml${expanded ? ' and the expanded scene' : ''} valid`, details };
+// scene.yaml as written, by the compiler's own validator (compile.mjs validateSpec: the schema, strict)
+async function schemaCheck(engineDir, raw) {
+  const file = join(engineDir, 'compile.mjs');
+  if (!existsSync(file)) return { status: 'skipped', summary: 'no lib/engine/compile.mjs on this branch' };
+  let spec;
+  try {
+    const { validateSpec } = await import(pathToFileURL(file).href);
+    if (typeof validateSpec !== 'function') throw new Error('lib/engine/compile.mjs has no validateSpec');
+    spec = validateSpec(raw);
+  } catch (e) { return { status: 'fail', summary: `the compiler's schema check stopped: ${String(e.message || e).split('\n')[0]}` }; }
+  return { status: spec.length ? 'fail' : 'pass', summary: spec.length ? `${spec.length} problem(s): ${spec.slice(0, 3).join('; ')}` : 'scene.yaml valid', details: { spec } };
 }
 
 async function compileCheck(engineDir, dir, yamlBytes) {
@@ -307,7 +302,7 @@ export async function gateUnit(dir, { render = true, reviewed = null, bin = join
   const compiled = comp.compiled || null;
   // the compiled scene.json is the normalised form, not the schema's: the compiler validates its own expansion
   // (a CompileError's problems fail the compile check), so the schema check judges scene.yaml as written
-  if (!checks.schema) checks.schema = await schemaCheck(engineDir, raw, null);
+  if (!checks.schema) checks.schema = await schemaCheck(engineDir, raw);
   checks.compile = comp.check;
 
   // budget and lint judge the expanded scene when the compiler gave one (recipes expanded), with the spec's own

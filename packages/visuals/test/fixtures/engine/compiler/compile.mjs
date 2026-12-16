@@ -2,6 +2,7 @@
 //   compileScene(unitDir) → { scene, lock, visual }
 //   compiledFiles(result) → { 'scene.json', 'scene.lock.json', 'visual.json': text } · writeCompiled(unitDir, result)
 //   checkCompiled(unitDir, result?) → { ok, files: { name: 'same' | 'differs' | 'missing' } }
+//   validateSpec(spec) → [problem, …]   the stand-in schema beside this file
 //   lock = { source: sha256(scene.yaml), tiers: { "0".."3": { total, parts: { <id>: { grains, sha256 } } } } }
 // A part's grains at a tier: count × min(1, budget / thin.ref) ^ thin.power, rounded; a label part has none.
 // globalThis.__gateFlaky = true makes every compile differ (the determinism check's failing case).
@@ -9,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
+import Ajv2020 from 'ajv/dist/2020.js';
 
 const TIERS = [300000, 160000, 60000, 30000];
 const sha = (x) => createHash('sha256').update(x).digest('hex');
@@ -38,3 +40,6 @@ export function checkCompiled(dir, res = compileScene(dir)) {
   for (const [f, text] of Object.entries(compiledFiles(res))) { const p = join(dir, f); files[f] = !existsSync(p) ? 'missing' : readFileSync(p, 'utf8') === text ? 'same' : 'differs'; }
   return { ok: Object.values(files).every((x) => x === 'same'), files, res };
 }
+
+const schema = new Ajv2020({ allErrors: true, strict: false }).compile(JSON.parse(readFileSync(new URL('./scene.schema.json', import.meta.url), 'utf8')));
+export const validateSpec = (spec) => (schema(spec) ? [] : schema.errors.map((e) => `${e.instancePath || '/'} ${e.message}`));

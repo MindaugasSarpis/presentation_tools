@@ -12,6 +12,7 @@
 //   probeUnit(unit, { bin, run?, budget }) → { status: pass|fail|skipped, legs: { strong, weak } }
 //   measureUnit(unit, { run }) and judgeProbe(unit, measured, budget): the two halves (calibrate re-judges)
 //   readProbe(shots, { id, presets }) → { renderer, backend, presets: { <preset>: { meanMs, worstMs, capped, source } } }
+//   runVisuals(bin)(args) → { status, stdout, stderr, error }: `visuals <args>` in a child (the probe's shots, the gate's)
 //
 // Run it in the render slot: the gate verb takes /tmp/slidev-stage-shots.lock (bin/visuals.mjs underLock) before
 // it calls this, and each `visuals shot` child sees SLIDEV_STAGE_SHOTS_LOCKED and takes nothing again.
@@ -97,7 +98,7 @@ export function frameBudget(budget, key) {
 // proxy = ceil(measured × 1.25): the regression limit calibrate writes
 export const proxyOf = (measuredMs) => Math.ceil(measuredMs * CALIBRATE_MARGIN);
 
-const runVisuals = (bin) => (args) => {
+export const runVisuals = (bin) => (args) => {
   const r = spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 });
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', error: r.error?.message };
 };

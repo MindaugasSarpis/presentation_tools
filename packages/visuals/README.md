@@ -709,14 +709,14 @@ It writes `<id>/gate.json` (`unit`, `version`, `at`, `checks`, `verdict`, `needs
 
 | check | what | fails when |
 |---|---|---|
-| schema | `scene.yaml`, and the compiler's expanded scene, against `lib/engine/scene.schema.json` | a field breaks the schema |
+| schema | `scene.yaml` against `lib/engine/scene.schema.json`, by the compiler's own validator (`validateSpec`; the compiler checks its expanded scene in the compile check) | a field breaks the schema |
 | compile | `compileScene` twice, then `checkCompiled` | the two differ; the committed `scene.json`, `scene.lock.json` or `visual.json` is missing or is not the compiler's bytes; the lock's `source` is not the sha256 of `scene.yaml` |
 | budget | the lock's grains; one draw call per look in use | tier 0 over `budget.grains`; a tier over the stage's per-builder budget (`FORM_BUDGET` in `packages/stage/stage/budget.js`: 300k, 160k, 60k, 30k); looks over `budget.drawCalls` |
 | probe | `visuals shot --probe` on d3d12 at tier 0 and on llvmpipe at tier 2 | a preset's mean frame over `budget.frameMs.strong` (d3d12) or `.proxy` (llvmpipe); a frame over 100 ms (the hang rule; on the stage only a mean over 100 ms shows one, below) |
 | golden | `visuals shot --gl d3d12`, then `visuals diff` | a frame off the diff's tolerances (mean \|Δluma\| 3, 2 % of pixels) |
 | lint | the style lint, below | an error |
 
-A check that cannot run is `skipped`, never `pass`: no schema or compiler on the branch, `--no-render`, no
+A check that cannot run is `skipped`, never `pass`: no compiler on the branch, `--no-render`, no
 golden yet, d3d12 not reached on the machine, no `budget.frameMs.proxy`.
 
 `budget.frameMs` has three numbers:
