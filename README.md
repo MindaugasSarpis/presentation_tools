@@ -60,6 +60,16 @@ the pointer is over the bottom strip or for a few seconds after a click/tap),
 `hq`, `volume`, `fit`, `transition`, `dust`, `dustStyle`, `advanceOnEnd`. Prop beats headmatter beats env
 beats built-in.
 
+**Tap to play (rc.10):** a clip slide opened straight on a phone, with no
+gesture yet on the page, may be refused its start (iOS refuses a play() without
+one, muted too in Low Power Mode; Chromium pauses a muted clip the moment its
+sound comes on). The player then arms one press on the page (a tap, a click or
+a key; `html[data-video-tap-to-play]` while armed) that starts the clip with its
+sound inside that press and is used up by it: it does not also move the deck,
+so nothing advances without a press of its own. Only in the audience's window,
+only while the slide is the current one. (LPPM, 8 Dec 2026: "tap the cover once
+before the aftermovie".)
+
 **Advance on end:** `<VideoPlayer src="intro.mp4" advance-on-end />` (or
 `videos.advanceOnEnd: true` for every clip) goes on to the next slide when the
 clip ends, so a clip can hand over to what follows without a key press. It

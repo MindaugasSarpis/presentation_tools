@@ -41,6 +41,49 @@ Three stage bugs that LPPM's audio and finale sessions found (16-17 Dec 2026, `t
   of the track, and `musicLatency()`, the context's output delay it takes off (`baseLatency + outputLatency`; Safari:
   the output timestamp; else 0; nothing over 0.5 s believed).
 
+For `visuals render` (the LPPM finale study, `docs/visual-engine/finale/finale-study.md` §3.8 on feat/shot-render):
+
+- **The event log (stage).** `emitEvent(name, detail?, { world }?)` records `{ name, world, slide, click, detail }`
+  in the page's log (`world`: the world clock's t, or the instant a builder worked out) and dispatches
+  `slidev-stage:event`; `stageEvents()` and `window.__stage.events()` read it, oldest first; cleared when the world is
+  built again. The stage logs `slide` at each opening. The lhcb `detector` logs its collision at the world times its
+  shader uses: `start` (detail `{ at, cross }`; no run-in, so the crossing is the start), `cross` and `crossing`,
+  `flyout` (the first frame after it at more than 0.6 of the world's pace), `bloom` (the front's first light on a
+  grain), `cascade` (the hits) and `let-go`. The finale's crossing was found from a step in the frames' mean luma, up
+  to five frames late in slow motion; the library's lhcb-shaded and the lhc-collision unit can log through
+  `emitEvent` (a visuals change).
+- **Starts at a world time (stage).** `setStepAt(name, k, t)`, and `<StageSteps :at="{ 14.92: { collision: 1 } }">`
+  (world seconds after the slide opened, dropped on leaving). The step lands on the first frame at or past its time and
+  carries that time (`stepper().at`): the detector starts its front at the instant, not on the next frame. The finale's
+  collision was started by a 50 ms poll on a fallback timer.
+- **Seeded asynchronous builds (stage).** A build that waits for its data (a fetch, a decode, the gate) draws from a
+  stream of its own (`ctx.random(key)`, `ctx.seeded(key, fn)`; `seededRandom`, `withRandom`), keyed by the object and
+  seeded with the take's seed (`globalThis.__stageSeed`, the recorder's `--seed`). The detector and the emblem use it.
+  The finale's takes differed (SSIM 0.75 at 3 s) where a takeover drew its grains whenever its data came.
+- **A tier per object (stage).** An object's `tier: N` builds it at tier N or a fuller one, whatever the deck's.
+- **The recorder (stage).** `--events PATH`: the event log over the takes as one JSON array `[{ name, frame, t, world,
+  slide, click, detail, take, clicks }]` (`frame`: the take's frame on which the world clock first reaches the event;
+  `t = frame / fps`, output seconds; `world`, world seconds). `index.json` gives each segment its `events`, `world0`,
+  `opened`, `lead` (the world seconds the slide had run before the take's first frame: about 0.04 s for a slide opened
+  by the page's load) and `frameSha1` (each frame's picture hash). `--from-frame N --to-frame M`: a partial take, the
+  clock stepped through every earlier frame unseen. `--seed` seeds the stage's asynchronous builds too.
+- **Documented, not changed:** the world's time is a right-hand sum over frames; at rate 1/12 over 16 ms frames it lags
+  the integral of the rate keys by about 0.09 s of output (README, *The clock*).
+- Tests: `test/events.test.mjs` (the log, `setStepAt`, the detector's events at its shader's times from a synthetic
+  .bin, the flyout after a slow motion, seeded builds, the tier); the stage smoke records `example-lhcb/events.md`'s
+  slide 2 (built with the example): the crossing set for 1.5 world s after the opening lands on its predicted frame, the
+  log has start, cross, flyout and bloom, two takes with one seed have the same frame hashes (SSIM ≥ 0.999 at frame 24
+  where a GPU does not draw twice alike), and `--from-frame 10 --to-frame 14` gives frames 10-14 of the whole take.
+
+From LPPM's harvest:
+
+- **Tap to play (player, E11).** A clip slide opened straight on an iPhone stayed stopped, and a tap did not start it.
+  A refused start (a play() refused, or a muted clip paused as its sound came on) arms one press on the page that
+  starts the clip with its sound and is used up by it, so the deck does not also advance (`components/video-dust/
+  tap.js`; `html[data-video-tap-to-play]`). Tests: `test/tap.test.mjs`; the venue scenario `clip-tap-starts-on-cold-
+  open` under an iPhone rule (every play() without a press refused, muted too). Not yet in the CI's WebKit list, and
+  wants one check on a real iPhone.
+
 Not tested headless: the music's sound on a Mac, over HDMI, or in Safari (this machine's output is WSLg's; WebKit
 reports no `outputLatency`); whether an accent's level change, set on the element's volume, is heard the element's
 output delay after its second (not measured; an accent may land that much late now that the clock is no longer early);

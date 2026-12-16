@@ -192,6 +192,17 @@ with their flavour as a subscript (Λb⁰, Σc⁺, Pc(4312)⁺).
 
 ### LHCb: `plugins: [lhcb]`
 
+The detector logs its collision (rc.10; the event log, *Steps*), each at the
+world time its shader uses, detail `{ name }`: `start` (step 0 → 1; detail `{
+at, cross }`; this detector has no run-in, so its crossing is its start),
+`cross` (and `crossing`) on the frame loop's first frame at or past it,
+`flyout` on the first frame after it on which the world runs at more than 0.6
+of its pace (lhc-opening's names, which the library's lhcb-shaded and the
+finale's shot use), `bloom` (the front's first light on a grain), `cascade`
+(step 1 → 2: the hits light; detail `leave`, the first one leaving, and
+`every: 3.4`) and `let-go` (back to 0). Shown whole (a later step arrived at
+directly), it logs nothing.
+
 LHCb's real Run 3 geometry as grains, and what stands with it. Each form
 follows its `name` on the step bus (`<StageSteps>`, below).
 
@@ -346,6 +357,15 @@ races them, and a fast machine shoots the slide before it happens. Step it
 from the world's time (`window.__stage.state().elapsed`, or a builder that
 listens for the step) instead.
 
+The world's time is a sum over frames: each frame adds its real time (at most
+1/12 s, or the recorder's 1/fps) times the rate *at that frame*, a right-hand
+sum, not the integral of the rate keys. Where the rate changes fast, the two
+part: at rate 1/12 over 16 ms frames the sum lags the exact integral by about
+0.09 s of output (the LPPM finale's shot study). A shot that maps world time to
+output time through a slide's `rate` keys should step them the same way, or
+read the world's time back (the event log, the recorder's `--events`), rather
+than integrate the keys. Not changed in rc.10.
+
 **Building on arrival.** When the camera sets out from elsewhere for a pose
 *at* a station, the engine calls `arm()` on every api there that has
 `assemble`: scatter, hide, start from nothing. When it lands it calls
@@ -441,6 +461,35 @@ const s = stepper(o.name)              // { step, prev, fresh, off }
   not at the next slide. A frozen world holds it and a faster rate brings it
   sooner. It returns a cancel, and `stepWaiting(name)` says whether one is
   pending.
+- **Start it at world t (rc.10).** `setStepAt(name, k, t)` sets `k` at world
+  time `t` (the clock `__stage.state().elapsed` and the event log read; a world
+  built again starts it at 0); from a slide, `<StageSteps :at="{ 14.92: {
+  collision: 1 } }" />` sets it `14.92` world seconds after the slide opened
+  (dropped if the slide is left first). Either way the step lands on the first
+  frame at or past its time and carries that time (`stepper(name).at`), so a
+  builder starts its run at the instant itself, not on the frame after: the
+  lhcb detector does (`const t0 = s.at ?? now`). No poll, no music, no
+  fallback timer (the finale's collision was started by a 50 ms poll on a
+  fallback timer).
+- **The event log (rc.10).** `emitEvent(name, detail?, { world }?)` records `{
+  name, world, slide, click, detail }` in the page's log and dispatches
+  `slidev-stage:event`: `world` the world time (`world` when a builder has
+  worked out the instant, else the clock now), `slide` and `click` where the
+  deck was. `stageEvents()` and `window.__stage.events()` read the log, oldest
+  first; it is cleared when the world is built again. The stage logs `slide`
+  at each slide's opening; the lhcb detector logs its collision (below).
+  `slidev-stage-record --events PATH` writes each event with its frame.
+- **Seeded asynchronous builds (rc.10).** What a builder makes after its data
+  comes (a fetch, an image's decode, the stage's gate) draws from a stream of
+  its own: `ctx.random(key)` (a `() => [0, 1)`) or `ctx.seeded(key, fn)` (`fn`
+  with `Math.random` so seeded), keyed by what the object is and seeded with
+  the take's seed (`globalThis.__stageSeed`, the recorder's `--seed`), so two
+  takes of one recipe draw the same grains whenever the data came.
+  `seededRandom` and `withRandom` are exported; the lhcb detector and emblem
+  use them.
+- **A tier per object (rc.10).** An object's `tier: N` builds it at tier N or
+  a fuller one, whatever the deck's (its `ctx.tier` is the lesser of the two,
+  its `ctx.budget` that tier's): `tier: 0` keeps a shot's subject whole.
 - **The bus is the event `slidev-stage:steps`,** one per page. A talk's own
   older bus (`master:grains`, `innoday:grains`) is untouched until the talk
   moves its forms onto this one.
@@ -928,6 +977,7 @@ unknown. The stop HUD needs the world and is not measured.
                         [--plate | --plate-only] [--plate-index public/plates.json] [--fingerprint F]
                         [--hold 8] [--max 40] [--clicks all|world|none|'{"3":1}']
                         [--base auto] [--seed 1] [--flash] [--skip-clips] [--cold all|6,9-10]
+                        [--events PATH] [--from-frame N] [--to-frame M]
                         [--gl auto|gpu-nvidia|d3d12|llvmpipe|swiftshader|gl]
                         [--chromium path] [--encoder auto|nvenc|x264]
 
@@ -954,6 +1004,34 @@ from the others by about a level after its first frame).
 | `--plate-index PATH` | with `--plate`: the plate index the stage reads, written to PATH (a deck's `public/plates.json`, committed; see *The plate index*). A take of the whole deck replaces it; a take with `--slides` replaces those slides' entries and keeps the rest. A file at PATH that is not an index stops the take before it starts. `--fingerprint F` goes into each entry of the take: a string, or a JSON map of slide to string (`'{"4":"9f2c"}'`) |
 | `NN-plate.mp4` | with `--plate`: the same frames as the world alone — without the slide's text, the halo, the stop HUD, the scrim, the paper grain, a dip's black or the videos addon's push overlay — for an editor's own type, and for the stage to play under the slide where the world cannot run ([When the world cannot run](#when-the-world-cannot-run)): it draws its scrim, grain and dip black over the plate as over the world, so none is in the plate. `--plate-only` writes the plates alone, half the frames shot. A clip slide has no plate: the clip is the picture itself, and the edit list says so |
 | `index.json` | the edit list: each file's length, when it settled, where the camera stood, its frame hashes, the renderer, flash warnings, the clips it shows or could not record (a clip in the dist by its path there), and the clips ended before it arrived; `hold`, `plateFps` (the plates' rate, the same as `fps`; `null` without plates) and `plateOnly`, for whoever plays the plates. The takes are silent: a clip's `sound` says where it played in the take (`start` and `end` in the take's seconds, `t` the clip's own second at `start`, `muted`, the loudest `volume`, `loop`; `null` when it never played), for laying the source clip's sound back under it |
+
+`--events PATH` (rc.10) writes the stage's event log over the takes as one
+JSON array, in order: `[{ name, frame, t, world, slide, click, detail, take,
+clicks }]`. `world` is the world time the event happened at (world seconds,
+which a slide's `rate` bends); `frame` the take's frame (0-based) on which the
+world clock first reaches it, counted from the take's first frame whether or
+not `--from-frame` left it out; `t = frame / fps`, output seconds; `take` and
+`clicks` the take it fell in. Events from before a take's first frame are left
+out, and so is one the take ended before (`index.json` keeps it at frame
+`null`). Each segment in `index.json` also has its `events`, `world0` (the
+world time on its first frame), `opened` (the world time its slide opened at:
+its `slide` event, 0 for a page's load) and `lead`: the world seconds the
+slide had run before the take's first frame was stepped (about 0.04 s for a
+slide opened by the page's load, whose boot runs a few frames), so the world
+on frame i is about `lead + (i + 1) / fps` at rate 1. `frameSha1` lists each
+frame's picture hash (16 hex digits) for comparing takes frame by frame.
+
+`--from-frame N --to-frame M` (rc.10) takes part of a take, by its own frames
+(0-based, both taken): the clock runs from the take's start through every
+frame as in a whole take, stepped and not skipped, so the world is the same
+frame for frame, with no picture taken before N, and stops after M (or at the
+take's own end). For re-rendering a segment; the segment says `firstFrame`,
+`lastFrame` and `takeFrames`. Not with `--plate-index`.
+
+`--seed` seeds `Math.random` before the deck runs and (rc.10) the stage's
+asynchronous builds (`globalThis.__stageSeed`; *Steps*): the stage smoke takes
+slide 2 of `example-lhcb/events.md` twice and finds the same pictures, frame
+for frame.
 
 `--cold` opens the slides it names (`all`, or slides and ranges) on
 themselves instead: the page loads at the slide, with nothing of the slide
