@@ -110,6 +110,13 @@ const recordsSrc = computed(() => props.records || (CFG.records === false ? '' :
 // the ground off near-black (`lift`), which the CSS takes up with the palette.
 const LOOK = typeof CFG.look === 'string' ? CFG.look : ''
 const OPTIONS = { ...resolveLook(props.palette ?? CFG.palette, LOOK), ...(CFG.options || {}) }
+// `guard: 'hold'` holds the guard and keeps the watchdog off: for a rehearsal, from the address (?stage-guard=hold)
+// only. In a deck it would keep a slow venue machine off its plates for the whole talk: the guard stays on
+// (slidev-stage-check: bad-value)
+if (OPTIONS.guard === 'hold') {
+  console.warn("stage: options.guard: 'hold' is for rehearsal, from the address (?stage-guard=hold); the deck's is read as true")
+  OPTIONS.guard = true
+}
 const palette = liftGround(resolvePalette(props.palette ?? CFG.palette), OPTIONS.lift)
 const soundOn = computed(() => (props.sound ?? CFG.sound ?? true) !== false)
 // which voices: the hum at a station, the whoosh of a flight, the rise of a clip condensing

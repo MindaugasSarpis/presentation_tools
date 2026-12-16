@@ -56,6 +56,9 @@
 //   bad-prop            a <StageTakeover> whose `look` is none of the element's (elements/takeover/looks.js):
 //                       the component would warn and take 'overlay'; (warning) one whose `n` the check cannot
 //                       read as a number (the grain budget counts the default)
+//   bad-value           (warning) a slide's space.dip or space.rest the stage cannot read (it drops it:
+//                       no dip, no rest), and a deck's stage.options guard: hold or watchdog: false (the
+//                       watchdog off for the whole talk: hold is for rehearsal, ?stage-guard=hold)
 //   unknown-component   (warning) a <Count> tag, and no Count the deck registers itself:
 //                       the addon's counter is <StageCount> (a talk's own Count.vue removed, a tag not renamed)
 //   absolute-look-target (warning) a station whose look.target, an offset from its pos, reads as a place. The
@@ -558,6 +561,7 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
     const where = { slide: s.no, line: s.line };
     if (typeof sp !== 'object' || Array.isArray(sp)) { add('bad-pose', `slide ${s.no}: space must be a map ({ at: …, dist: … })`, where); continue; }
     for (const k of Object.keys(sp)) if (!SPACE_KEYS.includes(k)) add('unknown-key', `slide ${s.no}: space.${k} is read by nothing (space keys: ${SPACE_KEYS.join(', ')})`, where, 'warning');
+    for (const msg of badSlideValues(sp)) add('bad-value', `slide ${s.no}: ${msg}`, where, 'warning');
     for (const k of ['dist', 'yaw', 'pitch', 'sway', 'dim', 'asof', 'rateEase']) if (sp[k] != null && typeof sp[k] !== 'number') add('bad-pose', `slide ${s.no}: space.${k} must be a number: ${sp[k]}`, where);
     if (typeof sp.dist === 'number' && !(sp.dist > 0)) add('bad-pose', `slide ${s.no}: space.dist must be above 0: ${sp.dist}`, where);
     if (typeof sp.pitch === 'number' && Math.abs(sp.pitch) >= 90) add('bad-pose', `slide ${s.no}: space.pitch must lie within ±90: ${sp.pitch}`, where);
@@ -720,6 +724,32 @@ function checkConfig(cfg, palettes, add, head) {
     const near = nearest(k, OPTION_KEYS.map((n) => [n, 'option']));
     add('unknown-option', `stage.options.${k} is no engine option${near ? ` (did you mean ${near[0]}?)` : ''}; options: ${OPTION_KEYS.join(', ')}`, head);
   }
+  if (o && typeof o === 'object' && !Array.isArray(o)) for (const msg of badOptionValues(o)) add('bad-value', msg, head, 'warning');
+}
+
+// bad-value: what the stage would drop of a slide's dip and rest (stage/dip.js dipOf, stage/rest.js restOf), and the
+// deck options that turn the watchdog off for a whole talk
+const isSec = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const DIP_KEYS = ['down', 'hold', 'up'];
+export function badSlideValues(sp) {
+  const out = [];
+  const d = sp.dip;
+  if (d != null && d !== true && d !== false) {
+    if (typeof d !== 'object' || Array.isArray(d)) out.push(`space.dip is ${JSON.stringify(d)}: the stage reads true, false or { down, hold, up } in seconds, and drops it (no dip)`);
+    else {
+      const wrong = Object.entries(d).filter(([k, v]) => !DIP_KEYS.includes(k) || !isSec(v)).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
+      if (wrong.length) out.push(`space.dip has ${wrong.join(', ')}: its keys are ${DIP_KEYS.join(', ')}, each seconds from 0; the rest take their defaults (0.5, 1.1, 1.6)`);
+    }
+  }
+  const r = sp.rest;
+  if (r != null && r !== true && r !== false && !isSec(r)) out.push(`space.rest is ${JSON.stringify(r)}: the stage reads true, false or seconds from 0, and drops it (the world does not rest)`);
+  return out;
+}
+function badOptionValues(o) {
+  const out = [];
+  if (o?.guard === 'hold') out.push("stage.options.guard: hold would hold the guard and keep the watchdog off for the whole talk, so a slow venue machine never goes to its plates; the stage ignores it in a deck. To rehearse, put ?stage-guard=hold in the address");
+  if (o?.watchdog === false) out.push('stage.options.watchdog: false keeps the watchdog and the stall guard off for the whole talk: a machine that stays slow, or stops drawing, keeps its world instead of going to its plates');
+  return out;
 }
 
 const format = (p) => (p.slide != null && !/^slide \d+:/.test(p.msg) ? `slide ${p.slide}: ${p.msg}` : p.msg);
