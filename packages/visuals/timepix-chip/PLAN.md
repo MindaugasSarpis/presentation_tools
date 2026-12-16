@@ -1,5 +1,9 @@
 # The Timepix explainer: as built (15 Dec 2026)
 
+> Since 1.0.1 (16 Dec 2026) the unit is a scene spec: `scene.yaml` (the draft, the steps, the words) and `world.mjs`
+> (build.mjs's module, cut, pixel, tracks and frame, moved). `build.mjs`, `text.mjs` and `draft/make_draft.py` below are
+> 1.0.0's, in git history; the bytes are the same (CHANGELOG.md). Build: `node bin/visuals.mjs check timepix-chip`.
+
 The owner, 14 Dec 2026: "I want pet scan, timepix, bubble chamber (extended and with text) pushed to scienced
 as v1"; on PET: "I like that schematic very high fidelity pet scan explainer. Should definitely live in
 scienced as a 'zoom in'". Timepix follows PET's pattern (`../pet-scanner/PLAN.md`). It is built and checked

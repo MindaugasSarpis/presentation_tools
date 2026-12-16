@@ -1,5 +1,9 @@
 # PET as a zoom-in: plan and the Scienced "zoom" proposal
 
+> Since 1.0.1 (16 Dec 2026) the unit is a scene spec: `scene.yaml` (the body draft, the steps, the words) and `world.mjs`
+> (build.mjs's ring, story and bakes, moved). `build.mjs`, `text.mjs` and `body/make_draft.py` below are 1.0.0's, in
+> git history; the bytes are the same (CHANGELOG.md). Build: `node bin/visuals.mjs check pet-scanner`.
+
 The owner, 14 Dec 2026 (through Home): "I like that schematic very high fidelity pet scan explainer.
 Should definitely live in scienced as a 'zoom in' or something". It is the first explainer to go to
 Scienced.
