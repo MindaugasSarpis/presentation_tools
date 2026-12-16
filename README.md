@@ -415,6 +415,65 @@ nothing (a dry run does not create a missing release either):
     slidev-videos publish --prune --yes
     pnpm videos:publish -- --prune --yes   # through a talk's pnpm script
 
+## Render queue
+
+Heavy renders on the shared machine (Playwright shots, `slidev-stage-record`,
+the venue suites, ffmpeg encodes, Blender bakes) take turns on one flock,
+`/tmp/slidev-stage-shots.lock`. `slidev-videos queue` puts them in a queue
+in front of that lock: a session submits a job, gets its id at once, and
+can say who holds the lock, for how long, and where its own job stands.
+
+    id=$(slidev-videos queue submit --name "shots MasterTalk" --priority 2 -- pnpm talk shots MasterTalk)
+    slidev-videos queue wait "$id"            # follow its log; exit with its code
+    slidev-videos queue wait "$id" --timeout 600   # exit 75 if not done by then (the job goes on)
+    slidev-videos queue status                # the holder, the queue with ETAs, the last 10 finished
+    slidev-videos queue cancel "$id"          # a queued job never runs; a running one gets SIGTERM
+    slidev-videos queue run -- CMD …          # submit + wait, for scripts
+
+To move a script off a bare flock, change one line:
+
+    flock /tmp/slidev-stage-shots.lock CMD …   →   slidev-videos queue run -- CMD …
+
+(`flock -w S` → `queue run --wait-max S`: a job that has not started after
+S seconds is cancelled, exit 75.) A signal to `queue run` (Ctrl-C, SIGTERM)
+stops its job, as it would stop flock's command; a submitted job outlives
+its submitter.
+
+- **One worker.** The first `submit` starts a detached worker (its own
+  session; it exits after 60 s idle, `SLIDEV_RENDER_QUEUE_IDLE`). It runs
+  the jobs one at a time, by priority, then submit time, each under the
+  same flock, so a hand-run `flock <lock> …` and the queue exclude each
+  other. Two submits racing start one worker: the worker holds a lock on
+  its pidfile for its life.
+- **Priorities** are the talk CLI's: 0 deploy and ready, 1 record (and
+  pptx), 2 shots and review, 3 the rest. Without `--priority` the job's
+  name decides (`--name`, default the command's first words).
+- **A job** runs in the submitter's directory (`--cwd`) with the
+  submitter's environment (plus `--env K=V`), stdin from `/dev/null`, in a
+  process group of its own, with `SLIDEV_STAGE_SHOTS_LOCKED` set, so the
+  stage tools, `visuals` and `pnpm talk` inside it do not wait for the lock
+  again. `queue run` inside a held slot runs the command directly.
+- **The talk CLI's records.** While a job runs the worker writes
+  `<lock>.who` (pid, name, cwd, the job's id); while it waits it holds a
+  ticket in `<lock>.q/` like the talk CLI's waiters, and only the first
+  ticket tries the lock. `status` names a holder from `<lock>.who`, or a
+  bare flock by its pid and command line from `/proc/locks`.
+- **A worker that dies** mid-job leaves the job `failed` ("worker lost",
+  `wait` exits 1) and its command stopped; the next `submit`, `wait` or
+  `status` notices, and the next submit starts a new worker.
+- **Exit codes** of `wait` and `run`: the command's own (128 + N when a
+  signal killed it); 75 for `--timeout` or `--wait-max`; 130 for a job
+  cancelled before it started; 2 for an unknown id.
+
+State lives in `$XDG_STATE_HOME/slidev-render-queue` (default
+`~/.local/state/slidev-render-queue`): `jobs/<id>.json` (the command, cwd,
+environment, state `queued`/`running`/`done`/`failed`/`cancelled`, exit
+code, start, end, the worker's pid; written atomically, mode 0600) and
+`jobs/<id>.log`, kept 7 days after the job ends; `worker.pid`,
+`worker.lock`, `worker.log`, `queue.lock`. `SLIDEV_RENDER_LOCK` moves the
+lock (tests do). How `pnpm talk render` and `visuals` would hand their runs
+to the queue: `docs/render-queue.md`.
+
 ## PPTX
 
     slidev-videos pptx <recording-dir> [--deck deck.md] [--out talk.pptx]
