@@ -423,9 +423,13 @@ export function installMusicPress({ nav, live = () => true, win = typeof window 
     if (!live()) return;
     const p = m.pending; m.pending = null; p?.();
     const leaves = ev?.type === 'keydown' && leavesForward({ key: ev.key, code: ev.code, shiftKey: ev.shiftKey, clicks: nav?.clicks?.value, clicksTotal: nav?.clicksTotal?.value });
-    for (const s of cuesToPrime(G.cues, nav?.currentSlideNo?.value, leaves || !clipsBuffering())) m.prime(s);
+    const slide = nav?.currentSlideNo?.value, buffering = clipsBuffering(), primed = cuesToPrime(G.cues, slide, leaves || !buffering);
+    for (const s of primed) m.prime(s);
     for (const s of G.cues.keys()) m.track(s, { load: false });
     m.unlockAll();
+    // what each press made of it, for a failure's trace (the venue suite's MUSIC_STATE): the last ten
+    (G.presses ||= []).push({ at: Math.round(globalThis.performance?.now?.() ?? 0), slide, clicks: nav?.clicks?.value, clicksTotal: nav?.clicksTotal?.value, leaves, buffering, primed });
+    if (G.presses.length > 10) G.presses.shift();
   };
   win.addEventListener('keydown', onPress); win.addEventListener('pointerdown', onPress);
   G.press = () => { win.removeEventListener('keydown', onPress); win.removeEventListener('pointerdown', onPress); G.press = null; };

@@ -18,7 +18,7 @@ export default function setup({ app, router }: { app: any, router: any }) {
   const labels = sound && typeof sound === 'object' ? sound.labels : undefined
   installMasterSound({ labels })
   // V shows a clip's control bar on demand, [ and ] seek 5 s (stage/clip-keys.js), in every window
-  installClipKeys()
+  installClipKeys({ isPresenter: () => /^\/presenter(\/|$)/.test(router.currentRoute.value?.path || '') })
   // the modes (R recorded and back, L live; the mode on html[data-stage-mode]; a badge, and a corner label in the
   // presenter window), in every window: installed here, not by the stage, which draws no world in the presenter's.
   // R in a deck with no plates at all does not switch (stage/modes.js probePlates)

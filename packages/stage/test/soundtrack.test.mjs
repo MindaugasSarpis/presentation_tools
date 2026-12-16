@@ -289,7 +289,7 @@ test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s;
   assert.match(src, /if \(props\.clipAt <= 0\) \{ if \(!\(music\.playing\(\) && music\.current === music\.track\(props\.src\)\)\) music\.begin\(props\.src, props\.level\) \}/);
   // the press (rc.9: stage/soundtrack.js installMusicPress, from the stage's boot)
   const press = read('../stage/soundtrack.js');
-  assert.match(press, /for \(const s of cuesToPrime\(G\.cues, nav\?\.currentSlideNo\?\.value, leaves \|\| !clipsBuffering\(\)\)\) m\.prime\(s\)/);
+  assert.match(press, /const slide = nav\?\.currentSlideNo\?\.value, buffering = clipsBuffering\(\), primed = cuesToPrime\(G\.cues, slide, leaves \|\| !buffering\);\n\s*for \(const s of primed\) m\.prime\(s\)/);
   assert.match(press, /leavesForward\(\{ key: ev\.key, code: ev\.code, shiftKey: ev\.shiftKey, clicks: nav\?\.clicks\?\.value, clicksTotal: nav\?\.clicksTotal\?\.value \}\)/);
   assert.match(press, /for \(const s of G\.cues\.keys\(\)\) m\.track\(s, \{ load: false \}\);\n\s*m\.unlockAll\(\)/, 'every press makes each mounted cue, unloaded, and unlocks every track and the spares');
   assert.match(src, /G\.cues\.get\(props\.src\)\.add\(page\(\)\)/);

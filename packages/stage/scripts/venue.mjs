@@ -1390,16 +1390,36 @@ const MUSIC_STATE = () => {
   const m = globalThis[Symbol.for('slidev-addon-stage/music')]?.m, g = globalThis[Symbol.for('slidev-addon-stage/soundtrack')]
   const tracks = m ? m.tracks().map((t) => ({ src: t.src, loaded: t.loaded, parked: t.parked, unlocked: t.unlocked, priming: t.priming, paused: t.e.paused, attr: t.e.getAttribute('src'), current: m.current === t })) : null
   const cues = g ? [...g.cues].map(([s, p]) => `${s}@${[...p].join(',')}`) : null
-  return JSON.stringify({ tracks, cues, buffering: document.documentElement.dataset.videoBuffering ?? null, trace: window.__trace })
+  return JSON.stringify({ tracks, cues, buffering: document.documentElement.dataset.videoBuffering ?? null, presses: g?.presses ?? null, trace: (window.__trace || []).map((l) => l.replace(/data:audio\/wav;base64,[A-Za-z0-9+/=]+|wav;base64,[A-Za-z0-9+/=]+/g, 'silence.wav')) })
+}
+// For the trace (after GESTURE_RULE): the slide's changes, the soundtracks mounted, and the main thread held past 80 ms
+const PAGE_WATCH = () => {
+  const t0 = performance.now(), at = () => Math.round(performance.now() - t0)
+  let slide = null, tracks = -1, last = performance.now()
+  setInterval(() => {
+    const now = performance.now(), tr = window.__trace
+    if (!tr) return
+    if (now - last > 80) tr.push(`${at()} main thread held ${Math.round(now - last)} ms`)
+    last = now
+    const s = window.__stage?.state?.()?.slide ?? null, n = document.querySelectorAll('.stage-soundtrack').length
+    if (s !== slide) { slide = s; tr.push(`${at()} slide ${s}`) }
+    if (n !== tracks) { tracks = n; tr.push(`${at()} soundtracks mounted ${n}`) }
+  }, 10)
 }
 scenario('music-clip-at-on-arrival', {}, async () => {
   const ctx = await context()
   await ctx.addInitScript(GESTURE_RULE)
+  await ctx.addInitScript(PAGE_WATCH)
   try {
     const page = await open(ctx, '/12')
     const refused = await page.evaluate(async () => { const a = new Audio('audio/venue_cue.ogg'); try { await a.play(); a.pause(); return false } catch (e) { return e.name } })
     need(refused, 'the gesture rule is not on: a play() with no press was allowed')
-    await sleep(1500)
+    // the press comes once slide 13 is mounted beside 12 and its cue is known: what this scenario is about is the entry's
+    // play inside the press that brings the slide. A fixed 1.5 s came before that mount in WebKit on a loaded runner (CI
+    // 49779544247: the press at 2.2 s, slide 13 mounted at 3.0 s after the main thread was held, its music begun there on
+    // an element the press had unlocked, and not yet moving 1 s on)
+    need(await until(() => page.evaluate(() => !!globalThis[Symbol.for('slidev-addon-stage/soundtrack')]?.cues?.get('audio/venue_cue.ogg')?.has(13)), 20000), 'slide 13\'s cue is not known 20 s after opening slide 12')
+    await sleep(300)
     await page.keyboard.press('ArrowRight')
     const t0 = Date.now()
     need(await until(async () => (await slideNo(page)) === 13, 5000), `→ from slide 12 went to ${await slideNo(page)}`)
@@ -1407,7 +1427,7 @@ scenario('music-clip-at-on-arrival', {}, async () => {
     const got = await until(async () => { const c = await page.evaluate(CUE); return c && !c.paused && !c.muted && c.t > 0.05 ? c : null }, 1000, 20)
     const ms = Date.now() - t0
     console.log(`     music-clip-at-on-arrival: ${got ? `slide 13's music playing ${ms} ms after the press (at ${got.t.toFixed(2)} s; plays refused on the way: ${got.refused})` : `not playing: ${JSON.stringify(await page.evaluate(CUE))}`}`)
-    if (process.env.VENUE_TRACE || !got) console.log(`     music-clip-at-on-arrival: ${await page.evaluate(MUSIC_STATE)}; page errors: ${JSON.stringify(page.errors)}`)
+    if (process.env.VENUE_TRACE || WEBKIT || !got) console.log(`     music-clip-at-on-arrival: ${await page.evaluate(MUSIC_STATE)}; page errors: ${JSON.stringify(page.errors)}`)
     need(got, `slide 13's music is not playing 1 s after the press: ${JSON.stringify(await page.evaluate(CUE))}; ${await page.evaluate(MUSIC_STATE)}`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }

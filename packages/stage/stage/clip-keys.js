@@ -3,7 +3,8 @@
 // work from the presenter window or a clicker.
 //
 // - `V` shows the clip's native control bar, `V` again hides it (also on a slide change); `[` and `]`
-//   seek 5 s back / forward and keep the play state (a paused clip stays paused);
+//   seek 5 s back / forward and keep the play state (a paused clip stays paused); in the presenter's window `V` flips the
+//   audience's bar, which says its state back for the presenter's own clip to follow;
 // - the keys act on the current slide's clip: with two, the one that is playing, else the first; a slide
 //   with no clip ignores them; arrows and space keep navigating, nothing here changes the slide;
 // - the press is taken in the capture phase, ahead of a slide's own listener; a press in one window
@@ -39,8 +40,8 @@ export function pickClip(w = globalThis) {
   return on.find((p) => !p.video().paused) || on[0] || null;
 }
 
-export function installClipKeys() {
-  const w = globalThis;
+export function installClipKeys({ win = globalThis, isPresenter = () => false } = {}) {
+  const w = win;
   if (w[SLOT]) return w[SLOT];
   let channel = null;
   const act = (msg) => {
@@ -50,9 +51,17 @@ export function installClipKeys() {
     const v = p.video();
     p.seek(seekBy(v.currentTime || 0, v.duration, msg.delta));
   };
+  const post = (msg) => { try { channel?.postMessage(msg); } catch { /* closed */ } };
   try {
     channel = new w.BroadcastChannel('slidev-stage:clip');
-    channel.onmessage = (m) => { const d = m.data; if (d && (d.type === 'toggle' || (d.type === 'seek' && Number.isFinite(d.delta)))) act(d); };
+    channel.onmessage = (m) => {
+      const d = m.data;
+      if (!d || !(d.type === 'toggle' || (d.type === 'seek' && Number.isFinite(d.delta)))) return;
+      act(d);
+      // a flip from the presenter's window: the audience's window says the state it made, and the others take it
+      const mine = d.type === 'toggle' && typeof d.shown !== 'boolean' && !isPresenter() ? pickClip(w) : null;
+      if (mine) post({ type: 'toggle', shown: !!mine.shown() });
+    };
   } catch { /* no BroadcastChannel: the keys act in this window only */ }
   const onKey = (e) => {
     const k = clipKey(e);
@@ -60,11 +69,14 @@ export function installClipKeys() {
     if (e.repeat && k === 'toggle') return;
     // a clip is here: the press is taken, the slide's own listeners do not see it; none: it still goes to the other windows
     if (pickClip(w)) { e.preventDefault(); e.stopImmediatePropagation(); }
-    // a toggle goes to the other windows as the state it makes, not as a flip (their clips may stand otherwise)
+    // The audience's clip is what V is for. From the audience's window a toggle goes to the others as the state it makes
+    // (their clips may stand otherwise). From the presenter's it goes as a flip, which the audience's window answers with
+    // its state: the presenter's own player may have come in after an earlier V, hidden while the audience's bar showed,
+    // and the state it would make of its own was the audience's already (CI 49660784096: the bar stayed)
     const mine = pickClip(w);
-    const msg = k === 'toggle' ? (mine ? { type: 'toggle', shown: !mine.shown() } : { type: 'toggle' }) : { type: 'seek', delta: k === 'back' ? -CLIP_STEP_S : CLIP_STEP_S };
+    const msg = k === 'toggle' ? (mine && !isPresenter() ? { type: 'toggle', shown: !mine.shown() } : { type: 'toggle' }) : { type: 'seek', delta: k === 'back' ? -CLIP_STEP_S : CLIP_STEP_S };
     act(msg);
-    try { channel?.postMessage(msg); } catch { /* closed */ }
+    post(msg);
   };
   w.addEventListener?.('keydown', onKey, true);
   const uninstall = () => {
