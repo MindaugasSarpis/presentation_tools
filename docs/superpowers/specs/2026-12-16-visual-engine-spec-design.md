@@ -387,8 +387,7 @@ and reported on llvmpipe. The peer dependency stays `slidev-addon-stage >=1.0.0-
   forms and a lit look);
 - `augustas-flow` (three terraces at work, pouring into `pentaquark-channels`' field);
 - `hex-board` (photographs drawn after the stage's post-processing: needs `ctx.layer()`, in rc.9;
-  a spec target for a picture layer);
-- the Scienced target's `visibleAt` to `stateAt` and `shows` (open from the consolidation).
+  a spec target for a picture layer).
 
 Scene cores (`kind: core`) stay modules; a core becomes a spec only when it is next redesigned.
 
@@ -418,8 +417,7 @@ gone), the state-machine interface is in `steps.js` and `sequence.js` gives it, 
 `steps.js`, every look is a program (`looks.js`), the grain looks' shader is written from its parts'
 motions (`looks/grain.js`, `motions/orbit.js`, `motions/rise.js`), the gate and the probe share
 `runVisuals`, and the gate's schema check is the compiler's `validateSpec`. Kept: one rising part a
-look (the rise uniforms are the look's; the shader text for the three units is unchanged). Open: the
-Scienced target's `visibleAt` to `stateAt` and `shows` (its own branch).
+look (the rise uniforms are the look's; the shader text for the three units is unchanged).
 
 ## 10. The LPPM harvest and the engine fixes
 
