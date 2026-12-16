@@ -13,13 +13,14 @@
 // passes: then the task that was to fix it removes `todo`). Exit 1 on any failure
 // of a scenario that is not todo, 2 on a bad argument or a missing build.
 //
-// The deck's fifteen slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
+// The deck's sixteen slides are fixed, the scenarios name them: 1 cover, 2 world, 3 clip + the music's keys, 4 world with a
 // plate, 5 music + clip, 6 end, 7 and 8 for clip-controls-on-demand, 9 the takeover element (takeover-grains-and-plate),
 // 10 a `layout: none` slide with a plate (plates-layout-none-keeps-its-plate), 11 the takeover's 'world' look (takeover-world-*),
 // 12 its 'seamless' look, with a path that holds the pose for a minute (takeover-seamless-*), 13 a recorded clip
 // slide whose music starts on the clip's 0 s (music-clip-at-on-arrival), 14 a second clipAt track, four minutes long, and
 // no clip (music-cues-unlocked-on-first-press, music-loads-ahead-lazily), 15 music with a drop, a click's file, and a
-// player that goes on the click (clip-flag-cleared-on-unmount, music-after-one-early-press).
+// player that goes on the click (clip-flag-cleared-on-unmount, music-after-one-early-press), 16 a world slide whose
+// first click changes the world and whose second brings only text (no-webgl2-click-plate, record-click-plates).
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
 // The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
@@ -27,7 +28,7 @@ import { mkdtemp, mkdir, rm, cp, access, writeFile, readFile, readdir, symlink, 
 import { spawnSync } from 'node:child_process'
 import { createServer, request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { serve } from '../bin/shots.mjs'
 import { launch, loadPlaywright } from '../bin/lib/chromium.mjs'
@@ -86,9 +87,12 @@ const made = [
     '-pix_fmt', 'yuv420p', join(served, 'videos', 'clip_venue_slow.webm')]),
   // slide 9's frame (the takeover's still): dark ground, bright structure, as a clip's last frame is
   ffmpeg(['-f', 'lavfi', '-i', 'mandelbrot=size=960x540', '-frames:v', '1', join(served, 'figures', 'venue_last.png')]),
-  // plates for the world slides (slides 3 and 5 have clips: the clip is their picture), the takeover's (9, 11, 12) and the layout-less slide's (10)
-  ...[1, 2, 4, 6, 9, 10, 11, 12].map((n) => ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
+  // plates for the world slides (slides 3 and 5 have clips: the clip is their picture), the takeover's (9, 11, 12), the layout-less slide's (10)
+  // and slide 16's, with a plate of its first click (its second brings only text: none)
+  ...[1, 2, 4, 6, 9, 10, 11, 12, 16].map((n) => ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(served, 'videos', `${String(n).padStart(2, '0')}-plate.mp4`)])),
+  ffmpeg(['-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=25:duration=4', '-c:v', 'libvpx-vp9', '-b:v', '200k',
+    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(served, 'videos', '16-c1-plate.mp4')]),
 ]
 if (!made.every((c) => c === 0)) {
   console.error(`ffmpeg (with libvpx-vp9 and libopus) failed: ${made.join(',')}`)
@@ -218,6 +222,16 @@ const media = (page) => page.evaluate(() => {
 const badge = (page) => page.evaluate(() => document.querySelector('.stage-sound-badge')?.textContent?.trim() ?? null)
 const playing = async (page, what) => !!(await until(async () => { const m = (await media(page))[what]; return m && !m.paused && m.t > 0 }, 15000))
 const need = (ok, msg) => { if (!ok) throw new Error(msg) }
+// The plate index (public/plates.json, stage/fallback.js) of the plates made above. The served build has none, so every
+// scenario sees the rule of a deck without one (plates asked for by the slide's page); a scenario that wants the index's
+// rule serves it to its context (withIndex). A file:// page (zip-parity) is not routed: it reads the sidecar's.
+const VENUE_INDEX = { version: 1, plates: [
+  ...[1, 2, 4, 6, 9, 10, 11, 12, 16].map((n) => ({ slide: n, click: 0, file: `${String(n).padStart(2, '0')}-plate.mp4`, seconds: 4, fingerprint: null })),
+  { slide: 16, click: 1, file: '16-c1-plate.mp4', seconds: 4, fingerprint: null },
+] }
+const withIndex = (ctx) => ctx.route(/\/plates\.json(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(VENUE_INDEX) }))
+// the plate files a context asks for, as NN or NN-cK
+const platesAsked = (ctx) => { const asked = []; ctx.on('request', (r) => { const m = r.url().match(/\/(\d\d(?:-c\d+)?)-plate\.mp4/); if (m) asked.push(m[1]) }); return asked }
 
 // ---- the scenarios, in the table's order ----------------------------------------------------
 
@@ -712,12 +726,16 @@ scenario('light-mode', {}, async () => {
     await page.keyboard.press('l')
     need(await until(async () => (await modeOf(page)) === 'live', 3000), 'L did not leave light')
     need(await until(() => page.evaluate(() => window.__stage.space.maxFps === null && window.__stage.probe.post === true), 3000), 'live kept the cap or the post off')
-    // slide 3 is a clip: no plate, so the living still stands in light
+    // slide 3 is a clip: no plate, so the living still stands in light. With the plate index (rc.9, E16) the stage knows it at
+    // once: slide 3 is not in it and is never asked for. (Without one, a slide whose page had not drawn in 1.5 s was taken
+    // to have a plate and asked for it: on CI's llvmpipe the 404 came in after 8 s, run 47071893805, and once after 15.)
     const ctx2 = await context()
+    await withIndex(ctx2)
+    const asked = platesAsked(ctx2)
     await inMode(ctx2, 'light')
     const clip = await open(ctx2, '/3')
-    // 15 s: on CI's llvmpipe the plate's 404 for slide 3 has come in after 8 s (run 47071893805)
-    need(await waitLayer(clip, 'living', 15000), `slide 3 (a clip, no plate) layer ${await layer(clip)}, not living, in light`)
+    need(await waitLayer(clip, 'living', 3000), `slide 3 (a clip, no plate) layer ${await layer(clip)}, not living within 3 s, in light`)
+    need(!asked.includes('03'), `slide 3's plate was asked for (asked: ${asked.join(', ')}): the index does not list it`)
   } finally { await ctx.close() }
 })
 
@@ -891,23 +909,36 @@ scenario('clip-controls-on-demand', {}, async () => {
 
 // `]` at a clip's end is no way on: slide 7's clip advances on its end, so a clip reaching its end by itself goes on to
 // slide 8 (the control), and one that `]` takes to the last instant stays (the seek stamps the press, advance.js NAV_GRACE_MS).
+// Each step waits on the media's own events and on the player's mark of its end logic (data-video-end, advanced or held,
+// rc.9), within 20 s: a loaded runner's seek and decode outlasted fixed sleeps, and a fixed sleep before the negative
+// check proved nothing if the end logic had not run yet.
+const END_OF = () => { const p = document.querySelector('.slidev-page-7 .video-player'); return p?.dataset.videoEnd ? `${p.dataset.videoEnd} (${p.dataset.videoEndReason})` : null }
+const SEEK_LANDS = (back) => new Promise((done) => {
+  const v = document.querySelector('.slidev-page-7 video')
+  const t = setTimeout(() => done(false), 20000)
+  v.addEventListener('seeked', () => { clearTimeout(t); done(true) }, { once: true })
+  v.currentTime = v.duration - back
+})
 scenario('clip-seek-at-end-does-not-advance', {}, async () => {
   const ctx = await context()
   try {
-    const vidOf = (page) => page.evaluate(() => { const v = document.querySelector('.slidev-page-7 video'); return v ? { t: v.currentTime, d: v.duration } : null })
     const control = await open(ctx, '/7')
     need(await playing(control, 'clip'), 'control: the clip is not playing')
-    const c = await vidOf(control)
-    await control.evaluate((t) => { document.querySelector('.slidev-page-7 video').currentTime = t }, c.d - 0.6)
-    need(await until(async () => (await slideNo(control)) === 8, 6000), `control: the clip ended by itself and the slide is ${await slideNo(control)}, not 8 (advance-on-end does not work in this deck)`)
+    need(await control.evaluate(SEEK_LANDS, 0.6), 'control: the seek to 0.6 s before the end did not land in 20 s')
+    need(await until(() => control.evaluate(END_OF), 20000), 'control: the player\'s end logic did not run within 20 s')
+    const ended = await control.evaluate(END_OF)
+    need(/^advanced/.test(ended), `control: the clip ended by itself and the player says ${ended}, not advanced (advance-on-end does not work in this deck)`)
+    need(await until(async () => (await slideNo(control)) === 8, 20000), `control: the clip ended by itself and the slide is ${await slideNo(control)}, not 8`)
     await control.close()
     const page = await open(ctx, '/7')
     need(await playing(page, 'clip'), 'the clip is not playing')
-    await page.evaluate(() => { const v = document.querySelector('.slidev-page-7 video'); v.currentTime = v.duration - 2 })
-    await sleep(500)
+    need(await page.evaluate(SEEK_LANDS, 2), 'the seek to 2 s before the end did not land in 20 s')
+    need(await page.evaluate(() => document.querySelector('.slidev-page-7 .video-player')?.dataset.videoEnd ?? null) === null, 'the end mark is set before the clip ended')
     await page.keyboard.press(']')
-    need(await until(() => page.evaluate(() => document.querySelector('.slidev-page-7 video').ended), 4000), 'the clip did not reach its end after ]')
-    await sleep(3000)
+    need(await until(() => page.evaluate(() => document.querySelector('.slidev-page-7 video').ended), 20000), 'the clip did not reach its end within 20 s of ]')
+    need(await until(() => page.evaluate(END_OF), 20000), 'the player\'s end logic did not run within 20 s of the clip\'s end')
+    const end = await page.evaluate(END_OF)
+    need(/^held \(pressed\)$/.test(end), `] at the end of the clip: the player says ${end}, not held (pressed)`)
     need(await slideNo(page) === 7, `] at the end of the clip went to slide ${await slideNo(page)}`)
   } finally { await ctx.close() }
 })
@@ -1010,6 +1041,86 @@ scenario('plates-skip-clip-slides', {}, async () => {
     need(played4 > 0, `slide 4's plate was not played (at ${played4} s after 2.5 s on the slide)`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close() }
+})
+
+// rc.9 (E5): plates per click. With the plate index, slide 16 has its own plate and one of its first click (a step: the world
+// changes); its second click brings only text and has none. Under ?stage-force=no-webgl2, opened on 16 (mid-deck: the
+// plate holds its settled world), the first click plays 16-c1 from its start, the second keeps it, a click back to 1
+// keeps it, a click back to 0 shows 16's own plate at its last frame with 16-c1 hidden; 16-c2 is never asked for, nor
+// slide 15's (not in the index: a clip slide's), whose layer goes to the living still at once on the step back.
+const PLATE_NOW = () => {
+  const h = document.documentElement.dataset
+  const v = [...document.querySelectorAll('.stage .plate video')].find((x) => x.dataset.slide === h.stagePlateSlide && x.dataset.click === h.stagePlateClick)
+  return { state: h.stagePlate ?? null, slide: Number(h.stagePlateSlide), click: Number(h.stagePlateClick), src: v ? (v.currentSrc || v.src).split('/').pop() : null,
+    t: v ? v.currentTime : null, d: v ? v.duration : null, paused: v ? v.paused : null, seen: v ? getComputedStyle(v).visibility : null }
+}
+const C1_SEEN = () => { const v = document.querySelector('.stage .plate video[data-slide="16"][data-click="1"]'); return v ? getComputedStyle(v).visibility : null }
+scenario('no-webgl2-click-plate', {}, async () => {
+  const ctx = await context()
+  await withIndex(ctx)
+  const asked = platesAsked(ctx)
+  try {
+    const page = await open(ctx, '/16', 'stage-force=no-webgl2')
+    const now = () => page.evaluate(PLATE_NOW)
+    const clicks = () => page.evaluate(() => window.__stage.state().clicks)
+    const press = async (key, want) => { await page.keyboard.press(key); need(await until(async () => (await clicks()) === want, 5000), `${key}: the slide is at click ${await clicks()}, not ${want}`) }
+    need(await waitLayer(page, 'plate', 10000), `no-webgl2, slide 16: layer ${await layer(page)}, not plate`)
+    need(await until(async () => { const p = await now(); return p.state === 'held' && p.click === 0 && p.src === '16-plate.mp4' }, 10000), `slide 16 opened mid-deck: not its own plate held (${JSON.stringify(await now())})`)
+    await press('ArrowRight', 1)
+    const c1 = await until(async () => { const p = await now(); return p.click === 1 && p.src === '16-c1-plate.mp4' && p.state === 'playing' && p.t > 0 && p.seen === 'visible' ? p : null }, 5000)
+    need(c1 && c1.t < c1.d - 0.5, `the world click did not play 16-c1 from its start within 5 s (${JSON.stringify(await now())})`)
+    need(await until(async () => (await now()).state === 'held', 10000), `16-c1 did not come to hold its last frame (${JSON.stringify(await now())})`)
+    await press('ArrowRight', 2)
+    await sleep(500)
+    const text = await now()
+    need(text.click === 1 && text.src === '16-c1-plate.mp4' && text.state === 'held', `the text-only click changed the plate (${JSON.stringify(text)})`)
+    need(await page.evaluate(() => !!document.querySelector('.slidev-page-16 .venue-text-click') && getComputedStyle(document.querySelector('.slidev-page-16 .venue-text-click')).opacity === '1'), 'the second click did not bring its text in')
+    await press('ArrowLeft', 1)
+    await sleep(500)
+    need((await now()).click === 1 && (await now()).state === 'held', `a click back to 1 changed the plate (${JSON.stringify(await now())})`)
+    await press('ArrowLeft', 0)
+    const back = await until(async () => { const p = await now(); return p.click === 0 && p.src === '16-plate.mp4' && p.state === 'held' && p.t >= p.d - 0.06 ? p : null }, 5000)
+    need(back, `a click back to 0 did not hold 16's own plate at its last frame (${JSON.stringify(await now())})`)
+    need(await page.evaluate(C1_SEEN) === 'hidden', `16-c1 is still seen over the plate of click 0 (${await page.evaluate(C1_SEEN)})`)
+    // the step back to slide 15: not in the index, never asked for, the living still at once
+    await page.keyboard.press('ArrowLeft')
+    need(await until(async () => (await slideNo(page)) === 15, 5000), `ArrowLeft went to slide ${await slideNo(page)}, not 15`)
+    need(await waitLayer(page, 'living', 2000), `slide 15 (not in the index) layer ${await layer(page)}, not living within 2 s`)
+    const seen = [...new Set(asked)].sort()
+    console.log(`     no-webgl2-click-plate: plates asked for ${seen.join(', ')}; 16-c1 from ${c1.t.toFixed(2)} s of ${c1.d.toFixed(2)}`)
+    need(seen.includes('16') && seen.includes('16-c1'), `16's plates were not asked for (${seen.join(', ')})`)
+    need(!seen.some((n) => n === '16-c2' || n === '15'), `a plate the index does not list was asked for (${seen.join(', ')})`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
+})
+
+// rc.9 (E5): the recorder films a click's plate where the world changes on it and none where the click only brings text,
+// and writes the plate index: slidev-stage-record --plate-only of slide 16 (opened on itself) into a copy of an index
+// that lists slide 2 and an older take of 16. The take writes 16-plate.mp4 and 16-c1-plate.mp4 and no 16-c2; the index
+// keeps slide 2's entry and replaces 16's with the take's, each with its seconds and the fingerprint given.
+scenario('record-click-plates', { ms: 600000 }, async () => {
+  const out = await mkdtemp(join(tmpdir(), 'stage-venue-clicks-'))
+  try {
+    const index = join(out, 'public', 'plates.json')
+    await mkdir(dirname(index), { recursive: true })
+    await writeFile(index, JSON.stringify({ version: 1, plates: [
+      { slide: 2, click: 0, file: '02-plate.mp4', seconds: 4, fingerprint: 'kept' },
+      { slide: 16, click: 0, file: '16-plate.mp4', seconds: 1, fingerprint: 'old' },
+      { slide: 16, click: 2, file: '16-c2-plate.mp4', seconds: 1, fingerprint: 'old' },
+    ] }))
+    const rec = spawnSync(process.execPath, [join(STAGE, 'bin/record.mjs'), served, join(out, 'rec'), '--slides', '16', '--cold', '16', '--plate-only', '--fps', '10', '--hold', '1', '--max', '8',
+      '--size', '960x540', '--plate-index', index, '--fingerprint', '{"16":"f16"}'], { encoding: 'utf8', timeout: 600000 })
+    need(rec.status === 0, `slidev-stage-record --plate-only --plate-index failed (${rec.status}): ${(rec.stderr || rec.stdout || '').slice(-600)}`)
+    const files = (await readdir(join(out, 'rec'))).filter((f) => f.endsWith('.mp4')).sort()
+    need(files.join(' ') === '16-c1-plate.mp4 16-plate.mp4', `the take wrote ${files.join(', ') || 'nothing'}, not 16-plate.mp4 and 16-c1-plate.mp4 (a step's click a plate, a text-only click none)`)
+    const ix = JSON.parse(await readFile(index, 'utf8'))
+    const rows = ix.plates.map((e) => `${e.slide}:${e.click}:${e.file}:${e.fingerprint}`).join(' ')
+    console.log(`     record-click-plates: ${files.join(', ')}; index ${rows}`)
+    need(ix.version === 1 && rows === '2:0:02-plate.mp4:kept 16:0:16-plate.mp4:f16 16:1:16-c1-plate.mp4:f16', `the plate index is ${rows}`)
+    need(ix.plates.filter((e) => e.slide === 16).every((e) => e.seconds > 0 && e.seconds <= 8), `the take's seconds: ${ix.plates.map((e) => e.seconds).join(', ')}`)
+    const report = JSON.parse(await readFile(join(out, 'rec', 'index.json'), 'utf8'))
+    need(report.segments.some((x) => x.slide === 16 && x.clicks === 2 && x.textOnly && !x.plate), 'the edit list does not name click 2 as text only')
+  } finally { await rm(out, { recursive: true, force: true }) }
 })
 
 // A slide whose page never draws a .slidev-layout (Slidev's `layout: none`, a custom layout without the class) is not
@@ -1460,15 +1571,26 @@ scenario('clip-flag-cleared-on-unmount', {}, async () => {
 // that the tracks made later are made on (music.unlockAll). One press on slide 1 (Shift); then, by the hash alone,
 // slides 2, 12, 13, 14 and 15, and slide 15's click: each one's music plays, and the rule refuses none of it. The
 // slides beyond the next are not mounted before their turn (NEAR_ONLY), so 13's and 14's cues register after the press.
+// A track plays: its element has had a `playing` event (PLAYING_SEEN, rc.9: the event, not a currentTime reached within a
+// few seconds, which a loaded runner's fetch and decode of a cue registered after the hash change outlasted), is not paused
+// or muted, has moved and sounds above 0; 15 s for each.
+const PLAYING_SEEN = () => {
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function (...a) {
+    if (!this.__playingSeen) { this.__playingSeen = true; this.addEventListener('playing', () => { this.__playedAt = performance.now() }) }
+    return play.apply(this, a)
+  }
+}
 const TRACK_PLAYS = (name) => {
   const t = (globalThis[Symbol.for('slidev-addon-stage/music')]?.m?.tracks() || []).find((x) => x.src.endsWith(name))
   const v = t && (t.e.__nativeVolume ?? t.e.volume)
-  return t && !t.e.paused && !t.e.muted && t.e.currentTime > 0.05 && v > 0 ? { t: t.e.currentTime, v } : null
+  return t && t.e.__playedAt != null && !t.e.paused && !t.e.muted && t.e.currentTime > 0 && v > 0 ? { t: t.e.currentTime, v } : null
 }
 scenario('music-after-one-early-press', {}, async () => {
   const ctx = await context()
   await ctx.addInitScript(GESTURE_RULE)
   await ctx.addInitScript(NEAR_ONLY)
+  await ctx.addInitScript(PLAYING_SEEN)
   try {
     const page = await open(ctx, '/1')
     await sleep(1500)
@@ -1484,11 +1606,11 @@ scenario('music-after-one-early-press', {}, async () => {
       need(got, `${what} (${name}) is not playing ${ms / 1000} s on`)
       return got
     }
-    await go('2', 2); await hear('venue.ogg', 'slide 2\'s `start` music', 3000)
-    await go('12', 12); await go('13', 13); await hear('venue_cue.ogg', 'slide 13\'s clipAt music, its slide mounted after the press', 3000)
-    await go('14', 14); await hear('venue_cue2.ogg', 'slide 14\'s clipAt music, its slide mounted after the press', 3000)
-    await go('15', 15); await hear('venue_drop.ogg', 'slide 15\'s drop, crossfaded from an animation frame', 6000)
-    await go('15?clicks=1', 15); await hear('venue_click.ogg', 'slide 15\'s click file, the click not a press here', 3000)
+    await go('2', 2); await hear('venue.ogg', 'slide 2\'s `start` music', 15000)
+    await go('12', 12); await go('13', 13); await hear('venue_cue.ogg', 'slide 13\'s clipAt music, its slide mounted after the press', 15000)
+    await go('14', 14); await hear('venue_cue2.ogg', 'slide 14\'s clipAt music, its slide mounted after the press', 15000)
+    await go('15', 15); await hear('venue_drop.ogg', 'slide 15\'s drop, crossfaded from an animation frame', 15000)
+    await go('15?clicks=1', 15); await hear('venue_click.ogg', 'slide 15\'s click file, the click not a press here', 15000)
     const st = JSON.parse(await page.evaluate(MUSIC_STATE))
     const refused = st.trace.filter((l) => / REFUSED$/.test(l) && /venue/.test(l))
     console.log(`     music-after-one-early-press: one press, five tracks played; refused: ${refused.length ? refused.join('; ') : 'none'}`)
