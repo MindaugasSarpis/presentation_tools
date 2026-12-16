@@ -382,6 +382,14 @@ Done when the three units' locks, their frame-by-frame parity tests against 1.0.
 their goldens (mean 0.00) are unchanged, and `stage.js`'s fetch path covers a spec without a
 sequence that reads a data file (refused at compile until then).
 
+Done on `feat/ve-consolidate` (16 Dec 2026): `stage.js` is the one shell (`stage-forming.js` is
+gone), the state-machine interface is in `steps.js` and `sequence.js` gives it, `stateAt` is in
+`steps.js`, every look is a program (`looks.js`), the grain looks' shader is written from its parts'
+motions (`looks/grain.js`, `motions/orbit.js`, `motions/rise.js`), the gate and the probe share
+`runVisuals`, and the gate's schema check is the compiler's `validateSpec`. Kept: one rising part a
+look (the rise uniforms are the look's; the shader text for the three units is unchanged). Open: the
+Scienced target's `visibleAt` to `stateAt` and `shows` (its own branch).
+
 ## 10. The LPPM harvest and the engine fixes
 
 The full list, each with its owner and its test: `docs/visual-engine/harvest-lppm.md`. In short:
