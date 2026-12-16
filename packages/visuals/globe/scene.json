@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "1d59f02747653e0e36331efae41f9ff414857d18f22c780a3ea86d6f2e58660e",
+  "source": "c92cee26520f1b26e7854d610da1c1ea9f50ee402f6273e624c6dbe0debd488c",
   "id": "globe",
   "version": "2.0.1",
   "title": "The Earth in grains with relief, LHCb's institutes lighting from CERN outward, Vilnius last and brightest, Lithuania outlined, the projects as light travelling out of Vilnius",
@@ -264,7 +264,7 @@
   "budget": {
     "grains": 154103,
     "drawCalls": 2,
-    "frameMs": { "weak": 8, "strong": 4 },
+    "frameMs": { "weak": 8, "strong": 4, "proxy": 63 },
     "notes": "Counted in scene.lock.json: 154 103 at tier 0 and 1, 56 490 at tier 2, 28 371 at tier 3 (2.0.0 said 154 100, 56 500, 28 400, rounded). Tier 0 and 1 draw every grain (the show machine, an M-series Mac, starts at tier 1, so the designed look is kept within the stage's 160 000 there): 141 431 from the bake, 9 000 in the limb, 113 nodes, the sparks and the arcs. Tier 2 and 3 thin by the bake's ranks, each grain then larger: the land at rank < 100 and < 44 (a Poisson-disc order: even at any threshold), a line's grains at rank < 64 and < 32 (every 4th and every 8th along it); 2.0.0 sent every grain and hid the others in its shader, 2.0.1 does not send them. Two draw calls (2.0.0: three; its light and its nodes are one glow program now). `weak` is the brief's limit for a weak laptop GPU, a target, not a measurement."
   },
   "lint": {
