@@ -41,6 +41,10 @@
 //                                     (explainer.json, scene.glb, scene-contract.json, share.jpg, fallback/);
 //                                     deterministic: --pin records scene.glb's sha256, --check compares
 //                                     (docs/visuals/scienced-export.md)
+//   visuals compile ID… | --all [--check]
+//                                     a scene spec (<id>/scene.yaml, lib/engine/) → scene.json, scene.lock.json and a
+//                                     generated visual.json; --check writes nothing and exits 1 if the committed files
+//                                     are not what a fresh compile gives
 //   visuals publish ID                print the commands that upload this version's data to its
 //                                     release (it never runs them: a release is the owner's call)
 //
@@ -83,7 +87,7 @@ const SPACING = 200;   // world units between the preview's stations
 
 // Arguments: `--name value` or `--name=value`; the flags below take no value; a bare `--` (pnpm
 // forwards one to scripts) is dropped.
-const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus']);
+const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus', '--all']);
 const argv = [];
 for (const a of process.argv.slice(2)) {
   if (a === '--') continue;
@@ -676,6 +680,24 @@ if (MAIN) {
     say(`${res.dir}\n  scene.glb ${st.bytes} B (sha256 ${st.sha256.slice(0, 16)}…), ${st.points} grains in ${st.groups.length} groups, route ${route}`);
     say(`  mobile prefix: ${st.groups.reduce((s, g) => s + g.mobile, 0)} grains · theme ${theme} · ${st.extensions.join(', ')}`);
     say(`  ${res.manifest.steps.length} steps: ${res.manifest.steps.map((s) => s.id).join(', ')}`);
+  } else if (verb === 'compile') {
+    // scene specs (lib/engine/compile.mjs): no GPU, no lock; the lock file is their renderer-free golden
+    const { compileScene, writeCompiled, checkCompiled, isSpecUnit, CompileError } = await import('../lib/engine/compile.mjs');
+    const units = readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.isDirectory() && isSpecUnit(join(ROOT, d.name))).map((d) => d.name).sort();
+    const ids = flag('--all') ? units : positional();
+    if (!ids.length) fail('visuals compile ID… | --all [--check]', 2);
+    for (const id of ids) if (!units.includes(id)) fail(`${id} has no scene.yaml (the spec units: ${units.join(', ') || 'none'})`, 2);
+    let bad = 0;
+    for (const id of ids) {
+      const dir = join(ROOT, id);
+      try {
+        const { ok, files, res } = flag('--check') ? checkCompiled(dir) : { res: compileScene(dir) };
+        const t = res.lock.tiers, counts = Object.keys(t).map((k) => `${k}: ${t[k].total}`).join(', ');
+        if (flag('--check')) { if (!ok) bad++; say(`${id}@${res.scene.version}: ${ok ? 'the committed files are a fresh compile' : `NOT a fresh compile: ${Object.entries(files).filter(([, x]) => x !== 'same').map(([f, x]) => `${f} ${x}`).join(', ')} (visuals compile ${id})`}`); }
+        else { writeCompiled(dir, res); say(`${id}@${res.scene.version}: ${res.scene.parts.length} parts, grains by tier ${counts} → scene.json, scene.lock.json, visual.json`); }
+      } catch (e) { if (!(e instanceof CompileError)) throw e; bad++; say(e.message); }
+    }
+    process.exit(bad ? 1 : 0);
   } else if (verb === 'publish') {
     const [id] = positional(); if (!id) fail('visuals publish ID', 2);
     if (kindOf(byId(id)) === 'scienced') {
