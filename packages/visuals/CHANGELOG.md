@@ -1,6 +1,8 @@
 # slidev-addon-visuals
 
-## Unreleased
+## 0.11.0 (2026-12-16)
+
+One stage runtime for every spec unit; `bubble-chamber`, `pet-scanner` and `timepix-chip` as scene specs, each building 1.0.0's explainer.json and scene.glb byte for byte (the one re-pin: bubble-chamber's draft.json); the gate's hang rule judged from single frames. The units' types, object fields, steps, pins and presets are as in 0.10.0: a talk's slides need no change. The peer dependency stays `slidev-addon-stage >=1.0.0-rc.7`: the spec units' runtime uses no rc.8 or rc.9 API, and the per-frame probe the gate reads is a dev tool (`slidev-stage-shots --probe`, run from the workspace's stage).
 
 - The engine has one stage runtime (design §9, "one stage runtime"): `lib/engine/stage.js` is the shell every spec runs in (the group, the data files' fetch and its 20 s timeout, the warm-up, the pins, busy, the uniforms each frame, dispose), with a state machine behind one interface (`lib/engine/steps.js`: the steps; `lib/engine/sequence.js`: the forming sequence). `stage-forming.js` is gone. One `stateAt(states, k)` (the state with the largest key at or below k) in `steps.js`.
 - Every look is a program the shell draws the same way (`lib/engine/looks.js`). The grain looks' vertex shader (`lib/engine/looks/grain.js`) is written from the motions the parts use (`still`, `orbit` in `lib/engine/motions/orbit.js`, `rise`), not from five flags; its text is as before for the three units.
@@ -15,6 +17,7 @@
 - `form: gltf-builder`, the escape: `{ module, toggles, params }`, a module of the unit's that exports `build(g, ctx)` → `{ clips, anchors, stats? }` and writes glTF into the model after the draft. Scienced only, bare layout only. Named apart from the design's stage `builder`, whose signature differs.
 - The `orbit` geometry recipe: a camera's place round a target (az from +z toward +x, el up, d), build.mjs's `orbit()` in its order of operations.
 - The gate counts every .js, .mjs and .py file in a unit's folder and below as its code (a gltf-builder's module and what it imports), added and removed ones too, and the Scienced target's libs as shared code. The budget check of the bare layout adds nodes, mesh nodes, instances and textures.
+- The gate's hang rule (no frame over 100 ms on arrival) runs on the stage: the probe check reads `probe.frames.arrivalWorstMs` from `slidev-stage-shots --probe` (slidev-addon-stage rc.9: every frame from the slide change through the camera's landing, the GPU waited for after each drawn frame) and gates it on the strong leg (d3d12, tier 0). On llvmpipe it is reported (`arrival worst … ms, not gated`) and fails nothing. A strong leg with no frame recorded (`frames.n` 0, or an older stage's `probe: true`) leaves the rule not run, a review reason. Each leg in gate.json has `arrivalWorstMs` and every preset's `frames`. README "The gate".
 - `pet-scanner` 1.0.1 and `timepix-chip` 1.0.1: scene specs in the bare layout, each with one escape (`world.mjs`, its build.mjs's code moved as it was). Their explainer.json, scene.glb and stats.json are 1.0.0's bytes; pet-scanner's scene.glb is the model published as version 1. Nothing is re-pinned. `build.mjs`, `text.mjs` and `make_draft.py` are retired (their CHANGELOGs).
 
 ## 0.10.0 (16 Dec 2026)

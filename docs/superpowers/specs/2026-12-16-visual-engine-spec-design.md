@@ -366,8 +366,29 @@ difference explained in its CHANGELOG:
    explainers (each 1.0.1, its explainer.json and scene.glb 1.0.0's bytes; bubble-chamber's draft.json re-pinned):
    bubble-chamber as one whole draft, pet-scanner and timepix-chip in the bare layout with one `gltf-builder` escape
    each (`docs/visual-engine/scienced-migration.md`). `lhcb-mesh` is left.
-3. Later: `lis-module`, `lhcb-shaded` (needs `schematic` with normals), `pentaquark`,
+3. Later: `lhcb-mesh`, `lis-module`, `lhcb-shaded` (needs `schematic` with normals), `pentaquark`,
    `pentaquark-interiors`, `augustas-flow`, `hex-board` (needs the stage's `ctx.layer()`, rc.9).
+
+**What `visuals-v0.11.0` did** (16 Dec 2026): one stage runtime (below); `bubble-chamber`,
+`pet-scanner` and `timepix-chip` 1.0.1 as specs, each building 1.0.0's explainer.json and
+scene.glb byte for byte, the one re-pin bubble-chamber's draft.json; the Scienced target's whole
+draft (`scienced.compile: draft`) and bare layout (`scienced.layout: bare`) with the `gltf-builder`
+escape (a unit's module, counted by the gate as code); geometry recipes (`polar`, `helix`, `along`,
+`entry`, `racetrack`, `shift`, `join`, `affine`, `extreme`, `orbit`); and the hang rule judged on
+the stage from `probe.frames.arrivalWorstMs` (slidev-addon-stage rc.9's `--probe`), gated on d3d12
+and reported on llvmpipe. The peer dependency stays `slidev-addon-stage >=1.0.0-rc.7`.
+
+**Left after `visuals-v0.11.0`**, each a unit still with a hand-written builder or build:
+
+- `lhcb-mesh` (Scienced, a Blender bake from Phoenix's geometry: a spec over the bake's output);
+- `lis-module` (grains sampled from the private STEP at 1 mm; the spec reads the baked samples);
+- `lhcb-shaded` (needs a `schematic` look with normals);
+- `pentaquark` and `pentaquark-interiors` (bodies of even grains, curls with depth, skins: new
+  forms and a lit look);
+- `augustas-flow` (three terraces at work, pouring into `pentaquark-channels`' field);
+- `hex-board` (photographs drawn after the stage's post-processing: needs `ctx.layer()`, in rc.9;
+  a spec target for a picture layer);
+- the Scienced target's `visibleAt` to `stateAt` and `shows` (open from the consolidation).
 
 Scene cores (`kind: core`) stay modules; a core becomes a spec only when it is next redesigned.
 
