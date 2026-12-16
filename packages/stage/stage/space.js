@@ -510,6 +510,9 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     else if (fullDraw != null) { fieldGeo.setDrawRange(0, fullDraw); fullDraw = null; }
     if (s > was) guardDowns++;
     if (s > was) dog.reset(performance.now() / 1000, { grace: 0 });   // the watchdog judges the guard's last step afresh: a full window, no grace
+    // the heat meter measures a trend at one resolution: a new baseline at the new step (a baseline taken at 0.5 made
+    // the guard's step back up read as heat: the rc.9 review's B2)
+    heat.reset(performance.now() / 1000);
     onEvent?.('guard', { stage: s, from: was, dpr: renderer.getPixelRatio() });
   }
   // the watchdog: still slow once the guard has done what it can → onEvent('slow') once (Stage.vue hands the
