@@ -22,7 +22,7 @@ The design, the inventory and the decisions are in
 | `lhcb-shaded` | 1.1.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
 | `pentaquark` | 1.1.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the skin; it gathers out of a cloud as the camera comes in (Tokyo's form, canonical; LPPM's cover) |
 | `pentaquark-interiors` | 2.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium, told apart at a glance: two bodies circling and exchanging, five in one tight skin, a c c̄ core in a wide cloud (Tokyo's forms in the cover's vocabulary; LPPM's results slide) |
-| `lhc-fcc-rings` | 1.0.0 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`) |
+| `lhc-fcc-rings` | 1.0.1 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`); a scene spec (`scene.yaml`) |
 | `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
 | `augustas-flow` | 1.0.0 | `augustas-flow` | AUGUSTAS, the architecture of the owner's ERC proposal, at work: physics tools, the agent's loop, the physicists' four gates, the provenance log; on a click its output pours into `pentaquark-channels`' field (LPPM's slide 10) |
 | `hex-board` | 1.0.1 | `hex-board`, `photo-panel` | a group of people as a honeycomb of photo tiles, year by year and by what they work on, and photographs standing in the world; drawn after the stage's post-processing, so a face keeps its photograph's colours (LPPM's slides 7 and 8) |
@@ -385,6 +385,117 @@ A new visual:
   `--max-mean 3` and `--max-share 0.02`, and only with built decks:
   `shot --dev` (the dev server) is for a quick look. Its frames differ from
   a build's by a few percent of pixels.
+
+## Scenes as specs
+
+A stage visual can be data instead of code: `<id>/scene.yaml`, checked
+against `lib/engine/scene.schema.json` and built by the engine in
+`lib/engine/` (design: `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`).
+`lhc-fcc-rings` is the first; its `scene.yaml` is the worked example.
+
+```sh
+node bin/visuals.mjs compile lhc-fcc-rings     # scene.yaml → scene.json, scene.lock.json, visual.json
+node bin/visuals.mjs compile --all --check     # exit 1 if a committed file is not a fresh compile
+node bin/visuals.mjs validate                  # also flags a scene.yaml edited after its compile
+```
+
+Edit `scene.yaml` only. The three JSON files are generated; commit them
+with it. `scene.lock.json` holds every part's grain count and the sha256
+of its grains at tiers 0–3 (budgets 300k, 160k, 60k, 30k). It is a golden
+that needs no GPU: a change to it is a change to the picture.
+
+A spec has:
+
+- `id`, `version`, `title`, `licence`, `credit`.
+- `type`: the stage type it registers. `name`: the step bus and the pins'
+  name when the object has none.
+- `seed`; `rng: part` (a stream per part, the default) or `shared` (one
+  stream in the parts' order, for a migrated builder).
+- `thin: { ref, power }`: a count at a tier is
+  `count × min(1, budget / ref) ^ power`. `thin: false` on a part keeps
+  its count.
+- `inputs`: `{ path, sha256, licence, provenance }` (JSON, up to 256 KB,
+  written into `scene.json`) or `{ data, licence, provenance }`.
+- `params`: the object's fields a talk may set, with their defaults.
+- `let`: named values worked out from params and inputs.
+- `frame`: how an input's 2D `[u, v]` becomes the object's frame
+  (`{ east: x, north: -z, scale }`).
+- `parts`, `anchors`, `steps`, `labels`, `presets`, `budget`, `lint`,
+  `targets`, `usedBy`.
+
+**Values.** These forms work wherever a part, a `let`, an anchor or a step
+takes a value:
+
+- `$name` or `$name.key` (a param or a `let`; `$pi`);
+- an input path, such as `map.rings.0.c`;
+- `-` before either negates it;
+- `{ add | mul | min | max: [a, b, …] }`, `{ sub | div: [a, b] }`,
+  `{ neg: a }`;
+- `{ polar: [r, deg] }`, `{ circle: [[cx, cy], r, rad] }`;
+- `{ or: [a, b] }`, the first that is set.
+
+The arithmetic runs in doubles, left to right, in the order written.
+References are kept in `scene.json`, so a talk's own fields still count.
+
+**Parts.** Every part has `id` (`^[a-z][a-z0-9_]{0,39}$`), `role`
+(`principle`, `context` or `label`; nothing else) and `form`. It may also
+have `look` (default `grains`), `motion`, `show: [k, …]` (the bus values
+it shows at), `thin`, `frame` and `note`. The form's own fields:
+
+| form | grains | fields |
+|---|---|---|
+| `polylines` | along an input's lines, dashed or not, jittered across | `from`, `grains`, `color`, `alpha`, `width`, `dash` (each a value or `{ per: <line field>, default, factor }`), `duty`, `size`, `y` |
+| `disc-fill` | a flat disc, even or Gaussian | `centre`, `radius`, `count`, `y`, `spread`, `color`, `alpha`, `size` |
+| `ring` | a circle, dashed, jittered; with `motion: { orbit }` going round in lanes | `centre`, `radius`, `count`, `y`, `dash: { count, duty }`, `jitter: { radial, y }`, `color`, `alpha`, `size` |
+| `column` | vertical shafts | `at` (a point or a list) or `around: { centre, radius, count, phase }`, `depth`, `top`, `count` (each), `jitter`, `taper: [a, b]`, `color`, `alpha`, `size` |
+| `cluster` | a Gaussian knot | `at`, `y`, `sigma`, `count`, `color`, `alpha`, `size` |
+
+| look | what |
+|---|---|
+| `grains` | `lib/grains.js`: a soft additive disc, a slow shallow twinkle, a near fade |
+
+| motion | what |
+|---|---|
+| `still` | the default |
+| `orbit` | `{ lap, lanes: [{ dir, color, offset }], trains, bunched, spread, jitter, alpha, flicker }`: round a `ring` in its frame's xz plane |
+
+**Steps.** A bus value picks the state with the largest key at or below
+it. A state is:
+
+- `show`: `all`, `none` or a list of part ids;
+- `fade` (seconds, default 0.8);
+- `snap: { from: [k] }`: arriving from step k, the picture is whole at
+  once;
+- `swing: { deg, period, ease, settle, pivot }`: the whole form turns to
+  and fro about a vertical axis;
+- `timeline: [{ at, show, over }]`: parts come up in order on each
+  arrival, with `api.busy` true until the last one is up.
+
+**Presets.** Presets use the library's format. A `path` may be a
+generator, which the compiler turns into keys:
+
+- `{ recipe: ease-out, from, to, over, keys, lead }`: `lead` puts the
+  first key twice at 0 s;
+- `{ recipe: dolly, from, to, over }`;
+- `{ recipe: orbit, around, deg, period }`;
+- `{ recipe: journey, stops, over, dwell }`.
+
+**The builder.** A spec unit's `builder.js` is three lines; `index.js`
+and `package.json` list it as any other:
+
+```js
+import scene from './scene.json'
+import { specUnit } from '../lib/engine/stage.js'
+export const { install, VERSION, layout } = specUnit(scene)
+```
+
+`specUnit` registers one builder under `type`, fields `['pos', 'name']`,
+and draws one `Points` per look. Its anchors are pins and stops
+(`<name>-<anchor>`). It warms hidden for three frames and returns
+`frameScale`.
+
+A new form, look or motion is engine code: a module in `lib/engine/`, its
+fields in the schema, a row in the tables above and a test.
 
 ## Working on a scene core
 

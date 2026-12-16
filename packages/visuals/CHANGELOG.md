@@ -1,5 +1,11 @@
 # slidev-addon-visuals
 
+## Unreleased
+
+- The visual engine (`lib/engine/`, design `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md` §3–§5): a stage visual as a spec, `<id>/scene.yaml`, checked against `lib/engine/scene.schema.json`. The forms (`polylines`, `disc-fill`, `ring`, `column`, `cluster`) are pure JS, so the stage and Node draw the same grains. The stage target (`specUnit(scene)`) makes a unit's builder in three lines. Path generators: `ease-out`, `dolly`, `orbit`, `journey`.
+- `visuals compile ID… | --all [--check]`: scene.yaml → `scene.json` (what the builder imports), `scene.lock.json` (every part's grains at tiers 0–3 by sha256, a golden with no GPU) and a generated `visual.json`. `visuals validate` flags a spec unit whose files were compiled from another scene.yaml.
+- `lhc-fcc-rings` 1.0.1: the first spec unit, the same grains as 1.0.0 bit for bit and frames byte for byte the same as its goldens (its CHANGELOG).
+
 ## 0.9.0 (16 Dec 2026)
 
 - A design pass on the scene cores: `bragg-peak`, `cloud-chamber`, `dipole`, `magnetic-tracks`, `spectral-xray`, `timepix`, `touch`, `trigger` and `web` 1.1.0 (each core's `CHANGELOG.md` says what changed and gives its frame times before and after). How each scene's own parts read: tones, light, edges, small things seen from afar. Nothing is added round a scene. The physics, presets, sounds and options are 1.0.0's, and so are the cameras and the timing but for two things their changelogs say: `timepix`'s camera ends lower and closer (from 17 s on), and `dipole`'s beams show through the steel sooner. A talk's wrapper changes nothing; the picture on its slide does, as each changelog says, so look at the slide and at the corners where its numbers stand. `pet-ring` stays 1.0.0. No talk's pin moves with this: the Smart technologies lecture keeps its own copies.
