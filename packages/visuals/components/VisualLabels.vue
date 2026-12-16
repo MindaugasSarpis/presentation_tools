@@ -98,7 +98,10 @@ const legendLevel = computed(() => (model.legend ? levelOf(levels, model.legend.
 .vl-legend { position: absolute; right: 1.8rem; bottom: 1.3rem; font-size: 0.66rem; line-height: 1.5; color: #cfe2ff; text-align: left; }
 .vl-legend i { display: inline-block; width: 0.62rem; height: 0.62rem; margin-right: 0.45rem; vertical-align: -0.05rem; border: 1px solid currentColor; box-sizing: border-box; }
 .vl-note { margin-top: 0.3rem; color: rgba(207, 226, 255, 0.7); font-size: 0.58rem; line-height: 1.35; }
-/* laid out, not drawn: the shots measure the boxes over the picture as it is */
+/* laid out, not drawn: the shots measure the boxes over the picture as it is. Fixed to the slide (Slidev's scaled
+   slide box is the containing block), so they stand as on a default slide whatever the slide's layout: a first slide
+   is a cover, whose centred wrapper would hold them, and the preview leaves its layout be (the frame depends on it) */
+.slidev-layout .vl.vl-measure { position: fixed; inset: 0; }
 .vl.vl-measure, .vl.vl-measure * { color: transparent !important; text-shadow: none !important; border-color: transparent !important; background: none !important; }
 .vl.vl-measure .vl-bar::after { border-top-color: transparent !important; }
 </style>

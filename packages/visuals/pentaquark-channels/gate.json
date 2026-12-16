@@ -1,7 +1,7 @@
 {
   "unit": "pentaquark-channels",
   "version": "1.0.1",
-  "at": "2026-12-16T02:50:41.450Z",
+  "at": "2026-12-16T03:06:28.993Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -57,7 +57,7 @@
     },
     "probe": {
       "status": "pass",
-      "summary": "strong pass (mean 16.67 ms; worst-frame needs the shots tool's per-frame timing; strong 3 ms) · weak pass (mean 54.8 ms; worst-frame needs the shots tool's per-frame timing; proxy 72 ms, estimate 3 ms, not gated)",
+      "summary": "strong pass (mean 16.67 ms; worst-frame needs the shots tool's per-frame timing; strong 3 ms) · weak pass (mean 55.59 ms; worst-frame needs the shots tool's per-frame timing; proxy 72 ms, estimate 3 ms, not gated)",
       "details": {
         "status": "pass",
         "legs": {
@@ -109,14 +109,14 @@
               "budget.frameMs.weak 3 ms is the estimate for a weak laptop GPU: reported, not gated"
             ],
             "worstMs": null,
-            "meanMs": 54.8,
-            "measuredMs": 55.56,
+            "meanMs": 55.59,
+            "measuredMs": 57.14,
             "presets": {
               "look": {
-                "meanMs": 55.56,
+                "meanMs": 57.14,
                 "worstMs": null,
                 "capped": false,
-                "fps": 18,
+                "fps": 17.5,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "drift": {
@@ -132,12 +132,12 @@
       }
     },
     "golden": {
-      "status": "fail",
-      "summary": "1 frame(s) off: pentaquark-channels/look.png: mean |Δluma| 2.21, 2.37 % of pixels off by > 24   OVER",
+      "status": "pass",
+      "summary": "2 frame(s) within the tolerances",
       "details": {
         "lines": [
           "pentaquark-channels/drift.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "pentaquark-channels/look.png: mean |Δluma| 2.21, 2.37 % of pixels off by > 24   OVER"
+          "pentaquark-channels/look.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
     },
@@ -149,7 +149,7 @@
       }
     }
   },
-  "verdict": "fail",
+  "verdict": "pass",
   "needsReview": true,
   "review": {
     "reasons": [
@@ -157,7 +157,7 @@
     ]
   },
   "git": {
-    "head": "b2af14f526d468e34443bfb6f8be4093cc2c8f66",
+    "head": "732e6c0421b6fe0569be07a19e2e458c32497d3f",
     "base": null
   },
   "render": true

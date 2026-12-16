@@ -275,8 +275,9 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
       // a preset may carry `clicks: { 1: { name: step } }` (the slide gets that many clicks and a <StageSteps>) and
       // `body` (what a talk's slide puts over the visual: its labels' components), so a click's movement and the
       // words can be shot and recorded here as a talk shows them (augustas-flow)
-      // a spec unit's words, laid out and not drawn, so a shot measures their boxes (labels.json) over its picture
-      slides.push({ space, steps, clicks: p.clicks || null, body: p.body || words, comment: `${v.id}@${v.version} · ${pid}: ${p.note || ''}` });
+      // a spec unit's words, laid out and not drawn, so a shot measures their boxes (labels.json) over its picture;
+      // they leave the slide's layout as it was (a first slide is a cover: its frame differs from a default slide's)
+      slides.push({ space, steps, clicks: p.clicks || null, body: p.body || '', words: p.body ? '' : words, comment: `${v.id}@${v.version} · ${pid}: ${p.note || ''}` });
       index.push({ slide: slides.length, id: v.id, version: v.version, preset: pid });
     }
   });
@@ -304,7 +305,7 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
     const fm = [`space: ${JSON.stringify(s.space)}`, `steps: ${JSON.stringify(s.steps)}`];
     if (s.clicks) fm.push(`clicks: ${Math.max(...Object.keys(s.clicks).map(Number))}`);
     if (s.clicks || s.body) fm.push('layout: default');   // a deck's first slide is a cover otherwise, which centres what the body holds
-    const body = [...(s.clicks ? [`<StageSteps :set='${JSON.stringify(s.steps)}' :clicks='${JSON.stringify(s.clicks)}' />`] : []), ...(s.body ? [s.body] : [])];
+    const body = [...(s.clicks ? [`<StageSteps :set='${JSON.stringify(s.steps)}' :clicks='${JSON.stringify(s.clicks)}' />`] : []), ...(s.body ? [s.body] : []), ...(s.words ? [s.words] : [])];
     if (i === 0) md.push(...head, ...fm, '---', '', `<!-- ${s.comment} -->`, ...body, '');
     else md.push('---', ...fm, '---', '', `<!-- ${s.comment} -->`, ...body, '');
   });
