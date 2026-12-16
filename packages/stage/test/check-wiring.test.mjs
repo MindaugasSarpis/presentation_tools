@@ -1,0 +1,157 @@
+// slidev-stage-check's wiring warnings (rc.9, the LPPM harvest's W1 and W3) and the builder types an addon
+// declares in its package.json (E13).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkStage, addonTypes, main as checkMain, REACH } from '../bin/check.mjs';
+
+const warned = (r, code) => r.issues.filter((p) => p.code === code);
+
+// ---- W1: a station's look.target written in world coordinates --------------------------------
+test('absolute-look-target on LPPM\'s station shapes: pos [400,0,0] with target [400,0,0] warns; target [0,-0.2,0] does not', () => {
+  assert.equal(REACH, 30);
+  const space = (target) => ({ stations: [{ id: 'hero', pos: [0, 0, 0], look: { dist: 9 } }, { id: 'lhcb', pos: [400, 0, 0], look: { dist: 12, target } }] });
+  const deck = '---\ntitle: t\n---\n# a\n';
+  const w = warned(checkStage({ space: space([400, 0, 0]), deck }), 'absolute-look-target');
+  assert.equal(w.length, 1);
+  assert.equal(w[0].level, 'warning');
+  assert.equal(w[0].station, 'lhcb');
+  // both readings: what the engine does (pos + target) and what was meant (the target as a place)
+  assert.match(w[0].msg, /lhcb: look\.target \[400, 0, 0\] is an offset from pos \[400, 0, 0\]: the camera looks at \[800, 0, 0\], 400 from the station/);
+  assert.match(w[0].msg, /read as a place it is 0 from pos/);
+  assert.match(w[0].msg, /write \[0, 0, 0\]/);
+  assert.deepEqual(warned(checkStage({ space: space([0, -0.2, 0]), deck }), 'absolute-look-target'), []);
+  // a long offset that is not near pos as a place either (a station looking far off on purpose): no warning
+  assert.deepEqual(warned(checkStage({ space: space([0, 0, 60]), deck }), 'absolute-look-target'), []);
+  // a station at the origin: a target is the same read either way
+  const origin = { stations: [{ id: 'o', pos: [0, 0, 0], look: { dist: 9, target: [0, 1, 0] } }] };
+  assert.deepEqual(warned(checkStage({ space: origin, deck }), 'absolute-look-target'), []);
+  // the limit: an offset just past reach, as a place just inside it
+  const edge = { stations: [{ id: 'e', pos: [100, 0, 0], look: { dist: 9, target: [100 - 29.9, 0, 0] } }] };
+  assert.equal(warned(checkStage({ space: edge, deck }), 'absolute-look-target').length, 1);
+  assert.equal(checkStage({ space: space([400, 0, 0]), deck }).problems.length, 0);   // a warning, not a failure
+});
+
+// ---- W3: a stepped form left on ---------------------------------------------------------------
+// LPPM: the board on at slide 7 (the team station), the camera at the globe on slide 9 without `team: 0`.
+const W3_SPACE = { stations: [
+  { id: 'team', pos: [0, 0, 0], look: { dist: 10 }, objects: [{ type: 'board', name: 'team', pos: [0, 0, 0] }] },
+  { id: 'globe', pos: [200, 0, 0], look: { dist: 12 }, objects: [{ type: 'globe', pos: [0, 0, 0] }] },
+  { id: 'far', pos: [2000, 0, 0], look: { dist: 12 } },
+] };
+const w3deck = (nine, ten = 'space: { at: globe }') => [
+  '---', 'title: t', '---', '# 1',
+  ...[2, 3, 4, 5, 6].flatMap((n) => ['---', 'space: { at: globe }', '---', `# ${n}`]),
+  '---', 'space: { at: team }', 'steps: { team: 1 }', '---', '# 7',
+  '---', 'space: { at: team }', '---', '# 8',
+  '---', nine, '---', '# 9',
+  '---', ten, '---', '# 10',
+].join('\n') + '\n';
+const own = { board: ['pos'], globe: ['pos'] };
+
+test('step-left-on names the slide that set it: the board on at slide 7, the camera at the globe on slide 9 without team: 0 warns on 9; with it, none', () => {
+  const r = checkStage({ space: W3_SPACE, deck: w3deck('space: { at: globe }'), deckOwn: own });
+  const w = warned(r, 'step-left-on');
+  assert.equal(w.length, 1);
+  assert.equal(w[0].slide, 9);
+  assert.equal(w[0].level, 'warning');
+  assert.match(w[0].msg, /^slide 9: steps\.team is 1 since slide 7: its board at station team stands 200 from where the camera looks/);
+  assert.match(w[0].msg, /set team: 0 on slide 9/);
+  assert.match(w[0].msg, /also on slide 10/);                             // one warning per form left on, the later slides named
+  assert.equal(r.problems.length, 0);
+  // put away on 9: nothing
+  assert.deepEqual(warned(checkStage({ space: W3_SPACE, deck: w3deck('space: { at: globe }\nsteps: { team: 0 }'), deckOwn: own }), 'step-left-on'), []);
+  // by a <StageSteps :set> in the slide's body too
+  const body = w3deck('space: { at: globe }').replace('# 9', '# 9\n\n<StageSteps :set="{ team: 0 }" />');
+  assert.deepEqual(warned(checkStage({ space: W3_SPACE, deck: body, deckOwn: own }), 'step-left-on'), []);
+  // slide 8 looks at the board it is on: no warning there; a slide that turns it on itself, wherever it looks: none
+  const self = w3deck('space: { at: globe }\nsteps: { team: 2 }');
+  assert.deepEqual(warned(checkStage({ space: W3_SPACE, deck: self, deckOwn: own }), 'step-left-on').map((p) => p.slide), [10]);
+  // past the far plane (400 from the camera) the form is not drawn: no warning
+  assert.deepEqual(warned(checkStage({ space: W3_SPACE, deck: w3deck('space: { at: far }', 'space: { at: far }'), deckOwn: own }), 'step-left-on'), []);
+  // a slide without a pose keeps the slide before's camera: 10 with no space after 9 at the globe warns on 9 (10 named with it)
+  const carried = checkStage({ space: W3_SPACE, deck: w3deck('space: { at: globe }', 'title: ten'), deckOwn: own });
+  assert.deepEqual(warned(carried, 'step-left-on').map((p) => p.slide), [9]);
+  assert.match(warned(carried, 'step-left-on')[0].msg, /also on slide 10/);
+});
+
+test('step-left-on reads where a slide ends: its path\'s last key, else its last stop', () => {
+  const space = { stations: [
+    { id: 'team', pos: [0, 0, 0], look: { dist: 10 }, objects: [{ type: 'board', name: 'team', pos: [0, 0, 0] }, { type: 'orbs', pos: [0, 0, 0], items: [{ id: 'm', pos: [1, 0, 0] }] }] },
+    { id: 'globe', pos: [200, 0, 0], look: { dist: 12 } },
+  ] };
+  const deck = (nine) => ['---', 'title: t', '---', '# 1', '---', 'space: { at: team }', 'steps: { team: 1 }', '---', '# 2', '---', nine, '---', '# 3'].join('\n') + '\n';
+  const own2 = { board: ['pos'], orbs: ['pos'] };
+  // starts at the team, flies to the globe: warns
+  assert.equal(warned(checkStage({ space, deck: deck('space: { at: team, path: [[0, { at: team }], [4, { at: globe }]] }'), deckOwn: own2 }), 'step-left-on').length, 1);
+  // starts at the globe, ends at the team: none
+  assert.equal(warned(checkStage({ space, deck: deck('space: { at: globe, path: [[0, { at: globe }], [4, { at: team }]] }'), deckOwn: own2 }), 'step-left-on').length, 0);
+  // at the globe, its stop at the team's orb: ends near the board, none
+  assert.equal(warned(checkStage({ space, deck: deck('space: { at: globe, stops: [m] }'), deckOwn: own2 }), 'step-left-on').length, 0);
+});
+
+// ---- E13: the types an addon declares ---------------------------------------------------------
+function deckDir(addons) {
+  const dir = mkdtempSync(join(tmpdir(), 'stage-check-addon-'));
+  mkdirSync(join(dir, 'public/data'), { recursive: true });
+  writeFileSync(join(dir, 'public/data/space.json'), JSON.stringify({ stations: [{ id: 'home', pos: [0, 0, 0], look: { dist: 9 }, objects: [
+    { type: 'globe', pos: [0, 0, 0], arcs: [] }, { type: 'hex-board', pos: [0, 0, 0], radius: 20 },
+  ] }] }));
+  const head = addons ? `addons:\n${addons.map((a) => `  - ${a}`).join('\n')}\n` : '';
+  writeFileSync(join(dir, 'deck.md'), `---\n${head}stage:\n  space: data/space.json\n---\n\n# one\n\n---\nspace: { at: home, dist: 5 }\n---\n\n# two\n`);
+  // an addon from the registry, installed beside the deck's package (one directory up, as a workspace hoists it)
+  mkdirSync(join(dir, 'node_modules/slidev-addon-visuals'), { recursive: true });
+  writeFileSync(join(dir, 'node_modules/slidev-addon-visuals/package.json'), JSON.stringify({ name: 'slidev-addon-visuals',
+    'slidev-stage': { types: [{ type: 'globe', fields: ['pos', 'arcs'] }, { type: 'hex-board', fields: ['pos'], enterable: true }] } }));
+  // an addon by path, and one with no declaration (the stage itself)
+  mkdirSync(join(dir, 'addons/local'), { recursive: true });
+  writeFileSync(join(dir, 'addons/local/package.json'), JSON.stringify({ name: 'local', 'slidev-stage': { types: [{ type: 'beacon', fields: ['pos', 'colour'] }] } }));
+  mkdirSync(join(dir, 'node_modules/slidev-addon-stage'), { recursive: true });
+  writeFileSync(join(dir, 'node_modules/slidev-addon-stage/package.json'), JSON.stringify({ name: 'slidev-addon-stage' }));
+  return dir;
+}
+const runJson = (args) => {
+  const out = [], log = console.log, err = console.error;
+  console.log = (s) => out.push(s); console.error = () => {};
+  let code;
+  try { code = checkMain([...args, '--json']); } finally { console.log = log; console.error = err; }
+  return { code, r: JSON.parse(out.join('\n')) };
+};
+
+test('types from an addon\'s package.json are known: a deck with addons: [slidev-addon-visuals] and no --types has no unknown-type', () => {
+  const bare = deckDir(null);
+  const dir = deckDir(['slidev-addon-stage', 'visuals', './addons/local']);
+  try {
+    const before = runJson([bare]);
+    assert.deepEqual(before.r.problems.filter((p) => p.code === 'unknown-type').map((p) => p.msg.match(/type ([\w-]+)/)[1]), ['globe', 'hex-board']);
+    const { code, r } = runJson([dir]);
+    assert.deepEqual(r.problems.filter((p) => p.code === 'unknown-type'), []);
+    assert.equal(code, 0);
+    assert.deepEqual(r.stats.addonTypes, { globe: 'slidev-addon-visuals', 'hex-board': 'slidev-addon-visuals', beacon: './addons/local' });
+    // its enterable mark is read: the camera at dist 5 inside the board's radius 20 is not warned about
+    assert.deepEqual(r.problems.filter((p) => p.code === 'camera-inside-form'), []);
+    // the fields are the addon's: an object without one is missing it
+    writeFileSync(join(dir, 'public/data/space.json'), JSON.stringify({ stations: [{ id: 'home', pos: [0, 0, 0], look: { dist: 9 }, objects: [{ type: 'globe', pos: [0, 0, 0] }] }] }));
+    const miss = runJson([dir]);
+    assert.equal(miss.code, 1);
+    assert.match(miss.r.problems.find((p) => p.code === 'missing-field').msg, /globe: missing arcs/);
+  } finally { rmSync(bare, { recursive: true, force: true }); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('addonTypes: by name (slidev-addon-<name> too), by path; a missing addon or a bad declaration is said, not thrown', () => {
+  const dir = deckDir(null);
+  try {
+    writeFileSync(join(dir, 'addons/bad.json'), '');
+    mkdirSync(join(dir, 'addons/bad'));
+    writeFileSync(join(dir, 'addons/bad/package.json'), JSON.stringify({ 'slidev-stage': { types: [{ fields: ['pos'] }, { type: 'ok' }, { type: 'x', fields: 'pos' }] } }));
+    const a = addonTypes(dir, ['visuals', './addons/local', './addons/bad', 'nowhere', './addons/none']);
+    assert.deepEqual(a.types, { globe: ['pos', 'arcs'], 'hex-board': ['pos'], beacon: ['pos', 'colour'], ok: ['pos'] });
+    assert.deepEqual(a.enterable, ['hex-board']);
+    assert.deepEqual(a.from, { globe: 'slidev-addon-visuals', 'hex-board': 'slidev-addon-visuals', beacon: './addons/local', ok: './addons/bad' });
+    assert.deepEqual(a.unread, ['./addons/bad: a type without a name', './addons/bad: x: fields is not a list of names']);
+    assert.deepEqual(addonTypes(dir, null), { types: {}, enterable: [], from: {}, unread: [] });
+    assert.deepEqual(addonTypes(dir, 'visuals').from, { globe: 'slidev-addon-visuals', 'hex-board': 'slidev-addon-visuals' });   // one addon written as a word
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
