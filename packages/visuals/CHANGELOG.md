@@ -10,6 +10,7 @@ Shots as specs and `visuals render` (design §13, `docs/superpowers/specs/2026-1
 - `sounds/<id>/sound.yaml` and `visuals sound`: `lhcb-boom` and `lhcb-riser` (LPPM's `lhcb_boom.py` ported, its WAVs byte for byte), `starfire` (Scott Buckley's master, CC BY 4.0, a private-cache input; the one Karjera's `starfire_bed.py` was run on, byte for byte).
 - Shots: `test-rings` (the pipeline's proof) and `lppm-finale` (LPPM's finale from lis-module, lhcb-shaded and lhc-fcc-rings, compared with lhcb_to_fcc6.mp4 and starfire_lhcb.m4a; what the library lacks for it is in its `missing`).
 - `components/ShotCues.vue`.
+- `visuals catalogue [list|search WORDS|show ID|build]`: units, shots, sounds, the talks' clips and the curated finales and sounds (`catalogue/accepted.yaml`) searchable, with `catalogue/index.json` and `index.html` and a preview per entry. README, "Catalogue".
 
 ## 0.11.0 (2026-12-16)
 

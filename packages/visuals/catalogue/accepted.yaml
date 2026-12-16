@@ -1,0 +1,141 @@
+# The curated list: finales and sounds the owner looked at, and what became of them.
+# Source: outreach_talks talks/2026_12_21_LPPM/CLAUDE.md (origin/main) and the talk's commits.
+# Quotes are the owner's words on taste only, as that file quotes them.
+#
+# An entry: type (clip | sound), file (the name; for a sound kept in git: name@commit),
+# status (accepted | superseded | current), date, note, owner (words quoted), talk, release,
+# at (the second of the event a still is taken at), source ({commit, path}: where a sound's bytes are,
+# in the talks repo), licence, credit, tags, title.
+# The clips merge into the manifest's clip of the same name (which adds the talks that play it).
+entries:
+  - type: clip
+    file: lhcb_to_fcc2.mp4
+    title: LHCb to FCC, the first take of the outlook clip (SciFi module, flag to grains, the detector, the rings)
+    status: superseded
+    date: 2026-12-02
+    talk: 2026_12_02_LDFK
+    release: videos-2026-12-21-lppm
+    tags: [finale, lhcb, fcc, slow-motion]
+    note: The clip the library's lhc-fcc-rings goes on live after (Karjera's accel slide); LDFK played it. Superseded for the LPPM finale by lhcb_to_fcc6.mp4 (16 Dec).
+    licence: The owner's own render
+    credit: ""
+  - type: clip
+    file: lhcb_to_fcc3.mp4
+    title: LHCb to FCC, take 3 of the LPPM finale
+    status: superseded
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    release: videos-2026-12-21-lppm
+    tags: [finale, lhcb, fcc]
+    note: The first re-take of the finale in the 16 Dec series (fcc3 to fcc6, four versions in 6 h 17 min). Superseded by lhcb_to_fcc6.mp4.
+    licence: The owner's own render
+  - type: clip
+    file: lhcb_to_fcc4.mp4
+    title: LHCb to FCC, take 4 of the LPPM finale (the crossing at 17.42 s)
+    status: superseded
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    release: videos-2026-12-21-lppm
+    at: 17.42
+    tags: [finale, lhcb, fcc, crossing]
+    note: In this cut the crossing was at 17.42 s, where the hit had been put on the debris' first bloom, not on the bunch crossing. Superseded by lhcb_to_fcc6.mp4.
+    owner: "Boom is nice but it was not on bunch crossing but on first interaction with detector. I want slowmo effect and the sound on bunch crossing"
+    licence: The owner's own render
+  - type: clip
+    file: lhcb_to_fcc5.mp4
+    title: LHCb to FCC, take 5 of the LPPM finale (the slow motion, the wide camera)
+    status: superseded
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    release: videos-2026-12-21-lppm
+    tags: [finale, lhcb, fcc, slow-motion]
+    note: The first take with the collision in slow motion; the wide camera read as a stall. Superseded by lhcb_to_fcc6.mp4.
+    licence: The owner's own render
+  - type: clip
+    file: lhcb_to_fcc6.mp4
+    title: LHCb to FCC, the LPPM finale (49.4 s, silent; the SciFi module, the whole detector, the push in, the collision in slow motion)
+    status: accepted
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    release: videos-2026-12-21-lppm
+    at: 18.08
+    tags: [finale, lhcb, fcc, slow-motion, crossing]
+    note: The bunches meet at 18.08 s with the camera 8 units away and the world at a twelfth of its speed; the debris' first bloom 22.22 s. The owner on the timing and animation after the deploy of 7a50874, "zooming in is really good".
+    owner: "timing and animation is all good, zooming in is really good"
+    licence: The owner's own render
+  - type: sound
+    file: starfire_lhcb.m4a
+    title: Starfire mixed to the finale's clock (crescendo, riser, silence, the boom on the crossing, the arrival on the debris)
+    status: current
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    source: {commit: "origin/main", path: talks/2026_12_21_LPPM/public/audio/starfire_lhcb.m4a}
+    tags: [finale, music, starfire]
+    note: Plays under lhcb_to_fcc6.mp4 on slides 14 and 15. After the owner's "don't quiet the soundtrack that much, it's a bit of a jump" the music dips 4 dB under the riser (was 10), -9 dB before the hit (was silence) and returns from -6 dB (was from silence). The track is Starfire, Karjera's starfire_finale.m4a, the master's cut.
+    owner: "don't quiet the soundtrack that much, it's a bit of a junp"
+    licence: CC BY 4.0
+    credit: Scott Buckley, "Starfire"
+  - type: sound
+    file: starfire_bed.m4a
+    title: Starfire's quiet bed under the LPPM slides from the globe on
+    status: current
+    date: 2026-12-08
+    talk: 2026_12_21_LPPM
+    source: {commit: "origin/main", path: talks/2026_12_21_LPPM/public/audio/starfire_bed.m4a}
+    tags: [music, starfire, bed]
+    note: The bed the finale's mix returns to sample for sample after about 12 s.
+    licence: CC BY 4.0
+    credit: Scott Buckley, "Starfire"
+  - type: sound
+    file: lhcb_boom@7a8b287.wav
+    title: Boom, first version (on the detector slide)
+    status: superseded
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    source: {commit: "7a8b287", path: talks/2026_12_21_LPPM/audio/lhcb_boom.wav}
+    tags: [finale, boom]
+    note: Rejected as too short.
+    owner: "boom is too short and not substantial, no suspence"
+    licence: Synthesised for the talk (scripts/lhcb_boom.py), MIT
+  - type: sound
+    file: lhcb_boom@9e081e1.wav
+    title: Boom 6.5 s, the 85 to 31 Hz body with saturated partials, the thud and the roll (also the bytes of e390c4a and 7a50874)
+    status: superseded
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    source: {commit: "9e081e1", path: talks/2026_12_21_LPPM/audio/lhcb_boom.wav}
+    tags: [finale, boom]
+    note: The version the owner called nice; first placed on the debris' first interaction with the detector, then put on the bunch crossing (7a50874). Replaced by the 12 s boom after the owner asked for a slightly longer one.
+    owner: "Boom is nice but it was not on bunch crossing but on first interaction with detector"
+    licence: Synthesised for the talk (scripts/lhcb_boom.py), MIT
+  - type: sound
+    file: lhcb_boom@b0bb078.wav
+    title: Boom in Tokyo's style (the low glide)
+    status: superseded
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    source: {commit: "b0bb078", path: talks/2026_12_21_LPPM/audio/lhcb_boom.wav}
+    tags: [finale, boom, tokyo]
+    note: Tried between 7a8b287 and 9e081e1, then dropped for 9e081e1's.
+    licence: Synthesised for the talk, MIT
+  - type: sound
+    file: lhcb_boom@8917644.wav
+    title: Boom 12 s, on the bunch crossing, carrying on under the music (the body decays over 0.8 and 3.4 s, the roll over about 5.5 s, a 7 s room)
+    status: current
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    source: {commit: "8917644", path: talks/2026_12_21_LPPM/audio/lhcb_boom.wav}
+    tags: [finale, boom, crossing]
+    note: Made after "a slightly longer boom sound"; the talk's notes record no verdict on it yet. Stands clear of the music for about 2 s and stays 4-8 dB under it to 9 s.
+    owner: "a slightly longer boom sound"
+    licence: Synthesised for the talk (scripts/lhcb_boom.py), MIT
+  - type: sound
+    file: lhcb_riser@8917644.wav
+    title: Riser, noise swept 70 to 700 Hz with a sine rising 30 to 62 Hz, ending on the crossing
+    status: current
+    date: 2026-12-16
+    talk: 2026_12_21_LPPM
+    source: {commit: "8917644", path: talks/2026_12_21_LPPM/audio/lhcb_riser.wav}
+    tags: [finale, riser]
+    note: The riser as played with the current boom (the bytes changed at 8917644).
+    licence: Synthesised for the talk (scripts/lhcb_boom.py), MIT

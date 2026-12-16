@@ -1,0 +1,3945 @@
+{
+  "schema": 1,
+  "talksRef": "/home/mindaugas_wsl/claude_sessions/outreach_talks origin/main",
+  "counts": {
+    "unit:stage": 9,
+    "unit:core": 10,
+    "unit:scienced": 4,
+    "clip": 108,
+    "sound": 7
+  },
+  "entries": [
+    {
+      "id": "augustas-flow",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.0",
+      "title": "AUGUSTAS, the architecture of the owner's ERC proposal, as a world at work: deterministic physics tools, the agent's loop, the physicists' four gates, the provenance log; its output pours into the field of pentaquark search channels",
+      "budget": {
+        "grains": 88000,
+        "drawCalls": 2,
+        "frameMs": 3.3
+      },
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "The words and the structure are the proposal's own architecture figure, as the talks already show it (outreach_talks, public); nothing to license. Code: MIT.",
+      "credit": "",
+      "tags": [
+        "stage",
+        "augustas-flow"
+      ],
+      "notes": "slide 10, before and through its click (was setup/AugustasFlow.vue, an SVG); talk on 21 Dec 2026",
+      "goldens": [
+        "click.png",
+        "drift.png",
+        "field.png",
+        "look.png",
+        "still.png"
+      ],
+      "thumb": "thumbs/augustas-flow.jpg"
+    },
+    {
+      "id": "bragg-peak",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.1.0",
+      "title": "One block of tissue, X-rays in the upper lane and protons in the lower: the X-ray dose highest under the surface and leaving through the far side, the protons' Bragg peak in the tumour 16 cm deep",
+      "budget": {
+        "drawCalls": 2,
+        "instances": 941,
+        "frameMs": 9.3,
+        "gpuFrameMs": 1.6
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<BraggScene fallback=\"/figures/medaustron-synchrotron.jpg\" /> with two kit-labels over it, \"X-rays\" at top 22 % and \"protons\" at top 66 %",
+      "goldens": [
+        "beams.png",
+        "block.png",
+        "building.png",
+        "dose.png"
+      ],
+      "thumb": "thumbs/bragg-peak.jpg"
+    },
+    {
+      "id": "bubble-chamber",
+      "type": "unit",
+      "kind": "scienced",
+      "version": "1.0.1",
+      "title": "How a bubble chamber photographs particles: a Scienced explainer (14 steps, native meshes)",
+      "budget": {},
+      "usedBy": [
+        "scienced.org"
+      ],
+      "licence": "Original model, code and text (MIT, as this repository). The facts are from the pages in scienced.sources (facts.md quotes them); no third-party geometry.",
+      "credit": "None needed: an original model, its text from the sources listed",
+      "tags": [
+        "scienced",
+        "scienced"
+      ],
+      "notes": "published explainer, v1, public",
+      "goldens": [
+        "an-event.png",
+        "legacy.png",
+        "magnetic-field.png",
+        "overview.png"
+      ],
+      "thumb": "thumbs/bubble-chamber.jpg"
+    },
+    {
+      "id": "cloud-chamber",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.1.0",
+      "title": "Inside a cloud chamber: supersaturated vapour, a charged particle ionises the gas, droplets grow on the ions into a beaded track; pulling back, alpha, electron and muon tracks as in a real chamber",
+      "budget": {
+        "drawCalls": 6,
+        "instances": 16396,
+        "frameMs": 8,
+        "gpuFrameMs": 0.9
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<CloudChamberScene fallback=\"/figures/wilson-cloud-chamber-apparatus.jpg\" />",
+      "goldens": [
+        "alpha.png",
+        "chamber.png",
+        "droplets.png",
+        "ionisation.png",
+        "track.png",
+        "vapour.png"
+      ],
+      "thumb": "thumbs/cloud-chamber.jpg"
+    },
+    {
+      "id": "dipole",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.1.0",
+      "title": "An LHC two-in-one dipole: the cross-section (coils, yoke, two pipes, opposite fields), counter-running bunches, then the pull-back to the ring's arc",
+      "budget": {
+        "drawCalls": 9,
+        "instances": 2470,
+        "frameMs": 16.1,
+        "gpuFrameMs": 1
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<DipoleScene fallback=\"/figures/lhc-tunnel-dipoles-2021.jpg\" /> with <BigNumber value=\"1,232\" unit=\"dipoles, 15 m each\" at=\"tr\" count />",
+      "goldens": [
+        "arc.png",
+        "bunches.png",
+        "cut.png",
+        "field.png",
+        "neighbours.png",
+        "tube.png"
+      ],
+      "thumb": "thumbs/dipole.jpg"
+    },
+    {
+      "id": "globe",
+      "type": "unit",
+      "kind": "stage",
+      "version": "2.0.1",
+      "title": "The Earth in grains with relief, LHCb's institutes lighting from CERN outward, Vilnius last and brightest, Lithuania outlined, the projects as light travelling out of Vilnius",
+      "budget": {
+        "grains": 154103,
+        "drawCalls": 2,
+        "frameMs": {
+          "weak": 8,
+          "strong": 4,
+          "proxy": 63
+        }
+      },
+      "usedBy": [
+        "2026_12_21_LPPM",
+        "2026_00_00_MasterTalk",
+        "2026_10_23_Innoday",
+        "2026_11_18_Tokyo, 2026_12_02_Licejus"
+      ],
+      "licence": "Data: public domain (Natural Earth; NOAA ETOPO5); LHCb institutes' places from CERN's Greybook (public listing, city level), 15 of them located with OpenStreetMap Nominatim (© OpenStreetMap contributors, ODbL). Code: MIT.",
+      "credit": "Natural Earth (public domain); relief: NOAA ETOPO5 (public domain); LHCb institutes: CERN Greybook; places: Natural Earth and © OpenStreetMap contributors",
+      "tags": [
+        "stage",
+        "globe"
+      ],
+      "notes": "`type: globe` in public/data/space.json (the library's, since globe 2.0.0; before: setup/globe.js as `collab-globe` with its own data); slides 6 and 9 · setup/globe.js @ 9ea9c10 (LPPM's ancestor) with Innoday's 1:50m globe.json · the original setup/globe.js (df30e62) with a photo and a latch; delivered · their own copy (Tokyo's: a tour, a strand, a pentaquark) and Innoday's globe.json with 3 cities and Japan at 1:10m",
+      "goldens": [
+        "arcs-wide.png",
+        "arcs.png",
+        "europe.png",
+        "wide.png"
+      ],
+      "thumb": "thumbs/globe.jpg"
+    },
+    {
+      "id": "hex-board",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.1",
+      "title": "A group of people as a honeycomb of photo tiles, year by year and by what they work on, and photographs that stand in the world",
+      "budget": {
+        "grains": 0,
+        "drawCalls": 24,
+        "frameMs": 2
+      },
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "Procedural (no data): the test pictures and the sample board are made in the unit. Code: MIT. A deck's own portraits and photographs are the deck's.",
+      "credit": "",
+      "tags": [
+        "stage",
+        "hex-board",
+        "photo-panel"
+      ],
+      "notes": "slides 7 and 8 (the group's board, the students' photographs); its DOM <HexTeam> stays as the fallback",
+      "goldens": [
+        "first-year.png",
+        "focus-a.png",
+        "focus-b.png",
+        "focus-c.png",
+        "look.png",
+        "photos.png",
+        "to-photos.png"
+      ],
+      "thumb": "thumbs/hex-board.jpg"
+    },
+    {
+      "id": "lhc-fcc-rings",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.1",
+      "title": "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains",
+      "budget": {
+        "grains": 131474,
+        "drawCalls": 1,
+        "frameMs": {
+          "strong": 4,
+          "proxy": 68
+        }
+      },
+      "usedBy": [
+        "2026_10_26_UzsikraukKarjerai",
+        "2026_12_21_LPPM"
+      ],
+      "licence": "The map is derived from OpenStreetMap (ODbL 1.0: the tunnels, the lake's shores, the border, the river) and Natural Earth (public domain). A deck that shows it credits OpenStreetMap.",
+      "credit": "Map data © OpenStreetMap contributors; Natural Earth",
+      "tags": [
+        "stage",
+        "lhc-fcc-rings"
+      ],
+      "notes": "its own setup/accel.js (`accel`), live on slide 16; recorded as Licėjus' close2.mp4, cut by LDFK to lhcb_to_fcc2.mp4 · slide 14 after its clip (lhcb_to_fcc2.mp4) and the credits slide; talk on 21 Dec 2026",
+      "goldens": [
+        "after.png",
+        "clip-end.png",
+        "drift.png",
+        "look.png"
+      ],
+      "thumb": "thumbs/lhc-fcc-rings.jpg"
+    },
+    {
+      "id": "lhcb-mesh",
+      "type": "unit",
+      "kind": "scienced",
+      "version": "1.0.0",
+      "title": "The LHCb detector as plain meshes: a Scienced explainer that every shipped Scienced viewer draws (3 steps)",
+      "budget": {},
+      "usedBy": [
+        "scienced.org",
+        "2026_10_23_Innoday"
+      ],
+      "licence": "GPL-3.0 (the model: derived from LHCb's DD4hep geometry, (c) CERN for the benefit of the LHCb Collaboration, through HSF Phoenix's glTF, Apache-2.0; the person: Blender Human Base Meshes, CC0); see input/NOTICE.txt. The model is not committed or hosted here: Scienced stores the published one. Code: MIT.",
+      "credit": "LHCb detector geometry (c) CERN for the benefit of the LHCb Collaboration, GPL-3.0, via HSF Phoenix",
+      "tags": [
+        "scienced",
+        "scienced"
+      ],
+      "notes": "published explainer, v3-v4, public · the decimated mesh (its lhcb-mesh.glb) in its close",
+      "goldens": [
+        "scifi.png",
+        "side-approach.png",
+        "side.png"
+      ],
+      "thumb": "thumbs/lhcb-mesh.jpg"
+    },
+    {
+      "id": "lhcb-shaded",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.1.0",
+      "title": "LHCb's Run 3 detector as shaded grains (face normals, bright edges) with a person for scale: Innoday's",
+      "budget": {
+        "grains": 471120,
+        "drawCalls": 3,
+        "frameMs": 10
+      },
+      "usedBy": [
+        "2026_10_23_Innoday",
+        "2026_12_21_LPPM",
+        "2026_10_26_UzsikraukKarjerai",
+        "2026_11_18_Tokyo, 2026_12_02_Licejus"
+      ],
+      "licence": "GPL-3.0 (the data: derived from LHCb's DD4hep geometry, (c) CERN for the benefit of the LHCb Collaboration, through HSF Phoenix's glTF, Apache-2.0; the person: Blender Human Base Meshes, CC0). A deck that shows it carries the NOTICE's credit. Code: MIT.",
+      "credit": "LHCb detector geometry (c) CERN for the benefit of the LHCb Collaboration, GPL-3.0, via HSF Phoenix",
+      "tags": [
+        "stage",
+        "lhcb-shaded"
+      ],
+      "notes": "the original setup/detector.js (`detector`) and these data files; delivered 23 Oct 2026 · setup/idetector.js (`idetector`) and the same data; slides 12-13 (the owner, 8 Dec: 'the previous version was better in innoday') · its own detector.js (114 diff lines from Innoday's), mesh mode · setup/takes/detector.js (Karjera's), only for recording plates and clips",
+      "goldens": [
+        "scifi.png",
+        "side-approach.png",
+        "side.png"
+      ],
+      "thumb": "thumbs/lhcb-shaded.jpg"
+    },
+    {
+      "id": "lis-module",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.2.0",
+      "title": "The end of a LHCb SciFi module: fibre mats, cold box and the light injection system, as grains",
+      "budget": {
+        "grains": 296000,
+        "drawCalls": 2,
+        "frameMs": 8
+      },
+      "usedBy": [
+        "2026_12_02_LDFK",
+        "2026_12_21_LPPM"
+      ],
+      "licence": "Grains sampled from the module's CAD (LHCb SciFi; the owner's STEP file, private: never in git, never on a release). The grains are public, at the precision 1.0.0's have had since LDFK's deploy of 2 Dec 2026: positions in whole millimetres (Home for the owner, 14 Dec 2026: the CAD is the LHCb SciFi project's, and 0.1 mm grains on the parts' outlines would come close to publishing its geometry; a finer file can follow if the owner and the group agree).",
+      "credit": "LHCb SciFi module geometry (CAD courtesy of the LHCb SciFi group)",
+      "tags": [
+        "stage",
+        "lis-module",
+        "lis-module-pulse"
+      ],
+      "notes": "public/data/lis-module.bin under the lhcb plugin's `detector` (station lis), slides 8-13; delivered 2 Dec 2026 · the same file and `detector`, plus setup/lispulse.js (`lis-pulse`), slide 13; talk on 21 Dec 2026",
+      "goldens": [
+        "along.png",
+        "block.png",
+        "box.png",
+        "end-approach.png",
+        "end.png",
+        "look.png",
+        "orbit.png"
+      ],
+      "thumb": "thumbs/lis-module.jpg"
+    },
+    {
+      "id": "magnetic-tracks",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.1.0",
+      "title": "Tracks in a magnetic field: an electron-positron pair curling apart, curvature by momentum, then a particle crossing a lead plate and curving tighter after it (Anderson 1932)",
+      "budget": {
+        "drawCalls": 7,
+        "instances": 7,
+        "frameMs": 5.8,
+        "gpuFrameMs": 1
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<MagneticTracksScene fallback=\"/figures/anderson-positron-1932.jpg\" />",
+      "goldens": [
+        "anderson.png",
+        "chamber.png",
+        "momentum.png",
+        "pair.png",
+        "photograph.png",
+        "spirals.png"
+      ],
+      "thumb": "thumbs/magnetic-tracks.jpg"
+    },
+    {
+      "id": "pentaquark",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.1.0",
+      "title": "A pentaquark in grains: five quarks in colour, gluon strings, the sea and the skin; it gathers out of a cloud (the cover form)",
+      "budget": {
+        "grains": 97600,
+        "drawCalls": 1,
+        "frameMs": 4
+      },
+      "usedBy": [
+        "2026_12_21_LPPM",
+        "2026_00_00_MasterTalk",
+        "2026_11_18_Tokyo, 2026_12_02_Licejus"
+      ],
+      "licence": "Procedural (no data). Code: MIT.",
+      "credit": "",
+      "tags": [
+        "stage",
+        "pentaquark-colour"
+      ],
+      "notes": "setup/pentaquarkcc.js (`pentaquark-cc`), the cover · setup/pentaquarkcc.js, Act 4 · setup/pentaquark.js (`pentaquark-cc`, the lineage's original, own bus and tick)",
+      "goldens": [
+        "close.png",
+        "cover.png"
+      ],
+      "thumb": "thumbs/pentaquark.jpg"
+    },
+    {
+      "id": "pentaquark-channels",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.1",
+      "title": "The b-hadron decay channels in which hidden-charm pentaquarks are, or could be, searched for: a field of towers, height and colour by status",
+      "budget": {
+        "grains": 105000,
+        "drawCalls": 1,
+        "frameMs": {
+          "weak": 3,
+          "strong": 3,
+          "proxy": 72
+        }
+      },
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "The table is compiled from published results and proposals (each channel's sources are in input/channels.json); nothing to license. A deck that shows it says what height and colour mean (the status classes) and the date.",
+      "credit": "Channels and their status: publications of LHCb and CMS, the Particle Data Group's 2026 review of pentaquarks and the papers that propose the open channels, as of 14 Dec 2026",
+      "tags": [
+        "stage",
+        "pentaquark-channels"
+      ],
+      "notes": "slide 10, at the AUGUSTAS schematic's output; talk on 21 Dec 2026",
+      "goldens": [
+        "drift.png",
+        "look.png"
+      ],
+      "thumb": "thumbs/pentaquark-channels.jpg"
+    },
+    {
+      "id": "pentaquark-interiors",
+      "type": "unit",
+      "kind": "stage",
+      "version": "2.0.0",
+      "title": "Three pictures of a pentaquark's inside, told apart at a glance: molecule, compact, hadroquarkonium",
+      "budget": {
+        "grains": 49480,
+        "drawCalls": 3,
+        "frameMs": 2.4
+      },
+      "usedBy": [
+        "2026_12_21_LPPM",
+        "2026_00_00_MasterTalk",
+        "2026_12_02_LDFK",
+        "2026_11_18_Tokyo, 2026_12_02_Licejus"
+      ],
+      "licence": "Procedural (no data). Code: MIT.",
+      "credit": "",
+      "tags": [
+        "stage",
+        "pentaquark-interior"
+      ],
+      "notes": "setup/interiors.js (`interior`), the results slide · setup/interiors.js, Act 4 · setup/interiors.js (Tokyo's plus a header), the cover station `hero` · setup/interiors.js (the lineage's original)",
+      "goldens": [
+        "compact.png",
+        "hadroquarkonium.png",
+        "molecule.png",
+        "three.png"
+      ],
+      "thumb": "thumbs/pentaquark-interiors.jpg"
+    },
+    {
+      "id": "pet-ring",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.0.0",
+      "title": "A PET ring of 6720 crystals: annihilations send two 511 keV photons back to back, each line between two hit crystals stays, and the image of a hot spot builds from the lines",
+      "budget": {
+        "drawCalls": 17,
+        "instances": 20410,
+        "frameMs": 50.8,
+        "gpuFrameMs": 1.7
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<PetScene fallback=\"/figures/pet-ct-scanner-cermep.jpg\" /> with <BigNumber value=\"511 keV\" unit=\"two photons\" at=\"br\" />; the picture stands left of the middle for the number",
+      "goldens": [
+        "building.png",
+        "first-lines.png",
+        "image.png",
+        "line.png",
+        "many-lines.png",
+        "photons.png",
+        "positron.png",
+        "ring.png"
+      ],
+      "thumb": "thumbs/pet-ring.jpg"
+    },
+    {
+      "id": "pet-scanner",
+      "type": "unit",
+      "kind": "scienced",
+      "version": "1.0.1",
+      "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
+      "budget": {
+        "instances": 238
+      },
+      "usedBy": [
+        "scienced.org",
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). No third-party geometry.",
+      "credit": "None needed: an original model, its text from the sources listed",
+      "tags": [
+        "scienced",
+        "scienced"
+      ],
+      "notes": "published explainer, v1, public · the lecture's own pet-ring.js (<PetScene>) is this explainer's ring",
+      "goldens": [
+        "a-module.png",
+        "many-lines.png",
+        "overview.png",
+        "pet-ct.png",
+        "photodetector.png",
+        "reconstruction.png"
+      ],
+      "thumb": "thumbs/pet-scanner.jpg"
+    },
+    {
+      "id": "spectral-xray",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.1.0",
+      "title": "Colour X-ray: photons through a wrist-like object onto a pixel chip; first a grey shadow, then each photon's energy sorted into colours, bone, tissue and contrast agent apart (Medipix3, MARS)",
+      "budget": {
+        "drawCalls": 15,
+        "instances": 877,
+        "frameMs": 9.1,
+        "gpuFrameMs": 1.4
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<SpectralXrayScene fallback=\"/figures/mars-scanner-hug-geneva.jpg\" />",
+      "goldens": [
+        "energies.png",
+        "materials.png",
+        "setup.png",
+        "shadow.png"
+      ],
+      "thumb": "thumbs/spectral-xray.jpg"
+    },
+    {
+      "id": "timepix",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.1.0",
+      "title": "A Timepix chip (256 x 256 pixels of 55 um) recording a gamma, an electron, a muon and an alpha, then random hits, as the camera pulls up from a grazing close-up to the whole matrix",
+      "budget": {
+        "drawCalls": 6,
+        "instances": 256,
+        "frameMs": 13.7,
+        "gpuFrameMs": 1.3
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<TimepixScene fallback=\"/figures/lhcb-velo-install-2022-b.jpg\" /> with <BigNumber value=\"2006\" unit=\"Timepix\" at=\"tl\" /> and <BigNumber value=\"30\" unit=\"licences\" at=\"br\" count />; the wrapper passes a veil that darkens those two corners early on",
+      "goldens": [
+        "alpha.png",
+        "electron.png",
+        "gamma.png",
+        "many.png",
+        "matrix.png",
+        "muon.png",
+        "pixels.png"
+      ],
+      "thumb": "thumbs/timepix.jpg"
+    },
+    {
+      "id": "timepix-chip",
+      "type": "unit",
+      "kind": "scienced",
+      "version": "1.0.1",
+      "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
+      "budget": {
+        "instances": 237
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry.",
+      "credit": "None needed: an original model, its text from the sources listed",
+      "tags": [
+        "scienced",
+        "scienced"
+      ],
+      "notes": "ready to publish; not published. Publishing waits for the owner's word (on 14 Dec 2026 the owner chose PET, LHCb and the bubble chamber). · the lecture's own timepix.js (<TimepixScene>) is this explainer's chip and its particles",
+      "goldens": [
+        "a-frame.png",
+        "a-particle-crosses.png",
+        "one-pixel.png",
+        "overview.png",
+        "pixels.png",
+        "tracks.png"
+      ],
+      "thumb": "thumbs/timepix-chip.jpg"
+    },
+    {
+      "id": "touch",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.1.0",
+      "title": "A capacitive touchscreen: electrode grid under glass, a fingertip bends the field, the nearest electrodes light, two fingers, the panel seen whole (CERN 1972/1977)",
+      "budget": {
+        "drawCalls": 9,
+        "instances": 3127,
+        "frameMs": 19.9,
+        "gpuFrameMs": 1
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<TouchScene fallback=\"/figures/cern-touchscreens-1972-1977.jpg\" />",
+      "goldens": [
+        "field.png",
+        "panel.png",
+        "slide.png",
+        "steady.png",
+        "touch.png",
+        "two-fingers.png"
+      ],
+      "thumb": "thumbs/touch.jpg"
+    },
+    {
+      "id": "trigger",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.1.0",
+      "title": "LHCb's trigger: bunch crossings at the collision point, event packets through a filter plane, almost all dissolving, a few into the store; the clicks speed up",
+      "budget": {
+        "drawCalls": 5,
+        "instances": 45140,
+        "frameMs": 33.1,
+        "gpuFrameMs": 0.9
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<TriggerScene fallback=\"/figures/lhcb-cavern-2024.jpg\" /> with <BigNumber value=\"40 million\" unit=\"bunch crossings per second\" at=\"tl\" count /> and <BigNumber value=\"10 GB/s\" unit=\"kept\" at=\"br\" count />",
+      "goldens": [
+        "crossing.png",
+        "filter.png",
+        "kept.png",
+        "rate.png",
+        "store.png",
+        "tracks.png"
+      ],
+      "thumb": "thumbs/trigger.jpg"
+    },
+    {
+      "id": "web",
+      "type": "unit",
+      "kind": "core",
+      "version": "1.1.0",
+      "title": "The Web: a link clicked on a page, a request to a far server, the page coming back; pages linked across many servers",
+      "budget": {
+        "drawCalls": 6,
+        "instances": 3235,
+        "frameMs": 5.8,
+        "gpuFrameMs": 1
+      },
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "MIT, as the package (the owner's code; outreach_talks carries no licence file). It loads no third-party figures, data or sounds",
+      "credit": "none on a slide: the owner's own work, with no third-party material",
+      "tags": [
+        "core"
+      ],
+      "notes": "<WebScene fallback=\"/figures/first-web-server-1990.jpg\" />",
+      "goldens": [
+        "back.png",
+        "busy.png",
+        "click.png",
+        "page.png",
+        "server.png",
+        "web.png"
+      ],
+      "thumb": "thumbs/web.jpg"
+    },
+    {
+      "id": "clip:act1_cassini_dives.mp4",
+      "type": "clip",
+      "file": "act1_cassini_dives.mp4",
+      "title": "Act 1, the Saturn stop (1:47): NASA/JPL-Caltech's \"Cassini's Grand Finale\" (2017, director Erik Wernquist, music Cristian Sandquist; public domain as a NASA wor",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "public domain",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Act 1, the Saturn stop (1:47): NASA/JPL-Caltech's \"Cassini's Grand Finale\" (2017, director Erik Wernquist, music Cristian Sandquist; public domain as a NASA work, https://www.jpl.nasa.gov/videos/cassinis-grand-finale/), the library's no-voice-over copy cassini_grand_finale.mp4: 0:00-0:37 (the spacecraft at Saturn, cut before the title card) and 2:09.5-3:20.5 (the ring dives to the plunge into Saturn, cut after \"April 26, 2017 / The Grand Finale begins\" and before \"September 15, 2017 / End of mission\"), joined by a 1 s cross-fade, the score kept and faded out over the last 2 s. 1920x810 (scope), as the source.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_act1_cassini_dives.mp4.jpg"
+    },
+    {
+      "id": "clip:act1_zoom_out.mp4",
+      "type": "clip",
+      "file": "act1_zoom_out.mp4",
+      "title": "Act 1, the zoom as one cut (4:13.45, 60 fps): from FTMC in Saulėtekis out over Vilnius, the clouds, the Earth, the Sun's glare, the stars streaking, the Milky W",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "\"Landsat / Copernicus\" ~0:20, \"Airbus, CNES / Airbus, Maxar Technologies\" ~0:26",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Act 1, the zoom as one cut (4:13.45, 60 fps): from FTMC in Saulėtekis out over Vilnius, the clouds, the Earth, the Sun's glare, the stars streaking, the Milky Way whole, other galaxies, the dark flight (204-225.6 s) and the cosmic web (from 225.7 s; the NCSA Advanced Visualization Lab's \"Cosmic Bubble Bath\", as Innoday and Karjera credit it). The owner's SpaceEngine edit spaceengine/nftmc_zoom.mp4 (1080p60 HEVC, 4:27.6), source 0-253.45 s (frames 0-15206), real speed, video only: the edit's music has no checked licence. Google Earth's logo is on its frames to ~29.9 s and the imagery providers are named in the footage (\"Landsat / Copernicus\" ~0:20, \"Airbus, CNES / Airbus, Maxar Technologies\" ",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_act1_zoom_out.mp4.jpg"
+    },
+    {
+      "id": "clip:act2_dive_atoms_clean2.mp4",
+      "type": "clip",
+      "file": "act2_dive_atoms_clean2.mp4",
+      "title": "Act 2, the dive into atoms (37.8 s, 50 fps, H.264 high, x264 CRF 17 slow, aq-mode 3, at most 8 Mbit/s; AAC 192k at -16 LUFS): 0-8.4 s a take of this deck (video",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Act 2, the dive into atoms (37.8 s, 50 fps, H.264 high, x264 CRF 17 slow, aq-mode 3, at most 8 Mbit/s; AAC 192k at -16 LUFS): 0-8.4 s a take of this deck (videos/clips/dive_take.py: deck slide 7's last pose before the CMB disk, held 1 s, then the camera dives to dist 0.6 over 6 s; slidev-stage-record, d3d12, 1080p50), dissolving over 6.8-8.4 s (xfade inside the clip) into CERN's \"Voyage into the world of atoms - without labels -\" (2018, animation by Daniel Dominguez, CERN; OPEN-VIDEO-2018-007-003, copyright CERN, CERN's terms; its master from videos.cern.ch, fetched 4 Dec into the raw bank as cern_open_video_2018_007_003_atoms_nolabels.mp4, sha256 fae031b66c22c626...) from its 70.0 s (the ca",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:act3_way_in.mp4",
+      "type": "clip",
+      "file": "act3_way_in.mp4",
+      "title": "Act 3, the way in (33.24 s, 25 fps, silent; H.264 high, x264 CRF 17 slow, aq-mode 3, at most 8 Mbit/s): CERN from above (the library's cern_overview_short.mp4 m",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "house rule",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Act 3, the way in (33.24 s, 25 fps, silent; H.264 high, x264 CRF 17 slow, aq-mode 3, at most 8 Mbit/s): CERN from above (the library's cern_overview_short.mp4 master, CERN: the Earth, Europe, the fields, the LHC ring drawn over them with CERN's own names), a 1.4 s zoom-dissolve at LHCb's point of the ring into the LHC tunnel (CERN-FOOTAGE-2022-013-001, CERN, from 2:35, 12 s), a 1.4 s zoom-dissolve at its vanishing point into CERN's dipole cutaway (CERN-VIDEO-2019-050-008, CERN, its first 10.8 s, its small labels kept), whose last frame (square on one beam pipe, the bore at the middle) is held 2 s while the camera goes on into the bore (1 -> 10x) and the clip fades to black over its last 0.8 ",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:atlas_footage_2022_004_002.mp4",
+      "type": "clip",
+      "file": "atlas_footage_2022_004_002.mp4",
+      "title": "atlas_footage_2022_004_002.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:atoms_fast.mp4",
+      "type": "clip",
+      "file": "atoms_fast.mp4",
+      "title": "Slide 2 (owner, 10 Nov: \"this slide should be replaced by the sped up zoomin video into the world of atoms\"; 12 Nov: \"Second slide could be slower, maybe not fu",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        },
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo",
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slide 2 (owner, 10 Nov: \"this slide should be replaced by the sped up zoomin video into the world of atoms\"; 12 Nov: \"Second slide could be slower, maybe not full scale, but slower … or even full\"): the library's atoms.mp4 (126 s, a hair down to the quarks of a proton) at 47 s, no sound: 0-92 s at 3x (two frames blended, 50 fps), 92-116.5 s (the nucleus, its protons and neutrons, the proton's quarks labelled) at 1.5x; cut before its fade to black. It was 26.5 s (6x and 2.2x) until 12 Nov; in full it is 116.5 s, a minute and a half more than the talk has. ffmpeg -i atoms.mp4 -filter_complex \"[0:v]trim=0:92,setpts=(PTS-STARTPTS)/3,tmix=frames=2,fps=50[a];[0:v]trim=92:116.5,setpts=(PTS-STARTPTS",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_atoms_fast.mp4.jpg"
+    },
+    {
+      "id": "clip:atoms.mp4",
+      "type": "clip",
+      "file": "atoms.mp4",
+      "title": "atoms.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:beyond_cmb.mp4",
+      "type": "clip",
+      "file": "beyond_cmb.mp4",
+      "title": "beyond_cmb.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:blue_ghost_lunar_orbit.mp4",
+      "type": "clip",
+      "file": "blue_ghost_lunar_orbit.mp4",
+      "title": "blue_ghost_lunar_orbit.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:cassini_grand_finale.mp4",
+      "type": "clip",
+      "file": "cassini_grand_finale.mp4",
+      "title": "cassini_grand_finale.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:cdc_1960s_data.mp4",
+      "type": "clip",
+      "file": "cdc_1960s_data.mp4",
+      "title": "CDS 2721195, 'Analysing experimental data in the 1960's with the Control Data' (3:43, CERN archive film); cut 2:06-3:27: card readers, line printers, the Contro",
+      "releases": [
+        {
+          "tag": "videos-2026-12-10-smarttechcern",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_10_SmartTechCERN"
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "CDS 2721195, 'Analysing experimental data in the 1960's with the Control Data' (3:43, CERN archive film); cut 2:06-3:27: card readers, line printers, the Control Data 1612, program listings, the operator at the console. Source: https://videos.cern.ch/record/2721195 (pptx media7).",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cdc_1960s_data.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_footage_2015_006_001.mp4",
+      "type": "clip",
+      "file": "cern_footage_2015_006_001.mp4",
+      "title": "cern_footage_2015_006_001.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:cern_footage_2022_013_001_1080p_lhc.mp4",
+      "type": "clip",
+      "file": "cern_footage_2022_013_001_1080p_lhc.mp4",
+      "title": "The real LHC tunnel, CERN-FOOTAGE-2022-013-001 (CERN), the 18 s cut 2:35-2:53 that OpenData and Karjera use: the travelling shot with the magnets on the right; ",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        },
+        {
+          "tag": "videos-2026-10-00-opendata",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_21_OpenData"
+        },
+        {
+          "tag": "videos-2026-10-00-innoday",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_23_Innoday"
+        },
+        {
+          "tag": "videos-2026-10-26-uzsikraukkarjerai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_26_UzsikraukKarjerai"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk",
+        "2026_10_21_OpenData",
+        "2026_10_23_Innoday",
+        "2026_10_26_UzsikraukKarjerai"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "CERN",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "The real LHC tunnel, CERN-FOOTAGE-2022-013-001 (CERN), the 18 s cut 2:35-2:53 that OpenData and Karjera use: the travelling shot with the magnets on the right; on its last frame the magnet string vanishes at (0.45, 0.53), where the push goes on. The tunnel's own ventilation hum (the slide plays it muted under the music).",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_footage_2022_013_001_1080p_lhc.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_footage_2022_013_001_tunnel_cut.mp4",
+      "type": "clip",
+      "file": "cern_footage_2022_013_001_tunnel_cut.mp4",
+      "title": "Slide 3: CERN-FOOTAGE-2022-013-001, the 18 s cut of the LHC tunnel (2:35-2:53), the library's encode (slidev-videos videos-shared, cern_footage_2022_013_001_tun",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        },
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo",
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "2:35-2:53",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slide 3: CERN-FOOTAGE-2022-013-001, the 18 s cut of the LHC tunnel (2:35-2:53), the library's encode (slidev-videos videos-shared, cern_footage_2022_013_001_tunnel_cut.mp4) copied here. Played muted.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_footage_2022_013_001_tunnel_cut.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_footage_2022_013_001.mp4",
+      "type": "clip",
+      "file": "cern_footage_2022_013_001.mp4",
+      "title": "cern_footage_2022_013_001.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_05_11_Sceptics",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:cern_footage_2022_013_006.mp4",
+      "type": "clip",
+      "file": "cern_footage_2022_013_006.mp4",
+      "title": "cern_footage_2022_013_006.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_footage_2022_013_006.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_footage_2022_042_001.mp4",
+      "type": "clip",
+      "file": "cern_footage_2022_042_001.mp4",
+      "title": "cern_footage_2022_042_001.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_footage_2022_042_001.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_footage_2024_006_001.mp4",
+      "type": "clip",
+      "file": "cern_footage_2024_006_001.mp4",
+      "title": "cern_footage_2024_006_001.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:cern_footage_2024_010_002.mp4",
+      "type": "clip",
+      "file": "cern_footage_2024_010_002.mp4",
+      "title": "cern_footage_2024_010_002.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_05_11_Sceptics"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:cern_footage_2025_014_002.mp4",
+      "type": "clip",
+      "file": "cern_footage_2025_014_002.mp4",
+      "title": "cern_footage_2025_014_002.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_05_11_Sceptics",
+        "2026_10_23_Innoday"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:cern_footage_2025_048_001.mp4",
+      "type": "clip",
+      "file": "cern_footage_2025_048_001.mp4",
+      "title": "cern_footage_2025_048_001.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_footage_2025_048_001.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_footage_2025_049_001.mp4",
+      "type": "clip",
+      "file": "cern_footage_2025_049_001.mp4",
+      "title": "cern_footage_2025_049_001.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_footage_2025_049_001.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_history_animation.mp4",
+      "type": "clip",
+      "file": "cern_history_animation.mp4",
+      "title": "CERN's '60 years of CERN 1954-2014' animation (3:36, 1080p), year counter top left; cut 1:57-3:25 (owner's review, 9 Dec): the 1953 Convention signing, PS, SPS,",
+      "releases": [
+        {
+          "tag": "videos-2026-12-10-smarttechcern",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_10_SmartTechCERN"
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "CERN's '60 years of CERN 1954-2014' animation (3:36, 1080p), year counter top left; cut 1:57-3:25 (owner's review, 9 Dec): the 1953 Convention signing, PS, SPS, LHC, Charpak and Rubbia, the Earth. In the owner's deck as media9; exact CDS record not yet found (CERN 70 material). Check before any reuse outside this talk.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_history_animation.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_overview_short.mp4",
+      "type": "clip",
+      "file": "cern_overview_short.mp4",
+      "title": "cern_overview_short.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_05_11_Sceptics",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles",
+        "2026_10_21_OpenData",
+        "2026_10_23_Innoday",
+        "2026_10_26_UzsikraukKarjerai"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_overview_short.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_overview_swoosh.mp4",
+      "type": "clip",
+      "file": "cern_overview_swoosh.mp4",
+      "title": "Slide 2: the library's cern_overview_short.mp4 (11.24 s, silent; the Earth down to Geneva, the LHC drawn) with a zooming swoosh (owner, 10 Nov: \"Had have zoomin",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        },
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo",
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slide 2: the library's cern_overview_short.mp4 (11.24 s, silent; the Earth down to Geneva, the LHC drawn) with a zooming swoosh (owner, 10 Nov: \"Had have zooming swoosh here\"), synthesised by videos/clips/swoosh.py: a soft rush as the Earth comes in, the swoosh on the dive through the clouds (4.2-7.4 s). python3 videos/clips/swoosh.py swoosh.wav; ffmpeg -i cern_overview_short.mp4 -i swoosh.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest cern_overview_swoosh.mp4.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_overview_swoosh.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_video_2019_050_008.mp4",
+      "type": "clip",
+      "file": "cern_video_2019_050_008.mp4",
+      "title": "The LHC dipole, CERN-VIDEO-2019-050-008 (CERN), its first 10.8 s: a cutaway of the cryostat into the two beam pipes, its small English/French labels kept. Silen",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        },
+        {
+          "tag": "videos-2026-10-26-uzsikraukkarjerai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_26_UzsikraukKarjerai"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk",
+        "2026_04_28_editAI",
+        "2026_07_18_Yaga",
+        "2026_10_26_UzsikraukKarjerai"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "The LHC dipole, CERN-VIDEO-2019-050-008 (CERN), its first 10.8 s: a cutaway of the cryostat into the two beam pipes, its small English/French labels kept. Silent. Same name as the library clip (full length), so this talk's release wins the chain.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_video_2019_050_008.mp4.jpg"
+    },
+    {
+      "id": "clip:cern_video_2025_029_001.mp4",
+      "type": "clip",
+      "file": "cern_video_2025_029_001.mp4",
+      "title": "cern_video_2025_029_001.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cern_video_2025_029_001.mp4.jpg"
+    },
+    {
+      "id": "clip:close_home.mp4",
+      "type": "clip",
+      "file": "close_home.mp4",
+      "title": "Slide 30, the close with the flight home (owner, 22 Oct: \"Go ahead and do it\"; \"shouldn't there be world zooming out and so on to Vilnius?\"; \"could we get bette",
+      "releases": [
+        {
+          "tag": "videos-2026-10-00-innoday",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_23_Innoday"
+        }
+      ],
+      "usedBy": [
+        "2026_10_23_Innoday"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "Slide 30, the close with the flight home (owner, 22 Oct: \"Go ahead and do it\"; \"shouldn't there be world zooming out and so on to Vilnius?\"; \"could we get better resolved sharper pointcloud?\"): slidev-stage-record's take of the live slide at 22efcef (LisTakeover) at 3840x2160, 50 fps, 16 s hold, the drawing buffer let up to 3840 for the take, taken down to 1920x1080 (finer grains); then hero/bookend.py: the map flies away into the Earth (nftmc_zoom_web.mp4 at 47 s), the opener's first 56 s backwards down to NFTMC in 14 s (owner: \"Make this going back to vilnius quicker\"; the last 10 s flying in, \"better to fly in to it for the last 10 seconds and then very slowly start zooming out again\"; la",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:close_thanks4_loop.mp4",
+      "type": "clip",
+      "file": "close_thanks4_loop.mp4",
+      "title": "The thanks clip's loop (23 s, no audio): the take's 21.8-46.8 s, its last 2 s cross-faded into its first 2 s, starting on the frame after close_thanks4.mp4's la",
+      "releases": [
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "The thanks clip's loop (23 s, no audio): the take's 21.8-46.8 s, its last 2 s cross-faded into its first 2 s, starting on the frame after close_thanks4.mp4's last; <ClipLoop> starts it as the clip ends.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_close_thanks4_loop.mp4.jpg"
+    },
+    {
+      "id": "clip:close_thanks6.mp4",
+      "type": "clip",
+      "file": "close_thanks6.mp4",
+      "title": "Last slide. close_thanks6: close_thanks5 raised 5.3 dB to -16 LUFS, played at volume 0.55. close_thanks5 (1 Dec late night): close_thanks4's picture with Starfi",
+      "releases": [
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Last slide. close_thanks6: close_thanks5 raised 5.3 dB to -16 LUFS, played at volume 0.55. close_thanks5 (1 Dec late night): close_thanks4's picture with Starfire from its 2:54.85 downbeat (Užsikrauk karjerai's starfire_downbeat.m4a from 1.9 s, so the downbeat lands on the collision at 0.70 s; -8.6 dB: -24 LUFS) and the hit at -1.2 dB; out over 40-43 s; full volume. Before: (the owner, 1 Dec night: \"particles keep flying, some orbiting\"): Užsikrauk karjerai's close after its click recorded again (its accel.js word shader, in a scratch copy: after the gather every grain drifts about its letter, a fifth orbit the word in tilted ellipses, a sixth stream out as sparks that fade and return; the c",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_close_thanks6.mp4.jpg"
+    },
+    {
+      "id": "clip:close.mp4",
+      "type": "clip",
+      "file": "close.mp4",
+      "title": "Slide 30's close up to 4744b0d (the ring and „Ačiū\" over the map), the take without the bookend; no longer in the deck: its asset stays on the release for that ",
+      "releases": [
+        {
+          "tag": "videos-2026-10-00-innoday",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_23_Innoday"
+        }
+      ],
+      "usedBy": [
+        "2026_10_23_Innoday"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "Slide 30's close up to 4744b0d (the ring and „Ačiū\" over the map), the take without the bookend; no longer in the deck: its asset stays on the release for that deploy. See close_home.mp4.",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:close6.mp4",
+      "type": "clip",
+      "file": "close6.mp4",
+      "title": "close6: close5 with its mix raised 5.9 dB to -16 LUFS (preflight), alimiter 0.94, played at volume 0.5. close5 (1 Dec late night): the picture of close4 with th",
+      "releases": [
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "close6: close5 with its mix raised 5.9 dB to -16 LUFS (preflight), alimiter 0.94, played at volume 0.5. close5 (1 Dec late night): the picture of close4 with the whole sound mixed offline: starfire_finale.m4a at -10.8 dB (after its arrival -24 LUFS, the bed's loudness as it plays at 0.38), faded in over its first 8 s, from 2.73 s so its arrival (its 16.02 s) lands on the collision at 18.75 s, out over 72-75 s; riser.py at +0.5 dB (up to -18 LUFS short-term); lowbang.py --boom at -1.4 dB (peak -14 LUFS short-term); alimiter 0.89. Played at full volume, no toolkit drop. Before: close2.mp4's picture (copied) with a sound (close4: the riser added, videos/clips/riser.py OUT.wav 75 18.75 6.5 at 0.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_close6.mp4.jpg"
+    },
+    {
+      "id": "clip:cloud_chamber_audio.mp4",
+      "type": "clip",
+      "file": "cloud_chamber_audio.mp4",
+      "title": "cloud_chamber_audio.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_05_11_Sceptics",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles",
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cloud_chamber_audio.mp4.jpg"
+    },
+    {
+      "id": "clip:cmb_data.mp4",
+      "type": "clip",
+      "file": "cmb_data.mp4",
+      "title": "CMB data chart render (matplotlib, 1800x1000 9:5)",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "CMB data chart render (matplotlib, 1800x1000 9:5)",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cmb_data.mp4.jpg"
+    },
+    {
+      "id": "clip:cmb_fit.mp4",
+      "type": "clip",
+      "file": "cmb_fit.mp4",
+      "title": "CMB fit chart render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "CMB fit chart render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cmb_fit.mp4.jpg"
+    },
+    {
+      "id": "clip:cmb_power_spectrum_data.mp4",
+      "type": "clip",
+      "file": "cmb_power_spectrum_data.mp4",
+      "title": "CMB power-spectrum data variant",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "CMB power-spectrum data variant",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cmb_power_spectrum_data.mp4.jpg"
+    },
+    {
+      "id": "clip:cmb_power_spectrum_fit.mp4",
+      "type": "clip",
+      "file": "cmb_power_spectrum_fit.mp4",
+      "title": "CMB power-spectrum fit variant",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "CMB power-spectrum fit variant",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_cmb_power_spectrum_fit.mp4.jpg"
+    },
+    {
+      "id": "clip:cmb_sonification_drone.mp4",
+      "type": "clip",
+      "file": "cmb_sonification_drone.mp4",
+      "title": "cmb_sonification_drone.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:data_loopb.mp4",
+      "type": "clip",
+      "file": "data_loopb.mp4",
+      "title": "Act 4, beat 4.8: the histogram after data2019e.mp4's last frame, 12 s, a loop, no sound (Tokyo's: a light runs along the fit every 6 s, the peaks breathe). <Cli",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        },
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        },
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk",
+        "2026_11_18_Tokyo",
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Act 4, beat 4.8: the histogram after data2019e.mp4's last frame, 12 s, a loop, no sound (Tokyo's: a light runs along the fit every 6 s, the peaks breathe). <ClipLoop> starts it as the clip ends; <EndDrift> moves clip, loop and labels together. A copy of Licėjus' release asset; never a plain videos:sync.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_data_loopb.mp4.jpg"
+    },
+    {
+      "id": "clip:data2019d.mp4",
+      "type": "clip",
+      "file": "data2019d.mp4",
+      "title": "Slide 10 (owner, 10 Nov: \"we want to have a peak from the fit. Also building up the histogram could be a bit more substantial, maybe like in uzsikrauk karjerai,",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slide 10 (owner, 10 Nov: \"we want to have a peak from the fit. Also building up the histogram could be a bit more substantial, maybe like in uzsikrauk karjerai, something like that (even involving the detector)\"): 24 s, with its own sound since 13 Nov (videos/clips/data_swoosh.py; the owner: \"need low swoosh effect on 12 has to be really astonishing\"). LHCb whole, a collision in it, grains leaving the detector and landing as the histogram of the J/ψ p mass (HEPData ins1728691, Table 3); the camera comes to the histogram (18.7 s), the fit is drawn and the three peaks light. The data take, takes.md slide 2, from 0.8 s. The axis and the peaks' names are the slide's (HTML), placed on this clip's",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_data2019d.mp4.jpg"
+    },
+    {
+      "id": "clip:data2019e.mp4",
+      "type": "clip",
+      "file": "data2019e.mp4",
+      "title": "Act 4, beat 4.8 (4 Dec): the Tokyo talk's data take (34.2 s, 1080p50, its own sound) as Licėjus re-cut it on 1 Dec: LHCb close at eye level, a person for scale,",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        },
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk",
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Act 4, beat 4.8 (4 Dec): the Tokyo talk's data take (34.2 s, 1080p50, its own sound) as Licėjus re-cut it on 1 Dec: LHCb close at eye level, a person for scale, a collision (the smooth low hit on the crossing at 10.65 s), its grains landing as the histogram of the J/ψ p mass (HEPData ins1728691, Table 3), the fit drawn in white and the three narrow peaks lit. Started by <ClipCue> so its hit lands on a downbeat of starfire_bed_b. Not cut here: a copy of Licėjus' release asset (Tokyo's takes.md and videos/clips/data_swoosh.py, Licėjus' videos/clips/lowbang.py made it); never a plain videos:sync.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_data2019e.mp4.jpg"
+    },
+    {
+      "id": "clip:drone_climbing_mountain.mp4",
+      "type": "clip",
+      "file": "drone_climbing_mountain.mp4",
+      "title": "drone_climbing_mountain.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:finale_i.mp4",
+      "type": "clip",
+      "file": "finale_i.mp4",
+      "title": "The finale (10 Nov, the owner: \"Reimagine the finale, now it's not good. Use the LHCb collision, use the world rendered, maybe the world turns into a pentaquark",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "The finale (10 Nov, the owner: \"Reimagine the finale, now it's not good. Use the LHCb collision, use the world rendered, maybe the world turns into a pentaquark when zoomed out and then thank you appears in japanese and lithuanian\"; then \"just need a smoother transition from the collision (maybe show more of it, particles propagating through detector, something like that)\"), 32 s, with its sound: LHCb at eye level and its collision, the particles going through the detector as the camera turns round it and draws back (the collision take, takes.md slide 3, 1.5-15.1 s); a 1.6 s dissolve at 12.0 s into the world of grains on Japan (the world take, takes.md slide 5, from 1.0 s), the camera drawin",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_finale_i.mp4.jpg"
+    },
+    {
+      "id": "clip:finale_loop.mp4",
+      "type": "clip",
+      "file": "finale_loop.mp4",
+      "title": "Slides 17 and 18 (owner, 12 Nov: \"Slide 17 should continue playing\"): the pentaquark turning on after the finale, a 30 s loop, no sound. The world take (takes.m",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slides 17 and 18 (owner, 12 Nov: \"Slide 17 should continue playing\"): the pentaquark turning on after the finale, a 30 s loop, no sound. The world take (takes.md slide 5, recorded with a 52 s hold) from 21.0 s, the frame after finale_i.mp4's last, to 51.0 s, its last 2 s cross-faded into the take's 19.0-21.0 s so the end runs into the beginning. Cut: videos/finale/segments.sh. <ClipLoop> starts it as finale_i.mp4 ends; the last page loops it.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_finale_loop.mp4.jpg"
+    },
+    {
+      "id": "clip:funnel.mp4",
+      "type": "clip",
+      "file": "funnel.mp4",
+      "title": "Slide 4: Užsikrauk karjerai's slide 4 (Innoday's funnel: the web's grains pour into the Universe's history, the CMB disk, „13,8 mlrd. metų“) from the same recor",
+      "releases": [
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slide 4: Užsikrauk karjerai's slide 4 (Innoday's funnel: the web's grains pour into the Universe's history, the CMB disk, „13,8 mlrd. metų“) from the same recording, 21 s, x264 slow crf 18, no audio.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_funnel.mp4.jpg"
+    },
+    {
+      "id": "clip:g2_data.mp4",
+      "type": "clip",
+      "file": "g2_data.mp4",
+      "title": "g-2 data chart render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        },
+        {
+          "tag": "videos-2026-05-11-sceptics",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_05_11_Sceptics"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_05_11_Sceptics"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "g-2 data chart render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_g2_data.mp4.jpg"
+    },
+    {
+      "id": "clip:g2_fit.mp4",
+      "type": "clip",
+      "file": "g2_fit.mp4",
+      "title": "g-2 fit chart render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        },
+        {
+          "tag": "videos-2026-05-11-sceptics",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_05_11_Sceptics"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_05_11_Sceptics"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "g-2 fit chart render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_g2_fit.mp4.jpg"
+    },
+    {
+      "id": "clip:gatoroid_compact.mp4",
+      "type": "clip",
+      "file": "gatoroid_compact.mp4",
+      "title": "CDS 2301172 / CERN-VIDEO-2025-001-001, 'Compact GaToroid' (1:09, CERN). Source: https://videos.cern.ch/record/2301172 (pptx media6).",
+      "releases": [
+        {
+          "tag": "videos-2026-12-10-smarttechcern",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_10_SmartTechCERN"
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "CDS 2301172 / CERN-VIDEO-2025-001-001, 'Compact GaToroid' (1:09, CERN). Source: https://videos.cern.ch/record/2301172 (pptx media6).",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_gatoroid_compact.mp4.jpg"
+    },
+    {
+      "id": "clip:gaussian_highstats.mp4",
+      "type": "clip",
+      "file": "gaussian_highstats.mp4",
+      "title": "Gaussian fit demo render (high statistics)",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Gaussian fit demo render (high statistics)",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_gaussian_highstats.mp4.jpg"
+    },
+    {
+      "id": "clip:gaussian.mp4",
+      "type": "clip",
+      "file": "gaussian.mp4",
+      "title": "Gaussian fit demo render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Gaussian fit demo render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_gaussian.mp4.jpg"
+    },
+    {
+      "id": "clip:globe_loop.mp4",
+      "type": "clip",
+      "file": "globe_loop.mp4",
+      "title": "Slide 15 (owner, 13 Nov: \"15 definitely shouldn't freeze, slowly rotate earth, pulse the line connecting japan and lithuania\"): the globe after globeb.mp4's las",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slide 15 (owner, 13 Nov: \"15 definitely shouldn't freeze, slowly rotate earth, pulse the line connecting japan and lithuania\"): the globe after globeb.mp4's last frame, 36 s, a loop, no sound: the globe take's 25.0-61.0 s (six seconds on the clip's last view, then 9 degrees on east and back, the strand's pulse running), its last second cross-faded into the take's 24.0-25.0 s.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_globe_loop.mp4.jpg"
+    },
+    {
+      "id": "clip:globeb.mp4",
+      "type": "clip",
+      "file": "globeb.mp4",
+      "title": "Slide 13 (owner, 10 Nov: \"Slide 13 could zoom in and rotate earth\"): the globe (setup/globe.js, CollabGlobe.vue), 20.6 s, no sound. Grains gather into the globe",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slide 13 (owner, 10 Nov: \"Slide 13 could zoom in and rotate earth\"): the globe (setup/globe.js, CollabGlobe.vue), 20.6 s, no sound. Grains gather into the globe with Europe in the middle; Vilnius, Nagoya and Tokyo light, the strand is drawn from Vilnius to Nagoya; the globe turns east as the camera comes in (to 15.1 s) and rests on Asia, both cities in the frame. Japan's coastline (Natural Earth 1:10m) is the brightest contour. The globe take, takes.md slide 4, from 4.4 s (the photo's dissolve left out).",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_globeb.mp4.jpg"
+    },
+    {
+      "id": "clip:hev_at_cern.mp4",
+      "type": "clip",
+      "file": "hev_at_cern.mp4",
+      "title": "'At CERN' film on the HEV ventilator, prototype III (1:52, 4K source), CERN; probably cut from CDS 2720666 'High Energy Ventilator (HEV)'. pptx media16.",
+      "releases": [
+        {
+          "tag": "videos-2026-12-10-smarttechcern",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_10_SmartTechCERN"
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "1:52, 4K source",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "'At CERN' film on the HEV ventilator, prototype III (1:52, 4K source), CERN; probably cut from CDS 2720666 'High Energy Ventilator (HEV)'. pptx media16.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_hev_at_cern.mp4.jpg"
+    },
+    {
+      "id": "clip:higgs_bkg.mp4",
+      "type": "clip",
+      "file": "higgs_bkg.mp4",
+      "title": "Higgs background-only chart render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Higgs background-only chart render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_higgs_bkg.mp4.jpg"
+    },
+    {
+      "id": "clip:higgs_data.mp4",
+      "type": "clip",
+      "file": "higgs_data.mp4",
+      "title": "Higgs data chart render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Higgs data chart render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_higgs_data.mp4.jpg"
+    },
+    {
+      "id": "clip:higgs_sigbkg.mp4",
+      "type": "clip",
+      "file": "higgs_sigbkg.mp4",
+      "title": "Higgs signal+background chart render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Higgs signal+background chart render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_higgs_sigbkg.mp4.jpg"
+    },
+    {
+      "id": "clip:hubble.mp4",
+      "type": "clip",
+      "file": "hubble.mp4",
+      "title": "hubble.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:kt_fpga_ml.mp4",
+      "type": "clip",
+      "file": "kt_fpga_ml.mp4",
+      "title": "CERN Knowledge Transfer social clip (1:14, 1920x1920 square, captions burned in, ends on kt.cern): real-time ML on FPGAs, uses in driving, data centres, medicin",
+      "releases": [
+        {
+          "tag": "videos-2026-12-10-smarttechcern",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_10_SmartTechCERN"
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "CERN Knowledge Transfer social clip (1:14, 1920x1920 square, captions burned in, ends on kt.cern): real-time ML on FPGAs, uses in driving, data centres, medicine. Contains 'Video credit: Zenseact' footage. pptx media10; CDS record not found yet.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_kt_fpga_ml.mp4.jpg"
+    },
+    {
+      "id": "clip:labas_rytas_lhcb.mp4",
+      "type": "clip",
+      "file": "labas_rytas_lhcb.mp4",
+      "title": "LRT „Labas rytas, Lietuva“, 14 Sep 2026 (the item „Pirmąkart Lietuvoje – CERN mokslininkų susitikimas: kas ta tamsioji materija?“, https://www.lrt.lt/mediateka/",
+      "releases": [
+        {
+          "tag": "videos-2026-12-00-ldfk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_LDFK"
+        },
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_LDFK",
+        "2026_12_21_LPPM"
+      ],
+      "licence": "© LRT",
+      "credit": "© LRT",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "LRT „Labas rytas, Lietuva“, 14 Sep 2026 (the item „Pirmąkart Lietuvoje – CERN mokslininkų susitikimas: kas ta tamsioji materija?“, https://www.lrt.lt/mediateka/irasas/2000863035/), Prof. Tim Gershon (LHCb spokesperson) and Dr Mindaugas Šarpis in the studio. Two pieces of the item's video (LAB09826), 55 s: 0:29,55–0:51,85 (the host introduces both) and 10:40,2–11:12,8 (Gershon, in Lithuanian voice-over: he hopes LHCb Week inspires young Lithuanians to do a PhD with Mindaugas and his colleagues). Downloaded with yt-dlp on 1 Dec 2026; cut with ffmpeg (trim, 0,15–0,4 s fades, concat), loudnorm I=-16 TP=-1.5, libx264 crf 20 maxrate 7.5M, AAC 160k. © LRT; shown with credit in the notes (the owner'",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_labas_rytas_lhcb.mp4.jpg"
+    },
+    {
+      "id": "clip:lhcb_aciu.mp4",
+      "type": "clip",
+      "file": "lhcb_aciu.mp4",
+      "title": "lhcb_aciu.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_05_11_Sceptics",
+        "2026_07_18_Yaga"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:lhcb_thanks.mp4",
+      "type": "clip",
+      "file": "lhcb_thanks.mp4",
+      "title": "Closer: LHCb fly-through ending on \"Thanks\", 2:28 with audio — the English twin of the library's lhcb_aciu (this lecture is in English). Raw on gdrive as lhcb_t",
+      "releases": [
+        {
+          "tag": "videos-2026-09-10-worldofparticles",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_09_10_WorldOfParticles"
+        }
+      ],
+      "usedBy": [
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Closer: LHCb fly-through ending on \"Thanks\", 2:28 with audio — the English twin of the library's lhcb_aciu (this lecture is in English). Raw on gdrive as lhcb_thanks.mp4 (1080p30 H.264 16 Mbps, 303 MB; also the CERN-lessons course closer). Promote to the shared library if a second English deck needs it.",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:lhcb_to_fcc2.mp4",
+      "type": "clip",
+      "file": "lhcb_to_fcc2.mp4",
+      "title": "LHCb to FCC, the first take of the outlook clip (SciFi module, flag to grains, the detector, the rings)",
+      "releases": [
+        {
+          "tag": "videos-2026-12-00-ldfk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_LDFK"
+        },
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_LDFK"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_LDFK"
+      ],
+      "licence": "The owner's own render",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "superseded",
+        "finale",
+        "lhcb",
+        "fcc",
+        "slow-motion"
+      ],
+      "notes": "The clip the library's lhc-fcc-rings goes on live after (Karjera's accel slide); LDFK played it. Superseded for the LPPM finale by lhcb_to_fcc6.mp4 (16 Dec). · lhcb_to_fcc.mp4 re-cut from close2.mp4 (as lis_in_lhcb2.mp4 above), the same 17,0 to 45,3 s; crf 18, -maxrate 8M -bufsize 8M, -an. Its print poster (public/video-frames/lhcb_to_fcc2.mp4.poster.jpg) is set by hand to the clip's last frame, the LHC and FCC rings, under the 2027 outlook.",
+      "goldens": [],
+      "budget": null,
+      "status": "superseded",
+      "date": "2026-12-02",
+      "curated": true,
+      "thumb": "thumbs/clip_lhcb_to_fcc2.mp4.jpg"
+    },
+    {
+      "id": "clip:lhcb_to_fcc6.mp4",
+      "type": "clip",
+      "file": "lhcb_to_fcc6.mp4",
+      "title": "LHCb to FCC, the LPPM finale (49.4 s, silent; the SciFi module, the whole detector, the push in, the collision in slow motion)",
+      "releases": [
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "The owner's own render",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated",
+        "accepted",
+        "finale",
+        "lhcb",
+        "fcc",
+        "slow-motion",
+        "crossing"
+      ],
+      "notes": "The bunches meet at 18.08 s with the camera 8 units away and the world at a twelfth of its speed; the debris' first bloom 22.22 s. The owner on the timing and animation after the deploy of 7a50874, \"zooming in is really good\". · owner: timing and animation is all good, zooming in is really good · Licėjus' recorded close (as close2.mp4 on videos-2026-12-02-licejus: Užsikrauk karjerai's slide 16 on its v0.8.3 pin, the two depth labels deleted, the person's grains at weight 0.3) taken again on 16 Dec 2026 with the collision in slow motion and the camera in on the interaction point: the whole detector from 10.8 s, the push in from 12.2 s, the world's rate 1/12 from 17.67 s, the bunches (gain 2.2, size 1.5) meeting at 18.08 s with the camera 8.3 units away and arcing, held to 20.28 s, 0.35 at 22.48 s, 1 at 24.43 s; the debris' first bloom 22.22 s. 49.36 s, silent, 1920x1080 50 fps, x264 slow crf 18 maxrate 8M; the same last frame as lhcb_to_fcc4/5 (SSIM 0.995). The patch and the report: v",
+      "goldens": [],
+      "budget": null,
+      "status": "accepted",
+      "date": "2026-12-16",
+      "curated": true,
+      "owner": "timing and animation is all good, zooming in is really good",
+      "at": 18.08,
+      "thumb": "thumbs/clip_lhcb_to_fcc6.mp4.jpg"
+    },
+    {
+      "id": "clip:lhcb_week_aftermovie.mp4",
+      "type": "clip",
+      "file": "lhcb_week_aftermovie.mp4",
+      "title": "„Lietuvos istorija CERN“ (owner, 20 Oct: \"show a video from the LHCb Week instead of the four photos\"; \"Don't worry about photos show the entire aftermovie\"): t",
+      "releases": [
+        {
+          "tag": "videos-2026-10-00-innoday",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_23_Innoday"
+        },
+        {
+          "tag": "videos-2026-12-00-ldfk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_LDFK"
+        },
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_10_23_Innoday",
+        "2026_12_02_LDFK",
+        "2026_12_21_LPPM"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "Rimantas Unkevičius",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "„Lietuvos istorija CERN“ (owner, 20 Oct: \"show a video from the LHCb Week instead of the four photos\"; \"Don't worry about photos show the entire aftermovie\"): the LHCb Week Vilnius aftermovie, whole (2:28, its own music), film by Nebula Moments (Rimantas Unkevičius). Source: the owner's Drive, 2026-09-14_LHCb_Week_Vilnius/CERN Aftermovie_4K_HQ_final.mp4 (3840x2160 25p H.264 47 Mbit/s, AAC stereo, -15.3 LUFS; uploaded 20 Oct), copied into the raw bank under this name; not on gdrive released/. 0:25 the full hall at the opening, 0:26 the President's greeting on both screens, 0:28 the lectern, 0:30-0:31 the panel: what the four photos showed.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lhcb_week_aftermovie.mp4.jpg"
+    },
+    {
+      "id": "clip:lhcb.mp4",
+      "type": "clip",
+      "file": "lhcb.mp4",
+      "title": "The LHCb reel, OpenData's and Karjera's cut (0:08-0:47.1) of the library clip: from the shafts above the cavern to the detector as the music fades, without the ",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        },
+        {
+          "tag": "videos-2026-10-00-opendata",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_21_OpenData"
+        },
+        {
+          "tag": "videos-2026-10-00-innoday",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_23_Innoday"
+        },
+        {
+          "tag": "videos-2026-10-26-uzsikraukkarjerai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_26_UzsikraukKarjerai"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk",
+        "2026_04_28_editAI",
+        "2026_05_11_Sceptics",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles",
+        "2026_10_21_OpenData",
+        "2026_10_23_Innoday",
+        "2026_10_26_UzsikraukKarjerai",
+        "2026_11_18_Tokyo",
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "The LHCb reel, OpenData's and Karjera's cut (0:08-0:47.1) of the library clip: from the shafts above the cavern to the detector as the music fades, without the library copy's dark tunnel at the start. Karjera's encode, byte for byte; same name as the library clip, so this talk's release wins the chain.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lhcb.mp4.jpg"
+    },
+    {
+      "id": "clip:licejus_web.mp4",
+      "type": "clip",
+      "file": "licejus_web.mp4",
+      "title": "Slide 2: licejus_zoom3.mp4 (86.3 s) + web_grains.mp4 (32 s, Užsikrauk karjerai's slide 3: the web picture breaking into grains, the flight through the 3D web, r",
+      "releases": [
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slide 2: licejus_zoom3.mp4 (86.3 s) + web_grains.mp4 (32 s, Užsikrauk karjerai's slide 3: the web picture breaking into grains, the flight through the 3D web, recorded 1 Dec on its pin), concatenated (x264 crf 18, at most 8 Mbit/s), 118.3 s; the owner, 1 Dec night: \"transition to slide 3 3d space should be automatic and without this pixelation effect\". The zoom part: from Vilnius Lyceum to the cosmic web, 86.3 s, no audio (licejus_zoom.mp4, 62.9 s, until the owner asked for a slow pull-out: from VZ 31 s at 0.42 speed, to VZ 49 s, the frame web_grains.mp4 starts on) (the owner, 1 Dec 2026). videos/clips/licejus_zoom.py ../../videos/raw/licejus/zoomout_licejus_src.mp4 (the owner's Google Earth",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_licejus_web.mp4.jpg"
+    },
+    {
+      "id": "clip:lis_flag_50.mp4",
+      "type": "clip",
+      "file": "lis_flag_50.mp4",
+      "title": "The Close, beat C.2 (4 Dec): Užsikrauk karjerai's SciFi clip (Innoday's Blender render from its 3.5 s, 16.42 s, 1080p50, silent): the module, its cold box, the ",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        },
+        {
+          "tag": "videos-2026-10-26-uzsikraukkarjerai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_26_UzsikraukKarjerai"
+        },
+        {
+          "tag": "videos-2026-12-00-ldfk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_LDFK"
+        },
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk",
+        "2026_10_26_UzsikraukKarjerai",
+        "2026_12_02_LDFK",
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "The Close, beat C.2 (4 Dec): Užsikrauk karjerai's SciFi clip (Innoday's Blender render from its 3.5 s, 16.42 s, 1080p50, silent): the module, its cold box, the Lithuanian flag written by the light injection system's laser. Its last frame is the recorded close's first (mt_close.mp4). Never a plain videos:sync.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lis_flag_50.mp4.jpg"
+    },
+    {
+      "id": "clip:lis_flag_module.mp4",
+      "type": "clip",
+      "file": "lis_flag_module.mp4",
+      "title": "lis_flag_module.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lis_flag_module.mp4.jpg"
+    },
+    {
+      "id": "clip:lis_flag.mp4",
+      "type": "clip",
+      "file": "lis_flag.mp4",
+      "title": "The flag on the SciFi module (Part V): Innoday's 20 s render of 21 Oct (the whole module panning down, the cold box outlined, the laser writing the flag; Blende",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        },
+        {
+          "tag": "videos-2026-10-00-innoday",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_23_Innoday"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk",
+        "2026_10_23_Innoday"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "The flag on the SciFi module (Part V): Innoday's 20 s render of 21 Oct (the whole module panning down, the cold box outlined, the laser writing the flag; Blender 4.5, Cycles, after the owner's SciFi drawing), Innoday's encode from videos-2026-10-00-innoday, byte for byte. Same name as the library's 10 s version of 19-20 Oct, so this talk's release wins the chain.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lis_flag.mp4.jpg"
+    },
+    {
+      "id": "clip:lis_in_lhcb2.mp4",
+      "type": "clip",
+      "file": "lis_in_lhcb2.mp4",
+      "title": "lis_in_lhcb.mp4 re-cut (a re-cut never reuses a release name) from close2.mp4 on the release videos-2026-12-02-licejus, the close re-recorded on 1 Dec 2026 with",
+      "releases": [
+        {
+          "tag": "videos-2026-12-00-ldfk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_LDFK"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_LDFK"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "lis_in_lhcb.mp4 re-cut (a re-cut never reuses a release name) from close2.mp4 on the release videos-2026-12-02-licejus, the close re-recorded on 1 Dec 2026 with the person's grains at weight 0,3 (the owner: \"don't like the extremities and head glowing on this one\"): its first 16 s; ffmpeg -i close2.mp4 -t 16 -c:v libx264 -preset slow -crf 18 -maxrate 8M -bufsize 8M -pix_fmt yuv420p -movflags +faststart -an lis_in_lhcb2.mp4.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lis_in_lhcb2.mp4.jpg"
+    },
+    {
+      "id": "clip:lt_zoom.mov",
+      "type": "clip",
+      "file": "lt_zoom.mov",
+      "title": "Lithuanian-labelled cosmic zoom rendered in Resolve, 6:29. Release copy is the 2026-07 4K web encode; not re-encoded (archived talk).",
+      "releases": [
+        {
+          "tag": "videos-2026-07-18-yaga",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_07_18_Yaga"
+        }
+      ],
+      "usedBy": [
+        "2026_07_18_Yaga"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Lithuanian-labelled cosmic zoom rendered in Resolve, 6:29. Release copy is the 2026-07 4K web encode; not re-encoded (archived talk).",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:lw_gala_loop.mp4",
+      "type": "clip",
+      "file": "lw_gala_loop.mp4",
+      "title": "on stage at the gala dinner: aftermovie 99.60-100.28 s (the shot 99.56-100.36), the still lw_gala.jpg at 100.00 s; period 5 s",
+      "releases": [
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "on stage at the gala dinner: aftermovie 99.60-100.28 s (the shot 99.56-100.36), the still lw_gala.jpg at 100.00 s; period 5 s",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lw_gala_loop.mp4.jpg"
+    },
+    {
+      "id": "clip:lw_mapping_loop.mp4",
+      "type": "clip",
+      "file": "lw_mapping_loop.mp4",
+      "title": "the laser projection at the Old Campus reception: aftermovie 86.60-87.44 s (the shot 86.52-87.56), the still lw_mapping.jpg at 87.00 s; period 5 s",
+      "releases": [
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "the laser projection at the Old Campus reception: aftermovie 86.60-87.44 s (the shot 86.52-87.56), the still lw_mapping.jpg at 87.00 s; period 5 s",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lw_mapping_loop.mp4.jpg"
+    },
+    {
+      "id": "clip:lw_panel_loop.mp4",
+      "type": "clip",
+      "file": "lw_panel_loop.mp4",
+      "title": "the AI Factory panel: aftermovie 30.20-30.60 s (the shot 30.16-30.68), the still lw_panel.jpg at 30.52 s; period 4 s",
+      "releases": [
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "the AI Factory panel: aftermovie 30.20-30.60 s (the shot 30.16-30.68), the still lw_panel.jpg at 30.52 s; period 4 s",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lw_panel_loop.mp4.jpg"
+    },
+    {
+      "id": "clip:lw_president_loop.mp4",
+      "type": "clip",
+      "file": "lw_president_loop.mp4",
+      "title": "the President's video greeting: aftermovie 25.76-26.56 s (the shot 25.68-26.68), the still lw_president.jpg at 26.00 s; period 5 s",
+      "releases": [
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "the President's video greeting: aftermovie 25.76-26.56 s (the shot 25.68-26.68), the still lw_president.jpg at 26.00 s; period 5 s",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_lw_president_loop.mp4.jpg"
+    },
+    {
+      "id": "clip:mars_surface.mp4",
+      "type": "clip",
+      "file": "mars_surface.mp4",
+      "title": "mars_surface.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:milky_way_sim_audio.mp4",
+      "type": "clip",
+      "file": "milky_way_sim_audio.mp4",
+      "title": "milky_way_sim_audio.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:mokslo_sala.mov",
+      "type": "clip",
+      "file": "mokslo_sala.mov",
+      "title": "Mokslo Sala venue intro, 2880x1600 (raw 153 Mbps HEVC, 5.1 GB). Web copy scaled to 1920 H.264 on 2026-09-08 (was an HEVC archive encode).",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Mokslo Sala venue intro, 2880x1600 (raw 153 Mbps HEVC, 5.1 GB). Web copy scaled to 1920 H.264 on 2026-09-08 (was an HEVC archive encode).",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_mokslo_sala.mov.jpg"
+    },
+    {
+      "id": "clip:mountain.mp4",
+      "type": "clip",
+      "file": "mountain.mp4",
+      "title": "mountain.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_07_18_Yaga"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:mt_close_blue.mp4",
+      "type": "clip",
+      "file": "mt_close_blue.mp4",
+      "title": "Recoloured (4 Dec, decision 75, videos/clips/close_blue.sh): from 36 s the FCC ring's orange and the red shafts moved to light blue (hue 218) by a 3D LUT on sat",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Recoloured (4 Dec, decision 75, videos/clips/close_blue.sh): from 36 s the FCC ring's orange and the red shafts moved to light blue (hue 218) by a 3D LUT on saturated reds, oranges and yellows; 0-36 s untouched, so the flag keeps its colours; x264 crf 18, at most 7.5 Mbit/s; the audio copied (same md5), the frames the same 3750, so the hit is where it was. The Close, beat C.3 (4 Dec), 75 s, 1080p50: Užsikrauk karjerai's live close (its slide 16) recorded on that deck's v0.8.3 pin from a scratch copy (Licėjus' recipe of 1 Dec: VITE_VIDEOS_LOCAL_FIRST=1, lis_flag_50.mp4 in public/videos, slidev-stage-record --slides 16 --clicks all --hold 75 --max 75, d3d12), with the copy's changes: the ring ",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_mt_close_blue.mp4.jpg"
+    },
+    {
+      "id": "clip:mt_close_loop_blue.mp4",
+      "type": "clip",
+      "file": "mt_close_loop_blue.mp4",
+      "title": "Recoloured (4 Dec, decision 75): the same LUT on the whole loop. The thanks clip's loop (no sound): the click take's 44.8-69.8 s (the frame after mt_close_thank",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Recoloured (4 Dec, decision 75): the same LUT on the whole loop. The thanks clip's loop (no sound): the click take's 44.8-69.8 s (the frame after mt_close_thanks_blue.mp4's last), its last 2 s cross-faded into its first 2 s. <ClipLoop> starts it as the clip ends; the credits page plays it too.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_mt_close_loop_blue.mp4.jpg"
+    },
+    {
+      "id": "clip:mt_close_thanks_blue.mp4",
+      "type": "clip",
+      "file": "mt_close_thanks_blue.mp4",
+      "title": "Recoloured (4 Dec, decision 75, videos/clips/close_blue.sh): the whole clip through the same LUT, the CMS tracks and the shafts gold/red to light blue; audio co",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Recoloured (4 Dec, decision 75, videos/clips/close_blue.sh): the whole clip through the same LUT, the CMS tracks and the shafts gold/red to light blue; audio copied (same md5). The Close, beat C.4 (4 Dec), 43 s: the same recording after its click (16-c1.mp4) from 1.8 s: the CMS collision over the FCC's middle at 0.70 s, its debris gathering into \"Thank you\" (the copy's word builder: after the gather every grain drifts, a sixth orbit the word, a tenth stream out as sparks and return). Its sound is Licėjus' close_thanks6.mp4's (Starfire's 2:54.85 downbeat on the collision at 0.70 s, the hit, out over 40-43 s, -16 LUFS), copied as is. Volume 0.55.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_mt_close_thanks_blue.mp4.jpg"
+    },
+    {
+      "id": "clip:nasa_mars_mariner_4_pan_audio.mp4",
+      "type": "clip",
+      "file": "nasa_mars_mariner_4_pan_audio.mp4",
+      "title": "nasa_mars_mariner_4_pan_audio.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:nftmc_zoom_web.mp4",
+      "type": "clip",
+      "file": "nftmc_zoom_web.mp4",
+      "title": "The opener (owner, 13 Oct: \"the last frame will be the same, the beginning will be not from business school but nftmc\"): the owner's SpaceEngine edit spaceengin",
+      "releases": [
+        {
+          "tag": "videos-2026-10-00-innoday",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_10_23_Innoday"
+        }
+      ],
+      "usedBy": [
+        "2026_10_23_Innoday"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "The opener (owner, 13 Oct: \"the last frame will be the same, the beginning will be not from business school but nftmc\"): the owner's SpaceEngine edit spaceengine/nftmc_zoom.mp4 (gdrive:work/outreach/resources/videos/spaceengine/, 4:27.6, 1080p60 HEVC, a Resolve render) cut at 253.45 s, with a 3 s audio fade-out. It starts over NFTMC in Saulėtekis (Google Earth: its attribution is in the footage, the \"Google Earth\" logo on every Earth frame and the imagery providers where theirs is shown, \"Landsat / Copernicus\" ~0:20, \"Airbus, CNES / Airbus, Maxar Technologies\" ~0:26) and ends on the cosmic web (the NCSA AVL 'Cosmic Bubble Bath' visualisation) at the frame the takeover starts from: 253.40-253",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:panorama_lhcb.mp4",
+      "type": "clip",
+      "file": "panorama_lhcb.mp4",
+      "title": "LRT „Panorama“, 14 Sep 2026, 21:18 (https://www.lrt.lt/mediateka/irasas/2000863225/panorama), the item „Lietuviai tyrinėja visatą“ on LHCb Week. Two pieces, 41,",
+      "releases": [
+        {
+          "tag": "videos-2026-12-00-ldfk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_LDFK"
+        },
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_LDFK",
+        "2026_12_21_LPPM"
+      ],
+      "licence": "© LRT",
+      "credit": "© LRT",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "LRT „Panorama“, 14 Sep 2026, 21:18 (https://www.lrt.lt/mediateka/irasas/2000863225/panorama), the item „Lietuviai tyrinėja visatą“ on LHCb Week. Two pieces, 41,8 s: 30:39,9–30:55,45 (Tim Gershon: matter and antimatter, a question still not understood) and 31:12,7–31:38,9 (the reporter: VU is one of the experiment's institutes beside MIT, Oxford and Cambridge; Mindaugas Šarpis: an equal member, 55 PB of data, quadrillions of collisions). Downloaded with yt-dlp on 1 Dec 2026; cut and normalised as labas_rytas_lhcb.mp4. © LRT; credit in the notes (the owner's request, 1 Dec 2026).",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_panorama_lhcb.mp4.jpg"
+    },
+    {
+      "id": "clip:pc_forms_loop2.mp4",
+      "type": "clip",
+      "file": "pc_forms_loop2.mp4",
+      "title": "The cover's three pictures of the pentaquark moving (molecule, compact, hadroquarkonium), for the Lithuania–Japan project slide (the owner, 1 Dec 2026: \"these s",
+      "releases": [
+        {
+          "tag": "videos-2026-12-00-ldfk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_LDFK"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_LDFK"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "curves 0,2→0",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "The cover's three pictures of the pentaquark moving (molecule, compact, hadroquarkonium), for the Lithuania–Japan project slide (the owner, 1 Dec 2026: \"these should be moving and not in squares\"). The world alone at the cover's pose, recorded on 1 Dec 2026 (slidev-stage-record --slides 1 --plate-only --fps 25 --hold 16, x264), 2,0–9,5 s; three 450 px crops side by side, the background crushed to black (curves 0,2→0) and vignetted, 1200×400, played forward then reversed (15 s) so it loops without a seam; muted; then colorlevels rimin/gimin 0,08, bimin 0,2 so the ground is true black (pc_forms_loop2: the first cut left a navy box). Shown with mix-blend-mode: screen and feathered edges, so no ",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_pc_forms_loop2.mp4.jpg"
+    },
+    {
+      "id": "clip:perseverance_rover_landing_nasa.mp4",
+      "type": "clip",
+      "file": "perseverance_rover_landing_nasa.mp4",
+      "title": "perseverance_rover_landing_nasa.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:qgp_formation.mp4",
+      "type": "clip",
+      "file": "qgp_formation.mp4",
+      "title": "qgp_formation.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_05_11_Sceptics",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:route_dive2.mp4",
+      "type": "clip",
+      "file": "route_dive2.mp4",
+      "title": "The dive (its own slide since 2 Dec: \"zoomin to vilnius doesn't work\"): the same take from 63.2 s: the names go, the camera dives to Vilnius, Lithuania's outlin",
+      "releases": [
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "The dive (its own slide since 2 Dec: \"zoomin to vilnius doesn't work\"): the same take from 63.2 s: the names go, the camera dives to Vilnius, Lithuania's outline, „Vilnius“; 9 s.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_route_dive2.mp4.jpg"
+    },
+    {
+      "id": "clip:route_map_loop.mp4",
+      "type": "clip",
+      "file": "route_map_loop.mp4",
+      "title": "The map's loop (18 s): the same take's 14-34 s, its last 2 s cross-faded into its first 2 s, starting on the frame after route_map.mp4's last; <ClipLoop> starts",
+      "releases": [
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "The map's loop (18 s): the same take's 14-34 s, its last 2 s cross-faded into its first 2 s, starting on the frame after route_map.mp4's last; <ClipLoop> starts it.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_route_map_loop.mp4.jpg"
+    },
+    {
+      "id": "clip:route_map.mp4",
+      "type": "clip",
+      "file": "route_map.mp4",
+      "title": "The map (the owner, 2 Dec: \"The particles shouldn't just stop in the map\"): Užsikrauk karjerai's slide 14 recorded again on 2 Dec 2026 in a scratch copy whose p",
+      "releases": [
+        {
+          "tag": "videos-2026-12-02-licejus",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_02_Licejus"
+        }
+      ],
+      "usedBy": [
+        "2026_12_02_Licejus"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "The map (the owner, 2 Dec: \"The particles shouldn't just stop in the map\"): Užsikrauk karjerai's slide 14 recorded again on 2 Dec 2026 in a scratch copy whose path holds the Europe view for 64 s before the dive (the names' animations stretched to match: kk-held 64 s, Manchester at 1.9-2.4 s, the dive's „Vilnius“ at 67.4 s); its first 32 s: the dot races CERN → Manchester → CERN → Vilnius, then the held map, the grains drifting. crf 18, at most 8 Mbit/s.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_route_map.mp4.jpg"
+    },
+    {
+      "id": "clip:saturn_v_launch_nasa.mp4",
+      "type": "clip",
+      "file": "saturn_v_launch_nasa.mp4",
+      "title": "saturn_v_launch_nasa.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:scanning_tracks_1970.mp4",
+      "type": "clip",
+      "file": "scanning_tracks_1970.mp4",
+      "title": "CDS 2299808, 'Scanning for particle tracks in 1970' (1:30, 640x480, CERN). Bubble-chamber film scanned at projection tables. Source: https://videos.cern.ch/reco",
+      "releases": [
+        {
+          "tag": "videos-2026-12-10-smarttechcern",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_10_SmartTechCERN"
+        }
+      ],
+      "usedBy": [
+        "2026_12_10_SmartTechCERN"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "CDS 2299808, 'Scanning for particle tracks in 1970' (1:30, 640x480, CERN). Bubble-chamber film scanned at projection tables. Source: https://videos.cern.ch/record/2299808 (pptx media3).",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_scanning_tracks_1970.mp4.jpg"
+    },
+    {
+      "id": "clip:standard_model.mp4",
+      "type": "clip",
+      "file": "standard_model.mp4",
+      "title": "standard_model.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_05_11_Sceptics"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:stars_pan_audio.mp4",
+      "type": "clip",
+      "file": "stars_pan_audio.mp4",
+      "title": "stars_pan_audio.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:telescope.mp4",
+      "type": "clip",
+      "file": "telescope.mp4",
+      "title": "telescope.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:vilnius_back.mp4",
+      "type": "clip",
+      "file": "vilnius_back.mp4",
+      "title": "The coming back, before the globe: vilnius_zoom.mp4 40.0 s back to 16.0 s, reversed at twice the speed (12.0 s, 50 fps; every second frame of the source, in rev",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "The coming back, before the globe: vilnius_zoom.mp4 40.0 s back to 16.0 s, reversed at twice the speed (12.0 s, 50 fps; every second frame of the source, in reverse order), from the cosmic web (NCSA Advanced Visualization Lab, \"Cosmic Bubble Bath\") past the galaxy back to the Earth's limb (SpaceEngine). Its last frame is public/figures/earth_back.jpg, the picture <CollabGlobe> dissolves onto the globe. No audio. ffmpeg -ss 16 -to 40 -i vilnius_zoom.mp4 -an -vf \"select='not(mod(n,2))'\" -fps_mode vfr frames, then a concat list of them in reverse order at 0.02 s each, -vf fps=50,format=yuv420p, libx264 -preset slow -crf 14.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_vilnius_back.mp4.jpg"
+    },
+    {
+      "id": "clip:vilnius_out.mp4",
+      "type": "clip",
+      "file": "vilnius_out.mp4",
+      "title": "Slide 2, Lithuania: vilnius_zoom.mp4 0-17.8 s, from NFTMC in Saulėtekis out over Vilnius (Google Earth; its logo and the imagery providers, \"Landsat / Copernicu",
+      "releases": [
+        {
+          "tag": "videos-2026-11-18-tokyo",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_11_18_Tokyo"
+        }
+      ],
+      "usedBy": [
+        "2026_11_18_Tokyo"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Slide 2, Lithuania: vilnius_zoom.mp4 0-17.8 s, from NFTMC in Saulėtekis out over Vilnius (Google Earth; its logo and the imagery providers, \"Landsat / Copernicus\", \"Airbus, CNES / Airbus, Maxar Technologies\", are in the footage to 12.5 s) to the clouds and the Earth's limb (SpaceEngine), cut before the galaxy's band comes in. No audio. ffmpeg -i vilnius_zoom.mp4 -t 17.8 -an -c:v libx264 -preset slow -crf 14 -pix_fmt yuv420p -r 50.",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_vilnius_out.mp4.jpg"
+    },
+    {
+      "id": "clip:vilnius_zoom.mp4",
+      "type": "clip",
+      "file": "vilnius_zoom.mp4",
+      "title": "The zoom out from NFTMC in Saulėtekis past the Earth and our galaxy to the cosmic web, 49 s at 50 fps: Karjera's remap (its scripts/remap_zoom.py, 25 Oct) of th",
+      "releases": [
+        {
+          "tag": "videos-2026-00-00-mastertalk",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_00_00_MasterTalk"
+        }
+      ],
+      "usedBy": [
+        "2026_00_00_MasterTalk",
+        "2026_10_26_UzsikraukKarjerai"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk",
+        "generated"
+      ],
+      "notes": "The zoom out from NFTMC in Saulėtekis past the Earth and our galaxy to the cosmic web, 49 s at 50 fps: Karjera's remap (its scripts/remap_zoom.py, 25 Oct) of the owner's SpaceEngine edit for Innoday, stabilised, Google Earth's attribution kept over 0-5.4 s; the web: NCSA Advanced Visualization Lab (\"Cosmic Bubble Bath\"). Ends on the frame public/figures/opener_last.jpg is (<WebTakeover>'s still on the next slide).",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_vilnius_zoom.mp4.jpg"
+    },
+    {
+      "id": "clip:voyage_in_to_the_world_of_atoms.mp4",
+      "type": "clip",
+      "file": "voyage_in_to_the_world_of_atoms.mp4",
+      "title": "voyage_in_to_the_world_of_atoms.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_05_11_Sceptics"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:vu_ff_zoom.mp4",
+      "type": "clip",
+      "file": "vu_ff_zoom.mp4",
+      "title": "Opener: cosmic zoom-out from the VU Faculty of Physics building (Google Earth) through Vilnius, Earth, the Milky Way and the galaxies to the cosmic web, 4:42 wi",
+      "releases": [
+        {
+          "tag": "videos-2026-09-10-worldofparticles",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_09_10_WorldOfParticles"
+        }
+      ],
+      "usedBy": [
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Opener: cosmic zoom-out from the VU Faculty of Physics building (Google Earth) through Vilnius, Earth, the Milky Way and the galaxies to the cosmic web, 4:42 with its own audio track. Raw is a 4K60 H.264 254 Mbps Resolve master (9.0 GB) on gdrive as vu_ff_zoom.mp4.",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:webb_reel.mp4",
+      "type": "clip",
+      "file": "webb_reel.mp4",
+      "title": "webb_reel.mp4",
+      "releases": [
+        {
+          "tag": "videos-shared",
+          "repo": "MindaugasSarpis/slidev-videos",
+          "talk": null
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI",
+        "2026_07_18_Yaga",
+        "2026_09_10_WorldOfParticles"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "library"
+      ],
+      "notes": "",
+      "goldens": [],
+      "budget": null
+    },
+    {
+      "id": "clip:z_alternatives.mp4",
+      "type": "clip",
+      "file": "z_alternatives.mp4",
+      "title": "Z-boson alternative-models chart render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Z-boson alternative-models chart render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_z_alternatives.mp4.jpg"
+    },
+    {
+      "id": "clip:z_data.mp4",
+      "type": "clip",
+      "file": "z_data.mp4",
+      "title": "Z-boson data chart render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Z-boson data chart render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_z_data.mp4.jpg"
+    },
+    {
+      "id": "clip:z_fit3.mp4",
+      "type": "clip",
+      "file": "z_fit3.mp4",
+      "title": "Z-boson fit chart render",
+      "releases": [
+        {
+          "tag": "videos-2026-04-28-editai",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_04_28_editAI"
+        }
+      ],
+      "usedBy": [
+        "2026_04_28_editAI"
+      ],
+      "licence": "not stated in the manifest",
+      "credit": "",
+      "tags": [
+        "clip",
+        "talk"
+      ],
+      "notes": "Z-boson fit chart render",
+      "goldens": [],
+      "budget": null,
+      "thumb": "thumbs/clip_z_fit3.mp4.jpg"
+    },
+    {
+      "id": "clip:lhcb_to_fcc3.mp4",
+      "type": "clip",
+      "file": "lhcb_to_fcc3.mp4",
+      "title": "LHCb to FCC, take 3 of the LPPM finale",
+      "releases": [
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "The owner's own render",
+      "credit": "",
+      "tags": [
+        "clip",
+        "superseded",
+        "finale",
+        "lhcb",
+        "fcc"
+      ],
+      "notes": "The first re-take of the finale in the 16 Dec series (fcc3 to fcc6, four versions in 6 h 17 min). Superseded by lhcb_to_fcc6.mp4.",
+      "goldens": [],
+      "budget": null,
+      "status": "superseded",
+      "date": "2026-12-16",
+      "curated": true,
+      "thumb": "thumbs/clip_lhcb_to_fcc3.mp4.jpg"
+    },
+    {
+      "id": "clip:lhcb_to_fcc4.mp4",
+      "type": "clip",
+      "file": "lhcb_to_fcc4.mp4",
+      "title": "LHCb to FCC, take 4 of the LPPM finale (the crossing at 17.42 s)",
+      "releases": [
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "The owner's own render",
+      "credit": "",
+      "tags": [
+        "clip",
+        "superseded",
+        "finale",
+        "lhcb",
+        "fcc",
+        "crossing"
+      ],
+      "notes": "In this cut the crossing was at 17.42 s, where the hit had been put on the debris' first bloom, not on the bunch crossing. Superseded by lhcb_to_fcc6.mp4. · owner: Boom is nice but it was not on bunch crossing but on first interaction with detector. I want slowmo effect and the sound on bunch crossing",
+      "goldens": [],
+      "budget": null,
+      "status": "superseded",
+      "date": "2026-12-16",
+      "curated": true,
+      "owner": "Boom is nice but it was not on bunch crossing but on first interaction with detector. I want slowmo effect and the sound on bunch crossing",
+      "at": 17.42,
+      "thumb": "thumbs/clip_lhcb_to_fcc4.mp4.jpg"
+    },
+    {
+      "id": "clip:lhcb_to_fcc5.mp4",
+      "type": "clip",
+      "file": "lhcb_to_fcc5.mp4",
+      "title": "LHCb to FCC, take 5 of the LPPM finale (the slow motion, the wide camera)",
+      "releases": [
+        {
+          "tag": "videos-2026-12-21-lppm",
+          "repo": "MindaugasSarpis/cern_outreach_talks",
+          "talk": "2026_12_21_LPPM"
+        }
+      ],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "The owner's own render",
+      "credit": "",
+      "tags": [
+        "clip",
+        "superseded",
+        "finale",
+        "lhcb",
+        "fcc",
+        "slow-motion"
+      ],
+      "notes": "The first take with the collision in slow motion; the wide camera read as a stall. Superseded by lhcb_to_fcc6.mp4.",
+      "goldens": [],
+      "budget": null,
+      "status": "superseded",
+      "date": "2026-12-16",
+      "curated": true,
+      "thumb": "thumbs/clip_lhcb_to_fcc5.mp4.jpg"
+    },
+    {
+      "id": "sound:starfire_lhcb.m4a",
+      "type": "sound",
+      "file": "starfire_lhcb.m4a",
+      "title": "Starfire mixed to the finale's clock (crescendo, riser, silence, the boom on the crossing, the arrival on the debris)",
+      "releases": [],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "CC BY 4.0",
+      "credit": "Scott Buckley, \"Starfire\"",
+      "tags": [
+        "sound",
+        "current",
+        "finale",
+        "music",
+        "starfire"
+      ],
+      "notes": "Plays under lhcb_to_fcc6.mp4 on slides 14 and 15. After the owner's \"don't quiet the soundtrack that much, it's a bit of a jump\" the music dips 4 dB under the riser (was 10), -9 dB before the hit (was silence) and returns from -6 dB (was from silence). The track is Starfire, Karjera's starfire_finale.m4a, the master's cut. · owner: don't quiet the soundtrack that much, it's a bit of a junp",
+      "goldens": [],
+      "budget": null,
+      "status": "current",
+      "date": "2026-12-16",
+      "curated": true,
+      "owner": "don't quiet the soundtrack that much, it's a bit of a junp",
+      "source": {
+        "commit": "origin/main",
+        "path": "talks/2026_12_21_LPPM/public/audio/starfire_lhcb.m4a"
+      },
+      "thumb": "thumbs/sound_starfire_lhcb.m4a.jpg"
+    },
+    {
+      "id": "sound:starfire_bed.m4a",
+      "type": "sound",
+      "file": "starfire_bed.m4a",
+      "title": "Starfire's quiet bed under the LPPM slides from the globe on",
+      "releases": [],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "CC BY 4.0",
+      "credit": "Scott Buckley, \"Starfire\"",
+      "tags": [
+        "sound",
+        "current",
+        "music",
+        "starfire",
+        "bed"
+      ],
+      "notes": "The bed the finale's mix returns to sample for sample after about 12 s.",
+      "goldens": [],
+      "budget": null,
+      "status": "current",
+      "date": "2026-12-08",
+      "curated": true,
+      "source": {
+        "commit": "origin/main",
+        "path": "talks/2026_12_21_LPPM/public/audio/starfire_bed.m4a"
+      },
+      "thumb": "thumbs/sound_starfire_bed.m4a.jpg"
+    },
+    {
+      "id": "sound:lhcb_boom@7a8b287.wav",
+      "type": "sound",
+      "file": "lhcb_boom@7a8b287.wav",
+      "title": "Boom, first version (on the detector slide)",
+      "releases": [],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "Synthesised for the talk (scripts/lhcb_boom.py), MIT",
+      "credit": "",
+      "tags": [
+        "sound",
+        "superseded",
+        "finale",
+        "boom"
+      ],
+      "notes": "Rejected as too short. · owner: boom is too short and not substantial, no suspence",
+      "goldens": [],
+      "budget": null,
+      "status": "superseded",
+      "date": "2026-12-16",
+      "curated": true,
+      "owner": "boom is too short and not substantial, no suspence",
+      "source": {
+        "commit": "7a8b287",
+        "path": "talks/2026_12_21_LPPM/audio/lhcb_boom.wav"
+      },
+      "thumb": "thumbs/sound_lhcb_boom_7a8b287.wav.jpg"
+    },
+    {
+      "id": "sound:lhcb_boom@9e081e1.wav",
+      "type": "sound",
+      "file": "lhcb_boom@9e081e1.wav",
+      "title": "Boom 6.5 s, the 85 to 31 Hz body with saturated partials, the thud and the roll (also the bytes of e390c4a and 7a50874)",
+      "releases": [],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "Synthesised for the talk (scripts/lhcb_boom.py), MIT",
+      "credit": "",
+      "tags": [
+        "sound",
+        "superseded",
+        "finale",
+        "boom"
+      ],
+      "notes": "The version the owner called nice; first placed on the debris' first interaction with the detector, then put on the bunch crossing (7a50874). Replaced by the 12 s boom after the owner asked for a slightly longer one. · owner: Boom is nice but it was not on bunch crossing but on first interaction with detector",
+      "goldens": [],
+      "budget": null,
+      "status": "superseded",
+      "date": "2026-12-16",
+      "curated": true,
+      "owner": "Boom is nice but it was not on bunch crossing but on first interaction with detector",
+      "source": {
+        "commit": "9e081e1",
+        "path": "talks/2026_12_21_LPPM/audio/lhcb_boom.wav"
+      },
+      "thumb": "thumbs/sound_lhcb_boom_9e081e1.wav.jpg"
+    },
+    {
+      "id": "sound:lhcb_boom@b0bb078.wav",
+      "type": "sound",
+      "file": "lhcb_boom@b0bb078.wav",
+      "title": "Boom in Tokyo's style (the low glide)",
+      "releases": [],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "Synthesised for the talk, MIT",
+      "credit": "",
+      "tags": [
+        "sound",
+        "superseded",
+        "finale",
+        "boom",
+        "tokyo"
+      ],
+      "notes": "Tried between 7a8b287 and 9e081e1, then dropped for 9e081e1's.",
+      "goldens": [],
+      "budget": null,
+      "status": "superseded",
+      "date": "2026-12-16",
+      "curated": true,
+      "source": {
+        "commit": "b0bb078",
+        "path": "talks/2026_12_21_LPPM/audio/lhcb_boom.wav"
+      },
+      "thumb": "thumbs/sound_lhcb_boom_b0bb078.wav.jpg"
+    },
+    {
+      "id": "sound:lhcb_boom@8917644.wav",
+      "type": "sound",
+      "file": "lhcb_boom@8917644.wav",
+      "title": "Boom 12 s, on the bunch crossing, carrying on under the music (the body decays over 0.8 and 3.4 s, the roll over about 5.5 s, a 7 s room)",
+      "releases": [],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "Synthesised for the talk (scripts/lhcb_boom.py), MIT",
+      "credit": "",
+      "tags": [
+        "sound",
+        "current",
+        "finale",
+        "boom",
+        "crossing"
+      ],
+      "notes": "Made after \"a slightly longer boom sound\"; the talk's notes record no verdict on it yet. Stands clear of the music for about 2 s and stays 4-8 dB under it to 9 s. · owner: a slightly longer boom sound",
+      "goldens": [],
+      "budget": null,
+      "status": "current",
+      "date": "2026-12-16",
+      "curated": true,
+      "owner": "a slightly longer boom sound",
+      "source": {
+        "commit": "8917644",
+        "path": "talks/2026_12_21_LPPM/audio/lhcb_boom.wav"
+      },
+      "thumb": "thumbs/sound_lhcb_boom_8917644.wav.jpg"
+    },
+    {
+      "id": "sound:lhcb_riser@8917644.wav",
+      "type": "sound",
+      "file": "lhcb_riser@8917644.wav",
+      "title": "Riser, noise swept 70 to 700 Hz with a sine rising 30 to 62 Hz, ending on the crossing",
+      "releases": [],
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "Synthesised for the talk (scripts/lhcb_boom.py), MIT",
+      "credit": "",
+      "tags": [
+        "sound",
+        "current",
+        "finale",
+        "riser"
+      ],
+      "notes": "The riser as played with the current boom (the bytes changed at 8917644).",
+      "goldens": [],
+      "budget": null,
+      "status": "current",
+      "date": "2026-12-16",
+      "curated": true,
+      "source": {
+        "commit": "8917644",
+        "path": "talks/2026_12_21_LPPM/audio/lhcb_riser.wav"
+      },
+      "thumb": "thumbs/sound_lhcb_riser_8917644.wav.jpg"
+    }
+  ]
+}
