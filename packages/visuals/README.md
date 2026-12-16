@@ -416,7 +416,8 @@ A spec has:
   `count × min(1, budget / ref) ^ power`. `thin: false` on a part keeps
   its count. With `cap` (the default), a tier whose grains would pass the
   stage's budget for one builder (`FORM_BUDGET`: 300k, 160k, 60k, 30k) has
-  every thinned part scaled by `budget × 0.95 / total`; a tier under it
+  every thinned part scaled by `max(0, budget × 0.95 − fixed) / capped` (`fixed`: the grains of the
+  parts with `thin: false`, `capped`: the others'); a tier under it
   keeps its counts. A form asks for its counts through `env.count`, one
   call per group of grains, so the cap sees them.
 - `recipes: [{ use, with }]`, and a part `{ use, with }`: recipes, below.

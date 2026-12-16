@@ -9,8 +9,9 @@
 //                                    resolves again once the file is in); R.pending lists them
 //   thinOf(scene, budget) → factor  count × min(1, budget / thin.ref) ^ thin.power
 //   tierOf(budget) → 0..3           the tier whose budget this is (the first the budget meets)
-//   capOf(R, budget) → { total, k }  the tier cap (`thin.cap`, default on): the grains the thinned counts would
-//                                    give, and k = budget × 0.95 / total where that is over the budget (else 1)
+//   capOf(R, budget) → { total, fixed, capped, k }  the tier cap (`thin.cap`, default on): the grains the counts would
+//                                    give (fixed: the parts with thin: false; capped: the others), and k = max(0,
+//                                    budget × 0.95 − fixed) / capped where the total is over the budget (else 1)
 //   grainsOf(R, { budget }) → [{ id, role, look, show, channels, params, set: GrainSet }]   every part's grains, in
 //                                    the spec's order
 //   selection(show) → { part, where: { class: [..] } | null }       a timeline entry's `part` or `part.where(class=a|b)`
@@ -239,8 +240,10 @@ function timelines(parts, steps) {
 }
 
 // The tier cap: every part's counts as its form asks for them (env.count returning 0, so no grain is drawn and no
-// number of the real stream is used), summed; over the budget, every thinned part's count is scaled by
-// k = budget × 0.95 / total. A tier under its budget keeps k = 1 and the counts it had without the cap.
+// number of the real stream is used), summed: `fixed` for the parts the cap does not scale (thin: false), `capped`
+// for the others. Over the budget, every thinned part's count is scaled by k = max(0, budget × 0.95 − fixed) /
+// capped, so the tier draws at most 95 % of its budget unless the fixed parts alone pass it. A tier under its budget
+// keeps k = 1 and the counts it had without the cap.
 // A form's counts must go through env.count (forms/index.js) for the cap to see them. A part's `tiers` (a count
 // factor per tier) stands in for the scene's `thin`, and the cap scales it as a thinned part's.
 const thinFor = (part, thin, budget) => (Array.isArray(part.tiers) ? part.tiers[tierOf(budget)] : part.thin ? thin : 1)
@@ -252,14 +255,15 @@ function envOf(R, part, t, budget, count) {
 }
 export function capOf(R, budget) {
   const scene = R.scene, thin = thinOf(scene, budget)
-  if (scene.thin?.cap === false) return { total: null, k: 1 }
-  let total = 0
+  if (scene.thin?.cap === false) return { total: null, fixed: null, capped: null, k: 1 }
+  let fixed = 0, scaled = 0
   const dry = seeded(0)
   for (const part of R.parts) {
-    const t = thinFor(part, thin, budget)
-    FORMS[part.form]?.(part.params, dry, envOf(R, part, t, budget, (n, factor = 1) => { total += Math.round(n * t * factor); return 0 }))
+    const t = thinFor(part, thin, budget), c = capped(part)
+    FORMS[part.form]?.(part.params, dry, envOf(R, part, t, budget, (n, factor = 1) => { const x = Math.round(n * t * factor); if (c) scaled += x; else fixed += x; return 0 }))
   }
-  return { total, k: total > budget ? budget * 0.95 / total : 1 }
+  const total = fixed + scaled
+  return { total, fixed, capped: scaled, k: total > budget && scaled > 0 ? Math.max(0, budget * 0.95 - fixed) / scaled : 1 }
 }
 
 // Every part's grains at a budget. `rng: shared`: one stream through the parts in order, then every grain's seed in

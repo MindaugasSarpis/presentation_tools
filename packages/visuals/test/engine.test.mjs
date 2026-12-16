@@ -378,12 +378,14 @@ test('the tier cap: a tier over the stage\'s budget is scaled to 95 % of it, the
   assert.deepEqual(STAGE_BUDGETS, TIER_BUDGETS, 'the browser\'s copy is the stage\'s FORM_BUDGET')
   const res = compileScene(RINGS), R = resolve(res.scene)
   assert.deepEqual(TIER_BUDGETS.map((b) => capOf(R, b).total), [131474, 96089, 58967, 41781])
-  assert.deepEqual(TIER_BUDGETS.map((b) => capOf(R, b).k), [1, 1, 1, 30000 * 0.95 / 41781])
+  // k = max(0, budget × 0.95 − fixed) / capped: the cluster at Point 8 (thin: false, 300 grains) is not scaled
+  assert.deepEqual(TIER_BUDGETS.map((b) => capOf(R, b).k), [1, 1, 1, (30000 * 0.95 - 300) / 41481])
+  assert.deepEqual(capOf(R, 30000), { total: 41781, fixed: 300, capped: 41481, k: (30000 * 0.95 - 300) / 41481 })
   const t3 = res.lock.tiers[3]
-  assert.equal(t3.total, 28592)
+  assert.equal(t3.total, 28498)
   assert.ok(t3.total <= TIER_BUDGETS[3])
   assert.equal(t3.parts.p8.grains, 300, 'thin: false keeps its count')
-  assert.equal(t3.parts.ground.grains, Math.round(42000 * thinOf(res.scene, 30000) * 1 * (30000 * 0.95 / 41781)))
+  assert.equal(t3.parts.ground.grains, Math.round(42000 * thinOf(res.scene, 30000) * 1 * ((30000 * 0.95 - 300) / 41481)))
   // cap: false gives 1.0.0's tier 3
   const s = base(); s.thin = { ref: 300000, power: 0, cap: false }; s.parts[1].count = 40000
   assert.equal(compileScene(unit(s)).lock.tiers[3].total, 40500)
@@ -392,6 +394,27 @@ test('the tier cap: a tier over the stage\'s budget is scaled to 95 % of it, the
   assert.ok(capped[3].total <= 30000 && capped[2].total <= 60000)
   assert.equal(capped[0].total, 40500, 'under budget: as without the cap')
   assert.equal(capped[3].parts.core.grains, Math.round(500 * (30000 * 0.95 / 40500)))
+})
+
+test('the tier cap: parts with thin: false count against the budget; no tier passes it, and they keep their counts', () => {
+  // the review's case: 25 000 grains that are not thinned beside 200 000 that are (k = 0.95 · budget / total passed tiers 2 and 3)
+  const s = base(); s.thin = { ref: 300000, power: 1 }
+  s.parts = [
+    { id: 'fixed', role: 'principle', form: 'cluster', at: [0, 0], sigma: 1, count: 25000, thin: false, color: '#ffffff' },
+    { id: 'thinned', role: 'context', form: 'cluster', at: [0, 0], sigma: 1, count: 200000, color: '#88aaff' },
+  ]
+  s.budget.grains = 225000
+  const { lock } = compileScene(unit(s))
+  for (const [t, budget] of TIER_BUDGETS.entries()) {
+    assert.ok(lock.tiers[t].total <= budget, `tier ${t}: ${lock.tiers[t].total} over ${budget}`)
+    assert.equal(lock.tiers[t].parts.fixed.grains, 25000, `tier ${t}: thin: false keeps its count`)
+  }
+  assert.deepEqual([0, 1].map((t) => lock.tiers[t].total), [225000, 25000 + Math.round(200000 * 160000 / 300000)], 'under budget: as without the cap')
+  assert.equal(lock.tiers[2].parts.thinned.grains, Math.round(200000 * 0.2 * ((60000 * 0.95 - 25000) / 40000)))
+  // fixed parts that pass the budget alone: the thinned parts go to nothing, the fixed keep theirs (the budget check fails it)
+  s.parts[0].count = 40000; s.budget.grains = 240000
+  const over = compileScene(unit(s)).lock.tiers[3]
+  assert.deepEqual([over.parts.fixed.grains, over.parts.thinned.grains], [40000, 0])
 })
 
 // ---- recipes ----------------------------------------------------------------------------------------
