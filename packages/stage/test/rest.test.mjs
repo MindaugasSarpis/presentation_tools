@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { restOf, claimRest, restClaimed, onRestChange, restDelayMs, REST_AFTER_S, REST_RAMP_MAX_S } from '../stage/rest.js';
+import { restOf, claimRest, restClaimed, onRestChange, restReady, REST_AFTER_S, REST_RAMP_MAX_S } from '../stage/rest.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -19,12 +19,14 @@ test('E3: space.rest: true rests after the hand-over time, a number after that m
   assert.ok(SPACE_KEYS.includes('rest'));
 });
 
-test('E3: the rest waits for the slide\'s rate and ambient ramps, two seconds at most', () => {
-  assert.equal(restDelayMs(0.6, 0), 600);
-  assert.equal(restDelayMs(0.6, 1), 1000);            // an ambient easing to 0 over 1 s: the world rests black
-  assert.equal(restDelayMs(0.6, 30), REST_RAMP_MAX_S * 1000);
-  assert.equal(restDelayMs(3, 1), 3000);              // the slide's own wait wins when longer
-  assert.equal(restDelayMs(0, NaN), 0);
+test('E3: the rest waits for the camera to land and the ramps to run out, two seconds past its wait at most', () => {
+  assert.equal(restReady({ sinceS: 0.5, after: 0.6 }), false);
+  assert.equal(restReady({ sinceS: 0.6, after: 0.6 }), true);
+  assert.equal(restReady({ sinceS: 0.7, after: 0.6, flying: true }), false);
+  assert.equal(restReady({ sinceS: 0.7, after: 0.6, rampsLeft: 0.4 }), false);   // an ambient easing to 0: rest black
+  assert.equal(restReady({ sinceS: 2.6, after: 0.6, flying: true, rampsLeft: 9 }), true);
+  assert.equal(REST_RAMP_MAX_S, 2);
+  assert.equal(restReady({ sinceS: 3, after: 3 }), true);
 });
 
 test('E3: <StageRest> claims are counted, released once each, and heard', () => {

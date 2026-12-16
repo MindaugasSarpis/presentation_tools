@@ -20,7 +20,7 @@ import { recordedOf, layerNow, slaveRate, plateStart } from '../stage/recorded.j
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
 import { setSteps, stepsAt, allSteps } from '../stage/steps.js'
-import { restOf, restClaimed, onRestChange, restDelayMs, REST_AFTER_S } from '../stage/rest.js'
+import { restOf, restClaimed, onRestChange, restReady, REST_AFTER_S } from '../stage/rest.js'
 
 // The persistent 3D world under a whole deck. The addon mounts it from its
 // own global-bottom.vue whenever the headmatter has a `stage:` block:
@@ -682,26 +682,26 @@ const rest = () => space?.setPaused(!checking.value && (document.hidden || cover
 watch(recordedRest, (on) => { if (on) apply(true); rest() })
 
 // A slide that is its own picture (`space.rest`, or a <StageRest /> on it; stage/rest.js) rests the world: its wait
-// after entry (0.6 s for `rest: true`, as a covering clip's), or until its rate and ambient ramps have run out (2 s at
-// most), then the world stands where the slide settles and stops drawing. Leaving the slide wakes it at once, before
-// whatever the next slide's clip announces: a state of its own, not the cover's, so no event order to get right.
-// Never under the recorder: it films the world the plate is made of.
+// after entry (0.6 s for `rest: true`, as a covering clip's), then once the camera has landed and the rate and ambient
+// ramps have run out (2 s past the wait at most) the world stops drawing where it is: the canvas keeps its last frame,
+// and waking goes on from it. Leaving the slide wakes it at once, before whatever the next slide's clip announces: a
+// state of its own, not the cover's, so no event order to get right. Never under the recorder: it films the world.
 const restClaim = ref(restClaimed())
 const offRest = onRestChange((on) => { restClaim.value = on })
 let restTimer = 0
 const restWanted = computed(() => !printing.value && (restOf(frontmatterSpace.value?.rest) != null || restClaim.value))
 watch([restWanted, () => nav.currentSlideNo.value], ([want]) => {
-  clearTimeout(restTimer); restTimer = 0
+  clearInterval(restTimer); restTimer = 0
   if (restSlide.value) { restSlide.value = false; rest() }
   if (!want || globalThis.__stageMaxDt) return
-  const ms = restDelayMs(restOf(frontmatterSpace.value?.rest) ?? REST_AFTER_S, space?.rampsLeft ?? 0)
-  restTimer = setTimeout(() => {
-    restTimer = 0
-    if (!restWanted.value || !space) return
-    apply(true)
+  const after = restOf(frontmatterSpace.value?.rest) ?? REST_AFTER_S, t0 = performance.now()
+  restTimer = setInterval(() => {
+    if (!restWanted.value) { clearInterval(restTimer); restTimer = 0; return }
+    if (!space || !restReady({ sinceS: (performance.now() - t0) / 1000, after, flying: space.flying, rampsLeft: space.rampsLeft })) return
+    clearInterval(restTimer); restTimer = 0
     restSlide.value = true
     rest()
-  }, ms)
+  }, 100)
 }, { flush: 'sync' })
 
 // A new slide: the watchdog's hand-over was for the slide it came on; a recorded slide's
@@ -1085,7 +1085,7 @@ onMounted(() => {
 onUnmounted(() => {
   offMode()
   offRest()
-  clearTimeout(restTimer)
+  clearInterval(restTimer)
   if (still) return   // the printed pages share <html>: what one set, the others still need
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('keydown', onKey)

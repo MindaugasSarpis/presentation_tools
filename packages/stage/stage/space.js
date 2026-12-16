@@ -752,8 +752,10 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       return Math.max(rampLeft(rateKeys, realT - rateT0), camKeys ? rampLeft(camKeys, realT - camT0) : 0, rampLeft(ambKeys, realT - ambT0), path);
     },
     // real seconds until the rate and ambient ramps stop changing (not the path: a rest waits for these alone)
+    // (a ramp whose keys all hold one value changes nothing: every slide sets one, from the rate in force to its own)
     get rampsLeft() {
-      return Math.max(rampLeft(rateKeys, realT - rateT0), camKeys ? rampLeft(camKeys, realT - camT0) : 0, rampLeft(ambKeys, realT - ambT0));
+      const left = (keys, t) => (keys.some(([, v]) => v !== keys[0][1]) ? rampLeft(keys, t) : 0);
+      return Math.max(left(rateKeys, realT - rateT0), camKeys ? left(camKeys, realT - camT0) : 0, left(ambKeys, realT - ambT0));
     },
     // how fast the world runs: a number eased to over `over` seconds, or
     // keyframes [[t, rate], …] in seconds from now. camera: the camera's own,

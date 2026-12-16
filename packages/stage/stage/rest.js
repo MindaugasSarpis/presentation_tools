@@ -5,8 +5,9 @@
 //   space: { rest: 1.5 }      …after that many seconds
 //   <StageRest />             the same from a component on the slide, while its slide is the live one
 //
-// Before it rests the world stands where the slide settles; the slide's rate and ambient ramps run out first, two
-// seconds at most (an ambient easing to 0 rests black). The next slide wakes it at once. From LPPM's RestWorld.vue
+// It rests once the camera has landed and the slide's rate and ambient ramps have run out (an ambient easing to 0
+// rests black), two seconds past the wait at most; it is not moved there (the canvas keeps the frame it last drew,
+// and waking goes on from it). The next slide wakes it at once. From LPPM's RestWorld.vue
 // (16 Dec 2026), which said it by sending the videos addon's cover event from a 0 ms timeout.
 import { shared } from './shared.js';
 
@@ -21,9 +22,10 @@ export function restOf(r) {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-// ms from entry to the rest: the slide's wait, or the ramps still running (at most REST_RAMP_MAX_S), whichever is longer
-export const restDelayMs = (after, rampsLeftS) =>
-  Math.round(1000 * Math.max(after, Math.min(REST_RAMP_MAX_S, Number.isFinite(rampsLeftS) ? Math.max(0, rampsLeftS) : 0)));
+// whether the world may rest now, `sinceS` seconds into a slide that asks to rest `after` s in: once the camera has
+// landed and the rate and ambient ramps have run out, or REST_RAMP_MAX_S past `after` whatever they do (a long drift)
+export const restReady = ({ sinceS, after, flying = false, rampsLeft = 0 }) =>
+  sinceS >= after && ((!flying && !(rampsLeft > 0)) || sinceS >= after + REST_RAMP_MAX_S);
 
 // <StageRest>'s claims, one count per page whichever copy of the package claims (stage/shared.js)
 const claims = shared('rest-claims', () => ({ n: 0, fns: new Set() }));
