@@ -1,0 +1,156 @@
+{
+  "unit": "timepix-chip",
+  "version": "1.0.1",
+  "at": "2026-12-16T07:35:52.155Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 63 parts (budget 63), 5 motions (budget 5), 54218 triangles (budget 54218), 659308 bytes (budget 659308), 250 nodes (budget 250), 147 meshNodes (budget 147), 237 instances (budget 237), 5 textures (budget 5), 15 steps, 18 toggles",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 63,
+          "motions": 5,
+          "triangles": 54218,
+          "bytes": 659308,
+          "nodes": 250,
+          "meshNodes": 147,
+          "instances": 237,
+          "textures": 5,
+          "steps": 15,
+          "toggles": 18
+        },
+        "budget": {
+          "parts": 63,
+          "motions": 5,
+          "triangles": 54218,
+          "bytes": 659308,
+          "nodes": 250,
+          "meshNodes": 147,
+          "instances": 237,
+          "textures": 5,
+          "trianglesPerStep": [
+            2020,
+            42588
+          ],
+          "phoneProxyMs": {
+            "swiftshaderLight": [
+              16.8,
+              44.5
+            ],
+            "swiftshaderDark": [
+              15.6,
+              48.4
+            ],
+            "d3d12": [
+              1.6,
+              3.5
+            ]
+          },
+          "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench, 15 Dec 2026): SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
+        },
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "6 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "timepix-chip/a-frame.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "timepix-chip/a-particle-crosses.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "timepix-chip/one-pixel.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "timepix-chip/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "timepix-chip/pixels.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "timepix-chip/tracks.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s), 4 allowed",
+      "details": {
+        "findings": [
+          {
+            "rule": "part-count",
+            "level": "warning",
+            "message": "64 parts, over 12: a schematic shows few things",
+            "allowed": true,
+            "why": "64 parts: the draft's 63 solid parts (the diagrams: the pulse graph, the chip family, the capsule, LHCb's modules, most of them pieces of those) and the module as one gltf-builder part; a step shows a few of its 18 toggles at a time"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "63 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "a-particle-crosses",
+            "message": "golden a-particle-crosses: 26.2 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "one-pixel",
+            "message": "golden one-pixel: 24.9 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "overview",
+            "message": "golden overview: 29.3 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+    ]
+  },
+  "git": {
+    "head": "f3a06feeb95d990fed2e1412293b0b1a94d8e59c",
+    "base": null
+  },
+  "render": true,
+  "file": "gate.json"
+}

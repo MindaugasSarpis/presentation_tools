@@ -1,0 +1,166 @@
+{
+  "unit": "pet-scanner",
+  "version": "1.0.1",
+  "at": "2026-12-16T07:36:12.058Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 76 parts (budget 76), 5 motions (budget 5), 54810 triangles (budget 54810), 881956 bytes (budget 881956), 306 nodes (budget 306), 210 meshNodes (budget 210), 238 instances (budget 238), 2 textures (budget 2), 15 steps, 21 toggles",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 76,
+          "motions": 5,
+          "triangles": 54810,
+          "bytes": 881956,
+          "nodes": 306,
+          "meshNodes": 210,
+          "instances": 238,
+          "textures": 2,
+          "steps": 15,
+          "toggles": 21
+        },
+        "budget": {
+          "parts": 76,
+          "motions": 5,
+          "triangles": 54810,
+          "bytes": 881956,
+          "nodes": 306,
+          "meshNodes": 210,
+          "instances": 238,
+          "textures": 2,
+          "trianglesPerStep": [
+            36568,
+            51148
+          ],
+          "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 18–45 ms light and dark, d3d12 1.6–3.6 ms."
+        },
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "6 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "pet-scanner/a-module.png: mean |Δluma| 0.12, 0.17 % of pixels off by > 24   ok",
+          "pet-scanner/many-lines.png: mean |Δluma| 0.01, 0.01 % of pixels off by > 24   ok",
+          "pet-scanner/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "pet-scanner/pet-ct.png: mean |Δluma| 1.12, 0.97 % of pixels off by > 24   ok",
+          "pet-scanner/photodetector.png: mean |Δluma| 0.21, 0.30 % of pixels off by > 24   ok",
+          "pet-scanner/reconstruction.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s), 7 allowed",
+      "details": {
+        "findings": [
+          {
+            "rule": "part-count",
+            "level": "warning",
+            "message": "77 parts, over 12: a schematic shows few things",
+            "allowed": true,
+            "why": "77 parts: the body draft's 76 solid parts (the scanner, the bed, the patient twice, the syringe, the panel, the CT ring and two insets, most of them pieces of those) and the ring as one gltf-builder part; a step shows a few of its 21 toggles at a time"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "76 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (ring: world.mjs), they have no grains; the goldens show them"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "a-module",
+            "message": "golden a-module: 51.8 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "many-lines",
+            "message": "golden many-lines: 60.6 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "overview",
+            "message": "golden overview: 35.9 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "pet-ct",
+            "message": "golden pet-ct: 43.5 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "photodetector",
+            "message": "golden photodetector: 27.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "reconstruction",
+            "message": "golden reconstruction: 39.6 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+            "allowed": true,
+            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+    ]
+  },
+  "git": {
+    "head": "f3a06feeb95d990fed2e1412293b0b1a94d8e59c",
+    "base": null
+  },
+  "render": true,
+  "file": "gate.json"
+}
