@@ -1,0 +1,24 @@
+# Scott Buckley, "Starfire": the music under LPPM's, Karjera's and MasterTalk's closes. The master is a private-cache
+# input: it lives in ~/.cache/slidev-visuals/inputs/ (`visuals sound starfire --fetch` takes it from the artist's
+# library by its URL and checks it), never in git, and on no release unless the owner says so.
+# This is the master Karjera's scripts/starfire_bed.py was run on: run again on these bytes (16 Dec 2026), it gives
+# starfire_bed.m4a (8286c0b3…) and starfire_finale.m4a (95143c39…) byte for byte as committed.
+sound: 1
+id: starfire
+version: 1.0.0
+title: Scott Buckley, "Starfire" (5:41)
+licence: CC BY 4.0
+credit: 'Music: Scott Buckley, "Starfire" (scottbuckley.com.au), CC BY 4.0'
+file:
+  name: Starfire.mp3
+  private: true
+  url: https://www.scottbuckley.com.au/library/wp-content/uploads/2026/01/Starfire.mp3
+  sha256: d97bd4c5256fd4ccceaab1e5660844b92905c66d570c0e40f774b73c711e8c1c
+  seconds: 341.0
+  rate: 44100
+  channels: 2
+provenance: the artist's library page, scottbuckley.com.au/library/starfire; the decks credit it as above
+marks:   # places in the track the shots name (seconds)
+  finale: 81.38     # Karjera's starfire_finale.m4a starts here: 16 s of crescendo before the arrival
+  arrival: 97.38    # the full orchestra's chord change (1:37.38)
+  join: 156.84      # a bar line 6 bars before 2:54.85, where LPPM's music joins the bed

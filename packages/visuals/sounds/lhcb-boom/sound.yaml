@@ -1,0 +1,16 @@
+# The collision's boom: a clean, low, long hit with a dark room tail, synthesised (no licence to clear).
+# LPPM's slide 15 (the owner, 16-17 Dec 2026: "a collision sound (clean, low-tone boom, but substantial)"; "a
+# slightly longer boom sound", "boom can continue a bit with the music"). `visuals sound lhcb-boom` makes it into the
+# sounds cache and checks it against the pin.
+sound: 1
+id: lhcb-boom
+version: 1.0.0
+title: A low collision boom, 85 -> 31 Hz, with a roll and a dark room tail
+licence: none needed (synthesised here)
+credit: ''
+synth:
+  run: [python, synth.py, boom, '{out}']
+  seed: 21
+  tools: { python: '3', numpy: 2.5.0, scipy: 1.18.0, ffmpeg: 8.0.1 }
+file: { name: lhcb-boom-1.0.0.wav, sha256: 504e96f32aed64c8b3bba48a86969dade72beddd32de2931bff5417d213234d0, size: 1152078, seconds: 12.0, rate: 48000, channels: 1 }
+provenance: outreach_talks talks/2026_12_21_LPPM/scripts/lhcb_boom.py at 8917644, ported unchanged in its numbers; its audio/lhcb_boom.wav has these bytes

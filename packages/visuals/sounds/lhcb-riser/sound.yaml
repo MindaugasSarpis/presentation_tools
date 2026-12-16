@@ -1,0 +1,15 @@
+# The suspense into the boom: noise through a band-pass sweeping 70 -> 700 Hz and a sine rising 30 -> 62 Hz,
+# swelling slowly then steeply, cut at its last sample (the hit's breath comes after it). Synthesised by
+# ../lhcb-boom/synth.py, whose one generator draws the boom's noise before the riser's.
+sound: 1
+id: lhcb-riser
+version: 1.0.0
+title: A 3.2 s riser into the boom
+licence: none needed (synthesised here)
+credit: ''
+synth:
+  run: [python, ../lhcb-boom/synth.py, riser, '{out}']
+  seed: 21
+  tools: { python: '3', numpy: 2.5.0, scipy: 1.18.0, ffmpeg: 8.0.1 }
+file: { name: lhcb-riser-1.0.0.wav, sha256: ef628e196dc39a44f0e146ead524e459e3c0b772af19c7ea1749206d5fb59431, size: 307278, seconds: 3.2, rate: 48000, channels: 1 }
+provenance: outreach_talks talks/2026_12_21_LPPM/scripts/lhcb_boom.py at 8917644; its audio/lhcb_riser.wav has these bytes

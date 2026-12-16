@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MindaugasSarpis/slidev-videos/packages/visuals/lib/engine/sound.schema.json",
+  "title": "A sound for the shots: sounds/<id>/sound.yaml",
+  "description": "a pinned file (a licensed recording, by sha256) or a deterministic synthesis recipe whose output is pinned",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sound", "id", "version", "title", "licence", "credit", "file"],
+  "properties": {
+    "sound": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "licence": { "type": "string", "minLength": 1 },
+    "credit": { "type": "string" },
+    "provenance": { "type": "string" },
+    "synth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run"],
+      "properties": {
+        "run": { "type": "array", "minItems": 2, "items": { "type": "string" }, "description": "the command, {out} the file it writes; python is the outreach env's, run isolated (-I)" },
+        "seed": { "type": "integer" },
+        "tools": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sha256", "seconds", "channels"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "size": { "type": "integer", "minimum": 1 },
+        "seconds": { "type": "number", "exclusiveMinimum": 0 },
+        "rate": { "type": "integer" },
+        "channels": { "enum": [1, 2] },
+        "url": { "type": "string" },
+        "private": { "type": "boolean", "description": "kept in the inputs cache only: never in git, on no release unless the owner says so" }
+      }
+    },
+    "marks": { "type": "object", "additionalProperties": { "type": "number" } }
+  }
+}
