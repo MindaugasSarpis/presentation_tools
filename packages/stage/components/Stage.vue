@@ -19,7 +19,7 @@ import { musicClock, installMusicPress } from '../stage/soundtrack.js'
 import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo, syncOrigin } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
-import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps, discardSteps } from '../stage/steps.js'
+import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps, discardSteps, leaveDeferred } from '../stage/steps.js'
 import { dipOf } from '../stage/dip.js'
 import { restOf, restClaimed, onRestChange, restReady, REST_AFTER_S } from '../stage/rest.js'
 
@@ -470,7 +470,7 @@ function startDip(d, black) {
 }
 watch(() => nav.currentSlideNo.value, (n, was) => {
   if (printRoute()) return
-  discardSteps()
+  leaveDeferred(was == null || n > was)
   const d = was != null && typeof document !== 'undefined' ? dipOf((nav.slides.value || [])[n - 1]?.meta?.slide?.frontmatter?.space?.dip) : null
   const black = !!d && !nav.isPresenter?.value
   if (black) deferSteps()

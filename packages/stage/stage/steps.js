@@ -12,8 +12,8 @@ const clock = shared('steps-clock', () => ({ t: 0 }));
 
 // A dip (stage/dip.js) defers the steps its slide sets until the page is black: deferSteps() queues every setStep (the
 // last value of each name) until releaseSteps() lands them (Stage.vue, when it marks the page black); deferSteps(s)
-// lands them by itself after s seconds. discardSteps() drops them: the slide was left before its page was black, and
-// the next slide's steps follow (landing them first showed builders the left slide's values for a moment).
+// lands them by itself after s seconds. discardSteps() drops them; leaveDeferred(forward) picks one as the slide is
+// left before its page was black.
 const gate = shared('steps-gate', () => ({ on: false, queued: new Map(), timer: 0 }));
 export function releaseSteps() {
   clearTimeout(gate.timer); gate.timer = 0;
@@ -28,6 +28,10 @@ export function discardSteps() {
   gate.on = false;
   gate.queued.clear();
 }
+// A dip slide left before its page was black: forward, what it deferred lands (its <StageSteps> values, which no
+// later slide's frontmatter restates, carry on as they would have); back, it is dropped (the earlier slide's steps
+// follow, and builders do not see the dip slide's values for a moment)
+export function leaveDeferred(forward) { if (forward) releaseSteps(); else discardSteps(); }
 export function deferSteps(seconds) {
   releaseSteps();
   gate.on = true;

@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dipOf, dipPhase, DIP } from '../stage/dip.js';
-import { setStep, setSteps, stepOf, deferSteps, releaseSteps, discardSteps, stepsDeferred, _resetSteps } from '../stage/steps.js';
+import { setStep, setSteps, stepOf, deferSteps, releaseSteps, discardSteps, leaveDeferred, stepsDeferred, _resetSteps } from '../stage/steps.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -114,7 +114,7 @@ test('L3: a dip slide left before its black drops what it deferred', () => {
 
 test('E7: Stage.vue defers the slide\'s steps under the dip, marks html[data-stage-dip], and the black is drawn over the slides', () => {
   const vue = read('../components/Stage.vue');
-  assert.match(vue, /discardSteps\(\)/);
+  assert.match(vue, /leaveDeferred\(was == null \|\| n > was\)/);
   assert.match(vue, /html\.dataset\.stageDip = /);
   assert.match(vue, /delete document\.documentElement\.dataset\.stageDip/);
   const top = read('../global-top.vue');
@@ -123,4 +123,28 @@ test('E7: Stage.vue defers the slide\'s steps under the dip, marks html[data-sta
   assert.match(dip, /html\[data-stage-dip="down"\] \.stage-dip/);
   assert.match(dip, /html\[data-stage-dip="open"\] \.stage-dip/);
   assert.match(dip, /\.stage-after-dip/);
+});
+
+// The L3 fix dropped what a dip slide deferred on every slide change: a quick forward press off it within `down` lost
+// its <StageSteps> values (its frontmatter's come back through stepsAt). Forward lands them; back drops them.
+test('L3: a dip slide left forward before its black lands its <StageSteps> values; left back, drops them', () => {
+  _resetSteps();
+  // forward: the dip slide's frontmatter set team 0 (stepsAt) and its <StageSteps> set board 2, both deferred
+  setSteps({ team: 1, board: 0 });
+  deferSteps();
+  setSteps({ team: 0 }); setStep('board', 2);
+  leaveDeferred(true);
+  assert.equal(stepOf('board'), 2);
+  assert.equal(stepOf('team'), 0);
+  assert.equal(stepsDeferred(), false);
+  // back: dropped, the slide before's stand
+  _resetSteps();
+  setSteps({ team: 1, board: 0 });
+  deferSteps();
+  setSteps({ team: 0 }); setStep('board', 2);
+  leaveDeferred(false);
+  assert.equal(stepOf('board'), 0);
+  assert.equal(stepOf('team'), 1);
+  assert.equal(stepsDeferred(), false);
+  _resetSteps();
 });
