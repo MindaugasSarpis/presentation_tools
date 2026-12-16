@@ -1,0 +1,44 @@
+# The pipeline's small proof: lhc-fcc-rings alone, two events, a warp with a slow span, a camera move bound to an
+# event, a riser into a boom at an event. `visuals compile test-rings` → shot.json, warp.png;
+# `visuals render test-rings` → render/test-rings.mp4 and the rest (lib/shot/render.mjs).
+shot: 1
+id: test-rings
+title: The LHC and FCC rings come up, then turn in slow motion on a boom
+length: 8
+render: { fps: 50, size: [1920, 1080] }
+look: { palette: blue, look: broadcast }
+space: { ambient: 0, dim: 0 }
+
+stations:
+  accel: { pos: [0, 0, 0] }
+units:
+  rings: { unit: lhc-fcc-rings, station: accel }
+steps: { rings: 0 }
+
+events:
+  rise: { step: { rings: 1 }, at: 0.5, note: 'the rings fade in (their step 1, 0.8 world s)' }
+  swing: { step: { rings: 2 }, at: 3.0, note: step 2 starts the rings' swing; the slow motion is round it }
+
+warp:
+  anchor: swing
+  keys:
+    - [-0.6, 1]
+    - [0, 0.083333, { hold: true }]   # 1/12, meant: the boom's moment held
+    - [1.5, 0.083333]
+    - [2.1, 1]
+
+camera:
+  keys:
+    - { at: 0, preset: lhc-fcc-rings/look }
+    - { at: swing, offset: -0.4, preset: lhc-fcc-rings/look, note: held until just before the swing }
+    - { at: swing, offset: 2.4, pose: { at: [10.56, -10.024, 44.912], dist: 42, yaw: 38, pitch: 24 }, note: 'in and round, bound to the swing' }
+    - { at: 8, pose: { at: [10.56, -10.024, 44.912], dist: 40, yaw: 44, pitch: 23 } }
+
+audio:
+  inputs:
+    boom: { sound: lhcb-boom }
+    riser: { sound: lhcb-riser }
+  cues:
+    - { sound: riser, ends: swing, offset: -0.14, gain: -10 }
+    - { sound: boom, at: swing, gain: -1 }
+  loudness: { target: -16, truePeak: -1 }

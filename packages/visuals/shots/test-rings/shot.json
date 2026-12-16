@@ -1,0 +1,428 @@
+{
+  "shot": 1,
+  "id": "test-rings",
+  "title": "The LHC and FCC rings come up, then turn in slow motion on a boom",
+  "source": "2ac62d651f176427f4f336fafece8d2384e205e596c0c417af410e02a78e7fc2",
+  "units": {
+    "rings": "lhc-fcc-rings@1.0.1"
+  },
+  "length": 8,
+  "fps": 50,
+  "frames": 400,
+  "clock": "events in world s from the slide's opening; t: output s through the warp; frame: the first output frame that shows it under the recorder (the stage's 16 ms frames, capture i at (i + 1) / fps); frameT = frame / fps",
+  "events": {
+    "open": {
+      "world": 0,
+      "t": 0,
+      "tStage": 0,
+      "frame": 0,
+      "frameT": 0,
+      "source": "scheduled",
+      "kind": "world"
+    },
+    "rise": {
+      "world": 0.5,
+      "t": 0.5,
+      "tStage": 0.512,
+      "frame": 25,
+      "frameT": 0.5,
+      "source": "scheduled",
+      "kind": "step",
+      "step": {
+        "at": 0.5,
+        "set": {
+          "rings": 1
+        }
+      }
+    },
+    "swing": {
+      "world": 3,
+      "t": 3.224882,
+      "tStage": 3.312,
+      "frame": 165,
+      "frameT": 3.3,
+      "source": "scheduled",
+      "kind": "step",
+      "step": {
+        "at": 3,
+        "set": {
+          "rings": 2
+        }
+      }
+    },
+    "end": {
+      "world": 6.074999,
+      "t": 8,
+      "tStage": 8,
+      "frame": 399,
+      "frameT": 7.98,
+      "source": "scheduled",
+      "kind": "output"
+    }
+  },
+  "warp": {
+    "keys": [
+      [
+        0,
+        1
+      ],
+      [
+        2.68,
+        1
+      ],
+      [
+        3.28,
+        0.083333
+      ],
+      [
+        4.78,
+        0.083333
+      ],
+      [
+        5.38,
+        1
+      ]
+    ],
+    "anchor": "swing",
+    "anchorT": 3.28,
+    "holds": [
+      [
+        2.68,
+        5.380000000000001
+      ]
+    ]
+  },
+  "stalls": [
+    {
+      "from": 3.24,
+      "to": 4.83,
+      "minRate": 0.08333,
+      "held": true
+    }
+  ],
+  "warnings": [],
+  "camera": [
+    [
+      0,
+      {
+        "at": [
+          10.56,
+          -10.024,
+          44.912
+        ],
+        "dist": 61.317,
+        "yaw": 20.478,
+        "pitch": 31.384
+      }
+    ],
+    [
+      2.912,
+      {
+        "at": [
+          10.56,
+          -10.024,
+          44.912
+        ],
+        "dist": 61.317,
+        "yaw": 20.478,
+        "pitch": 31.384
+      }
+    ],
+    [
+      5.712,
+      {
+        "at": [
+          10.56,
+          -10.024,
+          44.912
+        ],
+        "dist": 42,
+        "yaw": 38,
+        "pitch": 24
+      }
+    ],
+    [
+      8,
+      {
+        "at": [
+          10.56,
+          -10.024,
+          44.912
+        ],
+        "dist": 40,
+        "yaw": 44,
+        "pitch": 23
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "at": 0.5,
+      "set": {
+        "rings": 1
+      }
+    },
+    {
+      "at": 3,
+      "set": {
+        "rings": 2
+      }
+    }
+  ],
+  "lod": {},
+  "deck": {
+    "space": {
+      "at": [
+        10.56,
+        -10.024,
+        44.912
+      ],
+      "dist": 61.317,
+      "yaw": 20.478,
+      "pitch": 31.384,
+      "sway": 0,
+      "dim": 0,
+      "ambient": 0,
+      "rate": [
+        [
+          0,
+          1
+        ],
+        [
+          0.04,
+          1
+        ],
+        [
+          2.72,
+          1
+        ],
+        [
+          3.32,
+          0.083333
+        ],
+        [
+          4.82,
+          0.083333
+        ],
+        [
+          5.42,
+          1
+        ]
+      ],
+      "cameraRate": 1,
+      "path": [
+        [
+          0,
+          {
+            "at": [
+              10.56,
+              -10.024,
+              44.912
+            ],
+            "dist": 61.317,
+            "yaw": 20.478,
+            "pitch": 31.384
+          }
+        ],
+        [
+          0.04,
+          {
+            "at": [
+              10.56,
+              -10.024,
+              44.912
+            ],
+            "dist": 61.317,
+            "yaw": 20.478,
+            "pitch": 31.384
+          }
+        ],
+        [
+          2.952,
+          {
+            "at": [
+              10.56,
+              -10.024,
+              44.912
+            ],
+            "dist": 61.317,
+            "yaw": 20.478,
+            "pitch": 31.384
+          }
+        ],
+        [
+          5.752,
+          {
+            "at": [
+              10.56,
+              -10.024,
+              44.912
+            ],
+            "dist": 42,
+            "yaw": 38,
+            "pitch": 24
+          }
+        ],
+        [
+          8.04,
+          {
+            "at": [
+              10.56,
+              -10.024,
+              44.912
+            ],
+            "dist": 40,
+            "yaw": 44,
+            "pitch": 23
+          }
+        ]
+      ]
+    },
+    "steps": {
+      "rings": 0
+    },
+    "cues": [
+      {
+        "w": 0.54,
+        "steps": {
+          "rings": 1
+        }
+      },
+      {
+        "w": 0.54,
+        "emit": "rise"
+      },
+      {
+        "w": 3.04,
+        "steps": {
+          "rings": 2
+        }
+      },
+      {
+        "w": 3.04,
+        "emit": "swing"
+      }
+    ],
+    "stations": [
+      {
+        "id": "accel",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "look": {
+          "target": [
+            10.56,
+            -10.024,
+            44.912
+          ],
+          "dist": 61.317,
+          "yaw": 20.478,
+          "pitch": 31.384,
+          "sway": 0
+        },
+        "objects": [
+          {
+            "type": "lhc-fcc-rings",
+            "scale": 2.2,
+            "depth": 0.08,
+            "lhcDepth": 100,
+            "fccDepth": 200,
+            "lap": 14,
+            "fccColor": "#ff9a5c",
+            "turn": {
+              "deg": 7,
+              "period": 96,
+              "ease": 12
+            },
+            "seed": 7,
+            "name": "rings",
+            "pos": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "plugins": []
+  },
+  "audio": {
+    "rate": 48000,
+    "samples": 384000,
+    "loudness": {
+      "target": -16,
+      "truePeak": -1
+    },
+    "clock": "frame",
+    "inputs": [
+      {
+        "id": "riser",
+        "sound": "lhcb-riser",
+        "version": "1.0.0",
+        "sha256": "ef628e196dc39a44f0e146ead524e459e3c0b772af19c7ea1749206d5fb59431",
+        "seconds": 3.2,
+        "channels": 1,
+        "licence": "none needed (synthesised here)",
+        "credit": "",
+        "private": false
+      },
+      {
+        "id": "boom",
+        "sound": "lhcb-boom",
+        "version": "1.0.0",
+        "sha256": "504e96f32aed64c8b3bba48a86969dade72beddd32de2931bff5417d213234d0",
+        "seconds": 12,
+        "channels": 1,
+        "licence": "none needed (synthesised here)",
+        "credit": "",
+        "private": false
+      }
+    ],
+    "cues": [
+      {
+        "id": "riser",
+        "sound": "riser",
+        "start": 0,
+        "startT": 0,
+        "from": 1920,
+        "to": 153600,
+        "fromT": 0.04,
+        "endT": 3.16,
+        "bound": {
+          "event": "swing",
+          "t": 3.3
+        },
+        "segments": [
+          {
+            "kind": "const",
+            "amp": 0.31622776601683794
+          }
+        ]
+      },
+      {
+        "id": "boom",
+        "sound": "boom",
+        "start": 158400,
+        "startT": 3.3,
+        "from": 0,
+        "to": 225600,
+        "fromT": 0,
+        "endT": 8,
+        "bound": {
+          "event": "swing",
+          "t": 3.3
+        },
+        "segments": [
+          {
+            "kind": "const",
+            "amp": 0.8912509381337456
+          }
+        ]
+      }
+    ]
+  },
+  "missing": []
+}
