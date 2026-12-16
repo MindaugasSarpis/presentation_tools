@@ -5,6 +5,8 @@
 //   resolve(scene, object?) → R     the object's fields over the spec's params (withDefaults, then sane), the lets,
 //                                    every part's parameters, the anchors in the object's frame, the step states
 //   thinOf(scene, budget) → factor  count × min(1, budget / thin.ref) ^ thin.power
+//   capOf(R, budget) → { total, k }  the tier cap (`thin.cap`, default on): the grains the thinned counts would
+//                                    give, and k = budget × 0.95 / total where that is over the budget (else 1)
 //   grainsOf(R, { budget }) → [{ id, role, look, set: GrainSet }]   every part's grains, in the spec's order
 //   selection(show) → { part, where: { class: [..] } | null }       a timeline entry's `part` or `part.where(class=a|b)`
 //
@@ -16,11 +18,12 @@
 // The object's frame: x east, y up, z south (north is −z), as the stage's worlds have it. A `frame` maps an input's
 // 2D coordinates into it: { east: x | -x | z | -z, north: …, scale } (default: east x, north −z, scale 1).
 import { evaluate, SpecError } from './expr.js'
-import { streams } from './rng.mjs'
+import { streams, seeded } from './rng.mjs'
 import { FORMS } from './forms/index.js'
 import { withDefaults, sane } from '../defaults.js'
 
-// the grains a builder may draw at each tier (packages/stage/README.md, "Custom builders": ctx.budget)
+// the grains a builder may draw at each tier (packages/stage/README.md, "Custom builders": ctx.budget): the stage's
+// FORM_BUDGET (stage/budget.js), which the compiler reads itself; this copy is the browser's default when a ctx has none
 export const TIER_BUDGETS = [300000, 160000, 60000, 30000]
 // the keys of a part that are the engine's, not the form's
 export const PART_KEYS = ['id', 'role', 'form', 'look', 'show', 'thin', 'frame', 'note']
@@ -164,17 +167,35 @@ function timelines(parts, steps) {
   }
 }
 
+// The tier cap: every part's counts as its form asks for them (env.count returning 0, so no grain is drawn and no
+// number of the real stream is used), summed; over the budget, every thinned part's count is scaled by
+// k = budget × 0.95 / total. A tier under its budget keeps k = 1 and the counts it had without the cap.
+// A form's counts must go through env.count (forms/index.js) for the cap to see them.
+export function capOf(R, budget) {
+  const scene = R.scene, thin = thinOf(scene, budget)
+  if (scene.thin?.cap === false) return { total: null, k: 1 }
+  let total = 0
+  const dry = seeded(0)
+  for (const part of R.parts) {
+    const t = part.thin ? thin : 1
+    FORMS[part.form]?.(part.params, dry, { thin: t, count: (n, factor = 1) => { total += Math.round(n * t * factor); return 0 }, place: part.place, scale: part.place.scale, reveal: part.reveal ?? null })
+  }
+  return { total, k: total > budget ? budget * 0.95 / total : 1 }
+}
+
 // Every part's grains at a budget. `rng: shared`: one stream through the parts in order, then every grain's seed in
 // the same order (how a hand-written builder drew them); `rng: part` (the default): a stream per part, its grains
 // then its seeds.
 export function grainsOf(R, { budget = TIER_BUDGETS[0] } = {}) {
   const scene = R.scene, thin = thinOf(scene, budget), shared = scene.rng === 'shared'
   const streamOf = streams(shared ? 'shared' : 'part', R.params.seed)
+  const { k } = capOf(R, budget)
   const out = R.parts.map((part) => {
     const form = FORMS[part.form]
     if (!form) throw new SpecError(`parts (${part.id}): no form '${part.form}'`)
     const t = part.thin ? thin : 1
-    const env = { thin: t, count: (n, factor = 1) => Math.round(n * t * factor), place: part.place, scale: part.place.scale, reveal: part.reveal ?? null }
+    const count = k === 1 || !part.thin ? (n, factor = 1) => Math.round(n * t * factor) : (n, factor = 1) => Math.round(n * t * factor * k)
+    const env = { thin: t, count, place: part.place, scale: part.place.scale, reveal: part.reveal ?? null }
     const rng = streamOf(part.id)
     let set
     try { set = form(part.params, rng, env) } catch (e) { throw new SpecError(`parts (${part.id}), form ${part.form}: ${e.message}`) }

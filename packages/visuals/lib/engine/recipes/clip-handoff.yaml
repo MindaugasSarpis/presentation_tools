@@ -1,0 +1,68 @@
+# clip-handoff: a clip's last frame handed to the live world (lhc-fcc-rings' slide after lhcb_to_fcc2.mp4).
+# The slide stands at `clip-end` under the clip; as it ends, <VisualAfterClip preset="after"> gives the stage
+# `after`, which goes on from the clip's last view and comes to rest at `look`; step 2 swings the form slowly so the
+# picture that stays up never stands still; `drift` is the rest pose with the swing. The spec keeps its steps 0 and 1.
+recipe: clip-handoff
+description: a clip-end preset, an after path (explicit keys or ease-out) to the rest pose, a drift preset, and step 2 (snap from 1, the swing)
+params:
+  bus:
+    description: the step bus the presets set (the spec's `name`)
+    required: true
+    schema: { type: string, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' }
+  end:
+    description: "the camera of the clip's last frame: { at, dist, yaw, pitch }"
+    required: true
+    schema: { $ref: '#/$defs/pose', $defs: { pose: { type: object, additionalProperties: false, required: [at, dist, yaw, pitch], properties: { at: { type: array, minItems: 3, maxItems: 3, items: { type: number } }, dist: { type: number }, yaw: { type: number }, pitch: { type: number } } } } }
+  rest:
+    description: "where the hand-off comes to rest: { at, dist, yaw, pitch }"
+    required: true
+    schema: { $ref: '#/$defs/pose', $defs: { pose: { type: object, additionalProperties: false, required: [at, dist, yaw, pitch], properties: { at: { type: array, minItems: 3, maxItems: 3, items: { type: number } }, dist: { type: number }, yaw: { type: number }, pitch: { type: number } } } } }
+  path:
+    description: "after's path: explicit keys [[t, pose], …] (a path fitted to the clip's own camera), or a generator"
+    default: { recipe: ease-out, from: clip-end, to: look, over: 24, keys: 20, lead: 1.2 }
+    schema: { anyOf: [{ type: array, minItems: 1 }, { type: object, required: [recipe] }] }
+  swing:
+    description: "step 2's swing: { deg, period, ease, settle, pivot } (values may be $param references)"
+    default: { deg: 7, period: 96, ease: 12, settle: 3 }
+    schema: { type: object, required: [deg, period] }
+  lookNote:
+    description: the note of `look`
+    default: the rest pose, where the hand-off comes to rest
+    schema: { type: string, minLength: 1 }
+  endNote:
+    description: the note of `clip-end`
+    default: "the camera of the clip's last frame; a path of one key, so the stage's idle breathing does not move it"
+    schema: { type: string, minLength: 1 }
+  afterNote:
+    description: the note of `after`
+    default: "the hand-off: from the clip's last frame to the rest pose; step 2 then swings the form"
+    schema: { type: string, minLength: 1 }
+  driftNote:
+    description: the note of `drift`
+    default: at rest with the form's slow swing (step 2)
+    schema: { type: string, minLength: 1 }
+  stepNote:
+    description: the note of step 2
+    schema: { type: string, minLength: 1 }
+fragment:
+  steps:
+    2: { show: all, fade: 0.8, snap: { from: [1] }, swing: '%swing', note: '%stepNote' }
+  presets:
+    look: { at: '%rest.at', dist: '%rest.dist', yaw: '%rest.yaw', pitch: '%rest.pitch', steps: { '%{bus}': 1 }, note: '%lookNote' }
+    clip-end:
+      at: '%end.at'
+      dist: '%end.dist'
+      yaw: '%end.yaw'
+      pitch: '%end.pitch'
+      path: [[0, { dist: '%end.dist', yaw: '%end.yaw', pitch: '%end.pitch' }]]
+      steps: { '%{bus}': 1 }
+      note: '%endNote'
+    after: { at: '%rest.at', dist: '%rest.dist', yaw: '%rest.yaw', pitch: '%rest.pitch', path: '%path', steps: { '%{bus}': 2 }, note: '%afterNote' }
+    drift:
+      at: '%rest.at'
+      dist: '%rest.dist'
+      yaw: '%rest.yaw'
+      pitch: '%rest.pitch'
+      steps: { '%{bus}': 2 }
+      note: '%driftNote'
+      path: [[0, { dist: '%rest.dist', yaw: '%rest.yaw', pitch: '%rest.pitch' }]]

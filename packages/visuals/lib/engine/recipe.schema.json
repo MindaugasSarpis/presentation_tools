@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lib/engine/recipes/<name>.yaml: a fragment of scene spec with declared params (recipes.mjs)",
+  "type": "object", "additionalProperties": false,
+  "required": ["recipe", "description", "params", "fragment"],
+  "properties": {
+    "recipe": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "the recipe's name, the file's name" },
+    "description": { "type": "string", "minLength": 1 },
+    "params": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" },
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["description"],
+        "properties": {
+          "description": { "type": "string", "minLength": 1 },
+          "schema": { "type": "object", "description": "a JSON Schema (2020-12) the value must meet" },
+          "default": {},
+          "required": { "type": "boolean" }
+        }
+      }
+    },
+    "fragment": {
+      "type": "object", "additionalProperties": false, "minProperties": 1,
+      "description": "what the recipe adds to the spec: parts (appended, or put where a part `use`s it) and entries of these sections (a key the spec already has is a problem)",
+      "properties": {
+        "parts": { "type": "array" }, "presets": { "type": "object" }, "steps": { "type": "object" },
+        "anchors": { "type": "object" }, "let": { "type": "object" }, "labels": { "type": "array" }
+      }
+    }
+  }
+}
