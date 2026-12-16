@@ -351,6 +351,34 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   return m;
 }
 
+// What a <StageSoundtrack> (no clipAt) does on arriving at its slide: { begin, level }, { crossfade, level, ms },
+// { fadeTo, ms } or null. `tag`: its props; `now`: { forward (from an earlier slide or opened here), playing, current
+// (the playing track's src), currentTime (its second) }.
+//   start: with nothing playing and coming forward, `src` from its top
+//   resync + tail: opened here, `tail`; `src` still before `tailAt`, a cross-fade to `tail`
+//   else what plays goes to the slide's level, except (rc.10) on a slide with a drop, where the level is the drop's
+//   (its file at the peak; the duck's `out` of it): a track playing that is not the tag's own `src` keeps its level
+//   until the drop takes it. LPPM's finale (16 Dec 2026): the tag's src and the drop's file were the crescendo at 0.85,
+//   the Starfire bed played at 0.15, and the arrive raised the bed toward 0.85 at the slide's entry, while the drop,
+//   counted on the clip's clock (which starts only when the clip plays), was to duck it at 5.5 s.
+export function arrivalOf(tag, { forward = true, playing = false, current = null, currentTime = 0 } = {}) {
+  const { src, level, start, resync, tail, tailAt = 0, drop } = tag;
+  if (start && !playing && forward) return { begin: src, level };
+  if (resync && tail) {
+    if (!playing) return { begin: tail, level };
+    if (current === src && currentTime < tailAt) return { crossfade: tail, level, ms: 1500 };
+  }
+  if (!playing) return null;
+  if (drop && current !== src) return null;
+  return { fadeTo: level, ms: 1200 };
+}
+export function applyArrival(m, a) {
+  if (!a) return;
+  if (a.begin) m.begin(a.begin, a.level);
+  else if (a.crossfade) m.crossfade(a.crossfade, a.level, a.ms);
+  else if (a.fadeTo != null) m.fadeTo(a.fadeTo, a.ms);
+}
+
 // (rc.8) The clip being watched loads first. While the current slide's clips are short of their
 // buffer, slidev-addon-videos' VideoPlayer sets html[data-video-buffering] (its
 // components/video-dust/buffer.js); the music loads nothing ahead of need meanwhile. Before

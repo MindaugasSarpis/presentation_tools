@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createMusic, equalPower, anchorOf, needsReanchor, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES, installMusicPress, soundtrackState } from '../stage/soundtrack.js';
+import { createMusic, equalPower, anchorOf, needsReanchor, arrivalOf, applyArrival, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES, installMusicPress, soundtrackState } from '../stage/soundtrack.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -497,4 +497,47 @@ test('installMusicPress: a press before any soundtrack unlocks the spares; once 
   assert.ok(stage.indexOf('installMusicPress({') < stage.indexOf("if (still) { staticBg.value = true"), 'installed before a still stage returns');
   assert.match(track, /installMusicPress\(\{ nav, live: /);
   assert.doesNotMatch(track, /addEventListener\('keydown'/);
+});
+
+// rc.10, from LPPM's finale (16 Dec 2026): slide 14 is <StageSoundtrack src="audio/starfire_lhcb.m4a" :level="0.85"
+// :drop="{ clock: 'clip', at: 18.05, file: 'audio/starfire_lhcb.m4a', hit: 11.86, duck: 5.5, out: 0, … }" />, the
+// Starfire bed playing at 0.15 from the slides before. The tag's arrive() faded whatever played to its own level, so
+// the bed rose toward 0.85 at the slide's entry, while the drop, counted on the clip's clock (which starts only when the
+// clip plays, up to ~1.5 s later), was to take it at 5.5 s: the bed played loud through the clip's opening until the
+// duck. The talk held it with a second tag (src bed, level 0.15) whose arrive came after. On a slide with a drop the
+// level is the drop's (its file at the peak, and the duck's `out` of it): a track playing that is not the tag's own
+// `src` keeps its level until the drop takes it.
+test('arrivalOf (rc.10): on a drop slide another piece playing keeps its level until the drop takes it; the tag’s own piece and a slide without a drop as before', () => {
+  const lppm = { src: 'audio/starfire_lhcb.m4a', level: 0.85, drop: { clock: 'clip', at: 18.05, file: 'audio/starfire_lhcb.m4a', hit: 11.86, duck: 5.5, out: 0, fade: 3000, xfade: 5000, quiet: 1 } };
+  const bed = { forward: true, playing: true, current: 'audio/starfire_bed.m4a', currentTime: 400 };
+  assert.equal(arrivalOf(lppm, bed), null, 'the bed is not raised to the drop file’s level');
+  // the tag's own piece playing (a step back from slide 15): its level on this slide
+  assert.deepEqual(arrivalOf(lppm, { ...bed, current: 'audio/starfire_lhcb.m4a' }), { fadeTo: 0.85, ms: 1200 });
+  // Tokyo's finale: src is the bed, the drop's file another: the bed's level on this slide
+  const tokyo = { src: 'audio/wonder_bed.m4a', level: 0.46, start: true, drop: { at: 14.3, file: 'audio/starfire_finale_tokyo_d.m4a', hit: 10.3, duck: 0, out: 0 } };
+  assert.deepEqual(arrivalOf(tokyo, { ...bed, current: 'audio/wonder_bed.m4a' }), { fadeTo: 0.46, ms: 1200 });
+  assert.deepEqual(arrivalOf(tokyo, { forward: true, playing: false, current: null, currentTime: 0 }), { begin: 'audio/wonder_bed.m4a', level: 0.46 });
+  // no drop: whatever plays goes to the slide's level, as up to rc.9 (Innoday's and Karjera's slides)
+  assert.deepEqual(arrivalOf({ src: 'audio/starfire_bed.m4a', level: 0.15 }, { ...bed, current: 'audio/starfire_lhcb.m4a' }), { fadeTo: 0.15, ms: 1200 });
+  assert.equal(arrivalOf({ src: 'audio/starfire_bed.m4a', level: 0.15 }, { ...bed, playing: false }), null);
+  // start only forward and with nothing playing; resync's two files
+  assert.equal(arrivalOf({ src: 'a.m4a', level: 0.3, start: true }, { forward: false, playing: false, current: null, currentTime: 0 }), null);
+  const fin = { src: 'a.m4a', tail: 'b.m4a', tailAt: 20, level: 0.5, resync: true };
+  assert.deepEqual(arrivalOf(fin, { forward: true, playing: false, current: null, currentTime: 0 }), { begin: 'b.m4a', level: 0.5 });
+  assert.deepEqual(arrivalOf(fin, { forward: true, playing: true, current: 'a.m4a', currentTime: 12 }), { crossfade: 'b.m4a', level: 0.5, ms: 1500 });
+  assert.deepEqual(arrivalOf(fin, { forward: true, playing: true, current: 'a.m4a', currentTime: 25 }), { fadeTo: 0.5, ms: 1200 });
+});
+test('arrivalOf (rc.10), as the music hears it: LPPM’s bed stays at 0.15 through the clip’s opening, then the drop’s duck takes it', () => {
+  const { m } = rig();
+  const t = playing(m, 'audio/starfire_bed.m4a', 0.15); m.set(t, 0.15);
+  const a = arrivalOf({ src: 'audio/starfire_lhcb.m4a', level: 0.85, drop: { clock: 'clip', duck: 5.5, out: 0 } }, { forward: true, playing: m.playing(), current: m.current.src, currentTime: 400 });
+  applyArrival(m, a);
+  assert.equal(t.level, 0.15); assert.equal(t.e.volume, 0.15);
+  // the duck (StageSoundtrack's drop at 5.5 s of the clip): out 0 of the level
+  m.fadeTo(0.85 * 0, 3000); assert.equal(t.level, 0);
+});
+test('StageSoundtrack’s arrive() goes through arrivalOf (rc.10)', () => {
+  const src = read('../components/StageSoundtrack.vue');
+  assert.match(src, /applyArrival\(music, arrivalOf\(props, \{ forward: prev == null \|\| prev < page\(\), playing: music\.playing\(\), current: music\.current\?\.src \?\? null, currentTime: music\.current\?\.e\?\.currentTime \?\? 0 \}\)\)/);
+  assert.doesNotMatch(src, /if \(music\.playing\(\)\) music\.fadeTo\(props\.level, 1200\)/);
 });
