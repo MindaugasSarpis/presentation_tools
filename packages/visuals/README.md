@@ -945,3 +945,6 @@ compared by SSIM (`VISUALS_RENDER=1 node --test test/shot-render.test.mjs`).
 |---|---|
 | `test-rings` | the pipeline's proof: lhc-fcc-rings, two events, a 1/12 span, a camera move on an event, a riser into a boom |
 | `lppm-finale` | LPPM's finale (lhcb_to_fcc6 under starfire_lhcb) from the library's units, with its reference and what is missing |
+
+Its warp, the camera keys bound to the crossing, the hit and its ducks, the detector's fields and the look are the
+defaults of the shot recipes above (README, "Recipes"; `docs/visual-engine/lppm-patterns.md`).

@@ -73,3 +73,17 @@ test('a scene spec cannot use a shot recipe, and a shot recipe cannot carry a sc
   assert.match(problems.join('\n'), /no recipe 'crossing-slowmo'/)
   assert.throws(() => loadRecipe('finale-hit', new URL('./fixtures/bad-shot-recipe/', import.meta.url)), /fragment/)
 })
+
+test('every pattern the catalogue names, and every shot recipe, is a section of lppm-patterns.md', async () => {
+  const { loadAccepted, mergeAccepted } = await import('../lib/catalogue.mjs')
+  const doc = readFileSync(new URL('../../../docs/visual-engine/lppm-patterns.md', import.meta.url), 'utf8')
+  const sections = new Set([...doc.matchAll(/^### ([a-z][a-z0-9-]*)$/gm)].map((m) => m[1]))
+  const named = new Set(loadAccepted().flatMap((a) => [].concat(a.pattern || [])))
+  for (const p of named) assert.ok(sections.has(p), `accepted.yaml names pattern '${p}', which lppm-patterns.md has no section for`)
+  for (const f of readdirSync(SHOT_RECIPES)) assert.ok(sections.has(f.slice(0, -5)), f)
+  // a link is a tag (`catalogue search pattern:<name>`) and a field; a unit is named by its id
+  const [e] = mergeAccepted([{ id: 'globe', type: 'unit', tags: ['spec'], usedBy: [], releases: [], notes: '' }],
+    [{ type: 'unit', file: 'globe', status: 'accepted', date: '2026-12-15', note: 'n', pattern: 'institutes-and-arcs' }])
+  assert.deepEqual(e.pattern, ['institutes-and-arcs'])
+  assert.ok(e.tags.includes('pattern:institutes-and-arcs'))
+})
