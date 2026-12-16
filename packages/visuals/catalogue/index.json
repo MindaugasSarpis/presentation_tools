@@ -5,8 +5,9 @@
     "unit:stage": 9,
     "unit:core": 10,
     "unit:scienced": 4,
-    "clip": 108,
-    "sound": 7
+    "shot": 2,
+    "sound": 10,
+    "clip": 108
   },
   "entries": [
     {
@@ -27,9 +28,11 @@
       "credit": "",
       "tags": [
         "stage",
-        "augustas-flow"
+        "augustas-flow",
+        "accepted",
+        "pattern:world-at-work"
       ],
-      "notes": "slide 10, before and through its click (was setup/AugustasFlow.vue, an SVG); talk on 21 Dec 2026",
+      "notes": "Presets `drift` and `click`: the world at work fills the frame, and on the click it draws back and its output runs into the channel field with no camera move. Replaced an SVG schematic whose arrival cost a 267 ms frame. · owner: something cool schematic on AUGUSTAS erc diagram · slide 10, before and through its click (was setup/AugustasFlow.vue, an SVG); talk on 21 Dec 2026",
       "goldens": [
         "click.png",
         "drift.png",
@@ -37,6 +40,13 @@
         "look.png",
         "still.png"
       ],
+      "status": "accepted",
+      "date": "2026-12-15",
+      "curated": true,
+      "pattern": [
+        "world-at-work"
+      ],
+      "owner": "something cool schematic on AUGUSTAS erc diagram",
       "thumb": "thumbs/augustas-flow.jpg"
     },
     {
@@ -180,15 +190,24 @@
       "credit": "Natural Earth (public domain); relief: NOAA ETOPO5 (public domain); LHCb institutes: CERN Greybook; places: Natural Earth and © OpenStreetMap contributors",
       "tags": [
         "stage",
-        "globe"
+        "globe",
+        "accepted",
+        "pattern:institutes-and-arcs"
       ],
-      "notes": "`type: globe` in public/data/space.json (the library's, since globe 2.0.0; before: setup/globe.js as `collab-globe` with its own data); slides 6 and 9 · setup/globe.js @ 9ea9c10 (LPPM's ancestor) with Innoday's 1:50m globe.json · the original setup/globe.js (df30e62) with a photo and a latch; delivered · their own copy (Tokyo's: a tour, a strand, a pentaquark) and Innoday's globe.json with 3 cities and Japan at 1:10m",
+      "notes": "Presets `europe` and `arcs`; the institutes light from CERN outward (recipe sequence-light), Vilnius last; packets on the solid arcs, none on the dashed (recipe packets-on-arcs); no borders but Lithuania's, no night lights. Replaced the talk's own re-bake. · owner: Make UK better resolved and the earth less blurry overall · `type: globe` in public/data/space.json (the library's, since globe 2.0.0; before: setup/globe.js as `collab-globe` with its own data); slides 6 and 9 · setup/globe.js @ 9ea9c10 (LPPM's ancestor) with Innoday's 1:50m globe.json · the original setup/globe.js (df30e62) with a photo and a latch; delivered · their own copy (Tokyo's: a tour, a strand, a pentaquark) and Innoday's globe.json with 3 cities and Japan at 1:10m",
       "goldens": [
         "arcs-wide.png",
         "arcs.png",
         "europe.png",
         "wide.png"
       ],
+      "status": "accepted",
+      "date": "2026-12-15",
+      "curated": true,
+      "pattern": [
+        "institutes-and-arcs"
+      ],
+      "owner": "Make UK better resolved and the earth less blurry overall",
       "thumb": "thumbs/globe.jpg"
     },
     {
@@ -210,9 +229,11 @@
       "tags": [
         "stage",
         "hex-board",
-        "photo-panel"
+        "photo-panel",
+        "accepted",
+        "pattern:board-in-world"
       ],
-      "notes": "slides 7 and 8 (the group's board, the students' photographs); its DOM <HexTeam> stays as the fallback",
+      "notes": "The group's board in the world (presets `look`, `photos`, `to-photos`; field `arrive`), the students' photographs behind it (`photo-panel`). Replaced the DOM honeycomb and a CSS push-in of two photos; 1.0.1 draws the names once the deck's font is in. · owner: 7 -> 8 shouldn't be a strong jump like this · slides 7 and 8 (the group's board, the students' photographs); its DOM <HexTeam> stays as the fallback",
       "goldens": [
         "first-year.png",
         "focus-a.png",
@@ -222,6 +243,13 @@
         "photos.png",
         "to-photos.png"
       ],
+      "status": "accepted",
+      "date": "2026-12-15",
+      "curated": true,
+      "pattern": [
+        "board-in-world"
+      ],
+      "owner": "7 -> 8 shouldn't be a strong jump like this",
       "thumb": "thumbs/hex-board.jpg"
     },
     {
@@ -246,15 +274,24 @@
       "credit": "Map data © OpenStreetMap contributors; Natural Earth",
       "tags": [
         "stage",
-        "lhc-fcc-rings"
+        "lhc-fcc-rings",
+        "accepted",
+        "pattern:clip-handoff"
       ],
-      "notes": "its own setup/accel.js (`accel`), live on slide 16; recorded as Licėjus' close2.mp4, cut by LDFK to lhcb_to_fcc2.mp4 · slide 14 after its clip (lhcb_to_fcc2.mp4) and the credits slide; talk on 21 Dec 2026",
+      "notes": "Presets `clip-end`, `after` and `drift` (recipe clip-handoff): the live rings take over from the clip's last frame, come to rest over 24 s and swing 7 degrees over 96 s. · owner: last one shouldn't be static as well · its own setup/accel.js (`accel`), live on slide 16; recorded as Licėjus' close2.mp4, cut by LDFK to lhcb_to_fcc2.mp4 · slide 14 after its clip (lhcb_to_fcc2.mp4) and the credits slide; talk on 21 Dec 2026",
       "goldens": [
         "after.png",
         "clip-end.png",
         "drift.png",
         "look.png"
       ],
+      "status": "accepted",
+      "date": "2026-12-14",
+      "curated": true,
+      "pattern": [
+        "clip-handoff"
+      ],
+      "owner": "last one shouldn't be static as well",
       "thumb": "thumbs/lhc-fcc-rings.jpg"
     },
     {
@@ -303,14 +340,25 @@
       "credit": "LHCb detector geometry (c) CERN for the benefit of the LHCb Collaboration, GPL-3.0, via HSF Phoenix",
       "tags": [
         "stage",
-        "lhcb-shaded"
+        "lhcb-shaded",
+        "accepted",
+        "pattern:collision-look",
+        "pattern:detector-last"
       ],
-      "notes": "the original setup/detector.js (`detector`) and these data files; delivered 23 Oct 2026 · setup/idetector.js (`idetector`) and the same data; slides 12-13 (the owner, 8 Dec: 'the previous version was better in innoday') · its own detector.js (114 diff lines from Innoday's), mesh mode · setup/takes/detector.js (Karjera's), only for recording plates and clips",
+      "notes": "The whole detector seen first in the finale, drawn with the collision-look fields; the slide that showed it before the finale was removed. · owner: show scifi module directly and only at the very end the full detector. Will be bigger impact · the original setup/detector.js (`detector`) and these data files; delivered 23 Oct 2026 · setup/idetector.js (`idetector`) and the same data; slides 12-13 (the owner, 8 Dec: 'the previous version was better in innoday') · its own detector.js (114 diff lines from Innoday's), mesh mode · setup/takes/detector.js (Karjera's), only for recording plates and clips",
       "goldens": [
         "scifi.png",
         "side-approach.png",
         "side.png"
       ],
+      "status": "accepted",
+      "date": "2026-12-16",
+      "curated": true,
+      "pattern": [
+        "collision-look",
+        "detector-last"
+      ],
+      "owner": "show scifi module directly and only at the very end the full detector. Will be bigger impact",
       "thumb": "thumbs/lhcb-shaded.jpg"
     },
     {
@@ -333,9 +381,11 @@
       "tags": [
         "stage",
         "lis-module",
-        "lis-module-pulse"
+        "lis-module-pulse",
+        "accepted",
+        "pattern:module-orbit"
       ],
-      "notes": "public/data/lis-module.bin under the lhcb plugin's `detector` (station lis), slides 8-13; delivered 2 Dec 2026 · the same file and `detector`, plus setup/lispulse.js (`lis-pulse`), slide 13; talk on 21 Dec 2026",
+      "notes": "1.2.0 from the module's CAD; preset `orbit`: 137 s round the module's end, then the form's own slow turn. · owner: could be more resolved and dynamic, some panning, orbitting · public/data/lis-module.bin under the lhcb plugin's `detector` (station lis), slides 8-13; delivered 2 Dec 2026 · the same file and `detector`, plus setup/lispulse.js (`lis-pulse`), slide 13; talk on 21 Dec 2026",
       "goldens": [
         "along.png",
         "block.png",
@@ -345,6 +395,13 @@
         "look.png",
         "orbit.png"
       ],
+      "status": "accepted",
+      "date": "2026-12-14",
+      "curated": true,
+      "pattern": [
+        "module-orbit"
+      ],
+      "owner": "could be more resolved and dynamic, some panning, orbitting",
       "thumb": "thumbs/lis-module.jpg"
     },
     {
@@ -398,13 +455,22 @@
       "credit": "",
       "tags": [
         "stage",
-        "pentaquark-colour"
+        "pentaquark-colour",
+        "accepted",
+        "pattern:cover-particle"
       ],
-      "notes": "setup/pentaquarkcc.js (`pentaquark-cc`), the cover · setup/pentaquarkcc.js, Act 4 · setup/pentaquark.js (`pentaquark-cc`, the lineage's original, own bus and tick)",
+      "notes": "Preset `cover`: in from 31 units through the gathering cloud to rest at dist 13.9 (7.6 s), then a 17-degree drift to 300 s; every quark in the frame and right of 0.44 of its width. Tokyo's dist 10.8 was rejected: a quark crossed the title and left the frame. · owner: some generic title with my name, maybe a pentaquark · setup/pentaquarkcc.js (`pentaquark-cc`), the cover · setup/pentaquarkcc.js, Act 4 · setup/pentaquark.js (`pentaquark-cc`, the lineage's original, own bus and tick)",
       "goldens": [
         "close.png",
         "cover.png"
       ],
+      "status": "accepted",
+      "date": "2026-12-15",
+      "curated": true,
+      "pattern": [
+        "cover-particle"
+      ],
+      "owner": "some generic title with my name, maybe a pentaquark",
       "thumb": "thumbs/pentaquark.jpg"
     },
     {
@@ -429,13 +495,22 @@
       "credit": "Channels and their status: publications of LHCb and CMS, the Particle Data Group's 2026 review of pentaquarks and the papers that propose the open channels, as of 14 Dec 2026",
       "tags": [
         "stage",
-        "pentaquark-channels"
+        "pentaquark-channels",
+        "accepted",
+        "pattern:channel-field"
       ],
-      "notes": "slide 10, at the AUGUSTAS schematic's output; talk on 21 Dec 2026",
+      "notes": "Height and colour are the status only; the towers rise observed, evidence, searched, seen with no search, proposed; names on the observed and evidence channels only, at 18 px or more; preset `drift`. · owner: show like a heatmap with possible pentaquark channels in 3d where the output is · slide 10, at the AUGUSTAS schematic's output; talk on 21 Dec 2026",
       "goldens": [
         "drift.png",
         "look.png"
       ],
+      "status": "accepted",
+      "date": "2026-12-16",
+      "curated": true,
+      "pattern": [
+        "channel-field"
+      ],
+      "owner": "show like a heatmap with possible pentaquark channels in 3d where the output is",
       "thumb": "thumbs/pentaquark-channels.jpg"
     },
     {
@@ -459,14 +534,22 @@
       "credit": "",
       "tags": [
         "stage",
-        "pentaquark-interior"
+        "pentaquark-interior",
+        "accepted",
+        "pattern:three-interiors"
       ],
-      "notes": "setup/interiors.js (`interior`), the results slide · setup/interiors.js, Act 4 · setup/interiors.js (Tokyo's plus a header), the cover station `hero` · setup/interiors.js (the lineage's original)",
+      "notes": "2.0.0, the three rebuilt so they differ at a glance; preset `three` (closer: the three across two thirds of the frame); the names are page words pinned to the forms, not canvas labels. · setup/interiors.js (`interior`), the results slide · setup/interiors.js, Act 4 · setup/interiors.js (Tokyo's plus a header), the cover station `hero` · setup/interiors.js (the lineage's original)",
       "goldens": [
         "compact.png",
         "hadroquarkonium.png",
         "molecule.png",
         "three.png"
+      ],
+      "status": "accepted",
+      "date": "2026-12-15",
+      "curated": true,
+      "pattern": [
+        "three-interiors"
       ],
       "thumb": "thumbs/pentaquark-interiors.jpg"
     },
@@ -715,6 +798,135 @@
         "web.png"
       ],
       "thumb": "thumbs/web.jpg"
+    },
+    {
+      "id": "lppm-finale",
+      "type": "shot",
+      "version": "",
+      "title": "Out of a SciFi module to LHCb, the crossing in slow motion on a boom, up to the LHC and FCC rings",
+      "budget": null,
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "lhcb-shaded: GPL-3.0 (the data: derived from LHCb's DD4hep geometry, (c) CERN for the benefit of the LHCb Collaboration, through HSF Phoenix's glTF, Apache-2.0; the person: Blender Human Base Meshes, CC0). A deck that shows it carries the NOTICE's credit. Code: MIT.; lis-module: Grains sampled from the module's CAD (LHCb SciFi; the owner's STEP file, private: never in git, never on a release). The grains are public, at the precision 1.0.0's have had since LDFK's deploy of 2 Dec 2026: positions in whole millimetres (Home for the owner, 14 Dec 2026: the CAD is the LHCb SciFi project's, and 0.1 mm grains on the parts' outlines would come close to publishing its geometry; a finer file can follow if the owner and the group agree).; lhc-fcc-rings: The map is derived from OpenStreetMap (ODbL 1.0: the tunnels, the lake's shores, the border, the river) and Natural Earth (public domain). A deck that shows it credits OpenStreetMap.; starfire: CC BY 4.0; lhcb-riser: none needed (synthesised here); lhcb-boom: none needed (synthesised here)",
+      "credit": "LHCb detector geometry (c) CERN for the benefit of the LHCb Collaboration, GPL-3.0, via HSF Phoenix; LHCb SciFi module geometry (CAD courtesy of the LHCb SciFi group); Map data © OpenStreetMap contributors; Natural Earth; Music: Scott Buckley, \"Starfire\" (scottbuckley.com.au), CC BY 4.0",
+      "tags": [
+        "shot",
+        "current",
+        "finale",
+        "slow-motion",
+        "crossing",
+        "pattern:crossing-slowmo",
+        "pattern:crossing-camera",
+        "pattern:finale-hit",
+        "pattern:collision-look",
+        "pattern:clip-handoff"
+      ],
+      "notes": "The accepted finale (lhcb_to_fcc6.mp4 under starfire_lhcb.m4a) as a spec. Its warp, the six camera keys bound to the crossing, the riser, boom and ducks, the detector's fields and the look are the defaults of the shot recipes crossing-slowmo, crossing-camera, finale-hit and collision-look (test/lppm-patterns.test.mjs).",
+      "goldens": [],
+      "status": "current",
+      "date": "2026-12-17",
+      "curated": true,
+      "pattern": [
+        "crossing-slowmo",
+        "crossing-camera",
+        "finale-hit",
+        "collision-look",
+        "clip-handoff"
+      ]
+    },
+    {
+      "id": "test-rings",
+      "type": "shot",
+      "version": "",
+      "title": "The LHC and FCC rings come up, then turn in slow motion on a boom",
+      "budget": null,
+      "usedBy": [],
+      "licence": "lhc-fcc-rings: The map is derived from OpenStreetMap (ODbL 1.0: the tunnels, the lake's shores, the border, the river) and Natural Earth (public domain). A deck that shows it credits OpenStreetMap.; lhcb-boom: none needed (synthesised here); lhcb-riser: none needed (synthesised here)",
+      "credit": "Map data © OpenStreetMap contributors; Natural Earth",
+      "tags": [
+        "shot"
+      ],
+      "notes": "",
+      "goldens": []
+    },
+    {
+      "id": "lhcb-boom",
+      "type": "sound",
+      "version": "1.0.0",
+      "title": "A low collision boom, 85 -> 31 Hz, with a roll and a dark room tail",
+      "budget": null,
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "none needed (synthesised here)",
+      "credit": "",
+      "tags": [
+        "sound",
+        "current",
+        "pattern:finale-hit"
+      ],
+      "notes": "The 12 s boom (lhcb_boom@8917644.wav's bytes), made from its synthesis. Placed on the event by finale-hit at -1 dB. · owner: boom can continue a bit with the music",
+      "goldens": [],
+      "status": "current",
+      "date": "2026-12-17",
+      "curated": true,
+      "pattern": [
+        "finale-hit"
+      ],
+      "owner": "boom can continue a bit with the music"
+    },
+    {
+      "id": "lhcb-riser",
+      "type": "sound",
+      "version": "1.0.0",
+      "title": "A 3.2 s riser into the boom",
+      "budget": null,
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "none needed (synthesised here)",
+      "credit": "",
+      "tags": [
+        "sound",
+        "current",
+        "pattern:finale-hit"
+      ],
+      "notes": "The 3.2 s riser (lhcb_riser@8917644.wav's bytes). finale-hit cuts it 0.14 s before the event, at -13 dB.",
+      "goldens": [],
+      "status": "current",
+      "date": "2026-12-17",
+      "curated": true,
+      "pattern": [
+        "finale-hit"
+      ]
+    },
+    {
+      "id": "starfire",
+      "type": "sound",
+      "version": "1.0.0",
+      "title": "Scott Buckley, \"Starfire\" (5:41)",
+      "budget": null,
+      "usedBy": [
+        "2026_12_21_LPPM"
+      ],
+      "licence": "CC BY 4.0",
+      "credit": "Music: Scott Buckley, \"Starfire\" (scottbuckley.com.au), CC BY 4.0",
+      "tags": [
+        "sound",
+        "current",
+        "pattern:music-bed",
+        "pattern:finale-hit"
+      ],
+      "notes": "The master the bed and the finale are cut from. Its marks finale (81.38 s) and arrival (97.38 s) are the finale's music start and the chord change that lands 4.14 s after the crossing.",
+      "goldens": [],
+      "status": "current",
+      "date": "2026-12-16",
+      "curated": true,
+      "pattern": [
+        "music-bed",
+        "finale-hit"
+      ]
     },
     {
       "id": "clip:act1_cassini_dives.mp4",
@@ -2420,7 +2632,8 @@
         "finale",
         "lhcb",
         "fcc",
-        "slow-motion"
+        "slow-motion",
+        "pattern:clip-handoff"
       ],
       "notes": "The clip the library's lhc-fcc-rings goes on live after (Karjera's accel slide); LDFK played it. Superseded for the LPPM finale by lhcb_to_fcc6.mp4 (16 Dec). · lhcb_to_fcc.mp4 re-cut from close2.mp4 (as lis_in_lhcb2.mp4 above), the same 17,0 to 45,3 s; crf 18, -maxrate 8M -bufsize 8M, -an. Its print poster (public/video-frames/lhcb_to_fcc2.mp4.poster.jpg) is set by hand to the clip's last frame, the LHC and FCC rings, under the 2027 outlook.",
       "goldens": [],
@@ -2428,6 +2641,9 @@
       "status": "superseded",
       "date": "2026-12-02",
       "curated": true,
+      "pattern": [
+        "clip-handoff"
+      ],
       "thumb": "thumbs/clip_lhcb_to_fcc2.mp4.jpg"
     },
     {
@@ -2456,7 +2672,12 @@
         "lhcb",
         "fcc",
         "slow-motion",
-        "crossing"
+        "crossing",
+        "pattern:crossing-slowmo",
+        "pattern:crossing-camera",
+        "pattern:collision-look",
+        "pattern:clip-handoff",
+        "pattern:detector-last"
       ],
       "notes": "The bunches meet at 18.08 s with the camera 8 units away and the world at a twelfth of its speed; the debris' first bloom 22.22 s. The owner on the timing and animation after the deploy of 7a50874, \"zooming in is really good\". · owner: timing and animation is all good, zooming in is really good · Licėjus' recorded close (as close2.mp4 on videos-2026-12-02-licejus: Užsikrauk karjerai's slide 16 on its v0.8.3 pin, the two depth labels deleted, the person's grains at weight 0.3) taken again on 16 Dec 2026 with the collision in slow motion and the camera in on the interaction point: the whole detector from 10.8 s, the push in from 12.2 s, the world's rate 1/12 from 17.67 s, the bunches (gain 2.2, size 1.5) meeting at 18.08 s with the camera 8.3 units away and arcing, held to 20.28 s, 0.35 at 22.48 s, 1 at 24.43 s; the debris' first bloom 22.22 s. 49.36 s, silent, 1920x1080 50 fps, x264 slow crf 18 maxrate 8M; the same last frame as lhcb_to_fcc4/5 (SSIM 0.995). The patch and the report: v",
       "goldens": [],
@@ -2464,6 +2685,13 @@
       "status": "accepted",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "crossing-slowmo",
+        "crossing-camera",
+        "collision-look",
+        "clip-handoff",
+        "detector-last"
+      ],
       "owner": "timing and animation is all good, zooming in is really good",
       "at": 18.08,
       "thumb": "thumbs/clip_lhcb_to_fcc6.mp4.jpg"
@@ -3652,7 +3880,8 @@
         "superseded",
         "finale",
         "lhcb",
-        "fcc"
+        "fcc",
+        "pattern:finale-hit"
       ],
       "notes": "The first re-take of the finale in the 16 Dec series (fcc3 to fcc6, four versions in 6 h 17 min). Superseded by lhcb_to_fcc6.mp4.",
       "goldens": [],
@@ -3660,6 +3889,9 @@
       "status": "superseded",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "finale-hit"
+      ],
       "thumb": "thumbs/clip_lhcb_to_fcc3.mp4.jpg"
     },
     {
@@ -3685,7 +3917,9 @@
         "finale",
         "lhcb",
         "fcc",
-        "crossing"
+        "crossing",
+        "pattern:finale-hit",
+        "pattern:crossing-slowmo"
       ],
       "notes": "In this cut the crossing was at 17.42 s, where the hit had been put on the debris' first bloom, not on the bunch crossing. Superseded by lhcb_to_fcc6.mp4. · owner: Boom is nice but it was not on bunch crossing but on first interaction with detector. I want slowmo effect and the sound on bunch crossing",
       "goldens": [],
@@ -3693,6 +3927,10 @@
       "status": "superseded",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "finale-hit",
+        "crossing-slowmo"
+      ],
       "owner": "Boom is nice but it was not on bunch crossing but on first interaction with detector. I want slowmo effect and the sound on bunch crossing",
       "at": 17.42,
       "thumb": "thumbs/clip_lhcb_to_fcc4.mp4.jpg"
@@ -3720,7 +3958,9 @@
         "finale",
         "lhcb",
         "fcc",
-        "slow-motion"
+        "slow-motion",
+        "pattern:crossing-camera",
+        "pattern:crossing-slowmo"
       ],
       "notes": "The first take with the collision in slow motion; the wide camera read as a stall. Superseded by lhcb_to_fcc6.mp4.",
       "goldens": [],
@@ -3728,6 +3968,10 @@
       "status": "superseded",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "crossing-camera",
+        "crossing-slowmo"
+      ],
       "thumb": "thumbs/clip_lhcb_to_fcc5.mp4.jpg"
     },
     {
@@ -3746,7 +3990,9 @@
         "current",
         "finale",
         "music",
-        "starfire"
+        "starfire",
+        "pattern:finale-hit",
+        "pattern:music-bed"
       ],
       "notes": "Plays under lhcb_to_fcc6.mp4 on slides 14 and 15. After the owner's \"don't quiet the soundtrack that much, it's a bit of a jump\" the music dips 4 dB under the riser (was 10), -9 dB before the hit (was silence) and returns from -6 dB (was from silence). The track is Starfire, Karjera's starfire_finale.m4a, the master's cut. · owner: don't quiet the soundtrack that much, it's a bit of a junp",
       "goldens": [],
@@ -3754,6 +4000,10 @@
       "status": "current",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "finale-hit",
+        "music-bed"
+      ],
       "owner": "don't quiet the soundtrack that much, it's a bit of a junp",
       "source": {
         "commit": "origin/main",
@@ -3777,7 +4027,8 @@
         "current",
         "music",
         "starfire",
-        "bed"
+        "bed",
+        "pattern:music-bed"
       ],
       "notes": "The bed the finale's mix returns to sample for sample after about 12 s.",
       "goldens": [],
@@ -3785,6 +4036,9 @@
       "status": "current",
       "date": "2026-12-08",
       "curated": true,
+      "pattern": [
+        "music-bed"
+      ],
       "source": {
         "commit": "origin/main",
         "path": "talks/2026_12_21_LPPM/public/audio/starfire_bed.m4a"
@@ -3806,7 +4060,8 @@
         "sound",
         "superseded",
         "finale",
-        "boom"
+        "boom",
+        "pattern:finale-hit"
       ],
       "notes": "Rejected as too short. · owner: boom is too short and not substantial, no suspence",
       "goldens": [],
@@ -3814,6 +4069,9 @@
       "status": "superseded",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "finale-hit"
+      ],
       "owner": "boom is too short and not substantial, no suspence",
       "source": {
         "commit": "7a8b287",
@@ -3836,7 +4094,8 @@
         "sound",
         "superseded",
         "finale",
-        "boom"
+        "boom",
+        "pattern:finale-hit"
       ],
       "notes": "The version the owner called nice; first placed on the debris' first interaction with the detector, then put on the bunch crossing (7a50874). Replaced by the 12 s boom after the owner asked for a slightly longer one. · owner: Boom is nice but it was not on bunch crossing but on first interaction with detector",
       "goldens": [],
@@ -3844,6 +4103,9 @@
       "status": "superseded",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "finale-hit"
+      ],
       "owner": "Boom is nice but it was not on bunch crossing but on first interaction with detector",
       "source": {
         "commit": "9e081e1",
@@ -3867,7 +4129,8 @@
         "superseded",
         "finale",
         "boom",
-        "tokyo"
+        "tokyo",
+        "pattern:finale-hit"
       ],
       "notes": "Tried between 7a8b287 and 9e081e1, then dropped for 9e081e1's.",
       "goldens": [],
@@ -3875,6 +4138,9 @@
       "status": "superseded",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "finale-hit"
+      ],
       "source": {
         "commit": "b0bb078",
         "path": "talks/2026_12_21_LPPM/audio/lhcb_boom.wav"
@@ -3897,7 +4163,8 @@
         "current",
         "finale",
         "boom",
-        "crossing"
+        "crossing",
+        "pattern:finale-hit"
       ],
       "notes": "Made after \"a slightly longer boom sound\"; the talk's notes record no verdict on it yet. Stands clear of the music for about 2 s and stays 4-8 dB under it to 9 s. · owner: a slightly longer boom sound",
       "goldens": [],
@@ -3905,6 +4172,9 @@
       "status": "current",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "finale-hit"
+      ],
       "owner": "a slightly longer boom sound",
       "source": {
         "commit": "8917644",
@@ -3927,7 +4197,8 @@
         "sound",
         "current",
         "finale",
-        "riser"
+        "riser",
+        "pattern:finale-hit"
       ],
       "notes": "The riser as played with the current boom (the bytes changed at 8917644).",
       "goldens": [],
@@ -3935,6 +4206,9 @@
       "status": "current",
       "date": "2026-12-16",
       "curated": true,
+      "pattern": [
+        "finale-hit"
+      ],
       "source": {
         "commit": "8917644",
         "path": "talks/2026_12_21_LPPM/audio/lhcb_riser.wav"
