@@ -4,7 +4,7 @@
 //
 //   resolve(scene, object?, { data }?) → R   the object's fields over the spec's params (withDefaults, then sane),
 //                                    the lets, every part's parameters, the anchors in the object's frame, the step
-//                                    states, the sequence; `data`: the decoded data files (inputs.js) by input name.
+//                                    states, the sequence, the motions (a Scienced draft's); `data`: the decoded data files (inputs.js) by input name.
 //                                    A part that reads a data file not in `data` is left `pending` (the stage
 //                                    resolves again once the file is in); R.pending lists them
 //   thinOf(scene, budget) → factor  count × min(1, budget / thin.ref) ^ thin.power
@@ -175,7 +175,9 @@ export function resolve(scene, object = {}, { data = {} } = {}) {
   }
   const looks = evaluate(scene.looks || {}, ctx, 'looks')
   const sequence = scene.sequence ? evaluate(scene.sequence, ctx, 'sequence') : null
-  return { scene, params, vars, parts, anchors, steps, looks, sequence, durations, frames, pending, name: scene.name, type: scene.type }
+  // a Scienced draft's motions (spec-level `motions`, the draft's shape; targets/scienced.mjs), worked out like a part
+  const motions = scene.motions ? evaluate(scene.motions, ctx, 'motions') : []
+  return { scene, params, vars, parts, anchors, steps, looks, sequence, motions, durations, frames, pending, name: scene.name, type: scene.type }
 }
 
 // ---- timelines and the reveal order -------------------------------------------------------------------------

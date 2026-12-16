@@ -51,7 +51,9 @@
 //                                     deterministic: --pin records scene.glb's sha256, --check compares
 //                                     (docs/visuals/scienced-export.md); a spec unit (scene.yaml with scienced in its targets)
 //                                     goes through the engine's Scienced target (lib/engine/targets/scienced.mjs), its pin
-//                                     into scene.yaml's scienced.sha256
+//                                     into scene.yaml's scienced.sha256; a whole draft (scienced.compile: draft, a kind
+//                                     scienced unit) writes Scienced's explainer.json and scene.glb, --check against the
+//                                     build's pins (scene.yaml visual.build.outputs)
 //   visuals compile ID… | --all [--check]
 //                                     a scene spec (<id>/scene.yaml, lib/engine/) → scene.json, scene.lock.json and a
 //                                     generated visual.json; --check writes nothing and exits 1 if the committed files
@@ -589,6 +591,7 @@ if (MAIN) {
     try { res = bakeOnce(v); } catch (e) { fail(e.message); }
     const same = compare(v, res.outputs);
     if (flag('--store')) for (const [name, o] of Object.entries(res.outputs)) say(`  stored ${store(name, readFileSync(o.path))}`);
+    if (flag('--pin') && v.spec) { rmSync(res.work, { recursive: true, force: true }); fail(`${id}'s visual.json is generated from its scene.yaml: write the build's sha256 and size under visual.build.outputs there (a new version's names), then visuals compile ${id}`); }
     if (flag('--pin')) {
       const f = join(v.dir, 'visual.json');
       const j = JSON.parse(readFileSync(f, 'utf8'));
@@ -706,7 +709,8 @@ if (MAIN) {
   } else if (verb === 'export') {
     const [target, id] = positional();
     if (target !== 'scienced' || !id) fail('visuals export scienced ID [--route points|instanced] [--out DIR] [--presets a,b] [--max-grains N] [--mobile-grains N]', 2);
-    const v = stageOnly(byId(id), 'export');
+    // a Scienced explainer made from a scene spec (scienced.compile: draft) goes through the spec's target too
+    const v0 = byId(id), v = v0.spec && kindOf(v0) === 'scienced' ? v0 : stageOnly(v0, 'export');
     const { exportScienced } = await import('../lib/export/scienced.mjs');
     const bytes = new Map();
     for (const f of Object.keys(v.data || {})) bytes.set(f, await ensure(f));
@@ -724,6 +728,19 @@ if (MAIN) {
         presets, maxGrains, mobileGrains, focus: !flag('--no-focus'),
         ffmpeg: existsSync(join(ENV_BIN, 'ffmpeg')) ? join(ENV_BIN, 'ffmpeg') : 'ffmpeg' });
     } catch (e) { fail(e.message); }
+    if (res.contract.route === 'draft') {
+      // a whole draft: Scienced's files, against the build's pins (visual.build.outputs, from scene.yaml)
+      if (flag('--pin')) fail(`${id} is a whole Scienced draft: its pins are the build's (scene.yaml visual.build.outputs, by hand, a new version's names), not an export pin`);
+      say(res.dir);
+      let same = true;
+      for (const [f, b] of Object.entries(res.contract.build)) {
+        if (!b.pinned?.same) same = false;
+        say(`  ${f}  ${b.bytes} B  ${b.sha256.slice(0, 16)}…  ${!b.pinned ? 'not pinned' : b.pinned.same ? `the bytes ${b.pinned.name} pins` : `DIFFERS from ${b.pinned.name} (${b.pinned.sha256.slice(0, 16)}…)`}`);
+      }
+      say(`  ${res.manifest.steps.length} steps: ${res.manifest.steps.map((s) => s.id).join(', ')}`);
+      if (flag('--check') && !same) fail(`${id}: the export is not the pinned build`);
+      process.exit(0);
+    }
     const st = res.contract.stats;
     // the export's pin: the scene.glb's sha256 for this route and theme (visual.json export.scienced.sha256)
     const key = `${route}-${theme}${flag('--no-focus') ? '-nofocus' : ''}`;

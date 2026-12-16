@@ -7,10 +7,14 @@
 //   { polar: [r, deg] }               → [r·cos(deg·π/180), r·sin(deg·π/180)]
 //   { circle: [[cx, cy], r, rad] }    → [cx + r·cos(rad), cy + r·sin(rad)]
 //   { or: [a, b, …] }                 the first that is not null or undefined
+//   { recipe: <name>, … }             a geometry recipe (recipes/geometry.js: polar, helix, along, entry, racetrack,
+//                                     shift, join, affine, extreme), its arguments worked out first: points or a path
 //
 // The arithmetic runs left to right in doubles, in the order written: `{ mul: [-$lhcDepth, $depth] }` is
 // (−lhcDepth)·depth, as a builder that wrote `-(o.lhcDepth) * D` computed it, so a migrated spec draws its grains
 // bit for bit. Any other string is itself; an object with one key that is not an operation is an object.
+import { GEOMETRY } from './recipes/geometry.js'
+
 export const OPS = ['add', 'sub', 'mul', 'div', 'neg', 'min', 'max', 'polar', 'circle', 'or']
 const REF = /^(-?)\$([A-Za-z_][A-Za-z0-9_]*)((?:\.[A-Za-z0-9_]+)*)$/
 const PATH = /^(-?)([a-z][a-z0-9_]*)((?:\.[A-Za-z0-9_-]+)+)$/
@@ -50,6 +54,11 @@ export function evaluate(v, ctx, what = 'value') {
   if (v && typeof v === 'object') {
     const keys = Object.keys(v)
     if (keys.length === 1 && OPS.includes(keys[0])) return op(keys[0], v[keys[0]], ctx, what)
+    if (typeof v.recipe === 'string' && Object.hasOwn(GEOMETRY, v.recipe)) {
+      const args = {}
+      for (const k of keys) if (k !== 'recipe') args[k] = evaluate(v[k], ctx, `${what}.${k}`)
+      try { return GEOMETRY[v.recipe](args) } catch (e) { throw new SpecError(`${what} (recipe ${v.recipe}): ${e.message}`) }
+    }
     const out = {}
     for (const k of keys) out[k] = evaluate(v[k], ctx, `${what}.${k}`)
     return out
