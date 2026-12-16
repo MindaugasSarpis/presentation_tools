@@ -1414,7 +1414,12 @@ scenario('music-clip-at-on-arrival', {}, async () => {
     const page = await open(ctx, '/12')
     const refused = await page.evaluate(async () => { const a = new Audio('audio/venue_cue.ogg'); try { await a.play(); a.pause(); return false } catch (e) { return e.name } })
     need(refused, 'the gesture rule is not on: a play() with no press was allowed')
-    await sleep(1500)
+    // the press comes once slide 13 is mounted beside 12 and its cue is known: what this scenario is about is the entry's
+    // play inside the press that brings the slide. A fixed 1.5 s came before that mount in WebKit on a loaded runner (CI
+    // 49779544247: the press at 2.2 s, slide 13 mounted at 3.0 s after the main thread was held, its music begun there on
+    // an element the press had unlocked, and not yet moving 1 s on)
+    need(await until(() => page.evaluate(() => !!globalThis[Symbol.for('slidev-addon-stage/soundtrack')]?.cues?.get('audio/venue_cue.ogg')?.has(13)), 20000), 'slide 13\'s cue is not known 20 s after opening slide 12')
+    await sleep(300)
     await page.keyboard.press('ArrowRight')
     const t0 = Date.now()
     need(await until(async () => (await slideNo(page)) === 13, 5000), `→ from slide 12 went to ${await slideNo(page)}`)
