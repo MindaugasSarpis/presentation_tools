@@ -119,3 +119,33 @@ space: { at: [-26.5, -3.4, 0], dist: 15.5, yaw: 15, pitch: 2, sway: 9 }
 # Back where it began
 
 <div class="mt-md">the hero builds itself again on arrival</div>
+
+---
+layout: statement
+space: { at: tally, dim: 0.4, rest: true }
+---
+
+# The page is the picture
+
+<div class="mt-md">the world rests under this slide (<code>space.rest</code>)</div>
+
+<!-- `space: { rest: true }`: 0.6 s after the slide opens, the world stands where
+     the slide settles and stops drawing; the next slide wakes it at once.
+     A component that is its own page picture says the same with <StageRest />. -->
+
+---
+layout: statement
+space:
+  dip: true
+  path:
+    - [0.8, { at: ring, dist: 22, yaw: 10, pitch: 30 }]
+    - [8, { at: ring, dist: 19, yaw: 18, pitch: 26 }]
+steps: { dipDemo: 1 }
+---
+
+# Through black <span class="stage-after-dip">to the ring</span>
+
+<!-- `space.dip`: the page goes black over 0.5 s while the camera holds where
+     the slide before left it, cuts under the black (the path's first key is at
+     0.8 s), and opens over 1.6 s. The slide's steps (`dipDemo`) land when the
+     page is black; the words in .stage-after-dip come as it opens. -->

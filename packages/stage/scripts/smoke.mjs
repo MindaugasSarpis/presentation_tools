@@ -37,6 +37,11 @@
 //      it down (context-lost on <html>, the living still in, one event whose
 //      detail is the tier) and the panel names the forced reason and counts
 //      the three losses;
+//  16. a slide with `space.rest` rests the world within 1.5 s, the next wakes it;
+//      a picture layer (ctx.layer, here space.layer) draws over the world, with
+//      post on and off, and rests the paper grain while it shows;
+//      a slide with `space.dip` holds the camera until the page is black, cuts
+//      under it, lands its steps then, and marks html[data-stage-dip] down → hold → open.
 //  15. a back-step holds the settled world: on a copy of the build with
 //      synthetic plates (VP9 in MP4, as the test browser has no H.264), under
 //      stage-force=no-webgl2, 1→2 replays 2's plate; 2→3 and back to 2, once
@@ -251,13 +256,87 @@ const probe = await page.evaluate(() => {
   const s = window.__stage?.state()
   return s ? { version: window.__stage.version, total: s.total, aliases: !!window.__stage.space && !!window.__stage.probe } : null
 })
-check('window.__stage publishes the deck', probe?.version === 1 && probe.total === 7 && probe.aliases, JSON.stringify(probe))
+check('window.__stage publishes the deck', probe?.version === 1 && probe.total === 9 && probe.aliases, JSON.stringify(probe))
 await goto(3)
 await until((s) => s.at === 'marks')
 const ct = await page.evaluate(() => window.__stage.state().clicksTotal)
 check('window.__stage counts a slide\'s clicks', ct === 2, `clicksTotal=${ct}`)
 const settled = await page.evaluate(() => window.__stage.settle({ min: 0.5, max: 90 }))
 check('window.__stage.settle resolves once the world stands still', settled.settled && settled.engineSec >= 0, JSON.stringify(settled))
+
+// --- 16. a page picture rests the world (space.rest), a picture layer, a dip (space.dip) ----------------------
+await goto(7)
+await until((s) => s.at === '-26.5,-3.4,0' && !s.flying, 60000)
+await goto(8)
+s = await until((s) => s.paused === '1', 5000)
+const restProbe = await page.evaluate(() => window.__stage.state().rest)
+check('a rest slide rests the world', s.paused === '1' && restProbe === true, `paused=${s.paused} rest=${restProbe}`)
+await goto(7)
+s = await until((s) => s.paused === '0', 3000)
+check('the next slide wakes it', s.paused === '0', `paused=${s.paused}`)
+await until((s) => !s.flying, 60000)
+// a picture layer: a red square at the camera's look point, drawn after the post chain; the middle pixel is red
+// with post on and off, and the stage's grain rests while it shows
+const layerRun = async (post) => page.evaluate(async (post) => {
+  const sp = window.__stage.space, probe = window.__stage.probe
+  sp.setPost(post)
+  const L = sp.layer('smoke')
+  const cam = sp.camera
+  // three's classes from what the stage has made: a Mesh of a plane, its material a basic one
+  const hi = probe.scene.children.find((o) => o.isMesh && o.geometry?.type === 'PlaneGeometry')   // the ground quad
+  const quad = hi.clone()
+  quad.material = hi.material.clone()
+  quad.material.vertexShader = 'void main() { gl_Position = vec4(position.xy * 0.2, 0.0, 1.0); }'
+  quad.material.fragmentShader = 'void main() { gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0); }'
+  quad.material.depthTest = false; quad.material.transparent = false; quad.material.needsUpdate = true
+  quad.frustumCulled = false
+  L.scene.add(quad)
+  let on = true
+  const tick = () => { if (on) { L.frame(); requestAnimationFrame(tick) } }
+  tick()
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))
+  await frames(); await frames()
+  const gl = probe.renderer.getContext()
+  const px = new Uint8Array(4)
+  await new Promise((r) => requestAnimationFrame(() => { gl.readPixels(Math.floor(gl.drawingBufferWidth / 2), Math.floor(gl.drawingBufferHeight / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); r() }))
+  const grain = document.querySelector('.stage .grain')?.className || ''
+  on = false
+  L.scene.remove(quad); quad.material.dispose(); L.release()
+  await frames()
+  const after = document.querySelector('.stage .grain')?.className || ''
+  sp.setPost(true)
+  return { px: [...px], grain, after, layers: probe.composer.passes.filter((p) => p.isPictureLayer).length }
+}, post)
+for (const post of [true, false]) {
+  const r = await layerRun(post)
+  check(`a picture layer draws over the world (post ${post ? 'on' : 'off'})`, r.px[0] > 200 && r.px[1] < 40 && r.px[2] < 40, JSON.stringify(r.px))
+  check(`and rests the paper grain while it shows (post ${post ? 'on' : 'off'})`, /picture-on/.test(r.grain) && !/picture-on/.test(r.after) && r.layers === 0, JSON.stringify(r))
+}
+// the dip: camera samples from the slide's opening, the dip's marks and the step's landing, all in the page
+await page.evaluate(() => {
+  const sp = document.querySelector('.stage').__space, html = document.documentElement
+  window.__dip = { marks: [], cam: [], stepAt: null, t0: performance.now() }
+  new MutationObserver(() => window.__dip.marks.push([Math.round(performance.now() - window.__dip.t0), html.dataset.stageDip ?? null])).observe(html, { attributes: true, attributeFilter: ['data-stage-dip'] })
+  window.addEventListener('slidev-stage:steps', (e) => { if (e.detail?.name === 'dipDemo' && e.detail.step === 1 && window.__dip.stepAt == null) window.__dip.stepAt = Math.round(performance.now() - window.__dip.t0) })
+  const p0 = sp.camera.position.clone()
+  const tick = () => { const t = performance.now() - window.__dip.t0; window.__dip.cam.push([Math.round(t), +sp.camera.position.distanceTo(p0).toFixed(4)]); if (t < 4000) requestAnimationFrame(tick) }
+  location.hash = '#/9'
+  requestAnimationFrame(tick)
+})
+await page.waitForTimeout(4500)
+const dip = await page.evaluate(() => window.__dip)
+const held = dip.cam.filter(([t]) => t < 400), moved = dip.cam.filter(([t]) => t > 1200)
+check('a dip holds the camera while the page goes black', held.length > 0 && held.every(([, d]) => d < 1e-3), JSON.stringify(held.slice(0, 8)))
+check('and cuts under the black', moved.length > 0 && moved.every(([, d]) => d > 1), JSON.stringify(moved.slice(0, 4)))
+const marks = dip.marks.map(([, m]) => m).join(' ')
+check('html[data-stage-dip] goes down, hold, open', marks === 'down hold open', JSON.stringify(dip.marks))
+check('the slide\'s steps land when the page is black', dip.stepAt != null && dip.stepAt >= 400 && dip.stepAt < 1500, `step at ${dip.stepAt} ms`)
+await goto(8)
+await until((s) => s.paused === '1', 5000)
+const dipGone = await page.evaluate(() => document.documentElement.dataset.stageDip ?? null)
+check('a slide without a dip clears the mark', dipGone === null, `data-stage-dip=${dipGone}`)
+await goto(7)
+await until((s) => s.paused === '0', 3000)
 
 check('nothing on the page threw', errors.length === 0, errors.join(' | '))
 
