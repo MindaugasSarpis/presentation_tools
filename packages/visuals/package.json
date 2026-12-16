@@ -1,6 +1,6 @@
 {
   "name": "slidev-addon-visuals",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "description": "Slidev addon: the talks' 3D visuals as versioned units for slidev-addon-stage - each a folder with its pinned inputs, a reproducible bake, data on a release by sha256, a builder, camera presets and golden shots; and the talks' framework-free 3D explainer modules (scene cores), each with its presets and goldens",
   "repository": {

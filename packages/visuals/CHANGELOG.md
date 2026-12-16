@@ -1,6 +1,6 @@
 # slidev-addon-visuals
 
-## Unreleased
+## 0.10.0 (16 Dec 2026)
 
 The visual engine: a stage visual as a spec, compiled, checked by one gate, and three units migrated to it with their goldens unchanged (mean |Δluma| 0.00). Design: `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`; who does what: `docs/visual-engine/routing.md`.
 
