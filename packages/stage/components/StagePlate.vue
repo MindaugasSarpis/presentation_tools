@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, reactive, watch, watchEffect, nextTick, onMounted, onUnmounted } from 'vue'
 import { useNav } from '@slidev/client'
-import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow, fromEntry, indexSlots, indexStale, slideWorld } from '../stage/fallback.js'
+import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow, fromEntry, indexSlots, indexStale, slideWorld, pagesMoved } from '../stage/fallback.js'
 
 // The recorded plate (stage/fallback.js): where the world cannot run and the
 // deck has its plates (slidev-stage-record --plate: NN-plate.mp4 beside the
@@ -115,7 +115,8 @@ const pages = ref(0)
 // `layout: none`, a custom one) is asked for all the same, and stays so: the steps after keep its <video> (no index only)
 const past = reactive({})
 const LATE_MS = 1500
-const clipOf = (n) => (pages.value, clipCovers(n))
+const seenPages = {}             // slide → what clipOf last read of its page (pagesMoved)
+const clipOf = (n) => { pages.value; const v = clipCovers(n); seenPages[n] = v; return v }
 const windowOf = () => {
   const out = []
   const last = props.total > 0 ? props.total : Infinity
@@ -143,7 +144,7 @@ watchEffect(() => {
 })
 let pagesRaf = 0, lateTimer = 0
 const pageObserver = typeof MutationObserver === 'function' ? new MutationObserver(() => {
-  if (pagesRaf || !windowOf().some((n) => !dead[n] && clipCovers(n) === null)) return
+  if (pagesRaf || !pagesMoved(windowOf(), { dead, seen: seenPages, now: clipCovers })) return
   pagesRaf = requestAnimationFrame(() => { pagesRaf = 0; pages.value++ })
 }) : null
 const startLate = () => { clearTimeout(lateTimer); lateTimer = setTimeout(() => { for (const n of windowOf()) if (clipCovers(n) === null) past[n] = true }, LATE_MS) }

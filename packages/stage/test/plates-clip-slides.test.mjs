@@ -55,3 +55,29 @@ test('StagePlate asks for no plate where a clip covers the slide, and waits to k
 test('the venue suite checks it under no-webgl2: no request for slides 3 and 5 (clips), slide 4\'s plate asked for', () => {
   assert.match(read('../scripts/venue.mjs'), /scenario\('plates-skip-clip-slides'/);
 });
+
+// After the rc.9 review's merge the venue suite once found slide 16's plate never asked for (no-webgl2-click-plate:
+// state none for 10 s). StagePlate's page observer recomputed the slots only while some slide in its window still read
+// null (page not drawn) at the mutation. When `slots` last read a slide as null and the mutation that drew its layout
+// was the next one, the slide already read false there: nothing was recomputed, and the late timer marks only pages
+// still null, so the slide stayed out for good. Now it recomputes when a slide's page reads otherwise than `slots` last
+// read it (pagesMoved).
+test('the page observer recomputes when a page drawn since the last read (null → false), not only while one is null', async () => {
+  const { pagesMoved } = await import('../stage/fallback.js');
+  const now = (m) => (n) => m[n];
+  // the race: read null, then drawn (false) by the next mutation; the old rule (some page still null) said no
+  assert.equal(pagesMoved([15, 16], { dead: {}, seen: { 16: null }, now: now({ 15: false, 16: false }) }), true);
+  assert.equal([15, 16].some((n) => now({ 15: false, 16: false })(n) === null), false, 'the old rule missed it');
+  // drawn with a clip, a page gone again: changes too
+  assert.equal(pagesMoved([16], { dead: {}, seen: { 16: null }, now: now({ 16: true }) }), true);
+  assert.equal(pagesMoved([16], { dead: {}, seen: { 16: false }, now: now({ 16: null }) }), true);
+  // nothing new: no recompute (a page never drawn is the late timer's)
+  assert.equal(pagesMoved([15, 16], { dead: {}, seen: { 15: false, 16: null }, now: now({ 15: false, 16: null }) }), false);
+  // a slide given up, or never read by the slots (not in the index): not watched
+  assert.equal(pagesMoved([16], { dead: { 16: true }, seen: { 16: null }, now: now({ 16: false }) }), false);
+  assert.equal(pagesMoved([17], { dead: {}, seen: {}, now: now({ 17: false }) }), false);
+  // StagePlate keeps what clipOf last read and asks pagesMoved
+  const src = read('../components/StagePlate.vue');
+  assert.match(src, /const clipOf = \(n\) => \{ pages\.value; const v = clipCovers\(n\); seenPages\[n\] = v; return v \}/);
+  assert.match(src, /if \(pagesRaf \|\| !pagesMoved\(windowOf\(\), \{ dead, seen: seenPages, now: clipCovers \}\)\) return/);
+});

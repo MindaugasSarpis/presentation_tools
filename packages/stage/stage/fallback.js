@@ -155,6 +155,14 @@ export function indexStale(index, no, deckWorld = () => null) {
 // The index's window less what the slide's page vetoes, as without an index: a slide whose page shows a covering clip
 // never, one whose page has not drawn only once past its wait (review L2: a stale index listed a clip slide, and its
 // plate was fetched under the clip). → the slots of `list` (plateWindow's) to ask for
+// Whether a page in StagePlate's window reads otherwise than its slots last read it (`seen`, by clipOf; `now`
+// clipCovers): a page drawn since (null → false or true) or gone again. Slides given up, and slides the slots never
+// read (not in the index), are not watched. The rule before (recompute while some page still reads null) missed the
+// mutation that drew the last page the slots had read as null: that slide stayed out of the slots for good.
+export function pagesMoved(nos, { dead = {}, seen = {}, now }) {
+  return nos.some((n) => !dead[n] && n in seen && now(n) !== seen[n]);
+}
+
 export function indexSlots(list, { clipOf, past = {} }) {
   return list.filter((s) => clipOf(s.no) === false || (clipOf(s.no) === null && !!past[s.no]));
 }
