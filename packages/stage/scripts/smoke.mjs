@@ -42,6 +42,8 @@
 //      post on and off, and rests the paper grain while it shows;
 //      a slide with `space.dip` holds the camera until the page is black, cuts
 //      under it, lands its steps then, and marks html[data-stage-dip] down → hold → open.
+//  17. the frame-rate guard: ?stage-guard=hold keeps the pixel ratio under slow
+//      frames; slow frames step it down twice and, once gone, it steps back up.
 //  15. a back-step holds the settled world: on a copy of the build with
 //      synthetic plates (VP9 in MP4, as the test browser has no H.264), under
 //      stage-force=no-webgl2, 1→2 replays 2's plate; 2→3 and back to 2, once
@@ -419,6 +421,33 @@ check('the panel says the fallback was forced and counts the three losses',
   panel.some((l) => /^stage: fallback — context-lost \(tier \d\)$/.test(l)) && panel.some((l) => /^forced: context-lost — \?stage-force/.test(l)) && panel.some((l) => /^context lost 3× · shader errors 0$/.test(l)),
   panel.filter((l) => /^(stage|forced|context lost)/.test(l)).join(' | ') || '(no panel)')
 await p14.close()
+// 17. the frame-rate guard in a real browser (stage/guard.js, E1 and E2): ?stage-guard=hold keeps the pixel ratio under
+// slow frames; without it, slow frames (?stage-frame-delay=40) step it down twice, and once they are gone
+// (__stage.frameDelay(0)) it steps back up to full. A machine whose world is slow at full size by itself (llvmpipe on
+// a loaded runner) is not asked to recover: the check says so instead
+const guardOf = (pg) => pg.evaluate(() => { const s = window.__stage.state(); return { guard: s.guard, dpr: s.dpr, dust: s.dust, held: !!window.__stage.probe?.qualityHeld, mark: document.querySelector('.stage')?.dataset.stageGuard ?? null } })
+const p17 = await forcedPage('stage-guard=hold&stage-frame-delay=40')
+await p17.waitForFunction(() => (window.__stage?.state?.().frames ?? 0) > 5, null, { timeout: 60000 })
+const g17a = await guardOf(p17)
+await p17.waitForTimeout(12000)
+const g17 = await guardOf(p17)
+check('?stage-guard=hold keeps the pixel ratio and the dust under slow frames', g17.guard === 0 && g17.dpr === g17a.dpr && g17.dust === g17a.dust && g17.held, JSON.stringify({ before: g17a, after: g17 }))
+await p17.close()
+const p18 = await forcedPage('stage-frame-delay=40')
+await p18.waitForFunction(() => (window.__stage?.state?.().frames ?? 0) > 5, null, { timeout: 60000 })
+const g18a = await guardOf(p18)
+const t18 = Date.now()
+let g18 = g18a
+while (g18.guard !== 2 && Date.now() - t18 < 30000) { await p18.waitForTimeout(250); g18 = await guardOf(p18) }
+check('slow frames step the guard down twice: half the pixel ratio, half the dust', g18.guard === 2 && g18.mark === '2' && Math.abs(g18.dpr - g18a.dpr * 0.5) < 1e-6 && g18.dust < g18a.dust, JSON.stringify({ before: g18a, after: g18, s: (Date.now() - t18) / 1000 }))
+await p18.evaluate(() => window.__stage.frameDelay(0))
+const t18b = Date.now()
+while (g18.guard !== 0 && Date.now() - t18b < 45000) { await p18.waitForTimeout(250); g18 = await guardOf(p18) }
+const fps18 = g18.guard === 0 ? null : await p18.evaluate(() => window.__stage.fps(2))
+check('once they are gone it steps back up to full: the pixel ratio and the dust back', (g18.guard === 0 && g18.mark === '0' && g18.dpr === g18a.dpr && g18.dust === g18a.dust) || (fps18 && fps18.fps < 45),
+  g18.guard === 0 ? `full again after ${((Date.now() - t18b) / 1000).toFixed(1)} s` : `not back (${JSON.stringify(g18)}); the world itself runs at ${fps18?.fps} fps here, too slow to step up`)
+await p18.close()
+
 check('nothing threw on a forced page', forcedErrors.length === 0, forcedErrors.join(' | '))
 
 // 15. a back-step holds: plates on a copy of the build, every data-stage-plate value logged
