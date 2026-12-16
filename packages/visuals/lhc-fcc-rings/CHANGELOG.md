@@ -13,6 +13,9 @@ The scene as a spec (`scene.yaml`, the visual engine: `lib/engine/`), the first 
 - `budget.frameMs` is `{ strong: 4 }` (1.0.0's 4 ms) and `proxy: 68` (the gate's calibration on llvmpipe at tier 2: 54.05 ms measured × 1.25, rounded up); `lint.allow` keeps the context share (47.7 % of the grains, over the lint's 40 %): 1.0.0's look, kept so the goldens hold; the ground sheet (42 000 grains) is the candidate to drop in the next minor under the owner's schematic steer.
 - The Scienced target: `targets: [stage, scienced]` and a `scienced` block. The export is 1 m an object unit (70 m across), with steps `clip-end`, `look` and `drift` (the swing as a clip). scene.glb is 659 520 B and pinned. The stage's grains and goldens are unchanged.
 - Pins: sent under the scene's `name` (`rings`) when the object has no name of its own (1.0.0 sent them under no name then).
+- A deck's fields as 1.0.0 took them: `fccColor` may be hex, an integer or a CSS colour name (three's `Color`); anything else (`''`, a word that names no colour, `null`) is the default, where the first engine build threw. `turn: null` or `turn: false` stands still, as 1.0.0's `o.turn || {}` (the spec's `off.turn: { deg: 0 }`). Tested frame by frame against 1.0.0's builder.
+- Lint: the gate's `context-bright` now judges a part from its tier-0 grains (the mean alpha × luma). The map's lines (0.698, `#d8dde6` at alpha up to 0.75) read brighter than the LHC tunnel (0.376): 1.0.0's look kept by the migration, allowed in `lint.allow` with that reason, a candidate for the next minor under the owner's schematic steer.
+- Changed exports: `layout(o)` returns `{ params, vars, anchors }` (the object's params, the spec's lets, the anchors as `Vector3`s); 1.0.0's returned `{ S, D, km, yL, yF, fcc, P, e8, n8, anchors }`. `anchors` has the same keys and places (tested). No talk reads the rest.
 
 ## 1.0.0 (14 Dec 2026)
 

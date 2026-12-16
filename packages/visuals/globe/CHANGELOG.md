@@ -12,9 +12,12 @@ The scene as a spec (`scene.yaml`, the visual engine: `lib/engine/`), the third 
 - Against the goldens of 2.0.0, on d3d12 (RTX 5080): `wide`, `europe`, `arcs` and `arcs-wide` each mean |Δluma| 0.00 and 0.00 % of pixels off by more than 24; the four frames are the goldens' bytes (the same sha256). The goldens were not taken again.
 - The gate (`visuals gate globe`): schema, compile, budget, probe, golden and lint pass. The probe: 60 fps on d3d12 at tier 0 (capped by the display); on llvmpipe at tier 2 a mean of 47.7 ms a frame, 50 ms at worst over the presets (2.0.0's notes: 19.5 to 21.5 fps), so `budget.frameMs.proxy` is 63 ms (`--calibrate`).
 - `visual.json`: the bake writes `globe-2.0.0.bin` by its name (2.0.0: `globe-{version}.bin`): 2.0.1 draws 2.0.0's file. The Scienced export's grains are unchanged; its three pins moved because the glb names the version (`globe@2.0.1`): with the version set back to 2.0.0 it gives 2.0.0's pins.
-- Lint: the context parts (the Earth and its limb) carry 97.6 % of the grains; allowed in `lint.allow`, with its reason (2.0.0's picture, kept). The context-bright rule cannot run: the parts' colours are `colors` blocks and the groups', which the lint does not read.
+- Lint: the context parts (the Earth and its limb) carry 97.6 % of the grains; allowed in `lint.allow`, with its reason (2.0.0's picture, kept). The context-bright rule reads the parts' `colors` blocks (the crisp and glow looks colour a grain in their shader): no context part is brighter than the dimmest principle part.
 - The recipes `sequence-light` and `packets-on-arcs` (`lib/engine/recipes/`) are these parts as fragments; globe keeps them written out, since under `rng: shared` its ends are drawn between its institutes and its sparks (with `rng: part` the recipes give the same grains: `test/recipes-globe.test.mjs`).
 - The group is named `globe:<name>` and counts its grains (`userData.grains`), as the engine's other units.
+- A deck's fields as 2.0.0 took them: `color`, `hot` and `lit` may be hex, an integer or a CSS colour name (three's `Color`); anything else is the default, where the first engine build drew nothing (it threw inside the data's fetch). `arcs: null` or `arcs: false` draws no arcs, as 2.0.0's `o.arcs || []` (the spec's `off.arcs: []`). Tested frame by frame against 2.0.0's builder.
+- A data file that has not come in after 20 s is given up: one warning, `busy` false, the globe hidden (2.0.0 stayed busy, showing nothing, for as long as the fetch hung).
+- Changed exports: `T` is gone (above); `layout(o)` is new, `{ params, vars, anchors }`.
 
 ## 2.0.0 (15 Dec 2026)
 

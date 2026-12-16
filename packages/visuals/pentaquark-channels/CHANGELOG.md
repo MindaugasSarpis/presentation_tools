@@ -13,6 +13,11 @@ The field as a spec (`scene.yaml`, the visual engine: `lib/engine/`). It looks t
 - `visuals shot` writes the words' boxes per preset to `golden/labels.json` (38 each: 5 rows, 27 channels, the legend's 5 entries and its note); the lint finds no box over a busy picture.
 - The gate (`visuals gate pentaquark-channels`, on the branch merged with the engine's tier cap, recipes and Scienced target): every check passes. Probe: d3d12 tier 0 mean 16.67 ms (the display's rate), llvmpipe tier 2 mean 55.6 ms against `proxy` 72 (calibrated from 57.14 ms); golden within the tolerances; lint clean (no label box over a busy picture). Review pending.
 - The grain counts, from the lock: 102 627 at tier 0 and tier 1, 58 634 at tier 2, 29 325 at tier 3 (each tier under the stage's budget); one draw call.
+- A deck's `colors` may be hex, an integer or a CSS colour name, as 1.0.0 took them (three's `Color`); anything else is that class's default, where the first engine build threw.
+- Changed exports and names:
+  - `table` is no longer exported. Restoring it would take a fourth line in `builder.js`, which then is not the engine's three-line form the gate holds a spec unit to. The table is `input/channels.json`, in the package's files; no talk imported `table` (checked: LPPM, LDFK, main).
+  - `layout(o)` returns `{ params, vars, anchors }` (the anchors as `Vector3`s: each tile's and row's place). 1.0.0's `layout(table, o)` returned the towers, `{ towers, rows, size }`; the unit's `layout.js` keeps that function for augustas-flow, which imports it by path.
+  - The labels' CSS classes are `.vl-*` (`.vl-label`, `.vl-below`, `.vl-<class>` by a label's class, `.vl-legend`, `.vl-note`), where `<PentaquarkChannelLabels>` had `.pcl-*` (`.pcl-ch`, `.pcl-row`, `.pcl-legend`, `.pcl-note`, `.pcl-<status>`). No talk styles them.
 
 ## 1.0.0 (14 Dec 2026)
 
