@@ -1,25 +1,27 @@
 # Who does what on the visuals
 
-16 Dec 2026. The owner, 15 Dec: "Any chance we could reduce load on fable in the future (make
-this more like an engine which even a simple model can script or something?) I just don't want
-tokens to go to waste and things to be reproducible and build on top of the ones before."
-The models and effort levels follow the owner's routing of 8 Dec. The engine they work in:
-`docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`.
+16 Dec 2026. The owner, 15 Dec: "Any chance we could reduce load on [the design model] in the
+future (make this more like an engine which even a simple model can script or something?) I just
+don't want tokens to go to waste and things to be reproducible and build on top of the ones
+before." The engine they work in: `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`.
+
+This file names **roles**. Which model fills each role, at which effort, is the owner's routing
+(8 Dec), kept with the sessions' own instructions and not in this public repository.
 
 ## The rule
 
 A scene is a spec (`<unit>/scene.yaml`). Composing a scene means editing the spec. Code is
 written only for something no primitive, look, motion or recipe can do yet.
 
-| work | model, effort | review |
+| work | role, effort | review |
 |---|---|---|
-| A new primitive (form), look (shader), motion; a new bake from raw geometry | Fable, high | Opus, xhigh |
-| Moving a hand-written builder's drawing into a primitive (no new look) | Opus, high | Opus, xhigh |
-| Compiler, stage and Scienced targets, the gate, engine fixes | Opus, high | Opus, xhigh before a tag |
-| Composing a scene: parts, presets, steps, labels, budgets, a recipe's use | Sonnet or Opus, medium | the gate (`visuals gate ID`); the owner looks at the goldens |
-| A new recipe (a spec fragment with parameters) | Opus, medium | the gate on every unit that uses it |
-| Judging the goldens' look against the owner's steer | Opus, medium | the owner decides |
-| Plumbing: data uploads, pins, zips, release notes, changelogs | Sonnet, low | none beyond the tests |
+| A new primitive (form), look (shader), motion; a new bake from raw geometry | design, high | xhigh |
+| Moving a hand-written builder's drawing into a primitive (no new look) | engine, high | xhigh |
+| Compiler, stage and Scienced targets, the gate, engine fixes | engine, high | xhigh before a tag |
+| Composing a scene: parts, presets, steps, labels, budgets, a recipe's use | compose, medium | the gate (`visuals gate ID`); the owner looks at the goldens |
+| A new recipe (a spec fragment with parameters) | compose, medium | the gate on every unit that uses it |
+| Judging the goldens' look against the owner's steer | review, medium | the owner decides |
+| Plumbing: data uploads, pins, zips, release notes, changelogs | plumbing, low | none beyond the tests |
 
 ## When a spec needs no xhigh review
 
@@ -34,21 +36,21 @@ written only for something no primitive, look, motion or recipe can do yet.
 - no code changed: the unit's `builder.js` is the three-line `specUnit` form and nothing under
   `lib/engine/forms`, `looks` or `motions` changed since the last gate.
 
-Anything else goes to an Opus xhigh review.
+Anything else goes to an xhigh review.
 
-## When to call Fable
+## When to call the design role
 
 - The gate or the composer says a form, look or motion is missing (for example a textured
   sprite, a volume shader, a new kind of surface).
 - The owner asks for a look the existing looks cannot give.
 - A bake from new raw geometry (a CAD file, a detector description).
 
-Fable delivers the primitive with its tests and one spec that uses it; the composing work after
-that goes back to Sonnet or Opus.
+The design role delivers the primitive with its tests and one spec that uses it; the composing
+work after that goes back to the compose role.
 
 ## A brief for a composing session
 
-1. Read the unit's `scene.yaml`, its CHANGELOG and `docs/visual-engine/routing.md`.
+1. Read the unit's `scene.yaml`, its CHANGELOG and this file.
 2. Edit `scene.yaml` only. `node bin/visuals.mjs compile ID`.
 3. `node bin/visuals.mjs gate ID` (it takes the render lock itself).
 4. If a golden moved on purpose: bump the version (minor), `visuals golden ID`, say in the

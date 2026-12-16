@@ -5,7 +5,7 @@
 It builds on the visual library (`2026-12-13-visual-library-design.md`, the "library spec").
 
 The owner, 15–16 Dec: "After lppm is finished see what new tooling decisions can be handed over
-to tools … Any chance we could reduce load on fable in the future (make this more like an engine
+to tools … Any chance we could reduce load on [the design model] in the future (make this more like an engine
 which even a simple model can script or something?) I just don't want tokens to go to waste and
 things to be reproducible and build on top of the ones before"; "After the current sessions are
 all complete implement the engine plan". The standing design steer (15 Dec): show the principle
@@ -24,7 +24,7 @@ pieces with small differences:
 - one-off timelines: the institutes lighting from CERN outward, channels rising by status,
   packets on arcs.
 
-Every new scene starts from a copy and needs Fable at high effort and an xhigh review, because
+Every new scene starts from a copy and needs the design role at high effort and an xhigh review, because
 its whole content is code. The LPPM sessions also spent many turns on wiring that no check
 catches (`harvest-lppm.md`, items W1–W3).
 
@@ -37,10 +37,10 @@ it for two targets: the talk stage and Scienced.
 
 | layer | what | written by | reviewed by |
 |---|---|---|---|
-| primitive, look, motion | JS module in `lib/engine/` (pure functions; a look is a shader pair) | Fable, high (new); Opus, high (moved from a builder) | Opus, xhigh |
-| recipe | a parametrised fragment of spec (`lib/engine/recipes/*.yaml`) | Opus or Sonnet | the checks (§7) |
-| scene spec | `<unit>/scene.yaml` | Sonnet or Opus, by editing | the checks (§7); the owner looks at the goldens |
-| compiler, targets, checks | `lib/engine/*.mjs`, `bin/visuals.mjs` | Opus, high | Opus, xhigh |
+| primitive, look, motion | JS module in `lib/engine/` (pure functions; a look is a shader pair) | design, high (new); engine, high (moved from a builder) | xhigh review |
+| recipe | a parametrised fragment of spec (`lib/engine/recipes/*.yaml`) | compose | the checks (§7) |
+| scene spec | `<unit>/scene.yaml` | compose, by editing | the checks (§7); the owner looks at the goldens |
+| compiler, targets, checks | `lib/engine/*.mjs`, `bin/visuals.mjs` | engine, high | xhigh review |
 
 A spec that passes every check in §7 needs no xhigh review.
 
@@ -326,17 +326,17 @@ primitives, looks, motions and engine code keep the xhigh review.
 
 ## 8. Model routing
 
-Written into `docs/visual-engine/routing.md`, the library README and the Fable brief:
+Written into `docs/visual-engine/routing.md`, the library README and the design brief. The files name roles; which model fills each role is the owner's routing (8 Dec), kept outside the repositories:
 
-| work | model, effort |
+| work | role, effort |
 |---|---|
-| a new primitive, look or motion; a shader; a new bake from raw geometry | Fable, high |
-| composing a scene: editing a spec, a recipe, presets, labels, budgets | Sonnet or Opus, medium |
-| compiler, targets, checks, engine fixes | Opus, high; their review before a tag Opus, xhigh |
-| plumbing: pins, data uploads, zips, release notes | Sonnet, low |
-| judging the goldens' look | Opus, medium (the owner decides) |
+| a new primitive, look or motion; a shader; a new bake from raw geometry | design, high |
+| composing a scene: editing a spec, a recipe, presets, labels, budgets | compose, medium |
+| compiler, targets, checks, engine fixes | engine, high; their review before a tag at xhigh |
+| plumbing: pins, data uploads, zips, release notes | plumbing, low |
+| judging the goldens' look | review, medium (the owner decides) |
 
-A scene needs Fable only when a check says a primitive is missing, or the owner asks for a look
+A scene needs the design role only when a check says a primitive is missing, or the owner asks for a look
 no primitive gives.
 
 ## 9. Migration
@@ -364,8 +364,11 @@ The full list, each with its owner and its test: `docs/visual-engine/harvest-lpp
   only what is drawn (not the notes); the three venue-suite flakes made independent of timing.
 - **Talk tools (an outreach_talks branch, merged after 21 Dec):** `talk check` finds and
   restores a talk's lost `path: /packages/stage` in `pnpm-lock.yaml`; the render lock as a queue
-  with a priority; a second worktree per talk; lint rules for the wiring traps (a station named
-  by id with an absolute `look.target`, three hold keys under a black dip, steps left on).
+  with a priority and a holder record; a second worktree per talk (`open --lane`); plate
+  fingerprints per plate, hashing what the plate draws.
+- **Wiring traps (W1–W3), as `stage:check` warnings in rc.9:** a station named by id with an
+  absolute `look.target`, three hold keys under a black dip (and `space.dip` in place of a
+  deck's `BlackDip`), steps left on past their slides.
 - **Library:** the label components become `labels` in specs; `RestWorld`, `SlowDrift`,
   `LoopTile`, `AtClipEnd` become recipes or library components.
 
@@ -373,7 +376,7 @@ The full list, each with its owner and its test: `docs/visual-engine/harvest-lpp
 
 - LPPM speaks on Mon 21 Dec: no talk's pin moves before then, and outreach_talks `main` is not
   changed.
-- rc.9 and `visuals-v0.10.0` are tagged only after an Opus xhigh review, green CI on the exact
+- rc.9 and `visuals-v0.10.0` are tagged only after an xhigh review, green CI on the exact
   commit, and a tag notice to Home.
 - No model names in files or commits; no branch on origin deleted.
 
