@@ -10,6 +10,7 @@
 //                       [--plate | --plate-only] [--plate-index public/plates.json] [--fingerprint F]
 //                       [--hold 8] [--max 40] [--clicks all|world|none|'{"3":1}']
 //                       [--base auto] [--seed 1] [--flash] [--skip-clips] [--cold all|6,9-10]
+//                       [--events PATH] [--from-frame N] [--to-frame M]
 //                       [--gl auto|gpu-nvidia|d3d12|llvmpipe|swiftshader|gl]
 //                       [--chromium path] [--encoder auto|nvenc|x264]
 //
@@ -49,6 +50,30 @@
 //                 the take's seconds; `t`, the clip's own second at `start`;
 //                 `muted`, `volume`, `loop`), for whoever lays the source clip's
 //                 sound back under it (slidev-videos pptx)
+//
+//   --events PATH  (rc.10) the stage's event log over the takes (stage/event-log.js: a builder's moments, as the lhcb
+//                 detector's start, cross, flyout, bloom, cascade and let-go; `slide` at each opening), written to
+//                 PATH as one JSON array, in order: [{ name, frame, t, world, slide, click, detail, take, clicks }]:
+//                 `world` the world time the event happened at (world seconds: a slide's `rate` bends them), `frame`
+//                 the take's frame on which the world clock first reaches it (0-based, counted from the take's first
+//                 frame whether or not --from-frame left it out; an event the take ended before is not in the file,
+//                 index.json has it at frame null), `t` = frame / fps
+//                 (output seconds), `take` the slide it was recorded on and `clicks` the take's click. Events from
+//                 before the take's first frame are left out. index.json gives each segment its `events`, `world0`
+//                 (the world time on its first frame) and `lead`.
+//   frameSha1     (index.json, rc.10) each frame's picture, hashed (16 hex digits), for comparing takes frame by frame
+//   opened        (index.json, rc.10) the world time the slide opened at (its `slide` event; 0 for a page's load)
+//   lead          (index.json, rc.10) the world seconds the slide had run before the take's first frame was stepped,
+//                 counted from its opening (its `slide` event; from the world's 0 for a slide opened by the page's
+//                 load, whose boot runs a few frames: about 0.04 s): the take's world on frame i is about
+//                 lead + (i + 1) / fps at rate 1
+//   --from-frame N, --to-frame M  (rc.10) a partial take, by the take's own frames (0-based, both taken): the clock
+//                 runs from the take's start through every frame as in a whole take (stepped, not skipped: the world
+//                 is the same frame for frame), with no picture taken before N, and stops after M (or at the take's
+//                 own end: settle and hold, or --max). For re-rendering a segment; the segment says `firstFrame`,
+//                 `lastFrame` and `takeFrames`
+//   --seed    Math.random's seed before the deck runs, and (rc.10) the take's seed for the stage's asynchronous
+//             builds (globalThis.__stageSeed, stage/random.js): two takes with one seed draw the same grains
 //
 // Each slide arrives from the slide before it, as a presenter's audience sees
 // it: that slide at its last click, settled, and its clips played to their
@@ -124,7 +149,7 @@ import { seedRandom, recorderHooks, PLATE_HIDDEN } from './lib/record-page.mjs';
 import { findFlashes } from './lib/record-flash.mjs';
 import { mergePlateIndex, readPlateIndex } from '../stage/fallback.js';
 
-const USAGE = "usage: slidev-stage-record <dist> <out-dir> [--fps 50] [--size 1920x1080] [--slides 2-5] [--plate | --plate-only] [--plate-index public/plates.json] [--fingerprint F] [--hold 8] [--max 40] [--clicks all|world|none|'{\"3\":1}'] [--base auto] [--seed 1] [--flash] [--skip-clips] [--cold all|6,9-10] [--gl auto|gpu-nvidia|d3d12|llvmpipe|swiftshader|gl] [--chromium path] [--encoder auto|nvenc|x264]";
+const USAGE = "usage: slidev-stage-record <dist> <out-dir> [--fps 50] [--size 1920x1080] [--slides 2-5] [--plate | --plate-only] [--plate-index public/plates.json] [--fingerprint F] [--hold 8] [--max 40] [--clicks all|world|none|'{\"3\":1}'] [--base auto] [--seed 1] [--flash] [--skip-clips] [--cold all|6,9-10] [--events PATH] [--from-frame N] [--to-frame M] [--gl auto|gpu-nvidia|d3d12|llvmpipe|swiftshader|gl] [--chromium path] [--encoder auto|nvenc|x264]";
 const GL = MODES.filter((m) => m !== 'none');
 const PREROLL_STEP = 83;     // ms: the engine's own frame-time clamp (12 fps), so the world gets there in the fewest frames
 const NOISE = /Wake Lock/;   // page errors that say nothing about the deck
@@ -132,7 +157,7 @@ const NOISE = /Wake Lock/;   // page errors that say nothing about the deck
 // A malformed or unknown option throws (a usage error, exit 2): a typo would
 // otherwise record something other than what was asked.
 export function parseArgs(argv) {
-  const o = { dist: null, out: null, fps: 50, size: [1920, 1080], slides: null, plate: false, plateOnly: false, plateIndex: null, fingerprint: null, skipClips: false, cold: null, hold: 8, max: 40, clicks: 'all', base: 'auto', seed: 1, flash: false, gl: 'auto', chromium: '', encoder: 'auto' };
+  const o = { dist: null, out: null, fps: 50, size: [1920, 1080], slides: null, plate: false, plateOnly: false, plateIndex: null, fingerprint: null, skipClips: false, cold: null, hold: 8, max: 40, clicks: 'all', base: 'auto', seed: 1, flash: false, gl: 'auto', chromium: '', encoder: 'auto', events: null, fromFrame: null, toFrame: null };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -151,6 +176,9 @@ export function parseArgs(argv) {
     else if (a === '--base') o.base = value();
     else if (a === '--seed') o.seed = Number(value());
     else if (a === '--flash') o.flash = true;
+    else if (a === '--events') o.events = value();
+    else if (a === '--from-frame') o.fromFrame = Number(value());
+    else if (a === '--to-frame') o.toFrame = Number(value());
     else if (a === '--skip-clips') o.skipClips = true;
     else if (a === '--cold') {
       const v = value();
@@ -170,6 +198,9 @@ export function parseArgs(argv) {
   if (!(o.fps > 0 && o.fps <= 120)) throw new Error('--fps wants a number of frames a second, 1-120');
   if (!(o.hold >= 0) || !(o.max > 0)) throw new Error('--hold and --max want seconds');
   if (!Number.isFinite(o.seed)) throw new Error('--seed wants a number');
+  if (o.fromFrame != null && !(Number.isInteger(o.fromFrame) && o.fromFrame >= 0)) throw new Error('--from-frame wants a frame of the take, 0 or more');
+  if (o.toFrame != null && !(Number.isInteger(o.toFrame) && o.toFrame >= (o.fromFrame ?? 0))) throw new Error('--to-frame wants a frame of the take, not before --from-frame');
+  if ((o.fromFrame != null || o.toFrame != null) && o.plateIndex) throw new Error('--from-frame and --to-frame make a part of a take: not a plate for the plate index');
   if (o.plateIndex && !o.plate) throw new Error('--plate-index wants --plate or --plate-only (it lists the plates the take writes)');
   if (o.fingerprint != null && !o.plateIndex) throw new Error('--fingerprint goes into the plate index: give --plate-index');
   return o;
@@ -248,6 +279,21 @@ export function trackClip(track, i, fps, c) {
   return track;
 }
 
+// (rc.10) The stage's events over a take, each on the frame on which the world clock first reaches it: `worlds` the
+// world time of each frame (0-based), `before` the world time just before the first. An event from before the take is
+// left out; one the take ended before has frame null. → [{ name, frame, t, world, slide, click, detail }]
+export function eventsOnFrames(events, worlds, before, fps) {
+  const out = [];
+  for (const e of events || []) {
+    if (!Number.isFinite(e.world) || (before != null && e.world <= before)) continue;
+    let frame = null;
+    for (let i = 0; i < worlds.length; i++) if (worlds[i] != null && worlds[i] >= e.world - 1e-9) { frame = i; break; }
+    out.push({ name: e.name, frame, t: frame == null ? null : +(frame / fps).toFixed(6), world: e.world, slide: e.slide ?? null, click: e.click ?? null, detail: e.detail ?? null });
+  }
+  return out;
+}
+const worldNow = (page) => page.evaluate(() => window.__stage?.probe?.elapsed ?? null);
+
 // The segment's `clip`: by its path in the dist (`named`), and its sound.
 export const clipEntry = (clip, track, named) => (clip ? { src: named(clip.src), recorded: true, sound: track } : null);
 
@@ -289,6 +335,7 @@ async function openDeck(browser, o, url, n, errors) {
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
   await page.addInitScript(seedRandom, o.seed);
+  await page.addInitScript((seed) => { globalThis.__stageSeed = seed; }, o.seed);   // the stage's asynchronous builds (stage/random.js)
   await page.addInitScript(recorderHooks, { hidden: PLATE_HIDDEN });
   // one recorded frame is 1/fps of the world: the engine's frame-time clamp
   // (1/12 s, the hero's 1/30 s) would make a take under 12 fps run slow
@@ -373,6 +420,11 @@ async function recordSegment({ page, cdp }, n, k, o, ff, enc, plateEnc, named, {
   let i = 0, settledAt = -1, holdFrames = Math.round(o.hold * o.fps), capped = false, last = null, clip = null, sound = null;
   const warnings = [];
   const t0 = Date.now();
+  // (rc.10) the world's time on each frame, for the events; --from / --to: the frames taken
+  const worlds = [], before = await worldNow(page);
+  const firstFrame = o.fromFrame ?? 0, endFrame = o.toFrame != null ? o.toFrame + 1 : Infinity;
+  let taken = 0;
+  const frameSha1 = [];   // each frame's picture, for comparing takes frame by frame (two takes, a partial one)
   try {
     for (;;) {
       await page.clock.fastForward(Math.round((i + 1) * step) - Math.round(i * step));
@@ -419,19 +471,24 @@ async function recordSegment({ page, cdp }, n, k, o, ff, enc, plateEnc, named, {
         if (!o.plateOnly) pipe = encoder(ff, enc, { fps: o.fps, out: file });
         if (o.plate && !clip && plate) platePipe = encoder(ff, plateEnc, { fps: o.fps, out: plateFile });
       }
-      if (pipe) {
+      worlds.push(await worldNow(page));
+      const take = i >= firstFrame;
+      if (pipe && take) {
         const png = await snap(cdp);
         hash.update(png);
+        frameSha1.push(createHash('sha1').update(png).digest('hex').slice(0, 16));
         await pipe.write(png);
       }
-      if (platePipe) {
+      if (platePipe && take) {
         await page.evaluate(() => window.__rec.plate(true));
         const plain = await snap(cdp);
         await page.evaluate(() => window.__rec.plate(false));
         plateHash.update(plain);
         await platePipe.write(plain);
       }
+      if (take) taken++;
       i++;
+      if (i >= endFrame) break;
       if (settledAt < 0 && s.running === 0 && !s.photosHeld && ((!s.flying && s.assembled && !clip) || (clip && s.cover))) {
         settledAt = i;
         // a clip that plays to its end holds for the rest of it
@@ -447,13 +504,20 @@ async function recordSegment({ page, cdp }, n, k, o, ff, enc, plateEnc, named, {
     throw e;
   }
   const seconds = (Date.now() - t0) / 1000;
+  const pageLog = await page.evaluate(() => window.__stage?.events?.() ?? []);
+  const events = eventsOnFrames(pageLog, worlds, before, o.fps);
+  // the slide's head start: its world seconds before the take's first frame, from its opening (or the world's 0)
+  const openedAt = [...pageLog].reverse().find((e) => e.name === 'slide' && e.slide === n && (before == null || e.world <= before));
+  const lead = before == null ? null : +(before - (openedAt ? openedAt.world : 0)).toFixed(6);
   return {
     slide: n, clicks: k, file: pipe ? `${name}.mp4` : null, plate: platePipe ? `${name}-plate.mp4` : null,
-    frames: i, seconds: +(i / o.fps).toFixed(3), settle: settledAt >= 0 ? +(settledAt / o.fps).toFixed(3) : null, capped,
+    frames: taken, seconds: +(taken / o.fps).toFixed(3), settle: settledAt >= 0 ? +(settledAt / o.fps).toFixed(3) : null, capped,
+    ...(o.fromFrame != null || o.toFrame != null ? { firstFrame, lastFrame: i - 1, takeFrames: i } : {}),
+    world0: worlds[0] ?? null, opened: openedAt ? openedAt.world : 0, lead, events,
     at: last?.at ?? null, station: last?.station ?? null,
     clip: clipEntry(clip, sound, named),
-    sha1: pipe ? hash.digest('hex') : null, plateSha1: platePipe ? plateHash.digest('hex') : null,
-    secondsPerFrame: +(seconds / i).toFixed(3),
+    sha1: pipe ? hash.digest('hex') : null, plateSha1: platePipe ? plateHash.digest('hex') : null, frameSha1: pipe ? frameSha1 : null,
+    secondsPerFrame: +(seconds / Math.max(1, taken)).toFixed(3),
     ...(warnings.length ? { warnings: warnings.slice(0, 10) } : {}),
   };
 }
@@ -580,6 +644,15 @@ export async function record(o, log = console.log) {
     await writeFile(indexPath, JSON.stringify(ix, null, 2) + '\n');
     report.plateIndex = { path: indexPath, plates: ix.plates.length };
     log(`plate index: ${indexPath} (${ix.plates.length} plate(s)${o.slides ? `; slides ${o.slides} from this take, the rest kept` : ''})`);
+  }
+  if (o.events) {
+    const path = resolve(o.events);
+    // the events each take reached (index.json keeps those it ended before, at frame null)
+    const all = report.segments.filter((x) => x.events).flatMap((x) => x.events.filter((e) => e.frame != null).map((e) => ({ ...e, take: x.slide, clicks: x.clicks })));
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, JSON.stringify(all, null, 2) + '\n');
+    report.eventsFile = path;
+    log(`events: ${path} (${all.length})`);
   }
   await save();
   return report;
