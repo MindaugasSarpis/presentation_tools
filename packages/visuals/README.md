@@ -140,8 +140,9 @@ so the word stays with its part while the camera or the form moves:
 when no frame is drawn (the fallback's plates and stills, print). Put it straight in the slide (or in a full-frame
 wrapper), not inside a card: it is placed within its offset parent. A pose can name an anchor too: `at: lis-block`.
 
-**The channels' names.** `pentaquark-channels` draws towers; their words are the addon's component, which reads
-the same table and follows the builder's pins:
+**The channels' names.** `pentaquark-channels` draws towers; their words are its spec's `labels`, drawn by
+`<VisualLabels of="channels" unit="pentaquark-channels">` (below, "Scenes as specs"). `<PentaquarkChannelLabels>` is
+that component with the unit named and keeps its props; it follows the builder's pins:
 
 ```html
 <StageSteps :set="{ channels: 0 }" :clicks="{ 1: { channels: 1 } }" />
@@ -449,15 +450,18 @@ it shows at), `thin`, `frame` and `note`. The form's own fields:
 | `ring` | a circle, dashed, jittered; with `motion: { orbit }` going round in lanes | `centre`, `radius`, `count`, `y`, `dash: { count, duty }`, `jitter: { radial, y }`, `color`, `alpha`, `size` |
 | `column` | vertical shafts | `at` (a point or a list) or `around: { centre, radius, count, phase }`, `depth`, `top`, `count` (each), `jitter`, `taper: [a, b]`, `color`, `alpha`, `size` |
 | `cluster` | a Gaussian knot | `at`, `y`, `sigma`, `count`, `color`, `alpha`, `size` |
+| `tower-field` | a table's rows as towers, one an item: a tile (fill and outline) each, walls, top and edges with their normals where its class has a height, else grains stirring over the tile; it comes up by its step's timeline (motion `rise`); look `tower` | `rows` (an input path), `items`, `class`, `ids`, `heights`, `colors`, `dim` (by class), `dashed` (classes), `pitch`, `stagger`, `width`, `size`, `alpha`, `from`, `grains: { fill, edge, face, rim, stir }`, `light` |
 
 | look | what |
 |---|---|
 | `grains` | `lib/grains.js`: a soft additive disc, a slow shallow twinkle, a near fade |
+| `tower` | a crisper disc (edge from 0.22 of the radius), the stage's grain (`GRAIN_GLSL`), at most 14 px, faded 1–3 units from the camera; a grain with a normal is lit by a key light and dimmed edge-on, an edge grain gains. Its numbers: the spec's `looks: { tower: { shade, edge, key } }` |
 
 | motion | what |
 |---|---|
 | `still` | the default |
 | `orbit` | `{ lap, lanes: [{ dir, color, offset }], trains, bunched, spread, jitter, alpha, flicker }`: round a `ring` in its frame's xz plane |
+| `rise` | the grains of a `tower-field` (`lib/engine/motions/rise.js`): tiles fly in from `from` and land, towers grow in their group's turn, a class without a height stirs; timed by the step's timeline |
 
 **Steps.** A bus value picks the state with the largest key at or below
 it. A state is:
@@ -468,8 +472,17 @@ it. A state is:
   once;
 - `swing: { deg, period, ease, settle, pivot }`: the whole form turns to
   and fro about a vertical axis;
-- `timeline: [{ at, show, over }]`: parts come up in order on each
-  arrival, with `api.busy` true until the last one is up.
+- `timeline: [{ at, show, over, stagger, name, tile, labels }]`: parts come
+  up in order on each arrival (every arrival plays it again), with
+  `api.busy` true until the last one is up and `hold` s more. `show` is a
+  part, a list, or `<part>.where(class=a|b)`: the items of a `tower-field`
+  of those classes, a group whose towers rise one after another in the
+  table's order, `stagger` s apart, each over `over` s. The entry that shows
+  a `tower-field` whole lands its tiles over its `over`. `tile: [before,
+  after]` is a group's tiles' light before and after its turn (default
+  [0.7, 0.7]); `labels: { lag, over }` when its words come up; `name` names
+  the group in the labels' levels;
+- `hold` (s, default 0); `ease: linear | smooth` (the fades' curve).
 
 **Presets.** Presets use the library's format. A `path` may be a
 generator, which the compiler turns into keys:
@@ -493,6 +506,30 @@ export const { install, VERSION, layout } = specUnit(scene)
 and draws one `Points` per look. Its anchors are pins and stops
 (`<name>-<anchor>`). It warms hidden for three frames and returns
 `frameScale`.
+
+**Labels.** `labels` are words pinned to anchors, drawn as HTML by
+`<VisualLabels of="<name>" unit="<id>">` (components/), which reads the
+compiled `scene.json` (`lib/engine/labels.js`). An entry is one of:
+
+- `{ anchor, text, side, class, rise-with, style }`: one label;
+- `{ each: <part> | <part>.rows, text, class, side, rise-with, markup,
+  style, styles }`: one per item (at the item's id) or per row (`row-<k>`)
+  of a `tower-field`; `text` and `class` are templates (`{field}` the item's
+  or row's own field, `{input.path|date}` an input's);
+- `{ legend: { entries: [{ class, text, style, swatch }], note, style },
+  rise-with }`: the key, in the slide's bottom right corner.
+
+`text` is HTML; what a template fills in is escaped, and with `markup:
+scripts` `_x`, `^x` and `~X` become a subscript, a superscript and an
+overline. `style`, `styles` (by class) and `swatch` are CSS properties.
+`rise-with: <part>`: an item's label comes up with its own tower, a row's,
+the legend and a single label with the part (the timeline's `labels`); the
+builder sends the levels with its pins (`levels: { <part>, <group>…, ids }`).
+`side` is `below` (each), `left`, `right` (one) or `above`. The component's
+props: `of`, `unit`, `pose` (where the words stand with no frame drawn),
+`legend`, `shown`, `object` (the deck's fields), `aspect`, `fov`, `measure`
+(laid out, not drawn: the preview's shots use it). `visuals shot` writes the
+words' boxes in each frame to `golden/labels.json` (the gate's lint).
 
 A new form, look or motion is engine code: a module in `lib/engine/`, its
 fields in the schema, a row in the tables above and a test.
@@ -606,7 +643,9 @@ environments or scenery; nothing added for atmosphere):
 
 The label boxes come from `golden/labels.json`, the pins in each golden's pixels:
 `{ "<preset>": [{ "anchor": "lhc", "x": 812, "y": 300, "w": 160, "h": 40 }] }` (w × h centred on the
-pin, 160 × 40 unless given). Nothing writes it yet; the stage target will. A spec with labels and no
+pin, 160 × 40 unless given). `visuals shot` writes it for a spec unit with labels: each box is a label's words as
+the frame lays them out (`<VisualLabels measure>` on the preview's slides: laid out, not drawn), its centre and size;
+the legend's entries are `legend:<class>`, its note `legend:note`. A spec with labels and no
 `labels.json` has that rule skipped. A colour given
 as a swatch name or an expression is not judged by the brightness rule (the table says which part).
 
