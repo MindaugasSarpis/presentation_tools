@@ -3,7 +3,7 @@
   "$id": "https://github.com/MindaugasSarpis/presentation_tools/packages/visuals/lib/engine/scene.schema.json",
   "title": "scene.yaml: a visual of the library as a spec (docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md §3)",
   "type": "object",
-  "required": ["spec", "id", "version", "title", "licence", "credit", "type", "name", "seed", "parts", "presets", "budget"],
+  "required": ["spec", "id", "version", "title", "licence", "credit", "type", "name", "seed", "parts", "budget"],
   "additionalProperties": false,
   "properties": {
     "spec": { "const": 1, "description": "the spec format's version: 1" },
@@ -18,8 +18,11 @@
     "rng": { "enum": ["shared", "part"], "description": "shared: one stream through the parts in order (migrations only); part (the default): a stream per part" },
     "thin": {
       "type": "object", "additionalProperties": false, "required": ["ref", "power"],
-      "description": "a part's count at a tier: count × min(1, budget / ref) ^ power",
-      "properties": { "ref": { "type": "number", "exclusiveMinimum": 0 }, "power": { "type": "number", "minimum": 0 } }
+      "description": "a part's count at a tier: count × min(1, budget / ref) ^ power; with cap (the default), never over the tier's budget",
+      "properties": {
+        "ref": { "type": "number", "exclusiveMinimum": 0 }, "power": { "type": "number", "minimum": 0 },
+        "cap": { "type": "boolean", "description": "true (the default): at a tier where the grains would pass the stage's per-builder budget, every thinned part's count is scaled by budget × 0.95 / total" }
+      }
     },
     "defaultStep": { "type": "integer", "minimum": 0, "description": "the step the preview deck and visual.json's `steps` start the bus at (default 1)" },
     "inputs": {
@@ -68,9 +71,9 @@
         "frameMs": {
           "anyOf": [
             { "type": "number", "exclusiveMinimum": 0 },
-            { "type": "object", "additionalProperties": false, "required": ["weak", "strong"], "properties": { "weak": { "type": "number", "exclusiveMinimum": 0, "description": "the stated estimate on a weak laptop GPU at 1080p; reported, not gated" }, "strong": { "type": "number", "exclusiveMinimum": 0, "description": "on the strong GPU (d3d12), gated" }, "proxy": { "type": "number", "exclusiveMinimum": 0, "description": "worst ms on llvmpipe at tier 2, measured by visuals gate --calibrate; gated" } } }
+            { "type": "object", "additionalProperties": false, "required": ["strong"], "properties": { "weak": { "type": "number", "exclusiveMinimum": 0, "description": "the stated estimate on a weak laptop GPU at 1080p; reported, not gated" }, "strong": { "type": "number", "exclusiveMinimum": 0, "description": "on the strong GPU (d3d12), gated" }, "proxy": { "type": "number", "exclusiveMinimum": 0, "description": "worst ms on llvmpipe at tier 2, measured by visuals gate --calibrate; gated" } } }
           ],
-          "description": "GPU ms a frame: a number, or { weak, strong, proxy? }"
+          "description": "GPU ms a frame: a number (an estimate, not gated), or { strong, proxy?, weak? }"
         },
         "notes": { "type": "string" }
       }
@@ -80,10 +83,11 @@
       "properties": {
         "allow": {
           "type": "array",
-          "items": { "type": "object", "additionalProperties": false, "required": ["rule", "why"], "properties": { "rule": { "type": "string", "minLength": 1 }, "part": { "$ref": "#/$defs/partId" }, "why": { "type": "string", "minLength": 1 } } }
+          "items": { "type": "object", "additionalProperties": false, "required": ["rule", "why"], "properties": { "rule": { "type": "string", "minLength": 1 }, "part": { "$ref": "#/$defs/partId" }, "preset": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "why": { "type": "string", "minLength": 1 } } }
         }
       }
     },
+    "recipes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/use" }, "description": "recipes (lib/engine/recipes/<name>.yaml) expanded into the spec before it is checked: [{ use, with }]" },
     "targets": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["stage", "scienced"] } },
     "usedBy": {
       "type": "array",
@@ -91,6 +95,7 @@
     }
   },
   "allOf": [
+    { "if": { "not": { "required": ["recipes"] } }, "then": { "required": ["presets"] } },
     {
       "if": { "required": ["targets"], "properties": { "targets": { "contains": { "const": "scienced" } } } },
       "then": { "properties": { "parts": { "maxItems": 32, "description": "Scienced: at most 32 toggles" } } }
@@ -187,7 +192,13 @@
       "description": "still (the default), or { orbit: { lap, lanes, … } } (form ring only)"
     },
     "look": { "enum": ["grains"], "description": "a look: grains (lib/engine/looks.js)" },
-    "part": {
+    "use": {
+      "type": "object", "additionalProperties": false, "required": ["use"],
+      "description": "{ use: <recipe>, with: { … } }: a recipe (lib/engine/recipes/<name>.yaml) and its params",
+      "properties": { "use": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "with": { "type": "object" } }
+    },
+    "part": { "if": { "type": "object", "required": ["use"] }, "then": { "$ref": "#/$defs/use" }, "else": { "$ref": "#/$defs/partBody" } },
+    "partBody": {
       "type": "object",
       "required": ["id", "role", "form"],
       "properties": {

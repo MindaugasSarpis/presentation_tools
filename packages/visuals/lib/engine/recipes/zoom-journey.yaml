@@ -1,0 +1,53 @@
+# zoom-journey: the camera through a list of the spec's presets (the zoom-in: a ring, a crystal, a photon pair),
+# a part coming up as each stop is reached. The preset's path is the `journey` generator (paths.js): a leg of
+# `over` s from stop to stop, held `dwell` s at each, so stop i is reached at i × (over + dwell) s; the step's
+# timeline brings stop i's part up then, over `reveal` s (api.busy until the last).
+recipe: zoom-journey
+description: a preset whose path is a journey through presets, and a step whose timeline brings a part up at each stop
+params:
+  bus:
+    description: the step bus the preset sets (the spec's `name`)
+    required: true
+    schema: { type: string, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' }
+  stops:
+    description: "the stops in order: [{ preset, part }], a preset of the spec and the part that comes up there"
+    required: true
+    schema: { type: array, minItems: 2, items: { type: object, additionalProperties: false, required: [preset, part], properties: { preset: { type: string, pattern: '^[a-z][a-z0-9-]*$' }, part: { type: string, pattern: '^[a-z][a-z0-9_]{0,39}$' } } } }
+  preset:
+    description: the journey preset's name
+    default: journey
+    schema: { type: string, pattern: '^[a-z][a-z0-9-]*$' }
+  step:
+    description: the bus value of the journey's step
+    default: 1
+    schema: { type: integer, minimum: 1 }
+  over:
+    description: seconds a leg
+    default: 4
+    schema: { type: number, exclusiveMinimum: 0 }
+  dwell:
+    description: seconds held at each stop
+    default: 2
+    schema: { type: number, minimum: 0 }
+  keys:
+    description: keys a leg
+    default: 6
+    schema: { type: integer, minimum: 1 }
+  reveal:
+    description: seconds a stop's part takes to come up
+    default: 1
+    schema: { type: number, minimum: 0 }
+  note:
+    description: the journey preset's note
+    default: the journey through the stops, a part coming up at each
+    schema: { type: string, minLength: 1 }
+fragment:
+  presets:
+    '%{preset}':
+      path: { recipe: journey, stops: { '%each': '%stops', as: s, do: '%s.preset' }, over: '%over', dwell: '%dwell', keys: '%keys' }
+      steps: { '%{bus}': '%step' }
+      note: '%note'
+  steps:
+    '%{step}':
+      show: all
+      timeline: { '%each': '%stops', as: s, do: { at: { '%mul': ['%i', { '%add': ['%over', '%dwell'] }] }, show: '%s.part', over: '%reveal' } }

@@ -1,6 +1,8 @@
 // The forms: (params, rng, env) → GrainSet (../grainset.js). Pure JS, no three.js: the stage, the compiler and
 // the checks run the same code. env: { thin, count(n, factor = 1), place(u, v, y) → [x, y, z], scale }.
-// A new form: a module here, its entry below, its parameters in ../scene.schema.json ($defs/form-<name>), a row in
+// A form asks for every grain it draws through env.count: one call per group of grains it draws (a column of a
+// `column` part each), the grains it draws being the sum of what those calls return. The tier's thinning and cap
+// live there; scene.js capOf runs the form once with a count that returns 0 to sum what it would draw. A new form: a module here, its entry below, its parameters in ../scene.schema.json ($defs/form-<name>), a row in
 // the README's table.
 import polylines from './polylines.js'
 import discFill from './disc-fill.js'

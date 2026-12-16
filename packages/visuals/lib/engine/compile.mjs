@@ -9,20 +9,25 @@
 //   writeCompiled(unitDir, result) · checkCompiled(unitDir) → { ok, files: { name: 'same' | 'differs' | 'missing' } }
 //   lockOf(scene) → lock                                               the lock of a normalised scene (scene.json)
 //   setHash(set) → sha256 hex of a GrainSet's arrays (grainset.js ARRAYS order)
-//   isSpecUnit(dir) · SPEC_FILES
+//   isSpecUnit(dir) · SPEC_FILES · STAGE_BUDGETS (the stage's FORM_BUDGET, read from slidev-addon-stage)
+// Recipes (`use:`, recipes.mjs) are expanded before the schema; a problem in what one added names it.
 import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { resolve, grainsOf, TIER_BUDGETS, thinOf } from './scene.js'
+import { resolve, grainsOf, thinOf } from './scene.js'
 import { setBytes } from './grainset.js'
 import { expandPresets } from './paths.js'
 import { SpecError } from './expr.js'
+import { expandRecipes, nameRecipe } from './recipes.mjs'
+import { engineTiers } from './checks/budget.mjs'
 
 export const SPEC_FILES = ['scene.json', 'scene.lock.json', 'visual.json']
 export const EMBED_LIMIT = 256 * 1024   // an input up to this size is written into scene.json
 const SCHEMA = JSON.parse(readFileSync(new URL('./scene.schema.json', import.meta.url), 'utf8'))
+// the grains one builder may draw at tiers 0..3, the stage's own (stage/budget.js FORM_BUDGET): the lock's tiers
+export const STAGE_BUDGETS = await engineTiers()
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 
 export class CompileError extends Error {
@@ -56,7 +61,7 @@ function where(path, spec) {
 }
 
 const FORM_KEYS = Object.fromEntries(Object.keys(SCHEMA.$defs).filter((k) => k.startsWith('form-')).map((k) => [k.slice(5), Object.keys(SCHEMA.$defs[k].properties)]))
-const COMMON_KEYS = Object.keys(SCHEMA.$defs.part.properties)
+const COMMON_KEYS = Object.keys(SCHEMA.$defs.partBody.properties)
 
 export function validateSpec(spec) {
   const v = validate()
@@ -144,12 +149,12 @@ function loadInputs(dir, spec, problems) {
 function normalise(spec, source, inputs) {
   const out = {}
   for (const [k, v] of Object.entries(spec)) {
-    if (k === 'usedBy') continue
+    if (k === 'usedBy' || k === 'recipes') continue
     out[k] = v
     if (k === 'spec') out.source = source
   }
   out.rng = spec.rng ?? 'part'
-  out.thin = spec.thin ?? { ref: TIER_BUDGETS[0], power: 1 }
+  out.thin = spec.thin ?? { ref: STAGE_BUDGETS[0], power: 1 }
   out.defaultStep = spec.defaultStep ?? 1
   out.targets = spec.targets ?? ['stage']
   out.inputs = inputs
@@ -163,7 +168,7 @@ export const setHash = (set) => { const h = createHash('sha256'); for (const b o
 export function lockOf(scene) {
   const R = resolve(scene)
   const tiers = {}, grains = {}
-  TIER_BUDGETS.forEach((budget, tier) => {
+  STAGE_BUDGETS.forEach((budget, tier) => {
     const parts = grainsOf(R, { budget })
     grains[tier] = parts
     tiers[tier] = { total: parts.reduce((s, x) => s + x.set.count, 0), parts: Object.fromEntries(parts.map((x) => [x.id, { grains: x.set.count, sha256: setHash(x.set) }])) }
@@ -186,11 +191,14 @@ function visualOf(spec, scene, source) {
 }
 
 export function compileScene(unitDir) {
-  const { spec, source } = loadSpec(unitDir)
-  const id = spec?.id || basename(unitDir)
-  let problems = validateSpec(spec)
+  const loaded = loadSpec(unitDir), source = loaded.source
+  const id = loaded.spec?.id || basename(unitDir)
+  const { spec, origins, problems: used } = expandRecipes(loaded.spec)
+  if (used.length) throw new CompileError(id, used)
+  const named = (list) => list.map((p) => nameRecipe(p, origins))
+  let problems = named(validateSpec(spec))
   if (problems.length) throw new CompileError(id, problems)
-  problems = semantic(spec)
+  problems = named(semantic(spec))
   if (spec.id !== basename(unitDir)) problems.push(`id '${spec.id}' is not the folder's name '${basename(unitDir)}'`)
   const inputs = loadInputs(unitDir, spec, problems)
   if (problems.length) throw new CompileError(id, problems)
@@ -201,11 +209,11 @@ export function compileScene(unitDir) {
     const R = resolve(scene)
     for (const [k, s] of Object.entries(R.steps)) if (typeof s.swing?.pivot === 'string' && !(s.swing.pivot in R.anchors)) problems.push(`steps.${k}.swing.pivot: no anchor '${s.swing.pivot}'`)
   } catch (e) {
-    if (e instanceof SpecError || /^presets\./.test(e.message)) throw new CompileError(id, [e.message])
+    if (e instanceof SpecError || /^presets\./.test(e.message)) throw new CompileError(id, named([e.message]))
     throw e
   }
-  if (problems.length) throw new CompileError(id, problems)
-  return { scene, lock, visual: visualOf(spec, scene, source), grains, thin: TIER_BUDGETS.map((b) => thinOf(scene, b)) }
+  if (problems.length) throw new CompileError(id, named(problems))
+  return { scene, lock, visual: visualOf(spec, scene, source), grains, thin: STAGE_BUDGETS.map((b) => thinOf(scene, b)) }
 }
 
 // JSON with lists of numbers (points, colours, keys' at) on one line, so scene.json and the lock stay readable.
