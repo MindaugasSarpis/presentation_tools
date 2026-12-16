@@ -1,0 +1,56 @@
+# A clean spec: two principle parts, a dim ground line for context, a label. Every check passes on it.
+spec: 1
+id: clean-rings
+version: 1.0.0
+title: A ring of beams and the ground line it lies under
+licence: test fixture
+credit: none
+type: clean-rings
+name: rings
+seed: 7
+rng: part
+thin: { ref: 300000, power: 0.5 }
+
+params:
+  ringColor: '#ff9a5c'
+
+parts:
+  - id: ring
+    role: principle
+    form: ring
+    radius: 3
+    count: 20000
+    color: $ringColor
+    size: 2.6
+  - id: beams
+    role: principle
+    form: ring
+    radius: 3
+    count: 12000
+    color: '#9cc4ff'
+    look: glow
+  - id: ground
+    role: context
+    form: disc-fill
+    radius: 4
+    count: 8000
+    color: '#8fa8e8'
+    alpha: 0.2
+  - id: ring_name
+    role: label
+    form: label
+
+anchors:
+  ring: { part: ring, at: middle }
+
+steps:
+  0: { show: none, fade: 0.8 }
+  1: { show: all, fade: 0.8 }
+
+labels:
+  - { anchor: ring, text: Ring, side: left }
+
+presets:
+  look: { at: [0, 0, 0], dist: 12, yaw: 20, pitch: 30, steps: { rings: 1 } }
+
+budget: { grains: 40000, drawCalls: 2, frameMs: { weak: 4, strong: 1 } }

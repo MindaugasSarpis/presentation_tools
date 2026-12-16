@@ -1,0 +1,30 @@
+// A stand-in for lib/engine/compile.mjs in the gate's tests, with the interface the gate assumes:
+//   compileScene(unitDir) → { scene, lock, visual }
+//   lock = { source: sha256(scene.yaml), tiers: { "0".."3": { total, parts: { <id>: { grains, sha256 } } } } }
+// A part's grains at a tier: count × min(1, budget / thin.ref) ^ thin.power, rounded; a label part has none.
+// globalThis.__gateFlaky = true makes every compile differ (the determinism check's failing case).
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse } from 'yaml';
+
+const TIERS = [300000, 160000, 60000, 30000];
+const sha = (x) => createHash('sha256').update(x).digest('hex');
+let runs = 0;
+
+export function compileScene(dir) {
+  const bytes = readFileSync(join(dir, 'scene.yaml'));
+  const scene = parse(bytes.toString('utf8'));
+  const { ref = 300000, power = 0.5 } = scene.thin || {};
+  const tiers = {};
+  TIERS.forEach((b, t) => {
+    const parts = {};
+    for (const p of scene.parts || []) {
+      const grains = p.role === 'label' ? 0 : Math.round((p.count || 0) * Math.min(1, b / ref) ** power) + (globalThis.__gateFlaky ? ++runs : 0);
+      parts[p.id] = { grains, sha256: sha(`${p.id}:${t}:${grains}`) };
+    }
+    tiers[t] = { total: Object.values(parts).reduce((s, p) => s + p.grains, 0), parts };
+  });
+  const visual = { id: scene.id, version: scene.version, spec: 'scene.yaml', builders: [scene.type || scene.id], presets: scene.presets || {}, budget: scene.budget };
+  return { scene, lock: { source: sha(bytes), tiers }, visual };
+}

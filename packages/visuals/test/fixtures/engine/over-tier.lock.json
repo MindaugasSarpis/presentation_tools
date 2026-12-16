@@ -1,0 +1,9 @@
+{
+  "source": "fixture: within budget.grains at tier 0 (under a raised budget) but over the engine's 60 000 at tier 2 (nothing thinned)",
+  "tiers": {
+    "0": { "total": 90000, "parts": { "ring": { "grains": 50000, "sha256": "r0" }, "beams": { "grains": 30000, "sha256": "b0" }, "ground": { "grains": 10000, "sha256": "g0" } } },
+    "1": { "total": 90000, "parts": { "ring": { "grains": 50000, "sha256": "r1" }, "beams": { "grains": 30000, "sha256": "b1" }, "ground": { "grains": 10000, "sha256": "g1" } } },
+    "2": { "total": 90000, "parts": { "ring": { "grains": 50000, "sha256": "r2" }, "beams": { "grains": 30000, "sha256": "b2" }, "ground": { "grains": 10000, "sha256": "g2" } } },
+    "3": { "total": 28460, "parts": { "ring": { "grains": 15811, "sha256": "r3" }, "beams": { "grains": 9487, "sha256": "b3" }, "ground": { "grains": 3162, "sha256": "g3" } } }
+  }
+}
