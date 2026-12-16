@@ -47,6 +47,22 @@ runtime items. Each replaces something the talk wrote around the engine.
   made the camera swing back about 7 % before leaving, so LPPM wrote the hold pose three times.
 - The example deck has a rest slide (8) and a dip slide (9); the stage smoke checks the rest, a picture layer's pixel
   with post on and off, and the dip's hold, cut, step and marks.
+- **`slidev-stage-shots --probe` times every frame (stage).** It reported only frames a second over 2 s, which the
+  display caps at 60 and which hides a single slow frame, so the rule "no frame over 100 ms on arrival at a slide"
+  (the venue hitch of 8 Dec 2026: 233 ms on arrival, 267 ms on an SVG-heavy slide) could not be checked, and the
+  visual library's gate reported it "not run". Now each slide is probed as the talk comes to it: the page settles on
+  the slide before at its last click, changes to the slide on the real clock, drawing, and records the start of every
+  animation frame through the fps window and the camera's landing. Each report line carries `probe.frames:
+  { arrivalWorstMs, worstMs, p95Ms, n }` (and `arrivalN`, `worstAt`, `landedFrame`, `from`, `sync`): the arrival is the
+  first 30 frames after the change, or all up to the camera's landing when that is later. A frame lasts from its
+  start to the next one's; after each callback that drew, the probe reads one pixel of the world's drawing buffer
+  (`readPixels`; WebGL's `finish()` only flushes in Chromium), so the GPU's work falls in the frame that asked for
+  it, as the library's scene cores time theirs. Only under `--probe` (`--no-gpu-sync` turns it off); on the example
+  deck it cost no fps on d3d12 (a 3–5 ms wait a frame) or llvmpipe. `--probe-hitch MS` rehearses a slow frame on
+  arrival through the engine's `frameDelay`. `probe` in a probe line is an object now (it was `true`); `fps` and
+  `engineSecPerSec` stay, measured over the same 2 s window, 0.8 s after the change. The log flags an arrival frame
+  over 100 ms; the exit code does not change. The example's slide 3 shows one frame of about 85 ms on arrival on
+  d3d12, nearly all of it the GPU's.
 
 ## Unreleased (for rc.8)
 

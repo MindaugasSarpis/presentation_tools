@@ -668,8 +668,9 @@ the last of a repeated flag.
 
 Run `--probe` first. For each slide it measures, on the live page and the
 real clock, frames per second and engine-seconds per wall second, and warns
-below 0.5. Settle gets there either way, but a slow page costs on every drawn
-frame. Check the `renderer` line: SwiftShader is the usual reason. `--draft`
+below 0.5, and times every frame on the slide's arrival (see
+[Frame times](#frame-times)). Settle gets there either way, but a slow page
+costs on every drawn frame. Check the `renderer` line: SwiftShader is the usual reason. `--draft`
 (device pixel ratio 0.5) draws a quarter of the pixels, `--slides` keeps a run
 small, and `--jobs N` photographs with N pages at once (default 2; four pages
 were barely faster than two).
@@ -689,7 +690,9 @@ were barely faster than two).
 | `--base PATH` | the base the deck was built for (default: read from `dist/index.html`) |
 | `--changed` | photograph only frames whose slide, CSS or public files changed |
 | `--sheet` | a labelled contact sheet, `<out-dir>/sheet.png`, drawn in the browser |
-| `--probe` | fps and engine-seconds per second per slide; no pictures |
+| `--probe` | per slide: every frame's time on arrival from the slide before (the worst of the arrival, the worst, p95; see [Frame times](#frame-times)), fps and engine-seconds per second; no pictures |
+| `--no-gpu-sync` | `--probe` without waiting for the GPU after each drawn frame: frame times leave the GPU's work out (fps as before rc.9) |
+| `--probe-hitch MS` | `--probe` rehearsal: the engine busy-waits MS ms (at most 1000) in the frame after each slide change (`frameDelay`), so the report must show a frame of at least MS on arrival |
 | `--console` | record console warnings |
 | `--jobs N` | N pages in parallel (default 2; 1 with `--probe`, which times the real clock) |
 | `--gl MODE` | the WebGL backend: `auto` (default: `$SLIDEV_STAGE_GL`, else the fastest the machine reaches), `gpu-nvidia`, `d3d12`, `llvmpipe`, `swiftshader`, or `gl` (any but SwiftShader); see [Renderer](#renderer) |
@@ -760,10 +763,71 @@ run goes (a crash keeps what was photographed):
 | `unchanged` | `--changed` kept the last picture |
 | `error` | the frame failed; the run went on |
 
-`--probe` writes `{ slide, probe: true, renderer, backend, fps,
-engineSecPerSec, dpr, dust, station, pageErrors, consoleWarnings, httpErrors }`
-per slide instead. A run that fails, or is stopped by a signal, ends with a
-`{ "fatal": …, "renderer": …, "backend": … }` line.
+`--probe` writes `{ slide, probe: { frames }, renderer, backend, fps,
+engineSecPerSec, dpr, dust, station, fallback, layer, pageErrors,
+consoleWarnings, httpErrors }` per slide instead. `probe` was `true` before
+rc.9; it is an object now, still truthy. A run that fails, or is stopped by a
+signal, ends with a `{ "fatal": …, "renderer": …, "backend": … }` line.
+
+#### Frame times
+
+The display caps fps at 60, and a mean over 2 s hides a single slow frame (a
+233 ms frame among 2 s at 60 fps still reads about 54 fps). The rule "no frame over
+100 ms on arrival at a slide" (the venue hitch of 8 Dec 2026: 233 ms on
+arrival, 267 ms on an SVG-heavy slide) needs each frame, so `--probe` records
+every one.
+
+**How a slide is probed.** The page goes to the slide before, at its last
+click, and settles there (fast and undrawn, as a shot settles), as the talk
+stands before the press. Then, on the real clock and drawing, it runs 10
+frames of that slide, changes to the slide (Slidev's `go`, at the start of a
+frame) and records the start of every animation frame until the fps window
+has closed (0.8 s after the change, 2 s long), the camera has landed and at
+least 30 frames have passed; `--wait` after the change at most. Slide 1 has no
+slide before: the page boots on it, its arrival is its first frames drawn
+(`from: null`).
+
+**A frame** lasts from its start to the next frame's start: the slide's own
+work (Vue mounting it, style, layout, SVG), the engine's frame and, with the
+GPU sync (the default under `--probe`), the GPU's work for the world. After
+every animation-frame callback that drew with the world's renderer, the probe
+reads one pixel of its drawing buffer (`readPixels`, the read bindings put
+back), which returns only once the GPU has run the frame's commands (WebGL's
+`finish()` only flushes in Chromium); the library's scene cores time their
+frames the same way. Without it a slow GPU frame shows up a frame or more
+later, or not at all. What it leaves out: other WebGL canvases on the slide,
+and the compositor's own raster of the page.
+
+**Arrival** is the slide change through the camera's landing: the first 30
+frames after the change (`ARRIVAL_FRAMES`), or every frame up to the first one
+in which the camera was no longer flying (seen from two frames after the
+slide showed; a dip's hold counts as flying), when that is later; a camera
+that has not landed within the cap: every frame recorded.
+
+| `probe.frames` | |
+|---|---|
+| `arrivalWorstMs` | the longest frame of the arrival, ms: the number the 100 ms rule judges |
+| `worstMs`, `worstAt` | the longest frame recorded from the change on (the arrival, the fps window, to the landing), and how many frames after the change it began |
+| `p95Ms` | the 95th percentile of those frames (nearest rank) |
+| `n`, `arrivalN` | frames recorded from the change on; frames in the arrival |
+| `landedFrame` | frames after the change at which the camera was seen landed; null: not within the cap |
+| `from` | `{ slide, clicks }` the page changed from; null: none (slide 1) |
+| `sync` | the GPU was waited for after each drawn frame (`--no-gpu-sync`: false) |
+| `hitchMs` | `--probe-hitch` only: the slow frame put in on purpose |
+
+Times are ms on the real clock, to 0.1 ms; a frame cannot be shorter than
+the display's 16.7 ms. Null (with `n: 0`) when no frame was recorded. The
+log line flags an arrival frame over 100 ms; the exit code does not (a probe
+on llvmpipe draws most frames near 100 ms).
+
+**The cost of the sync.** One `readPixels` of one pixel per drawn frame. It
+does no work of its own beyond the round trip; it makes the CPU wait for the
+GPU's frame instead of starting the next, so a GPU-bound slide can lose fps.
+On the example deck (16 Dec 2026, RTX 5080 through d3d12) the wait was 3–5 ms
+a frame (median), one frame of 85 ms on slide 3's arrival, and fps was 60
+with and without it; on llvmpipe the wait is the drawing itself, 73–80 ms a
+frame, and fps was 11.7–12.7 with it, 12.0–12.5 without. It is installed only
+under `--probe`: shots, stills and `--force` runs never wait.
 
 ### The probe
 
