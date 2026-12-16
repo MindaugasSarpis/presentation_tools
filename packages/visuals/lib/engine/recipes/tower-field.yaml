@@ -1,0 +1,90 @@
+# tower-field: a table's rows as a field of towers (form tower-field, look tower), the step whose timeline plays its
+# order (the tiles land, then each group of classes rises, its towers one after another), a label under each tower
+# that comes up with it, a name at each row and a legend (pentaquark-channels' field, design §3.8).
+recipe: tower-field
+description: a tower-field part, the step that lands its tiles and raises its towers by class, a label rising with each tower, the rows' names and a legend
+params:
+  id:
+    description: the part's id (its labels' levels carry it)
+    default: field
+    schema: { type: string, pattern: '^[a-z][a-z0-9_]{0,39}$' }
+  rows:
+    description: "the table's rows: an input path to a list of rows, each with its items"
+    required: true
+    schema: { type: string }
+  items: { description: "the key of a row's items (the form's default: channels)" }
+  class: { description: "an item's field that holds its class (the form's default: class)" }
+  ids: { description: "an item's field that names it (the form's default: id)" }
+  heights: { description: 'units by class ($param or an object); a class not named has no tower' }
+  colors: { description: "colours by class ($param or an object)" }
+  dim: { description: "a class's share of its colour's light" }
+  dashed: { description: "classes whose tile's outline is dashed" }
+  pitch: { description: '[between towers, between rows]' }
+  stagger: { description: "every second row this share of a step to the right" }
+  width: { description: "a tower's side" }
+  size: { description: "a grain's size" }
+  alpha: { description: "a grain's alpha" }
+  from: { description: "where the tiles' grains fly in from" }
+  grains: { description: '{ fill, edge, face, rim, stir }' }
+  light: { description: '[s, a]: size and alpha on a weaker tier' }
+  step:
+    description: the bus value whose state plays the order (and shows the field)
+    default: 1
+    schema: { type: integer, minimum: 1 }
+  hold:
+    description: s the order stays busy after its last tower is up (its words still rising)
+  land:
+    description: "the entry that lands the tiles: { over, labels?: { lag, over }, note? }"
+    required: true
+    schema: { type: object, required: [over] }
+  groups:
+    description: "the groups in their order: [{ where: 'a|b' (classes), at, over?, stagger?, name?, tile?, labels?, note? }]"
+    required: true
+    schema: { type: array, minItems: 1, items: { type: object, required: [where, at] } }
+  item:
+    description: "the label under each tower: { text, class?, markup?, style?, styles? }"
+    required: true
+    schema: { type: object, required: [text] }
+  row:
+    description: "the name at each row: { text, markup?, style? }"
+    required: true
+    schema: { type: object, required: [text] }
+  legend:
+    description: "the legend: { entries, note?, style? }"
+    required: true
+    schema: { type: object, required: [entries] }
+fragment:
+  parts:
+    - id: '%id'
+      role: principle
+      form: tower-field
+      look: tower
+      rows: '%rows'
+      items: '%items'
+      class: '%class'
+      ids: '%ids'
+      heights: '%heights'
+      colors: '%colors'
+      dim: '%dim'
+      dashed: '%dashed'
+      pitch: '%pitch'
+      stagger: '%stagger'
+      width: '%width'
+      size: '%size'
+      alpha: '%alpha'
+      from: '%from'
+      grains: '%grains'
+      light: '%light'
+  steps:
+    '%{step}':
+      show: all
+      hold: '%hold'
+      timeline:
+        - { at: 0, show: '%id', over: '%land.over', labels: '%land.labels', note: '%land.note' }
+        - '%each': '%groups'
+          as: g
+          do: { at: '%g.at', show: '%{id}.where(class=%{g.where})', over: '%g.over', stagger: '%g.stagger', name: '%g.name', tile: '%g.tile', labels: '%g.labels', note: '%g.note' }
+  labels:
+    - { each: '%{id}.rows', text: '%row.text', markup: '%row.markup', side: left, rise-with: '%id', style: '%row.style' }
+    - { each: '%id', text: '%item.text', class: '%item.class', markup: '%item.markup', side: below, rise-with: '%id', style: '%item.style', styles: '%item.styles' }
+    - { legend: '%legend', rise-with: '%id' }

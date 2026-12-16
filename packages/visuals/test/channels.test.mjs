@@ -340,3 +340,27 @@ test('tower-field: every count goes through env.count (the tier cap\'s dry run: 
     assert.ok(asked >= set.count && asked - set.count <= dashedTiles * Math.round(240 * t), `budget ${budget}: asked ${asked}, drawn ${set.count}`)
   }
 })
+
+test('the tower-field recipe: pentaquark-channels\' field, step 1 and labels through it compile to the same grains, parts, steps and labels', async () => {
+  const { parse } = await import('yaml')
+  const { copyFileSync } = await import('node:fs')
+  const own = parse(readFileSync(join(UNIT, 'scene.yaml'), 'utf8'))
+  const { parts } = parse(readFileSync(join(ROOT, 'test/fixtures/engine/channels-recipe.yaml'), 'utf8'))
+  const spec = {}
+  for (const [k, v] of Object.entries(own)) {
+    if (k === 'labels') continue
+    if (k === 'parts') { spec.parts = parts; continue }
+    spec[k] = k === 'steps' ? { 0: v[0] } : v
+  }
+  const dir = join(tmp(), 'pentaquark-channels'); mkdirSync(join(dir, 'input'), { recursive: true })
+  copyFileSync(join(UNIT, 'input/channels.json'), join(dir, 'input/channels.json'))
+  writeFileSync(join(dir, 'scene.yaml'), stringify(spec))
+  const a = compileScene(UNIT), b = compileScene(dir)
+  assert.deepEqual(b.lock.tiers, a.lock.tiers, 'the same grains at every tier')
+  for (const k of ['parts', 'steps', 'labels', 'presets', 'params', 'looks']) assert.deepEqual(b.scene[k], a.scene[k], k)
+  assert.deepEqual(b.visual.object, a.visual.object)
+  // a missing required param is named
+  const bad = structuredClone(spec); delete bad.parts[0].with.legend
+  writeFileSync(join(dir, 'scene.yaml'), stringify(bad))
+  assert.ok(compileErrors(dir).some((x) => /missing param 'legend'/.test(x)), compileErrors(dir).join('\n'))
+})

@@ -505,7 +505,7 @@ added ends with `[from recipes[0] (clip-handoff)]`. In a fragment:
 
 - `'%name'` is a param's value;
 - `'%{name}'` is its text inside a string;
-- `{ '%each': list, as, do }` maps a list (`%i` is the index);
+- `{ '%each': list, as, do }` maps a list (`%i` is the index); as an element of a list it is spliced into it;
 - `{ '%add' | '%mul': […] }` is worked out at expansion.
 
 `$` references pass through to the scene.
@@ -514,6 +514,7 @@ added ends with `[from recipes[0] (clip-handoff)]`. In a fragment:
 |---|---|---|
 | `clip-handoff` | presets `look`, `clip-end`, `after`, `drift`; step 2 (snap from 1, the swing) | `bus`, `end`, `rest`, `path` (keys, or the default `ease-out`), `swing`, the notes |
 | `zoom-journey` | a preset with a `journey` path through presets; a step whose timeline brings a part up at each stop, at `i × (over + dwell)` s | `bus`, `stops: [{ preset, part }]`, `preset`, `step`, `over`, `dwell`, `keys`, `reveal`, `note` |
+| `tower-field` | a `tower-field` part (look `tower`); the step that lands its tiles and raises its towers by class (`groups: [{ where: 'a\|b', at, over, stagger, name, tile, labels }]`); a label under each tower rising with it, the rows' names, a legend | `id`, `rows`, the form's fields, `step`, `hold`, `land`, `groups`, `item`, `row`, `legend` |
 
 `zoom-journey`'s timing holds when `dwell` is a multiple of
 `over / keys`, as with the defaults.
