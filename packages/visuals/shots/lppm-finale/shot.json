@@ -2,7 +2,7 @@
   "shot": 1,
   "id": "lppm-finale",
   "title": "Out of a SciFi module to LHCb, the crossing in slow motion on a boom, up to the LHC and FCC rings",
-  "source": "e3866d45333f3de96e21e3b20b1a7e40664a7d3b5d507e75a263db2894f99a4e",
+  "source": "a51091c5da3b87632bee9c8f036b259583b672a8fadd9f465c322c52f1457f43",
   "units": {
     "lhcb": "lhcb-shaded@1.1.0",
     "module": "lis-module@1.2.0",

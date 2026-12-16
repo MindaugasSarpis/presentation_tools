@@ -15,6 +15,7 @@ import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import YAML from 'yaml';
 import { ROOT, loadVisuals, kindOf } from './manifest.mjs';
+import { expandShotRecipes } from './engine/recipes.mjs';
 
 export const CATALOGUE_DIR = join(ROOT, 'catalogue');
 export const TALKS_REPO = process.env.CATALOGUE_TALKS_REPO || join(homedir(), 'claude_sessions', 'outreach_talks');
@@ -125,6 +126,7 @@ function folderEntries(root, folder, file, type) {
     if (!f || !existsSync(f)) continue;
     let y; try { y = YAML.parse(readFileSync(f, 'utf8')) || {}; } catch { continue; }
     const id = String(y.id || d.name.replace(/\.yaml$/, ''));
+    if (type === 'shot') y = expandShotRecipes(y).spec;   // a recipe's units and sounds count for its rights
     if (type === 'shot' && !(y.licence || y.license)) Object.assign(y, shotRights(root, y));
     out.push({
       id, type, version: y.version != null ? String(y.version) : '', title: first(y.title || y.name || y.description),

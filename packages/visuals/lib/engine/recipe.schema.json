@@ -5,7 +5,7 @@
   "required": ["recipe", "description", "params", "fragment"],
   "properties": {
     "recipe": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "the recipe's name, the file's name" },
-    "for": { "enum": ["scene", "shot"], "default": "scene", "description": "a scene spec's fragment (the compiler expands it), or a shot spec's (lib/engine/recipes/shot/). A shot's `recipes:` is not expanded yet (docs/visual-engine/lppm-patterns.md, X1): a shot recipe is held to the shot it came from by test/lppm-patterns.test.mjs" },
+    "for": { "enum": ["scene", "shot"], "default": "scene", "description": "a scene spec's fragment (the compiler expands it), or a shot spec's (lib/engine/recipes/shot/; expanded by loadShot, recipes.mjs expandShotRecipes)" },
     "description": { "type": "string", "minLength": 1 },
     "params": {
       "type": "object",

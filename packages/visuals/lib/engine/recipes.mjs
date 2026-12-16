@@ -13,6 +13,7 @@
 //
 //   loadRecipe(name, dir?) → { recipe, description, params, fragment }        dir: a folder URL (default recipes/)
 //   expandRecipes(spec, { dir }?) → { spec, origins: [{ prefix, label }], problems }   deterministic
+//   expandShotRecipes(spec, { dir }?) → { spec, problems }: a shot's (below)
 import { readFileSync, existsSync } from 'node:fs'
 import { parse } from 'yaml'
 import Ajv2020 from 'ajv/dist/2020.js'
@@ -97,6 +98,7 @@ export function expandRecipes(spec, { dir = RECIPES } = {}) {
   const use = (u, label) => {
     let r
     try { r = loadRecipe(u?.use, dir) } catch (e) { problems.push(`${label}: ${e.message}`); return null }
+    if (r.for === 'shot') { problems.push(`${label}: '${u.use}' is a shot recipe`); return null }
     const before = problems.length, vars = paramsOf(r, u.with || {}, label, problems)
     if (problems.length > before) return null
     let f
@@ -144,4 +146,114 @@ export function nameRecipe(problem, origins) {
     if (o.id && problem.startsWith(`parts (${o.id})`)) return `${problem} [from ${o.label}]`
   }
   return problem
+}
+
+// ---- shot recipes ------------------------------------------------------------------------------------------
+// A shot's recipes (lib/engine/recipes/shot/<name>.yaml, `for: shot`; docs/visual-engine/lppm-patterns.md), used
+// from a shot spec as the scene's are:
+//   recipes: [{ use: crossing-slowmo, with: { … } }]        its sections merged into the shot
+//   camera.keys | audio.cues | audio.ducks: [ …, { use: <recipe>, with: { … } }, … ]
+//                                                         that list's entries put there, its other sections merged
+// Lists (camera.keys, audio.cues, audio.ducks) and maps (events, units, audio.inputs) take a recipe's entries in the
+// order the shot is written: from `recipes:`, before the shot's own when `recipes:` stands above that section, after
+// them when it stands below (a key the shot has already is a problem); a section the shot lacks goes where `recipes:`
+// stands. Everything else (warp, look, camera.interp, …) is set once: a recipe may not give what the shot has.
+//   expandShotRecipes(spec, { dir }?) → { spec, problems }   deterministic
+export const SHOT_RECIPES = new URL('./recipes/shot/', import.meta.url)
+const SHOT_LIST = new Set(['camera.keys', 'audio.cues', 'audio.ducks'])
+const SHOT_MAP = new Set(['events', 'units', 'audio.inputs'])
+const NESTED = new Set(['camera', 'audio'])
+const isUse = (x) => x && typeof x === 'object' && !Array.isArray(x) && 'use' in x
+
+export function expandShotRecipes(spec, { dir = SHOT_RECIPES } = {}) {
+  const problems = []
+  if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return { spec, problems }
+  const lists = [...SHOT_LIST].map((p) => p.split('.'))
+  if (!spec.recipes && !lists.some(([s, k]) => Array.isArray(spec[s]?.[k]) && spec[s][k].some(isUse))) return { spec, problems }
+
+  const fragment = (u, label) => {
+    let r
+    try { r = loadRecipe(u?.use, dir) } catch (e) { problems.push(`${label}: ${e.message}`); return null }
+    if (r.for !== 'shot') { problems.push(`${label}: '${u.use}' is not a shot recipe (for: shot)`); return null }
+    const before = problems.length, vars = paramsOf(r, u.with || {}, label, problems)
+    if (problems.length > before) return null
+    try { return fill(r.fragment, vars, `${label} fragment`) } catch (e) { problems.push(e.message); return null }
+  }
+  // contributions: { path: 'units' | 'audio.cues' | …, value, label, pre }
+  const contribs = []
+  const add = (f, label, pre) => {
+    for (const [sec, v] of Object.entries(f)) {
+      if (NESTED.has(sec) && v && typeof v === 'object' && !Array.isArray(v)) for (const [k, x] of Object.entries(v)) contribs.push({ path: `${sec}.${k}`, value: x, label, pre: pre(sec) })
+      else contribs.push({ path: sec, value: v, label, pre: pre(sec) })
+    }
+  }
+  // in place: a `use` in a list puts that list's entries there
+  const base = { ...spec }
+  for (const [s, k] of lists) {
+    const list = spec[s]?.[k]
+    if (!Array.isArray(list) || !list.some(isUse)) continue
+    const spliced = []
+    list.forEach((x, i) => {
+      if (!isUse(x)) { spliced.push(x); return }
+      const label = `${s}.${k}[${i}] (recipe ${x.use})`
+      const f = fragment(x, label)
+      if (!f) return
+      const own = f[s]?.[k]
+      if (own != null && !Array.isArray(own)) { problems.push(`${label}: its ${s}.${k} is not a list`); return }
+      spliced.push(...(own || []))
+      const rest = { ...f }
+      if (rest[s]) { rest[s] = { ...rest[s] }; delete rest[s][k]; if (!Object.keys(rest[s]).length) delete rest[s] }
+      add(rest, label, () => false)
+    })
+    base[s] = { ...base[s], [k]: spliced }
+  }
+  const keys = Object.keys(spec), at = keys.indexOf('recipes')
+  const above = (sec) => at >= 0 && keys.indexOf(sec) > at
+  for (const [i, u] of (Array.isArray(spec.recipes) ? spec.recipes : []).entries()) {
+    const label = `recipes[${i}] (${u?.use})`
+    const f = fragment(u, label)
+    if (f) add(f, label, above)
+  }
+
+  const merge = (path, own) => {
+    const cs = contribs.filter((c) => c.path === path)
+    if (!cs.length) return own
+    if (SHOT_LIST.has(path)) {
+      for (const c of cs) if (!Array.isArray(c.value)) problems.push(`${c.label}: ${path} is not a list`)
+      const ok = cs.filter((c) => Array.isArray(c.value)), has = own !== undefined
+      return [...ok.filter((c) => has && c.pre).flatMap((c) => c.value), ...(own || []), ...ok.filter((c) => !(has && c.pre)).flatMap((c) => c.value)]
+    }
+    if (SHOT_MAP.has(path)) {
+      const has = own !== undefined, out = {}
+      const put = (c) => {
+        if (!c.value || typeof c.value !== 'object' || Array.isArray(c.value)) { problems.push(`${c.label}: ${path} is not a map`); return }
+        for (const [k, v] of Object.entries(c.value)) {
+          if (k in out || (own && k in own)) problems.push(`${c.label}: ${path}.${k} is in the shot already`)
+          else out[k] = v
+        }
+      }
+      cs.filter((c) => has && c.pre).forEach(put)
+      Object.assign(out, own || {})
+      cs.filter((c) => !(has && c.pre)).forEach(put)
+      return out
+    }
+    let v = own
+    for (const c of cs) { if (v !== undefined) problems.push(`${c.label}: ${path} is in the shot already`); else v = c.value }
+    return v
+  }
+  const section = (sec) => {
+    if (!NESTED.has(sec)) return merge(sec, base[sec])
+    const own = base[sec] || {}, out = {}
+    const subs = [...Object.keys(own), ...contribs.filter((c) => c.path.startsWith(`${sec}.`)).map((c) => c.path.slice(sec.length + 1))]
+    for (const k of new Set(subs)) { const v = merge(`${sec}.${k}`, own[k]); if (v !== undefined) out[k] = v }
+    return out
+  }
+  const fresh = [...new Set(contribs.map((c) => c.path.split('.')[0]))].filter((s) => !(s in base))
+  const out = {}
+  for (const k of keys) {
+    if (k === 'recipes') { for (const s of fresh) out[s] = section(s); continue }
+    out[k] = section(k)
+  }
+  if (at < 0) for (const s of fresh) out[s] = section(s)
+  return { spec: out, problems }
 }

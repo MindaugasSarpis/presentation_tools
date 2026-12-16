@@ -585,9 +585,14 @@ added ends with `[from recipes[0] (clip-handoff)]`. In a fragment:
 
 **Shot recipes** (`lib/engine/recipes/shot/<name>.yaml`, `for: shot`) are fragments of a shot spec: its `events`,
 `warp`, `camera`, `audio`, `units` and `look`. They hold LPPM's iterated decisions with LPPM's values as defaults
-(`docs/visual-engine/lppm-patterns.md`). A shot's `recipes:` is not expanded by the compiler yet (that file's X1), so a
-shot writes the expansion out; `test/lppm-patterns.test.mjs` holds each recipe to `lppm-finale` and `test-rings`. A
-scene spec cannot `use` one.
+(`docs/visual-engine/lppm-patterns.md`). A shot uses them as a scene does: `recipes: [{ use, with }]` merges a
+recipe's sections, and `{ use, with }` as an element of `camera.keys`, `audio.cues` or `audio.ducks` puts that list's
+entries there (its other sections merged). Lists and maps (`events`, `units`, `audio.inputs`) take a recipe's entries
+in the order the shot is written: before the shot's own when `recipes:` stands above the section, after them when
+below; a section the shot lacks goes where `recipes:` stands; anything else (`warp`, `look`, `camera.interp`, …) is
+set once, and a key the shot has already is a problem. `loadShot` expands them (`expandShotRecipes`), so the
+compiler, the render and the catalogue read the expanded shot; `source` stays the yaml's hash. A scene spec cannot
+`use` a shot recipe.
 
 | shot recipe | adds | params |
 |---|---|---|
@@ -946,5 +951,6 @@ compared by SSIM (`VISUALS_RENDER=1 node --test test/shot-render.test.mjs`).
 | `test-rings` | the pipeline's proof: lhc-fcc-rings, two events, a 1/12 span, a camera move on an event, a riser into a boom |
 | `lppm-finale` | LPPM's finale (lhcb_to_fcc6 under starfire_lhcb) from the library's units, with its reference and what is missing |
 
-Its warp, the camera keys bound to the crossing, the hit and its ducks, the detector's fields and the look are the
-defaults of the shot recipes above (README, "Recipes"; `docs/visual-engine/lppm-patterns.md`).
+Its warp, the camera keys bound to the crossing, the hit and its ducks, the detector's fields and the look come from the
+shot recipes (README, "Recipes"; `docs/visual-engine/lppm-patterns.md`). Its form with every value written out is
+`test/fixtures/written-out/shots/lppm-finale/shot.yaml`; both compile to the same `shot.json` but for `source`.

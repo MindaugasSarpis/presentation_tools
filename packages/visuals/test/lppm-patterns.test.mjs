@@ -1,16 +1,24 @@
 // LPPM's iterated decisions as shot recipes (lib/engine/recipes/shot/, docs/visual-engine/lppm-patterns.md).
-// A shot's `recipes:` is not expanded by the compiler yet (lppm-patterns.md, X1), so the shots keep their values
-// written out; these fixtures hold each recipe to them: with its defaults it gives lppm-finale's values, and with
-// test-rings' params it gives test-rings' (notes aside).
+// lppm-finale uses them; test/fixtures/written-out/ holds the finale as it was before, every value written out. Each
+// recipe with its defaults gives the written-out finale's values, and with test-rings' params test-rings' (notes
+// aside); the finale compiles to the same shot.json as its written-out form, but for the yaml's hash.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
-import { loadRecipe, fill, expandRecipes } from '../lib/engine/recipes.mjs'
+import { loadRecipe, fill, expandRecipes, expandShotRecipes } from '../lib/engine/recipes.mjs'
+import { compileShot } from '../lib/shot/shots.mjs'
+import { loadSounds } from '../lib/shot/sounds.mjs'
+import { loadVisuals } from '../lib/manifest.mjs'
 
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
+const WRITTEN = fileURLToPath(new URL('./fixtures/written-out/', import.meta.url))
 const SHOT_RECIPES = new URL('../lib/engine/recipes/shot/', import.meta.url)
-const shot = (id) => parse(readFileSync(new URL(`../shots/${id}/shot.yaml`, import.meta.url), 'utf8'))
-const finale = shot('lppm-finale'), rings = shot('test-rings')
+const yamlAt = (url) => parse(readFileSync(url, 'utf8'))
+const finale = yamlAt(new URL('./fixtures/written-out/shots/lppm-finale/shot.yaml', import.meta.url))
+const rings = yamlAt(new URL('../shots/test-rings/shot.yaml', import.meta.url))
 
 // a recipe's fragment with the params given and the defaults (as recipes.mjs does for a scene's use)
 function expand(name, given = {}) {
@@ -86,4 +94,41 @@ test('every pattern the catalogue names, and every shot recipe, is a section of 
     [{ type: 'unit', file: 'globe', status: 'accepted', date: '2026-12-15', note: 'n', pattern: 'institutes-and-arcs' }])
   assert.deepEqual(e.pattern, ['institutes-and-arcs'])
   assert.ok(e.tags.includes('pattern:institutes-and-arcs'))
+})
+
+test('lppm-finale on the recipes compiles to its written-out form\'s shot.json, the yaml\'s hash aside, and the same warp.png', () => {
+  const units = Object.fromEntries(loadVisuals(ROOT).map((v) => [v.id, v])), sounds = loadSounds(ROOT)
+  const now = compileShot(ROOT, 'lppm-finale', { units, sounds }), before = compileShot(WRITTEN, 'lppm-finale', { units, sounds })
+  assert.ok(yamlAt(new URL('../shots/lppm-finale/shot.yaml', import.meta.url)).recipes, 'the finale uses recipes')
+  assert.notEqual(now.json.source, before.json.source)
+  const hashless = (r) => r.text.replace(/"source": "[0-9a-f]{64}"/, '"source": ""')
+  assert.equal(hashless(now), hashless(before))
+  assert.ok(now.png.equals(before.png))
+})
+
+test('expandShotRecipes: lists and maps in the order written, a `use` in a list in place, a clash a problem', () => {
+  const spec = {
+    id: 's', events: { a: 1 },
+    recipes: [{ use: 'collision-look', with: { station: 'st' } }],
+    units: { other: { unit: 'globe', station: 'st' } },
+    camera: { keys: [{ at: 0, pose: {} }, { use: 'crossing-camera', with: { event: 'a', vertex: [0, 0, 0], keys: [{ offset: 1, at: [1, 2, 3], dist: 4, yaw: 5, pitch: 6 }] } }, { at: 9, pose: {} }] },
+    audio: { cues: [{ use: 'finale-hit', with: { event: 'a', music: [] } }] },
+  }
+  const { spec: x, problems } = expandShotRecipes(spec)
+  assert.deepEqual(problems, [])
+  assert.deepEqual(Object.keys(x), ['id', 'events', 'look', 'units', 'camera', 'audio'], 'look where `recipes:` stood')
+  assert.deepEqual(Object.keys(x.units), ['lhcb', 'other'], '`recipes:` above `units:`: its unit first')
+  assert.deepEqual(x.camera.keys.map((k) => k.at), [0, 'a', 9])
+  assert.deepEqual(x.camera.keys[1].pose, { at: [1, 2, 3], dist: 4, yaw: 5, pitch: 6 })
+  assert.deepEqual(x.audio.cues.map((c) => c.sound), ['riser', 'boom'])
+  assert.deepEqual(x.audio.ducks, [])
+  assert.deepEqual(expandShotRecipes(x), { spec: x, problems: [] }, 'a shot without recipes is as it is')
+  // below its sections, a recipe's entries come after the shot's own
+  const below = expandShotRecipes({ id: 's', units: { other: {} }, recipes: [{ use: 'collision-look', with: { station: 'st' } }] }).spec
+  assert.deepEqual(Object.keys(below.units), ['other', 'lhcb'])
+  // what the shot has already
+  const clash = expandShotRecipes({ id: 's', warp: { keys: [] }, units: { lhcb: {} }, recipes: [{ use: 'crossing-slowmo' }, { use: 'collision-look', with: { station: 'st' } }] }).problems
+  assert.ok(clash.some((p) => /warp is in the shot already/.test(p)) && clash.some((p) => /units\.lhcb is in the shot already/.test(p)), clash.join('; '))
+  assert.match(expandShotRecipes({ id: 's', recipes: [{ use: 'clip-handoff' }] }).problems.join(), /no recipe 'clip-handoff'/)
+  assert.match(expandShotRecipes({ id: 's', recipes: [{ use: 'finale-hit', with: { nope: 1 } }] }).problems.join(), /no param 'nope'/)
 })

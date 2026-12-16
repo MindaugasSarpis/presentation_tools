@@ -3,7 +3,7 @@
 // LOD's variants, the audio's cues placed in samples, the stall check) and shots/<id>/warp.png (the warp, plotted).
 // Both are generated: `visuals compile <shot>` writes them, `--check` holds the committed ones to a fresh compile.
 //
-//   isShot(root, id) · shotIds(root) · loadShot(root, id) → { dir, file, source, spec }
+//   isShot(root, id) · shotIds(root) · loadShot(root, id) → { dir, file, source, spec }   (spec: its recipes expanded)
 //   validateShot(spec) → [problem, …]
 //   compileShot(root, id, { units, sounds }) → { plan, audio, json, png, warnings }
 //   writeShot(res) · checkShot(res) → { ok, files }
@@ -15,6 +15,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { planShot, ShotError } from './plan.mjs'
 import { planAudio } from './audio.mjs'
 import { warpPng } from './warp.mjs'
+import { expandShotRecipes } from '../engine/recipes.mjs'
 
 const SCHEMA = JSON.parse(readFileSync(new URL('../engine/shot.schema.json', import.meta.url), 'utf8'))
 let validator = null
@@ -30,7 +31,10 @@ export function loadShot(root, id) {
   let spec
   try { spec = parse(text.toString('utf8')) } catch (e) { throw new ShotError(id, `shot.yaml is not YAML: ${e.message.split('\n')[0]}`) }
   if (spec?.id !== id) throw new ShotError(id, `shot.yaml's id is ${JSON.stringify(spec?.id)}, not its folder's name`)
-  return { dir, file, source: sha(text), spec }
+  // its recipes (lib/engine/recipes/shot/) expanded before anything reads it; `source` stays the yaml's hash
+  const { spec: expanded, problems } = expandShotRecipes(spec)
+  if (problems.length) throw new ShotError(id, problems)
+  return { dir, file, source: sha(text), spec: expanded }
 }
 
 export function validateShot(spec) {

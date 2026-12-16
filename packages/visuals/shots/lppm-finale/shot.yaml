@@ -9,32 +9,18 @@ id: lppm-finale
 title: Out of a SciFi module to LHCb, the crossing in slow motion on a boom, up to the LHC and FCC rings
 length: 49.36
 render: { fps: 50, size: [1920, 1080], crf: 18, maxrate: 8M }
-# Karjera's headmatter (deck.md 17-22): a true black ground, the broadcast look, OpenData's depth
-look:
-  palette: { base: blue, bg: '#000206', accent: '#5b6fd6', dust: '#5b4fd6', dustBright: '#ebe6ff', nebula: '#3a2a9e', nebulaAlt: '#0f6e86', sky: '#9a8cff', fill: '#c9b8ff', highlight: '#fff0d0', dim: '#a39dc0' }
-  look: broadcast
-  options: { reach: 22, nebula: 0.12, aberration: 0, vignette: 0.45, bloom: 0.42 }
 space: { dim: 0, sway: 0, ambient: 0, hum: false }
 
 stations:
   cavern: { pos: [1000, -480, 0], note: Karjera's cavern; the interaction point at its origin }
   accel: { pos: [1018.48, -400, -5.18], note: "Karjera's accel: the rings' library frame is Karjera's world less this (lhc-fcc-rings' clip-end preset, [10.41, -8.124, 35.181], is Karjera's camera at 45.21 s less it)" }
+recipes:   # lib/engine/recipes/shot/ (docs/visual-engine/lppm-patterns.md); above `units:`, so the detector comes first
+  - use: collision-look   # LHCb as Karjera's `detp` drew it (space.json 1413-1418), its cavern floor and cradles left out (the owner's schematic steer); Karjera's black ground and broadcast look (deck.md 17-22)
+    with: { station: cavern }
+  - use: crossing-slowmo   # fcc6's slow motion (karjera-slomo6.patch)
+    with:
+      note: "the rate falls 1 → 1/12 over the 0.6 s before 0.41 s ahead of the crossing (from the collision's start), holds 1/12 to 2.2 s after it, 0.35 at 4.4 s, 1 at 6.347 s (from the crossing)"
 units:
-  lhcb:
-    unit: lhcb-shaded
-    station: cavern
-    companions: false   # the cavern floor and cradles: scenery under the owner's schematic steer
-    fields:             # Karjera's `detp` (space.json 1413-1418): its alpha, size, light and cascade over the library's defaults
-      alpha: 0.8
-      size: 0.85
-      hot: '#e4eeff'
-      scale: 1.2
-      stretch: 1.0
-      pulse: inside
-      light: 4.0
-      edgeGain: 0.9
-      cascade: { after: 4, rate: 0.34, speed: 12 }
-      hole: [9.54, -2.4, 0.96, 0]
   module:
     unit: lis-module
     station: cavern
@@ -61,16 +47,6 @@ events:
     emit: { set: { inside: 0 } }
     note: the detector let go (and its crossing's light); the rings come up as the camera climbs
 
-warp:
-  anchor: crossing
-  note: "fcc6's slow motion (karjera-slomo6.patch): the rate falls 1 → 1/12 over the 0.6 s before 0.41 s ahead of the crossing (from the collision's start), holds 1/12 to 2.2 s after it, 0.35 at 4.4 s, 1 at 6.347 s (from the crossing)"
-  keys:
-    - [-1.01, 1]
-    - [-0.41, 0.083333, { hold: true }]
-    - [2.2, 0.083333]
-    - [4.4, 0.35]
-    - [6.347, 1]
-
 camera:
   interp: pchip
   step: 0.3
@@ -82,12 +58,7 @@ camera:
     - { at: 8.0, pose: { at: [1010.6, -481.75, 1.6], dist: 14, yaw: -50, pitch: 4 } }
     - { at: 10.8, pose: { at: [1012, -481.5, 2.5], dist: 24, yaw: -18, pitch: 4 } }
     - { at: 12.2, pose: { at: [1012, -481.5, 2.5], dist: 24.4, yaw: -16.5, pitch: 4 } }
-    - { at: crossing, offset: -2.6, pose: { at: [1004.5, -480.6, 1.0], dist: 15.5, yaw: -38, pitch: 4.5 } }
-    - { at: crossing, offset: -1.0, pose: { at: [1001.1, -480.2, 0.3], dist: 9.8, yaw: -36, pitch: 5 } }
-    - { at: crossing, offset: 2.2, pose: { at: [1000.6, -480.0, 0.1], dist: 7.2, yaw: -21, pitch: 5.5 } }
-    - { at: crossing, offset: 4.1, pose: { at: [1001.4, -480.1, 0.2], dist: 9.0, yaw: -15.5, pitch: 5.5 } }
-    - { at: crossing, offset: 5.6, pose: { at: [1006.5, -480.9, 1.4], dist: 17.5, yaw: -13, pitch: 4.5 } }
-    - { at: crossing, offset: 8.4, pose: { at: [1012, -481.5, 2.5], dist: 25, yaw: -12, pitch: 4 } }
+    - { use: crossing-camera, with: { vertex: [1000, -480, 0] } }   # in on the vertex under the slow motion, out with the debris: six keys bound to the crossing, fcc6's control poses
     - { at: 30.06, pose: { at: [1012, -481.5, 2.5], dist: 28, yaw: 0, pitch: 5 } }
     - { at: 37.86, pose: { at: [1012, -481.5, 2.5], dist: 31, yaw: 10, pitch: 6 } }
     - { at: 42.06, pose: { at: [1018, -470, 2.5], dist: 38, yaw: 10, pitch: 45 }, note: 'the climb, beside the shaft' }
@@ -112,12 +83,7 @@ audio:
       gain:
         clock: cue
         keys: [[0.0, -14.277], [16.0, -10.865], [18.75, -10.881], [19.25, -11.008], [19.75, -11.253], [20.25, -11.61], [20.75, -12.072], [21.25, -12.631], [22.0, -13.615], [23.5, -15.758], [24.0, -16.39], [24.5, -16.927], [25.0, -17.35], [25.5, -17.65], [26.0, -17.828], [26.5, -17.888], [27.0, -17.836], [30.5, -17.224], [31.75, -17.1], [32.75, -17.115], [34.25, -17.306], [37.0, -17.804], [39.75, -18.476], [40.75, -18.588], [41.75, -18.545], [44.0, -18.234]]
-    - { sound: riser, ends: crossing, offset: -0.14, gain: -13, note: 'the suspense, cut 0.14 s before the crossing' }
-    - { sound: boom, at: crossing, gain: -1, note: the boom on the bunch crossing }
-  ducks:
-    - { target: music, from: crossing, offset: -3.34, to: crossing, toOffset: -0.14, db: -4, shape: raised-cosine, note: the music pulls back under the riser }
-    - { target: music, from: crossing, offset: -0.14, to: crossing, db: -9, shape: hold, note: the breath }
-    - { target: music, from: crossing, to: crossing, toOffset: 4.14, db: -6, shape: sin2, note: "back through the slowed debris into the arrival (starfire_lhcb.py's DEBRIS, 4.14 s, measured in fcc6: the cue's arrival stays 4.14 s after the crossing)" }
+    - use: finale-hit   # the riser cut 0.14 s before the crossing (its suspense), the boom on it; the music 4 dB down under the riser, -9 dB in the breath, back from -6 dB through the slowed debris into the arrival (starfire_lhcb.py's DEBRIS, 4.14 s, measured in fcc6: the cue's arrival stays 4.14 s after the crossing)
   loudness: { target: -16, truePeak: -1 }
 
 reference:
