@@ -530,16 +530,29 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // the heat meter (stage/heat.js): the slow trend of a laptop warming up → onEvent('heat') once; same gate as the watchdog
   const heat = createHeatMeter();
   let fpsEma = 60, saidSlow = qualityHeld;
-  // (rc.10) Under the recorder (__stageMaxDt) the world's clock counts from the 100 ms step of the page's clock its first
-  // frame falls in, not from the instant the engine was made: the page's load ends a millisecond or two apart in each
-  // take, and the world carried that into the take (two takes of one recipe 1 ms of world apart, every frame
-  // different). The recorder squares its clock to 100 ms after the load (bin/record.mjs openDeck), so the world's time
-  // there is the same in every take.
-  let deltaFirst = !!globalThis.__stageMaxDt;
+  // (rc.10) Under the recorder (__stageMaxDt: its frame time) the world steps once for each of the recorder's frames, by
+  // exactly that time, on the grid of the page's clock (one step whenever the clock has crossed into a new frame slot;
+  // rAFs within a slot are skipped), and stands at 0 until the recorder lets it go (__stageRecGo, set once the page
+  // has loaded and its clock is squared). Before, the world stepped on every rAF, whose phase against the recorder's
+  // frames followed the instant the page's load ended: two takes of one recipe had the same world time on each frame
+  // but different steps to it, and the dust (a simulation) drew differently from the first frame.
+  const recStep = globalThis.__stageMaxDt ? globalThis.__stageMaxDt * 1000 : 0;
+  let recSlot = null, recFirst = true;
   const getDelta = () => {
-    const t = performance.now();
-    if (deltaFirst) { deltaFirst = false; lastT = Math.floor(t / 100) * 100; }
+    let t = performance.now();
+    if (recStep) {
+      if (!globalThis.__stageRecGo) { lastT = t; return 0; }
+      t = recSlot * recStep;
+      if (recFirst || !(lastT <= t)) { recFirst = false; lastT = t; return 0; }
+    }
     const d = (t - lastT) / 1000; lastT = t; return d;
+  };
+  // → whether this rAF steps the world (always, but under the recorder: once a frame slot)
+  const recTick = () => {
+    if (!recStep || !globalThis.__stageRecGo) return true;
+    const slot = Math.floor(performance.now() / recStep + 1e-6);
+    if (slot === recSlot) return false;
+    recSlot = slot; return true;
   };
   const period = FIELD_BOUNDS.clone().multiplyScalar(2);
   const gather = new Vector3();
@@ -628,6 +641,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     // setMaxFps: under the cap this rAF is skipped. Nothing below runs: the clock steps by the wall time
     // since the last rendered frame (getDelta), and the watchdog and heat meter are fed on rendered frames only
     if (maxFps && frameSkip(lastFrameAt - lastT, maxFps)) return;
+    if (!recTick()) return;   // the recorder's frame slot already stepped (rc.10)
     // the recorder sets __stageMaxDt to its frame time: at under 12 fps a frame is
     // still one frame of the world, not 1/12 s of it (the take ran slow)
     // …and on a slide that keeps another clock's pace (setClockSource), that clock's step, unclamped up to

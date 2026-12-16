@@ -993,14 +993,14 @@ animations held to the same clock and clips seeked to it (the engine's
 frame-time clamp is lifted to 1/fps, so a take under 12 fps moves at the live
 pace, not slower); the clock waits
 for a clip's data and for every seek, which come in real time. Two runs on
-the same renderer give the same frames: on llvmpipe pixel for pixel (the
-stage smoke checks it); on d3d12 (an RTX 5080) half the takes of rc.10's
-events deck differed from the others by about a level (mean |Δ| 0.1 on the
-first frame, 0.6 by the 25th at 640×360), the driver's own. Under the
-recorder the world's clock counts from the 100 ms step of the page's clock
-its first frame fell in, which the recorder squares after the load (rc.10:
-before, the load's end a millisecond apart put each take's world a
-millisecond apart, and every frame differed).
+the same renderer give the same frames, pixel for pixel (rc.10: five takes
+each of two decks on llvmpipe, four on d3d12; the stage smoke checks two).
+Under the recorder the world stands at 0 until the page has loaded, then
+steps once for each frame of the take's, by exactly its time, and an
+animation frame's time is put on the take's frame grid; before, the world
+stepped on every animation frame, whose phase against the take's frames
+followed the instant the page's load ended, and two takes of one recipe
+differed by a level or so in every frame (one in two on d3d12).
 
 | file | |
 | --- | --- |
@@ -1022,9 +1022,9 @@ out, and so is one the take ended before (`index.json` keeps it at frame
 `null`). Each segment in `index.json` also has its `events`, `world0` (the
 world time on its first frame), `opened` (the world time its slide opened at:
 its `slide` event, 0 for a page's load) and `lead`: the world seconds the
-slide had run before the take's first frame was stepped (about 0.04 s for a
-slide opened by the page's load, whose boot runs a few frames), so the world
-on frame i is about `lead + (i + 1) / fps` at rate 1. `frameSha1` lists each
+slide had run before the take's first frame was stepped (0 for a slide opened
+by the page's load: the world stands at 0 until the page has loaded), so on frame i the world has run `lead + (i + 1) / fps` since the slide
+opened, at rate 1. `frameSha1` lists each
 frame's picture hash (16 hex digits) for comparing takes frame by frame.
 
 `--from-frame N --to-frame M` (rc.10) takes part of a take, by its own frames

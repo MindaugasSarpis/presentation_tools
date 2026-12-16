@@ -738,8 +738,8 @@ for (const { pid } of left) { try { process.kill(pid, 'SIGKILL') } catch { /* go
 // ---- the recorder (rc.10): the event log, two takes, a partial take, on the events deck (example-lhcb/events.md, built
 // with the example). Slide 2 sets the detector's step 1 for 1.5 world seconds after its opening (<StageSteps :at>); the
 // flag's and the detector's grains are drawn after their data comes. Frames are compared by their pictures' hashes
-// (the recorder's frameSha1), on llvmpipe: on d3d12 (an RTX 5080) half the takes differed from the others by a level
-// or so (mean |Δ| 0.1 on frame 0, 0.6 on frame 24 at 640×360, the world's time the same), the driver's own doing.
+// (the recorder's frameSha1), on llvmpipe as CI draws (on d3d12 they are the same too, since rc.10 steps the world once
+// a frame of the take's).
 {
   const EV = new URL('../example-lhcb/dist/events', import.meta.url).pathname
   const REC = new URL('../bin/record.mjs', import.meta.url).pathname

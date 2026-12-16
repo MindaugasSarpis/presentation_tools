@@ -65,9 +65,9 @@
 //   opened        (index.json, rc.10) the world time the slide opened at (its `slide` event; 0 for a page's load)
 //   lead          (index.json, rc.10) the world seconds the slide had run before the take's first frame was stepped,
 //                 counted from its opening (its `slide` event; from the world's 0 for a slide opened by the page's
-//                 load: the world's clock counts from the 100 ms step of the page's clock its first frame fell in, and
-//                 the recorder squares its clock to the next step, so a take opened by the load has the same lead in
-//                 every run, up to 0.1 s): the take's world on frame i is about lead + (i + 1) / fps at rate 1
+//                 load: under the recorder the world stands at 0 until the page has loaded, then steps once a frame
+//                 of the take's, so a take opened by the load has lead 0): on frame i the world has run
+//                 lead + (i + 1) / fps since the slide opened, at rate 1
 //   --from-frame N, --to-frame M  (rc.10) a partial take, by the take's own frames (0-based, both taken): the clock
 //                 runs from the take's start through every frame as in a whole take (stepped, not skipped: the world
 //                 is the same frame for frame), with no picture taken before N, and stops after M (or at the take's
@@ -341,16 +341,24 @@ async function openDeck(browser, o, url, n, errors) {
   // one recorded frame is 1/fps of the world: the engine's frame-time clamp
   // (1/12 s, the hero's 1/30 s) would make a take under 12 fps run slow
   await page.addInitScript((dt) => { globalThis.__stageMaxDt = dt; }, 1 / o.fps);
+  // (rc.10) an animation frame's time on the take's frame grid: what draws from it (the halo, the living layer, a
+  // count) draws the same in every take, whatever the phase of the page's frames against the take's (it followed the
+  // instant the page's load ended)
+  await page.addInitScript((step) => {
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => raf((t) => cb(Math.floor(t / step + 1e-6) * step));
+  }, 1000 / o.fps);
   await page.goto(`${url}#/${n}`);
   // the world boots on the paused clock (data and shaders load in real time)
   await page.waitForFunction(() => window.__rec && window.__rec.state(0).ready, null, { polling: 50, timeout: 90000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.evaluate(() => window.__rec.holdQuality());
   // the clock starts where load left it, a few ms in: square it to 100 ms, so
-  // whatever reads the absolute time reads the same in every run (and the world's clock, which under the recorder
-  // counts from the 100 ms step its first frame fell in: stage/space.js getDelta, rc.10)
+  // whatever reads the absolute time reads the same in every run
   const t = await page.evaluate(() => performance.now());
   if (t % 100) await page.clock.fastForward(100 - (t % 100));
+  // (rc.10) the world steps from here, once a frame of the take's (stage/space.js recTick): before, it stood at 0
+  await page.evaluate(() => { globalThis.__stageRecGo = true; });
   const cdp = await context.newCDPSession(page);
   return { context, page, cdp };
 }

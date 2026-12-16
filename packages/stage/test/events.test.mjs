@@ -166,7 +166,11 @@ test('an object’s own tier: built at it or fuller, whatever the deck’s', asy
   assert.equal(objectCtx({ tier: 'x' }, deck), deck);
 });
 
-test('under the recorder the world’s clock counts from the 100 ms step its first frame fell in (takes a millisecond apart, rc.10)', () => {
-  assert.match(read('../stage/space.js'), /let deltaFirst = !!globalThis\.__stageMaxDt;\n\s*const getDelta = \(\) => \{\n\s*const t = performance\.now\(\);\n\s*if \(deltaFirst\) \{ deltaFirst = false; lastT = Math\.floor\(t \/ 100\) \* 100; \}/);
-  assert.match(read('../bin/record.mjs'), /if \(t % 100\) await page\.clock\.fastForward\(100 - \(t % 100\)\)/);
+test('under the recorder the world steps once a frame of the take’s, by its frame time, from when the recorder lets it go (rc.10)', () => {
+  const src = read('../stage/space.js');
+  assert.match(src, /const recStep = globalThis\.__stageMaxDt \? globalThis\.__stageMaxDt \* 1000 : 0;/);
+  assert.match(src, /if \(!globalThis\.__stageRecGo\) \{ lastT = t; return 0; \}\n\s*t = recSlot \* recStep;/);
+  assert.match(src, /const slot = Math\.floor\(performance\.now\(\) \/ recStep \+ 1e-6\);\n\s*if \(slot === recSlot\) return false;/);
+  assert.match(src, /if \(!recTick\(\)\) return;/);
+  assert.match(read('../bin/record.mjs'), /if \(t % 100\) await page\.clock\.fastForward\(100 - \(t % 100\)\);\n.*\n\s*await page\.evaluate\(\(\) => \{ globalThis\.__stageRecGo = true; \}\);/);
 });

@@ -64,13 +64,16 @@ For `visuals render` (the LPPM finale study, `docs/visual-engine/finale/finale-s
 - **The recorder (stage).** `--events PATH`: the event log over the takes as one JSON array `[{ name, frame, t, world,
   slide, click, detail, take, clicks }]` (`frame`: the take's frame on which the world clock first reaches the event;
   `t = frame / fps`, output seconds; `world`, world seconds). `index.json` gives each segment its `events`, `world0`,
-  `opened`, `lead` (the world seconds the slide had run before the take's first frame: about 0.04 s for a slide opened
-  by the page's load) and `frameSha1` (each frame's picture hash). `--from-frame N --to-frame M`: a partial take, the
+  `opened`, `lead` (the world seconds the slide had run before the take's first frame: 0 for a slide opened by the
+  page's load) and `frameSha1` (each frame's picture hash). `--from-frame N --to-frame M`: a partial take, the
   clock stepped through every earlier frame unseen. `--seed` seeds the stage's asynchronous builds too.
-- **Takes the same, frame for frame (stage, recorder).** Under the recorder the world's clock counts from the 100 ms step
-  of the page's clock its first frame fell in (the recorder squares its clock to it): the page's load ended a
-  millisecond or two apart in each take, the world carried it, and half the takes of one recipe differed in every frame.
-  On llvmpipe two takes are now the same pixels; on d3d12 half still differ by about a level (the driver's).
+- **Takes the same, frame for frame (stage, recorder).** The world stepped on every animation frame, whose phase
+  against the take's frames followed the instant the page's load ended (a millisecond or two apart): two takes of one
+  recipe had the same world time on each frame by different steps, and the dust and the halo drew a level or so apart
+  in every frame (half the takes, on llvmpipe and on d3d12). Under the recorder the world now stands at 0 until the page
+  has loaded (`__stageRecGo`), then steps once for each frame of the take's, by exactly its time, and an animation
+  frame's time is put on the take's frame grid. Five takes each of the events deck and the example's slide 3 on
+  llvmpipe, and four on d3d12, are the same pixels. On a take's frame i the world has run `lead + (i + 1) / fps` since its slide opened, at rate 1.
 - **Documented, not changed:** the world's time is a right-hand sum over frames; at rate 1/12 over 16 ms frames it lags
   the integral of the rate keys by about 0.09 s of output (README, *The clock*).
 - Tests: `test/events.test.mjs` (the log, `setStepAt`, the detector's events at its shader's times from a synthetic
