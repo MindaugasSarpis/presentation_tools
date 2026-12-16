@@ -210,7 +210,3 @@ version is pinned, so the module keeps today's tool check and the plan records i
   build.mjs's order exactly, so the module keeps build.mjs's code as it is, moved and not rewritten.
 - **Material names.** `Gltf.merge` refuses a draft material whose name exists (`steel_metal`), and
   `Gltf.material` returns an earlier material of the same name. A builder module must not reuse the draft's names.
-EOF
-cd ~/claude_sessions/presentation_tools/.claude/worktrees/ve-scienced && git add docs/visual-engine/scienced-migration.md && git commit -q -m "docs(visual-engine): the plan for pet-scanner, bubble-chamber and timepix-chip as specs (visuals-v0.11.0)
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git log --oneline -1; cat /tmp/vs-render.log
