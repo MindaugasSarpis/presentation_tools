@@ -14,4 +14,6 @@ export function stepper(name, initial = 0) {
   s.off = onStep(name, (k) => { s.prev = s.step; s.step = k; s.fresh = true })
   return s
 }
+// the stage's twinkle level (stage/twinkle.js): one uniform object every builder shares
+export const twinkleUniform = { value: 1 }
 export function resetSteps() { state.clear(); subs.clear() }

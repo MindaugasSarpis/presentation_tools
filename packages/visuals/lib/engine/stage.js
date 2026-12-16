@@ -7,7 +7,8 @@
 // makes one Points per look in use with a vertex shader written for the motions and the show the scene uses. Each
 // frame: the step machine (steps.js) fades the parts, plays a timeline (api.busy while it runs) and swings the
 // form; it warms hidden for its first three frames; it sends pins for the anchors (lib/pins.js) as `<name>`.
-// A unit's builder.js is then:
+// A scene with a `sequence` (sequence.js: a form that forms, lights in order and turns, on a sphere frame) is built
+// by stage-forming.js instead. A unit's builder.js is then:
 //   import scene from './scene.json'
 //   import { specUnit } from '../lib/engine/stage.js'
 //   export const { install, VERSION, layout } = specUnit(scene)
@@ -19,6 +20,7 @@ import { resolve, grainsOf, TIER_BUDGETS } from './scene.js'
 import { machine } from './steps.js'
 import { concat, MOTION } from './grainset.js'
 import { LOOKS } from './looks.js'
+import { buildForming } from './stage-forming.js'
 
 const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return;'
 
@@ -52,6 +54,7 @@ export function specUnit(scene, { looks = LOOKS } = {}) {
   }
 
   function build(o = {}, ctx = {}) {
+    if (scene.sequence) return buildForming(scene, o, ctx, looks)   // a forming sequence on a sphere (stage-forming.js)
     const R = resolve(scene, o)
     const name = o.name || scene.name
     const g = new Group(); g.name = `${scene.type}:${o.name || ''}`
