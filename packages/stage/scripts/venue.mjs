@@ -33,6 +33,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import { serve } from '../bin/shots.mjs'
 import { launch, loadPlaywright } from '../bin/lib/chromium.mjs'
 import { pngLuma, ssim } from './takeover-fidelity.mjs'
+import { PLAYING_SEEN } from './venue-page.mjs'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
 const VIEWPORT = { width: 1920, height: 1080 }   // what the decks are made for (owner, 3 Dec)
@@ -1578,16 +1579,10 @@ scenario('clip-flag-cleared-on-unmount', {}, async () => {
 // that the tracks made later are made on (music.unlockAll). One press on slide 1 (Shift); then, by the hash alone,
 // slides 2, 12, 13, 14 and 15, and slide 15's click: each one's music plays, and the rule refuses none of it. The
 // slides beyond the next are not mounted before their turn (NEAR_ONLY), so 13's and 14's cues register after the press.
-// A track plays: its element has had a `playing` event (PLAYING_SEEN, rc.9: the event, not a currentTime reached within a
+// A track plays: its element has had a `playing` event of its own file since it last paused (PLAYING_SEEN,
+// scripts/venue-page.mjs; review L6: a spare's silent unlock no longer counts; rc.9: the event, not a currentTime reached within a
 // few seconds, which a loaded runner's fetch and decode of a cue registered after the hash change outlasted), is not paused
 // or muted, has moved and sounds above 0; 15 s for each.
-const PLAYING_SEEN = () => {
-  const play = HTMLMediaElement.prototype.play
-  HTMLMediaElement.prototype.play = function (...a) {
-    if (!this.__playingSeen) { this.__playingSeen = true; this.addEventListener('playing', () => { this.__playedAt = performance.now() }) }
-    return play.apply(this, a)
-  }
-}
 const TRACK_PLAYS = (name) => {
   const t = (globalThis[Symbol.for('slidev-addon-stage/music')]?.m?.tracks() || []).find((x) => x.src.endsWith(name))
   const v = t && (t.e.__nativeVolume ?? t.e.volume)
