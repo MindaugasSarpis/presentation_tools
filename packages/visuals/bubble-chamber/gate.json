@@ -1,7 +1,7 @@
 {
   "unit": "bubble-chamber",
   "version": "1.0.1",
-  "at": "2026-12-16T06:40:25.192Z",
+  "at": "2026-12-16T09:10:30.076Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,7 +24,7 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 160 parts (budget 160), 14 motions (budget 14), 80972 triangles (budget 80972), 1164072 bytes (budget 1164072), 14 steps, 24 toggles",
+      "summary": "within Scienced's limits and the budget: 160 parts (budget 160), 14 motions (budget 14), 80972 triangles (budget 80972), 1164072 bytes (budget 1164072), 14 steps, 24 toggles; the build is the pinned bytes",
       "details": {
         "route": "draft",
         "used": {
@@ -42,6 +42,7 @@
           "bytes": 1164072,
           "notes": "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark."
         },
+        "pins": "same",
         "problems": []
       }
     },
@@ -56,7 +57,7 @@
         "lines": [
           "bubble-chamber/an-event.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "bubble-chamber/legacy.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "bubble-chamber/magnetic-field.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
+          "bubble-chamber/magnetic-field.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "bubble-chamber/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
@@ -121,7 +122,7 @@
     ]
   },
   "git": {
-    "head": "77fdf60cd9c28f15dcb459cd4ec20cb0ead141ea",
+    "head": "5a2b96d1454c4928fd5bc3d5d6499f984541646d",
     "base": null
   },
   "render": true,
