@@ -70,7 +70,7 @@ export const DEFAULTS = {   // the keys of `stage.options` (types.js OPTION_KEYS
   reach: 12,             // a pose within this of a station is *at* it: what stands there gathers on arrival
   flight: [1.4, 4.5],    // shortest and longest flight, seconds
   twinkle: 1,            // how far a form's grains swell and fade as they shine, 0 (steady) … 1
-  guard: true,           // false: no frame-rate guard (the pixel ratio and the dust stay as they are on a slow machine)
+  guard: true,           // false: no frame-rate guard (the pixel ratio and the dust stay as they are on a slow machine); 'hold': no step and no watchdog (?stage-guard=hold)
   watchdog: true,        // false: no frame-time watchdog and no stall guard (a machine still slow after the guard keeps its world; stage/watchdog.js, stage/stall.js)
 };
 
@@ -433,7 +433,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   const overlay = new Scene();
   const overlayPass = new OverlayPass(overlay, camera, { vignette: finish.uniforms.uVignette });
   composer.addPass(overlayPass);
-  canvas.__space = { scene, overlay, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { guardStage = 2; saidSlow = true; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, get post() { return opt.post !== false; } };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
+  canvas.__space = { scene, overlay, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { qualityHeld = true; saidSlow = true; if (guardStage) setGuard(0); }, get guardDowns() { return guardDowns; }, get qualityHeld() { return qualityHeld; }, set frameDelay(ms) { opt.frameDelay = Math.max(0, Math.min(1000, Number(ms) || 0)); }, get frameDelay() { return opt.frameDelay || 0; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, get post() { return opt.post !== false; } };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
 
   // what builds itself at each station, on arrival
   const selfBuilders = (id) => stations.get(id)?.built.apis.filter((a) => a.assemble) || [];
@@ -481,8 +481,26 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   let lastT = performance.now(), maxFps = null, raf = 0, paused = false, elapsed = 0, disposed = false, frames = 0;
   // another clock the world keeps pace with (a slide's `clock: music`): () => seconds | null
   let clockSrc = null, srcPrev = null;
-  let guardStage = 0;
-  const guard = createFrameGuard();   // stage/guard.js: 2 s windows of wall time, judged by their median frame
+  // the frame-rate guard (stage/guard.js): its step (0 full, 1 at 0.7 of the pixel ratio, 2 at 0.5 with half the dust),
+  // stepped down and back up by its verdicts. Held (holdQuality(), `guard: 'hold'`, ?stage-guard=hold): no step either way
+  // and no watchdog. guardDowns counts the steps down (the check's guardStepped)
+  let guardStage = 0, qualityHeld = opt.guard === 'hold', guardDowns = 0;
+  const guard = createFrameGuard();   // stage/guard.js: 2 s windows of wall time, judged by the share of slow frames
+  const GUARD_SCALE = [1, 0.7, 0.5];
+  let fullDraw = null;
+  // one setter for both ways: the pixel ratio before this frame's render (applyDpr), the dust halved at 2 and given back
+  // below it; a step down gives the watchdog a fresh window with no grace, a step up below 2 disarms it
+  function setGuard(s) {
+    const was = guardStage;
+    if (s === was) return;
+    guardStage = s; guardScale = GUARD_SCALE[s];
+    applyDpr();
+    if (s >= 2) { fullDraw ??= fieldGeo.drawRange.count; fieldGeo.setDrawRange(0, Math.floor(count / 2)); }
+    else if (fullDraw != null) { fieldGeo.setDrawRange(0, fullDraw); fullDraw = null; }
+    if (s > was) guardDowns++;
+    if (s > was) dog.reset(performance.now() / 1000, { grace: 0 });   // the watchdog judges the guard's last step afresh: a full window, no grace
+    onEvent?.('guard', { stage: s, from: was, dpr: renderer.getPixelRatio() });
+  }
   // the watchdog: still slow once the guard has done what it can → onEvent('slow') once (Stage.vue hands the
   // slide to its plate and builds the world a tier lower); never under the recorder, which runs slow on purpose
   // (nor in an automated browser: the smokes and shots run on software GL, slow by design). Its own option
@@ -491,7 +509,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   const dogOn = opt.watchdog !== false && !(typeof navigator !== 'undefined' && navigator.webdriver);
   // the heat meter (stage/heat.js): the slow trend of a laptop warming up → onEvent('heat') once; same gate as the watchdog
   const heat = createHeatMeter();
-  let fpsEma = 60, saidSlow = false;
+  let fpsEma = 60, saidSlow = qualityHeld;
   const getDelta = () => { const t = performance.now(); const d = (t - lastT) / 1000; lastT = t; return d; };
   const period = FIELD_BOUNDS.clone().multiplyScalar(2);
   const gather = new Vector3();
@@ -687,16 +705,15 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       if (p.vis !== want) showPlace(p, want > p.vis ? Math.min(1, p.vis + dt / PLACE_FADE) : Math.max(0, p.vis - dt / PLACE_FADE));
     }
     if (hiMesh) { const k = 1 + 0.12 * Math.sin(elapsed * 3); hiMesh.scale.set(k, k, k); }
-    // frame-rate guard: step the pixel ratio down, then halve the field, if slow —
+    // frame-rate guard: step the pixel ratio down, then halve the field, if slow, and back up when the frames have
+    // come back (stage/guard.js: four good windows, not within 10 s of a step down, backing off a step up that failed) —
     // before this frame's render, so the resized canvas is drawn at once (a resize
     // clears it, and a frame of page background showed through)
-    // (wall time, a window's median frame: stage/guard.js; under a cap, the cap's own rate is not slowness)
-    if (opt.guard !== false && guardStage < 2 && guard.feed(wallDt, maxFps)) {
-      guardScale = guardStage === 0 ? 0.7 : 0.5;
-      applyDpr();
-      if (guardStage === 1) fieldGeo.setDrawRange(0, Math.floor(count / 2));
-      guardStage++;
-      dog.reset(performance.now() / 1000, { grace: 0 });   // the watchdog judges the guard's last step afresh: a full window, no grace
+    // (wall time, a window's share of slow frames; under a cap, the cap's own rate is not slowness)
+    if (opt.guard !== false && !qualityHeld) {
+      const v = guard.feed(wallDt, maxFps, guardStage);
+      if (v === 'down' && guardStage < 2) setGuard(guardStage + 1);
+      else if (v === 'up' && guardStage > 0) setGuard(guardStage - 1);
     }
     // `post: false` (?stage-post=off): the scene straight to the screen, no
     // bloom or finish, to tell a post-processing fault from a scene one
@@ -884,7 +901,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       havePrev = false;   // no streak across the gap
       blankPx = null; blankAt = performance.now();
       clearTimeout(holdTimer); holdTimer = 0;
-      if (p) cancelAnimationFrame(raf); else { getDelta(); srcPrev = null; dog.reset(performance.now() / 1000); frame(); }
+      // a rest is no frame: the guard's window and the watchdog's start over on waking
+      if (p) cancelAnimationFrame(raf); else { getDelta(); srcPrev = null; guard.reset(); dog.reset(performance.now() / 1000); frame(); }
     },
     dispose() {
       for (const id of [...places.keys()]) dropPlace(id);

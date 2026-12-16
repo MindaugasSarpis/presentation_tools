@@ -93,7 +93,7 @@ test('Stage.vue hands the slide to its plate and rebuilds a tier lower; never in
 
 test('the headless tools never trip it: holdQuality silences it, an automated browser never feeds it', () => {
   const src = read('../stage/space.js');
-  assert.match(src, /holdQuality\(\) \{ guardStage = 2; saidSlow = true; \}/);
+  assert.match(src, /holdQuality\(\) \{ qualityHeld = true; saidSlow = true; if \(guardStage\) setGuard\(0\); \}/);
   assert.match(src, /const dogOn = opt\.watchdog !== false && !\(typeof navigator !== 'undefined' && navigator\.webdriver\)/);
 });
 
@@ -125,11 +125,17 @@ test('review #3: a world fallen back for slowness rests, and a fallback keeps it
 // a window is slow when slow frames fill half its wall time, so a fast machine's few long frames (first-visit
 // compiles, uploads, a decoder starting) do not step it down for good, and a machine whose few slow frames take most
 // of the time does. Each long-frame case at 40 alignments of the long frames against the windows.
+// the step downs' times; the level is followed as space.js follows it (0 … 2, a step down at 2 is none)
 const runGuard = (frames, maxFps = null) => {
   const g = createFrameGuard();
-  let t = 0;
+  let t = 0, level = 0;
   const steps = [];
-  for (const dt of frames) { t += dt; if (g.feed(dt, maxFps)) steps.push(+t.toFixed(2)); }
+  for (const dt of frames) {
+    t += dt;
+    const v = g.feed(dt, maxFps, level);
+    if (v === 'down') { steps.push(+t.toFixed(2)); level = Math.min(2, level + 1); }
+    else if (v === 'up') level = Math.max(0, level - 1);
+  }
   return steps;
 };
 const steady = (fps, seconds) => Array(Math.round(fps * seconds)).fill(1 / fps);
@@ -171,5 +177,138 @@ test('the guard: 30 fps under a 30 fps cap never steps; 30 fps uncapped does; a 
   assert.ok(runGuard(steady(30, 12)).length >= 1);
   assert.deepEqual(runGuard([...steady(60, 7), 5, ...steady(60, 5)]), []);   // a hidden tab's 5 s
   const src = read('../stage/space.js');
-  assert.match(src, /guardStage < 2 && guard\.feed\(wallDt, maxFps\)/);
+  assert.match(src, /const v = guard\.feed\(wallDt, maxFps, guardStage\);/);
+});
+
+// ---- E1 (LPPM, 16 Dec 2026): the guard steps back up, with hysteresis ----------------------------
+// LPPM's slide 3 (four looping videos over a black world) held frames near 30 a second; the guard stepped 1, 0.7, 0.5
+// within about 5 s and kept 0.5 and half the dust for every later slide. Now: a window is down (slow frames fill half
+// of it), up-worthy (under 10 %) or neither; four good windows in a row step up, never sooner than 10 s after a step
+// down; a step down within 6 s of a step up backs the next step up off 30 s, then 120 s, then holds for good.
+// Each case runs the guard's verdicts against the level as space.js keeps it: [{ t, v, level }].
+function walk(segments, { maxFps = null, g = createFrameGuard() } = {}) {
+  let t = 0, level = 0;
+  const out = [];
+  for (const [ms, seconds] of segments) {
+    const dt = ms / 1000, end = t + seconds;
+    while (t < end - 1e-9) {
+      t += dt;
+      const v = g.feed(dt, maxFps, level);
+      if (v === 'down' && level < 2) level++;
+      else if (v === 'up' && level > 0) level--;
+      if (v) out.push({ t: +t.toFixed(2), v, level });
+    }
+  }
+  return { out, level, g };
+}
+test('E1: the guard steps back up after 4 good windows, not within 10 s of a step down', () => {
+  // 30 fps uncapped for 8 s: down at 6 s and 8 s (both windows after the 4 s warm-up are slow)
+  const { out, level } = walk([[33.3, 8], [16.7, 40]]);
+  const downs = out.filter((e) => e.v === 'down'), ups = out.filter((e) => e.v === 'up');
+  assert.equal(downs.length, 2, JSON.stringify(out));
+  assert.ok(ups.length === 2, JSON.stringify(out));
+  const lastDown = downs[1].t;
+  // the first step up: four good windows (8 s) have passed, and 10 s since the last step down
+  assert.ok(ups[0].t - lastDown >= 10 - 0.05, `first up ${ups[0].t} s, ${(ups[0].t - lastDown).toFixed(2)} s after the last down`);
+  assert.ok(ups[0].t - lastDown <= 12.1, `first up ${ups[0].t} s: no later than the window after the cool-down`);
+  // the second: four more good windows after the first (a step up starts the count again)
+  assert.ok(ups[1].t - ups[0].t >= 8 - 0.05 && ups[1].t - ups[0].t <= 8.1, JSON.stringify(ups));
+  assert.equal(level, 0);
+});
+test('E1: no step up while windows are not good (10 % or more of a window slow)', () => {
+  // three 16.7 ms frames, then a 40 ms one: the slow frame fills about 44 % of the time (not down, not good)
+  const cycle = [[16.7, 0.0501], [40, 0.04]];
+  const segs = [[33.3, 8]];
+  for (let i = 0; i < 300; i++) segs.push(...cycle);
+  const { out, level } = walk(segs);
+  assert.deepEqual(out.map((e) => e.v), ['down', 'down'], JSON.stringify(out));
+  assert.equal(level, 2);
+});
+test('E1: a step down within 6 s of a step up backs off 30 s, 120 s, then holds', () => {
+  // a machine fast at 0.5 and slow at 0.7: every step up brings the slowness back at once
+  const g = createFrameGuard();
+  let t = 0, level = 0;
+  const ups = [], downs = [];
+  const frameMs = () => (level >= 2 ? 16.7 : 40);
+  while (t < 400) {
+    const dt = frameMs() / 1000;
+    t += dt;
+    const v = g.feed(dt, null, level);
+    if (v === 'down' && level < 2) { level++; downs.push(+t.toFixed(2)); }
+    else if (v === 'up' && level > 0) { level--; ups.push(+t.toFixed(2)); }
+  }
+  // the first two downs: from 0 to 2; then each up (to 1) is followed by a down (back to 2) within 6 s
+  assert.equal(ups.length, 3, `ups ${JSON.stringify(ups)} downs ${JSON.stringify(downs)}`);
+  assert.equal(downs.length, 5, `downs ${JSON.stringify(downs)}`);
+  for (let i = 0; i < 3; i++) assert.ok(downs[i + 2] - ups[i] < 6, `up ${ups[i]} → down ${downs[i + 2]}`);
+  // the waits: 10 s after the first downs, then 30 s, then 120 s, then never again (400 s)
+  assert.ok(ups[0] - downs[1] >= 10 - 0.05 && ups[0] - downs[1] < 12.1, `first up ${ups[0]}`);
+  assert.ok(ups[1] - downs[2] >= 30 - 0.05 && ups[1] - downs[2] < 32.1, `second up ${ups[1]} after ${downs[2]}`);
+  assert.ok(ups[2] - downs[3] >= 120 - 0.05 && ups[2] - downs[3] < 122.1, `third up ${ups[2]} after ${downs[3]}`);
+  assert.equal(level, 2);
+});
+test('E1: one step up fails once, however many steps down follow it', () => {
+  // slow at 0 to start, fast at 1 and 2 until the guard is back at 0; from then on slow at 0 and 1, fast at 2
+  const g = createFrameGuard();
+  let t = 0, level = 0, probed = false;
+  const seen = [];
+  while (t < 120) {
+    const slow = level === 0 || (probed && level === 1);
+    const dt = (slow ? 40 : 16.7) / 1000;
+    t += dt;
+    const v = g.feed(dt, null, level);
+    if (v === 'down' && level < 2) level++;
+    else if (v === 'up' && level > 0) { level--; if (level === 0) probed = true; }
+    if (v) seen.push([+t.toFixed(2), v, level]);
+  }
+  // up to 0, then two steps down (to 1, to 2) within 6 s of it: one failed probe, so the next step up waits 30 s, not 120
+  const k = seen.findIndex(([, v, l]) => v === 'up' && l === 0);
+  assert.ok(k > 0 && seen[k + 1]?.[1] === 'down' && seen[k + 2]?.[1] === 'down', JSON.stringify(seen));
+  assert.ok(seen[k + 2][0] - seen[k][0] < 6, JSON.stringify(seen));
+  const next = seen[k + 3];
+  assert.ok(next && next[1] === 'up', JSON.stringify(seen));
+  const wait = next[0] - seen[k + 2][0];
+  assert.ok(wait >= 30 - 0.05 && wait < 32.1, `waited ${wait.toFixed(2)} s: ${JSON.stringify(seen)}`);
+});
+test('E1: LPPM slide 3: 8 s at 33 ms, then 60 s at 16.7 ms, ends at stage 0', () => {
+  const { out, level } = walk([[33.3, 8], [16.7, 60]]);
+  assert.equal(level, 0, JSON.stringify(out));
+  assert.ok(out.some((e) => e.v === 'down' && e.level === 2), JSON.stringify(out));
+});
+test('E1: a level of 0 never steps up, and a level of 2 never steps down', () => {
+  const g = createFrameGuard();
+  const verdicts = new Set();
+  for (let i = 0; i < 60 * 30; i++) verdicts.add(g.feed(1 / 60, null, 0));
+  assert.deepEqual([...verdicts], [null]);
+  const h = createFrameGuard();
+  const hv = new Set();
+  for (let i = 0; i < 3 * 30; i++) hv.add(h.feed(1 / 3, null, 2));
+  assert.deepEqual([...hv], [null]);
+});
+test('E1: reset() drops the window and the good count, not the warm-up', () => {
+  // at level 1 with no step down seen: three good windows (6, 8, 10 s), a reset, then four more (12 … 18 s)
+  const g = createFrameGuard();
+  let t = 0;
+  const ups = [];
+  for (let i = 0; i < 600; i++) { t += 1 / 60; if (g.feed(1 / 60, null, 1) === 'up') ups.push(+t.toFixed(2)); }
+  assert.deepEqual(ups, []);
+  g.reset();
+  for (let i = 0; i < 486; i++) { t += 1 / 60; if (g.feed(1 / 60, null, 1) === 'up') ups.push(+t.toFixed(2)); }
+  // the fourth good window after the reset (no second warm-up: that would put it at 22 s)
+  assert.ok(ups.length === 1 && ups[0] > 17.8 && ups[0] < 18.2, JSON.stringify(ups));
+});
+test('E1: space.js steps up and down through one setter; holdQuality holds at full; a rest starts a new window', () => {
+  const src = read('../stage/space.js');
+  assert.match(src, /if \(v === 'down' && guardStage < 2\) setGuard\(guardStage \+ 1\);/);
+  assert.match(src, /else if \(v === 'up' && guardStage > 0\) setGuard\(guardStage - 1\);/);
+  assert.match(src, /if \(opt\.guard !== false && !qualityHeld\)/);
+  assert.match(src, /qualityHeld = opt\.guard === 'hold'/);
+  // the watchdog is armed only at stage 2, and judges a step down afresh; a step up disarms it
+  assert.match(src, /if \(s > was\) dog\.reset\(performance\.now\(\) \/ 1000, \{ grace: 0 \}\);/);
+  // setPaused(false): the guard's window starts over beside the watchdog's
+  assert.match(src, /guard\.reset\(\); dog\.reset\(performance\.now\(\) \/ 1000\); frame\(\);/);
+  // Stage.vue marks the step on its root for the tools
+  const vue = read('../components/Stage.vue');
+  assert.match(vue, /e === 'guard'/);
+  assert.match(vue, /dataset\.stageGuard = String\(/);
 });

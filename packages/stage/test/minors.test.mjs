@@ -76,5 +76,5 @@ test('#14: the budget counts the density’s dust and says what it could not cou
 });
 
 test('#15: the watchdog starts its grace again when the world resumes', () => {
-  assert.match(read('../stage/space.js'), /else \{ getDelta\(\); srcPrev = null; dog\.reset\(performance\.now\(\) \/ 1000\); frame\(\); \}/);
+  assert.match(read('../stage/space.js'), /else \{ getDelta\(\); srcPrev = null; (guard\.reset\(\); )?dog\.reset\(performance\.now\(\) \/ 1000\); frame\(\); \}/);
 });

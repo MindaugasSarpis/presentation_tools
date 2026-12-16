@@ -118,7 +118,8 @@ const withVideos = CFG.videos !== false
 // under public/ the recorder's NN-plate.mp4 are served from (default videos,
 // false: none); `stage.platesRelease`: where they are pulled from, else the
 // videos addon's own release, in the chain the player builds for a clip.
-// `?stage-force`, `stage-plates=off`, `stage-motion` (and stage-post, stage-targets, stage-tier) in the address: stage/diagnose.js
+// `?stage-force`, `stage-plates=off`, `stage-motion` (and stage-post, stage-targets, stage-tier, stage-frame-delay,
+// stage-guard) in the address: stage/diagnose.js
 const OVERRIDES = typeof location !== 'undefined' ? stageOverrides(location) : {}
 const MOTION = OVERRIDES.motion || (CFG.motion === 'floor' ? 'floor' : 'respect')
 const PLATES = OVERRIDES.plates === false ? '' : platesDir(CFG.plates)
@@ -566,7 +567,7 @@ async function boot() {
       space: spaceDefOf,
       records: records?.records || records?.states || [],
       palette,
-      options: { ...OPTIONS, hero: CFG.hero, tier, ...(OVERRIDES.post === false ? { post: false } : {}), ...(OVERRIDES.targets ? { targets: OVERRIDES.targets } : {}), ...(OVERRIDES.frameDelay ? { frameDelay: OVERRIDES.frameDelay } : {}), ...(forced === 'stall' && !stallHeld ? { stallHold: STALL_HOLD_MS, stallHoldAfter: STALL.graceMs + 500 } : {}) },
+      options: { ...OPTIONS, hero: CFG.hero, tier, ...(OVERRIDES.post === false ? { post: false } : {}), ...(OVERRIDES.targets ? { targets: OVERRIDES.targets } : {}), ...(OVERRIDES.frameDelay ? { frameDelay: OVERRIDES.frameDelay } : {}), ...(OVERRIDES.guard !== undefined ? { guard: OVERRIDES.guard } : {}), ...(forced === 'stall' && !stallHeld ? { stallHold: STALL_HOLD_MS, stallHoldAfter: STALL.graceMs + 500 } : {}) },
       asset,
       // a builder's ctx.audio(): the stage's context and output once a gesture has unlocked it
       audio: () => (soundOn.value && audioUnlocked && !nav.isPresenter?.value ? { context: warmAudio(), out: stageOut(VOICES.level) } : null),
@@ -585,6 +586,7 @@ async function boot() {
         else if (e === 'flight') onFlight(detail)
         else if (e === 'slow') onSlow(detail)
         else if (e === 'heat') onHeat(detail)
+        else if (e === 'guard') { if (root.value) root.value.dataset.stageGuard = String(detail?.stage ?? 0); renderDebug() }   // the frame guard stepped (stage/guard.js), either way
         else if (e === 'fallback') failed = detail
         else if (e === 'stall-hold') { try { window.dispatchEvent(new CustomEvent('slidev-stage:stall-hold', { detail })) } catch {} }   // ?stage-force=stall, for the venue suite
         else if (e === 'shader-error') { events.shaderErrors++; events.lastShaderError = detail?.message || ''; renderDebug() }
@@ -844,7 +846,7 @@ const checkRunner = {
       if (!space || status.status !== 'running' || ctl.aborted) return none()
     }
     const sp0 = space, slide = checkSlide(), me = ++checkRuns   // a run started again supersedes this one
-    const guard0 = canvas.value?.__space?.guardStage ?? 0
+    const guard0 = canvas.value?.__space?.guardDowns ?? 0
     checking.value = true
     sp0.setMaxFps?.(null)
     sp0.setPost?.(OVERRIDES.post !== false)
@@ -864,7 +866,7 @@ const checkRunner = {
         times.push(now - last)
         last = now
       }
-      return { frames: times, tier, guardStepped: (canvas.value?.__space?.guardStage ?? 0) > guard0 }
+      return { frames: times, tier, guardStepped: (canvas.value?.__space?.guardDowns ?? 0) > guard0 }   // a step down, whatever came after it
     } finally {
       if (me === checkRuns) {
         checking.value = false
@@ -918,7 +920,10 @@ let still = false
 //   __stage.settle({ min, max }) → Promise<{ settled, engineSec, ms }>: resolves once the camera
 //                                has landed, nothing assembles and `min` engine-seconds have passed
 //                                since the last pose or step change (`max` wall-seconds at most)
-//   __stage.holdQuality()    the frame-rate guard keeps the full pixel ratio and dust
+//   __stage.holdQuality()    the frame-rate guard keeps the full pixel ratio and dust (it steps back to full
+//                            if it had stepped down, and neither it nor the watchdog steps again)
+//   __stage.frameDelay(ms)   every frame busy-waits ms from now (0: none), as ?stage-frame-delay does from boot:
+//                            for rehearsing the guard's steps down and back up
 //   __stage.fps(seconds)     → Promise<{ fps, engineSecPerSec }>, measured on the live page
 //   __stage.space / .probe / .hum   the engine's API, its render handles, the hum probe
 function probeState() {
@@ -993,6 +998,7 @@ const stageProbe = {
   settle,
   fps,
   holdQuality: () => canvas.value?.__space?.holdQuality(),
+  frameDelay: (ms) => { const p = canvas.value?.__space; if (p) p.frameDelay = ms; return p ? p.frameDelay : null },
   get space() { return space },
   get probe() { return canvas.value?.__space ?? null },
   hum: humProbe,
