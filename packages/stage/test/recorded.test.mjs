@@ -120,3 +120,43 @@ test('syncedVideo: a plate slide\'s current plate (the click\'s, as StagePlate p
   assert.match(read('../components/StagePlate.vue'), /const currentK = computed\(\(\) => \(index\.value === undefined \? null : index\.value \? plateFor\(index\.value, props\.slide, click\.value, isDead\) : 0\)\)/);
   assert.match(read('../components/Stage.vue'), /const videoOf = \(r, no\) => syncedVideo\(r, no, \{ plates: root\.value, doc: document \}\)/);
 });
+
+// Review S1: a click's plate starts at 0 on its click, but the tick steered it by the slide's origin (the music's
+// second at the slide's start, `at`): a click 20 s into the music asked a 6 s click plate for 18 s, seeked it to its end
+// and the click's change was never seen. A click's plate (data-click above 0) takes its own origin: the music's second
+// less the plate's own time when it is first seen playing (the click's second, however late that look came), kept while
+// it stays the one steered; the slide's own plate and a clip keep `at`.
+test('syncOrigin: a music-synced click plate counts from its click, not from the slide (review S1)', async () => {
+  const { syncOrigin } = await import('../stage/recorded.js');
+  const el = (click, t, paused = false) => ({ dataset: { click: String(click) }, currentTime: t, paused });
+  const at = 2;
+  // the review's case: the click 20 s into the music; the plate seen first 0.1 s in
+  const c1 = el(1, 0.1);
+  let s = syncOrigin(null, c1, 20.1, at);
+  assert.equal(s.el, c1);
+  assert.ok(Math.abs(s.at - 20) < 1e-9);
+  const onTime = slaveRate(c1.currentTime, 20.1, s.at);
+  assert.equal(onTime.seek, null);                                                     // on time: no seek
+  assert.ok(Math.abs(onTime.rate - 1) < 1e-9);
+  assert.equal(slaveRate(c1.currentTime, 20.1, at).seek.toFixed(1), '18.1');          // the slide's origin: past a 6 s plate's end
+  // kept while it is the one steered: the plate 1 s behind the music hurries, it is not seeked
+  c1.currentTime = 2.1;
+  s = syncOrigin(s, c1, 23.0, at);
+  assert.ok(Math.abs(s.at - 20) < 1e-9);
+  assert.ok(slaveRate(c1.currentTime, 23.0, s.at).rate > 1);
+  // the slide's own plate, and a clip (no data-click): the slide's origin
+  const c0 = el(0, 5);
+  assert.deepEqual(syncOrigin(s, c0, 7, at), { el: c0, at });
+  const clip = { currentTime: 3, paused: false };
+  assert.deepEqual(syncOrigin(null, clip, 5, at), { el: clip, at });
+  // not playing yet (held, loading): no origin until it plays; a click back and forward again takes a new one
+  const held = el(1, 0, true);
+  assert.deepEqual(syncOrigin(null, held, 30, at), { el: held, at: null });
+  s = syncOrigin(syncOrigin(s, c0, 40, at), el(1, 0.05), 41, at);
+  assert.ok(Math.abs(s.at - 40.95) < 1e-9);
+  assert.deepEqual(syncOrigin(s, null, 41, at), { el: null, at });
+  // Stage.vue's tick takes the origin from syncOrigin, on every look, and steers only with one
+  const vue = read('../components/Stage.vue');
+  assert.match(vue, /sync = syncOrigin\(sync, v, m, r\.sync\.at\)\n\s+if \(v && m != null && !v\.paused && sync\.at != null\) \{\n\s+const k = slaveRate\(v\.currentTime, m, sync\.at\)/);
+  assert.doesNotMatch(vue, /slaveRate\(v\.currentTime, m, r\.sync\.at\)/);
+});

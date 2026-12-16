@@ -566,3 +566,18 @@ test('loadPlateIndex: fetched once a page; a 404, junk or no answer is no index'
   _resetPlateIndex();
   assert.equal(plateIndexNow('/d/'), undefined);
 });
+
+// Review S1, the watchdog's hand-over: Stage.vue's plateFrom is the seconds since the slide was entered, and a click's
+// plate began on its click. Only the slide's own plate plays from there; a click's plate holds its settled world.
+test('fromEntry: over a running world the slide\'s own plate plays from `from`, a click\'s plate holds (review S1)', async () => {
+  const { fromEntry } = await import('../stage/fallback.js');
+  assert.deepEqual(fromEntry(0, 12.5), { from: 12.5 });
+  assert.deepEqual(fromEntry(0, -1), { from: 0 });
+  assert.deepEqual(fromEntry(1, 12.5), { hold: true });
+  assert.deepEqual(fromEntry(3, 0), { hold: true });
+  assert.deepEqual(fromEntry(null, 4), { from: 4 });
+  const src = read('../components/StagePlate.vue');
+  assert.match(src, /watch\(\(\) => props\.from, \(at\) => \{ if \(at != null && currentKey\.value != null\) \{ enterFrom\(currentKey\.value, at\); nextTick\(sync\) \} \}\)/);
+  assert.match(src, /if \(props\.from != null\) enterFrom\(key, props\.from\)/);
+  assert.match(src, /const enterFrom = \(key, at\) => \{ const e = fromEntry\(currentK\.value, at\); if \(e\.hold\) \{ hold\.add\(key\); sought\.delete\(key\); startAt = null \} else playFrom\(key, e\.from\) \}/);
+});

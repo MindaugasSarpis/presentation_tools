@@ -67,6 +67,12 @@ export function plateHeld({ ended, hold, sought, seeking, currentTime, duration 
   return !!(hold && sought && !seeking && Number.isFinite(duration) && duration > 0 && currentTime >= duration - 0.05);
 }
 
+// Where the current plate enters over a running world (StagePlate's `from`: Stage.vue's plateFrom, the seconds since the
+// slide was entered). The slide's own plate plays from there; a click's plate began on its click, which `from` does not
+// count from (review S1: the watchdog's hand-over on a click ran its plate from the slide's second, past its end), so
+// it holds its settled world, its last frame. k: the current plate's click. → { from } | { hold: true }
+export const fromEntry = (k, from) => (k ? { hold: true } : { from: Math.max(0, Number(from) || 0) });
+
 // `stage.plates` → the folder under public/ ('' when off), as stills.js reads `stage.stills`
 export function platesDir(cfg) {
   if (cfg === false || cfg === 'false' || cfg === null) return '';

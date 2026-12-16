@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, reactive, watch, watchEffect, nextTick, onMounted, onUnmounted } from 'vue'
 import { useNav } from '@slidev/client'
-import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow } from '../stage/fallback.js'
+import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow, fromEntry } from '../stage/fallback.js'
 
 // The recorded plate (stage/fallback.js): where the world cannot run and the
 // deck has its plates (slidev-stage-record --plate: NN-plate.mp4 beside the
@@ -244,17 +244,19 @@ watch([() => props.slide, click, currentK], ([n, c, k], [was, wasC, wasK]) => {
   if (how !== 'stay') enter(currentKey.value, how)
 })
 watch(() => props.covered, () => sync())
-watch(() => props.from, (at) => { if (at != null && currentKey.value != null) { playFrom(currentKey.value, at); nextTick(sync) } })
+watch(() => props.from, (at) => { if (at != null && currentKey.value != null) { enterFrom(currentKey.value, at); nextTick(sync) } })
 
 // an entry decision (like plateEntry's), not a hold let go once its seek is issued
 const playFrom = (key, at) => { hold.delete(key); sought.delete(key); startAt = [key, Math.max(0, at)] }
+// over a running world: the slide's own plate from `from`, a click's plate held at its settled world (fromEntry, review S1)
+const enterFrom = (key, at) => { const e = fromEntry(currentK.value, at); if (e.hold) { hold.add(key); sought.delete(key); startAt = null } else playFrom(key, e.from) }
 // the mount's entry, once the index is known: over a running world from `from`; at the deck's opening an
 // arrival; mounted mid-deck (a reload, a late fallback) or on a click's plate, the settled world
 function mountEntry() {
   entered = true
   const key = currentKey.value
   if (key != null) {
-    if (props.from != null) playFrom(key, props.from)
+    if (props.from != null) enterFrom(key, props.from)
     else if (plateEntry(null, props.slide) === 'hold' || currentK.value) hold.add(key)
   }
   nextTick(sync)
