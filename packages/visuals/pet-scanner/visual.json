@@ -3,7 +3,7 @@
   "version": "1.0.1",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "7ad2513a47eeb6e4548348477c11762904e7753c3b176c59259d6b9c508e4562",
+  "source": "4f146534b0b8de53d0fc560f198c970ed548bb918abe70935f526780623c2e43",
   "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). No third-party geometry.",
   "credit": "None needed: an original model, its text from the sources listed",

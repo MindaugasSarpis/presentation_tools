@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "00fd0afdafa30a19e43025b2536f766ce6b90637788bf36e53a5569b430f39e5",
+  "source": "4d9f4947d5d8a3f0e8d43297850c73b0784350ed4640690548d32ea396d35971",
   "id": "timepix-chip",
   "version": "1.0.1",
   "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
@@ -1528,6 +1528,18 @@
         ]
       }
     }
+  },
+  "lint": {
+    "allow": [
+      {
+        "rule": "part-count",
+        "why": "64 parts: the draft's 63 solid parts (the diagrams: the pulse graph, the chip family, the capsule, LHCb's modules, most of them pieces of those) and the module as one gltf-builder part; a step shows a few of its 18 toggles at a time"
+      },
+      {
+        "rule": "glare",
+        "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+      }
+    ]
   },
   "budget": {
     "parts": 63,

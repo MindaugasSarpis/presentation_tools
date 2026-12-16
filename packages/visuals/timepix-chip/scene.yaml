@@ -459,6 +459,11 @@ presets:
         - { part: cap_cabin, text: "Radiation in space" }
         - { part: velo_rail_r, text: "LHCb vertex detector" }
 
+lint:
+  allow:
+    - { rule: part-count, why: "64 parts: the draft's 63 solid parts (the diagrams: the pulse graph, the chip family, the capsule, LHCb's modules, most of them pieces of those) and the module as one gltf-builder part; a step shows a few of its 18 toggles at a time" }
+    - { rule: glare, why: "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow" }
+
 budget:
   parts: 63
   motions: 5

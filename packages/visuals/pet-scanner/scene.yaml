@@ -481,6 +481,11 @@ presets:
         - { part: housing, text: "PET/CT scanner" }
         - { part: solid_torso, text: "Patient" }
 
+lint:
+  allow:
+    - { rule: part-count, why: "77 parts: the body draft's 76 solid parts (the scanner, the bed, the patient twice, the syringe, the panel, the CT ring and two insets, most of them pieces of those) and the ring as one gltf-builder part; a step shows a few of its 21 toggles at a time" }
+    - { rule: glare, why: "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow" }
+
 budget:
   parts: 76
   motions: 5

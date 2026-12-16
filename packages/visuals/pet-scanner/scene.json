@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "7ad2513a47eeb6e4548348477c11762904e7753c3b176c59259d6b9c508e4562",
+  "source": "4f146534b0b8de53d0fc560f198c970ed548bb918abe70935f526780623c2e43",
   "id": "pet-scanner",
   "version": "1.0.1",
   "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
@@ -1452,6 +1452,18 @@
         ]
       }
     }
+  },
+  "lint": {
+    "allow": [
+      {
+        "rule": "part-count",
+        "why": "77 parts: the body draft's 76 solid parts (the scanner, the bed, the patient twice, the syringe, the panel, the CT ring and two insets, most of them pieces of those) and the ring as one gltf-builder part; a step shows a few of its 21 toggles at a time"
+      },
+      {
+        "rule": "glare",
+        "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+      }
+    ]
   },
   "budget": {
     "parts": 76,
