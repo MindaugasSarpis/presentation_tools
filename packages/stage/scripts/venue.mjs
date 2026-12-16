@@ -1408,18 +1408,25 @@ const PAGE_WATCH = () => {
 }
 // E11 (LPPM's harvest, rc.10): an iPhone opening straight onto a clip slide, no gesture yet on the page. iOS refuses a
 // play() without one, muted too (Low Power Mode); IPHONE_RULE gives the page that rule (presses: the events iOS starts
-// sound in). Opened on slide 3 (its clip autoplays): the clip is refused and stays stopped, the player marks
+// sound in; an element played within one may play again, as iOS keeps it). Opened on slide 3 (its clip autoplays): the clip is refused and stays stopped, the player marks
 // html[data-video-tap-to-play]; one → press starts the clip with its sound and is used up by it (still slide 3); the next
 // press is the deck's again. Run in the WebKit job too.
 const IPHONE_RULE = () => {
   let pressed = false
   const press = () => { pressed = true; const off = () => { pressed = false }; setTimeout(off, 0); requestAnimationFrame(off) }
   for (const t of ['keydown', 'pointerup', 'touchend', 'click', 'mouseup']) addEventListener(t, press, true)
-  const play = HTMLMediaElement.prototype.play
+  const play = HTMLMediaElement.prototype.play, unlocked = new WeakSet()
   window.__refusedClips = 0
+  window.__plays = []
   HTMLMediaElement.prototype.play = function (...a) {
-    if (!pressed && this.tagName === 'VIDEO') { window.__refusedClips++; return Promise.reject(new DOMException('play() with no press (the venue suite\'s iPhone rule)', 'NotAllowedError')) }
-    return play.apply(this, a)
+    // an element that has played within a press may play again (iOS keeps it unlocked: a new load does not lock it)
+    const refuse = !pressed && this.tagName === 'VIDEO' && !unlocked.has(this)
+    if (pressed && this.tagName === 'VIDEO') unlocked.add(this)
+    window.__plays.push(`${Math.round(performance.now())} ${this.tagName} ${this.muted ? 'muted' : 'sound'}${pressed ? ' in a press' : ''}${refuse ? ' REFUSED' : ''}`)
+    if (refuse) { window.__refusedClips++; return Promise.reject(new DOMException('play() with no press (the venue suite\'s iPhone rule)', 'NotAllowedError')) }
+    const p = play.apply(this, a)
+    p.catch((e) => window.__plays.push(`${Math.round(performance.now())} ${this.tagName} rejected ${e.name}`))
+    return p
   }
 }
 scenario('clip-tap-starts-on-cold-open', {}, async () => {
@@ -1432,7 +1439,7 @@ scenario('clip-tap-starts-on-cold-open', {}, async () => {
     const before = await clip()
     need(before && before.paused, `the clip plays without a press: ${JSON.stringify(before)}`)
     await page.keyboard.press('ArrowRight')
-    need(await until(async () => { const c = await clip(); return c && !c.paused && !c.muted && c.t > 0.1 }, 10000), `one press did not start the clip with its sound: ${JSON.stringify(await clip())}`)
+    need(await until(async () => { const c = await clip(); return c && !c.paused && !c.muted && c.t > 0.1 }, 10000), `one press did not start the clip with its sound: ${JSON.stringify(await clip())}; plays ${JSON.stringify(await page.evaluate(() => window.__plays))}, armed ${await page.evaluate(() => document.documentElement.dataset.videoTapToPlay ?? null)}`)
     await sleep(800)
     need(await slideNo(page) === 3, `the press that started the clip went on to slide ${await slideNo(page)}`)
     need(await page.evaluate(() => !document.documentElement.dataset.videoTapToPlay), 'the tap is still armed after it started the clip')

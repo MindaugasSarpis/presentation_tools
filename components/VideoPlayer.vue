@@ -413,7 +413,7 @@ async function enter() {
     if (!props.muted) v.muted = false
     rampVolume(v, targetVolume(), AUDIO_IN_MS)
     pausedOnSound(v, () => id === run)
-  }).catch(() => { try { v.volume = targetVolume() } catch {} ; if (id === run) tapToPlay(v) })
+  }).catch((err) => { try { v.volume = targetVolume() } catch {} ; if (id === run && refused(err)) tapToPlay(v) })
 }
 
 // (rc.10, E11) a start the browser refused: the next press on the page starts the clip, and is used up by it
@@ -433,10 +433,18 @@ function tapToPlay(v) {
   })
 }
 function untap() { disarmTap?.(); disarmTap = null; if (typeof document !== 'undefined') delete document.documentElement.dataset.videoTapToPlay }
-// Chromium lets a muted clip start without a gesture and pauses it the moment its sound is turned on: a start refused too
+// Chromium lets a muted clip start without a gesture and pauses it the moment its sound is turned on: a start refused
+// too, when the page has had no gesture yet (a pause after one is someone's: the presenter's P, a seek, the player's own)
 function pausedOnSound(v, still) {
-  setTimeout(() => { if (still() && v.paused && !v.ended && isActive.value) tapToPlay(v) }, 120)
+  if (props.muted || typeof navigator === 'undefined' || !navigator.userActivation || navigator.userActivation.hasBeenActive) return
+  let timer = 0
+  const off = () => { v.removeEventListener('pause', on); clearTimeout(timer) }
+  function on() { off(); if (still() && !v.ended && isActive.value && !navigator.userActivation.hasBeenActive) tapToPlay(v) }
+  v.addEventListener('pause', on)
+  timer = setTimeout(off, 300)   // the browser's pause comes as the sound is turned on, or not at all
 }
+// a play() the browser refused for want of a gesture (an AbortError is the page's own pause or a new source)
+const refused = (err) => err?.name === 'NotAllowedError'
 
 async function exit() {
   untap()
@@ -514,7 +522,7 @@ function syncPlayback() {
     video.play().then(() => {
       if (!props.muted) video.muted = false
       pausedOnSound(video, () => isActive.value)
-    }).catch(() => tapToPlay(video))
+    }).catch((err) => { if (refused(err)) tapToPlay(video) })
   } else {
     untap()
     video.pause()

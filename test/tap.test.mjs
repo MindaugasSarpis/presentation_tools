@@ -60,8 +60,12 @@ test('disarmed (the slide went, the player let go): no press is taken', () => {
 
 test('VideoPlayer arms it on a refused start and on a clip paused as its sound came on, in the audience window only', () => {
   const src = readFileSync(new URL('../components/VideoPlayer.vue', import.meta.url), 'utf8');
-  assert.match(src, /\.catch\(\(\) => \{ try \{ v\.volume = targetVolume\(\) \} catch \{\} ; if \(id === run\) tapToPlay\(v\) \}\)/);
-  assert.match(src, /\}\)\.catch\(\(\) => tapToPlay\(video\)\)/);
+  // only a refusal for want of a gesture: an AbortError is the page's own pause (the venue suite's P, a seek)
+  assert.match(src, /\.catch\(\(err\) => \{ try \{ v\.volume = targetVolume\(\) \} catch \{\} ; if \(id === run && refused\(err\)\) tapToPlay\(v\) \}\)/);
+  assert.match(src, /\}\)\.catch\(\(err\) => \{ if \(refused\(err\)\) tapToPlay\(video\) \}\)/);
+  assert.match(src, /const refused = \(err\) => err\?\.name === 'NotAllowedError'/);
+  // a clip paused as its sound came on is taken for a refusal only on a page with no gesture yet
+  assert.match(src, /if \(props\.muted \|\| typeof navigator === 'undefined' \|\| !navigator\.userActivation \|\| navigator\.userActivation\.hasBeenActive\) return/);
   assert.match(src, /if \(\$renderContext\.value !== 'slide' \|\| PRINTING \|\| !isActive\.value \|\| !v \|\| !v\.paused \|\| v\.ended\) return/);
   assert.match(src, /async function exit\(\) \{\n  untap\(\)/);
   assert.match(src, /onUnmounted\(\(\) => \{\n  unregisterClip\?\.\(\)\n  untap\(\)/);
