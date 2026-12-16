@@ -328,7 +328,7 @@ resolved). The schema enforces Scienced's limits on a spec that names `targets: 
 A spec change that passes 1–6 with no new warnings is merged on the checks alone. New
 primitives, looks, motions and engine code keep the xhigh review: the gate counts as code every
 `.js`/`.mjs` under `lib/engine/` but `checks/`, the shared libs the engine imports and
-`<VisualLabels>`, and sends to review, besides, retaken goldens, a `budget.*` number that rose or
+`<VisualLabels>`, and sends to review, besides, a change in its own checks, retaken goldens, a `budget.*` number that rose or
 was set and a `lint.allow` that grew since the last reviewed commit (`--reviewed --by --why`
 records the review).
 

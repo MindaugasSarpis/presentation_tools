@@ -13,8 +13,9 @@
 // per-part uniforms, the turn (uRot = Rz(roll) · Rx(tilt) · Ry(−C)) and the pins turned with it. busy: while it shows
 // and its data is not in, or before the sequence's busy time. The pins are sent (lib/pins.js) as the first look draws,
 // while it shows and its first part's level is over ½; they are not stops (the sphere turns under the camera).
-// A data file that has not come in after FETCH.timeoutMs (20 s) is given up: one warning, busy false, the unit stays
-// hidden (a hung fetch kept busy true while it showed nothing, as 2.0.0 did); a file that comes in later is dropped.
+// A data file that has not come in after FETCH.timeoutMs (20 s): one warning, and busy goes false, so shots and a
+// cover waiting on it stop waiting (2.0.0 stayed busy for as long as the fetch hung). If the file comes in later it is
+// drawn then, as 2.0.0 drew it (the sequence starts then, whole), and busy follows the sequence again.
 import { Group, Points, BufferGeometry, BufferAttribute, Vector3, Matrix3, Matrix4, ShaderMaterial, AdditiveBlending } from 'three'
 import { stepper, twinkleUniform } from 'slidev-addon-stage'
 import { pinEvents } from '../pins.js'
@@ -119,16 +120,14 @@ export function buildForming(scene, o = {}, ctx = {}, looks) {
     return fetch(ctx.asset('/' + String(src).replace(/^\//, ''))).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + src); return r.arrayBuffer() })
       .then((buf) => [k, decode(new Uint8Array(buf), i.layout, src)])
   }
-  let timer = null, settled = false
-  const ready = files.length ? Promise.all(files.map(fetchOne)) : Promise.resolve([])
-  const late = new Promise((_, reject) => {
-    if (!files.length) return
-    timer = setTimeout(() => reject(new Error(`its data (${files.map(([, i]) => i.file).join(', ')}) did not come in ${FETCH.timeoutMs / 1000} s`)), FETCH.timeoutMs)
+  let timer = null, waited = false   // waited: the data did not come in within FETCH.timeoutMs
+  if (files.length) {
+    timer = setTimeout(() => { if (!alive || loaded) return; waited = true; console.warn(`stage: ${scene.type}: its data (${files.map(([, i]) => i.file).join(', ')}) has not come in after ${FETCH.timeoutMs / 1000} s: not busy any more; drawn if it comes`) }, FETCH.timeoutMs)
     timer?.unref?.()   // Node (tests): a pending timer does not hold the process
-  })
-  Promise.race([ready, late]).then((got) => { if (!alive || settled) return; settled = true; draw(Object.fromEntries(got)); loaded = true })
-    .catch((e) => { if (settled) return; settled = true; failed = true; loaded = true; if (alive) console.warn(`stage: ${scene.type} failed`, e) })
-    .finally(() => clearTimeout(timer))
+  }
+  const ready = files.length ? Promise.all(files.map(fetchOne)) : Promise.resolve([])
+  ready.then((got) => { clearTimeout(timer); if (!alive) return; draw(Object.fromEntries(got)); loaded = true })
+    .catch((e) => { clearTimeout(timer); failed = true; loaded = true; console.warn(`stage: ${scene.type} failed`, e) })
 
   const write = () => {
     const ch = seq.out.channels
@@ -142,7 +141,7 @@ export function buildForming(scene, o = {}, ctx = {}, looks) {
 
   return {
     group: g, labels: [],
-    api: { busy: () => seq.out.shown && !failed && (!loaded || last == null || last < seq.busyUntil()) },
+    api: { busy: () => seq.out.shown && !failed && !(waited && !loaded) && (!loaded || last == null || last < seq.busyUntil()) },
     update(t, cam) {
       const dt = last == null ? 0 : Math.max(0, Math.min(0.25, t - last)); last = t
       shared.uTime.value = t
@@ -150,7 +149,7 @@ export function buildForming(scene, o = {}, ctx = {}, looks) {
       if (cam) { g.getWorldPosition(wp); shared.uFar.value = 1 - Math.min(1, Math.max(0, (wp.distanceTo(cam) - far.from) / far.over)) }
       // warm: its programs and buffers are made over the first frames after the data is in, hidden, not on arrival.
       // Far from the camera (another station's slide that left its step on) nothing of it is drawn.
-      g.visible = !failed && ((seq.out.shown && shared.uFar.value > 0.002) || (loaded && warm < 3))
+      g.visible = (seq.out.shown && shared.uFar.value > 0.002) || (loaded && !failed && warm < 3)
       if (loaded && !failed && warm < 3 && !seq.out.shown) warm++
       if (!loaded || failed) return
       seq.begin(t)

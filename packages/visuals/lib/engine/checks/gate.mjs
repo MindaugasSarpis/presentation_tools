@@ -26,6 +26,7 @@
 // since the commit the last review covered (`git.base`):
 //   - code changed: a .js/.mjs file in the unit other than the three-line specUnit builder.js; the engine's code
 //     (CODE below); the shared libs it imports and <VisualLabels>;
+//   - the gate's own checks changed (lib/engine/checks/);
 //   - a golden changed (golden/*.png: `visuals golden ID` retook it, so the golden check passes on it);
 //   - a budget.* number rose or was set (`--calibrate` writes budget.frameMs.proxy);
 //   - lint.allow grew (an entry that was not there, by rule, part and preset).
@@ -51,21 +52,22 @@ import { measureUnit, judgeProbe, judgeLeg, proxyOf, DISPLAY_MS, HANG_MS } from 
 export const ENGINE = join(ROOT, 'lib', 'engine');
 export const CHECKS = ['schema', 'compile', 'budget', 'probe', 'golden', 'lint'];
 // The code a spec unit runs, besides its own. Under lib/engine/: every .js and .mjs file (forms, looks, motions, the
-// stage targets stage.js and stage-forming.js, steps, sequence, scene, expr, labels, paths, the compiler, recipes.mjs,
-// the Scienced target), but the checks: lib/engine/checks/ judges a unit and draws nothing of it, and a change there
-// is engine code with its own tests and the xhigh review before a tag (routing.md); counting it would send every
-// unit to review for a change in what judges it. Recipe YAML is not counted either: what a recipe adds is in each
-// unit's compiled scene.json and lock, which the compile check holds to the committed bytes.
-// Then the package's shared libs the engine imports, and the labels component.
+// stage targets stage.js and stage-forming.js, steps, sequence, scene, expr, labels, paths, the compiler and what it
+// imports (tiers.mjs: the lock's tiers), recipes.mjs, the Scienced target), but the checks: lib/engine/checks/ judges
+// a unit and nothing outside it imports from there (the compiler's tier budgets are tiers.mjs). A change in the checks
+// is its own review reason (`CHECKS_CODE`: "the gate's own checks changed"), not "code changed". Recipe YAML is not
+// counted: what a recipe adds is in each unit's compiled scene.json and lock, which the compile check holds to the
+// committed bytes. Then the package's shared libs the engine imports, and the labels component.
 export const CODE = { engine: { exts: ['js', 'mjs'], except: ['checks'] }, shared: ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue'] };
 // the package root an engine folder sits in (packages/visuals for lib/engine)
 const packageOf = (engineDir) => dirname(dirname(engineDir));
-// what the gate asks git about: { code: [path | { dir, exts, except }], goldens: [{ dir, exts }] }
+// what the gate asks git about: { code: [path | { dir, exts, except }], goldens: [{ dir, exts }], checks: [{ dir, exts }] }
 export function reviewPaths(dir, engineDir) {
   const pkg = packageOf(engineDir);
   return {
     code: [...unitCode(dir), { dir: engineDir, ...CODE.engine }, ...CODE.shared.map((f) => join(pkg, f))],
     goldens: [{ dir: join(dir, 'golden'), exts: ['png'] }],
+    checks: [{ dir: join(engineDir, 'checks'), exts: ['js', 'mjs'] }],
   };
 }
 
@@ -253,6 +255,8 @@ export function reviewSince(dir, engineDir, prev, { git, reviewed, raw, parse })
   if (code == null) return { reasons: reviewed ? [] : [`the reviewed commit ${base.slice(0, 12)} is not in this checkout`], base: reviewed ? head : base, head };
   const reasons = [];
   if (code.length) reasons.push(`code changed since ${base.slice(0, 12)}: ${code.join(', ')}`);
+  const checks = git.changedSince(base, paths.checks) || [];
+  if (checks.length) reasons.push(`the gate's own checks changed since ${base.slice(0, 12)} (what judged this unit is not what the review saw): ${checks.join(', ')}`);
   const goldens = git.changedSince(base, paths.goldens) || [];
   if (goldens.length) reasons.push(`goldens changed since ${base.slice(0, 12)} (the golden check passes on what was retaken: look at them): ${goldens.join(', ')}`);
   // scene.yaml as the review saw it
@@ -269,7 +273,7 @@ export function reviewSince(dir, engineDir, prev, { git, reviewed, raw, parse })
     if (!had.has(allowKey(a))) reasons.push(`lint.allow grew since ${base.slice(0, 12)}: ${a?.rule}${a?.part ? ` (part ${a.part})` : ''}${a?.preset ? ` (preset ${a.preset})` : ''}: "${a?.why ?? ''}"`);
   }
   if (!reasons.length) return { reasons: [], base: head, head };
-  return { reasons: reviewed ? [] : reasons, cleared: reviewed ? reasons : [], base: reviewed ? head : base, head, changed: [...code, ...goldens] };
+  return { reasons: reviewed ? [] : reasons, cleared: reviewed ? reasons : [], base: reviewed ? head : base, head, changed: [...code, ...checks, ...goldens] };
 }
 
 export async function gateUnit(dir, { render = true, reviewed = null, bin = join(ROOT, 'bin', 'visuals.mjs'), run = runVisuals(bin), engineDir = ENGINE, git = gitOps(dir), now = new Date(), write = true, tiers = null, calibrate = false } = {}) {

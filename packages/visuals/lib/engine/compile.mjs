@@ -33,7 +33,7 @@ import { SpecError } from './expr.js'
 import { isFile, decode } from './inputs.js'
 import { cacheDir, cachedName, ensure } from '../data.mjs'
 import { expandRecipes, nameRecipe } from './recipes.mjs'
-import { engineTiers } from './checks/budget.mjs'
+import { engineTiers } from './tiers.mjs'
 
 export const SPEC_FILES = ['scene.json', 'scene.lock.json', 'visual.json']
 export const EMBED_LIMIT = 256 * 1024   // an input up to this size is written into scene.json

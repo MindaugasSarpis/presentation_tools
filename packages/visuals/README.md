@@ -428,7 +428,11 @@ A spec has:
   cache by the compiler (`visuals compile` fetches it), fetched by the stage
   as the builder starts, listed in `visual.json`'s `data`. Its header and its
   records are input paths: `earth.head.inst`, `earth.records`.
-- `params`: the object's fields a talk may set, with their defaults.
+- `params`: the object's fields a talk may set, with their defaults. Where a default is a colour, a deck's
+  hex, integer or CSS colour name is taken, anything else is the default.
+- `off`: what a deck's `null` or `false` means for a param whose default is an object or a list (an
+  off-switch: lhc-fcc-rings' `turn: { deg: 0 }`, globe's `arcs: []`); without an entry, `null` or `false`
+  takes the default.
 - `let`: named values worked out from params and inputs.
 - `frame`: how an input's 2D `[u, v]` becomes the object's frame
   (`{ east: x, north: -z, scale }`), or a sphere (`{ sphere: { radius,
@@ -759,10 +763,12 @@ checks alone, with no xhigh review. `needsReview` is true when:
 - a lint warning is not allowed;
 - since `git.base`, the commit the last review covered:
   - code changed: a `.js`/`.mjs` file in the unit other than the three-line `specUnit` `builder.js`; any
-    `.js`/`.mjs` file under `lib/engine/` but `lib/engine/checks/` (they judge a unit and draw nothing of it;
-    a change there is reviewed as engine code before a tag); `lib/grains.js`, `lib/pins.js`,
+    `.js`/`.mjs` file under `lib/engine/` but `lib/engine/checks/` (the compiler and what it imports
+    included: `lib/engine/tiers.mjs`, the lock's tier budgets); `lib/grains.js`, `lib/pins.js`,
     `lib/defaults.js`, `lib/view.js`; `components/VisualLabels.vue`. Recipe YAML is not code here: what a
     recipe adds is in the unit's compiled files, which the compile check holds to their bytes;
+  - the gate's own checks changed (`lib/engine/checks/`: what judged the unit is not what the review saw;
+    nothing outside the checks imports from there, a test holds it);
   - a golden changed (`golden/*.png`: retaken with `visuals golden ID`, the golden check passes on it);
   - a `budget.*` number rose or was set (`--calibrate` sets `budget.frameMs.proxy`);
   - `lint.allow` grew (an entry by rule, part and preset that was not there).

@@ -4,13 +4,9 @@
 //   engineTiers() → [300000, 160000, 60000, 30000]   the grains one builder may draw at tiers 0..3
 //   checkBudget(spec, lock, engineTiers) → { status: pass|fail, problems: [string], notes: [string], tiers, grains, drawCalls }
 //
-// The tier budgets are the stage's own, read from slidev-addon-stage's stage/budget.js FORM_BUDGET
-// (packages/stage/stage/budget.js:14, "clock.js BUDGETS: the grains one builder may draw, by tier"; the stage's
-// test/budget.test.mjs holds it to clock.js:98 BUDGETS, the ctx.budget a builder gets). Not copied here: a change
-// in the stage moves the gate with it.
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+// The tier budgets are the stage's own (lib/engine/tiers.mjs engineTiers, engine code the compiler shares; re-exported
+// here). Not copied: a change in the stage moves the gate with it.
+export { engineTiers } from '../tiers.mjs';
 
 export const TIERS = ['0', '1', '2', '3'];
 // a part of these forms is HTML (drawn by <VisualLabels>), not grains: no draw call
@@ -18,19 +14,6 @@ export const HTML_FORMS = new Set(['glyph-panel', 'label']);
 // the look a grain part draws with when it names none (§3.3: the soft additive disc, lib/grains.js PLACE)
 export const DEFAULT_LOOK = 'grains';
 
-export async function engineTiers() {
-  let file;
-  try {
-    // the package exports only its entry points; its package.json is exported, and stage/budget.js sits beside it
-    const pkg = createRequire(import.meta.url).resolve('slidev-addon-stage/package.json');
-    file = join(dirname(pkg), 'stage', 'budget.js');
-    const { FORM_BUDGET } = await import(pathToFileURL(file).href);
-    if (!Array.isArray(FORM_BUDGET) || FORM_BUDGET.length !== TIERS.length || !FORM_BUDGET.every((n) => Number.isFinite(n) && n > 0)) throw new Error(`FORM_BUDGET is ${JSON.stringify(FORM_BUDGET)}`);
-    return FORM_BUDGET.slice();
-  } catch (e) {
-    throw new Error(`the engine's tier budgets could not be read from slidev-addon-stage's stage/budget.js${file ? ` (${file})` : ''}: ${e.message}`);
-  }
-}
 
 // the looks a scene's parts draw with: one draw call each (§3.3); a `builder` part draws its own besides
 export function looksInUse(spec) {

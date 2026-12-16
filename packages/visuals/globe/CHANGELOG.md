@@ -16,7 +16,7 @@ The scene as a spec (`scene.yaml`, the visual engine: `lib/engine/`), the third 
 - The recipes `sequence-light` and `packets-on-arcs` (`lib/engine/recipes/`) are these parts as fragments; globe keeps them written out, since under `rng: shared` its ends are drawn between its institutes and its sparks (with `rng: part` the recipes give the same grains: `test/recipes-globe.test.mjs`).
 - The group is named `globe:<name>` and counts its grains (`userData.grains`), as the engine's other units.
 - A deck's fields as 2.0.0 took them: `color`, `hot` and `lit` may be hex, an integer or a CSS colour name (three's `Color`); anything else is the default, where the first engine build drew nothing (it threw inside the data's fetch). `arcs: null` or `arcs: false` draws no arcs, as 2.0.0's `o.arcs || []` (the spec's `off.arcs: []`). Tested frame by frame against 2.0.0's builder.
-- A data file that has not come in after 20 s is given up: one warning, `busy` false, the globe hidden (2.0.0 stayed busy, showing nothing, for as long as the fetch hung).
+- A data file that has not come in after 20 s: one warning and `busy` false, so shots and a cover stop waiting (2.0.0 stayed busy for as long as the fetch hung). If it comes in later the globe is drawn then, as 2.0.0 drew it (tested frame by frame).
 - Changed exports: `T` is gone (above); `layout(o)` is new, `{ params, vars, anchors }`.
 
 ## 2.0.0 (15 Dec 2026)

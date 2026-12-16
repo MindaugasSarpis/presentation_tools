@@ -44,7 +44,8 @@ written only for something no primitive, look, motion or recipe can do yet.
 - no code changed since the last reviewed commit: the unit's `builder.js` is the three-line
   `specUnit` form, and nothing changed in the engine's `.js` and `.mjs` files under `lib/engine/`
   (its `checks/` aside), in `lib/grains.js`, `lib/pins.js`, `lib/defaults.js`, `lib/view.js` or in
-  `components/VisualLabels.vue`.
+  `components/VisualLabels.vue`;
+- the gate's own checks (`lib/engine/checks/`) did not change since the last reviewed commit.
 
 The review is recorded with `visuals gate ID --reviewed --by <role> --why <text>`.
 

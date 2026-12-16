@@ -279,7 +279,8 @@ async function unitDir({ yaml = join(FIX, 'clean', 'scene.yaml'), base = 'c0ffee
 }
 // a stand-in for gitOps: what changed in the code and in the goldens, and scene.yaml at the base
 // (scene.yaml at the base: `yaml`, else the unit's as it is now)
-const gitAt = (head, changed = [], { goldens = [], yaml = null } = {}) => ({ head: () => head, changedSince: (base, paths) => (paths.some((x) => x?.exts?.includes('png')) ? goldens : changed), show: (base, path) => yaml ?? readFileSync(path, 'utf8') });
+const isChecks = (paths) => paths.some((x) => typeof x?.dir === 'string' && x.dir.endsWith('/checks'));
+const gitAt = (head, changed = [], { goldens = [], checks = [], yaml = null } = {}) => ({ head: () => head, changedSince: (base, paths) => (paths.some((x) => x?.exts?.includes('png')) ? goldens : isChecks(paths) ? checks : changed), show: (base, path) => yaml ?? readFileSync(path, 'utf8') });
 const opts = (o = {}) => ({ engineDir: COMPILER, tiers: TIERS, git: gitAt('c0ffee'), now: new Date('2026-12-16T12:00:00Z'), ...o });
 
 test('gate: a clean spec unit with every check run passes and needs no review', async () => {
@@ -411,6 +412,9 @@ test('gate: since the reviewed commit, retaken goldens, a budget that rose or wa
   const g = await gateUnit(await unitDir(), opts({ run, git: gitAt('beef01', [], { goldens: ['packages/visuals/clean-rings/golden/look.png'], yaml: then }) }));
   assert.deepEqual(g.review.reasons, ['goldens changed since c0ffee (the golden check passes on what was retaken: look at them): packages/visuals/clean-rings/golden/look.png']);
   assert.equal(g.git.base, 'c0ffee', 'the base stays until the review');
+  // the gate's own checks changed
+  const c = await gateUnit(await unitDir(), opts({ run, git: gitAt('beef01', [], { checks: ['packages/visuals/lib/engine/checks/lint.mjs'], yaml: then }) }));
+  assert.deepEqual(c.review.reasons, ['the gate\'s own checks changed since c0ffee (what judged this unit is not what the review saw): packages/visuals/lib/engine/checks/lint.mjs']);
   // a budget that rose (proxy 4 → 5), one set (no grains at the base), one that fell (drawCalls 3 → 2: fine)
   const older = then.replace('proxy: 5', 'proxy: 4').replace(/grains: 40000,? ?/, '').replace('drawCalls: 2', 'drawCalls: 3');
   assert.notEqual(older, then);
@@ -471,7 +475,7 @@ test('gate: a builder.js in the three-line specUnit form is not code; any other 
   cpSync(join(COMPILER, 'compile.mjs'), join(engine, 'compile.mjs')); cpSync(join(COMPILER, 'scene.schema.json'), join(engine, 'scene.schema.json'));
   const shared = ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue'].map((f) => join(pkg, f));
   let asked = null;
-  const spy = { head: () => 'c0ffee', changedSince: (base, paths) => { if (!paths[0]?.exts?.includes('png')) asked = paths; return []; }, show: () => null };
+  const spy = { head: () => 'c0ffee', changedSince: (base, paths) => { if (!paths[0]?.exts?.includes('png') && !isChecks(paths)) asked = paths; return []; }, show: () => null };
   await gateUnit(d, opts({ render: false, engineDir: engine, git: spy }));
   assert.deepEqual(asked, [join(d, 'builder.js'), { dir: engine, exts: ['js', 'mjs'], except: ['checks'] }, ...shared]);
   const spec = await unitDir();
@@ -501,7 +505,7 @@ test('gitOps in a real repository: every engine .js/.mjs (looks.js as well as lo
   const repo = tmp(), sh = (...a) => { const r = spawnSync('git', a, { cwd: repo, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
   const put = (f, text = `// ${f}\n`) => { mkdirSync(dirname(join(repo, f)), { recursive: true }); writeFileSync(join(repo, f), text); };
   const P = 'packages/visuals';
-  for (const f of ['lib/engine/looks.js', 'lib/engine/looks/crisp.js', 'lib/engine/stage.js', 'lib/engine/recipes.mjs', 'lib/engine/checks/gate.mjs', 'lib/engine/recipes/clip-handoff.yaml',
+  for (const f of ['lib/engine/looks.js', 'lib/engine/looks/crisp.js', 'lib/engine/stage.js', 'lib/engine/recipes.mjs', 'lib/engine/checks/gate.mjs', 'lib/engine/checks/budget.mjs', 'lib/engine/recipes/clip-handoff.yaml',
     'lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'lib/data.mjs', 'components/VisualLabels.vue', 'components/VisualPin.vue',
     'unit/scene.yaml', 'unit/golden/look.png', 'unit/golden/labels.json']) put(`${P}/${f}`);
   put(`${P}/unit/builder.js`, "import scene from './scene.json'\nimport { specUnit } from '../lib/engine/stage.js'\nexport const { install, VERSION, layout } = specUnit(scene)\n");
@@ -514,6 +518,12 @@ test('gitOps in a real repository: every engine .js/.mjs (looks.js as well as lo
   // the checks, recipe YAML, a component other than <VisualLabels>, lib/data.mjs: not code here
   put(`${P}/lib/engine/checks/gate.mjs`, '// changed\n'); put(`${P}/lib/engine/recipes/clip-handoff.yaml`, 'x: 1\n'); put(`${P}/components/VisualPin.vue`, '<!-- -->\n'); put(`${P}/lib/data.mjs`, '// changed\n');
   assert.deepEqual(git.changedSince(base, paths.code), []);
+  // the checks are asked apart: their own review reason
+  assert.deepEqual(git.changedSince(base, paths.checks), [`${P}/lib/engine/checks/gate.mjs`]);
+  // the engine's tier budgets live in lib/engine/tiers.mjs (the compiler imports them): code
+  put(`${P}/lib/engine/tiers.mjs`);
+  assert.deepEqual(git.changedSince(base, paths.code), [`${P}/lib/engine/tiers.mjs`]);
+  rmSync(join(repo, P, 'lib/engine/tiers.mjs'));
   // looks.js beside looks/ (the old pathspec lib/engine/looks missed it), a new form (untracked), a shared lib gone, the labels component
   put(`${P}/lib/engine/looks.js`, '// changed\n'); put(`${P}/lib/engine/forms/new.js`); rmSync(join(repo, P, 'lib/pins.js')); put(`${P}/components/VisualLabels.vue`, '<!-- changed -->\n');
   assert.deepEqual(git.changedSince(base, paths.code), [`${P}/components/VisualLabels.vue`, `${P}/lib/engine/forms/new.js`, `${P}/lib/engine/looks.js`, `${P}/lib/pins.js`]);
@@ -546,4 +556,10 @@ test('gate end to end on a copy of lhc-fcc-rings (--no-render): the real compile
   // a hand edit of visual.json fails the compile check; so does a missing scene.json
   const v = JSON.parse(readFileSync(join(d, 'visual.json'), 'utf8')); v.presets.look.dist += 1; writeFileSync(join(d, 'visual.json'), JSON.stringify(v, null, 2) + '\n');
   assert.match((await gateUnit(d, { render: false, engineDir: ENGINE, git: gitAt('c0ffee'), write: false })).checks.compile.summary, /the committed visual\.json is not what the compiler gives/);
+});
+
+test('nothing outside lib/engine/checks/ imports from it but the gate verb: the checks judge a unit, they do not make it', () => {
+  const r = spawnSync('git', ['grep', '-n', '-E', "from '\\./checks/|from '\\.\\./checks/|engine/checks/", '--', 'lib', 'components', 'index.js', '*/builder.js'], { cwd: ROOT, encoding: 'utf8' });
+  const lines = r.stdout.split('\n').filter((l) => l && !l.startsWith('lib/engine/checks/') && /import/.test(l));
+  assert.deepEqual(lines, []);
 });
