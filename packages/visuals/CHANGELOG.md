@@ -5,6 +5,8 @@
 - The visual engine (`lib/engine/`, design `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md` §3–§5): a stage visual as a spec, `<id>/scene.yaml`, checked against `lib/engine/scene.schema.json`. The forms (`polylines`, `disc-fill`, `ring`, `column`, `cluster`) are pure JS, so the stage and Node draw the same grains. The stage target (`specUnit(scene)`) makes a unit's builder in three lines. Path generators: `ease-out`, `dolly`, `orbit`, `journey`.
 - `visuals compile ID… | --all [--check]`: scene.yaml → `scene.json` (what the builder imports), `scene.lock.json` (every part's grains at tiers 0–3 by sha256, a golden with no GPU) and a generated `visual.json`. `visuals validate` flags a spec unit whose files were compiled from another scene.yaml.
 - `lhc-fcc-rings` 1.0.1: the first spec unit, the same grains as 1.0.0 bit for bit and frames byte for byte the same as its goldens (its CHANGELOG).
+- The engine's form `tower-field`, look `tower`, motion `rise`; timelines with groups by class (`<part>.where(class=a|b)`, `stagger`, `hold`, `ease: smooth`); `labels` (one, each item or row, a legend) drawn by the new `<VisualLabels of unit>`, their boxes written by `visuals shot` to `golden/labels.json` for the gate's lint.
+- `pentaquark-channels` 1.0.1: a spec, the same grains as 1.0.0 bit for bit; `<PentaquarkChannelLabels>` is `<VisualLabels>` with the same props (its CHANGELOG).
 
 ## 0.9.0 (16 Dec 2026)
 

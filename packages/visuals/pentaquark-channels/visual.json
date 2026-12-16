@@ -2,7 +2,7 @@
   "id": "pentaquark-channels",
   "version": "1.0.1",
   "spec": "scene.yaml",
-  "source": "709987ec88e65e3a12055a1b47b8781c92203142cde737a2144c5aa2288ab071",
+  "source": "880b4cb236dafd539e2f227948f3e33058a377c35cbeb86b45983ec5e16806eb",
   "title": "The b-hadron decay channels in which hidden-charm pentaquarks are, or could be, searched for: a field of towers, height and colour by status",
   "builders": [
     "pentaquark-channels"
@@ -140,7 +140,8 @@
     "drawCalls": 1,
     "frameMs": {
       "weak": 3,
-      "strong": 3
+      "strong": 3,
+      "proxy": 72
     },
     "notes": "About 105 000 grains at tier 0 and tier 1; a weaker tier draws its budget's share of them (60 000, 30 000). One draw call, no texture."
   },
