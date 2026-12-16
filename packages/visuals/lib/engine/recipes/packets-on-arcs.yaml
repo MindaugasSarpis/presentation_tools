@@ -1,0 +1,69 @@
+# packets-on-arcs: arcs from one place to others, lifted off a sphere, with packets of light travelling on them, and
+# a node at each solid arc's far end that pulses as a packet lands (design §3.8; globe's projects going out of
+# Vilnius). Two parts: an `arc` part (tracks and packets, look glow) and an `arc-ends` part. The arc part gives the
+# pins `arc<k>` (an arc's highest point) and `to<k>` (its far end). Both run on a sequence clock a step `run`s, and
+# come up with its fade (`<clock>.fade`) (sequence.js): the spec names the clock in `sequence.clocks` and passes it here.
+# globe 2.0.1 writes these two parts out (its random stream draws its sparks between them); with `rng: part` this
+# recipe gives the same grains (test/recipes-globe.test.mjs).
+recipe: packets-on-arcs
+description: an arc part (tracks, packets on the solid arcs, dashes drifting on the dashed) and a node at each solid arc's end, on a sequence clock
+params:
+  id:
+    description: the arc part's id
+    default: arcs
+    schema: { type: string, pattern: '^[a-z][a-z0-9_]{0,39}$' }
+  ends:
+    description: the ends part's id
+    default: ends
+    schema: { type: string, pattern: '^[a-z][a-z0-9_]{0,39}$' }
+  from:
+    description: "where the arcs leave from: [lon, lat] or a $param"
+    required: true
+  arcs:
+    description: "the arcs: [{ to, lift?, side?, dash?, delay?, travel?, period?, tail? }] or a $param"
+    required: true
+  clock:
+    description: the sequence clock the arcs run on (a name in sequence.clocks that a step runs)
+    required: true
+    schema: { type: string, pattern: '^[a-z][a-z0-9_]*$' }
+  role:
+    description: the parts' role
+    default: principle
+    schema: { enum: [principle, context] }
+  track:
+    description: "{ per, min, max, dash, tiers }: a track's grains"
+    default: { tiers: [1, 1, 0.7, 0.5] }
+  packets:
+    description: "{ count, tiers }: a packet's grains"
+    default: { count: 70, tiers: [1, 1, 0.75, 0.5] }
+  size: { description: "a track's and a packet's width (a $param or a number)" }
+  core: { description: "an end's core, px" }
+  colors: { description: "{ base, hot, lit }" }
+  note: { description: "the arc part's note", schema: { type: string } }
+  endsNote: { description: "the ends part's note", schema: { type: string } }
+fragment:
+  parts:
+    - id: '%id'
+      role: '%role'
+      form: arc
+      look: glow
+      note: '%note'
+      channels: { level: '%{clock}.fade', clock: '%clock' }
+      thin: false
+      from: '%from'
+      arcs: '%arcs'
+      track: '%track'
+      packets: '%packets'
+      size: '%size'
+      colors: '%colors'
+    - id: '%ends'
+      role: '%role'
+      form: arc-ends
+      look: glow
+      note: '%endsNote'
+      channels: { level: '%{clock}.fade', clock: '%clock' }
+      thin: false
+      from: '%from'
+      arcs: '%arcs'
+      core: '%core'
+      colors: '%colors'

@@ -1,0 +1,85 @@
+# sequence-light: places lighting one after another outward from a hub, the last after the others, and a spark
+# flying from the hub to each as it lights (design §3.8; globe's institutes lighting from CERN, Vilnius last). Two
+# parts: a `nodes` part (look glow: a core, a halo and the ring it throws) and a `sparks` part that flies to it. Both
+# run on a forming sequence's clock (sequence.js): the spec names that clock in `sequence.clocks` and passes it here.
+# globe 2.0.1 writes these two parts out (its random stream draws its arcs' ends between them); with `rng: part` this
+# recipe gives the same grains (test/recipes-globe.test.mjs).
+recipe: sequence-light
+description: a nodes part lighting outward from a hub, the last after the others, and a sparks part flying to each as it lights, on a sequence clock
+params:
+  id:
+    description: the nodes part's id
+    default: nodes
+    schema: { type: string, pattern: '^[a-z][a-z0-9_]{0,39}$' }
+  sparks:
+    description: the sparks part's id
+    default: sparks
+    schema: { type: string, pattern: '^[a-z][a-z0-9_]{0,39}$' }
+  from:
+    description: "the places: an input path to a list of { p: [lon × per, lat × per], n?, <last field>?, i? }"
+    required: true
+    schema: { type: string }
+  clock:
+    description: the sequence clock the lighting runs on (a name in sequence.clocks)
+    required: true
+    schema: { type: string, pattern: '^[a-z][a-z0-9_]*$' }
+  level:
+    description: the channel the parts come up with (rise, reveal, …)
+    default: rise
+    schema: { type: string }
+  dim: { description: "the channel that dims the nodes but the last (dim)", schema: { type: string } }
+  lit: { description: "the channel that gains the last node's beacon (lit)", schema: { type: string } }
+  role:
+    description: the parts' role
+    default: principle
+    schema: { enum: [principle, context] }
+  per: { description: "the places' degrees × per (the form's default: 1)" }
+  hub: { description: "the hub, [lon, lat] or a $param (null: the first place a name of which matches `match`)" }
+  match: { description: "a pattern a hub's name matches (the form's default: CERN)" }
+  at: { description: "the hub when none is given or matched, [lon, lat]" }
+  span: { description: "s over which the places light (a $param or a number)" }
+  power: { description: "the lighting's pace by rank: span · (k / (N − 1)) ^ power" }
+  last: { description: "{ field, after }: the place lit last, `after` s after the span" }
+  cluster: { description: "{ radius, offset, step }: a place's several grains" }
+  core: { description: "a node's core, px" }
+  beacon: { description: "the last node's beacon period, s" }
+  colors: { description: "{ base, hot, lit }" }
+  gain:
+    description: "the sparks' alpha (0: no sparks)"
+    default: 0.75
+  tiers:
+    description: the sparks' count factor at tiers 0..3
+    default: [1, 1, 0.75, 0.5]
+  note: { description: "the nodes part's note", schema: { type: string } }
+  sparksNote: { description: "the sparks part's note", schema: { type: string } }
+fragment:
+  parts:
+    - id: '%id'
+      role: '%role'
+      form: nodes
+      look: glow
+      note: '%note'
+      channels: { level: '%level', clock: '%clock', dim: '%dim', lit: '%lit' }
+      thin: false
+      from: '%from'
+      per: '%per'
+      hub: '%hub'
+      match: '%match'
+      at: '%at'
+      span: '%span'
+      power: '%power'
+      last: '%last'
+      cluster: '%cluster'
+      core: '%core'
+      beacon: '%beacon'
+      colors: '%colors'
+    - id: '%sparks'
+      role: '%role'
+      form: sparks
+      look: glow
+      note: '%sparksNote'
+      channels: { level: '%level', clock: '%clock' }
+      of: '%id'
+      gain: '%gain'
+      tiers: '%tiers'
+      colors: '%colors'

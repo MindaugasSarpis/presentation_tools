@@ -13,6 +13,7 @@ The scene as a spec (`scene.yaml`, the visual engine: `lib/engine/`), the third 
 - The gate (`visuals gate globe`): schema, compile, budget, probe, golden and lint pass. The probe: 60 fps on d3d12 at tier 0 (capped by the display); on llvmpipe at tier 2 a mean of 47.7 ms a frame, 50 ms at worst over the presets (2.0.0's notes: 19.5 to 21.5 fps), so `budget.frameMs.proxy` is 63 ms (`--calibrate`).
 - `visual.json`: the bake writes `globe-2.0.0.bin` by its name (2.0.0: `globe-{version}.bin`): 2.0.1 draws 2.0.0's file. The Scienced export's grains are unchanged; its three pins moved because the glb names the version (`globe@2.0.1`): with the version set back to 2.0.0 it gives 2.0.0's pins.
 - Lint: the context parts (the Earth and its limb) carry 97.6 % of the grains; allowed in `lint.allow`, with its reason (2.0.0's picture, kept). The context-bright rule cannot run: the parts' colours are `colors` blocks and the groups', which the lint does not read.
+- The recipes `sequence-light` and `packets-on-arcs` (`lib/engine/recipes/`) are these parts as fragments; globe keeps them written out, since under `rng: shared` its ends are drawn between its institutes and its sparks (with `rng: part` the recipes give the same grains: `test/recipes-globe.test.mjs`).
 - The group is named `globe:<name>` and counts its grains (`userData.grains`), as the engine's other units.
 
 ## 2.0.0 (15 Dec 2026)

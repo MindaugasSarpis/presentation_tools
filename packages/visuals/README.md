@@ -477,8 +477,10 @@ form's own fields:
 | `arc` | lifted great-circle arcs from a place, a track each, packets on the solid ones | `from`, `arcs: [{ to, lift?, side?, dash?, delay?, travel?, period?, tail? }]`, `track`, `packets`, `size`, `colors`; anchors `arc<k>`, `to<k>` |
 | `arc-ends` | a node at each solid arc's end, pulsing as a packet lands | `from`, `arcs`, `core`, `beacon`, `colors` |
 
-`sequence-light` and `packets-on-arcs` (design §3.8) are recipes (`lib/engine/recipes/`):
-the `nodes` + `sparks` parts and the `arc` + `arc-ends` parts, as globe writes them out.
+`sequence-light` (a `nodes` part and its `sparks`) and `packets-on-arcs` (an `arc` part and its
+`arc-ends`) are recipes (`lib/engine/recipes/`), each run on a sequence clock it is given. globe writes the four
+parts out: under its `rng: shared` its ends are drawn between its institutes and its sparks. With `rng: part` the
+recipes give the same grains (`test/recipes-globe.test.mjs`).
 
 | look | what |
 |---|---|
