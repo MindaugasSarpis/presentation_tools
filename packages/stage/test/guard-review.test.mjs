@@ -109,3 +109,14 @@ test('L1: a step up that has had its four good windows is not blamed for a later
   // not blamed: the next step up waits the 10 s cool-down and its good windows, not a 30 s back-off
   assert.ok(log[i + 1][0] - log[i][0] < 14, JSON.stringify(log));
 });
+
+// S7 on CI: llvmpipe ran even a 320x180 page at the floor tier at 15 fps, under the guard's 40 fps line, so the step
+// up could never come. The smoke runs that page under a frame cap (__stage.maxFps), where the slow line is 0.8 x cap.
+test('S7: a frame cap from the probe; under 8 fps a steady 15 fps renderer is good and a 250 ms frame is slow', async () => {
+  const vue = read('../components/Stage.vue');
+  assert.match(vue, /maxFps: \(n\) => \{ space\?\.setMaxFps\?\.\(/);
+  const { slowFrameS } = await import('../stage/guard.js');
+  assert.ok(1 / 7 < slowFrameS(8) && 0.25 > slowFrameS(8));
+  const smoke = read('../scripts/smoke.mjs');
+  assert.match(smoke, /window\.__stage\.maxFps\(8\)/);
+});

@@ -445,9 +445,10 @@ check('the panel says the fallback was forced and counts the three losses',
   panel.filter((l) => /^(stage|forced|context lost)/.test(l)).join(' | ') || '(no panel)')
 await p14.close()
 // 17. the frame-rate guard in a real browser (stage/guard.js, E1 and E2): ?stage-guard=hold keeps the pixel ratio under
-// slow frames; without it, slow frames (?stage-frame-delay=40) step it down twice, and once they are gone
-// (__stage.frameDelay(0)) it steps back up to full. That page is small and at the floor tier, so a software renderer
-// runs it well past the guard's 40 fps line: the step up must happen
+// slow frames; without it, slow frames step it down twice, and once they are gone (__stage.frameDelay(0)) it steps back
+// up to full. That page is small, at the floor tier and under an 8 fps cap (__stage.maxFps): the guard's slow line is
+// then 0.8 x the cap (156 ms), so a software renderer's steady frames (CI's llvmpipe: 15 fps) count as good, a 250 ms
+// frame as slow, and the step up must happen on any renderer
 const guardOf = (pg) => pg.evaluate(() => { const s = window.__stage.state(); return { guard: s.guard, dpr: s.dpr, dust: s.dust, held: !!window.__stage.probe?.qualityHeld, mark: document.querySelector('.stage')?.dataset.stageGuard ?? null } })
 const p17 = await forcedPage('stage-guard=hold&stage-frame-delay=40')
 await p17.waitForFunction(() => (window.__stage?.state?.().frames ?? 0) > 5, null, { timeout: 60000 })
@@ -456,13 +457,15 @@ await p17.waitForTimeout(12000)
 const g17 = await guardOf(p17)
 check('?stage-guard=hold keeps the pixel ratio and the dust under slow frames', g17.guard === 0 && g17.dpr === g17a.dpr && g17.dust === g17a.dust && g17.held, JSON.stringify({ before: g17a, after: g17 }))
 await p17.close()
-const p18 = await forcedPage('stage-frame-delay=40&stage-tier=3', { width: 320, height: 180 })
+const p18 = await forcedPage('stage-tier=3', { width: 320, height: 180 })
 await p18.waitForFunction(() => (window.__stage?.state?.().frames ?? 0) > 5, null, { timeout: 60000 })
+await p18.evaluate(() => window.__stage.maxFps(8))   // within the guard's 4 s warm-up: it has judged nothing yet
 const g18a = await guardOf(p18)
+await p18.evaluate(() => window.__stage.frameDelay(250))
 const t18 = Date.now()
 let g18 = g18a
 while (g18.guard !== 2 && Date.now() - t18 < 30000) { await p18.waitForTimeout(250); g18 = await guardOf(p18) }
-check('slow frames step the guard down twice: half the pixel ratio, half the dust', g18.guard === 2 && g18.mark === '2' && Math.abs(g18.dpr - g18a.dpr * 0.5) < 1e-6 && g18.dust < g18a.dust, JSON.stringify({ before: g18a, after: g18, s: (Date.now() - t18) / 1000 }))
+check('slow frames step the guard down twice: half the pixel ratio, half the dust', g18a.guard === 0 && g18.guard === 2 && g18.mark === '2' && Math.abs(g18.dpr - g18a.dpr * 0.5) < 1e-6 && g18.dust < g18a.dust, JSON.stringify({ before: g18a, after: g18, s: (Date.now() - t18) / 1000 }))
 await p18.evaluate(() => window.__stage.frameDelay(0))
 const t18b = Date.now()
 while (g18.guard !== 0 && Date.now() - t18b < 45000) { await p18.waitForTimeout(250); g18 = await guardOf(p18) }

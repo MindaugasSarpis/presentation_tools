@@ -1008,6 +1008,7 @@ let still = false
 //                            if it had stepped down, and neither it nor the watchdog steps again)
 //   __stage.frameDelay(ms)   every frame busy-waits ms from now (0: none), as ?stage-frame-delay does from boot:
 //                            for rehearsing the guard's steps down and back up
+//   __stage.maxFps(n)        a frame cap from now (null: none), as light mode's; the guard's slow line follows it
 //   __stage.fps(seconds)     → Promise<{ fps, engineSecPerSec }>, measured on the live page
 //   __stage.space / .probe / .hum   the engine's API, its render handles, the hum probe
 function probeState() {
@@ -1085,6 +1086,9 @@ const stageProbe = {
   fps,
   holdQuality: () => canvas.value?.__space?.holdQuality(),
   frameDelay: (ms) => { const p = canvas.value?.__space; if (p) p.frameDelay = ms; return p ? p.frameDelay : null },
+  // a frame cap (fps, or null for none) from now, as light mode's: under it the guard's slow line is 0.8 × the cap, so
+  // a software renderer's slow but steady frames count as good (the smoke's step up on CI's llvmpipe)
+  maxFps: (n) => { space?.setMaxFps?.(Number.isFinite(n) && n > 0 ? n : null); return space?.maxFps ?? null },
   get space() { return space },
   get probe() { return canvas.value?.__space ?? null },
   hum: humProbe,
