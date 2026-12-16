@@ -39,6 +39,19 @@ export function syncedVideo(r, no, { plates = null, doc = globalThis.document } 
   return doc?.querySelector?.(`.slidev-page-${no} .video-player video`) || null;
 }
 
+// The music second a synced video's 0 s stands at (review S1). The slide's clip and the slide's own plate: `at`, the
+// music's second at the slide's start (recordedOf). A click's plate (data-click above 0, StagePlate's mark) began on
+// its click: the music's second less the plate's own time when it is first seen playing (the click's second, however
+// late that look came), kept while it stays the one steered; until it plays, none (it is not steered). Called on every
+// look, so a click back and forward again takes a new origin. → { el, at }
+export function syncOrigin(prev, v, m, at) {
+  const k = Number(v?.dataset?.click || 0);
+  if (!v || !k) return { el: v || null, at };
+  if (prev && prev.el === v && prev.at != null) return prev;
+  if (v.paused || m == null) return { el: v, at: null };
+  return { el: v, at: m - (v.currentTime || 0) };
+}
+
 // What stands under the slide. base: the stage's own layer (stage/fallback.js); over a
 // running world (`world`), the slide's plate when the slide is recorded or the watchdog
 // handed it over (slowSlide), unless its plate is missing or plates are off. A fallback

@@ -304,7 +304,7 @@ test('StagePlate plays the slide\'s plate muted, holds its last frame, says on <
   // the plate index: asked for once under the base; the current plate is the one for the deck's click
   assert.match(src, /const index = ref\(plateIndexNow\(props\.base\)\)\nif \(index\.value === undefined\) loadPlateIndex\(props\.base\)\.then/);
   assert.match(src, /plateFor\(index\.value, props\.slide, click\.value, isDead\)/);
-  assert.match(src, /if \(ix\) return plateWindow\(ix, props\.slide, \{ total: props\.total, dead: isDead \}\)/);
+  assert.match(src, /plateWindow\(ix, props\.slide, \{ total: props\.total, dead: isDead \}\)/);   // under the page's veto (review L2)
   assert.match(src, /html\.dataset\.stagePlateClick = String\(currentK\.value \?\? 0\)/);
   assert.match(src, /delete html\.dataset\.stagePlateClick/);
   assert.match(src, /if \(!s\.k\) emit\('exhausted', s\.no\)/);          // a click's plate given up leaves the one below; the slide's own says so
@@ -450,16 +450,16 @@ test('a click\'s plate is named as the recorder names it: NN-cK-plate.mp4', () =
 });
 
 test('readPlateIndex: the slides and their clicks with a plate; anything else is no index', () => {
-  assert.deepEqual(readPlateIndex(INDEX), { slides: { 4: [0], 10: [0, 1, 3], 11: [0] } });
-  assert.deepEqual(readPlateIndex({ plates: [] }), { slides: {} });                     // an index that lists none: no slide has a plate
-  assert.deepEqual(readPlateIndex({ plates: [{ slide: 2 }] }), { slides: { 2: [0] } });  // click defaults to the slide's own
+  assert.deepEqual(readPlateIndex(INDEX), { worlds: {}, slides: { 4: [0], 10: [0, 1, 3], 11: [0] } });
+  assert.deepEqual(readPlateIndex({ plates: [] }), { worlds: {}, slides: {} });                     // an index that lists none: no slide has a plate
+  assert.deepEqual(readPlateIndex({ plates: [{ slide: 2 }] }), { worlds: {}, slides: { 2: [0] } });  // click defaults to the slide's own
   // a click plate without its slide's own plate is not counted (the recorder writes none such)
-  assert.deepEqual(readPlateIndex({ plates: [{ slide: 5, click: 1 }, { slide: 6, click: 0 }] }), { slides: { 6: [0] } });
+  assert.deepEqual(readPlateIndex({ plates: [{ slide: 5, click: 1 }, { slide: 6, click: 0 }] }), { worlds: {}, slides: { 6: [0] } });
   // junk entries are left out, the rest kept; a duplicate counts once
-  assert.deepEqual(readPlateIndex({ plates: [null, { slide: 0 }, { slide: 1.5 }, { slide: 'x' }, { slide: 2, click: -1 }, { slide: 3 }, { slide: 3, click: 0 }] }), { slides: { 3: [0] } });
+  assert.deepEqual(readPlateIndex({ plates: [null, { slide: 0 }, { slide: 1.5 }, { slide: 'x' }, { slide: 2, click: -1 }, { slide: 3 }, { slide: 3, click: 0 }] }), { worlds: {}, slides: { 3: [0] } });
   // not an index: the old rule
   for (const bad of [null, undefined, 1, 'x', [], {}, { plates: {} }, { version: 2, plates: [] }, { version: 'x', plates: [] }]) assert.equal(readPlateIndex(bad), null, JSON.stringify(bad));
-  assert.deepEqual(readPlateIndex({ version: 1, plates: [] }), { slides: {} });
+  assert.deepEqual(readPlateIndex({ version: 1, plates: [] }), { worlds: {}, slides: {} });
 });
 
 test('plateFor picks NN-cK, else NN: the highest click at or below the deck\'s with a plate', () => {
@@ -523,9 +523,9 @@ test('mergePlateIndex: a whole take replaces the index; a partial take replaces 
   ];
   const whole = mergePlateIndex({ version: 1, plates: [{ slide: 2, click: 0, file: '02-plate.mp4', seconds: 1, fingerprint: 'old' }] }, take, { fingerprint: 'fp' });
   assert.deepEqual(whole, { version: 1, plates: [
-    { slide: 4, click: 0, file: '04-plate.mp4', seconds: 9.6, fingerprint: 'fp' },
-    { slide: 10, click: 0, file: '10-plate.mp4', seconds: 14, fingerprint: 'fp' },
-    { slide: 10, click: 1, file: '10-c1-plate.mp4', seconds: 6.2, fingerprint: 'fp' },
+    { slide: 4, click: 0, file: '04-plate.mp4', seconds: 9.6, fingerprint: 'fp', world: null },
+    { slide: 10, click: 0, file: '10-plate.mp4', seconds: 14, fingerprint: 'fp', world: null },
+    { slide: 10, click: 1, file: '10-c1-plate.mp4', seconds: 6.2, fingerprint: 'fp', world: null },
   ] });
   // --slides 4-5: slide 2 and 10 kept as they were, 5 (now a clip) gone, 4 the new take's
   const old = { version: 1, plates: [
@@ -538,9 +538,9 @@ test('mergePlateIndex: a whole take replaces the index; a partial take replaces 
   const part = mergePlateIndex(old, take.slice(0, 2), { taken: [4, 5], fingerprint: { 4: 'h4', 5: 'h5' } });
   assert.deepEqual(part.plates.map((e) => [e.slide, e.click, e.fingerprint, e.seconds]), [[2, 0, 'x', 1], [4, 0, 'h4', 9.6], [10, 0, 'x', 2]]);
   // no fingerprint given: null; no old index: the take alone
-  assert.deepEqual(mergePlateIndex(null, take.slice(0, 1), { taken: [4] }).plates, [{ slide: 4, click: 0, file: '04-plate.mp4', seconds: 9.6, fingerprint: null }]);
+  assert.deepEqual(mergePlateIndex(null, take.slice(0, 1), { taken: [4] }).plates, [{ slide: 4, click: 0, file: '04-plate.mp4', seconds: 9.6, fingerprint: null, world: null }]);
   // what it writes reads back
-  assert.deepEqual(readPlateIndex(whole), { slides: { 4: [0], 10: [0, 1] } });
+  assert.deepEqual(readPlateIndex(whole), { worlds: {}, slides: { 4: [0], 10: [0, 1] } });
 });
 
 test('loadPlateIndex: fetched once a page; a 404, junk or no answer is no index', async () => {
@@ -565,4 +565,63 @@ test('loadPlateIndex: fetched once a page; a 404, junk or no answer is no index'
   assert.equal(plateIndexNow('/a/'), null);        // settled as none: the old rule
   _resetPlateIndex();
   assert.equal(plateIndexNow('/d/'), undefined);
+});
+
+// Review S1, the watchdog's hand-over: Stage.vue's plateFrom is the seconds since the slide was entered, and a click's
+// plate began on its click. Only the slide's own plate plays from there; a click's plate holds its settled world.
+test('fromEntry: over a running world the slide\'s own plate plays from `from`, a click\'s plate holds (review S1)', async () => {
+  const { fromEntry } = await import('../stage/fallback.js');
+  assert.deepEqual(fromEntry(0, 12.5), { from: 12.5 });
+  assert.deepEqual(fromEntry(0, -1), { from: 0 });
+  assert.deepEqual(fromEntry(1, 12.5), { hold: true });
+  assert.deepEqual(fromEntry(3, 0), { hold: true });
+  assert.deepEqual(fromEntry(null, 4), { from: 4 });
+  const src = read('../components/StagePlate.vue');
+  assert.match(src, /watch\(\(\) => props\.from, \(at\) => \{ if \(at != null && currentKey\.value != null\) \{ enterFrom\(currentKey\.value, at\); nextTick\(sync\) \} \}\)/);
+  assert.match(src, /if \(props\.from != null\) enterFrom\(key, props\.from\)/);
+  assert.match(src, /const enterFrom = \(key, at\) => \{ const e = fromEntry\(currentK\.value, at\); if \(e\.hold\) \{ hold\.add\(key\); sought\.delete\(key\); startAt = null \} else playFrom\(key, e\.from\) \}/);
+});
+
+// Review L2: with an index the stage asked for a listed slide's plate without looking at its page. An index taken
+// before slides were inserted lists a clip slide, and its plate was fetched under the clip, beside it (MasterTalk's
+// bandwidth failure, 7 Dec). The clip on the page still vetoes a listed plate (asked for once the page says no clip,
+// or past its wait, as without an index), and each plate carries the stage's hash of its slide's world (`world`, the
+// slide's space and steps, written by the recorder): a listed slide whose world the deck no longer has is stale.
+test('a stale plate index cannot fetch a plate under a clip or of another slide (review L2)', async () => {
+  const { slideWorld, indexSlots, indexStale } = await import('../stage/fallback.js');
+  // the world: the slide's space and steps, whatever their key order; null with neither
+  const w = slideWorld({ space: { at: 'far', dim: 0 }, steps: { a: 1 }, layout: 'default' });
+  assert.match(w, /^[0-9a-f]{8}$/);
+  assert.equal(slideWorld({ steps: { a: 1 }, space: { dim: 0, at: 'far' }, title: 'x' }), w);
+  assert.notEqual(slideWorld({ space: { at: 'near', dim: 0 }, steps: { a: 1 } }), w);
+  assert.equal(slideWorld({ layout: 'cover' }), null);
+  assert.equal(slideWorld(null), null);
+  // the index keeps each slide's world, from its own plate; the take writes it
+  const ix = readPlateIndex({ version: 1, plates: [
+    { slide: 3, click: 0, file: '03-plate.mp4', seconds: 4, fingerprint: null, world: 'aaaa0003' },
+    { slide: 4, click: 0, file: '04-plate.mp4', seconds: 4, fingerprint: null, world: w },
+    { slide: 5, click: 0, file: '05-plate.mp4', seconds: 4, fingerprint: null },
+  ] });
+  assert.deepEqual(ix.worlds, { 3: 'aaaa0003', 4: w });
+  assert.deepEqual(mergePlateIndex(null, [{ slide: 4, clicks: 0, plate: '04-plate.mp4', seconds: 2, world: w }]).plates[0].world, w);
+  assert.equal(mergePlateIndex(null, [{ slide: 4, clicks: 0, plate: '04-plate.mp4', seconds: 2 }]).plates[0].world, null);
+  // stale: the index's world for the slide is not the deck's; unknown on either side is not stale
+  const deck = { 3: w, 4: w, 5: w };
+  assert.equal(indexStale(ix, 3, (n) => deck[n]), true);
+  assert.equal(indexStale(ix, 4, (n) => deck[n]), false);
+  assert.equal(indexStale(ix, 5, (n) => deck[n]), false);
+  assert.equal(indexStale(ix, 4, () => null), false);
+  // the clip veto on the index's window: a page that shows a covering clip never; one not drawn yet only past its wait
+  const win = plateWindow(readPlateIndex(INDEX), 10);
+  const keys = (clips, past = {}) => indexSlots(win, { clipOf: (n) => (n in clips ? clips[n] : false), past }).map((s) => s.key);
+  assert.deepEqual(keys({}), ['10', '10-c1', '10-c3', '11']);
+  assert.deepEqual(keys({ 11: true }), ['10', '10-c1', '10-c3']);
+  assert.deepEqual(keys({ 10: null }), ['11']);
+  assert.deepEqual(keys({ 10: null }, { 10: true }), ['10', '10-c1', '10-c3', '11']);
+  // StagePlate: the veto and the staleness in the index's road, the page observed with an index too
+  const src = read('../components/StagePlate.vue');
+  assert.match(src, /if \(ix\) return indexSlots\(plateWindow\(ix, props\.slide, \{ total: props\.total, dead: isDead \}\)\.filter\(\(s\) => urlsOf\(s\)\.length\), \{ clipOf, past \}\)/);
+  assert.match(src, /if \(ix \? plateFor\(ix, n, 0\) == null \|\| clipOf\(n\) === true \|\| indexStale\(ix, n, deckWorld\) : clipOf\(n\) === true\)/);
+  assert.match(src, /const deckWorld = \(n\) => slideWorld\(nav\.slides\?\.value\?\.\[n - 1\]\?\.meta\?\.slide\?\.frontmatter\)/);
+  assert.doesNotMatch(src, /if \(pagesRaf \|\| index\.value \|\|/);
 });

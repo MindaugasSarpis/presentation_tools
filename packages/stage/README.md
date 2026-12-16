@@ -537,8 +537,8 @@ Slidev counts them, and a code:
 | `unknown-key` | warning: a key of `stage:` or of a slide's `space:` that nothing reads |
 | `bad-value` | warning: a slide's `space.dip` or `space.rest` the stage cannot read and drops (`dip: 2`, `rest: yes`, a `dip` key other than `down`, `hold`, `up` or below 0), and a deck's `stage.options.guard: hold` or `watchdog: false` (the watchdog off for the whole talk) |
 | `unknown-component` | warning: a `<Count>` tag, and no `Count` the deck registers itself (in `setup/` or `components/`): the addon's counter is `<StageCount>` |
-| `absolute-look-target` | warning: a station whose `look.target` reads as a place, not as the offset from `pos` it is (the engine adds the two). The target is read both ways, each by the station nearest to it: where `pos + target` is more than 30 from `pos`, it warns when the target alone lands within 30 of a station (its own or another), or when `pos + target` lands more than 30 from every station while the target alone lands nearer to one. LPPM's `lhcb` station, `pos [400, 0, 0]` and `target [400, 0, 0]`: a slide's `at: lhcb` looks at x = 800, at the `results` station; its `rings`, `target [1010.56, -10.024, 44.912]`, is 47 from its pos as a place and 812 from every station as an offset. An offset that looks across at another station is not warned of. The message gives both readings and the offset that would mean the place |
-| `step-left-on` | warning: a form a step put on (`steps:`, `<StageSteps>`, a talk's `<Grains>`) on an earlier slide that no later slide set again, whose station is not the station nearest to where the slide's camera looks at its end (its path's last key, else its last stop, else its pose; a slide without `space:` keeps the slide before's), or stands more than 30 from it, and nearer to the camera than its far plane (400): it is drawn in that slide's world (LPPM's team station stands 20 from the globe: its board stood beside the globe). Named once per form and the slide that set it, with the later slides it stays on through; set it to 0 where it should go |
+| `absolute-look-target` | warning: a station whose `look.target` reads as a place, not as the offset from `pos` it is (the engine adds the two). The target is read both ways, each by the station nearest to it: where `pos + target` is more than 30 from `pos`, it warns when the target alone lands within 30 of a station (its own or another), or when `pos + target` lands more than 30 from every station while the target alone lands nearer to one. LPPM's `lhcb` station, `pos [400, 0, 0]` and `target [400, 0, 0]`: a slide's `at: lhcb` looks at x = 800, at the `results` station; its `rings`, `target [1010.56, -10.024, 44.912]`, is 47 from its pos as a place and 812 from every station as an offset. An offset that looks across at another station is not warned of, nor any station within 30 of the origin, where the two readings are one. The message gives both readings and the offset that would mean the place |
+| `step-left-on` | warning: a form a step put on (`steps:`, `<StageSteps>`, a talk's `<Grains>`) on an earlier slide that no later slide set again, whose station is not the station nearest to where the slide's camera looks at its end (its path's last key, else its last stop, else its pose; a slide without `space:` keeps the slide before's), or stands more than 30 from it, nearer to the camera than its far plane (400), and in view: less than half the view's diagonal off its axis (about 43.6° at the engine's fov 50 and 16:9; `stage.options.fov` and the deck's `aspectRatio` change it) plus 5° and the form's `radius` as seen from the camera. It is then drawn in that slide's world (LPPM's team station stands 20 from the globe: its board stood beside the globe). Named once per form and the slide that set it, with the later slides it stays on through; set it to 0 where it should go |
 | `addon-types` | warning: an addon's `slidev-stage` declaration the check cannot read (a type without a name, fields that are not a list) |
 | `grain-budget` | warning: a slide lights more grains than its tier carries (600k at tier 0, 320k, 120k, 60k; `--tier`, else `stage.tier`, else 0): the dust (at the deck's `density`), every object no step drives, and the stepped ones (`steps:`, `<StageSteps :set>`, a talk's `<Grains :set>`) whose step is above 0, the heaviest named. A floor: a deck's own type counts only when its object says `grains`, and the `grains:` line after every check names the types it could not count |
 
@@ -1157,18 +1157,24 @@ Click plates need the plate index: without one the stage asks for none.
 
     { "version": 1,
       "plates": [
-        { "slide": 4,  "click": 0, "file": "04-plate.mp4",    "seconds": 9.6, "fingerprint": "…" },
-        { "slide": 10, "click": 0, "file": "10-plate.mp4",    "seconds": 14,  "fingerprint": "…" },
-        { "slide": 10, "click": 1, "file": "10-c1-plate.mp4", "seconds": 6.2, "fingerprint": "…" } ] }
+        { "slide": 4,  "click": 0, "file": "04-plate.mp4",    "seconds": 9.6, "fingerprint": "…", "world": "3f1c09ab" },
+        { "slide": 10, "click": 0, "file": "10-plate.mp4",    "seconds": 14,  "fingerprint": "…", "world": "a07e5d21" },
+        { "slide": 10, "click": 1, "file": "10-c1-plate.mp4", "seconds": 6.2, "fingerprint": "…", "world": "a07e5d21" } ] }
 
 One entry per plate, in slide then click order: `slide`; `click` (0 the
 slide's own plate, K the K-th click's); `file`, its name under `stage.plates`
 and on the release; `seconds`, its length; `fingerprint`, what the recorder
 was handed for it (`--fingerprint`; `null` when nothing was), for the talks'
-tools to tell a stale plate. A click's entry counts only beside its slide's
-own. With an index the stage asks for the plates it lists and no other: a
-slide it does not list (a clip slide, a slide never recorded) has no plate,
-and its layer goes to the living still at once, with no request and no wait.
+tools to tell a stale plate; `world`, the stage's own hash of the slide's
+`space` and `steps` when the plate was recorded (`null` from an older
+recorder). A click's entry counts only beside its slide's own. With an index
+the stage asks for the plates it lists and no other: a slide it does not
+list (a clip slide, a slide never recorded) has no plate, and its layer goes
+to the living still at once, with no request and no wait. A listed slide is
+still asked for only once its page shows no covering clip (or 1.5 s on), and
+a listed slide whose `world` is not the deck's slide's now (slides inserted
+since the take) is taken as not listed: a stale index fetches no plate under
+a clip and no plate of another slide.
 The stage reads it once a page, under the deck's base, the first time a plate
 is wanted (a deck whose world runs never asks); in the venue zip it rides in
 the sidecar with the rest of `public/`. While it is asked for, no plate is,

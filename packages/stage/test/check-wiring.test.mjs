@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkStage, addonTypes, main as checkMain, REACH } from '../bin/check.mjs';
+import { checkStage, addonTypes, main as checkMain, REACH, viewHalfAngle } from '../bin/check.mjs';
 
 const warned = (r, code) => r.issues.filter((p) => p.code === code);
 
@@ -67,10 +67,23 @@ test('absolute-look-target reads the target both ways, by the nearest station: L
   assert.deepEqual(warned(checkStage({ space: open, deck }), 'absolute-look-target'), []);
 });
 
+// Review S5: at (or near) the origin pos + target is the target, so the two readings cannot be told apart, and the
+// warning's own advice was the vector already written. The review's repro: a hub at the origin looking across at a
+// station 45 off (target [0, 0, -40]): no warning. Near the origin too; past REACH from it the rule holds as before.
+test('absolute-look-target says nothing for a station at the origin, where both readings are one (review S5)', () => {
+  const deck = '---\ntitle: t\n---\n# a\n';
+  const hub = (pos) => ({ stations: [{ id: 'hub', pos, look: { dist: 9, target: [0, 0, -40] } }, { id: 'next', pos: [0, 0, -45], look: { dist: 9 } }] });
+  assert.deepEqual(warned(checkStage({ space: hub([0, 0, 0]), deck }), 'absolute-look-target'), []);
+  assert.deepEqual(warned(checkStage({ space: hub([3, 0, 2]), deck }), 'absolute-look-target'), []);
+  // LPPM's cover sits at the origin with target [0, 0, 0]: nothing, as before; its lhcb, lis, channels and rings still warn
+  assert.deepEqual(warned(checkStage({ space: LPPM_LINE, deck }), 'absolute-look-target').map((p) => p.station), ['lhcb', 'rings', 'channels']);
+});
+
 // ---- W3: a stepped form left on ---------------------------------------------------------------
 // LPPM: the board on at slide 7 (the team station), the camera at the globe on slide 9 without `team: 0`.
+// (the team 200 beyond the globe, along the globe view's axis: in view; review S6 wants the form in view)
 const W3_SPACE = { stations: [
-  { id: 'team', pos: [0, 0, 0], look: { dist: 10 }, objects: [{ type: 'board', name: 'team', pos: [0, 0, 0] }] },
+  { id: 'team', pos: [200, 0, -200], look: { dist: 10 }, objects: [{ type: 'board', name: 'team', pos: [0, 0, 0] }] },
   { id: 'globe', pos: [200, 0, 0], look: { dist: 12 }, objects: [{ type: 'globe', pos: [0, 0, 0] }] },
   { id: 'far', pos: [2000, 0, 0], look: { dist: 12 } },
 ] };
@@ -121,8 +134,8 @@ test('step-left-on by the nearest station: LPPM\'s team station 20 from the glob
   const r = checkStage({ space, deck: w3deck('space: { at: globe }', 'space: { at: lhcb }'), deckOwn: own });
   const w = warned(r, 'step-left-on');
   assert.deepEqual(w.map((p) => p.slide), [9]);
-  assert.match(w[0].msg, /^slide 9: steps\.team is 1 since slide 7: its board at station team stands 20 from where the camera looks \(the nearest station there is globe, 0 from it\), inside the far plane/);
-  assert.match(w[0].msg, /also on slide 10/);
+  assert.match(w[0].msg, /^slide 9: steps\.team is 1 since slide 7: its board at station team stands 20 from where the camera looks \(the nearest station there is globe, 0 from it\), 44° off the view's axis, inside the far plane/);
+  assert.doesNotMatch(w[0].msg, /also on slide 10/);   // slide 10 looks at lhcb, along -z: the board 180 off to its side is out of view (S6)
   // slide 8 looks at the team: its nearest station, no warning; put away on 9: none at all
   assert.deepEqual(warned(checkStage({ space, deck: w3deck('space: { at: globe }\nsteps: { team: 0 }', 'space: { at: lhcb }'), deckOwn: own }), 'step-left-on'), []);
   // a slide that looks between the two, nearer the team: the board is where it looks
@@ -132,7 +145,7 @@ test('step-left-on by the nearest station: LPPM\'s team station 20 from the glob
 
 test('step-left-on reads where a slide ends: its path\'s last key, else its last stop', () => {
   const space = { stations: [
-    { id: 'team', pos: [0, 0, 0], look: { dist: 10 }, objects: [{ type: 'board', name: 'team', pos: [0, 0, 0] }, { type: 'orbs', pos: [0, 0, 0], items: [{ id: 'm', pos: [1, 0, 0] }] }] },
+    { id: 'team', pos: [200, 0, -200], look: { dist: 10 }, objects: [{ type: 'board', name: 'team', pos: [0, 0, 0] }, { type: 'orbs', pos: [0, 0, 0], items: [{ id: 'm', pos: [1, 0, 0] }] }] },
     { id: 'globe', pos: [200, 0, 0], look: { dist: 12 } },
   ] };
   const deck = (nine) => ['---', 'title: t', '---', '# 1', '---', 'space: { at: team }', 'steps: { team: 1 }', '---', '# 2', '---', nine, '---', '# 3'].join('\n') + '\n';
@@ -143,6 +156,33 @@ test('step-left-on reads where a slide ends: its path\'s last key, else its last
   assert.equal(warned(checkStage({ space, deck: deck('space: { at: globe, path: [[0, { at: globe }], [4, { at: team }]] }'), deckOwn: own2 }), 'step-left-on').length, 0);
   // at the globe, its stop at the team's orb: ends near the board, none
   assert.equal(warned(checkStage({ space, deck: deck('space: { at: globe, stops: [m] }'), deckOwn: own2 }), 'step-left-on').length, 0);
+});
+
+// Review S6: a form left on that is not in the view (MasterTalk's slide 15, crossing 77° off the axis; slide 6, cosmos at
+// 75°) is not drawn on screen: no warning. In view: under half the view's diagonal (fov 50 at 16:9, about 43.6°) plus 5°
+// and the form's own radius as seen from the camera.
+test('step-left-on only for a form in view: out of the camera\'s view no warning; a wider fov or a large radius brings it in (review S6)', () => {
+  const at = (pos, radius) => ({ stations: [
+    { id: 'team', pos, look: { dist: 10 }, objects: [{ type: 'board', name: 'team', pos: [0, 0, 0], ...(radius ? { radius } : {}) }] },
+    { id: 'globe', pos: [200, 0, 0], look: { dist: 12 }, objects: [{ type: 'globe', pos: [0, 0, 0] }] },
+  ] });
+  const deck = w3deck('space: { at: globe }', 'space: { at: globe }');
+  const run = (space, d = deck) => warned(checkStage({ space, deck: d, deckOwn: own }), 'step-left-on');
+  // the camera at the globe stands on its +z side looking to -z; a team 200 along x is about 80° off the axis
+  assert.deepEqual(run(at([400, 0, 0])), []);
+  assert.deepEqual(run(at([0, 0, 0])), []);                                      // behind and aside
+  const w = run(at([200, 0, -200]));                                             // along the axis
+  assert.deepEqual(w.map((p) => p.slide), [9]);
+  assert.match(w[0].msg, /, \d+° off the view's axis, inside the far plane/);
+  // a form that reaches into the view by its size: radius 150 at 200 away
+  assert.deepEqual(run(at([400, 0, 0], 150)).map((p) => p.slide), [9]);
+  // the deck's fov and aspect: fov 120 takes the 80° form in; a 9:5 deck is a little wider than 16:9
+  const wide = deck.replace('title: t', 'title: t\nstage:\n  options: { fov: 120 }');
+  assert.deepEqual(run(at([400, 0, 0]), wide).map((p) => p.slide), [9]);
+  assert.equal(viewHalfAngle(50, 16 / 9).toFixed(1), '43.6');
+  assert.ok(viewHalfAngle(50, 9 / 5) > viewHalfAngle(50, 16 / 9));
+  assert.equal(viewHalfAngle(50, '16/9').toFixed(1), '43.6');                   // as a deck writes aspectRatio
+  assert.equal(viewHalfAngle(undefined, undefined).toFixed(1), '43.6');          // the engine's 50 and Slidev's 16/9
 });
 
 // ---- E13: the types an addon declares ---------------------------------------------------------

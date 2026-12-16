@@ -71,8 +71,10 @@
 //                       later one set again, whose station is not the station nearest to where the slide's
 //                       camera looks at its end (its path's last key, its last stop, else its pose), or stands
 //                       farther than REACH from it, and nearer to the camera than its far plane (400): it is
-//                       drawn in this slide's world. Once per form and slide that set it, naming the later slides
-//                       it stays on through
+//                       drawn in this slide's world, and in view: the angle at the camera between where it looks and
+//                       the form's station under half the view's diagonal (stage.options.fov, 50, at the deck's
+//                       aspectRatio) plus 5° and the form's radius as seen. Once per form and slide that set it,
+//                       naming the later slides it stays on through
 //   addon-types         (warning) an addon's `slidev-stage` declaration the check could not read
 //
 // Exit 1 on any error; warnings do not fail. --json prints
@@ -468,8 +470,10 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
       // Both readings, each by the station nearest to it (rc.9: LPPM's `rings` looks 47 from its pos read as a place,
       // past REACH, but read as an offset 810 from every station)
       const t = st.look.target, rel = plus(sp, t), off = len(t), asPlace = len(minus(t, sp));
+      // At (or near) the origin pos + target is the target: the two readings are one, and nothing can be said
+      // (review S5: a hub at the origin looking across at a station was told to write the vector it had).
       const a = nearestStation(placed, t), r = nearestStation(placed, rel), own = String(st.id);
-      if (off > REACH && a && r && (a.d <= REACH || (r.d > REACH && a.d < r.d))) {
+      if (off > REACH && len(sp) > REACH && a && r && (a.d <= REACH || (r.d > REACH && a.d < r.d))) {
         const at = (n) => (n.d <= REACH ? (n.id === own ? '' : `, at station ${n.id}`) : `, ${round(n.d)} from the nearest station${n.id === own ? ', its own' : ` (${n.id})`}`);
         add('absolute-look-target', `${name}: look.target ${vec(t)} is an offset from pos ${vec(sp)}: the camera looks at ${vec(rel)}, ${round(off)} from the station${at(r)}; read as a place it is ${round(asPlace)} from pos${a.id === own ? '' : `, ${round(a.d)} from station ${a.id}`}. If the place is meant, write ${vec(minus(t, sp))}`, where, 'warning');
       }
@@ -628,7 +632,7 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
       add('grain-budget', `slide ${s.no}: ~${grainCount(lit.total)} grains lit at tier ${T}, over the ${grainCount(GRAIN_BUDGET[T])} budget (${top}${not}): a laptop's GPU goes white under them; thin a form, let one go, or record the slide (space.recorded)`, { slide: s.no, line: s.line }, 'warning');
     }
   });
-  checkStepsLeftOn({ slides, steps, stepped, stations, ends, add });
+  checkStepsLeftOn({ slides, steps, stepped, stations, ends, add, half: viewHalfAngle(cfg.options?.fov, slides[0]?.fm?.aspectRatio) });
   return result(issues, { stations: stations.size, objects, places: places.size, poses: nPoses, stops: nStops, slides: slides.length, grains, tier: T, uncounted: [...uncounted] });
 }
 
@@ -636,7 +640,7 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
 // put the board and the photographs away by hand. On a slide that does not set it, a form whose station stands
 // farther than REACH from where the camera looks at the slide's end, and nearer to the camera than its far plane, is
 // drawn in that slide's world. Once per form and the slide that set it; the later slides it stays on through are named.
-function checkStepsLeftOn({ slides, steps, stepped, stations, ends, add }) {
+function checkStepsLeftOn({ slides, steps, stepped, stations, ends, add, half = viewHalfAngle() }) {
   const placed = [...stations].filter(([, st]) => isVec(st.pos)).map(([id, st]) => ({ id, pos: st.pos }));
   const own = slides.map((s) => slideSteps([s.body], [s.fm.steps ?? null])[0]);   // what each slide sets itself
   const forms = new Map();   // step key → [{ station, type, pos }]
@@ -646,7 +650,7 @@ function checkStepsLeftOn({ slides, steps, stepped, stations, ends, add }) {
       const key = stepKey(o);
       if (key == null || !stepped.has(key)) continue;
       if (!forms.has(key)) forms.set(key, []);
-      forms.get(key).push({ station: id, type: o.type, pos: st.pos });
+      forms.get(key).push({ station: id, type: o.type, pos: st.pos, radius: typeof o.radius === 'number' && o.radius > 0 ? o.radius : 0 });
     }
   }
   const said = new Map();   // `${key}@${slide that set it}` → the warning's where and its later slides
@@ -662,17 +666,19 @@ function checkStepsLeftOn({ slides, steps, stepped, stations, ends, add }) {
       // by the station nearest to where the camera looks (rc.9: LPPM's team station stands 20 from the globe, inside
       // REACH, and its board was drawn beside the globe), and as before by REACH
       const near = nearestStation(placed, end.target);
-      const out = list.filter((f) => { const d = len(minus(f.pos, end.target)); return (d > REACH || (near && d > near.d + 1e-6)) && len(minus(f.pos, end.cam)) < FAR; });
+      // and in view (review S6: MasterTalk's crossing 77° off the axis is behind the frame's edge): the angle at the camera
+      // between where it looks and the form under half the view's diagonal, plus 5° and the form's radius as seen
+      const out = list.filter((f) => { const d = len(minus(f.pos, end.target)); return (d > REACH || (near && d > near.d + 1e-6)) && len(minus(f.pos, end.cam)) < FAR && offAxis(end, f) < half + 5 + seen(end, f); });
       if (!out.length) continue;
       const id = `${key}@${from}`;
       if (said.has(id)) { said.get(id).later.push(s.no); continue; }
       const f = out[0], d = len(minus(f.pos, end.target));
-      said.set(id, { slide: s, key, step, from: slides[from].no, f, d, nearer: near && d > near.d + 1e-6 ? near : null, later: [] });
+      said.set(id, { slide: s, key, step, from: slides[from].no, f, d, deg: offAxis(end, f), nearer: near && d > near.d + 1e-6 ? near : null, later: [] });
     }
   });
   for (const w of said.values()) {
     const also = w.later.length ? ` (also on slide${w.later.length > 1 ? 's' : ''} ${w.later.join(', ')})` : '';
-    add('step-left-on', `slide ${w.slide.no}: steps.${w.key} is ${w.step} since slide ${w.from}: its ${w.f.type} at station ${w.f.station} stands ${round(w.d)} from where the camera looks${w.nearer ? ` (the nearest station there is ${w.nearer.id}, ${round(w.nearer.d)} from it)` : ''}, inside the far plane: it is drawn in this slide's world. If it should be gone, set ${w.key}: 0 on slide ${w.slide.no}${also}`, { slide: w.slide.no, line: w.slide.line }, 'warning');
+    add('step-left-on', `slide ${w.slide.no}: steps.${w.key} is ${w.step} since slide ${w.from}: its ${w.f.type} at station ${w.f.station} stands ${round(w.d)} from where the camera looks${w.nearer ? ` (the nearest station there is ${w.nearer.id}, ${round(w.nearer.d)} from it)` : ''}, ${Math.round(w.deg)}° off the view's axis, inside the far plane: it is drawn in this slide's world. If it should be gone, set ${w.key}: 0 on slide ${w.slide.no}${also}`, { slide: w.slide.no, line: w.slide.line }, 'warning');
   }
 }
 
@@ -757,6 +763,19 @@ function result(issues, stats) {
   const errors = issues.filter((p) => p.level === 'error'), warnings = issues.filter((p) => p.level !== 'error');
   return { ...stats, issues, problems: errors.map(format), warnings: warnings.map(format) };
 }
+// Half the view's diagonal angle, in degrees: the engine's vertical fov (stage.options.fov, 50) widened by the deck's
+// aspect (its aspectRatio, `16/9` as Slidev writes it, else 16:9)
+export function viewHalfAngle(fov, aspect) {
+  const f = typeof fov === 'number' && fov > 0 && fov < 180 ? fov : 50;
+  let a = typeof aspect === 'number' ? aspect : NaN;
+  if (typeof aspect === 'string') { const m = /^\s*([\d.]+)\s*[/:]\s*([\d.]+)\s*$/.exec(aspect); a = m ? Number(m[1]) / Number(m[2]) : Number(aspect); }
+  if (!(a > 0)) a = 16 / 9;
+  return Math.atan(Math.tan(f * Math.PI / 360) * Math.hypot(1, a)) * 180 / Math.PI;
+}
+// the angle at the camera between where it looks and a form, in degrees; how wide the form's radius is from there
+const angle = (u, v) => Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / ((len(u) * len(v)) || 1)))) * 180 / Math.PI;
+const offAxis = (end, f) => angle(minus(end.target, end.cam), minus(f.pos, end.cam));
+const seen = (end, f) => (f.radius ? Math.atan2(f.radius, len(minus(f.pos, end.cam))) * 180 / Math.PI : 0);
 // the station nearest to p, { id, d } (the first of equals), null with none
 function nearestStation(list, p) {
   let best = null;

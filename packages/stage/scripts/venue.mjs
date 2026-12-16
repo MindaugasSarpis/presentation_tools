@@ -33,6 +33,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import { serve } from '../bin/shots.mjs'
 import { launch, loadPlaywright } from '../bin/lib/chromium.mjs'
 import { pngLuma, ssim } from './takeover-fidelity.mjs'
+import { PLAYING_SEEN } from './venue-page.mjs'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
 const VIEWPORT = { width: 1920, height: 1080 }   // what the decks are made for (owner, 3 Dec)
@@ -1101,6 +1102,35 @@ scenario('no-webgl2-click-plate', {}, async () => {
   } finally { await ctx.close() }
 })
 
+// Review L2: a plate index taken before slides moved. It lists slides 3 and 5 (clip slides now: an index of a deck whose
+// clips came later) and slide 4 with a world it no longer has (stage/fallback.js slideWorld: a plate of another slide).
+// Under ?stage-force=no-webgl2, slides 2 → 6: no plate is asked for under a clip (the page's veto holds with an index,
+// MasterTalk's bandwidth failure), none of slide 4 (stale: its layer is the living still), slides 2's and 6's are.
+const STALE_INDEX = { version: 1, plates: [2, 3, 4, 5, 6].map((n) => ({ slide: n, click: 0, file: `0${n}-plate.mp4`, seconds: 4, fingerprint: null, world: n === 4 ? 'deadbeef' : null })) }
+scenario('stale-index-asks-no-clip-plate', {}, async () => {
+  const ctx = await context()
+  await ctx.route(/\/plates\.json(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(STALE_INDEX) }))
+  const asked = platesAsked(ctx)
+  try {
+    const page = await open(ctx, '/2', 'stage-force=no-webgl2')
+    need(await waitLayer(page, 'plate', 10000), `no-webgl2, slide 2: layer ${await layer(page)}, not plate`)
+    let four = null
+    for (const n of [3, 4, 5, 6]) {
+      await page.evaluate((k) => { location.hash = `#/${k}` }, n)
+      need(await until(async () => (await slideNo(page)) === n, 5000), `#/${n} went to slide ${await slideNo(page)}`)
+      await sleep(2500)
+      if (n === 4) four = await layer(page)
+    }
+    const seen = [...new Set(asked)].sort()
+    console.log(`     stale-index-asks-no-clip-plate: plates asked for ${seen.join(', ')}; slide 4's layer ${four}`)
+    need(!seen.some((x) => x === '03' || x === '05'), `a clip slide's plate was asked for (${seen.join(', ')})`)
+    need(!seen.includes('04'), `slide 4's stale plate was asked for (${seen.join(', ')})`)
+    need(four === 'living', `slide 4 (a stale entry) layer ${four}, not living`)
+    need(seen.includes('02') && seen.includes('06'), `slides 2's and 6's plates were not asked for (${seen.join(', ')})`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
+})
+
 // rc.9 (E5): the recorder films a click's plate where the world changes on it and none where the click only brings text,
 // and writes the plate index: slidev-stage-record --plate-only of slide 16 (opened on itself) into a copy of an index
 // that lists slide 2 and an older take of 16. The take writes 16-plate.mp4 and 16-c1-plate.mp4 and no 16-c2; the index
@@ -1578,16 +1608,10 @@ scenario('clip-flag-cleared-on-unmount', {}, async () => {
 // that the tracks made later are made on (music.unlockAll). One press on slide 1 (Shift); then, by the hash alone,
 // slides 2, 12, 13, 14 and 15, and slide 15's click: each one's music plays, and the rule refuses none of it. The
 // slides beyond the next are not mounted before their turn (NEAR_ONLY), so 13's and 14's cues register after the press.
-// A track plays: its element has had a `playing` event (PLAYING_SEEN, rc.9: the event, not a currentTime reached within a
+// A track plays: its element has had a `playing` event of its own file since it last paused (PLAYING_SEEN,
+// scripts/venue-page.mjs; review L6: a spare's silent unlock no longer counts; rc.9: the event, not a currentTime reached within a
 // few seconds, which a loaded runner's fetch and decode of a cue registered after the hash change outlasted), is not paused
 // or muted, has moved and sounds above 0; 15 s for each.
-const PLAYING_SEEN = () => {
-  const play = HTMLMediaElement.prototype.play
-  HTMLMediaElement.prototype.play = function (...a) {
-    if (!this.__playingSeen) { this.__playingSeen = true; this.addEventListener('playing', () => { this.__playedAt = performance.now() }) }
-    return play.apply(this, a)
-  }
-}
 const TRACK_PLAYS = (name) => {
   const t = (globalThis[Symbol.for('slidev-addon-stage/music')]?.m?.tracks() || []).find((x) => x.src.endsWith(name))
   const v = t && (t.e.__nativeVolume ?? t.e.volume)

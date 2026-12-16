@@ -75,7 +75,7 @@ For a deck (stage, videos):
   before and after the click), beginning on the world as it stood at the click before; a click that brings only text
   gets none (under `--plate-only` no take at all, `textOnly` in the edit list). `--clicks world` takes only the clicks
   that change the world. `--plate-index PATH` writes the plate index the stage reads, the deck's `public/plates.json`
-  (committed): `{ version: 1, plates: [{ slide, click, file, seconds, fingerprint }] }`, one entry per plate; a take of
+  (committed): `{ version: 1, plates: [{ slide, click, file, seconds, fingerprint, world }] }`, one entry per plate; a take of
   the whole deck replaces it, a take with `--slides` replaces those slides' entries; `--fingerprint` (a string, or a
   JSON map of slide to string) is stored with each plate of the take. The stage reads the index once a page, the first
   time a plate is wanted, and plays the plate of the deck's click (the highest click at or below it with a plate, else
@@ -87,11 +87,17 @@ For a deck (stage, videos):
   taken to have a plate and asked for one: on a slow runner the clip slide's layer stood at `plate` until the 404 came
   (the venue suite's `light-mode` flake; CI 49669508175 went green on a re-run). The 1.5 s rule stays for decks without
   an index. The index is asked for with a 15 s bound: under load a shorter one fired before the answer was taken in,
-  and the deck fell back to the old rule.
+  and the deck fell back to the old rule. A listed slide is still asked for only once its page shows no covering clip
+  (or past its wait), and each plate carries `world`, the stage's hash of its slide's `space` and `steps` when it was
+  recorded; a listed slide whose world the deck no longer has is taken as not listed (review L2: an index taken before
+  slides were inserted fetched a clip slide's plate under the clip, the MasterTalk bandwidth failure).
 - **A music-synced plate slide keeps its click's plate on the music (stage).** `recorded: { kind: plate, music }`
   steered the slide's first plate, so on a slide with click plates the plate on screen ran free. StagePlate marks the
   current plate's element `data-current` (the plate of the deck's click, as it picks it), and that is the one kept on
-  the music.
+  the music. A click's plate counts from its click (review S1: it was steered by the slide's origin, so a click 20 s
+  into the music asked a 6 s plate for 18 s and seeked it to its end): its origin is the music's second less the
+  plate's own time when first seen playing (`syncOrigin`). The watchdog's hand-over plays only the slide's own plate
+  from the slide's second; a click's plate holds its settled world (`fromEntry`).
 - **One press before any music still unlocks it (stage).** The listener that unlocks the music on a press
   (`music.unlockAll()`, rc.8) was installed by the first `<StageSoundtrack>` to mount. A talk opened on a slide with no
   music near it got its one press in the audience's window (to go full screen) before any soundtrack had mounted, and
@@ -125,12 +131,17 @@ For a deck (stage, videos):
   station whose `look.target`, an offset from its `pos`, reads as a place. The target is read both ways, each by the
   station nearest to it: where `pos + target` is more than 30 from `pos`, it warns when the target alone lands within
   30 of a station (its own or another), or when `pos + target` lands more than 30 from every station while the target
-  alone lands nearer to one; an offset that looks across at another station is left alone. On LPPM's space (origin/main,
+  alone lands nearer to one; an offset that looks across at another station is left alone, and so is a station within
+  30 of the origin, where the two readings are one (review S5: a hub at the origin looking across at a station was told
+  to write the vector it had). On LPPM's space (origin/main,
   16 Dec) it names `lhcb` and `lis` (their offsets land on the `results` and `channels` stations), `rings` (47 from its
   `pos` as a place, 812 from every station as an offset) and `channels`; a first cut by distance alone missed `rings`.
   `step-left-on`: a form a step put on on an earlier slide, not set again since, whose station is not the one nearest
   to where the slide's camera looks at its end, or stands more than 30 from it, and inside the camera's far plane
-  (400); named once per form and the slide that set it. A first cut by distance alone missed LPPM's slide 9 as it was
+  (400), and in view: under half the view's diagonal off the camera's axis (`stage.options.fov`, 50, at the deck's
+  `aspectRatio`: about 43.6° at 16:9) plus 5° and the form's radius as seen (review S6: on MasterTalk, origin/main
+  ccdbf1c, slides 15 and 6 warned of forms 77° and 75° off the axis, off screen; now only Innoday's slide 27, 36°, of
+  the three); named once per form and the slide that set it. A first cut by distance alone missed LPPM's slide 9 as it was
   before the talk put the board away by hand: the team station stands 20 from the globe. An addon declares
   the builder types it registers in its `package.json` (`"slidev-stage": { "types": [{ "type", "fields",
   "enterable" }] }`), and the check reads the deck's `addons:` for them: a deck no longer needs `--types` for a
@@ -144,9 +155,12 @@ The venue suite: `clip-seek-at-end-does-not-advance` (E14) waits on the seek's `
 player's `data-video-end`, 20 s each, instead of fixed sleeps, and wants `held (pressed)`; its control wants
 `advanced`. `music-after-one-early-press` (E15) presses once the page listens for a press (now from the stage's boot;
 a fixed 1.5 s came before slide 2's soundtrack had mounted under load, and nothing was unlocked), and waits up to 15 s
-for each track's `playing` event (and the track unpaused, unmuted, moving, above 0) instead of `currentTime > 0.05`
+for each track's `playing` event of its own file since its last pause (review L6: a spare's silent unlock and a
+priming play counted; `scripts/venue-page.mjs`) (and the track unpaused, unmuted, moving, above 0) instead of `currentTime > 0.05`
 within 3 s; it still fails on any play refused after the one press. `light-mode` serves the plate index and wants
-slide 3 on the living still within 3 s, its plate never asked for. New: `no-webgl2-click-plate` (slide 16 of the venue
+slide 3 on the living still within 3 s, its plate never asked for. New: `stale-index-asks-no-clip-plate` (review L2: an index
+listing clip slides 3 and 5 and slide 4 with another world; under no-webgl2 none of their plates is asked for, slide 4
+stands on its living still); `no-webgl2-click-plate` (slide 16 of the venue
 deck, a world click and a text click: the click plays `16-c1`, the text click keeps it, a click back holds `16` at its
 last frame, slide 15 and `16-c2` are never asked for, and the element marked current is the click's plate);
 `record-click-plates` (the recorder writes `16-plate.mp4` and `16-c1-plate.mp4`, no `16-c2`, and merges slide 16 into

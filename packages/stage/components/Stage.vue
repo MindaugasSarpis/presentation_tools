@@ -14,9 +14,9 @@ import { scrimDim } from '../stage/scrim.js'
 import { probeGL, stageDebugOn, debugLines, deviceInfo, pickTier, MAX_TIER, stageOverrides } from '../stage/diagnose.js'
 import { createStallGuard, isBlank, STALL } from '../stage/stall.js'
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
-import { fallbackLayer, platesDir, plateRelease, plateLocalFirst, plateUrls } from '../stage/fallback.js'
+import { fallbackLayer, platesDir, plateRelease, plateLocalFirst, plateUrls, slideWorld } from '../stage/fallback.js'
 import { musicClock, installMusicPress } from '../stage/soundtrack.js'
-import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo } from '../stage/recorded.js'
+import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo, syncOrigin } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
 import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps, discardSteps } from '../stage/steps.js'
@@ -761,12 +761,14 @@ function keepTime() {
   cancelAnimationFrame(slaveRaf)
   const r = recordedNow(), me = nav.currentSlideNo.value
   if (!r?.sync || printing.value || nav.isPresenter?.value) return
-  let last = null
+  let last = null, sync = null
   const tick = () => {
     if (nav.currentSlideNo.value !== me) { if (last) try { last.playbackRate = 1 } catch { /* gone */ } return }
     const v = videoOf(r, me), m = musicClock(r.sync.track)
-    if (v && m != null && !v.paused) {
-      const k = slaveRate(v.currentTime, m, r.sync.at)
+    // a click's plate counts from its click, the slide's own plate and a clip from the slide (stage/recorded.js syncOrigin)
+    sync = syncOrigin(sync, v, m, r.sync.at)
+    if (v && m != null && !v.paused && sync.at != null) {
+      const k = slaveRate(v.currentTime, m, sync.at)
       if (k.seek != null) { try { v.currentTime = k.seek } catch { /* not seekable yet */ } }
       v.playbackRate = k.rate
       last = v
@@ -1040,6 +1042,7 @@ function probeState() {
     guard: p?.guardStage ?? null,
     dust: g ? Math.min(g.drawRange.count, g.attributes.position.count) : 0,
     steps: allSteps(),                  // the step bus now (stage/steps.js)
+    world: slideWorld(frontmatter.value),   // the slide's world hash, for the plate index (stage/fallback.js)
   }
 }
 function settle({ min = 6, max = 30 } = {}) {

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, reactive, watch, watchEffect, nextTick, onMounted, onUnmounted } from 'vue'
 import { useNav } from '@slidev/client'
-import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow } from '../stage/fallback.js'
+import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow, fromEntry, indexSlots, indexStale, slideWorld } from '../stage/fallback.js'
 
 // The recorded plate (stage/fallback.js): where the world cannot run and the
 // deck has its plates (slidev-stage-record --plate: NN-plate.mp4 beside the
@@ -100,6 +100,8 @@ if (index.value === undefined) loadPlateIndex(props.base).then((ix) => { index.v
 const nav = useNav()
 const click = computed(() => Number(nav.clicks?.value) || 0)
 const isDead = (no, k) => !!dead[plateKey(no, k)]
+// the deck's slide no's world now (stage/fallback.js slideWorld), against the one the index's plates were taken of
+const deckWorld = (n) => slideWorld(nav.slides?.value?.[n - 1]?.meta?.slide?.frontmatter)
 // the current plate's click (0: the slide's own; null: none, or the index not in yet), and its key
 const currentK = computed(() => (index.value === undefined ? null : index.value ? plateFor(index.value, props.slide, click.value, isDead) : 0))
 const currentKey = computed(() => (currentK.value == null ? null : plateKey(props.slide, currentK.value)))
@@ -125,7 +127,7 @@ const windowOf = () => {
 const slots = computed(() => {
   const ix = index.value
   if (ix === undefined) return []
-  if (ix) return plateWindow(ix, props.slide, { total: props.total, dead: isDead }).filter((s) => urlsOf(s).length)
+  if (ix) return indexSlots(plateWindow(ix, props.slide, { total: props.total, dead: isDead }).filter((s) => urlsOf(s).length), { clipOf, past })
   return plateSlots(windowOf(), { dead, urls: (n) => urlsOf({ no: n, k: 0 }), clipOf, past }).map((n) => ({ key: plateKey(n), no: n, k: 0 }))
 })
 // a slide with no plate, given up and never asked for: with an index, one it does not list; without, one a clip
@@ -136,12 +138,12 @@ watchEffect(() => {
   if (ix === undefined) return
   for (const n of windowOf()) {
     if (dead[n]) continue
-    if (ix ? plateFor(ix, n, 0) == null : clipOf(n) === true) { dead[n] = true; emit('exhausted', n) }
+    if (ix ? plateFor(ix, n, 0) == null || clipOf(n) === true || indexStale(ix, n, deckWorld) : clipOf(n) === true) { dead[n] = true; emit('exhausted', n) }
   }
 })
 let pagesRaf = 0, lateTimer = 0
 const pageObserver = typeof MutationObserver === 'function' ? new MutationObserver(() => {
-  if (pagesRaf || index.value || !windowOf().some((n) => !dead[n] && clipCovers(n) === null)) return
+  if (pagesRaf || !windowOf().some((n) => !dead[n] && clipCovers(n) === null)) return
   pagesRaf = requestAnimationFrame(() => { pagesRaf = 0; pages.value++ })
 }) : null
 const startLate = () => { clearTimeout(lateTimer); lateTimer = setTimeout(() => { for (const n of windowOf()) if (clipCovers(n) === null) past[n] = true }, LATE_MS) }
@@ -244,17 +246,19 @@ watch([() => props.slide, click, currentK], ([n, c, k], [was, wasC, wasK]) => {
   if (how !== 'stay') enter(currentKey.value, how)
 })
 watch(() => props.covered, () => sync())
-watch(() => props.from, (at) => { if (at != null && currentKey.value != null) { playFrom(currentKey.value, at); nextTick(sync) } })
+watch(() => props.from, (at) => { if (at != null && currentKey.value != null) { enterFrom(currentKey.value, at); nextTick(sync) } })
 
 // an entry decision (like plateEntry's), not a hold let go once its seek is issued
 const playFrom = (key, at) => { hold.delete(key); sought.delete(key); startAt = [key, Math.max(0, at)] }
+// over a running world: the slide's own plate from `from`, a click's plate held at its settled world (fromEntry, review S1)
+const enterFrom = (key, at) => { const e = fromEntry(currentK.value, at); if (e.hold) { hold.add(key); sought.delete(key); startAt = null } else playFrom(key, e.from) }
 // the mount's entry, once the index is known: over a running world from `from`; at the deck's opening an
 // arrival; mounted mid-deck (a reload, a late fallback) or on a click's plate, the settled world
 function mountEntry() {
   entered = true
   const key = currentKey.value
   if (key != null) {
-    if (props.from != null) playFrom(key, props.from)
+    if (props.from != null) enterFrom(key, props.from)
     else if (plateEntry(null, props.slide) === 'hold' || currentK.value) hold.add(key)
   }
   nextTick(sync)
