@@ -7,9 +7,17 @@
 //   compileScene(unitDir) → { scene, lock, visual, grains }            throws a CompileError (.problems) on any problem
 //   compiledFiles(result) → { 'scene.json': text, 'scene.lock.json': text, 'visual.json': text }
 //   writeCompiled(unitDir, result) · checkCompiled(unitDir) → { ok, files: { name: 'same' | 'differs' | 'missing' } }
-//   lockOf(scene) → lock                                               the lock of a normalised scene (scene.json)
-//   setHash(set) → sha256 hex of a GrainSet's arrays (grainset.js ARRAYS order)
+//   lockOf(scene, data?) → lock                                        the lock of a normalised scene (scene.json); data: its
+//                                                                      data files, decoded (inputs.js), by input name
+//   setHash(set) → sha256 hex of a GrainSet's arrays (grainset.js ARRAYS order, then its extras by name)
+//   fetchFiles(dir) → the unit's data files into the visuals cache (lib/data.mjs ensure; async: the CLI's compile)
 //   isSpecUnit(dir) · SPEC_FILES
+//
+// A data file (inputs.<k>: { file, release, sha256, size, layout, … }, inputs.js) is read from the visuals cache,
+// checked against its sha256 and decoded; it is not written into scene.json (the stage fetches it), and visual.json's
+// `data` lists it. A spec's `visual: { object?, inputs?, bake?, export?, published? }` goes into visual.json as it is:
+// a baked unit's bake and its inputs, its Scienced recipe, its earlier files, and the object it has always shown
+// (every key of which must be `type` or a param, at the param's default).
 import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -19,6 +27,8 @@ import { resolve, grainsOf, TIER_BUDGETS, thinOf } from './scene.js'
 import { setBytes } from './grainset.js'
 import { expandPresets } from './paths.js'
 import { SpecError } from './expr.js'
+import { isFile, decode } from './inputs.js'
+import { cacheDir, cachedName, ensure } from '../data.mjs'
 
 export const SPEC_FILES = ['scene.json', 'scene.lock.json', 'visual.json']
 export const EMBED_LIMIT = 256 * 1024   // an input up to this size is written into scene.json
@@ -117,15 +127,45 @@ function semantic(spec) {
   }
   for (const k of Object.keys(spec.let || {})) if (k in (spec.params || {})) p.push(`let.${k}: shadows the param of the same name`)
   for (const a of spec.lint?.allow || []) if (a.part && !known.has(a.part)) p.push(`lint.allow: no part '${a.part}'`)
+  // a sequence's clocks and channels (sequence.js)
+  const clocks = Object.keys(spec.sequence?.clocks || {})
+  const levels = new Set(['rise', 'reveal', 'lit', 'dim', ...clocks.map((c) => `${c}.fade`)])
+  for (const [k, s] of Object.entries(spec.steps || {})) for (const c of s.run || []) {
+    if (!clocks.includes(c)) p.push(`steps.${k}.run: no clock '${c}' in sequence.clocks`)
+    else if (spec.sequence.clocks[c].fade == null) p.push(`sequence.clocks.${c}: a clock a step runs needs a fade`)
+  }
+  if (spec.sequence?.lit && !clocks.includes(spec.sequence.lit.clock)) p.push(`sequence.lit.clock: no clock '${spec.sequence.lit.clock}'`)
+  for (const [c, x] of Object.entries(spec.sequence?.clocks || {})) if (x.busy?.part && !known.has(x.busy.part)) p.push(`sequence.clocks.${c}.busy: no part '${x.busy.part}'`)
+  for (const part of spec.parts) {
+    const c = part.channels || {}
+    if (Object.keys(c).length && !spec.sequence) p.push(`parts (${part.id}): channels are a sequence's: the spec has no sequence`)
+    for (const key of ['level', 'dim', 'lit']) if (c[key] != null && !levels.has(c[key])) p.push(`parts (${part.id}).channels.${key}: no level '${c[key]}' (${[...levels].join(', ')})`)
+    if (c.clock != null && !clocks.includes(c.clock)) p.push(`parts (${part.id}).channels.clock: no clock '${c.clock}'`)
+    if (part.of != null && !known.has(part.of)) p.push(`parts (${part.id}).of: no part '${part.of}'`)
+  }
+  if (spec.sequence && !Object.values(spec.frame || {}).some((f) => f.sphere)) p.push('sequence: a forming sequence draws on a sphere frame (frame.<name>.sphere)')
+  for (const k of Object.keys(spec.visual?.object || {})) if (k !== 'type' && !(k in (spec.params || {}))) p.push(`visual.object.${k}: not a param (visual.json's object shows the params, at their defaults)`)
+  for (const [k, v] of Object.entries(spec.visual?.object || {})) if (k !== 'type' && k in (spec.params || {}) && JSON.stringify(v) !== JSON.stringify(spec.params[k])) p.push(`visual.object.${k}: not the param's default`)
+  if (spec.visual?.object && spec.visual.object.type !== spec.type) p.push(`visual.object.type: '${spec.visual.object.type}' is not the spec's type '${spec.type}'`)
   return p
 }
 
 // ---- the inputs -------------------------------------------------------------------------------------
 
-function loadInputs(dir, spec, problems) {
+function loadInputs(dir, spec, problems, data = {}) {
   const out = {}
   for (const [k, i] of Object.entries(spec.inputs || {})) {
     if (i.data !== undefined) { out[k] = { ...i }; continue }
+    if (isFile(i)) {
+      out[k] = { ...i }
+      const f = join(cacheDir(), cachedName(i.file, i.sha256))
+      if (!existsSync(f)) { problems.push(`inputs.${k}: ${i.file} is not in the visuals cache (${cacheDir()}): visuals compile ${spec.id} fetches it from the ${i.release} release`); continue }
+      const bytes = readFileSync(f)
+      if (sha(bytes) !== i.sha256) { problems.push(`inputs.${k}: the cached ${i.file} is not the file its sha256 pins`); continue }
+      if (i.size != null && bytes.length !== i.size) { problems.push(`inputs.${k}: ${i.file} is ${bytes.length} bytes, its size says ${i.size}`); continue }
+      try { data[k] = decode(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), i.layout, `inputs.${k} (${i.file})`) } catch (e) { problems.push(e.message) }
+      continue
+    }
     const f = join(dir, i.path)
     if (!existsSync(f)) { problems.push(`inputs.${k}: ${i.path} is missing`); continue }
     const bytes = readFileSync(f)
@@ -144,7 +184,7 @@ function loadInputs(dir, spec, problems) {
 function normalise(spec, source, inputs) {
   const out = {}
   for (const [k, v] of Object.entries(spec)) {
-    if (k === 'usedBy') continue
+    if (k === 'usedBy' || k === 'visual') continue
     out[k] = v
     if (k === 'spec') out.source = source
   }
@@ -160,8 +200,8 @@ function normalise(spec, source, inputs) {
 
 export const setHash = (set) => { const h = createHash('sha256'); for (const b of setBytes(set)) h.update(b); return h.digest('hex') }
 
-export function lockOf(scene) {
-  const R = resolve(scene)
+export function lockOf(scene, data = {}) {
+  const R = resolve(scene, {}, { data })
   const tiers = {}, grains = {}
   TIER_BUDGETS.forEach((budget, tier) => {
     const parts = grainsOf(R, { budget })
@@ -173,16 +213,25 @@ export function lockOf(scene) {
 
 // visual.json for a spec unit: every field the library's manifest checks and verbs read, from the spec.
 function visualOf(spec, scene, source) {
-  const object = { type: spec.type, ...(spec.params || {}) }
-  if (!('seed' in object)) object.seed = spec.seed
-  const inputs = Object.entries(spec.inputs || {}).filter(([, i]) => i.path).map(([, i]) => ({ name: basename(i.path), sha256: i.sha256, path: i.path, licence: i.licence, provenance: i.provenance }))
+  const V = spec.visual || {}
+  let object = V.object
+  if (!object) { object = { type: spec.type, ...(spec.params || {}) }; if (!('seed' in object)) object.seed = spec.seed }
+  const inputs = V.inputs || Object.entries(spec.inputs || {}).filter(([, i]) => i.path).map(([, i]) => ({ name: basename(i.path), sha256: i.sha256, path: i.path, licence: i.licence, provenance: i.provenance }))
+  const data = Object.fromEntries(Object.values(spec.inputs || {}).filter(isFile).map((i) => [i.file, { release: i.release, size: i.size, sha256: i.sha256, ...(i.from ? { from: i.from } : {}) }]))
   return {
     id: spec.id, version: spec.version, spec: 'scene.yaml', source,
     title: spec.title, builders: [spec.type], licence: spec.licence, credit: spec.credit, inputs,
-    bake: { seed: spec.seed, note: 'Nothing to bake: a scene spec (scene.yaml). The builder draws the grains at build time from the spec\'s forms with a seeded generator; `visuals compile` draws them in Node and pins every part at every tier in scene.lock.json. The checks are the lock and the goldens.' },
-    data: {}, object, steps: { [spec.name]: scene.defaultStep }, name: spec.name,
+    bake: V.bake || { seed: spec.seed, note: 'Nothing to bake: a scene spec (scene.yaml). The builder draws the grains at build time from the spec\'s forms with a seeded generator; `visuals compile` draws them in Node and pins every part at every tier in scene.lock.json. The checks are the lock and the goldens.' },
+    data, object, steps: { [spec.name]: scene.defaultStep }, name: spec.name,
     presets: scene.presets, budget: spec.budget, usedBy: spec.usedBy || [],
+    ...(V.export ? { export: V.export } : {}), ...(V.published ? { published: V.published } : {}),
   }
+}
+
+// the unit's data files into the cache (fetched from their release when they are not there yet)
+export async function fetchFiles(unitDir) {
+  const { spec } = loadSpec(unitDir)
+  for (const i of Object.values(spec?.inputs || {})) if (isFile(i)) await ensure(i.file, { files: { [i.file]: { release: i.release, sha256: i.sha256, visual: spec.id } } })
 }
 
 export function compileScene(unitDir) {
@@ -192,20 +241,21 @@ export function compileScene(unitDir) {
   if (problems.length) throw new CompileError(id, problems)
   problems = semantic(spec)
   if (spec.id !== basename(unitDir)) problems.push(`id '${spec.id}' is not the folder's name '${basename(unitDir)}'`)
-  const inputs = loadInputs(unitDir, spec, problems)
+  const data = {}
+  const inputs = loadInputs(unitDir, spec, problems, data)
   if (problems.length) throw new CompileError(id, problems)
   let scene, lock, grains
   try {
     scene = normalise(spec, source, inputs)
-    ;({ lock, grains } = lockOf(scene))
-    const R = resolve(scene)
+    ;({ lock, grains } = lockOf(scene, data))
+    const R = resolve(scene, {}, { data })
     for (const [k, s] of Object.entries(R.steps)) if (typeof s.swing?.pivot === 'string' && !(s.swing.pivot in R.anchors)) problems.push(`steps.${k}.swing.pivot: no anchor '${s.swing.pivot}'`)
   } catch (e) {
     if (e instanceof SpecError || /^presets\./.test(e.message)) throw new CompileError(id, [e.message])
     throw e
   }
   if (problems.length) throw new CompileError(id, problems)
-  return { scene, lock, visual: visualOf(spec, scene, source), grains, thin: TIER_BUDGETS.map((b) => thinOf(scene, b)) }
+  return { scene, lock, visual: visualOf(spec, scene, source), grains, data, thin: TIER_BUDGETS.map((b) => thinOf(scene, b)) }
 }
 
 // JSON with lists of numbers (points, colours, keys' at) on one line, so scene.json and the lock stay readable.

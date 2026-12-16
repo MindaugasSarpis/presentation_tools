@@ -683,6 +683,7 @@ if (MAIN) {
     // the export's pin: the scene.glb's sha256 for this route and theme (visual.json export.scienced.sha256)
     const key = `${route}-${theme}${flag('--no-focus') ? '-nofocus' : ''}`;
     const pinned = v.export?.scienced?.sha256?.[key];
+    if (flag('--pin') && v.spec) fail(`${id} is a scene spec: its visual.json is generated. Pin ${key} in scene.yaml (visual.export.scienced.sha256.${key}: ${st.sha256}), then visuals compile ${id}`);
     if (flag('--pin')) {
       const f = join(v.dir, 'visual.json'), j = JSON.parse(readFileSync(f, 'utf8'));
       j.export.scienced.sha256 = { ...(j.export.scienced.sha256 || {}), [key]: st.sha256 };
@@ -697,7 +698,7 @@ if (MAIN) {
     say(`  ${res.manifest.steps.length} steps: ${res.manifest.steps.map((s) => s.id).join(', ')}`);
   } else if (verb === 'compile') {
     // scene specs (lib/engine/compile.mjs): no GPU, no lock; the lock file is their renderer-free golden
-    const { compileScene, writeCompiled, checkCompiled, isSpecUnit, CompileError } = await import('../lib/engine/compile.mjs');
+    const { compileScene, writeCompiled, checkCompiled, isSpecUnit, CompileError, fetchFiles } = await import('../lib/engine/compile.mjs');
     const units = readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.isDirectory() && isSpecUnit(join(ROOT, d.name))).map((d) => d.name).sort();
     const ids = flag('--all') ? units : positional();
     if (!ids.length) fail('visuals compile ID… | --all [--check]', 2);
@@ -706,6 +707,7 @@ if (MAIN) {
     for (const id of ids) {
       const dir = join(ROOT, id);
       try {
+        await fetchFiles(dir);   // a data file (globe's .bin) into the cache, from its release if need be
         const { ok, files, res } = flag('--check') ? checkCompiled(dir) : { res: compileScene(dir) };
         const t = res.lock.tiers, counts = Object.keys(t).map((k) => `${k}: ${t[k].total}`).join(', ');
         if (flag('--check')) { if (!ok) bad++; say(`${id}@${res.scene.version}: ${ok ? 'the committed files are a fresh compile' : `NOT a fresh compile: ${Object.entries(files).filter(([, x]) => x !== 'same').map(([f, x]) => `${f} ${x}`).join(', ')} (visuals compile ${id})`}`); }

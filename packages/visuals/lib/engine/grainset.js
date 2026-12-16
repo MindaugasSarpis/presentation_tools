@@ -10,11 +10,17 @@
 //     motion   Uint8Array(n)      MOTION below
 //     m        Float32Array(4n)   the motion's own numbers (orbit: angle at t = 0, radial offset, height offset, direction ±1)
 //     orbit?   { centre: [x, z], radius, y, speed, flicker: [base, gain] }   a part's orbit (object frame; speed in rad/s)
+//     extra?   { <attribute>: { size: 1..4, array } }   a form's own numbers per grain, for its look's program
+//              (lib/engine/looks/: the globe's record bytes `aK`, an arc's far end `aB`, …); array a Float32Array or
+//              a Uint8Array, size × count long. The stage uploads each under its name.
+//     ownSeeds?  true: the form drew `seed` itself, in the order its builder drew them (scene.js leaves it)
+//     anchors? [[name, [x, y, z]], …]   places the form gives (pins), in the object's frame
+//     duration?  seconds: when the form's travel is done (an arc's last packet home), for a clock's busy
 //   }
 //
-// The lock file hashes a set's arrays in the order of ARRAYS, as their bytes (little-endian, as every machine the
-// engine runs on stores them).
-export const MOTION = { still: 0, orbit: 1 }
+// The lock file hashes a set's arrays in the order of ARRAYS, then its extra arrays by name, as their bytes
+// (little-endian, as every machine the engine runs on stores them). A set without extras hashes as before.
+export const MOTION = { still: 0, orbit: 1, surface: 2, limb: 3, travel: 4, node: 5 }
 export const ARRAYS = ['position', 'color', 'size', 'alpha', 'seed', 'motion', 'm']
 
 export function grainSet(n) {
@@ -43,19 +49,30 @@ export function writer(n) {
   }
 }
 
-// The sets of several parts as one (the stage draws a look's parts in one call, in the spec's order).
+// The sets of several parts as one (the stage draws a look's parts in one call, in the spec's order). An extra
+// attribute one set has and another lacks is zero for the other's grains; two sets that give the same name must
+// agree on its size and kind of array.
 export function concat(sets) {
   const n = sets.reduce((s, g) => s + g.count, 0), out = grainSet(n)
+  const extra = {}
+  for (const g of sets) for (const [k, e] of Object.entries(g.extra || {})) {
+    const have = extra[k]
+    if (have && (have.size !== e.size || have.array.constructor !== e.array.constructor)) throw new Error(`concat: extra '${k}' is ${have.size} × ${have.array.constructor.name} in one set, ${e.size} × ${e.array.constructor.name} in another`)
+    if (!have) extra[k] = { size: e.size, array: new e.array.constructor(e.size * n) }
+  }
   let o = 0
   for (const g of sets) {
     out.position.set(g.position, 3 * o); out.color.set(g.color, 3 * o); out.size.set(g.size, o); out.alpha.set(g.alpha, o)
     out.seed.set(g.seed, o); out.motion.set(g.motion, o); out.m.set(g.m, 4 * o)
+    for (const [k, e] of Object.entries(g.extra || {})) extra[k].array.set(e.array, e.size * o)
     o += g.count
   }
+  if (Object.keys(extra).length) out.extra = extra
   return out
 }
 
-// The bytes the lock file hashes, in a fixed order (an array's bytes as stored).
+// The bytes the lock file hashes, in a fixed order (an array's bytes as stored): ARRAYS, then the extras by name.
 export function setBytes(set) {
-  return ARRAYS.map((k) => new Uint8Array(set[k].buffer, set[k].byteOffset, set[k].byteLength))
+  const view = (a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength)
+  return [...ARRAYS.map((k) => view(set[k])), ...Object.keys(set.extra || {}).sort().map((k) => view(set.extra[k].array))]
 }
