@@ -993,8 +993,14 @@ animations held to the same clock and clips seeked to it (the engine's
 frame-time clamp is lifted to 1/fps, so a take under 12 fps moves at the live
 pace, not slower); the clock waits
 for a clip's data and for every seek, which come in real time. Two runs on
-the same renderer give the same frames (on d3d12, one take in six differed
-from the others by about a level after its first frame).
+the same renderer give the same frames: on llvmpipe pixel for pixel (the
+stage smoke checks it); on d3d12 (an RTX 5080) half the takes of rc.10's
+events deck differed from the others by about a level (mean |Δ| 0.1 on the
+first frame, 0.6 by the 25th at 640×360), the driver's own. Under the
+recorder the world's clock counts from the 100 ms step of the page's clock
+its first frame fell in, which the recorder squares after the load (rc.10:
+before, the load's end a millisecond apart put each take's world a
+millisecond apart, and every frame differed).
 
 | file | |
 | --- | --- |

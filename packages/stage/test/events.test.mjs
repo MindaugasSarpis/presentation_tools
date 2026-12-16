@@ -165,3 +165,8 @@ test('an object’s own tier: built at it or fuller, whatever the deck’s', asy
   assert.equal(objectCtx({}, deck), deck);
   assert.equal(objectCtx({ tier: 'x' }, deck), deck);
 });
+
+test('under the recorder the world’s clock counts from the 100 ms step its first frame fell in (takes a millisecond apart, rc.10)', () => {
+  assert.match(read('../stage/space.js'), /let deltaFirst = !!globalThis\.__stageMaxDt;\n\s*const getDelta = \(\) => \{\n\s*const t = performance\.now\(\);\n\s*if \(deltaFirst\) \{ deltaFirst = false; lastT = Math\.floor\(t \/ 100\) \* 100; \}/);
+  assert.match(read('../bin/record.mjs'), /if \(t % 100\) await page\.clock\.fastForward\(100 - \(t % 100\)\)/);
+});

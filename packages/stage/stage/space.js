@@ -530,7 +530,17 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // the heat meter (stage/heat.js): the slow trend of a laptop warming up → onEvent('heat') once; same gate as the watchdog
   const heat = createHeatMeter();
   let fpsEma = 60, saidSlow = qualityHeld;
-  const getDelta = () => { const t = performance.now(); const d = (t - lastT) / 1000; lastT = t; return d; };
+  // (rc.10) Under the recorder (__stageMaxDt) the world's clock counts from the 100 ms step of the page's clock its first
+  // frame falls in, not from the instant the engine was made: the page's load ends a millisecond or two apart in each
+  // take, and the world carried that into the take (two takes of one recipe 1 ms of world apart, every frame
+  // different). The recorder squares its clock to 100 ms after the load (bin/record.mjs openDeck), so the world's time
+  // there is the same in every take.
+  let deltaFirst = !!globalThis.__stageMaxDt;
+  const getDelta = () => {
+    const t = performance.now();
+    if (deltaFirst) { deltaFirst = false; lastT = Math.floor(t / 100) * 100; }
+    const d = (t - lastT) / 1000; lastT = t; return d;
+  };
   const period = FIELD_BOUNDS.clone().multiplyScalar(2);
   const gather = new Vector3();
   const burst = velMat.uniforms.uBurst.value;

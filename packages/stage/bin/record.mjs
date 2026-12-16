@@ -65,8 +65,9 @@
 //   opened        (index.json, rc.10) the world time the slide opened at (its `slide` event; 0 for a page's load)
 //   lead          (index.json, rc.10) the world seconds the slide had run before the take's first frame was stepped,
 //                 counted from its opening (its `slide` event; from the world's 0 for a slide opened by the page's
-//                 load, whose boot runs a few frames: about 0.04 s): the take's world on frame i is about
-//                 lead + (i + 1) / fps at rate 1
+//                 load: the world's clock counts from the 100 ms step of the page's clock its first frame fell in, and
+//                 the recorder squares its clock to the next step, so a take opened by the load has the same lead in
+//                 every run, up to 0.1 s): the take's world on frame i is about lead + (i + 1) / fps at rate 1
 //   --from-frame N, --to-frame M  (rc.10) a partial take, by the take's own frames (0-based, both taken): the clock
 //                 runs from the take's start through every frame as in a whole take (stepped, not skipped: the world
 //                 is the same frame for frame), with no picture taken before N, and stops after M (or at the take's
@@ -346,7 +347,8 @@ async function openDeck(browser, o, url, n, errors) {
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.evaluate(() => window.__rec.holdQuality());
   // the clock starts where load left it, a few ms in: square it to 100 ms, so
-  // whatever reads the absolute time reads the same in every run
+  // whatever reads the absolute time reads the same in every run (and the world's clock, which under the recorder
+  // counts from the 100 ms step its first frame fell in: stage/space.js getDelta, rc.10)
   const t = await page.evaluate(() => performance.now());
   if (t % 100) await page.clock.fastForward(100 - (t % 100));
   const cdp = await context.newCDPSession(page);

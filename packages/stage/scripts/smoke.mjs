@@ -738,12 +738,13 @@ for (const { pid } of left) { try { process.kill(pid, 'SIGKILL') } catch { /* go
 // ---- the recorder (rc.10): the event log, two takes, a partial take, on the events deck (example-lhcb/events.md, built
 // with the example). Slide 2 sets the detector's step 1 for 1.5 world seconds after its opening (<StageSteps :at>); the
 // flag's and the detector's grains are drawn after their data comes. Frames are compared by their pictures' hashes
-// (the recorder's frameSha1); where two takes differ (a GPU that does not draw the same twice), by SSIM at frame 24.
+// (the recorder's frameSha1), on llvmpipe: on d3d12 (an RTX 5080) half the takes differed from the others by a level
+// or so (mean |Δ| 0.1 on frame 0, 0.6 on frame 24 at 640×360, the world's time the same), the driver's own doing.
 {
   const EV = new URL('../example-lhcb/dist/events', import.meta.url).pathname
   const REC = new URL('../bin/record.mjs', import.meta.url).pathname
   const take = (dir, extra = []) => {
-    const r = spawnSync(process.execPath, [REC, EV, dir, '--slides', '2', '--clicks', 'none', '--fps', '10', '--size', '640x360', '--hold', '0', '--max', '3', ...extra], { encoding: 'utf8', timeout: 900000 })
+    const r = spawnSync(process.execPath, [REC, EV, dir, '--slides', '2', '--clicks', 'none', '--fps', '10', '--size', '640x360', '--hold', '0', '--max', '3', '--gl', 'llvmpipe', ...extra], { encoding: 'utf8', timeout: 900000 })
     if (r.status !== 0) return { error: `exit ${r.status}: ${(r.stderr || r.stdout || '').slice(-600)}` }
     return { seg: JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')).segments.find((x) => x.slide === 2 && x.file) }
   }
@@ -759,16 +760,9 @@ for (const { pid } of left) { try { process.kill(pid, 'SIGKILL') } catch { /* go
   check('record --events: the collision says start, cross and flyout, an array of { name, frame, t, world }', Array.isArray(list) && ['start', 'cross', 'flyout', 'bloom'].every((n) => list.some((e) => e.name === n && Number.isInteger(e.frame) && e.world != null)) && seg?.lead != null && seg.lead >= 0,
     JSON.stringify(list.map((e) => [e.name, e.frame, +e.world.toFixed(3)])) + ` lead ${seg?.lead}`)
   const b = take(join(out, 'rec-b'))
-  let same = !!(seg && b.seg && seg.frameSha1?.length && seg.frameSha1.join() === b.seg.frameSha1.join()), how = 'pixels'
-  if (seg && b.seg && !same) {
-    // the frame at 2.4 s from each file, by SSIM
-    const frame = (dir) => spawnSync('ffmpeg', ['-v', 'error', '-i', join(dir, seg.file), '-vf', 'select=eq(n\\,24)', '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], { maxBuffer: 1 << 26 }).stdout
-    const { pngLuma, ssim } = await import('./takeover-fidelity.mjs')
-    const x = pngLuma(frame(join(out, 'rec-a'))), y = pngLuma(frame(join(out, 'rec-b')))
-    const v = ssim(x.l, y.l, x.w, x.h)
-    same = v >= 0.999; how = `SSIM ${v.toFixed(4)} at frame 24 (the pictures' hashes differ)`
-  }
-  check('record: two takes with one seed are the same picture', same, b.error || how)
+  const same = !!(seg && b.seg && seg.frameSha1?.length && seg.frameSha1.join() === b.seg.frameSha1.join())
+  const how = seg && b.seg ? `frames differing: ${seg.frameSha1.map((h, i) => (h === b.seg.frameSha1[i] ? null : i)).filter((i) => i != null).join(', ') || 'none'}; world0 ${seg.world0} and ${b.seg.world0}` : ''
+  check('record: two takes with one seed are the same picture, frame for frame (llvmpipe)', same, b.error || how)
   const c = take(join(out, 'rec-c'), ['--from-frame', '10', '--to-frame', '14'])
   check('record --from-frame 10 --to-frame 14: frames 10-14 of the whole take', !!c.seg && c.seg.frames === 5 && c.seg.firstFrame === 10 && c.seg.lastFrame === 14 && !!seg && c.seg.frameSha1.join() === seg.frameSha1.slice(10, 15).join(),
     c.error || JSON.stringify({ frames: c.seg?.frames, first: c.seg?.firstFrame, last: c.seg?.lastFrame, part: c.seg?.frameSha1, whole: seg?.frameSha1?.slice(10, 15) }))

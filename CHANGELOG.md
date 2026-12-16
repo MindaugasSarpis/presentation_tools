@@ -67,13 +67,16 @@ For `visuals render` (the LPPM finale study, `docs/visual-engine/finale/finale-s
   `opened`, `lead` (the world seconds the slide had run before the take's first frame: about 0.04 s for a slide opened
   by the page's load) and `frameSha1` (each frame's picture hash). `--from-frame N --to-frame M`: a partial take, the
   clock stepped through every earlier frame unseen. `--seed` seeds the stage's asynchronous builds too.
+- **Takes the same, frame for frame (stage, recorder).** Under the recorder the world's clock counts from the 100 ms step
+  of the page's clock its first frame fell in (the recorder squares its clock to it): the page's load ended a
+  millisecond or two apart in each take, the world carried it, and half the takes of one recipe differed in every frame.
+  On llvmpipe two takes are now the same pixels; on d3d12 half still differ by about a level (the driver's).
 - **Documented, not changed:** the world's time is a right-hand sum over frames; at rate 1/12 over 16 ms frames it lags
   the integral of the rate keys by about 0.09 s of output (README, *The clock*).
 - Tests: `test/events.test.mjs` (the log, `setStepAt`, the detector's events at its shader's times from a synthetic
   .bin, the flyout after a slow motion, seeded builds, the tier); the stage smoke records `example-lhcb/events.md`'s
   slide 2 (built with the example): the crossing set for 1.5 world s after the opening lands on its predicted frame, the
-  log has start, cross, flyout and bloom, two takes with one seed have the same frame hashes (SSIM ≥ 0.999 at frame 24
-  where a GPU does not draw twice alike), and `--from-frame 10 --to-frame 14` gives frames 10-14 of the whole take.
+  log has start, cross, flyout and bloom, two takes with one seed have the same frame hashes on llvmpipe, and `--from-frame 10 --to-frame 14` gives frames 10-14 of the whole take.
 
 From LPPM's harvest:
 
