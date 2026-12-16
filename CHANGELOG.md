@@ -6,6 +6,46 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased (for rc.10)
+
+Three stage bugs that LPPM's audio and finale sessions found (16-17 Dec 2026, `talks/2026_12_21_LPPM/CLAUDE.md` and
+`scripts/starfire_lhcb.py` in the talks repo).
+
+- **World labels drawn again once their face is in (stage).** A label or a text (`stage/labels.js`: the `label` and
+  `text` objects, every builder's names, the hadron plugin's) was drawn to its canvas once, at build; drawn before the
+  deck's web font had loaded it kept the fallback face for the talk (LPPM's slide 11: three names at weight 600 before
+  any Space Grotesk face had come; the talk put words on the page instead). When `document.fonts` says the face is not
+  in for the label's characters, it is asked for, and once in the label is painted again on a new canvas and texture,
+  the sprite set to its new proportions; a label let go meanwhile is left alone. `labels.js` is the stage's only text
+  drawn to a canvas (the emblem draws images, the halo and the living layer dots); a test keeps it so. As the library's
+  hex-board 1.0.1.
+- **A drop slide's arrival leaves another piece at its level (stage).** LPPM's finale tag (`src` and the drop's file
+  the crescendo, `level` 0.85, the drop on the clip's clock) arrived with the Starfire bed playing at 0.15, and the
+  tag's arrival faded whatever played to its own level: the bed rose toward 0.85 at the slide's entry, while the drop,
+  counted on the clip's clock (which starts when the clip plays, up to ~1.5 s later), was to duck it at 5.5 s. The talk
+  held the bed with a second tag. On a slide with a `drop` the level is the drop's: a track playing that is not the
+  tag's own `src` keeps its level until the duck or the cross-fade (`arrivalOf`). A slide without a drop, and a drop
+  slide whose own piece plays (Tokyo's), as before. LPPM's second tag can go.
+- **`musicClock` on the music as it plays out (stage).** The track clock's anchor (context time less element time)
+  was one reading, the first after `playing`, while the element's output starts and its time crawls and catches up;
+  it was taken again only when 0.3 s off. Measured in Chromium on this module (a click in the track, a Web Audio click
+  scheduled on `musicClock`, the machine's output recorded): the clock ran 87-106 ms ahead of the element's time for
+  the whole track and crossed a second 93-123 ms before it was heard; a Web Audio voice on it, itself heard the
+  context's ~0.1 s output delay later, came 1-22 ms early (LPPM's boom: 33-39 ms). The anchor is now the median of the
+  element's readings over the last 2 s (those of the first 0.3 s after `playing` only while there are no others); it
+  follows them at once for 1.5 s, then moves at most 2 % a second (the clock never steps back), and a reading 0.3 s
+  off (a seek, a stall) is taken at once; while the element waits for data its own time stands in. Measured the same
+  way: within 3 ms of the sound 4 s in, 17-40 ms late at 2 s (on this workstation's audio output the element's own
+  time wanders by up to 90 ms in its first seconds). `space.clock: music`, the drop's clip nudge and the accents read
+  it. New: `musicVoiceAt(src, s)`, the effects context's time at which a Web Audio voice started sounds on `s` seconds
+  of the track, and `musicLatency()`, the context's output delay it takes off (`baseLatency + outputLatency`; Safari:
+  the output timestamp; else 0; nothing over 0.5 s believed).
+
+Not tested headless: the music's sound on a Mac, over HDMI, or in Safari (this machine's output is WSLg's; WebKit
+reports no `outputLatency`); whether an accent's level change, set on the element's volume, is heard the element's
+output delay after its second (not measured; an accent may land that much late now that the clock is no longer early);
+the label redraw in a real deck whose font comes late (the unit test fakes `document.fonts`).
+
 ## 1.0.0-rc.9 — 2026-12-16
 
 From LPPM's harvest (16 Dec 2026, `docs/visual-engine/harvest-lppm.md` on the visual-engine branch: E1–E5, E7,
