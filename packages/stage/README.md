@@ -1059,8 +1059,9 @@ slide it does not list (a clip slide, a slide never recorded) has no plate,
 and its layer goes to the living still at once, with no request and no wait.
 The stage reads it once a page, under the deck's base, the first time a plate
 is wanted (a deck whose world runs never asks); in the venue zip it rides in
-the sidecar with the rest of `public/`. A deck without one (a 404, a file
-that is not an index, no answer in 4 s) keeps the rule of before: one plate
+the sidecar with the rest of `public/`. While it is asked for, no plate is,
+and the living still stands. A deck without one (a 404, a file
+that is not an index, no answer in 15 s) keeps the rule of before: one plate
 per slide, asked for once the slide's page shows it has no covering clip (or
 1.5 s on, for a page that never draws a layout), and no click plates.
 

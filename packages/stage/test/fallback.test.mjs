@@ -542,15 +542,20 @@ test('loadPlateIndex: fetched once a page; a 404, junk or no answer is no index'
   _resetPlateIndex();
   assert.equal(plateIndexNow('/d/'), undefined);   // not asked for yet
   const calls = [];
-  const ok = (body) => async (url, init) => { calls.push([url, init?.cache]); return { ok: true, json: async () => body }; };
+  const ok = (body) => async (url, init) => { calls.push([url, init?.cache, init?.signal instanceof AbortSignal]); return { ok: true, json: async () => body }; };
   assert.deepEqual(await loadPlateIndex('/d/', { fetch: ok(INDEX) }), readPlateIndex(INDEX));
   assert.deepEqual(await loadPlateIndex('/d', { fetch: ok({}) }), readPlateIndex(INDEX));   // the same URL: asked once
-  assert.deepEqual(calls, [['/d/plates.json', 'no-cache']]);
+  assert.deepEqual(calls, [['/d/plates.json', 'no-cache', true]]);
   assert.deepEqual(plateIndexNow('/d/'), readPlateIndex(INDEX));   // settled: a StagePlate mounted later has it at once
   assert.equal(await loadPlateIndex('/a/', { fetch: async () => ({ ok: false, status: 404 }) }), null);
   assert.equal(await loadPlateIndex('/b/', { fetch: async () => ({ ok: true, json: async () => { throw new SyntaxError('x') } }) }), null);
   assert.equal(await loadPlateIndex('/c/', { fetch: async () => { throw new TypeError('file://') } }), null);
-  assert.equal(await loadPlateIndex('/e/', { fetch: () => new Promise(() => {}), ms: 20 }), null);   // no answer in time
+  // no answer in time: none, and the request is cut off (a late answer cannot change the rule mid-session)
+  let aborted = false;
+  assert.equal(await loadPlateIndex('/e/', { fetch: (u, init) => { init.signal.addEventListener('abort', () => { aborted = true; }); return new Promise(() => {}); }, ms: 20 }), null);
+  assert.equal(aborted, true);
+  // the default bound is long: a held main thread runs the cut-off and the answer in either order once free
+  assert.match(read('../stage/fallback.js'), /export function loadPlateIndex\(base = '\/', \{ fetch: get = globalThis\.fetch, ms = 15000 \} = \{\}\)/);
   assert.equal(await loadPlateIndex('/f/', { fetch: null }), null);
   assert.equal(plateIndexNow('/a/'), null);        // settled as none: the old rule
   _resetPlateIndex();

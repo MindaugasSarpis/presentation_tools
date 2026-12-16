@@ -185,15 +185,20 @@ export function mergePlateIndex(old, take, { taken = null, fingerprint = null } 
 
 // The index, fetched once a page (the stage asks for it the first time a plate is wanted, so a
 // deck whose world runs never asks): the parsed index, or null (no index: the old rule). A fetch
-// that has not answered in `ms` counts as none.
+// that has not answered in `ms` is cut off and counts as none. The bound is long on purpose: a
+// page whose main thread is held (a slow machine compiling its shaders) runs the cut-off's timer
+// and the answer's task in either order once it is free, and a cut-off that wins there puts a deck
+// that has an index on the old rule for the session (the venue suite under load: a clip slide's
+// plate asked for). While it is asked for, the stage asks for no plate and the living still stands.
 const indexes = new Map(), known = new Map();
-export function loadPlateIndex(base = '/', { fetch: get = globalThis.fetch, ms = 4000 } = {}) {
+export function loadPlateIndex(base = '/', { fetch: get = globalThis.fetch, ms = 15000 } = {}) {
   const url = plateIndexUrl(base);
   if (!indexes.has(url)) {
     let timer = 0;
+    const stop = typeof AbortController === 'function' ? new AbortController() : null;
     const p = typeof get !== 'function' ? Promise.resolve(null) : Promise.race([
-      Promise.resolve().then(() => get(url, { cache: 'no-cache' })).then((r) => (r && r.ok ? r.json() : null)).then(readPlateIndex, () => null),
-      new Promise((done) => { timer = setTimeout(() => done(null), ms); }),
+      Promise.resolve().then(() => get(url, { cache: 'no-cache', ...(stop ? { signal: stop.signal } : {}) })).then((r) => (r && r.ok ? r.json() : null)).then(readPlateIndex, () => null),
+      new Promise((done) => { timer = setTimeout(() => { stop?.abort(); done(null); }, ms); }),
     ]).catch(() => null).finally(() => clearTimeout(timer));
     indexes.set(url, p.then((ix) => { known.set(url, ix); return ix; }));
   }
