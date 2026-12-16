@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MindaugasSarpis/slidev-videos/packages/visuals/lib/engine/shot.schema.json",
+  "title": "A shot: shots/<id>/shot.yaml",
+  "description": "library units at stations, named events in world time, a time warp, camera keys bound to events, LOD per segment and audio cues; compiled by `visuals compile`, rendered by `visuals render` (design §13)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shot", "id", "title", "length", "stations", "units"],
+  "$defs": {
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "time": { "description": "an event's name or output seconds", "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/name" }] },
+    "bound": { "anyOf": [{ "type": "number" }, { "type": "object", "additionalProperties": false, "required": ["at"], "properties": { "at": { "type": "string" }, "offset": { "type": "number" } } }] },
+    "clock": { "description": "seconds or m:ss.xx", "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "string", "pattern": "^\\d+(:\\d{1,2}){0,2}(\\.\\d+)?$" }] },
+    "pose": {
+      "type": "object", "additionalProperties": false, "required": ["at", "dist", "yaw", "pitch"],
+      "properties": { "at": { "$ref": "#/$defs/vec3" }, "dist": { "type": "number", "exclusiveMinimum": 0 }, "yaw": { "type": "number" }, "pitch": { "type": "number" }, "station": { "type": "string" } }
+    },
+    "event": {
+      "description": "world seconds, or { at, step?, plus? }, { from, add }, { output }",
+      "anyOf": [
+        { "type": "number", "minimum": 0 },
+        {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "at": { "type": "number", "minimum": 0 },
+            "plus": { "type": "number" },
+            "step": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "integer", "minimum": 0 } },
+            "from": { "type": "string" },
+            "add": { "anyOf": [{ "type": "number" }, { "type": "string", "pattern": "^\\$[a-z][\\w-]*\\..+$" }] },
+            "output": { "type": "number", "minimum": 0 },
+            "emit": { "type": "object", "additionalProperties": false, "minProperties": 1, "properties": { "bus": { "type": "string" }, "detail": { "type": "object" }, "set": { "type": "object", "additionalProperties": { "type": "number" } } }, "description": "on the library's bus (lib/bus.js): an event { bus, detail } ('@<event>' in detail: its world s), or values set { set: { name: value } }" },
+            "note": { "type": "string" }
+          },
+          "oneOf": [{ "required": ["at"] }, { "required": ["from"] }, { "required": ["output"] }]
+        }
+      ]
+    },
+    "gain": { "anyOf": [{ "type": "number" }, { "type": "object", "additionalProperties": false, "required": ["keys"], "properties": { "keys": { "type": "array", "minItems": 1, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } }, "clock": { "enum": ["output", "cue"], "description": "the keys' seconds: output (default) or from the cue's start" }, "note": { "type": "string" } } }] }
+  },
+  "properties": {
+    "shot": { "const": 1 },
+    "id": { "$ref": "#/$defs/name" },
+    "title": { "type": "string", "minLength": 1 },
+    "note": { "type": "string" },
+    "length": { "type": "number", "exclusiveMinimum": 0, "description": "output seconds" },
+    "render": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "fps": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "size": { "type": "array", "items": { "type": "integer", "minimum": 16 }, "minItems": 2, "maxItems": 2 },
+        "tier": { "enum": [0, 1, 2, 3] },
+        "aspect": { "type": "string" },
+        "crf": { "type": "integer", "minimum": 0, "maximum": 51 },
+        "maxrate": { "type": "string" }
+      }
+    },
+    "look": { "type": "object", "additionalProperties": false, "properties": { "palette": {}, "look": { "type": "string" }, "options": { "type": "object" } } },
+    "space": { "type": "object", "description": "the slide's own space keys besides the rate, the path and the pose (dim, ambient, steady, sway)", "not": { "anyOf": [{ "required": ["rate"] }, { "required": ["cameraRate"] }, { "required": ["path"] }] } },
+    "stations": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["pos"], "properties": { "pos": { "$ref": "#/$defs/vec3" }, "look": { "type": "object" }, "note": { "type": "string" } } } },
+    "units": {
+      "type": "object", "minProperties": 1,
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["unit"],
+        "properties": { "unit": { "type": "string" }, "station": { "type": "string" }, "type": { "type": "string" }, "fields": { "type": "object" }, "companions": { "type": "boolean" }, "note": { "type": "string" } }
+      }
+    },
+    "steps": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "events": { "type": "object", "propertyNames": { "$ref": "#/$defs/name", "not": { "enum": ["open", "end"] } }, "additionalProperties": { "$ref": "#/$defs/event" } },
+    "warp": {
+      "type": "object", "additionalProperties": false, "required": ["keys"],
+      "properties": {
+        "anchor": { "type": "string" },
+        "solve": { "enum": ["stage", "exact"], "description": "the anchor's moment on the stage's clock (its 16 ms frames) or by the exact integral" },
+        "keys": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 2, "maxItems": 3, "prefixItems": [{ "type": "number" }, { "type": "number", "minimum": 0, "maximum": 8 }, { "type": "object", "additionalProperties": false, "properties": { "hold": { "type": "boolean" } } }] } },
+        "stall": { "type": "object", "additionalProperties": false, "properties": { "min": { "type": "number", "exclusiveMinimum": 0 }, "window": { "type": "number", "exclusiveMinimum": 0 } } },
+        "note": { "type": "string" }
+      }
+    },
+    "camera": {
+      "type": "object", "additionalProperties": false, "required": ["keys"],
+      "properties": {
+        "interp": { "enum": ["stage", "pchip"] },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "sample": { "type": "object", "additionalProperties": false, "properties": { "from": { "$ref": "#/$defs/bound" }, "to": { "$ref": "#/$defs/bound" } }, "description": "pchip: the span sampled; keys outside it are written as they are" },
+        "keys": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["at"],
+            "properties": { "at": { "$ref": "#/$defs/time" }, "offset": { "type": "number" }, "control": { "type": "boolean", "description": "false: written as a key, not a pchip control" }, "pose": { "$ref": "#/$defs/pose" }, "preset": { "type": "string", "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$" }, "note": { "type": "string" } },
+            "oneOf": [{ "required": ["pose"] }, { "required": ["preset"] }]
+          }
+        }
+      }
+    },
+    "lod": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["from", "to", "units"],
+        "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "units": { "type": "object", "additionalProperties": { "type": "object" } }, "swap": { "enum": ["hidden", "fade"] }, "note": { "type": "string" } }
+      }
+    },
+    "audio": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "clock": { "enum": ["frame", "exact"], "description": "an event's time for a cue: the first frame that shows it (frame) or the warp's exact time" },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "properties": { "sound": { "type": "string" }, "file": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "seconds": { "type": "number" }, "channels": { "enum": [1, 2] } },
+            "oneOf": [{ "required": ["sound"] }, { "required": ["file", "sha256", "seconds", "channels"] }]
+          }
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["sound"],
+            "properties": {
+              "id": { "type": "string" }, "sound": { "type": "string" }, "from": { "$ref": "#/$defs/clock" }, "to": { "$ref": "#/$defs/clock" }, "length": { "type": "number", "exclusiveMinimum": 0 },
+              "at": { "$ref": "#/$defs/time" }, "ends": { "$ref": "#/$defs/time" }, "offset": { "type": "number" }, "gain": { "$ref": "#/$defs/gain" },
+              "fade": { "type": "object", "additionalProperties": false, "properties": { "in": { "type": "number", "minimum": 0 }, "out": { "type": "number", "minimum": 0 } } },
+              "note": { "type": "string" }
+            },
+            "oneOf": [{ "required": ["at"] }, { "required": ["ends"] }]
+          }
+        },
+        "ducks": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["db"],
+            "properties": {
+              "under": { "type": "string" }, "targets": { "type": "array", "items": { "type": "string" } }, "attack": { "type": "number", "minimum": 0 }, "hold": { "type": "number", "minimum": 0 }, "release": { "type": "number", "minimum": 0 },
+              "target": { "type": "string" }, "from": { "$ref": "#/$defs/time" }, "offset": { "type": "number" }, "to": { "$ref": "#/$defs/time" }, "toOffset": { "type": "number" },
+              "db": { "type": "number" }, "shape": { "enum": ["linear", "raised-cosine", "hold", "sin2"] }, "note": { "type": "string" }
+            },
+            "oneOf": [{ "required": ["under"] }, { "required": ["target", "from", "to"] }]
+          }
+        },
+        "loudness": { "type": "object", "additionalProperties": false, "properties": { "target": { "type": "number" }, "truePeak": { "type": "number" } } }
+      }
+    },
+    "reference": {
+      "type": "object", "additionalProperties": false,
+      "description": "what a render is compared with: a published clip and mix, and their measured event times",
+      "properties": {
+        "video": { "type": "object", "additionalProperties": false, "required": ["file", "sha256"], "properties": { "file": { "type": "string" }, "sha256": { "type": "string" }, "repo": { "type": "string" }, "release": { "type": "string" }, "frames": { "type": "integer" } } },
+        "audio": { "type": "object", "additionalProperties": false, "required": ["file", "sha256"], "properties": { "file": { "type": "string" }, "sha256": { "type": "string" }, "from": { "type": "string" }, "offset": { "type": "number", "description": "output s at the file's 0" }, "cuts": { "type": "object", "additionalProperties": { "anyOf": [{ "type": "number" }, { "type": "object", "additionalProperties": false, "required": ["t"], "properties": { "t": { "type": "number" }, "kind": { "enum": ["xcorr", "rise", "fall"] } } }] }, "description": "named places in the file, its own seconds; a rise or fall is also found as the steepest step of the 1 ms level round it" } } },
+        "events": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "properties": { "t": { "type": "number" }, "frame": { "type": "integer" }, "how": { "type": "string" } } } },
+        "frames": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "missing": { "type": "array", "items": { "type": "string" }, "description": "what the shot cannot do yet with the library, said plainly" }
+  }
+}
