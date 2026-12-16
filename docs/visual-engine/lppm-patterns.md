@@ -13,12 +13,14 @@ words on taste, as LPPM's notes quote them (spelling as quoted). Slide numbers a
 
 Where a pattern lives:
 
-- **shot recipe**: `packages/visuals/lib/engine/recipes/shot/<name>.yaml` (`for: shot`). Its defaults are LPPM's
-  values; `test/lppm-patterns.test.mjs` holds each to the shot it came from. A shot's `recipes:` is not expanded by
-  the compiler yet (X1): until then a shot writes the expansion out, as `shots/lppm-finale/shot.yaml` does.
+- **shot recipe**: `packages/visuals/lib/engine/recipes/shot/<name>.yaml` (`for: shot`), used from a shot as
+  `recipes: [{ use, with }]` or in place in `camera.keys`, `audio.cues`, `audio.ducks` (README, "Recipes"). Its
+  defaults are LPPM's values; `shots/lppm-finale/shot.yaml` uses all four, and `test/lppm-patterns.test.mjs` shows it
+  compiles to the same `shot.json` as its written-out form (`test/fixtures/written-out/`) but for the yaml's hash.
 - **scene recipe**: `packages/visuals/lib/engine/recipes/<name>.yaml`, expanded by `visuals compile`.
 - **preset**: a camera preset of a library unit (`visuals pose <unit> <preset> --origin x,y,z` prints it for a deck).
 - **sound**: `packages/visuals/sounds/<id>/sound.yaml`.
+- **stage key**: a slide key of `slidev-addon-stage` (`packages/stage/README.md`).
 - **talk code**: a component or CSS in LPPM's `setup/` or `styles/`, not yet in the toolkit (the X items at the end).
 
 The catalogue links the accepted and rejected takes, sounds and units to these names:
@@ -26,10 +28,10 @@ The catalogue links the accepted and rejected takes, sounds and units to these n
 
 | pattern | what | lives in | engine work |
 |---|---|---|---|
-| [crossing-slowmo](#crossing-slowmo) | the world at 1/12 round the bunch crossing, the camera not slowed | shot recipe | X1 |
-| [crossing-camera](#crossing-camera) | the camera in to ~8 units of the vertex, an arc round it, out with the debris | shot recipe | X1 |
-| [finale-hit](#finale-hit) | riser cut 0.14 s before the event, boom on it, music ducked and brought back to its arrival | shot recipe, sounds | X1, X6 |
-| [collision-look](#collision-look) | the detector's fields and the black-ground broadcast look of the finale | shot recipe | X1, X8 |
+| [crossing-slowmo](#crossing-slowmo) | the world at 1/12 round the bunch crossing, the camera not slowed | shot recipe | - |
+| [crossing-camera](#crossing-camera) | the camera in to ~8 units of the vertex, an arc round it, out with the debris | shot recipe | - |
+| [finale-hit](#finale-hit) | riser cut 0.14 s before the event, boom on it, music ducked and brought back to its arrival | shot recipe, sounds | X6 |
+| [collision-look](#collision-look) | the detector's fields and the black-ground broadcast look of the finale | shot recipe | X8 |
 | [detector-last](#detector-last) | the SciFi module shown alone; the whole detector first seen in the finale | talk order, shot | - |
 | [clip-handoff](#clip-handoff) | a clip's last frame handed to the live world, which comes to rest and keeps moving | scene recipe, presets | X5 |
 | [cover-particle](#cover-particle) | the cover's pentaquark gathering as the camera comes in, kept clear of the title | preset | - |
@@ -39,8 +41,8 @@ The catalogue links the accepted and rejected takes, sounds and units to these n
 | [institutes-and-arcs](#institutes-and-arcs) | the globe close on Europe, institutes lit outward from CERN, projects as arcs | unit, scene recipes, presets | - |
 | [three-interiors](#three-interiors) | three pictures of a pentaquark's inside that differ at a glance | unit, preset | - |
 | [module-orbit](#module-orbit) | the SciFi module from its CAD, a 137 s move round its end, then a slow turn | unit, preset | - |
-| [black-dip](#black-dip) | a change of place through black, the camera held while the page darkens | talk code | X2 |
-| [rest-under-page](#rest-under-page) | the world rested under a slide whose picture is the page's own | talk code | X3 |
+| [black-dip](#black-dip) | a change of place through black, the camera held while the page darkens | stage key `dip` | - |
+| [rest-under-page](#rest-under-page) | the world rested under a slide whose picture is the page's own | stage key `rest` | - |
 | [never-still](#never-still) | no slide stands still: slow drifts of camera, forms, photos and loops | presets, units, talk code | X4, X5, X9 |
 | [music-bed](#music-bed) | one quiet bed at 0.15, paused under clips, the finale's mix standing in for it | sound, talk code | X6 |
 | [words-in-world](#words-in-world) | words at 18 px or more, in the deck's face, pinned to their parts, after the dip | components, talk CSS | X5, X7 |
@@ -82,8 +84,8 @@ finale); "I want slowmo effect and the sound on bunch crossing"; after fcc6: "ti
 shot's `warp` plots to `warp.png`, and `visuals compile` flags a stall (0.5 s under 0.1 world s an output s without
 a `hold` mark).
 
-**Use**: `recipes: [{ use: crossing-slowmo, with: { anchor: crossing } }]` (after X1; until then copy the expansion,
-the `warp:` block of `shots/lppm-finale/shot.yaml`). test-rings uses it with `{ anchor: swing, ramp: { from: -0.6,
+**Use**: `recipes: [{ use: crossing-slowmo, with: { anchor: crossing } }]`, as `shots/lppm-finale/shot.yaml`. The
+same recipe gives test-rings' warp with `{ anchor: swing, ramp: { from: -0.6,
 to: 0 }, hold: 1.5, release: [[2.1, 1]] }`.
 
 ### crossing-camera
@@ -112,8 +114,8 @@ the keys by PCHIP every 0.3 s (`interp: pchip`, `step: 0.3`).
 
 **Lives in**: shot recipe `crossing-camera` (params `event`, `vertex`, `keys`).
 
-**Use**: `recipes: [{ use: crossing-camera, with: { vertex: [1000, -480, 0] } }]` (the vertex is the cavern
-station's `pos`; after X1).
+**Use**: in `camera.keys`, in time order among the shot's own keys, `- { use: crossing-camera, with: { vertex: [1000,
+-480, 0] } }` (the vertex is the cavern station's `pos`).
 
 ### finale-hit
 
@@ -161,8 +163,9 @@ with it at 3 s and stays 4-8 dB under it to 9 s. In the browser the boom landed 
 `arrival` 97.38). A track's `offset` is `arrival - (mark - from)`: 4.14 - (97.38 - 81.38) = -11.86. The music cue's
 gain keys (the build over the bed's loudness) are the mix's own: X6.
 
-**Use**: `recipes: [{ use: finale-hit, with: { tracks: [<music cue>] } }]` with `audio.inputs` `riser`, `boom` and
-the music (after X1). Without music: `with: { event: swing, music: [] }`, as test-rings.
+**Use**: in `audio.cues`, after the music cue (`id: music`), `- { use: finale-hit }`, with `audio.inputs` `riser`
+and `boom`; or `recipes: [{ use: finale-hit, with: { tracks: [<music cue>] } }]`. Without music: `with: { event:
+swing, music: [] }`.
 
 ### collision-look
 
@@ -184,7 +187,8 @@ scenery round it).
 
 **Lives in**: shot recipe `collision-look` (params `name`, `station`, `fields`, `palette`, `options`).
 
-**Use**: `recipes: [{ use: collision-look, with: { station: cavern } }]` (after X1).
+**Use**: `recipes: [{ use: collision-look, with: { station: cavern } }]`, written above `units:` so the detector
+comes first.
 
 ### detector-last
 
@@ -410,37 +414,44 @@ lis-module orbit --origin <station pos>`.
 A change of place inside the world goes through black, with the camera held still while the page darkens and moved
 unseen under the black.
 
-**Accepted**: `<BlackDip />` (down 0.7 s, hold 0.9 s, up 1.6 s; slides 6, 9, 13) or `<BlackDip :down="0.5"
-:hold="1.1" />` (slides 10, 11). The slide's path starts with the previous slide's last pose three times (at 0.2,
-0.4, 0.6 s or 0.25, 0.5, 0.75 s), moves under the black (a key at 1.5-1.6 s), then arrives. The slide's words come as
-the black opens (`animation: stud-in 0.8s ease 1.5s both`). A form leaving keeps its step through the dip (slide 10
-keeps `globe: 2`, so the globe darkens with the page instead of vanishing at the page change). The deck's
-`transition: none`; a page crossfade only where two slides stand in one place (7 → 8 → 9).
+**Accepted**: in LPPM, `<BlackDip />` (down 0.7 s, hold 0.9 s, up 1.6 s; slides 6, 9, 13) or `<BlackDip :down="0.5"
+:hold="1.1" />` (slides 10, 11), with the previous slide's last pose written three times at the start of the path
+(0.2, 0.4, 0.6 s or 0.25, 0.5, 0.75 s), a key under the black at 1.5-1.6 s, then the arrival. The slide's words come
+as the black opens (LPPM: `animation: stud-in 0.8s ease 1.5s both`). A form leaving goes out under the black, not at
+the page change (LPPM kept `globe: 2` on slide 10 for it). The deck's `transition: none`; a page crossfade only where
+two slides stand in one place (7 → 8 → 9).
+
+Since rc.9 the stage does all of this itself: `space.dip` holds the camera where the previous slide left it until the
+page is black (no hold keys), cuts to the slide's pose or its path at the path's time, lands the slide's steps when the
+page is black (so a form set to 0 goes out unseen), and brings in words in a `.stage-after-dip` element as the black
+opens. Its default is LPPM's slides 10 and 11 (0.5, 1.1, 1.6).
 
 **Rejected**: one hold key (the curve swung back about 7 % before leaving); dust and pixel transitions (the owner, 4
 Dec); words shown at the page change, before the black covered them.
 
-**Lives in**: talk code (MasterTalk's `BlackDip.vue`, LPPM's `.after-dip` CSS); harvest E7 and W2. X2.
+**Lives in**: stage key `space.dip` (`<StageDip>`, mounted by the stage; `html[data-stage-dip]`); packages/stage
+README. LPPM's `BlackDip.vue`, its hold keys and `.after-dip` CSS are what it replaces.
 
-**Use**: today `<BlackDip />` and the three hold keys; after X2 one stage key on the slide.
+**Use**: in the slide's frontmatter, `space: { dip: true, path: [[1.6, <arrival pose>], …] }` (or `dip: { down: 0.7,
+hold: 0.9, up: 1.6 }`), and `class="stage-after-dip"` on words that wait for the black to open.
 
 ### rest-under-page
 
 The world rests under a slide whose picture is the page's own, so the frame-rate guard is not fed by a black world
 drawing under videos.
 
-**Accepted**: `<RestWorld src="lw-grid" />` on slide 3 (four looping videos over a black world): it sends the
-videos addon's `slidev-videos:cover` with `covered: true` once the slide is the audience's current one (in a 0 ms
-timeout, after the previous clip's `covered: false`), and `covered: false` at once when the slide is left; the
-stage stops drawing 600 ms later.
+**Accepted**: LPPM's slide 3 (four looping videos over a black world) rested the world with `<RestWorld>`, which
+impersonated a covering clip (`slidev-videos:cover` with `covered: true`). Since rc.9 the stage has a slide key: the
+world stops drawing 0.6 s after the slide opens (once the camera has landed and the slide's ramps have run out), and
+the next slide wakes it at once.
 
 **Rejected**: the world drawing under the tiles: the guard stepped the pixel ratio 1 → 0.7 → 0.5 within about 5 s
-and kept it for every later slide.
+and kept it for every later slide (the guard now also recovers, rc.9).
 
-**Lives in**: talk code (`setup/RestWorld.vue`); the guard now recovers (rc.9, harvest E1); a stage key is harvest
-E3. X3.
+**Lives in**: stage key `space.rest` (and `<StageRest />` for a component that is its own picture); packages/stage
+README.
 
-**Use**: today `<RestWorld src="<slide's name>" />`; after X3 a slide key.
+**Use**: in the slide's frontmatter, `space: { rest: true }` (or `rest: 1.5`, seconds).
 
 ### never-still
 
@@ -465,7 +476,7 @@ and page tiles move too.
 shown (one black frame in the crossfade); real-time loops (the film cuts every 0.5-1 s).
 
 **Lives in**: presets (above), `photo-panel`; talk code `SlowDrift.vue`, `LoopTile.vue`, `motion.js` (harvest L6,
-L7). Plates of drift slides are always "cut off unsettled" (harvest E6). X4, X5, X9.
+L7). Plates of drift slides are always "cut off unsettled" (harvest E6, still open). X4, X5, X9.
 
 **Use**: a preset with a path (`visuals pose <unit> <preset>`); `{ "type": "photo-panel", "src": …, "origin": [0.3,
 0.65] }`.
@@ -525,16 +536,15 @@ encode (1280×720, 30 fps, 1.5 Mbps): every name read.
 
 ## Needs engine work (tracked)
 
-None of these is built here. Each names what would let a talk write the pattern as one line.
+Each names what would let a talk write the pattern as one line. Built: X1, the expansion of a shot's recipes
+(17 Dec, `expandShotRecipes`, README "Recipes"). In the stage since rc.9, so not listed: the dip (`space.dip`,
+harvest E7, W2) and the rest (`space.rest`, harvest E3).
 
 | # | item | for | where |
 |---|---|---|---|
-| X1 | `compileShot` expands a shot's `recipes: [{ use, with }]` from `lib/engine/recipes/shot/` before the schema check: maps (`events`, `units`, `look`) merged, `warp` set once, lists (`camera.keys`, `audio.cues`, `audio.ducks`) appended, a key the shot has already a problem. Then `lppm-finale` uses the four recipes; its plan must stay equal to today's (only `source`, the yaml's hash, changes) | crossing-slowmo, crossing-camera, finale-hit, collision-look | `lib/shot/shots.mjs`, `lib/engine/recipes.mjs` |
-| X2 | A stage dip: `space.dip: { down, hold, up }` darkens the page and holds the camera at the previous pose until the black is full (no hold keys), and applies the slide's steps then | black-dip | stage; harvest E7, W2 |
-| X3 | A slide key that rests the world under a page picture, in place of impersonating a covering clip | rest-under-page | stage; harvest E3 |
-| X4 | A path key that marks the arrival (`arrive: true`), so a drift after it does not keep the plate "unsettled" | never-still | stage recorder; harvest E6 |
+| X4 | A path key that marks the arrival (`arrive: true`), so a drift after it does not keep the plate "unsettled". rc.9 added per-click plates and a plate index (harvest E5); settling on slow drifts is still open | never-still | stage recorder; harvest E6 |
 | X5 | `<SlowDrift>`, `<LoopTile>` and `<AtClipEnd>` as library components (the player's URL chain and clip-time events, no DOM polling) | never-still, clip-handoff, words-in-world | visuals, player; harvest L6, L7, L8 |
 | X6 | A deck-wide bed (`stage.soundtrack: { src, level, from, under: clips }`) and a derived sound in `visuals sound` that builds a track's arrival over the bed's loudness (build, hold, release) and states its level relation (0.85 for 0.15), so the music cue's gain keys come from params, not a talk script | music-bed, finale-hit | stage; `lib/shot/sounds.mjs`; harvest D2 |
 | X7 | A field on `pentaquark-channels` naming which channels carry a label (by status), in place of `:nth-child` CSS that follows the library's child order | channel-field, words-in-world | visuals |
-| X8 | The collision as a library unit (outreach_talks `components/lhc-opening`'s `lhc-collision`, with `bunchGain`, `bunchSize`), so the finale shot draws the bunches and debris | collision-look | visuals; the shot's `missing` |
+| X8 | Design role, not engine: the collision as a library unit (outreach_talks `components/lhc-opening`'s `lhc-collision`, with `bunchGain`, `bunchSize`), so the finale shot draws the bunches and debris | collision-look | visuals; the shot's `missing` |
 | X9 | A path generator for presets, "arrive then drift" (`{ recipe: settle, from, to, over, drift: { by, over } }`), so a new unit's never-still preset comes from params; LPPM's were keyed by hand | never-still | `lib/engine/paths.js` |
