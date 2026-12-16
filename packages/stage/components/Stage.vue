@@ -20,6 +20,7 @@ import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo, syncOrigin } 
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
 import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps, discardSteps, leaveDeferred } from '../stage/steps.js'
+import { emitEvent, stageEvents, clearEvents, setEventWhere } from '../stage/event-log.js'
 import { dipOf } from '../stage/dip.js'
 import { restOf, restClaimed, onRestChange, restReady, REST_AFTER_S } from '../stage/rest.js'
 
@@ -572,6 +573,7 @@ const getJson = async (path) => {
 
 async function boot() {
   if (space || staticBg.value || !canvas.value) return
+  clearEvents()   // (rc.10) a world built again starts its clock at 0: the log with it
   // a print page: no world (one WebGL context per page would run out), its still instead
   if (printing.value) { staticBg.value = true; assembled(true); return }
   // ?stage-force=<reason> (stage/diagnose.js): the fallback that reason brings on a
@@ -749,6 +751,8 @@ watch([restWanted, () => nav.currentSlideNo.value], ([want]) => {
 // (slaveRate: ±10 %, set where it belongs when more than a second off), in the audience's window.
 let entryReal = 0, slaveRaf = 0
 watch(() => nav.currentSlideNo.value, (n, was) => {
+  // (rc.10) the event log's mark of the slide's opening, on the world's clock (stage/event-log.js)
+  if (space && !printing.value) emitEvent('slide', { from: was ?? null })
   slowSlide.value = null
   bootSlide.value = null
   plateFrom.value = recordedNow()?.kind === 'plate' || mode.value === 'recorded' || mode.value === 'light' ? plateStart(was, n) : null
@@ -1011,6 +1015,8 @@ let still = false
 //   __stage.maxFps(n)        a frame cap from now (null: none), as light mode's; the guard's slow line follows it
 //   __stage.fps(seconds)     → Promise<{ fps, engineSecPerSec }>, measured on the live page
 //   __stage.space / .probe / .hum   the engine's API, its render handles, the hum probe
+//   __stage.events()         → the event log (rc.10, stage/event-log.js): [{ name, world, slide, click, detail }],
+//                              oldest first, cleared when the world is built again; `slide` marks each slide's opening
 function probeState() {
   const p = space ? canvas.value?.__space : null   // a handle whose engine failed to start reads nothing
   const g = p?.field?.geometry
@@ -1095,11 +1101,14 @@ const stageProbe = {
   get tier() { return tier },   // the quality tier now (the venue scenarios read it)
   get probedTier() { return probedTier },   // the tier the deck started at, before a mode lowered it
   get liveTier() { return liveTier },       // the tier L builds again after the mode floored the world
+  // (rc.10) the event log, oldest first: [{ name, world, slide, click, detail }] (stage/event-log.js)
+  events: () => stageEvents(),
 }
 
 onMounted(() => {
   const html = document.documentElement
   window.__stage = stageProbe
+  setEventWhere(() => ({ slide: nav.currentSlideNo.value, click: clicks.value }))
   html.dataset.stage = '1'
   // Print mounts one stage per page; the page-wide marks stay while any is up
   html.dataset.stageMounts = String((Number(html.dataset.stageMounts) || 0) + 1)

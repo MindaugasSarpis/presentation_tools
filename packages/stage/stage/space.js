@@ -16,6 +16,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { SIM_VERT, COPY_FRAG, VEL_FRAG, POS_FRAG, RENDER_VERT, RENDER_FRAG } from './shaders/passes.glsl.js';
 import { NOISE } from './shaders/noise.glsl.js';
 import { tickSteps } from './steps.js';
+import { seededRandom, withRandom } from './random.js';
 import { createPhotoPlace } from './photo-place.js';
 import { buildStation, helpers } from './builders.js';
 import { shell } from './materials.js';
@@ -270,6 +271,10 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     on(kind, fn) { if (kind !== 'rate' || typeof fn !== 'function') return () => {}; rateFns.add(fn); return () => rateFns.delete(fn); },
     // a picture layer, drawn after bloom, tone mapping and the finish (stage/layers.js): one per name, any number of users
     layer: (name, o) => layers.get(name, o),
+    // (rc.10) for a build that waits for its data: a stream of its own, seeded by the key and the take's seed, and fn run
+    // with Math.random so seeded (stage/random.js), so two takes of one recipe draw the same grains
+    random: (key) => seededRandom(key),
+    seeded: (key, fn) => withRandom(seededRandom(key), fn),
   };
   for (const st of space.stations || []) {
     const built = buildStation(st, ctx);

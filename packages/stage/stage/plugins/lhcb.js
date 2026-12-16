@@ -4,6 +4,8 @@ import { stepper, stepOf, hasStep, onStep } from '../steps.js';
 import { shared } from '../shared.js';
 import { whenGateOpen } from '../gate.js';
 import { OFF, eventLatch } from '../events.js';
+import { emitEvent } from '../event-log.js';
+import { seededRandom, withRandom, objectKey } from '../random.js';
 
 // The LHCb plugin: LHCb's real Run 3 geometry as grains, and what stands with it.
 // Lifted from MasterTalk (setup/route.js `detector`, d3dc728) and Innoday
@@ -119,6 +121,21 @@ function prewarm(o) {
 // Steps: 0 hidden; 1 lit behind a front running out from the collision; 2 the hits (the
 // grains the tracks pass through) turn `hot` and leave for `out` every 3.4 s, the rest dims.
 // Arriving at a later step directly shows it whole at once.
+// Events (rc.10, stage/event-log.js), each at the world time the shader uses, detail { name } (the object's). The
+// collision's names are lhc-opening's bus names (start, cross, flyout), which the library's lhcb-shaded and the
+// finale's shot use:
+//   start                       step 0 → 1: the collision (uShowT); detail { at, cross }: this detector has no run-in,
+//                               so its crossing is at its start
+//   cross (and crossing)        the front leaving the interaction point, the frame loop's first frame at or past it
+//   flyout                      after the crossing, the first frame on which the world runs at more than 0.6 of its
+//                               pace (as lhc-collision's: at once, without a slow motion), at that frame's t
+//   bloom                       the front's first light on a grain: crossing + max(0, (nearest aX - 0.4) / uLen · uSweep)
+//                               (the shader's `passed` rises from d = -0.4), once the grains are in
+//   cascade                     step 1 → 2: the hits light (uHitT); detail.leave: the first hit leaves for `out` at
+//                               that + 2.2 + its own lag, every: 3.4 s after
+//   let-go                      a shown detector to step 0: its fade starts (uHideT, 1.2 s)
+// A step set for a world time (setStepAt, setStepLater, <StageSteps :at>) starts at that time, not on the frame after.
+// Arriving at a later step directly (shown whole) emits nothing.
 const DET_VERT = GRAIN_GLSL + /* glsl */ `
 attribute float aX, aHit, aSeed, aPart;
 uniform float uShowT, uHideT, uSweep, uLen, uHitT, uSize, uAlpha;
@@ -182,7 +199,9 @@ function buildDetector(o, ctx) {
   }, { near: o.near });
   const u = mat.uniforms;
   let alive = true;
-  const build = (buf) => {
+  // its grains' seeds drawn from its own stream (stage/random.js): the build waits for the fetch
+  const rand = seededRandom(objectKey('detector', o));
+  const build = (buf) => withRandom(rand, () => {
     if (!alive) return;
     const raw = readGrains(buf, { tier: ctx.tier ?? 0, budget: ctx.budget });
     const n = raw.length / 4;
@@ -194,28 +213,66 @@ function buildDetector(o, ctx) {
     }
     g.add(grainPoints(grainGeometry(n, { position: pos, aX: [ax, 1], aHit: [hit, 1], aSeed: [seed, 1], aPart: [part, 1] }), mat));
     g.userData.hits = hits; g.userData.grains = n;
-  };
+    let lo = Infinity, leave = Infinity;
+    for (let i = 0; i < n; i++) {
+      if (ax[i] < lo) lo = ax[i];
+      if (hit[i]) leave = Math.min(leave, 2.2 + (1 - ax[i] / u.uLen.value) * 1.2 + seed[i] * 0.8);
+    }
+    nearest = n ? lo : null; firstLeave = Number.isFinite(leave) ? leave : null;
+  });
   const offGate = gated(() => {
     fetch(srcUrl(ctx, o.src, 'lhcb')).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(build).catch((e) => console.warn('stage: detector grains failed', o.src || 'lhcb', e));
   });
   const warm = prewarm(o);
   const s = stepper(o.name);
-  let now = 0;
+  let now = 0, nearest = null, firstLeave = null, bloomAt = null, crossAt = null, flown = true;
+  const who = { name: o.name ?? null };
   // shown and let go through one latch: once faded, its show, hide and hit times are all OFF
   const ev = eventLatch(u, { start: 'uShowT', hide: 'uHideT', also: ['uHitT'], fade: 1.3 });
   const apply = () => {
     const k = s.step;
-    if (k <= 0) { ev.stop(now); ev.tick(now); u.uHitT.value = OFF; return; }
-    ev.start(now, k === 1 && s.prev === 0 ? now : now - 100);
-    if (k >= 2) { if (u.uHitT.value > 1e8) u.uHitT.value = s.prev === 1 ? now : now - 100; } else u.uHitT.value = OFF;
+    // a step set for a world time starts then (it lands on the first frame at or past it)
+    const t0 = s.at != null && s.at <= now ? s.at : now;
+    s.at = null;
+    if (k <= 0) {
+      const shown = ev.on;
+      ev.stop(t0); ev.tick(now); u.uHitT.value = OFF; bloomAt = null;
+      if (shown) emitEvent('let-go', who, { world: t0 });
+      crossAt = null; flown = true;
+      return;
+    }
+    const fresh = k === 1 && s.prev === 0;
+    ev.start(t0, fresh ? t0 : t0 - 100);
+    if (fresh && u.uShowT.value === t0) {
+      emitEvent('start', { ...who, at: t0, cross: t0 }, { world: t0 });
+      crossAt = t0; flown = false;   // the frame loop says the crossing and the fly-out (update)
+      bloomAt = t0;   // the bloom's time once the grains say where the nearest is
+    }
+    if (k >= 2) {
+      if (u.uHitT.value > 1e8) {
+        u.uHitT.value = s.prev === 1 ? t0 : t0 - 100;
+        if (s.prev === 1) emitEvent('cascade', { ...who, leave: firstLeave != null ? t0 + firstLeave : null, every: 3.4 }, { world: t0 });
+      }
+    } else u.uHitT.value = OFF;
   };
+  // the front's first light: `passed` = smoothstep(-0.4, 0, front - aX), front = since / uSweep · uLen
+  const bloomTime = (t0) => t0 + Math.max(0, (nearest - 0.4) / u.uLen.value * u.uSweep.value);
   return {
     group: g, labels: [], frameScale: u.uPixelRatio,
     api: { busy: () => (u.uShowT.value < 1e8 && now - u.uShowT.value < u.uSweep.value + 1) || (u.uHitT.value < 1e8 && now - u.uHitT.value < 7.5) },
     update(t) {
       now = t; u.uTime.value = t;
       if (s.fresh) { s.fresh = false; apply(); }
+      if (crossAt != null && t >= crossAt && u.uShowT.value === crossAt) {
+        emitEvent('cross', who, { world: crossAt }); emitEvent('crossing', who, { world: crossAt });
+        crossAt = null;
+      }
+      if (!flown && crossAt == null && u.uShowT.value < 1e8 && (ctx.rate ? ctx.rate() : 1) > 0.6) { flown = true; emitEvent('flyout', who, { world: t }); }
+      if (bloomAt != null && nearest != null && u.uShowT.value === bloomAt) {
+        const b = bloomTime(bloomAt);
+        if (t >= b) { bloomAt = null; emitEvent('bloom', who, { world: b }); }
+      }
       ev.tick(t);
       const warming = warm.tick();
       g.visible = u.uShowT.value < 1e8 || warming;   // hidden, it costs nothing on the other slides
@@ -313,7 +370,7 @@ export function imageMarks(px, W, H, n, w, o = {}) {
   }
   return out;
 }
-async function imageGrains(url, n, w, o) {
+async function imageGrains(url, n, w, o, rand = Math.random) {
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -322,7 +379,7 @@ async function imageGrains(url, n, w, o) {
   c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(img, 0, 0, W, H);
-  return imageMarks(g.getImageData(0, 0, W, H).data, W, H, n, w, o);
+  return withRandom(rand, () => imageMarks(g.getImageData(0, 0, W, H).data, W, H, n, w, o));
 }
 
 function buildEmblem(o, ctx) {
@@ -360,9 +417,11 @@ function buildEmblem(o, ctx) {
     pts.renderOrder = 20;   // after the detector's grains: laid over them
     g.add(pts);
   };
+  // its grains from its own stream (stage/random.js): the gate and the image's decode come when they come
+  const rand = seededRandom(objectKey('emblem', o));
   const offGate = gated(() => {
-    if (o.flag) make(flagGrains(n, w, o.flag));
-    else if (o.src) imageGrains(ctx.asset('/' + String(o.src).replace(/^\//, '')), n, w, o).then(make).catch((e) => console.warn('stage: emblem failed', o.src, e));
+    if (o.flag) withRandom(rand, () => make(flagGrains(n, w, o.flag)));
+    else if (o.src) imageGrains(ctx.asset('/' + String(o.src).replace(/^\//, '')), n, w, o, rand).then((d) => withRandom(rand, () => make(d))).catch((e) => console.warn('stage: emblem failed', o.src, e));
   });
   const warm = prewarm(o);
   const key = o.of || o.name;

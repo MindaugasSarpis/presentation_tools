@@ -7,6 +7,7 @@ import { marble, shell, ball } from './materials.js';
 import { buildGalaxy, buildCollider } from './forms.js';
 import { shared } from './shared.js';
 import { twinkleUniform } from './twinkle.js';
+import { BUDGETS } from './clock.js';
 
 // What a station is made of. A station (space.json) lists `objects`, each
 // with a `type`; the type names a *builder* registered here. A builder is
@@ -424,6 +425,14 @@ registerBuilder('galaxy', buildGalaxy, { fields: ['pos', 'radius'] });
 registerBuilder('collider', buildCollider, { fields: ['pos', 'radius'] });
 
 // ---- a station -----------------------------------------------------------------------------------------
+// (rc.10) An object's own `tier` (0 the fullest): it is built at that tier or a fuller one, whatever the deck's (its
+// tier is min(the deck's, its own), its grain budget that tier's), e.g. `tier: 0` keeps a shot's subject whole on a
+// lower tier. A builder reads ctx.tier and ctx.budget; the rest of ctx is the deck's.
+export function objectCtx(o, ctx) {
+  const own = Number(o?.tier);
+  if (!Number.isInteger(own) || own < 0 || own >= BUDGETS.length || ctx.tier == null || own >= ctx.tier) return ctx;
+  return { ...ctx, tier: own, budget: BUDGETS[own] };
+}
 export function buildStation(station, ctx) {
   const group = new Group(); group.position.copy(v3(station.pos));
   const anchors = new Map([[station.id, v3(station.pos)]]);
@@ -433,7 +442,7 @@ export function buildStation(station, ctx) {
     const b = registry.get(o.type);
     if (!b) { console.warn(`stage: no builder for object type "${o.type}" (station ${station.id}); registered: ${builderTypes().join(', ')}`); continue; }
     let r;
-    try { r = b(o, ctx); } catch (e) { console.warn(`stage: builder "${o.type}" failed in station ${station.id}:`, e); continue; }
+    try { r = b(o, objectCtx(o, ctx)); } catch (e) { console.warn(`stage: builder "${o.type}" failed in station ${station.id}:`, e); continue; }
     if (!r || !r.group) continue;
     group.add(r.group); labels.push(...(r.labels || []));
     if (r.update) updaters.push(r.update);
