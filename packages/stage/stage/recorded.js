@@ -29,6 +29,16 @@ export function recordedOf(space) {
   return { kind, sync: typeof r.music === 'string' && r.music ? { track: r.music, at } : null };
 }
 
+// The element a music-synced recorded slide (`recorded: { music }`) keeps on the music: a plate slide's current
+// plate, the <video> StagePlate marks data-current (the plate of the deck's click, plateFor: the highest click at or
+// below it with a plate, else the slide's own; rc.9: the slide's first plate was taken, and a slide with click plates
+// kept the wrong one on the music), none while none is current; a clip slide's clip. `plates`: the stage's root.
+export function syncedVideo(r, no, { plates = null, doc = globalThis.document } = {}) {
+  if (!r) return null;
+  if (r.kind === 'plate') return plates?.querySelector?.(`.plate video[data-slide="${no}"][data-current]`) || null;
+  return doc?.querySelector?.(`.slidev-page-${no} .video-player video`) || null;
+}
+
 // What stands under the slide. base: the stage's own layer (stage/fallback.js); over a
 // running world (`world`), the slide's plate when the slide is recorded or the watchdog
 // handed it over (slowSlide), unless its plate is missing or plates are off. A fallback

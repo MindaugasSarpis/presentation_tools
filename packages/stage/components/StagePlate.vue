@@ -67,7 +67,8 @@ import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, pl
 // current plate's; data-stage-plate-slide says which slide that is and
 // data-stage-plate-click which of its clicks' plates, 0 its own),
 // data-stage-plate-next = n+1 once the next slide's plate can play (removed
-// while it cannot, and when there is none). Paused while covered and while
+// while it cannot, and when there is none). The current plate's <video> has
+// data-current (Stage.vue keeps a music-synced plate slide's on the music). Paused while covered and while
 // the tab is hidden; `state` tells Stage.vue the same.
 
 const props = defineProps({
@@ -279,7 +280,7 @@ onUnmounted(() => {
 
 <template>
   <div class="plate" aria-hidden="true">
-    <video v-for="s in slots" :key="s.key" :ref="(el) => bind(s.key, el)" :data-slide="s.no" :data-click="s.k"
+    <video v-for="s in slots" :key="s.key" :ref="(el) => bind(s.key, el)" :data-slide="s.no" :data-click="s.k" :data-current="s.key === currentKey ? '' : null"
       :class="{ next: s.no === slide + 1, ahead: s.no === slide && currentK != null && s.k > currentK, away: from != null && s.key !== currentKey }"
       :src="srcOf(s)" muted playsinline preload="auto" disablepictureinpicture
       @error="onError(s)" @loadedmetadata="sync" @canplay="sync" @playing="sync" @pause="sync" @waiting="sync" @seeked="sync" @emptied="sync" @ended="sync"></video>

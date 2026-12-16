@@ -5,7 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { recordedOf, layerNow, slaveRate } from '../stage/recorded.js';
+import { recordedOf, layerNow, slaveRate, syncedVideo } from '../stage/recorded.js';
+import { plateFor, plateKey } from '../stage/fallback.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -87,4 +88,35 @@ test('review #8: over a running world only the current slide’s plate shows', (
   const src = read('../components/StagePlate.vue');
   assert.match(src, /away: from != null && s\.key !== currentKey/);   // the current plate alone (a click's plate, too)
   assert.match(src, /\.plate video\.away \{ visibility: hidden; \}/);
+});
+
+// rc.9: a music-synced plate slide kept the slide's first plate on the music (`.plate video[data-slide=N]`), so on a
+// slide with click plates the plate on screen (the click's) ran free while its own plate, hidden, was steered. The
+// element is the one StagePlate marks current: plateFor's, the highest click at or below the deck's with a plate.
+test('syncedVideo: a plate slide\'s current plate (the click\'s, as StagePlate picks it), a clip slide\'s clip', () => {
+  // StagePlate's elements for slide 16 with plates at clicks 0 and 1 (and the slide before's, the next's), marked as its
+  // template marks them: data-current on the one whose key is plateKey(slide, plateFor(index, slide, click))
+  const index = { slides: { 15: [0], 16: [0, 1], 17: [0] } };
+  const els = (slide, click) => {
+    const cur = plateKey(slide, plateFor(index, slide, click));
+    return [[15, 0], [16, 0], [16, 1], [17, 0]].map(([no, k]) => ({ no, k, current: plateKey(no, k) === cur }));
+  };
+  const root = (list) => ({ querySelector(sel) {
+    const m = sel.match(/^\.plate video\[data-slide="(\d+)"\](\[data-current\])?$/);
+    if (!m) return null;
+    return list.find((e) => e.no === Number(m[1]) && (!m[2] || e.current)) || null;
+  } });
+  const r = recordedOf({ recorded: { kind: 'plate', music: 'finale', at: 2 } });
+  assert.equal(syncedVideo(r, 16, { plates: root(els(16, 0)) }).k, 0);
+  assert.equal(syncedVideo(r, 16, { plates: root(els(16, 1)) }).k, 1, 'click 1: its plate, not the slide\'s first');
+  assert.equal(syncedVideo(r, 16, { plates: root(els(16, 2)) }).k, 1, 'a text-only click keeps the plate before it');
+  assert.equal(syncedVideo(r, 16, { plates: root(els(16, 1).map((e) => ({ ...e, current: false }))) }), null, 'none current: none steered');
+  assert.equal(syncedVideo(null, 16, { plates: root(els(16, 0)) }), null);
+  const clip = { tag: 'clip' };
+  const doc = { querySelector: (sel) => (sel === '.slidev-page-13 .video-player video' ? clip : null) };
+  assert.equal(syncedVideo(recordedOf({ recorded: { kind: 'clip', music: 'cue' } }), 13, { doc }), clip);
+  // StagePlate marks the current plate's element; Stage.vue steers what syncedVideo gives
+  assert.match(read('../components/StagePlate.vue'), /:data-current="s\.key === currentKey \? '' : null"/);
+  assert.match(read('../components/StagePlate.vue'), /const currentK = computed\(\(\) => \(index\.value === undefined \? null : index\.value \? plateFor\(index\.value, props\.slide, click\.value, isDead\) : 0\)\)/);
+  assert.match(read('../components/Stage.vue'), /const videoOf = \(r, no\) => syncedVideo\(r, no, \{ plates: root\.value, doc: document \}\)/);
 });

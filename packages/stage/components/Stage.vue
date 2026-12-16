@@ -16,7 +16,7 @@ import { createStallGuard, isBlank, STALL } from '../stage/stall.js'
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
 import { fallbackLayer, platesDir, plateRelease, plateLocalFirst, plateUrls } from '../stage/fallback.js'
 import { musicClock, installMusicPress } from '../stage/soundtrack.js'
-import { recordedOf, layerNow, slaveRate, plateStart } from '../stage/recorded.js'
+import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
 import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps } from '../stage/steps.js'
@@ -739,9 +739,8 @@ watch(() => nav.currentSlideNo.value, (n, was) => {
   entryReal = space?.realTime ?? 0
   keepTime()
 }, { immediate: true })
-const videoOf = (r, no) => (r.kind === 'plate'
-  ? root.value?.querySelector(`.plate video[data-slide="${no}"]`)
-  : document.querySelector(`.slidev-page-${no} .video-player video`)) || null
+// the plate of the deck's click (StagePlate marks it data-current), or the slide's clip (stage/recorded.js syncedVideo)
+const videoOf = (r, no) => syncedVideo(r, no, { plates: root.value, doc: document })
 function keepTime() {
   cancelAnimationFrame(slaveRaf)
   const r = recordedNow(), me = nav.currentSlideNo.value

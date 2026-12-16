@@ -1057,6 +1057,8 @@ const PLATE_NOW = () => {
     t: v ? v.currentTime : null, d: v ? v.duration : null, paused: v ? v.paused : null, seen: v ? getComputedStyle(v).visibility : null }
 }
 const C1_SEEN = () => { const v = document.querySelector('.stage .plate video[data-slide="16"][data-click="1"]'); return v ? getComputedStyle(v).visibility : null }
+// the plates StagePlate marks current (data-current): "slide/click" of each, joined
+const CURRENT_PLATE = () => [...document.querySelectorAll('.plate video[data-current]')].map((v) => `${v.dataset.slide}/${v.dataset.click}`).join(',') || 'none'
 scenario('no-webgl2-click-plate', {}, async () => {
   const ctx = await context()
   await withIndex(ctx)
@@ -1071,6 +1073,8 @@ scenario('no-webgl2-click-plate', {}, async () => {
     await press('ArrowRight', 1)
     const c1 = await until(async () => { const p = await now(); return p.click === 1 && p.src === '16-c1-plate.mp4' && p.state === 'playing' && p.t > 0 && p.seen === 'visible' ? p : null }, 5000)
     need(c1 && c1.t < c1.d - 0.5, `the world click did not play 16-c1 from its start within 5 s (${JSON.stringify(await now())})`)
+    // the element a music-synced plate slide keeps on the music (Stage.vue syncedVideo): the click's plate, marked alone
+    need(await page.evaluate(CURRENT_PLATE) === '16/1', `the current plate's element is ${await page.evaluate(CURRENT_PLATE)}, not 16-c1's`)
     need(await until(async () => (await now()).state === 'held', 10000), `16-c1 did not come to hold its last frame (${JSON.stringify(await now())})`)
     await press('ArrowRight', 2)
     await sleep(500)
@@ -1084,6 +1088,7 @@ scenario('no-webgl2-click-plate', {}, async () => {
     const back = await until(async () => { const p = await now(); return p.click === 0 && p.src === '16-plate.mp4' && p.state === 'held' && p.t >= p.d - 0.06 ? p : null }, 5000)
     need(back, `a click back to 0 did not hold 16's own plate at its last frame (${JSON.stringify(await now())})`)
     need(await page.evaluate(C1_SEEN) === 'hidden', `16-c1 is still seen over the plate of click 0 (${await page.evaluate(C1_SEEN)})`)
+    need(await page.evaluate(CURRENT_PLATE) === '16/0', `back on click 0 the current plate's element is ${await page.evaluate(CURRENT_PLATE)}, not 16's own`)
     // the step back to slide 15: not in the index, never asked for, the living still at once
     await page.keyboard.press('ArrowLeft')
     need(await until(async () => (await slideNo(page)) === 15, 5000), `ArrowLeft went to slide ${await slideNo(page)}, not 15`)
