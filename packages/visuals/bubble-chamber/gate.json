@@ -1,7 +1,7 @@
 {
   "unit": "bubble-chamber",
   "version": "1.0.1",
-  "at": "2026-12-16T06:16:05.868Z",
+  "at": "2026-12-16T06:40:25.192Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -56,7 +56,7 @@
         "lines": [
           "bubble-chamber/an-event.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "bubble-chamber/legacy.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "bubble-chamber/magnetic-field.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "bubble-chamber/magnetic-field.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
           "bubble-chamber/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
@@ -121,7 +121,7 @@
     ]
   },
   "git": {
-    "head": "89cd3e77b4704f7fbe6511876029b11df5490f60",
+    "head": "77fdf60cd9c28f15dcb459cd4ec20cb0ead141ea",
     "base": null
   },
   "render": true,

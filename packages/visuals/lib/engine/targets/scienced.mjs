@@ -42,6 +42,7 @@ import { MeshoptEncoder } from 'meshoptimizer'
 import { compileScene, writeCompiled } from '../compile.mjs'
 import { resolve } from '../scene.js'
 import { MOTION } from '../grainset.js'
+import { stateAt, shows } from '../steps.js'
 import { encodeScene, grainMetres, camPoint, STEP_FOV, FOV, BACKGROUND, stepIds, sha, jpeg } from '../../export/scienced.mjs'
 import { Gltf, readGlb, writeGlb } from '../../scienced/gltf.mjs'
 import { sciencedCheckout } from '../../scienced/checkout.mjs'
@@ -246,11 +247,8 @@ export function writeDraftBuild(unitDir, outDir) {
 
 // The parts a state shows at bus value k (steps.js: the state with the largest key ≤ k; a part's own `show` narrows).
 function visibleAt(R, k) {
-  let at = null
-  for (const key of Object.keys(R.steps).map(Number).sort((a, b) => a - b)) if (key <= k) at = key
-  if (at == null) return { at, ids: [] }
-  const st = R.steps[at]
-  return { at, ids: R.parts.filter((p) => (!Array.isArray(p.show) || p.show.includes(at)) && (st.show === 'all' || (Array.isArray(st.show) && st.show.includes(p.id)))).map((p) => p.id) }
+  const { at = null, st } = stateAt(R.steps, k) || {}
+  return { at, ids: st ? R.parts.filter((p) => shows(st, at, p)).map((p) => p.id) : [] }
 }
 
 // A preset's pose: its own, or its path's last key over it (Scienced eases 1.4 s between steps; it has no paths).
