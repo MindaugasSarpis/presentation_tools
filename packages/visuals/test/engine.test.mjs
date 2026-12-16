@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { stringify } from 'yaml'
 import { ROOT, problems, loadVisuals } from '../lib/manifest.mjs'
-import { compileScene, compiledFiles, checkCompiled, validateSpec, loadSpec, writeCompiled, CompileError, setHash } from '../lib/engine/compile.mjs'
+import { compileScene, compiledFiles, checkCompiled, validateSpec, loadSpec, writeCompiled, CompileError, setHash, fetchFiles } from '../lib/engine/compile.mjs'
 import { concat } from '../lib/engine/grainset.js'
 import { seeded, partSeed } from '../lib/engine/rng.mjs'
 import { rgb } from '../lib/engine/color.js'
@@ -319,10 +319,10 @@ test('lhc-fcc-rings: layout(o) gives the anchors 1.0.0\'s layout gave', async ()
   assert.equal(neu.VERSION, '1.0.1')
 })
 
-test('every spec unit in the library is a fresh compile', () => {
+test('every spec unit in the library is a fresh compile', async () => {
   const specs = loadVisuals(ROOT, { kind: 'all' }).filter((v) => v.spec)
   assert.ok(specs.some((v) => v.id === 'lhc-fcc-rings'))
-  for (const v of specs) assert.ok(checkCompiled(v.dir).ok, `${v.id}: visuals compile ${v.id}`)
+  for (const v of specs) { await fetchFiles(v.dir); assert.ok(checkCompiled(v.dir).ok, `${v.id}: visuals compile ${v.id}`) }   // a data file (globe's) into the cache first
 })
 
 test('grains: `thin` and the tier budgets give each tier its count; a part with thin: false keeps its own', () => {
