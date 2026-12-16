@@ -19,7 +19,8 @@ import { musicClock } from '../stage/soundtrack.js'
 import { recordedOf, layerNow, slaveRate, plateStart } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
-import { setSteps, stepsAt, allSteps } from '../stage/steps.js'
+import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps } from '../stage/steps.js'
+import { dipOf } from '../stage/dip.js'
 import { restOf, restClaimed, onRestChange, restReady, REST_AFTER_S } from '../stage/rest.js'
 
 // The persistent 3D world under a whole deck. The addon mounts it from its
@@ -56,6 +57,7 @@ import { restOf, restClaimed, onRestChange, restReady, REST_AFTER_S } from '../s
 //     clock: music         # the world keeps the playing <StageSoundtrack>'s pace, not the wall's
 //     recorded: plate      # the slide is its recording over the world (plate | clip | { kind, music, at }; stage/recorded.js)
 //     rest: true           # the page is the picture: the world rests under it (stage/rest.js; <StageRest /> from a component)
+//     dip: true            # through black to this slide: { down, hold, up } s (stage/dip.js; the camera holds, then cuts)
 //   clicks: 3              # = stops.length
 //
 //   steps: { det: 1 }              # the step bus from this slide on, however it is reached
@@ -436,7 +438,29 @@ watch(() => nav.currentSlideNo.value, () => applyPlaces(false))
 // A slide's `steps:` (stage/steps.js stepsAt): the step bus as the deck stands at this slide,
 // however it was reached. Synchronously on the change, so the slide's own <StageSteps> lands after.
 const stepDecls = computed(() => (nav.slides.value || []).map((r) => r?.meta?.slide?.frontmatter?.steps ?? null))
-watch(() => nav.currentSlideNo.value, (n) => { if (!printRoute()) setSteps(stepsAt(stepDecls.value, n)) }, { immediate: true, flush: 'sync' })
+// A slide reached through a dip (`space.dip`, stage/dip.js) in the audience's window: the black over the slides
+// (StageDip.vue reads html[data-stage-dip]), and its steps, the frontmatter's and its <StageSteps>', land when the page
+// is black. A dip not yet black when the slide is left lands what it deferred at once. Not on the first slide shown.
+let dipTimers = []
+function startDip(d) {
+  for (const t of dipTimers) clearTimeout(t)
+  dipTimers = []
+  const html = document.documentElement
+  if (!d) { delete html.dataset.stageDip; return }
+  html.style.setProperty('--stage-dip-down', `${d.down}s`)
+  html.style.setProperty('--stage-dip-up', `${d.up}s`)
+  html.dataset.stageDip = 'down'
+  dipTimers.push(setTimeout(() => { html.dataset.stageDip = 'hold' }, d.down * 1000))
+  dipTimers.push(setTimeout(() => { html.dataset.stageDip = 'open' }, (d.down + d.hold) * 1000))
+}
+watch(() => nav.currentSlideNo.value, (n, was) => {
+  if (printRoute()) return
+  releaseSteps()
+  const d = was != null && !nav.isPresenter?.value && typeof document !== 'undefined' ? dipOf((nav.slides.value || [])[n - 1]?.meta?.slide?.frontmatter?.space?.dip) : null
+  if (d) deferSteps(d.down)
+  setSteps(stepsAt(stepDecls.value, n))
+  if (typeof document !== 'undefined') startDip(d)
+}, { immediate: true, flush: 'sync' })
 
 // the engine time of the last pose or step change, for the probes' settle
 let changedAt = 0
@@ -1098,6 +1122,8 @@ onUnmounted(() => {
   window.removeEventListener('slidev-stage:plate-wanted', onPlateWanted)
   clearTimeout(coverTimer)
   clearTimeout(pictureTimer)
+  for (const t of dipTimers) clearTimeout(t)
+  releaseSteps()
   clearInterval(debugTimer)
   clearInterval(stallTimer)
   clearTimeout(restoreTimer)
@@ -1124,6 +1150,7 @@ onUnmounted(() => {
   delete document.documentElement.dataset.stage
   delete document.documentElement.dataset.spaceStop
   // the fallback's marks are this stage's alone (StagePlate takes its own with it)
+  delete document.documentElement.dataset.stageDip
   delete html.dataset.stageFallback
   delete html.dataset.stagePlateNext
   space?.dispose()

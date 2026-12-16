@@ -29,6 +29,7 @@ import { STALL } from './stall.js';
 import { frameSkip } from './modes.js';
 import { createFrameGuard } from './guard.js';
 import { createLayers } from './layers.js';
+import { dipOf } from './dip.js';
 
 // The stage: one persistent 3D world under a whole deck. A path of built
 // scenes (stations) stands in an ambient field of dust; slides steer the
@@ -349,6 +350,9 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // over a duration that grows with the distance. onArrive fires once per flight.
   const fromPos = new Vector3(), fromLook = new Vector3();
   let flightT0 = -1, flightDur = 1.6, arrived = true;
+  // a dip (space.dip, stage/dip.js): until realT reaches dipUntil the camera holds where the slide before left it
+  // (the page is going black over it), then cuts to the slide's pose or path; -1 when no dip holds it
+  let dipUntil = -1;
   const smoother = (u) => u * u * u * (u * (u * 6 - 15) + 10);
   let firstFrame = true, currentTarget = 'wide', activeStation = firstStation;
   let atStation = null;      // the station the pose stands at, or null out in the open dust
@@ -639,20 +643,29 @@ export function createSpace(canvas, container, { space, records = [], palette, o
 
     applyPose(pose, camT);
     if (firstFrame) { curPos.copy(goalPos); curLook.copy(goalLook); firstFrame = false; }
-    if (pathKeys) {
-      // a slide's timed path, on the camera clock; it holds at its last key
-      const pp = pathAt(pathKeys, camT - pathT0);
-      curPos.set(pp.pos[0], pp.pos[1], pp.pos[2]); curLook.set(pp.look[0], pp.look[1], pp.look[2]);
-      if (pp.done && !pathDone) { pathDone = true; arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
-    } else if (flightT0 >= 0) {
-      const u = Math.min((camT - flightT0) / flightDur, 1);
-      const e = smoother(u);
-      flightU = u;
-      curPos.lerpVectors(fromPos, goalPos, e); curLook.lerpVectors(fromLook, goalLook, e);
-      if (u >= 1) { flightT0 = -1; flightU = 0; arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
+    if (dipUntil >= 0 && realT < dipUntil) {
+      // a dip: the camera holds where it stood (no idle drift) until the page is black
     } else {
-      const k = 1 - Math.exp(-3.0 * camDt);   // parked: follow the idle drift
-      curPos.lerp(goalPos, k); curLook.lerp(goalLook, k);
+      if (dipUntil >= 0) {
+        // the page is black: the cut. A pose lands at once; a path goes on from its time since the slide's opening
+        dipUntil = -1; havePrev = false;
+        if (!pathKeys) { curPos.copy(goalPos); curLook.copy(goalLook); arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
+      }
+      if (pathKeys) {
+        // a slide's timed path, on the camera clock; it holds at its last key
+        const pp = pathAt(pathKeys, camT - pathT0);
+        curPos.set(pp.pos[0], pp.pos[1], pp.pos[2]); curLook.set(pp.look[0], pp.look[1], pp.look[2]);
+        if (pp.done && !pathDone) { pathDone = true; arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
+      } else if (flightT0 >= 0) {
+        const u = Math.min((camT - flightT0) / flightDur, 1);
+        const e = smoother(u);
+        flightU = u;
+        curPos.lerpVectors(fromPos, goalPos, e); curLook.lerpVectors(fromLook, goalLook, e);
+        if (u >= 1) { flightT0 = -1; flightU = 0; arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
+      } else {
+        const k = 1 - Math.exp(-3.0 * camDt);   // parked: follow the idle drift
+        curPos.lerp(goalPos, k); curLook.lerp(goalLook, k);
+      }
     }
     camera.position.copy(curPos); camera.lookAt(curLook); camera.updateMatrixWorld();
     // streaks: only while flying, swelling and dying with the flight, and only
@@ -742,7 +755,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     get activeStation() { return activeStation; },
     get hero() { return heroId; },
     get atStation() { return atStation; },
-    get flying() { return flightT0 >= 0 || !pathDone; },
+    get flying() { return flightT0 >= 0 || !pathDone || dipUntil >= 0; },
     get rate() { return worldRate; },
     get cameraRate() { return camRate; },
     get realTime() { return realT; },
@@ -822,6 +835,10 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       p = p || {};
       const sig = JSON.stringify([key ?? null, p.rate ?? null, p.rateEase ?? null, p.cameraRate ?? null, p.path ?? null, p.ambient ?? null, !!p.steady]);
       const fresh = sig !== clockSig;
+      // a dip on the slide's arrival (not on a click within it, nor when the pose is placed at once)
+      const dip = fresh && !(immediate || firstFrame) ? dipOf(p.dip) : null;
+      if (dip) dipUntil = realT + dip.down;
+      else if (fresh || immediate) dipUntil = -1;
       if (fresh) {
         clockSig = sig; setClock(p.rate ?? 1, num(p.rateEase, 1), p.cameraRate ?? null);
         ambKeys = rampKeys(p.ambient ?? 1, ambient, num(p.rateEase, 1)).map(([t, v]) => [t, Math.min(1, v)]); ambT0 = realT;
@@ -839,7 +856,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       if (!path) { pathKeys = null; pathDone = true; }
       else if (fresh || !pathKeys) {
         pathKeys = path.map(([t, kp]) => { const c = camAt(kp); return { t, pos: c.pos, look: c.look }; });
-        if (pathKeys[0].t > 0 && !(immediate || firstFrame)) pathKeys.unshift({ t: 0, pos: curPos.toArray(), look: curLook.toArray() });
+        // a first key later than 0: the camera flies there from where it is (under a dip it holds, then cuts)
+        if (pathKeys[0].t > 0 && !(immediate || firstFrame) && !dip) pathKeys.unshift({ t: 0, pos: curPos.toArray(), look: curLook.toArray() });
         pathT0 = camT; pathDone = false; flightT0 = -1; flightU = 0; arrived = false;
         if (immediate || firstFrame) firstFrame = false;
       }
@@ -861,6 +879,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
         for (const api of apis) api.arm();
         if (apis.length) armedFor = atStation;
       }
+      // under a dip, no flight: the camera holds, and the frame loop cuts to the pose when the page is black
+      if (dip) { flightT0 = -1; flightU = 0; arrived = false; return; }
       const d = fromPos.distanceTo(goalPos) + 0.5 * fromLook.distanceTo(goalLook);
       const [lo, hi2] = opt.flight;
       // a slide's own `flight` (seconds) beats the rule from the distance

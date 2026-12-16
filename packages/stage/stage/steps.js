@@ -10,7 +10,26 @@ const state = shared('steps', () => new Map());
 const pending = shared('steps-later', () => new Set());
 const clock = shared('steps-clock', () => ({ t: 0 }));
 
+// A dip (stage/dip.js) defers the steps its slide sets until the page is black: deferSteps(seconds) queues every
+// setStep (the last value of each name) and lands them then; releaseSteps() lands them at once (the slide is left first)
+const gate = shared('steps-gate', () => ({ on: false, queued: new Map(), timer: 0 }));
+export function releaseSteps() {
+  clearTimeout(gate.timer); gate.timer = 0;
+  if (!gate.on) return;
+  gate.on = false;
+  const q = [...gate.queued];
+  gate.queued.clear();
+  for (const [name, step] of q) setStep(name, step);
+}
+export function deferSteps(seconds) {
+  releaseSteps();
+  gate.on = true;
+  gate.timer = setTimeout(releaseSteps, Math.max(0, Number(seconds) || 0) * 1000);
+}
+export const stepsDeferred = () => gate.on;
+
 export function setStep(name, step) {
+  if (gate.on) { gate.queued.set(name, step); return; }
   if (state.get(name) === step) return;
   state.set(name, step);
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(BUS, { detail: { name, step } }));
@@ -74,4 +93,4 @@ export function stepsAt(decls, no) {
 }
 
 // tests only
-export function _resetSteps() { state.clear(); pending.clear(); clock.t = 0; }
+export function _resetSteps() { state.clear(); pending.clear(); clock.t = 0; clearTimeout(gate.timer); gate.timer = 0; gate.on = false; gate.queued.clear(); }
