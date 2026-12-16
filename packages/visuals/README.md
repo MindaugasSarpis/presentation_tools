@@ -437,3 +437,64 @@ node bin/visuals.mjs clip pet-ring --gl d3d12               # the whole story as
 
 `provenance` stays the 1.0.0 talk file; `validate` compares the module with it only while `version` is
 `provenance.version`. From then on `sha256` is the check: a module that changed under the same version fails.
+
+## The gate
+
+A spec unit (`<id>/scene.yaml`, design `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md` §7)
+is checked by one verb:
+
+```sh
+node bin/visuals.mjs gate lhc-fcc-rings              # every check; the render slot for the shots
+node bin/visuals.mjs gate lhc-fcc-rings --no-render  # no probe, no golden (CI without a GPU)
+node bin/visuals.mjs gate lhc-fcc-rings --reviewed   # after the review of a code change: records it
+```
+
+It writes `<id>/gate.json` (`unit`, `version`, `at`, `checks`, `verdict`, `needsReview`, `review.reasons`,
+`git.head`, `git.base`), prints a table and exits 1 when a check fails. The code is in `lib/engine/checks/`.
+
+| check | what | fails when |
+|---|---|---|
+| schema | `scene.yaml`, and the compiler's expanded scene, against `lib/engine/scene.schema.json` | a field breaks the schema |
+| compile | `compileScene` twice | the two differ, or differ from the committed `scene.lock.json` (or `scene.json`), or the lock's `source` is not the sha256 of `scene.yaml` |
+| budget | the lock's grains; one draw call per look in use | tier 0 over `budget.grains`; a tier over the stage's per-builder budget (`FORM_BUDGET` in `packages/stage/stage/budget.js`: 300k, 160k, 60k, 30k); looks over `budget.drawCalls` |
+| probe | `visuals shot --probe` on d3d12 at tier 0 and on llvmpipe at tier 2 | a preset's mean frame over `budget.frameMs.strong` or `.weak`; a frame over 100 ms |
+| golden | `visuals shot --gl d3d12`, then `visuals diff` | a frame off the diff's tolerances (mean \|Δluma\| 3, 2 % of pixels) |
+| lint | the style lint, below | an error |
+
+A check that cannot run is `skipped`, never `pass`: no schema or compiler on the branch, `--no-render`, no
+golden yet, d3d12 not reached on the machine.
+
+On the stage the probe reads frames a second (`slidev-stage-shots --probe`): the mean frame is 1000 / fps,
+and no single frame is recorded, so the 100 ms rule is judged on the mean. The browser draws at 60 Hz at most,
+so on the GPU the probe resolves nothing under 16.7 ms: a smaller `frameMs.strong` passes there, and the
+table says so.
+
+**The style lint** (the owner's steer: the principle as a simplified, photorealistic schematic; no
+environments or scenery; nothing added for atmosphere):
+
+- errors: a part whose `role` is not `principle`, `context` or `label`; a part whose id or form names
+  scenery (sky, stars, starfield, nebula, fog, haze, terrain, landscape, cavern, room, building, tree,
+  cloud, backdrop, environment, as a whole word or a part of an `_` or `-` name; "cloud chamber" is not
+  scenery);
+- warnings: context parts over 40 % of the tier-0 grains; a context part with a higher alpha × luma(color)
+  than the dimmest principle part; more than 12 parts; a golden with over 6 % of its pixels at luma > 235;
+  a mean luma over 70 inside a label's box.
+
+The label boxes come from `golden/labels.json`, the pins in each golden's pixels:
+`{ "<preset>": [{ "anchor": "lhc", "x": 812, "y": 300, "w": 160, "h": 40 }] }` (w × h centred on the
+pin, 160 × 40 unless given). A spec with labels and no `labels.json` has that rule skipped. A colour given
+as a swatch name or an expression is not judged by the brightness rule (the table says which part).
+
+`lint.allow: [{ rule, part?, preset?, why }]` in `scene.yaml` silences one warning. An entry without a
+`why`, or one naming an error's rule, is an error itself.
+
+**What passing means for review.** `verdict: pass` with `needsReview: false` means the unit is merged on the
+checks alone, with no xhigh review. `needsReview` is true when:
+
+- a check, or a lint rule, was skipped;
+- a lint warning is not allowed;
+- code changed since `git.base`, the commit the last review covered: a `.js`/`.mjs` file in the unit other
+  than the three-line `specUnit` `builder.js`, or any file under `lib/engine/forms`, `looks` or `motions`.
+
+`git.base` moves to HEAD when none of that code changed since it, or with `--reviewed`. A unit's first gate has
+no base, so it goes to review once. New primitives, looks, motions and engine code keep their xhigh review.
