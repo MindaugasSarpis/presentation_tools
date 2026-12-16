@@ -167,6 +167,10 @@ last frame, slide 15 and `16-c2` are never asked for, and the element marked cur
 an index, keeping the other slides' entries); `music-press-before-any-soundtrack` (slide 7 opened, one press there
 before any soundtrack has mounted, then slide 2's `start` music and slide 13's clipAt music by the hash, none refused;
 it fails on rc.8's code, and runs in the WebKit job too).
+- **`V` in the presenter's window flips the audience's control bar (stage).** The audience's window answers with the
+  state it made and the presenter's clip follows it. Before, a `V` pressed before the presenter's own player had
+  registered left that player hidden while the audience's bar showed, and the next `V` sent "show" to a bar already
+  showing (`clip-controls-on-demand`, an older flake, CI 49660784096). A two-window unit test holds it.
 
 ## 1.0.0-rc.8 — 2026-12-07
 
