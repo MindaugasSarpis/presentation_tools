@@ -58,7 +58,17 @@
 //   visuals compile ID… | --all [--check]
 //                                     a scene spec (<id>/scene.yaml, lib/engine/) → scene.json, scene.lock.json and a
 //                                     generated visual.json; --check writes nothing and exits 1 if the committed files
-//                                     are not what a fresh compile gives
+//                                     are not what a fresh compile gives. A shot (shots/<id>/shot.yaml, lib/shot/) →
+//                                     shots/<id>/shot.json (events in world and output time, their frames, the warp,
+//                                     the camera's keys, the steps, the cues) and warp.png; --all takes the shots too
+//   visuals render SHOT [--out DIR] [--tier N] [--fps 50] [--size 1920x1080] [--gl B] [--audio-only] [--no-compare] [--keep]
+//                                     the shot's deck recorded by the installed stage's slidev-stage-record, its sound
+//                                     mixed from cues bound to its events: DIR/<shot>.mp4, .m4a, .deck.m4a,
+//                                     .events.json, .sheet.png, .report.json (default shots/<shot>/render/); in the
+//                                     render slot. --audio-only: no picture, the events as scheduled
+//   visuals sound [ID…] [--fetch]     the shots' sounds (sounds/<id>/sound.yaml): make the synthesised ones into the
+//                                     sounds cache and check every one against its pin; --fetch takes a file sound
+//                                     from its url into the inputs cache
 //   visuals publish ID                print the commands that upload this version's data to its
 //                                     release (it never runs them: a release is the owner's call)
 //
@@ -103,7 +113,7 @@ const SPACING = 200;   // world units between the preview's stations
 
 // Arguments: `--name value` or `--name=value`; the flags below take no value; a bare `--` (pnpm
 // forwards one to scripts) is dropped.
-const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus', '--all', '--no-render', '--reviewed', '--calibrate']);
+const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus', '--all', '--no-render', '--reviewed', '--calibrate', '--audio-only', '--no-compare', '--keep', '--fetch']);
 const argv = [];
 for (const a of process.argv.slice(2)) {
   if (a === '--') continue;
@@ -161,6 +171,9 @@ const isCore = (v) => v.kind === 'core';
 const notCore = (v, verb) => { if (isCore(v)) fail(`${v.id} is a scene core: \`visuals ${verb}\` is for the units that are baked (a core has no bake)`, 2); return v; };
 const stageOnly = (v, verb) => { if (kindOf(v) === 'scienced') fail(`${v.id} is a Scienced explainer: \`visuals ${verb}\` is for the stage visuals`, 2); if (isCore(v)) fail(`${v.id} is a scene core: \`visuals ${verb}\` is for the stage visuals (a core has no builder, data or camera poses)`, 2); return v; };
 const fileSha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+// the stage units by id, as a shot names them (lib/shot/plan.mjs takes them as data)
+const unitManifests = () => Object.fromEntries(visuals.map((v) => [v.id, v]));
+const soundList = async () => (await import('../lib/shot/sounds.mjs')).loadSounds(ROOT);
 
 // ---- inputs -------------------------------------------------------------------------------------
 
@@ -764,14 +777,30 @@ if (MAIN) {
     say(`  mobile prefix: ${st.groups.reduce((s, g) => s + g.mobile, 0)} grains · theme ${theme} · ${st.extensions.join(', ')}`);
     say(`  ${res.manifest.steps.length} steps: ${res.manifest.steps.map((s) => s.id).join(', ')}`);
   } else if (verb === 'compile') {
-    // scene specs (lib/engine/compile.mjs): no GPU, no lock; the lock file is their renderer-free golden
+    // scene specs (lib/engine/compile.mjs): no GPU, no lock; the lock file is their renderer-free golden. Shots
+    // (lib/shot/shots.mjs): their plan and the warp's plot
     const { compileScene, writeCompiled, checkCompiled, isSpecUnit, CompileError, fetchFiles } = await import('../lib/engine/compile.mjs');
+    const shots = await import('../lib/shot/shots.mjs');
     const units = readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.isDirectory() && isSpecUnit(join(ROOT, d.name))).map((d) => d.name).sort();
-    const ids = flag('--all') ? units : positional();
+    const shotIds = shots.shotIds(ROOT);
+    const ids = flag('--all') ? [...units, ...shotIds] : positional();
     if (!ids.length) fail('visuals compile ID… | --all [--check]', 2);
-    for (const id of ids) if (!units.includes(id)) fail(`${id} has no scene.yaml (the spec units: ${units.join(', ') || 'none'})`, 2);
+    for (const id of ids) if (!units.includes(id) && !shotIds.includes(id)) fail(`${id} has no scene.yaml or shots/${id}/shot.yaml (the spec units: ${units.join(', ') || 'none'}; the shots: ${shotIds.join(', ') || 'none'})`, 2);
     let bad = 0;
     for (const id of ids) {
+      if (shotIds.includes(id) && !units.includes(id)) {
+        try {
+          const res = shots.compileShot(ROOT, id, { units: unitManifests(), sounds: await soundList() });
+          if (flag('--check')) { const c = shots.checkShot(res); if (!c.ok) bad++; say(`shot ${id}: ${c.ok ? 'the committed files are a fresh compile' : `NOT a fresh compile: ${Object.entries(c.files).filter(([, x]) => x !== 'same').map(([f, x]) => `${f} ${x}`).join(', ')} (visuals compile ${id})`}`); }
+          else {
+            shots.writeShot(res);
+            const ev = Object.entries(res.json.events).filter(([n]) => n !== 'open').map(([n, e]) => `${n} W ${e.world} T ${e.t.toFixed(3)} f ${e.frame}`);
+            say(`shot ${id}: ${res.json.frames} frames; ${ev.join('; ')} → shot.json, warp.png`);
+          }
+          for (const w of res.warnings) say(`  warning: ${w}`);
+        } catch (e) { if (!/ShotError/.test(e.constructor.name)) throw e; bad++; say(e.message); }
+        continue;
+      }
       const dir = join(ROOT, id);
       try {
         await fetchFiles(dir);   // a data file (globe's .bin) into the cache, from its release if need be
@@ -780,6 +809,37 @@ if (MAIN) {
         if (flag('--check')) { if (!ok) bad++; say(`${id}@${res.scene.version}: ${ok ? 'the committed files are a fresh compile' : `NOT a fresh compile: ${Object.entries(files).filter(([, x]) => x !== 'same').map(([f, x]) => `${f} ${x}`).join(', ')} (visuals compile ${id})`}`); }
         else { writeCompiled(dir, res); say(`${id}@${res.scene.version}: ${res.scene.parts.length} parts, grains by tier ${counts} → scene.json, scene.lock.json, visual.json`); }
       } catch (e) { if (!(e instanceof CompileError)) throw e; bad++; say(e.message); }
+    }
+    process.exit(bad ? 1 : 0);
+  } else if (verb === 'render') {
+    const [id] = positional(); if (!id) fail('visuals render SHOT [--out DIR] [--tier N] [--fps 50] [--size 1920x1080] [--gl B] [--audio-only] [--no-compare] [--keep]', 2);
+    const shots = await import('../lib/shot/shots.mjs');
+    if (!shots.isShot(ROOT, id)) fail(`no shot '${id}' (shots/${id}/shot.yaml; the shots: ${shots.shotIds(ROOT).join(', ') || 'none'})`, 2);
+    const size = opt('--size') ? opt('--size').split('x').map(Number) : null;
+    if (size && !(size.length === 2 && size.every((x) => Number.isInteger(x) && x >= 16))) fail('--size WxH, e.g. 1920x1080', 2);
+    const tier = opt('--tier') != null ? Number(opt('--tier')) : null;
+    if (tier != null && ![0, 1, 2, 3].includes(tier)) fail('--tier 0..3', 2);
+    const fps = opt('--fps') != null ? Number(opt('--fps')) : null;
+    if (fps != null && !(Number.isInteger(fps) && fps > 0 && fps <= 120)) fail('--fps 1..120', 2);
+    if (!flag('--audio-only')) underLock();
+    const { renderShot } = await import('../lib/shot/render.mjs');
+    let rep;
+    try {
+      rep = await renderShot(ROOT, id, { units: unitManifests(), sounds: await soundList(), out: opt('--out') ? resolve(opt('--out')) : null, tier, fps, size, gl: opt('--gl', process.env.SLIDEV_STAGE_GL), audioOnly: flag('--audio-only'), compare: !flag('--no-compare'), keep: flag('--keep'), log: say });
+    } catch (e) { fail(e.message); }
+    for (const [n, e] of Object.entries(rep.events)) if (n !== 'open') say(`  ${n.padEnd(12)} T ${String(e.t).padEnd(7)} frame ${String(e.frame).padEnd(5)} W ${String(e.world).padEnd(9)} ${e.source}`);
+    if (rep.audio) say(`  audio: deck ${rep.audio.deck.lufs} LUFS, true peak ${rep.audio.deck.truePeak} dBTP; video ${rep.audio.video.lufs} LUFS, ${rep.audio.video.truePeak} dBTP (${rep.audio.video.normalization})`);
+    say(`  → ${opt('--out') || join(ROOT, 'shots', id, 'render')}/${id}.report.json`);
+  } else if (verb === 'sound') {
+    const { soundPath } = await import('../lib/shot/sounds.mjs');
+    const list = await soundList();
+    const ids = positional();
+    for (const id of ids) if (!list.some((s) => s.id === id)) fail(`no sound '${id}' (sounds/: ${list.map((s) => s.id).join(', ')})`, 2);
+    let bad = 0;
+    for (const s of list.filter((x) => !ids.length || ids.includes(x.id))) {
+      const p = await soundPath(s, { make: true, fetch: flag('--fetch'), log: say });
+      if (!p.path) bad++;
+      say(`${s.id}@${s.spec.version} (${s.spec.synth ? 'synthesised' : s.spec.file.private ? 'a private input' : 'a file'}; ${s.spec.licence}): ${p.path ? `${p.made ? 'made, ' : ''}the pinned bytes ${s.spec.file.sha256.slice(0, 12)}… at ${p.path.replace(homedir(), '~')}` : `NOT READY: ${p.why}`}`);
     }
     process.exit(bad ? 1 : 0);
   } else if (verb === 'publish') {

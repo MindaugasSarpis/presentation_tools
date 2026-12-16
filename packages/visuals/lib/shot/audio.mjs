@@ -24,7 +24,8 @@
 //       shot's length
 //   mixDeck(plan, base, { ffmpeg }) → { wav, m4a, sha256 }: base.wav (f32 48 kHz stereo) and base.m4a (AAC 160k);
 //       bit-exact flags, so the same inputs give the same bytes
-//   master(wav, out, { target, truePeak, ffmpeg }) → loudnorm in two passes (linear when the target allows) to AAC
+//   master(wav, out, { target, truePeak, ffmpeg }) → a gain to the target, with a look-ahead limiter where the true peak
+//       would pass its ceiling, to AAC
 //   measure(file, { ffmpeg }) → { lufs, truePeak, lra } (ebur128)
 
 import { spawnSync } from 'node:child_process'
@@ -217,21 +218,31 @@ export function mixDeck(plan, base, { ffmpeg = ffmpegBin(), kbps = 160 } = {}) {
   return { wav: `${base}.wav`, m4a: `${base}.m4a`, filtergraph: script, sha256: { wav: sha(`${base}.wav`), m4a: sha(`${base}.m4a`) } }
 }
 
-export function measure(file, { ffmpeg = ffmpegBin() } = {}) {
-  const r = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-i', file, '-af', 'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 26 })
+export function measure(file, { ffmpeg = ffmpegBin(), chain = null } = {}) {
+  const af = `${chain ? `${chain},` : ''}ebur128=peak=true:framelog=quiet`
+  const r = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-i', file, '-af', af, '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 26 })
   const s = String(r.stderr)
   const summary = s.slice(s.lastIndexOf('Summary:'))
   const grab = (re) => { const m = summary.match(re); return m ? Number(m[1]) : null }
   return { lufs: grab(/I:\s+(-?[\d.]+) LUFS/), lra: grab(/LRA:\s+(-?[\d.]+) LU/), truePeak: grab(/True peak:\s*\n\s*Peak:\s+(-?[\d.]+) dBFS/) }
 }
 
-export function master(wav, out, { target = -16, truePeak = -1, lra = 11, ffmpeg = ffmpegBin(), kbps = 192 } = {}) {
-  const ln = `loudnorm=I=${target}:TP=${truePeak}:LRA=${lra}`
-  const p1 = run(ffmpeg, ['-hide_banner', '-nostats', '-i', wav, '-af', `${ln}:print_format=json`, '-f', 'null', '-'], 'loudness, first pass')
-  const lastJson = (t) => JSON.parse(t.slice(t.lastIndexOf('{'), t.lastIndexOf('}') + 1))
-  const json = lastJson(String(p1.stderr))
-  const second = `${ln}:measured_I=${json.input_i}:measured_TP=${json.input_tp}:measured_LRA=${json.input_lra}:measured_thresh=${json.input_thresh}:offset=${json.target_offset}:linear=true:print_format=json`
-  const p2 = run(ffmpeg, ['-hide_banner', '-nostats', '-y', '-i', wav, '-af', `${second},aresample=${RATE}`, ...BITEXACT, '-c:a', 'aac', '-b:a', `${kbps}k`, '-movflags', '+faststart', out], 'loudness, second pass')
-  const j2 = lastJson(String(p2.stderr))
-  return { file: out, sha256: sha(out), normalization: j2.normalization_type, measuredIn: { lufs: Number(json.input_i), truePeak: Number(json.input_tp) } }
+// The video's master: a plain gain to the loudness target where the true peak allows it (linear); else the gain and a
+// look-ahead limiter 1 dB under the true-peak ceiling (it sees samples, not the peaks between them), its delay
+// compensated so nothing moves, the gain corrected for the loudness the limiter took (limited). Deterministic:
+// fixed filters, bit-exact flags.
+export function master(wav, out, { target = -16, truePeak = -1, ffmpeg = ffmpegBin(), kbps = 192 } = {}) {
+  const m0 = measure(wav, { ffmpeg })
+  let gain = target - m0.lufs, chain, normalization
+  if (m0.truePeak + gain <= truePeak) { chain = `volume=${gain.toFixed(3)}dB`; normalization = 'linear' }
+  else {
+    normalization = 'limited'
+    const limit = 10 ** ((truePeak - 1) / 20)
+    const lim = (g) => `volume=${g.toFixed(3)}dB,alimiter=limit=${limit.toFixed(6)}:attack=5:release=80:level=false:latency=true`
+    // the limiter takes loudness off the loudest moments: the gain corrected until within 0.1 LU (four passes at most)
+    for (let k = 0; k < 4; k++) { const m = measure(wav, { ffmpeg, chain: lim(gain) }); if (Math.abs(target - m.lufs) < 0.1) break; gain += target - m.lufs }
+    chain = lim(gain)
+  }
+  run(ffmpeg, ['-v', 'error', '-y', '-i', wav, '-af', chain, ...BITEXACT, '-c:a', 'aac', '-b:a', `${kbps}k`, '-movflags', '+faststart', out], 'the master')
+  return { file: out, sha256: sha(out), normalization, gainDb: +gain.toFixed(3), chain, measuredIn: { lufs: m0.lufs, truePeak: m0.truePeak } }
 }

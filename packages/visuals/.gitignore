@@ -6,3 +6,5 @@ node_modules/
 /export/
 lhcb-mesh/*.glb
 */gate.partial.json
+.render-*/
+shots/*/render/
