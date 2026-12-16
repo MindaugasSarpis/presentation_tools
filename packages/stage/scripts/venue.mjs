@@ -1595,9 +1595,9 @@ scenario('music-after-one-early-press', {}, async () => {
   await ctx.addInitScript(PLAYING_SEEN)
   try {
     const page = await open(ctx, '/1')
-    // the press comes once the deck listens for one: slide 2's soundtrack (the next slide's, mounted beside slide 1)
-    // installs the listener. (A fixed 1.5 s: under load it came before that mount, and nothing was unlocked.)
-    need(await until(() => page.evaluate(() => !!globalThis[Symbol.for('slidev-addon-stage/soundtrack')]?.watching), 15000), 'no soundtrack listens for a press 15 s after opening slide 1')
+    // the press comes once the deck listens for one: the stage installs the listener at its boot (rc.9; before, slide 2's
+    // soundtrack, mounted beside slide 1, did. A fixed 1.5 s: under load it came before that, and nothing was unlocked.)
+    need(await until(() => page.evaluate(() => !!globalThis[Symbol.for('slidev-addon-stage/soundtrack')]?.press), 15000), 'nothing listens for a press 15 s after opening slide 1')
     await page.keyboard.press('Shift')   // the one press: a full screen's
     await sleep(500)
     const go = async (hash, n) => {
@@ -1618,6 +1618,45 @@ scenario('music-after-one-early-press', {}, async () => {
     const st = JSON.parse(await page.evaluate(MUSIC_STATE))
     const refused = st.trace.filter((l) => / REFUSED$/.test(l) && /venue/.test(l))
     console.log(`     music-after-one-early-press: one press, five tracks played; refused: ${refused.length ? refused.join('; ') : 'none'}`)
+    need(!refused.length, `plays refused after the press: ${refused.join('; ')}`)
+    need(await page.evaluate(() => window.__presses) === 1, 'more than one press reached the page')
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
+})
+
+// rc.9: the press that unlocks the music listens from the stage's boot. Up to rc.9 the first <StageSoundtrack> to mount
+// installed it, so a talk opened on a slide with no music near it got its one press (to go full screen) there, before any
+// soundtrack had mounted: the press unlocked nothing, and under Safari's rule every track after it was refused (the venue
+// rules: Licėjus; MasterTalk, "one press in the audience window must unlock every music track"). Slide 7 opened (6, 7 and
+// 8 mounted, none with a soundtrack, the rest of the deck held back by NEAR_ONLY), one press there (Shift); then by the
+// hash alone slide 2's `start` music and slide 13's clipAt music play, none refused, and the page saw one press.
+scenario('music-press-before-any-soundtrack', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(GESTURE_RULE)
+  await ctx.addInitScript(NEAR_ONLY)
+  await ctx.addInitScript(PLAYING_SEEN)
+  try {
+    const page = await open(ctx, '/7')
+    need(await until(() => page.evaluate(() => document.documentElement.dataset.stage === '1'), 15000), 'the stage did not boot 15 s after opening slide 7')
+    await sleep(1500)   // the slides beside 7 mounted
+    const mounted = await page.evaluate(() => document.querySelectorAll('.stage-soundtrack').length)
+    need(mounted === 0, `${mounted} soundtrack(s) mounted on opening slide 7: the press would not come before the first`)
+    await page.keyboard.press('Shift')   // the one press: a full screen's
+    await sleep(500)
+    const go = async (hash, n) => {
+      await page.evaluate((h) => { location.hash = `#/${h}` }, hash)
+      need(await until(async () => (await slideNo(page)) === n, 5000), `the hash did not bring slide ${n} (on ${await slideNo(page)})`)
+    }
+    const hear = async (name, what, ms) => {
+      const got = await until(() => page.evaluate(TRACK_PLAYS, name), ms, 50)
+      if (!got) console.log(`     music-press-before-any-soundtrack: ${await page.evaluate(MUSIC_STATE)}`)
+      need(got, `${what} (${name}) is not playing ${ms / 1000} s on`)
+    }
+    await go('2', 2); await hear('venue.ogg', 'slide 2\'s `start` music, its soundtrack mounted after the press', 15000)
+    await go('12', 12); await go('13', 13); await hear('venue_cue.ogg', 'slide 13\'s clipAt music, its soundtrack mounted after the press', 15000)
+    const st = JSON.parse(await page.evaluate(MUSIC_STATE))
+    const refused = st.trace.filter((l) => / REFUSED$/.test(l) && /venue/.test(l))
+    console.log(`     music-press-before-any-soundtrack: one press before any soundtrack, two tracks played; refused: ${refused.length ? refused.join('; ') : 'none'}`)
     need(!refused.length, `plays refused after the press: ${refused.join('; ')}`)
     need(await page.evaluate(() => window.__presses) === 1, 'more than one press reached the page')
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)

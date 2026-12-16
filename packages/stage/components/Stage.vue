@@ -15,7 +15,7 @@ import { probeGL, stageDebugOn, debugLines, deviceInfo, pickTier, MAX_TIER, stag
 import { createStallGuard, isBlank, STALL } from '../stage/stall.js'
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
 import { fallbackLayer, platesDir, plateRelease, plateLocalFirst, plateUrls } from '../stage/fallback.js'
-import { musicClock } from '../stage/soundtrack.js'
+import { musicClock, installMusicPress } from '../stage/soundtrack.js'
 import { recordedOf, layerNow, slaveRate, plateStart } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
@@ -1088,6 +1088,11 @@ onMounted(() => {
   still = props.staticGround || printing.value
   layerBase.value = still ? 'still' : 'world'
   watch(layer, (l) => { html.dataset.stageLayer = l }, { immediate: true })
+  // the music's press (stage/soundtrack.js installMusicPress), from the stage's boot in the audience's window: a press
+  // before any <StageSoundtrack> has mounted (the full-screen press, then a talk driven from the presenter's window)
+  // unlocks the music all the same. The presenter's window and print unlock nothing. Not tied to `sound: false`, which
+  // silences the stage's own voices: the music never followed it
+  if (!printing.value) installMusicPress({ nav, live: () => !printing.value && !nav.isPrintMode?.value && !nav.isPresenter?.value })
   if (still) { staticBg.value = true; assembled(true); return }
   checkOn.value = true
   window.addEventListener('slidev-stage:check-choice', onCheckChoice)

@@ -2,10 +2,9 @@
 import { ref, watch, onMounted, onUnmounted, effectScope } from 'vue'
 import { onSlideLeave, useIsSlideActive, useSlideContext, useNav } from '@slidev/client'
 import { whenEntered, trackPrev } from '../stage/slide-hooks.js'
-import { music, afterClips, clipsBuffering, cuesToPrime, leavesForward, loadsAhead } from '../stage/soundtrack.js'
+import { music, afterClips, loadsAhead, soundtrackState, installMusicPress } from '../stage/soundtrack.js'
 import { warmAudio } from '../stage/sound.js'
 import { onSoundLevel, musicKeys, installSoundKeys } from '../stage/sound-level.js'
-import { shared } from '../stage/shared.js'
 import { slaveRate } from '../stage/recorded.js'
 
 // <StageSoundtrack src="audio/piece.m4a" :level="0.3" start /> on each slide that
@@ -56,7 +55,7 @@ const page = () => $page?.value ?? $page
 // the audience's window only: not the presenter, the overview, a preview or print
 const live = () => $renderContext?.value === 'slide' && !nav.isPrintMode?.value && !nav.isPresenter?.value
 // G.hist.prev: the slide before the current one, kept before any slide's entry runs (trackPrev)
-const G = shared('soundtrack', () => ({ pages: new Map(), hist: null, watching: false, cues: new Map() }))
+const G = soundtrackState()
 if (props.keys) musicKeys(page())
 // once a page, for its life (a scope of its own: not stopped with the component that made it)
 if (live() && !G.hist) G.hist = effectScope(true).run(() => trackPrev(() => nav.currentSlideNo?.value))
@@ -212,23 +211,12 @@ onUnmounted(() => {
 })
 let stop = null
 onMounted(() => {
-  if (!live() || G.watching) return
+  if (!live()) return
+  // the press that unlocks the music (stage/soundtrack.js installMusicPress): installed at the stage's boot, so a press
+  // before any soundtrack mounted counts (rc.9); here for a deck without the stage. Once a window, for its life
+  installMusicPress({ nav, live: () => !nav.isPrintMode?.value && !nav.isPresenter?.value })
+  if (G.watching) return
   G.watching = true
-  // no press yet when a track was asked to play: the next press plays it
-  // and a press primes (loads and unlocks) the tracks a clipAt on this slide waits on, and the next slide's when no
-  // clip is buffering or the press goes on to it; then unlocks, without loading, every other track there is (each
-  // mounted slide's clipAt track made for it), and spare elements for the tracks made after it (music.unlockAll).
-  // rc.8 review: a talk driven from the presenter's window may give this window one press, to go full screen, and no
-  // more; Safari refuses a play outside a press, and a slide's clipAt, `start`, drop or click music then waited for a
-  // press that never came. Each once an element.
-  const onPress = (ev) => {
-    const p = music.pending; music.pending = null; p?.()
-    const leaves = ev?.type === 'keydown' && leavesForward({ key: ev.key, code: ev.code, shiftKey: ev.shiftKey, clicks: nav.clicks?.value, clicksTotal: nav.clicksTotal?.value })
-    for (const s of cuesToPrime(G.cues, nav.currentSlideNo?.value, leaves || !clipsBuffering())) music.prime(s)
-    for (const s of G.cues.keys()) music.track(s, { load: false })
-    music.unlockAll()
-  }
-  window.addEventListener('keydown', onPress); window.addEventListener('pointerdown', onPress)
   // A track held with its clip counts as playing: the slide's leave lets the hold go (and plays it) before or
   // after this watch runs (both are pre-flush watchers, ordered by the component that made them: this one is the
   // first-mounted soundtrack's), so either way the fade is set and it ends paused
@@ -236,7 +224,7 @@ onMounted(() => {
     const t = music.current
     if (!G.pages.has(n) && t && (music.playing() || music.held === t)) music.fade(t, 0, 1500, () => t.e.pause())
   })
-  stop = () => { off(); window.removeEventListener('keydown', onPress); window.removeEventListener('pointerdown', onPress); G.watching = false }
+  stop = () => { off(); G.watching = false }
 })
 onUnmounted(() => stop?.())
 </script>

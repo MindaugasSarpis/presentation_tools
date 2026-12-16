@@ -402,3 +402,32 @@ export const music = new Proxy({}, {
   set(_, k, v) { music.current; page.m[k] = v; return true; },
 });
 export const musicClock = (src) => (page.m ? page.m.musicClock(src) : null);
+
+// The soundtrack's state, one per window (components/StageSoundtrack.vue): the pages with a live soundtrack, the slide
+// history, the clipAt cues (src → the pages that cue it), and the press listener (installMusicPress).
+export const soundtrackState = () => shared('soundtrack', () => ({ pages: new Map(), hist: null, watching: false, cues: new Map(), press: null }));
+
+// (rc.9) The press that unlocks the music. Each key press or pointer down in the audience's window plays a track that
+// was asked to play with no press yet (music.pending), primes the clipAt tracks the current slide waits on (and the next
+// slide's when no clip is buffering or the press goes on to it), makes every other cue's track without loading it, and
+// unlocks every track there is and the spares for the tracks made later (music.unlockAll). Installed at the stage's
+// boot (Stage.vue), once a window, so a press counts before any <StageSoundtrack> has mounted: up to rc.8 the first
+// soundtrack to mount installed it, and a full-screen press on a slide far from the music unlocked nothing (Safari then
+// refused every track; Licėjus, MasterTalk). A soundtrack in a deck without the stage installs it on mounting.
+// `live()`: false in the presenter's window and in print, where a press unlocks nothing. → uninstall()
+export function installMusicPress({ nav, live = () => true, win = typeof window !== 'undefined' ? window : null, m = music } = {}) {
+  const G = soundtrackState();
+  if (G.press) return G.press;
+  if (!win?.addEventListener) return () => {};
+  const onPress = (ev) => {
+    if (!live()) return;
+    const p = m.pending; m.pending = null; p?.();
+    const leaves = ev?.type === 'keydown' && leavesForward({ key: ev.key, code: ev.code, shiftKey: ev.shiftKey, clicks: nav?.clicks?.value, clicksTotal: nav?.clicksTotal?.value });
+    for (const s of cuesToPrime(G.cues, nav?.currentSlideNo?.value, leaves || !clipsBuffering())) m.prime(s);
+    for (const s of G.cues.keys()) m.track(s, { load: false });
+    m.unlockAll();
+  };
+  win.addEventListener('keydown', onPress); win.addEventListener('pointerdown', onPress);
+  G.press = () => { win.removeEventListener('keydown', onPress); win.removeEventListener('pointerdown', onPress); G.press = null; };
+  return G.press;
+}
