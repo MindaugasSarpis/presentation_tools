@@ -110,22 +110,24 @@ test('L1: a step up that has had its four good windows is not blamed for a later
   assert.ok(log[i + 1][0] - log[i][0] < 14, JSON.stringify(log));
 });
 
-// S7 on CI: llvmpipe ran even a 320x180 page at the floor tier at 15 fps on one run and 5.5 on another, under the
-// guard's 40 fps line and then under a fixed 8 fps cap: the step up could not come. The smoke measures the page's rate
-// and caps it at 0.6 x that (2 fps at least); under a cap the slow line is 0.8 x cap, and its slow frames are 2 s / cap.
-test('S7: under a cap of 0.6 x a page\'s own rate its steady frames are good and the smoke\'s slow frames slow, at any rate', async () => {
+// S7 on CI: a shared runner's rate is noise (llvmpipe drew the smoke's 320x180 floor-tier page at 15, 12, 5.5 and 5
+// fps on four runs): a fixed cap, or a cap from a separate measuring page, left the page under its own cap and the step
+// up never came. The smoke measures the rate on the test page at the guard's second step and caps it: 2 fps under 15
+// fps measured, else half the rate (1.5 at least). Under a cap the slow line is 0.8 x cap.
+test('S7: the smoke\'s cap keeps a page\'s steady frames good, and its 100 ms slow frames step the guard down uncapped', async () => {
   const vue = read('../components/Stage.vue');
   assert.match(vue, /maxFps: \(n\) => \{ space\?\.setMaxFps\?\.\(/);
   const { slowFrameS, GUARD } = await import('../stage/guard.js');
-  for (const fps of [2.5, 4, 5.5, 15, 60, 120]) {
-    const cap = Math.max(2, Math.min(30, Math.floor(0.6 * fps * 10) / 10));
-    const slowMs = Math.min(900, Math.round(2000 / cap));
-    // a steady frame: no shorter than the cap's interval nor the page's own, and under the slow line
-    assert.ok(Math.max(1 / cap, 1 / fps) < slowFrameS(cap), `${fps} fps: frame ${Math.max(1 / cap, 1 / fps)} vs line ${slowFrameS(cap)}`);
-    // a slow frame: past the slow line, under the guard's gap
-    assert.ok(slowMs / 1000 > slowFrameS(cap) && slowMs / 1000 < GUARD.gapS, `${fps} fps: slow ${slowMs} ms`);
+  const capOf = (rate) => (rate < 15 ? 2 : Math.max(1.5, Math.floor(0.5 * rate * 10) / 10));
+  for (const rate of [3, 5, 5.5, 12, 15, 30, 60, 120]) {
+    const cap = capOf(rate);
+    // a steady frame (the cap's interval or the page's own, the longer) is under the slow line, even if the page
+    // later draws at 0.6 x what was measured (down to 1.6 fps under the 2 fps cap)
+    const frame = Math.max(1 / cap, 1 / (rate < 15 ? Math.min(rate, 1.6) : 0.6 * rate));
+    assert.ok(frame <= slowFrameS(cap) + 1e-9, `${rate} fps: frame ${frame} vs line ${slowFrameS(cap)}`);
   }
+  assert.ok(0.1 > slowFrameS(null) && 0.1 < GUARD.gapS);
   const smoke = read('../scripts/smoke.mjs');
-  assert.match(smoke, /const cap18 = Math\.max\(2, Math\.min\(30, Math\.floor\(0\.6 \* fps18m \* 10\) \/ 10\)\)/);
-  assert.match(smoke, /const slow18 = Math\.min\(900, Math\.round\(2000 \/ cap18\)\)/);
+  assert.match(smoke, /const cap18 = rate18 < 15 \? 2 : Math\.max\(1\.5, Math\.floor\(0\.5 \* rate18 \* 10\) \/ 10\)/);
+  assert.match(smoke, /if \(process\.env\.CI && end18 < 3\)/);
 });
