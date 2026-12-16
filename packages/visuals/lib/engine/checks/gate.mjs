@@ -13,8 +13,12 @@
 //   compile  compileScene(dir) twice: the same lock and scene both times, its `source` the sha256 of scene.yaml, and
 //            checkCompiled: the committed scene.json, scene.lock.json and visual.json each the compiler's bytes (a
 //            missing one fails); skipped when lib/engine/compile.mjs is not there
-//   budget   the lock's grains against budget.grains and the engine's tier budgets; looks against budget.drawCalls
-//   probe    frame times on d3d12 at tier 0 and llvmpipe at tier 2 (probe.mjs); skipped with --no-render. The hang
+//   budget   the lock's grains against budget.grains and the engine's tier budgets; looks against budget.drawCalls. A
+//            spec that targets Scienced only (no stage): the Scienced limits instead (targets/scienced.mjs
+//            sciencedBudget: the model built and held to Scienced's limits and the spec's parts, motions, triangles,
+//            bytes); skipped where the pinned Scienced checkout is not
+//   probe    frame times on d3d12 at tier 0 and llvmpipe at tier 2 (probe.mjs); skipped with --no-render, and for a
+//            Scienced-only spec (the stage does not draw it, and Scienced's runtime has no frame probe here). The hang
 //            rule (no frame over 100 ms on arrival) needs single frames; the stage's probe gives frames a second, so
 //            for a spec unit it is `not run` (a review reason), unless a mean is over 100 ms (then some frame was)
 //   golden   `visuals shot ID --gl d3d12` and `visuals diff ID` against golden/ (the library's tolerances);
@@ -316,8 +320,13 @@ export async function gateUnit(dir, { render = true, reviewed = null, bin = join
     ? { ...compiled.scene, lint: compiled.scene.lint ?? raw.lint, params: compiled.scene.params ?? raw.params, budget: compiled.scene.budget ?? raw.budget, labels: compiled.scene.labels ?? raw.labels }
     : raw;
   const lock = readJson(join(dir, 'scene.lock.json')) || compiled?.lock || null;
-  const b = checkBudget(spec, lock, tiers || (await engineTiers()));
-  checks.budget = { status: b.status, summary: b.problems.length ? b.problems.join('; ') : `tier 0 ${b.grains?.tier0} of ${b.grains?.budget} grains; ${b.drawCalls.used} of ${b.drawCalls.budget} draw call(s)`, details: b };
+  // a spec that targets Scienced only: the stage never draws it, so its budget is Scienced's (and no stage probe)
+  const sciOnly = Array.isArray(raw.targets) && raw.targets.length > 0 && !raw.targets.includes('stage');
+  if (sciOnly) checks.budget = await (await import('../targets/scienced.mjs')).sciencedBudget(dir, spec.budget || {});
+  else {
+    const b = checkBudget(spec, lock, tiers || (await engineTiers()));
+    checks.budget = { status: b.status, summary: b.problems.length ? b.problems.join('; ') : `tier 0 ${b.grains?.tier0} of ${b.grains?.budget} grains; ${b.drawCalls.used} of ${b.drawCalls.budget} draw call(s)`, details: b };
+  }
 
   const visual = readJson(join(dir, 'visual.json')) || compiled?.visual || null;
   const unit = { id: raw.id || visual?.id || basename(dir), presets: visual?.presets || raw.presets || {} };
@@ -327,6 +336,9 @@ export async function gateUnit(dir, { render = true, reviewed = null, bin = join
   } else if (!visual) {
     checks.probe = { status: 'fail', summary: 'no visual.json (visuals compile writes it): nothing to shoot' };
     checks.golden = { status: 'fail', summary: 'no visual.json (visuals compile writes it): nothing to shoot' };
+  } else if (sciOnly) {
+    checks.probe = { status: 'skipped', summary: 'a Scienced-only spec: the stage does not draw it, and Scienced\'s runtime has no frame probe here' };
+    checks.golden = goldenCheck(unit, dir, run);
   } else {
     // the budget as scene.yaml now says it (calibrate may have written proxy since the compiler's scene was made)
     const p = judgeProbe(unit, measured || measureUnit(unit, { run }), { ...spec.budget, frameMs: { ...spec.budget?.frameMs, ...raw.budget?.frameMs } });
