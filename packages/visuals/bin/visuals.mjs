@@ -45,7 +45,9 @@
 //                                     [--mobile-grains N] [--slug S] [--no-focus]: the visual as a Scienced explainer folder
 //                                     (explainer.json, scene.glb, scene-contract.json, share.jpg, fallback/);
 //                                     deterministic: --pin records scene.glb's sha256, --check compares
-//                                     (docs/visuals/scienced-export.md)
+//                                     (docs/visuals/scienced-export.md); a spec unit (scene.yaml with scienced in its targets)
+//                                     goes through the engine's Scienced target (lib/engine/targets/scienced.mjs), its pin
+//                                     into scene.yaml's scienced.sha256
 //   visuals compile ID… | --all [--check]
 //                                     a scene spec (<id>/scene.yaml, lib/engine/) → scene.json, scene.lock.json and a
 //                                     generated visual.json; --check writes nothing and exits 1 if the committed files
@@ -683,7 +685,12 @@ if (MAIN) {
     // the export's pin: the scene.glb's sha256 for this route and theme (visual.json export.scienced.sha256)
     const key = `${route}-${theme}${flag('--no-focus') ? '-nofocus' : ''}`;
     const pinned = v.export?.scienced?.sha256?.[key];
-    if (flag('--pin')) {
+    if (flag('--pin') && v.spec) {
+      // a spec unit's pin goes into its scene.yaml (scienced.sha256), and the unit is compiled again
+      const { pinSpec } = await import('../lib/engine/targets/scienced.mjs');
+      pinSpec(v.dir, key, st.sha256);
+      say(`  pinned ${key} ${st.sha256.slice(0, 16)}… in ${join(v.dir, 'scene.yaml')} (compiled again)`);
+    } else if (flag('--pin')) {
       const f = join(v.dir, 'visual.json'), j = JSON.parse(readFileSync(f, 'utf8'));
       j.export.scienced.sha256 = { ...(j.export.scienced.sha256 || {}), [key]: st.sha256 };
       writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
