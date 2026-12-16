@@ -1,7 +1,7 @@
 {
   "unit": "globe",
   "version": "2.0.1",
-  "at": "2026-12-16T04:00:19.305Z",
+  "at": "2026-12-16T04:23:49.895Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -135,10 +135,10 @@
             "hang": "not run",
             "presets": {
               "wide": {
-                "meanMs": 46.53,
+                "meanMs": 46.51,
                 "worstMs": null,
                 "capped": false,
-                "fps": 21.49,
+                "fps": 21.5,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "europe": {
@@ -207,7 +207,7 @@
     ]
   },
   "git": {
-    "head": "d58a95ca75afd3a8f63e80205d7efe95894f116f",
+    "head": "e7d91ea401900b09e7ebd7128d8d7aff6fbea81d",
     "base": null
   },
   "render": true,

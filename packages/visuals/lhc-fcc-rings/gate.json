@@ -1,7 +1,7 @@
 {
   "unit": "lhc-fcc-rings",
   "version": "1.0.1",
-  "at": "2026-12-16T03:53:52.919Z",
+  "at": "2026-12-16T04:16:37.665Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -62,7 +62,7 @@
     },
     "probe": {
       "status": "pass",
-      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, hang rule not run; strong 4 ms) · weak pass (mean 50.35 ms, hang rule not run; proxy 68 ms); not run: the hang rule (strong, weak: no single frame recorded)",
+      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, hang rule not run; strong 4 ms) · weak pass (mean 50.66 ms, hang rule not run; proxy 68 ms); not run: the hang rule (strong, weak: no single frame recorded)",
       "details": {
         "status": "pass",
         "legs": {
@@ -95,14 +95,14 @@
                 "meanMs": 16.67,
                 "worstMs": null,
                 "capped": true,
-                "fps": 59.99,
+                "fps": 60,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "after": {
                 "meanMs": 16.67,
                 "worstMs": null,
                 "capped": true,
-                "fps": 59.99,
+                "fps": 60,
                 "source": "stage: 1000 / fps over 2 s"
               },
               "drift": {
@@ -129,7 +129,7 @@
               "budget.frameMs.weak (none) ms is the estimate for a weak laptop GPU: reported, not gated"
             ],
             "worstMs": null,
-            "meanMs": 50.35,
+            "meanMs": 50.66,
             "measuredMs": 52.63,
             "hang": "not run",
             "presets": {
@@ -155,10 +155,10 @@
                 "source": "stage: 1000 / fps over 2 s"
               },
               "drift": {
-                "meanMs": 48.78,
+                "meanMs": 50,
                 "worstMs": null,
                 "capped": false,
-                "fps": 20.5,
+                "fps": 20,
                 "source": "stage: 1000 / fps over 2 s"
               }
             }
@@ -214,7 +214,7 @@
     ]
   },
   "git": {
-    "head": "d58a95ca75afd3a8f63e80205d7efe95894f116f",
+    "head": "e7d91ea401900b09e7ebd7128d8d7aff6fbea81d",
     "base": null
   },
   "render": true,
