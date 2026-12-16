@@ -1,5 +1,9 @@
 # slidev-addon-visuals
 
+## Unreleased
+
+- `visuals catalogue [list|search WORDS|show ID|build]`: units, shots, sounds, the talks' clips and the curated finales and sounds (`catalogue/accepted.yaml`) searchable, with `catalogue/index.json` and `index.html` and a preview per entry. README, "Catalogue".
+
 ## 0.11.0 (2026-12-16)
 
 One stage runtime for every spec unit; `bubble-chamber`, `pet-scanner` and `timepix-chip` as scene specs, each building 1.0.0's explainer.json and scene.glb byte for byte (the one re-pin: bubble-chamber's draft.json); the gate's hang rule judged from single frames. The units' types, object fields, steps, pins and presets are as in 0.10.0: a talk's slides need no change. The peer dependency stays `slidev-addon-stage >=1.0.0-rc.7`: the spec units' runtime uses no rc.8 or rc.9 API, and the per-frame probe the gate reads is a dev tool (`slidev-stage-shots --probe`, run from the workspace's stage).

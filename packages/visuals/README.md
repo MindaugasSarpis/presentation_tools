@@ -69,6 +69,28 @@ keeps its own copies until it is moved to the package.
 | `trigger` | 1.1.0 | `createTriggerScene` | LHCb's trigger: crossings, event packets through the filter plane, a few kept |
 | `web` | 1.1.0 | `createWebScene` | a link clicked, a request to a far server, the page back; pages linked across many servers |
 
+## Catalogue
+
+Search what exists before building a unit, a shot or a sound. The retro of the LPPM talk found PET for Scienced built twice, by two sessions, with conflicting explainers: nothing listed what was there.
+
+```sh
+node bin/visuals.mjs catalogue list [unit|core|clip|sound|shot]   # one line an entry
+node bin/visuals.mjs catalogue search pet explainer               # every word must match in id, title, notes or tags
+node bin/visuals.mjs catalogue show lhcb_to_fcc6.mp4              # one entry whole: releases, talks, licence, notes
+node bin/visuals.mjs catalogue build [--fetch curated|all] [--no-fetch]   # catalogue/index.json, index.html, thumbs/
+```
+
+An entry is one of:
+
+- **unit** (`visual.json`, kind stage, core, scienced or spec): id, version, title, kind, budget, `usedBy`, licence, credit and its goldens.
+- **shot** and **sound**, read from `shots/<id>/shot.yaml` and `sounds/<id>/sound.yaml` when those folders exist (the render work); the catalogue runs without them.
+- **clip**: every clip of every talk's `videos/manifest.toml`, read with `git show` from outreach_talks `origin/main` (`$CATALOGUE_TALKS_REPO`, `$CATALOGUE_TALKS_REF`; no branch is switched), with its release tag and file name and the talks that play it; a library clip a deck plays by name is listed under `videos-shared`. Plates and venue zips are left out.
+- **curated** (`catalogue/accepted.yaml`): the accepted and superseded finales and sounds, each with a status, the date, a note and, where the talk's notes quote the owner on taste, his words. An entry there is merged into the manifest's clip of the same name, or added (a sound kept in git carries `source: {commit, path}`). Add an entry when the owner accepts or replaces a take.
+
+`search` is plain word matching; a hit on the id counts most, then the title, the tags, the notes.
+
+`build` writes `catalogue/index.json` (schema 1, no times: the same inputs give the same file) and `catalogue/index.html`, a static page with a filter box and a preview per entry, licence and credit on every card. Previews are JPEG, 480 px wide, made in `~/.cache/slidev-visuals/catalogue/thumbs` and copied to `catalogue/thumbs/`: a unit's first golden, a clip's still (at the entry's `at`, else the middle), a sound's waveform (`showwavespic`). A thumbnail over 60 KB is not committed (`catalogue/.gitignore` lists it; `build` makes it again). A clip's still comes from the cache (`clips/<tag>/`), then from a checkout of its talk (`public/videos/`), then `gh release download`, which runs only for the curated clips unless `--fetch all`; `--no-fetch` fetches nothing. `build` prints what it fetched. The tests (`test/catalogue.test.mjs`) read no network.
+
 ## In a talk
 
 Pin a tag (the newest: `visuals-v0.11.0`; the package's `CHANGELOG.md` lists each tag's visuals):

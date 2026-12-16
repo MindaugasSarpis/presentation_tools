@@ -10,6 +10,8 @@ This file names **roles**. Which model fills each role, at which effort, is the 
 
 ## The rule
 
+Before building a new unit, shot or sound: `visuals catalogue search …` (packages/visuals/README.md, "Catalogue").
+
 A scene is a spec (`<unit>/scene.yaml`). Composing a scene means editing the spec. Code is
 written only for something no primitive, look, motion or recipe can do yet.
 
