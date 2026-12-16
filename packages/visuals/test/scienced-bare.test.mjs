@@ -1,15 +1,17 @@
 // The Scienced target's bare layout (scienced.layout: bare, lib/engine/targets/scienced.mjs buildBare) and its escape,
 // the gltf-builder part: a unit moved from its own build.mjs keeps its bytes. A small spec here shows the layout's order
 // (the draft first, the modules' nodes, their clips, then the steps' cameras), its cameras (placed in a module's frame,
-// or a draft step's) and what it refuses.
+// or a draft step's) and what it refuses. The units moved from their build.mjs (timepix-chip 1.0.1): their drafts hold
+// make_draft.py 1.0.0's values (the committed 1.0.0 drafts, scienced/<unit>/draft.json at the repository's root), and,
+// where the pinned Scienced checkout is, the spec route gives their pinned explainer.json, scene.glb and stats.json.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { stringify as yaml } from 'yaml'
-import { ROOT } from '../lib/manifest.mjs'
+import { ROOT, loadVisuals, problems } from '../lib/manifest.mjs'
 import { compileScene, validateSpec, CompileError } from '../lib/engine/compile.mjs'
 import { resolve } from '../lib/engine/scene.js'
 import { evaluate } from '../lib/engine/expr.js'
@@ -17,6 +19,7 @@ import { orbit } from '../lib/engine/recipes/geometry.js'
 import { bareDraft, buildBare, sciencedBudget } from '../lib/engine/targets/scienced.mjs'
 import { readGlb } from '../lib/scienced/gltf.mjs'
 import { sciencedCheckout } from '../lib/scienced/checkout.mjs'
+import { unitCode } from '../lib/engine/checks/gate.mjs'
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 let hasScienced = true
@@ -181,4 +184,67 @@ test('scienced.layout: bare refuses a build whose names are not in the model, or
   await assert.rejects(buildBare(unit(words)), /step near-box: 9 words \(scienced\.words asks for 10 to 40\)/)
   // a module that exports no build
   await assert.rejects(buildBare(unit(bareSpec(), 'export const nothing = 1\n')), /world\.mjs exports no build\(g, ctx\)/)
+})
+
+// ---- the units ---------------------------------------------------------------------------------------
+
+const UNITS = {
+  'timepix-chip': { old: join(ROOT, '..', '..', 'scienced', 'timepix-chip', 'draft.json'), oldSha: '64935685d0d50eb219908e51ef2dd269d6c12725f3de22e1be34c0790507e65b', builder: 'world', published: null },
+}
+// a value walk: the same keys in the same order, the same numbers (Object.is: −0 is −0)
+function sameValues(was, now, at) {
+  if (Array.isArray(was)) { assert.ok(Array.isArray(now) && now.length === was.length, `${at}: a list of ${was.length}`); was.forEach((x, i) => sameValues(x, now[i], `${at}[${i}]`)); return }
+  if (was && typeof was === 'object') { assert.deepEqual(Object.keys(now), Object.keys(was), `${at}: the keys in make_draft.py's order`); for (const k of Object.keys(was)) sameValues(was[k], now[k], `${at}.${k}`); return }
+  assert.ok(Object.is(was, now), `${at}: ${was} / ${now}`)
+}
+
+for (const [id, u] of Object.entries(UNITS)) {
+  const dir = join(ROOT, id)
+  test(`${id}: its draft is make_draft.py 1.0.0's, value for value and key for key (but the words only the compiler read)`, () => {
+    const old = readFileSync(u.old)
+    assert.equal(sha(old), u.oldSha, 'the committed 1.0.0 draft')
+    const was = JSON.parse(old.toString('utf8'))
+    const res = compileScene(dir)
+    const now = bareDraft(resolve(res.scene), res.scene)
+    sameValues(was.scene, now.scene, 'draft.scene')
+    // the steps the compiler frames and labels from: their ids, cameras, show and play lists, the parts they label
+    const only = (s) => ({ id: s.id, camera: s.camera, show: s.show, play: s.play, labels: s.labels.map((l) => l.part) })
+    sameValues(was.steps.map(only), now.steps.map(only), 'draft.steps')
+  })
+
+  test(`${id}: a kind-scienced unit made from its spec, the old build retired, its escape counted as code`, () => {
+    const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === id)
+    assert.equal(v.spec, 'scene.yaml')
+    assert.equal(v.version, '1.0.1')
+    assert.deepEqual(problems(v), [])
+    assert.deepEqual(v.bake.cmd, ['node', '{dir}/../lib/engine/targets/scienced.mjs', '{dir}', '{outdir}'])
+    assert.deepEqual(Object.keys(v.build.outputs), ['explainer.json', 'glb', 'stats.json'].map((f) => `${id}-1.0.1.${f}`))
+    for (const f of ['build.mjs', 'text.mjs', 'draft/make_draft.py', 'body/make_draft.py']) assert.ok(!existsSync(join(dir, f)), `${f} is gone (in git history)`)
+    const res = compileScene(dir)
+    const escape = res.scene.parts.filter((p) => p.form === 'gltf-builder')
+    assert.deepEqual(escape.map((p) => [p.id, p.module]), [[u.builder, 'world.mjs']], 'one escape: world.mjs')
+    // the gate counts the unit's code below its folder: world.mjs and the libs it imports
+    assert.deepEqual(unitCode(dir), [{ dir, exts: ['js', 'mjs', 'py'], except: ['golden', 'build', 'node_modules'] }])
+  })
+
+  test(`${id}: the spec route gives the pinned explainer.json, scene.glb and stats.json, 1.0.0's bytes`, { skip: NO_SCIENCED }, async () => {
+    const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === id)
+    const pin = (f) => v.build.outputs[`${id}-${v.version}.${f}`].sha256
+    const b = await buildBare(dir)
+    assert.equal(sha(b.glb), pin('glb'))
+    assert.equal(sha(b.explainer), pin('explainer.json'))
+    assert.equal(sha(b.stats), pin('stats.json'))
+    if (u.published) {
+      assert.equal(sha(b.glb), u.published, 'the model published as version 1')
+      assert.equal(v.scienced.published[0].model_sha256, u.published)
+    }
+  })
+}
+
+test('timepix-chip: the counter reads the draft\'s pulse and clock (params.info, 1.0.0\'s draft.info.json)', () => {
+  const info = JSON.parse(readFileSync(join(ROOT, '..', '..', 'scienced', 'timepix-chip', 'draft.info.json'), 'utf8'))
+  const res = compileScene(join(ROOT, 'timepix-chip'))
+  const R = resolve(res.scene)
+  assert.deepEqual(R.parts.find((p) => p.id === 'world').params.params.info, info)
+  for (const m of ['pixel_pulse', 'clock_ticks']) assert.equal(R.motions.find((x) => x.id === m).duration, info.loop, `${m} loops with the counter`)
 })

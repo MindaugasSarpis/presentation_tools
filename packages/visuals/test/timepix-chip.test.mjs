@@ -1,6 +1,7 @@
-// The Timepix explainer (the Scienced unit timepix-chip): its chip is the lecture's, its particles are seeded,
-// its words keep Scienced's rules and name their sources, and the build's helpers write what they say.
-// No browser and no Scienced checkout (the build itself is `visuals check timepix-chip`).
+// The Timepix explainer (the Scienced unit timepix-chip, a scene spec since 1.0.1): its chip is the lecture's, its
+// particles are seeded, its words (the presets' text in scene.yaml) keep Scienced's rules and name their sources, and
+// the build's helpers write what they say. No browser and no Scienced checkout (the build itself is `visuals check
+// timepix-chip`; test/scienced-bare.test.mjs builds it where the checkout is).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,10 +10,16 @@ import { ROOT, loadVisuals } from '../lib/manifest.mjs';
 import { encodePng, decodePng } from '../lib/png.mjs';
 import { Gltf, readGlb } from '../lib/scienced/gltf.mjs';
 import { Geo } from '../lib/scienced/shapes.mjs';
+import { compileScene } from '../lib/engine/compile.mjs';
 import * as T from '../timepix-chip/lib/timepix.mjs';
-import { TITLE, SUMMARY, SOURCES, STEPS } from '../timepix-chip/text.mjs';
+import { ZLIB } from '../timepix-chip/world.mjs';
 
 const unit = loadVisuals(ROOT, { kind: 'scienced' }).find((v) => v.id === 'timepix-chip');
+// the words, from the spec: the title, summary and sources, and a step a preset (labels by the node they name)
+const { scene } = compileScene(join(ROOT, 'timepix-chip'));
+const { title: TITLE, summary: SUMMARY, sources: SOURCES } = scene.scienced;
+const STEPS = Object.entries(scene.presets).map(([id, p]) => ({ id, ...p.text, facts: p.text.facts || [], labels: p.text.labels.map((l) => ({ anchor: `label_${l.part ?? l.anchor}`, text: l.text })) }));
+const YAML = readFileSync(join(ROOT, 'timepix-chip', 'scene.yaml'), 'utf8');
 
 test('the explainer\'s chip is the lecture scene\'s: the same sizes as the timepix core', () => {
   const core = readFileSync(join(ROOT, 'timepix', 'timepix.js'), 'utf8');
@@ -59,7 +66,6 @@ test('the words: Scienced\'s rules, every step sourced, no credits step', () => 
   assert.ok(TITLE.length >= 3 && TITLE.length <= 120 && SUMMARY.length >= 10 && SUMMARY.length <= 500);
   assert.deepEqual(STEPS.map((s) => s.id), Object.keys(unit.presets), 'a preset a step, in order');
   const facts = readFileSync(join(ROOT, 'timepix-chip', 'facts.md'), 'utf8');
-  const src = readFileSync(join(ROOT, 'timepix-chip', 'text.mjs'), 'utf8');
   for (const s of STEPS) {
     assert.match(s.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     const words = s.body.split(/\s+/).filter(Boolean).length;
@@ -69,7 +75,7 @@ test('the words: Scienced\'s rules, every step sourced, no credits step', () => 
     assert.ok(!/[!?]|\byou\b|TODO/i.test(s.title + s.body), `${s.id}: no exclamation, question, "you" or TODO`);
     assert.ok(!/credit|licen[cs]e|acknowledg/i.test(s.id + s.title), `${s.id} is not a credits step`);
     // the comment above its body names the facts it rests on, and facts.md has each
-    const m = src.match(new RegExp(`id: '${s.id}',\\n    title: [^\\n]+\\n    // ([0-9, ]+)`));
+    const m = YAML.match(new RegExp(`^  ${s.id}:\\n(?:    .*\\n)*?      # the facts it rests on \\(facts\\.md\\): ([0-9, ]+)`, 'm'));
     assert.ok(m, `${s.id}: its facts are named`);
     for (const k of m[1].split(',').map((x) => Number(x.trim()))) assert.match(facts, new RegExp(`^${k}\\. `, 'm'), `${s.id}: fact ${k}`);
   }
@@ -96,19 +102,18 @@ test('the unit is built and not published', () => {
   // the textures are deflated by Node's zlib: the manifest names the one the pins hold with, and the build refuses another
   const z = unit.bake.tools.node.match(/zlib ([0-9.]+)/);
   assert.ok(z, 'bake.tools.node names the zlib');
-  assert.ok(readFileSync(join(ROOT, 'timepix-chip', 'build.mjs'), 'utf8').includes(`const PINNED = '${z[1]}'`), 'build.mjs pins the same zlib');
+  assert.equal(ZLIB, z[1], 'world.mjs pins the same zlib');
 });
 
 test('the build: one clip for the crossing, the counter follows the pulse, no dead marks', () => {
-  const src = readFileSync(join(ROOT, 'timepix-chip', 'build.mjs'), 'utf8');
+  const src = readFileSync(join(ROOT, 'timepix-chip', 'world.mjs'), 'utf8');
   // Scienced does not restart a clip that is already playing, so the three crossing steps share one clip
-  const play = src.slice(src.indexOf('const PLAY = {'), src.indexOf('for (const [name, channels] of Object.entries(clips))'));
-  for (const s of ['a-particle-crosses', 'charge-drifts', 'bump-bonds']) assert.match(play, new RegExp(`'${s}': \\['crossing'\\]`), s);
+  for (const s of ['a-particle-crosses', 'charge-drifts', 'bump-bonds']) assert.deepEqual(scene.presets[s].text.play, ['crossing'], s);
   assert.ok(!/particle_crosses|charge_drifts|bump_signal/.test(src), 'no separate clips for the particle, the charge and the signal');
-  // the draft's pulse and clock share one period, which the counter's bits read
-  const draft = readFileSync(join(ROOT, 'timepix-chip', 'draft', 'make_draft.py'), 'utf8');
-  assert.match(draft, /M\("pixel_pulse", LOOP,/); assert.match(draft, /M\("clock_ticks", LOOP,/);
-  assert.match(src, /draft\.info\.json/);
+  // the draft's pulse and clock share one period (let loop), which the counter's bits read (the escape's params.info)
+  for (const m of ['pixel_pulse', 'clock_ticks']) assert.equal(scene.motions.find((x) => x.id === m).duration, '$loop', m);
+  assert.equal(scene.parts.find((p) => p.id === 'world').params.info.loop, '$loop');
+  assert.match(src, /const info = ctx\.params\.info;/);
 });
 
 test('a PNG the build writes is read back the same; the writer tiles and samples it as asked', async () => {

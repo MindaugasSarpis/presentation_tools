@@ -1,0 +1,2202 @@
+{
+ "draft": 1,
+ "title": "How a Timepix chip sees single particles",
+ "summary": "The diagram half of the explainer; the text is in ../text.mjs.",
+ "scene": {
+  "ground": "floor",
+  "parts": [
+   {
+    "id": "px",
+    "shape": "group",
+    "at": [
+     -6.6,
+     0,
+     0.4
+    ]
+   },
+   {
+    "id": "graph",
+    "shape": "group",
+    "parent": "px",
+    "at": [
+     0,
+     0,
+     -1.3
+    ]
+   },
+   {
+    "id": "g_panel",
+    "shape": "box",
+    "parent": "graph",
+    "size": [
+     3.9,
+     2.9,
+     0.1
+    ],
+    "at": [
+     0,
+     1.65,
+     -0.05
+    ],
+    "color": "graphite",
+    "finish": "matte"
+   },
+   {
+    "id": "g_axes",
+    "shape": "tube",
+    "parent": "graph",
+    "straight": true,
+    "radius": 0.011,
+    "color": "bone",
+    "finish": "matte",
+    "path": [
+     [
+      -1.55,
+      3.0,
+      0.03
+     ],
+     [
+      -1.55,
+      1.63,
+      0.03
+     ],
+     [
+      1.65,
+      1.63,
+      0.03
+     ]
+    ]
+   },
+   {
+    "id": "g_thr",
+    "shape": "tube",
+    "parent": "graph",
+    "straight": true,
+    "radius": 0.009,
+    "color": "paper",
+    "finish": "matte",
+    "path": [
+     [
+      -1.55,
+      1.94,
+      0.03
+     ],
+     [
+      1.65,
+      1.94,
+      0.03
+     ]
+    ]
+   },
+   {
+    "id": "g_big",
+    "shape": "tube",
+    "parent": "graph",
+    "radius": 0.024,
+    "color": "amber",
+    "finish": "satin",
+    "path": [
+     [
+      -1.35,
+      1.7,
+      0.03
+     ],
+     [
+      -1.1,
+      1.7,
+      0.03
+     ],
+     [
+      -1.0,
+      1.8344,
+      0.03
+     ],
+     [
+      -0.92,
+      2.372,
+      0.03
+     ],
+     [
+      -0.84,
+      2.7752,
+      0.03
+     ],
+     [
+      -0.72,
+      2.82,
+      0.03
+     ],
+     [
+      -0.1615,
+      2.54,
+      0.03
+     ],
+     [
+      0.3769,
+      2.26,
+      0.03
+     ],
+     [
+      0.9154,
+      1.98,
+      0.03
+     ],
+     [
+      1.4538,
+      1.7,
+      0.03
+     ],
+     [
+      1.5738,
+      1.7,
+      0.03
+     ],
+     [
+      1.55,
+      1.7,
+      0.03
+     ]
+    ]
+   },
+   {
+    "id": "g_small",
+    "shape": "tube",
+    "parent": "graph",
+    "radius": 0.016,
+    "color": "bone",
+    "finish": "satin",
+    "path": [
+     [
+      -1.1,
+      1.7,
+      0.06
+     ],
+     [
+      -1.0,
+      1.7624,
+      0.06
+     ],
+     [
+      -0.92,
+      2.012,
+      0.06
+     ],
+     [
+      -0.84,
+      2.1992,
+      0.06
+     ],
+     [
+      -0.72,
+      2.22,
+      0.06
+     ],
+     [
+      -0.45,
+      2.09,
+      0.06
+     ],
+     [
+      -0.2,
+      1.96,
+      0.06
+     ],
+     [
+      0.05,
+      1.83,
+      0.06
+     ],
+     [
+      0.3,
+      1.7,
+      0.06
+     ],
+     [
+      0.42,
+      1.7,
+      0.06
+     ],
+     [
+      0.8,
+      1.7,
+      0.06
+     ]
+    ]
+   },
+   {
+    "id": "g_tot_big",
+    "shape": "box",
+    "parent": "graph",
+    "size": [
+     1.9766,
+     0.07,
+     0.04
+    ],
+    "at": [
+     0.004,
+     1.46,
+     0.03
+    ],
+    "color": "amber",
+    "finish": "satin"
+   },
+   {
+    "id": "g_tot_small",
+    "shape": "box",
+    "parent": "graph",
+    "size": [
+     0.7815,
+     0.07,
+     0.04
+    ],
+    "at": [
+     -0.5523,
+     1.3,
+     0.03
+    ],
+    "color": "bone",
+    "finish": "satin"
+   },
+   {
+    "id": "g_clock",
+    "shape": "tube",
+    "parent": "graph",
+    "straight": true,
+    "radius": 0.012,
+    "color": "paper",
+    "finish": "matte",
+    "path": [
+     [
+      -1.55,
+      0.84,
+      0.03
+     ],
+     [
+      -1.55,
+      1.04,
+      0.03
+     ],
+     [
+      -1.3562,
+      1.04,
+      0.03
+     ],
+     [
+      -1.3562,
+      0.84,
+      0.03
+     ],
+     [
+      -1.1625,
+      0.84,
+      0.03
+     ],
+     [
+      -1.1625,
+      1.04,
+      0.03
+     ],
+     [
+      -0.9688,
+      1.04,
+      0.03
+     ],
+     [
+      -0.9688,
+      0.84,
+      0.03
+     ],
+     [
+      -0.775,
+      0.84,
+      0.03
+     ],
+     [
+      -0.775,
+      1.04,
+      0.03
+     ],
+     [
+      -0.5813,
+      1.04,
+      0.03
+     ],
+     [
+      -0.5813,
+      0.84,
+      0.03
+     ],
+     [
+      -0.3875,
+      0.84,
+      0.03
+     ],
+     [
+      -0.3875,
+      1.04,
+      0.03
+     ],
+     [
+      -0.1937,
+      1.04,
+      0.03
+     ],
+     [
+      -0.1937,
+      0.84,
+      0.03
+     ],
+     [
+      0.0,
+      0.84,
+      0.03
+     ],
+     [
+      0.0,
+      1.04,
+      0.03
+     ],
+     [
+      0.1938,
+      1.04,
+      0.03
+     ],
+     [
+      0.1938,
+      0.84,
+      0.03
+     ],
+     [
+      0.3875,
+      0.84,
+      0.03
+     ],
+     [
+      0.3875,
+      1.04,
+      0.03
+     ],
+     [
+      0.5812,
+      1.04,
+      0.03
+     ],
+     [
+      0.5812,
+      0.84,
+      0.03
+     ],
+     [
+      0.775,
+      0.84,
+      0.03
+     ],
+     [
+      0.775,
+      1.04,
+      0.03
+     ],
+     [
+      0.9688,
+      1.04,
+      0.03
+     ],
+     [
+      0.9688,
+      0.84,
+      0.03
+     ],
+     [
+      1.1625,
+      0.84,
+      0.03
+     ],
+     [
+      1.1625,
+      1.04,
+      0.03
+     ],
+     [
+      1.3562,
+      1.04,
+      0.03
+     ],
+     [
+      1.3562,
+      0.84,
+      0.03
+     ]
+    ]
+   },
+   {
+    "id": "g_pulse_bead",
+    "shape": "sphere",
+    "parent": "graph",
+    "radius": 0.055,
+    "at": [
+     -0.72,
+     2.82,
+     0.03
+    ],
+    "color": "amber",
+    "finish": "glow"
+   },
+   {
+    "id": "g_clock_bead",
+    "shape": "sphere",
+    "parent": "graph",
+    "radius": 0.04,
+    "at": [
+     -1.1625,
+     1.04,
+     0.03
+    ],
+    "color": "amber",
+    "finish": "glow"
+   },
+   {
+    "id": "toa",
+    "shape": "group",
+    "parent": "px"
+   },
+   {
+    "id": "toa_mark",
+    "shape": "tube",
+    "parent": "toa",
+    "straight": true,
+    "radius": 0.013,
+    "color": "amber",
+    "finish": "satin",
+    "path": [
+     [
+      -0.9843,
+      2.06,
+      -1.25
+     ],
+     [
+      -0.9843,
+      0.74,
+      -1.25
+     ]
+    ]
+   },
+   {
+    "id": "packet",
+    "shape": "box",
+    "parent": "toa",
+    "size": [
+     0.2,
+     0.1,
+     0.16
+    ],
+    "at": [
+     1.95,
+     0.275,
+     0
+    ],
+    "color": "amber",
+    "finish": "satin"
+   },
+   {
+    "id": "family",
+    "shape": "group",
+    "at": [
+     0,
+     0,
+     3.7
+    ]
+   },
+   {
+    "id": "fam_plinth",
+    "shape": "box",
+    "parent": "family",
+    "size": [
+     5.7,
+     0.16,
+     2.0
+    ],
+    "at": [
+     0,
+     0.08,
+     0
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "fam_medipix1",
+    "shape": "box",
+    "parent": "family",
+    "size": [
+     0.56,
+     0.05,
+     0.66
+    ],
+    "at": [
+     -2.27,
+     0.185,
+     0.42
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "fam_medipix2",
+    "shape": "box",
+    "parent": "family",
+    "size": [
+     0.7,
+     0.05,
+     0.8
+    ],
+    "at": [
+     -1.34,
+     0.185,
+     0.35
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "fam_timepix",
+    "shape": "box",
+    "parent": "family",
+    "size": [
+     0.7,
+     0.05,
+     0.8
+    ],
+    "at": [
+     -0.34,
+     0.185,
+     0.35
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "fam_timepix3",
+    "shape": "box",
+    "parent": "family",
+    "size": [
+     0.7,
+     0.05,
+     0.8
+    ],
+    "at": [
+     0.66,
+     0.185,
+     0.35
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "fam_timepix4",
+    "shape": "box",
+    "parent": "family",
+    "size": [
+     1.23,
+     0.05,
+     1.5
+    ],
+    "at": [
+     1.925,
+     0.185,
+     -0.0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "space",
+    "shape": "group"
+   },
+   {
+    "id": "capsule",
+    "shape": "group",
+    "parent": "space",
+    "at": [
+     3.9,
+     1.75,
+     -3.4
+    ],
+    "turn": [
+     0,
+     -20,
+     8
+    ]
+   },
+   {
+    "id": "cap_cabin",
+    "shape": "cylinder",
+    "parent": "capsule",
+    "radius": 0.55,
+    "radiusTop": 0.2,
+    "height": 0.7,
+    "at": [
+     0.385,
+     0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "color": "ink",
+    "finish": "glass"
+   },
+   {
+    "id": "cap_ribs",
+    "shape": "tube",
+    "parent": "capsule",
+    "straight": true,
+    "radius": 0.014,
+    "color": "steel",
+    "finish": "metal",
+    "path": [
+     [
+      0.035,
+      0.5081,
+      0.2105
+     ],
+     [
+      0.735,
+      0.1848,
+      0.0765
+     ],
+     [
+      0.735,
+      0.0765,
+      0.1848
+     ],
+     [
+      0.035,
+      0.2105,
+      0.5081
+     ],
+     [
+      0.035,
+      -0.2105,
+      0.5081
+     ],
+     [
+      0.735,
+      -0.0765,
+      0.1848
+     ],
+     [
+      0.735,
+      -0.1848,
+      0.0765
+     ],
+     [
+      0.035,
+      -0.5081,
+      0.2105
+     ],
+     [
+      0.035,
+      -0.5081,
+      -0.2105
+     ],
+     [
+      0.735,
+      -0.1848,
+      -0.0765
+     ],
+     [
+      0.735,
+      -0.0765,
+      -0.1848
+     ],
+     [
+      0.035,
+      -0.2105,
+      -0.5081
+     ],
+     [
+      0.035,
+      0.2105,
+      -0.5081
+     ],
+     [
+      0.735,
+      0.0765,
+      -0.1848
+     ],
+     [
+      0.735,
+      0.1848,
+      -0.0765
+     ],
+     [
+      0.035,
+      0.5081,
+      -0.2105
+     ],
+     [
+      0.035,
+      0.5081,
+      0.2105
+     ]
+    ]
+   },
+   {
+    "id": "cap_nose",
+    "shape": "cylinder",
+    "parent": "capsule",
+    "radius": 0.2,
+    "height": 0.08,
+    "at": [
+     0.77,
+     0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "cap_shield",
+    "shape": "cylinder",
+    "parent": "capsule",
+    "radius": 0.57,
+    "height": 0.07,
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "color": "bone",
+    "finish": "satin"
+   },
+   {
+    "id": "cap_service",
+    "shape": "cylinder",
+    "parent": "capsule",
+    "radius": 0.45,
+    "height": 0.85,
+    "at": [
+     -0.47,
+     0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "color": "paper",
+    "finish": "satin"
+   },
+   {
+    "id": "cap_nozzle",
+    "shape": "cone",
+    "parent": "capsule",
+    "radius": 0.24,
+    "height": 0.36,
+    "at": [
+     -1.07,
+     0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     -90
+    ],
+    "color": "bone",
+    "finish": "metal"
+   },
+   {
+    "id": "cap_wing_0",
+    "shape": "box",
+    "parent": "capsule",
+    "size": [
+     0.34,
+     1.2,
+     0.025
+    ],
+    "at": [
+     -0.66,
+     0.7778,
+     0.7778
+    ],
+    "turn": [
+     45,
+     0,
+     0
+    ],
+    "color": "graphite",
+    "finish": "gloss"
+   },
+   {
+    "id": "cap_wing_1",
+    "shape": "box",
+    "parent": "capsule",
+    "size": [
+     0.34,
+     1.2,
+     0.025
+    ],
+    "at": [
+     -0.66,
+     -0.7778,
+     0.7778
+    ],
+    "turn": [
+     135,
+     0,
+     0
+    ],
+    "color": "graphite",
+    "finish": "gloss"
+   },
+   {
+    "id": "cap_wing_2",
+    "shape": "box",
+    "parent": "capsule",
+    "size": [
+     0.34,
+     1.2,
+     0.025
+    ],
+    "at": [
+     -0.66,
+     -0.7778,
+     -0.7778
+    ],
+    "turn": [
+     225,
+     0,
+     0
+    ],
+    "color": "graphite",
+    "finish": "gloss"
+   },
+   {
+    "id": "cap_wing_3",
+    "shape": "box",
+    "parent": "capsule",
+    "size": [
+     0.34,
+     1.2,
+     0.025
+    ],
+    "at": [
+     -0.66,
+     0.7778,
+     -0.7778
+    ],
+    "turn": [
+     315,
+     0,
+     0
+    ],
+    "color": "graphite",
+    "finish": "gloss"
+   },
+   {
+    "id": "cap_det",
+    "shape": "box",
+    "parent": "capsule",
+    "size": [
+     0.16,
+     0.05,
+     0.16
+    ],
+    "at": [
+     0.3,
+     -0.08,
+     0.0
+    ],
+    "color": "steel",
+    "finish": "metal"
+   },
+   {
+    "id": "cap_stand",
+    "shape": "cylinder",
+    "parent": "space",
+    "radius": 0.3,
+    "radiusTop": 0.05,
+    "height": 1.3,
+    "at": [
+     3.6,
+     0.65,
+     -3.5
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "ray_a",
+    "shape": "arrow",
+    "parent": "capsule",
+    "at": [
+     0.385,
+     0.175,
+     -0.085
+    ],
+    "turn": [
+     -17.3909,
+     0,
+     -14.7286
+    ],
+    "from": [
+     0,
+     1.4356,
+     0
+    ],
+    "to": [
+     0,
+     -1.4356,
+     0
+    ],
+    "radius": 0.02,
+    "color": "vermilion",
+    "finish": "satin"
+   },
+   {
+    "id": "ray_b",
+    "shape": "arrow",
+    "parent": "capsule",
+    "from": [
+     -1.6,
+     1.2,
+     1.0
+    ],
+    "to": [
+     0.6,
+     -0.9,
+     -0.6
+    ],
+    "radius": 0.02,
+    "color": "vermilion",
+    "finish": "satin"
+   },
+   {
+    "id": "velo",
+    "shape": "group",
+    "at": [
+     -4.9,
+     0,
+     -3.7
+    ],
+    "turn": [
+     0,
+     -6,
+     0
+    ]
+   },
+   {
+    "id": "velo_rail_l",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     0.07,
+     0.1,
+     3.7
+    ],
+    "at": [
+     -1.355,
+     1.3,
+     0
+    ],
+    "color": "bone",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_rail_r",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     0.07,
+     0.1,
+     3.7
+    ],
+    "at": [
+     1.355,
+     1.3,
+     0
+    ],
+    "color": "bone",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_beam",
+    "shape": "tube",
+    "parent": "velo",
+    "at": [
+     0,
+     1.3,
+     -0.05
+    ],
+    "turn": [
+     90,
+     0,
+     0
+    ],
+    "straight": true,
+    "radius": 0.016,
+    "color": "ink",
+    "finish": "matte",
+    "path": [
+     [
+      0,
+      -2.65,
+      0
+     ],
+     [
+      0,
+      2.65,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "velo_card_l0",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     1.0,
+     0.4,
+     0.03
+    ],
+    "at": [
+     -0.82,
+     1.3,
+     -1.5
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_tile_l0",
+    "shape": "tube",
+    "parent": "velo",
+    "at": [
+     0,
+     1.3,
+     -1.465
+    ],
+    "scale": [
+     1,
+     1,
+     0.12
+    ],
+    "radius": 0.11,
+    "color": "steel",
+    "finish": "satin",
+    "path": [
+     [
+      -0.21,
+      0.3,
+      0
+     ],
+     [
+      -0.21,
+      -0.04,
+      0
+     ],
+     [
+      -0.165,
+      -0.165,
+      0
+     ],
+     [
+      -0.04,
+      -0.21,
+      0
+     ],
+     [
+      0.3,
+      -0.21,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "velo_card_r0",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     1.0,
+     0.4,
+     0.03
+    ],
+    "at": [
+     0.82,
+     1.3,
+     -1.38
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_tile_r0",
+    "shape": "tube",
+    "parent": "velo",
+    "at": [
+     0,
+     1.3,
+     -1.345
+    ],
+    "scale": [
+     1,
+     1,
+     0.12
+    ],
+    "radius": 0.11,
+    "color": "steel",
+    "finish": "satin",
+    "path": [
+     [
+      0.21,
+      -0.3,
+      0
+     ],
+     [
+      0.21,
+      0.04,
+      0
+     ],
+     [
+      0.165,
+      0.165,
+      0
+     ],
+     [
+      0.04,
+      0.21,
+      0
+     ],
+     [
+      -0.3,
+      0.21,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "velo_card_l1",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     1.0,
+     0.4,
+     0.03
+    ],
+    "at": [
+     -0.82,
+     1.3,
+     -0.5
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_tile_l1",
+    "shape": "tube",
+    "parent": "velo",
+    "at": [
+     0,
+     1.3,
+     -0.465
+    ],
+    "scale": [
+     1,
+     1,
+     0.12
+    ],
+    "radius": 0.11,
+    "color": "steel",
+    "finish": "satin",
+    "path": [
+     [
+      -0.21,
+      0.3,
+      0
+     ],
+     [
+      -0.21,
+      -0.04,
+      0
+     ],
+     [
+      -0.165,
+      -0.165,
+      0
+     ],
+     [
+      -0.04,
+      -0.21,
+      0
+     ],
+     [
+      0.3,
+      -0.21,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "velo_card_r1",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     1.0,
+     0.4,
+     0.03
+    ],
+    "at": [
+     0.82,
+     1.3,
+     -0.38
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_tile_r1",
+    "shape": "tube",
+    "parent": "velo",
+    "at": [
+     0,
+     1.3,
+     -0.345
+    ],
+    "scale": [
+     1,
+     1,
+     0.12
+    ],
+    "radius": 0.11,
+    "color": "steel",
+    "finish": "satin",
+    "path": [
+     [
+      0.21,
+      -0.3,
+      0
+     ],
+     [
+      0.21,
+      0.04,
+      0
+     ],
+     [
+      0.165,
+      0.165,
+      0
+     ],
+     [
+      0.04,
+      0.21,
+      0
+     ],
+     [
+      -0.3,
+      0.21,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "velo_card_l2",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     1.0,
+     0.4,
+     0.03
+    ],
+    "at": [
+     -0.82,
+     1.3,
+     0.5
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_tile_l2",
+    "shape": "tube",
+    "parent": "velo",
+    "at": [
+     0,
+     1.3,
+     0.535
+    ],
+    "scale": [
+     1,
+     1,
+     0.12
+    ],
+    "radius": 0.11,
+    "color": "steel",
+    "finish": "satin",
+    "path": [
+     [
+      -0.21,
+      0.3,
+      0
+     ],
+     [
+      -0.21,
+      -0.04,
+      0
+     ],
+     [
+      -0.165,
+      -0.165,
+      0
+     ],
+     [
+      -0.04,
+      -0.21,
+      0
+     ],
+     [
+      0.3,
+      -0.21,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "velo_card_r2",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     1.0,
+     0.4,
+     0.03
+    ],
+    "at": [
+     0.82,
+     1.3,
+     0.62
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_tile_r2",
+    "shape": "tube",
+    "parent": "velo",
+    "at": [
+     0,
+     1.3,
+     0.655
+    ],
+    "scale": [
+     1,
+     1,
+     0.12
+    ],
+    "radius": 0.11,
+    "color": "steel",
+    "finish": "satin",
+    "path": [
+     [
+      0.21,
+      -0.3,
+      0
+     ],
+     [
+      0.21,
+      0.04,
+      0
+     ],
+     [
+      0.165,
+      0.165,
+      0
+     ],
+     [
+      0.04,
+      0.21,
+      0
+     ],
+     [
+      -0.3,
+      0.21,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "velo_card_l3",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     1.0,
+     0.4,
+     0.03
+    ],
+    "at": [
+     -0.82,
+     1.3,
+     1.5
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_tile_l3",
+    "shape": "tube",
+    "parent": "velo",
+    "at": [
+     0,
+     1.3,
+     1.535
+    ],
+    "scale": [
+     1,
+     1,
+     0.12
+    ],
+    "radius": 0.11,
+    "color": "steel",
+    "finish": "satin",
+    "path": [
+     [
+      -0.21,
+      0.3,
+      0
+     ],
+     [
+      -0.21,
+      -0.04,
+      0
+     ],
+     [
+      -0.165,
+      -0.165,
+      0
+     ],
+     [
+      -0.04,
+      -0.21,
+      0
+     ],
+     [
+      0.3,
+      -0.21,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "velo_card_r3",
+    "shape": "box",
+    "parent": "velo",
+    "size": [
+     1.0,
+     0.4,
+     0.03
+    ],
+    "at": [
+     0.82,
+     1.3,
+     1.62
+    ],
+    "color": "graphite",
+    "finish": "satin"
+   },
+   {
+    "id": "velo_tile_r3",
+    "shape": "tube",
+    "parent": "velo",
+    "at": [
+     0,
+     1.3,
+     1.655
+    ],
+    "scale": [
+     1,
+     1,
+     0.12
+    ],
+    "radius": 0.11,
+    "color": "steel",
+    "finish": "satin",
+    "path": [
+     [
+      0.21,
+      -0.3,
+      0
+     ],
+     [
+      0.21,
+      0.04,
+      0
+     ],
+     [
+      0.165,
+      0.165,
+      0
+     ],
+     [
+      0.04,
+      0.21,
+      0
+     ],
+     [
+      -0.3,
+      0.21,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "velo_pv",
+    "shape": "sphere",
+    "parent": "velo",
+    "radius": 0.07,
+    "at": [
+     0,
+     1.3,
+     -2.2
+    ],
+    "color": "vermilion",
+    "finish": "glow"
+   },
+   {
+    "id": "velo_track_0",
+    "shape": "tube",
+    "parent": "velo",
+    "straight": true,
+    "radius": 0.012,
+    "color": "vermilion",
+    "finish": "satin",
+    "path": [
+     [
+      0,
+      1.3,
+      -2.2
+     ],
+     [
+      0.42,
+      1.5,
+      2.4
+     ]
+    ]
+   },
+   {
+    "id": "velo_bead_0",
+    "shape": "sphere",
+    "parent": "velo",
+    "radius": 0.05,
+    "at": [
+     0.21,
+     1.4,
+     0.1
+    ],
+    "color": "vermilion",
+    "finish": "gloss"
+   },
+   {
+    "id": "velo_track_1",
+    "shape": "tube",
+    "parent": "velo",
+    "straight": true,
+    "radius": 0.012,
+    "color": "vermilion",
+    "finish": "satin",
+    "path": [
+     [
+      0,
+      1.3,
+      -2.2
+     ],
+     [
+      -0.25,
+      0.94,
+      2.4
+     ]
+    ]
+   },
+   {
+    "id": "velo_bead_1",
+    "shape": "sphere",
+    "parent": "velo",
+    "radius": 0.05,
+    "at": [
+     -0.125,
+     1.12,
+     0.1
+    ],
+    "color": "vermilion",
+    "finish": "gloss"
+   }
+  ],
+  "motions": [
+   {
+    "id": "pixel_pulse",
+    "duration": 4.0,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "g_pulse_bead",
+      "path": [
+       [
+        -1.35,
+        1.7,
+        0.03
+       ],
+       [
+        -1.1,
+        1.7,
+        0.03
+       ],
+       [
+        -1.0,
+        1.8344,
+        0.03
+       ],
+       [
+        -0.92,
+        2.372,
+        0.03
+       ],
+       [
+        -0.84,
+        2.7752,
+        0.03
+       ],
+       [
+        -0.72,
+        2.82,
+        0.03
+       ],
+       [
+        -0.1615,
+        2.54,
+        0.03
+       ],
+       [
+        0.3769,
+        2.26,
+        0.03
+       ],
+       [
+        0.9154,
+        1.98,
+        0.03
+       ],
+       [
+        1.4538,
+        1.7,
+        0.03
+       ],
+       [
+        1.5738,
+        1.7,
+        0.03
+       ],
+       [
+        1.55,
+        1.7,
+        0.03
+       ]
+      ],
+      "mode": "loop",
+      "straight": false
+     }
+    ]
+   },
+   {
+    "id": "clock_ticks",
+    "duration": 4.0,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "g_clock_bead",
+      "path": [
+       [
+        -1.55,
+        0.84,
+        0.03
+       ],
+       [
+        -1.55,
+        1.04,
+        0.03
+       ],
+       [
+        -1.3562,
+        1.04,
+        0.03
+       ],
+       [
+        -1.3562,
+        0.84,
+        0.03
+       ],
+       [
+        -1.1625,
+        0.84,
+        0.03
+       ],
+       [
+        -1.1625,
+        1.04,
+        0.03
+       ],
+       [
+        -0.9688,
+        1.04,
+        0.03
+       ],
+       [
+        -0.9688,
+        0.84,
+        0.03
+       ],
+       [
+        -0.775,
+        0.84,
+        0.03
+       ],
+       [
+        -0.775,
+        1.04,
+        0.03
+       ],
+       [
+        -0.5813,
+        1.04,
+        0.03
+       ],
+       [
+        -0.5813,
+        0.84,
+        0.03
+       ],
+       [
+        -0.3875,
+        0.84,
+        0.03
+       ],
+       [
+        -0.3875,
+        1.04,
+        0.03
+       ],
+       [
+        -0.1937,
+        1.04,
+        0.03
+       ],
+       [
+        -0.1937,
+        0.84,
+        0.03
+       ],
+       [
+        0.0,
+        0.84,
+        0.03
+       ],
+       [
+        0.0,
+        1.04,
+        0.03
+       ],
+       [
+        0.1938,
+        1.04,
+        0.03
+       ],
+       [
+        0.1938,
+        0.84,
+        0.03
+       ],
+       [
+        0.3875,
+        0.84,
+        0.03
+       ],
+       [
+        0.3875,
+        1.04,
+        0.03
+       ],
+       [
+        0.5812,
+        1.04,
+        0.03
+       ],
+       [
+        0.5812,
+        0.84,
+        0.03
+       ],
+       [
+        0.775,
+        0.84,
+        0.03
+       ],
+       [
+        0.775,
+        1.04,
+        0.03
+       ],
+       [
+        0.9688,
+        1.04,
+        0.03
+       ],
+       [
+        0.9688,
+        0.84,
+        0.03
+       ],
+       [
+        1.1625,
+        0.84,
+        0.03
+       ],
+       [
+        1.1625,
+        1.04,
+        0.03
+       ],
+       [
+        1.3562,
+        1.04,
+        0.03
+       ],
+       [
+        1.3562,
+        0.84,
+        0.03
+       ]
+      ],
+      "mode": "loop",
+      "straight": true
+     }
+    ]
+   },
+   {
+    "id": "packet_leaves",
+    "duration": 2.0,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "packet",
+      "path": [
+       [
+        1.75,
+        0.275,
+        0
+       ],
+       [
+        2.75,
+        0.275,
+        0
+       ]
+      ],
+      "mode": "loop",
+      "straight": true
+     }
+    ]
+   },
+   {
+    "id": "cosmic_rays",
+    "duration": 2.6,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "ray_a",
+      "path": [
+       [
+        0.585,
+        0.925,
+        -0.325
+       ],
+       [
+        0.185,
+        -0.575,
+        0.155
+       ]
+      ],
+      "mode": "loop",
+      "straight": true
+     },
+     {
+      "kind": "travel",
+      "part": "ray_b",
+      "path": [
+       [
+        -0.5,
+        0.48,
+        0.36
+       ],
+       [
+        0.5,
+        -0.48,
+        -0.36
+       ]
+      ],
+      "mode": "loop",
+      "straight": true
+     }
+    ]
+   },
+   {
+    "id": "velo_tracks",
+    "duration": 1.8,
+    "tracks": [
+     {
+      "kind": "travel",
+      "part": "velo_bead_0",
+      "path": [
+       [
+        0,
+        1.3,
+        -2.2
+       ],
+       [
+        0.42,
+        1.5,
+        2.4
+       ]
+      ],
+      "mode": "loop",
+      "straight": true
+     },
+     {
+      "kind": "travel",
+      "part": "velo_bead_1",
+      "path": [
+       [
+        0,
+        1.3,
+        -2.2
+       ],
+       [
+        -0.25,
+        0.94,
+        2.4
+       ]
+      ],
+      "mode": "loop",
+      "straight": true
+     },
+     {
+      "kind": "pulse",
+      "part": "velo_pv",
+      "to": 1.6,
+      "cycles": 1
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "graph",
+   "title": "graph",
+   "body": "The explainer's text is in ../text.mjs; ../build.mjs puts it in the manifest.",
+   "camera": {
+    "focus": [
+     "g_panel"
+    ],
+    "view": "three-quarter"
+   },
+   "show": [
+    "graph"
+   ],
+   "play": [
+    "pixel_pulse",
+    "clock_ticks"
+   ],
+   "labels": [
+    {
+     "part": "g_pulse_bead",
+     "text": "g_pulse_bead"
+    },
+    {
+     "part": "g_thr",
+     "text": "g_thr"
+    },
+    {
+     "part": "g_tot_big",
+     "text": "g_tot_big"
+    },
+    {
+     "part": "g_small",
+     "text": "g_small"
+    },
+    {
+     "part": "g_clock",
+     "text": "g_clock"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "toa",
+   "title": "toa",
+   "body": "The explainer's text is in ../text.mjs; ../build.mjs puts it in the manifest.",
+   "camera": {
+    "focus": [
+     "g_panel"
+    ],
+    "view": "three-quarter"
+   },
+   "show": [
+    "graph",
+    "toa"
+   ],
+   "play": [
+    "clock_ticks",
+    "packet_leaves"
+   ],
+   "labels": [
+    {
+     "part": "toa_mark",
+     "text": "toa_mark"
+    },
+    {
+     "part": "packet",
+     "text": "packet"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "family",
+   "title": "family",
+   "body": "The explainer's text is in ../text.mjs; ../build.mjs puts it in the manifest.",
+   "camera": {
+    "focus": [
+     "family"
+    ],
+    "view": "three-quarter"
+   },
+   "show": [
+    "family"
+   ],
+   "play": [],
+   "labels": [
+    {
+     "part": "fam_medipix1",
+     "text": "fam_medipix1"
+    },
+    {
+     "part": "fam_medipix2",
+     "text": "fam_medipix2"
+    },
+    {
+     "part": "fam_timepix",
+     "text": "fam_timepix"
+    },
+    {
+     "part": "fam_timepix3",
+     "text": "fam_timepix3"
+    },
+    {
+     "part": "fam_timepix4",
+     "text": "fam_timepix4"
+    },
+    {
+     "part": "fam_plinth",
+     "text": "fam_plinth"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "space",
+   "title": "space",
+   "body": "The explainer's text is in ../text.mjs; ../build.mjs puts it in the manifest.",
+   "camera": {
+    "focus": [
+     "space"
+    ],
+    "view": "three-quarter"
+   },
+   "show": [
+    "space"
+   ],
+   "play": [
+    "cosmic_rays"
+   ],
+   "labels": [
+    {
+     "part": "cap_nose",
+     "text": "cap_nose"
+    },
+    {
+     "part": "cap_det",
+     "text": "cap_det"
+    },
+    {
+     "part": "ray_a",
+     "text": "ray_a"
+    },
+    {
+     "part": "cap_cabin",
+     "text": "cap_cabin"
+    }
+   ],
+   "facts": []
+  },
+  {
+   "id": "velo",
+   "title": "velo",
+   "body": "The explainer's text is in ../text.mjs; ../build.mjs puts it in the manifest.",
+   "camera": {
+    "focus": [
+     "velo"
+    ],
+    "view": "three-quarter"
+   },
+   "show": [
+    "velo"
+   ],
+   "play": [
+    "velo_tracks"
+   ],
+   "labels": [
+    {
+     "part": "velo_tile_r3",
+     "text": "velo_tile_r3"
+    },
+    {
+     "part": "velo_beam",
+     "text": "velo_beam"
+    },
+    {
+     "part": "velo_pv",
+     "text": "velo_pv"
+    },
+    {
+     "part": "velo_track_0",
+     "text": "velo_track_0"
+    },
+    {
+     "part": "velo_rail_r",
+     "text": "velo_rail_r"
+    }
+   ],
+   "facts": []
+  }
+ ],
+ "sources": []
+}

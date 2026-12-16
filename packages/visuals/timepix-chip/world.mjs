@@ -1,72 +1,56 @@
-#!/usr/bin/env node
-// Builds the Timepix explainer for Scienced: OUT/explainer.json (manifest format 1), OUT/scene.glb and
-// OUT/stats.json.
+// The escape of timepix-chip's scene spec (scene.yaml, part `world`, form gltf-builder): the module, the cut, the
+// magnified pixel, the tracks and the frame, written into the Scienced model after the draft is merged
+// (lib/engine/targets/scienced.mjs, scienced.layout: bare). This is timepix-chip 1.0.0's build.mjs, lines 70-700,
+// moved as it was, so the model keeps its bytes: its nodes, meshes, materials, textures and clips are made in the
+// same order. What build.mjs did around it is the spec's now: the draft (its parts and motions, make_draft.py's
+// numbers), the steps' cameras, show and play lists, the toggle list and the text.
 //
-//   node timepix-chip/build.mjs [--out DIR] [--skip-draft] [--no-compress]
+// What it cannot say declaratively yet, and why it is code: hand-built glTF (Geo meshes with per-vertex colour and
+// alpha, chamfered boxes, tubes and prisms, faces turned by their normals), five PNG textures it draws pixel by pixel
+// and deflates with Node's zlib (pinned below), 237 instanced bumps, the cut through the layers, the lecture's seeded
+// particles (lib/timepix.mjs), and clips keyed by hand (on/off scales held in STEP, eased lifts, ~100 channels for one
+// particle's crossing). None of these is a solid part, a draft motion or a grain form.
 //
-// One world, two models:
-// - draft/ is a Scienced draft (make_draft.py → draft.json), compiled by Scienced's own compiler into its
-//   palette: the pulse graph behind the magnified pixel, the five chips of the family, the capsule and
-//   LHCb's pixel modules. Diagrams and stand-ins.
-// - The module is the lecture scene timepix.js (lib/timepix.mjs keeps its sizes and its particles): the
-//   sensor with its 256 x 256 matrix and guard ring on the readout chip, the chip's periphery with its 110
-//   wire bonds, the carrier board. Built here as glTF (PBR and unlit materials, five small PNG textures,
-//   clips), 125 times life size: 1 mm is 0.125 m, the 14.08 mm matrix is 1.76 m, a 55 um pixel is 6.9 mm
-//   and the 300 um sensor is 37.5 mm thick. The reader's camera really goes in: from the module (5 m away)
-//   to the pixels (0.4 m) to the charge in three pixels (0.1 m), above the viewer's 1 cm near plane.
+// From build.mjs's header: one world, two models. The module is the lecture scene timepix.js (lib/timepix.mjs keeps
+// its sizes and its particles): the sensor with its 256 x 256 matrix and guard ring on the readout chip, the chip's
+// periphery with its 110 wire bonds, the carrier board. Built here as glTF (PBR and unlit materials, five small PNG
+// textures, clips), 125 times life size: 1 mm is 0.125 m, the 14.08 mm matrix is 1.76 m, a 55 um pixel is 6.9 mm and
+// the 300 um sensor is 37.5 mm thick. The reader's camera really goes in: from the module (5 m away) to the pixels
+// (0.4 m) to the charge in three pixels (0.1 m), above the viewer's 1 cm near plane.
 //
-// The cut. From the step where a particle crosses, the module is drawn without the strip beyond pixel
-// column 216 (the node `slice`), so the cut shows the layers; seven pixels by three at the cut are clear
-// instead of solid, with their implants, their bump bonds and the charge inside.
+// The cut. From the step where a particle crosses, the module is drawn without the strip beyond pixel column 216 (the
+// node `slice`), so the cut shows the layers; seven pixels by three at the cut are clear instead of solid, with their
+// implants, their bump bonds and the charge inside.
 //
-// Light. Scienced's stage lights with a bright room and one sun, and has no bloom and no additive
-// blending. So everything that glows (the particle, the charge, a lit pixel) is unlit, and the hits are
-// drawn on the sensor's dark top, as the lecture draws them. That reads the same on the cream page and
-// the dark one.
+// Light. Scienced's stage lights with a bright room and one sun, and has no bloom and no additive blending. So
+// everything that glows (the particle, the charge, a lit pixel) is unlit, and the hits are drawn on the sensor's dark
+// top, as the lecture draws them. That reads the same on the cream page and the dark one.
 //
-// What is a symbol, not to scale: the particle's bead and trail, the beads of charge (a real track frees
-// some 23,000 pairs), the signal's beads, the lit pixels drawn on the sensor's top (the pixels are on its
-// underside), the circuit on the magnified pixel, and time (everything is slowed by many orders).
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
+// What is a symbol, not to scale: the particle's bead and trail, the beads of charge (a real track frees some 23,000
+// pairs), the signal's beads, the lit pixels drawn on the sensor's top (the pixels are on its underside), the circuit
+// on the magnified pixel, and time (everything is slowed by many orders).
+//
+//   build(g, ctx) → { clips, anchors, stats }
+//     g     the model (lib/scienced/gltf.mjs), the draft already merged
+//     ctx   { params: { info: { loop, above, clockPeriods } } (the draft's pulse and clock, scene.yaml), log }
+//     clips { name: channels }, in the order made; the target adds them, then the cameras
+//     stats (out) → stats.json: what the model spends and draws (out: toGlb's result, the steps and the toggle list)
 import { createHash } from 'node:crypto';
-import { homedir } from 'node:os';
-import { Gltf } from '../lib/scienced/gltf.mjs';
 import { Geo, v3, quat, linRgb, lin, TAU } from '../lib/scienced/shapes.mjs';
 import { encodePng } from '../lib/png.mjs';
-import { sciencedCheckout } from '../lib/scienced/checkout.mjs';
 import * as T from './lib/timepix.mjs';
-import { TITLE, SUMMARY, SOURCES, STEPS } from './text.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2);
-const flag = (n) => args.includes(n);
-const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
-const OUT = resolve(opt('--out', join(HERE, 'build')));
-const ENV_BIN = join(homedir(), 'micromamba/envs/outreach_talks/bin');
-const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
-const req = createRequire(resolve(HERE, '../package.json'));
-const { MeshoptEncoder } = await import(req.resolve('meshoptimizer'));
-mkdirSync(join(OUT, '.draft'), { recursive: true });
 // The five textures are PNGs deflated by Node's own zlib (lib/png.mjs), so their bytes, and the glb's pin, hold
 // only with the zlib they were pinned with (visual.json bake.tools.node). SLIDEV_VISUALS_ANY_TOOLS=1 builds
 // anyway; the picture is the same and the bytes differ from the pins.
+export const ZLIB = '1.3.2';
+
+export async function build(g, ctx) {
 {
-  const PINNED = '1.3.2';
+  const PINNED = ZLIB;
   if (process.versions.zlib !== PINNED && !process.env.SLIDEV_VISUALS_ANY_TOOLS) throw new Error(`timepix-chip's pinned bytes need Node's zlib ${PINNED} (Node 24 of the outreach_talks env); this node ${process.version} has zlib ${process.versions.zlib} (put ~/micromamba/envs/outreach_talks/bin first on PATH, or SLIDEV_VISUALS_ANY_TOOLS=1)`);
 }
-
-// ---------------------------------------------------------------- the diagram half, compiled by Scienced
-if (!flag('--skip-draft') || !existsSync(join(OUT, '.draft/scene.glb'))) {
-  const SCIENCED = sciencedCheckout().dir;   // SLIDEV_VISUALS_SCIENCED, default ~/.cache/slidev-visuals/scienced-prod, at the pinned commit
-  execFileSync('python3', [join(HERE, 'draft/make_draft.py'), join(OUT, '.draft', 'draft.json')], { env, stdio: ['ignore', 'pipe', 'inherit'] });
-  const log = execFileSync('pnpm', ['-s', 'explainer:compile', join(OUT, '.draft', 'draft.json'), '--out', join(OUT, '.draft')], { cwd: SCIENCED, env }).toString();
-  console.log(log.trim().split('\n').pop());
-}
-
+const anchors = [];
 // ---------------------------------------------------------------- sizes (metres of scene; the module's own frame)
 const K = 0.125;                                   // metres of scene to a millimetre of chip
 const P = T.PITCH * K;                             // a pixel: 6.875 mm
@@ -86,8 +70,6 @@ const W = (p) => v3.add(p, TPX);
 const PXC = [-6.6, 0, 0.4];                        // the magnified pixel (draft/make_draft.py: PX)
 const SL = 0.2;                                    // the top of its slab
 
-const g = new Gltf('outreach talks, slidev-addon-visuals timepix-chip/build.mjs (Scienced Explainer Studio for the diagram half)');
-g.merge(readFileSync(join(OUT, '.draft/scene.glb')));
 const NOSHADOW = { castShadow: false };
 const TP = g.node({ name: 'tpx', t: TPX });
 
@@ -242,7 +224,7 @@ function prism(geo, poly, y0, y1, col) {
 }
 const yUp = quat.axis([1, 0, 0], -Math.PI / 2);     // turns a Geo made round +z to stand on +y
 const mesh = (name, geo, material, o = {}) => g.mesh(name, [{ geo: geo.out(o), material }]);
-const empty = (name, parent, t) => g.node({ name, parent, t });
+const empty = (name, parent, t) => { anchors.push(name); return g.node({ name, parent, t }); };
 
 // ---------------------------------------------------------------- the carrier board
 {
@@ -607,8 +589,8 @@ const HIT_ROWS = [J0 - 1, J0, J0 + 1];
   for (const k of [1, 2]) onOff('signal_flows', `px_bit_${k}`, [], E);
   // Time over threshold: the counter counts the clock's ticks only while the pulse's bead is above the
   // threshold, then holds the count until the loop ends. The draft says where on its path the bead is above
-  // (draft.info.json); the clock's bead ticks `clockPeriods` times a loop, and both loops are one length.
-  const info = JSON.parse(readFileSync(join(OUT, '.draft/draft.info.json'), 'utf8'));
+  // (scene.yaml, the part's params.info); the clock's bead ticks `clockPeriods` times a loop, and both loops are one length.
+  const info = ctx.params.info;
   const tick = info.loop / info.clockPeriods, [ta, tb] = info.above.map((u) => u * info.loop);
   const ticks = []; for (let k = 0; k < info.clockPeriods; k++) if (k * tick >= ta && k * tick <= tb) ticks.push(k * tick);
   if (ticks.length < 2 || ticks.length > 7) throw new Error(`time over threshold: ${ticks.length} clock ticks above the threshold (the three bits count 2 to 7)`);
@@ -618,7 +600,7 @@ const HIT_ROWS = [J0 - 1, J0, J0 + 1];
     if (from != null) on.push([from, info.loop - 0.35]);
     onOff('bits_count', `px_bit_${k}`, on, info.loop);
   }
-  console.log(`time over threshold: above from ${ta.toFixed(2)} to ${tb.toFixed(2)} s of ${info.loop} s, ${ticks.length} ticks counted`);
+  ctx.log(`time over threshold: above from ${ta.toFixed(2)} to ${tb.toFixed(2)} s of ${info.loop} s, ${ticks.length} ticks counted`);
   empty('label_px_bump', px, [-1.5, y + 0.52, 0]);
   empty('label_px_amp', px, [-0.62, y + 0.17, -0.1]);
   empty('label_px_thr', px, [-0.1, y + 0.17, 0.9]);
@@ -696,91 +678,12 @@ const Y_HIT = S1 + 0.0015;                         // clear of the sensor's top 
     onOff('frame_fills', `frame_${k}`, [[stageAt[k], k + 1 < STAGES.length ? stageAt[k + 1] : END - 0.5]], END);
   });
   empty('label_frame', frame, [0.2, S1 + 0.01, -0.35]);
-  console.log(`frame: ${list.length} particles in the last stage`);
+  ctx.log(`frame: ${list.length} particles in the last stage`);
 }
 
-// ---------------------------------------------------------------- cameras
-// az from the +z axis toward +x, el up, d from the target; world metres
-const orbit = (target, azDeg, elDeg, d) => {
-  const az = azDeg * Math.PI / 180, el = elDeg * Math.PI / 180;
-  return [target[0] + d * Math.sin(az) * Math.cos(el), target[1] + d * Math.sin(el), target[2] + d * Math.cos(az) * Math.cos(el)];
-};
-const cam = (target, az, el, d, fov = 40) => ({ target, pos: orbit(target, az, el, d), fov });
-const HERO = W([XC, (S0 + S1) / 2, Z(J0) + P / 2]);
-const CAMS = {
-  overview: cam(W([0.05, 0.12, 0.45]), 34, 30, 5.2),
-  'two-layers': cam(W([0.2, 0.32, 0.25]), 50, 19, 3.3),
-  pixels: cam(W([X(205) + P / 2, CHIP_TOP, Z(151)]), 52, 50, 0.3, 34),
-  'a-particle-crosses': cam(v3.add(HERO, [0, 0.022, 0]), 78, 15, 0.25, 34),
-  'charge-drifts': cam(v3.add(HERO, [0, -0.002, 0]), 97, 8, 0.115, 34),
-  'bump-bonds': cam(W([XC, CHIP_TOP + 0.006, Z(J0) + P / 2]), 82, 5, 0.066, 34),
-  'one-pixel': cam(v3.add(PXC, [0.25, 0.25, -0.1]), -24, 36, 6.2),
-  'time-over-threshold': cam(v3.add(PXC, [0.1, 1.45, -0.9]), 8, 10, 6.4),
-  'time-of-arrival': cam(v3.add(PXC, [0.5, 1.15, -0.5]), -16, 20, 6.8),
-  tracks: cam(W([X(130), S1, Z(129)]), 20, 40, 0.46, 34),
-  'a-frame': cam(W([0, S1, 0.06]), 12, 56, 3.5),
-  'medipix-family': cam([0, 0.1, 3.2], -25, 38, 6.6),
-  'in-space': cam([3.75, 1.5, -3.4], 6, 10, 4.6),
-  'lhcb-velopix': cam([-4.9, 1.15, -3.7], 36, 22, 6.6),
-  today: cam([-0.5, 0.5, -0.1], -10, 36, 12.6),
-};
-
-// ---------------------------------------------------------------- the steps
-const WHOLE = ['tpx', 'slice', 'bias'];
-const TOGGLES = ['tpx', 'slice', 'bias', 'dim_14', 'pixel_marks', 'cutaway', 'dim_300', 'particle', 'charge', 'signal', 'pxcell', 'graph', 'toa', 'trk', 'frame', 'family', 'space', 'velo'];
-const SHOW = {
-  overview: [...WHOLE, 'dim_14'],
-  'two-layers': ['tpx', 'slice'],
-  pixels: ['tpx', 'slice', 'pixel_marks'],
-  'a-particle-crosses': ['tpx', 'cutaway', 'dim_300', 'particle'],
-  'charge-drifts': ['tpx', 'cutaway', 'particle', 'charge'],
-  'bump-bonds': ['tpx', 'cutaway', 'particle', 'charge', 'signal'],
-  'one-pixel': ['pxcell'],
-  'time-over-threshold': ['pxcell', 'graph'],
-  'time-of-arrival': ['pxcell', 'graph', 'toa'],
-  tracks: [...WHOLE, 'trk'],
-  'a-frame': [...WHOLE, 'frame'],
-  'medipix-family': [...WHOLE, 'family'],
-  'in-space': [...WHOLE, 'space'],
-  'lhcb-velopix': [...WHOLE, 'velo'],
-  today: [...WHOLE, 'frame', 'family', 'space', 'velo'],
-};
-const PLAY = {
-  'two-layers': ['sensor_lifts'], pixels: ['sensor_away'],
-  'a-particle-crosses': ['crossing'], 'charge-drifts': ['crossing'], 'bump-bonds': ['crossing'],
-  'one-pixel': ['signal_flows'], 'time-over-threshold': ['pixel_pulse', 'clock_ticks', 'bits_count'], 'time-of-arrival': ['clock_ticks', 'packet_leaves'],
-  tracks: ['tracks_arrive'], 'a-frame': ['frame_fills'], 'in-space': ['cosmic_rays'], 'lhcb-velopix': ['velo_tracks'],
-  today: ['frame_fills', 'cosmic_rays', 'velo_tracks'],
-};
-for (const [name, channels] of Object.entries(clips)) g.clip(name, channels);
-
-const steps = STEPS.map((s) => {
-  const c = CAMS[s.id];
-  if (!c) throw new Error(`step ${s.id}: no camera`);
-  empty(`cam_${s.id.replace(/-/g, '_')}`, null, c.pos); empty(`look_${s.id.replace(/-/g, '_')}`, null, c.target);
-  for (const l of s.labels) if (!g.has(l.anchor)) throw new Error(`step ${s.id}: no anchor ${l.anchor}`);
-  return {
-    id: s.id, title: s.title, body: s.body,
-    camera: { position: `cam_${s.id.replace(/-/g, '_')}`, target: `look_${s.id.replace(/-/g, '_')}`, fov: c.fov },
-    show: [...SHOW[s.id]], play: PLAY[s.id] || [], labels: s.labels, facts: s.facts || [],
-  };
-});
-for (const s of steps) {
-  const words = s.body.split(/\s+/).filter(Boolean).length;
-  if (words < 40 || words > 110) throw new Error(`step ${s.id}: ${words} words (Scienced asks for 40 to 110)`);
-  if (s.labels.length > 8 || s.facts.length > 4) throw new Error(`step ${s.id}: too many labels or facts`);
-  for (const f of s.facts) if (f.label.length > 40 || f.value.length > 60) throw new Error(`step ${s.id}: fact too long: ${f.label}`);
-}
-const manifest = { format: 1, title: TITLE, summary: SUMMARY, scene: { model: './scene.glb', toggle: TOGGLES }, steps, sources: SOURCES };
-for (const s of steps) for (const n of s.show) if (!TOGGLES.includes(n)) throw new Error(`step ${s.id}: ${n} is not toggled`);
-for (const n of TOGGLES) g.id(n);
-const clipNames = new Set(g.json.animations.map((a) => a.name));
-for (const s of steps) for (const c of s.play) if (!clipNames.has(c)) throw new Error(`step ${s.id}: no clip ${c}`);
-
-// ---------------------------------------------------------------- write
-const { glb, json, compressed, raw, spend } = await g.toGlb({ MeshoptEncoder, compress: !flag('--no-compress') });
-writeFileSync(join(OUT, 'scene.glb'), glb);
-writeFileSync(join(OUT, 'explainer.json'), JSON.stringify(manifest, null, 2) + '\n');
+// ---------------------------------------------------------------- what the model spends and draws (stats.json)
+// build.mjs's own, from toGlb's result and the steps: out { glb, json, compressed, raw, spend, steps, toggle }
+const statsOf = ({ glb, json, compressed, raw, spend, steps, toggle: TOGGLES }) => {
 const count = (n) => (n.extensions?.EXT_mesh_gpu_instancing ? json.accessors[Object.values(n.extensions.EXT_mesh_gpu_instancing.attributes)[0]].count : 1);
 const meshTris = json.meshes.map((m) => m.primitives.reduce((a, p) => a + json.accessors[p.indices].count / 3, 0));
 let inst = 0, drawn = 0;
@@ -805,5 +708,7 @@ const stats = {
   extensionsUsed: json.extensionsUsed, extensionsRequired: json.extensionsRequired || [],
   steps: steps.length, toggled: TOGGLES.length, wireBonds: { all: T.WIRES, leftOfTheCut: Array.from({ length: T.WIRES }, (_, i) => T.wire(i, 0, 0).x0 * K).filter((x) => x < XC).length }, scale: { metresPerMillimetre: K, pixel_m: P, sensor_m: S1 - S0, cutAtColumn: IC, clearPixels: [2 * HR + 1, HD] },
 };
-writeFileSync(join(OUT, 'stats.json'), JSON.stringify(stats, null, 2) + '\n');
-console.log(`scene.glb ${kb(glb.length)} KB: ${Object.entries(stats.spendKB).map(([k, v]) => `${k} ${v}`).join(', ')} KB; ${json.nodes.length} nodes (${drawn} with a mesh), ${inst} instances, ${Math.min(...Object.values(perStep))}–${Math.max(...Object.values(perStep))} triangles a step, ${steps.length} steps, ${TOGGLES.length} toggled`);
+  return stats;
+};
+return { clips, anchors, stats: statsOf };
+}

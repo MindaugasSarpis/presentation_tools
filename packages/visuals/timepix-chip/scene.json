@@ -1,0 +1,1549 @@
+{
+  "spec": 1,
+  "source": "00fd0afdafa30a19e43025b2536f766ce6b90637788bf36e53a5569b430f39e5",
+  "id": "timepix-chip",
+  "version": "1.0.1",
+  "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry.",
+  "credit": "None needed: an original model, its text from the sources listed",
+  "type": "timepix-chip",
+  "name": "timepix",
+  "seed": 7,
+  "targets": ["scienced"],
+  "scienced": {
+    "layout": "bare",
+    "generator": "outreach talks, slidev-addon-visuals timepix-chip/build.mjs (Scienced Explainer Studio for the diagram half)",
+    "cameraIds": "underscore",
+    "words": [40, 110],
+    "slug": "timepix-chip",
+    "ground": "floor",
+    "title": "How a Timepix chip sees single particles",
+    "summary": "A Timepix detector is a camera for single particles: a silicon sensor bump-bonded to a readout chip whose 65,536 pixels each measure the charge a particle leaves or the time it arrived. Chips of this family, developed at CERN, measure radiation in space, sort X-ray colours and read out LHCb's vertex detector.",
+    "sources": [
+      {
+        "title": "CERN Courier: Watch out for hybrid pixels",
+        "url": "https://cerncourier.com/a/watch-out-for-hybrid-pixels/"
+      },
+      { "title": "Medipix Collaboration: Medipix1", "url": "https://medipix.web.cern.ch/medipix1" },
+      {
+        "title": "Medipix Collaboration: Medipix2 and Timepix",
+        "url": "https://medipix.web.cern.ch/medipix2/"
+      },
+      {
+        "title": "Medipix Collaboration: Medipix3 and Timepix3",
+        "url": "https://medipix.web.cern.ch/medipix3"
+      },
+      {
+        "title": "Medipix Collaboration: Medipix4 and Timepix4",
+        "url": "https://medipix.web.cern.ch/medipix4"
+      },
+      {
+        "title": "Medipix Collaboration: High-energy physics",
+        "url": "https://medipix.web.cern.ch/high-energy-physics/"
+      },
+      {
+        "title": "Particle Data Group: Particle detectors at accelerators (2024)",
+        "url": "https://pdg.lbl.gov/2024/reviews/rpp2024-rev-particle-detectors-accel.pdf"
+      },
+      {
+        "title": "CERN: CERN Timepix chips fly to the Moon",
+        "url": "https://home.cern/cern-timepix-chips-fly-moon/"
+      },
+      {
+        "title": "CERN ITT: NASA, CERN Timepix technology advances miniaturized radiation detection",
+        "url": "https://itt.cern/nasa-cern-timepix-technology-advances-miniaturized-radiation-detection/"
+      },
+      {
+        "title": "CERN ITT: First 3D colour X-ray of a human using CERN technology",
+        "url": "https://itt.cern/first-3d-colour-x-ray-of-a-human-using-cern-technology/"
+      },
+      { "title": "ADVACAM: Company", "url": "https://advacam.com/company/" }
+    ],
+    "toggle": ["tpx", "slice", "bias", "dim_14", "pixel_marks", "cutaway", "dim_300", "particle", "charge", "signal", "pxcell", "graph", "toa", "trk", "frame", "family", "space", "velo"],
+    "draft": {
+      "steps": [
+        {
+          "id": "graph",
+          "camera": { "focus": ["g_panel"], "view": "three-quarter" },
+          "show": ["graph"],
+          "play": ["pixel_pulse", "clock_ticks"],
+          "labels": ["g_pulse_bead", "g_thr", "g_tot_big", "g_small", "g_clock"]
+        },
+        {
+          "id": "toa",
+          "camera": { "focus": ["g_panel"], "view": "three-quarter" },
+          "show": ["graph", "toa"],
+          "play": ["clock_ticks", "packet_leaves"],
+          "labels": ["toa_mark", "packet"]
+        },
+        {
+          "id": "family",
+          "camera": { "focus": ["family"], "view": "three-quarter" },
+          "show": ["family"],
+          "labels": ["fam_medipix1", "fam_medipix2", "fam_timepix", "fam_timepix3", "fam_timepix4", "fam_plinth"]
+        },
+        {
+          "id": "space",
+          "camera": { "focus": ["space"], "view": "three-quarter" },
+          "show": ["space"],
+          "play": ["cosmic_rays"],
+          "labels": ["cap_nose", "cap_det", "ray_a", "cap_cabin"]
+        },
+        {
+          "id": "velo",
+          "camera": { "focus": ["velo"], "view": "three-quarter" },
+          "show": ["velo"],
+          "play": ["velo_tracks"],
+          "labels": ["velo_tile_r3", "velo_beam", "velo_pv", "velo_track_0", "velo_rail_r"]
+        }
+      ]
+    }
+  },
+  "let": {
+    "loop": 4,
+    "lookOverview": [0.05, 0.12, 0.35],
+    "lookTwoLayers": [0.2, 0.32, 0.15],
+    "lookPixels": [0.5328125, 0.1825, 0.05812499999999998],
+    "lookAParticleCrosses": [0.605, 0.22574999999999998, 0.0546875],
+    "lookChargeDrifts": [0.605, 0.20174999999999998, 0.0546875],
+    "lookBumpBonds": [0.605, 0.1885, 0.0546875],
+    "lookOnePixel": [-6.35, 0.25, 0.30000000000000004],
+    "lookTimeOverThreshold": [-6.5, 1.45, -0.5],
+    "lookTimeOfArrival": [-6.1, 1.15, -0.09999999999999998],
+    "lookTracks": [0.01375, 0.2225, -0.093125],
+    "lookAFrame": [0, 0.2225, -0.04000000000000001],
+    "lookMedipixFamily": [0, 0.1, 3.2],
+    "lookInSpace": [3.75, 1.5, -3.4],
+    "lookLhcbVelopix": [-4.9, 1.15, -3.7],
+    "lookToday": [-0.5, 0.5, -0.1]
+  },
+  "parts": [
+    {
+      "id": "px",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [-6.6, 0, 0.4],
+      "look": "grains"
+    },
+    {
+      "id": "graph",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "parent": "px",
+      "at": [0, 0, -1.3],
+      "look": "grains"
+    },
+    {
+      "id": "g_panel",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "graph",
+      "size": [3.9, 2.9, 0.1],
+      "at": [0, 1.65, -0.05],
+      "color": "graphite",
+      "finish": "matte",
+      "look": "grains"
+    },
+    {
+      "id": "g_axes",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "graph",
+      "straight": true,
+      "radius": 0.011,
+      "color": "bone",
+      "finish": "matte",
+      "path": [
+        [-1.55, 3, 0.03],
+        [-1.55, 1.63, 0.03],
+        [1.65, 1.63, 0.03]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "g_thr",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "graph",
+      "straight": true,
+      "radius": 0.009,
+      "color": "paper",
+      "finish": "matte",
+      "path": [
+        [-1.55, 1.94, 0.03],
+        [1.65, 1.94, 0.03]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "g_big",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "graph",
+      "radius": 0.024,
+      "color": "amber",
+      "finish": "satin",
+      "path": [
+        [-1.35, 1.7, 0.03],
+        [-1.1, 1.7, 0.03],
+        [-1, 1.8344, 0.03],
+        [-0.92, 2.372, 0.03],
+        [-0.84, 2.7752, 0.03],
+        [-0.72, 2.82, 0.03],
+        [-0.1615, 2.54, 0.03],
+        [0.3769, 2.26, 0.03],
+        [0.9154, 1.98, 0.03],
+        [1.4538, 1.7, 0.03],
+        [1.5738, 1.7, 0.03],
+        [1.55, 1.7, 0.03]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "g_small",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "graph",
+      "radius": 0.016,
+      "color": "bone",
+      "finish": "satin",
+      "path": [
+        [-1.1, 1.7, 0.06],
+        [-1, 1.7624, 0.06],
+        [-0.92, 2.012, 0.06],
+        [-0.84, 2.1992, 0.06],
+        [-0.72, 2.22, 0.06],
+        [-0.45, 2.09, 0.06],
+        [-0.2, 1.96, 0.06],
+        [0.05, 1.83, 0.06],
+        [0.3, 1.7, 0.06],
+        [0.42, 1.7, 0.06],
+        [0.8, 1.7, 0.06]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "g_tot_big",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "graph",
+      "size": [1.9766, 0.07, 0.04],
+      "at": [0.004, 1.46, 0.03],
+      "color": "amber",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "g_tot_small",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "graph",
+      "size": [0.7815, 0.07, 0.04],
+      "at": [-0.5523, 1.3, 0.03],
+      "color": "bone",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "g_clock",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "graph",
+      "straight": true,
+      "radius": 0.012,
+      "color": "paper",
+      "finish": "matte",
+      "path": [
+        [-1.55, 0.84, 0.03],
+        [-1.55, 1.04, 0.03],
+        [-1.3562, 1.04, 0.03],
+        [-1.3562, 0.84, 0.03],
+        [-1.1625, 0.84, 0.03],
+        [-1.1625, 1.04, 0.03],
+        [-0.9688, 1.04, 0.03],
+        [-0.9688, 0.84, 0.03],
+        [-0.775, 0.84, 0.03],
+        [-0.775, 1.04, 0.03],
+        [-0.5813, 1.04, 0.03],
+        [-0.5813, 0.84, 0.03],
+        [-0.3875, 0.84, 0.03],
+        [-0.3875, 1.04, 0.03],
+        [-0.1937, 1.04, 0.03],
+        [-0.1937, 0.84, 0.03],
+        [0, 0.84, 0.03],
+        [0, 1.04, 0.03],
+        [0.1938, 1.04, 0.03],
+        [0.1938, 0.84, 0.03],
+        [0.3875, 0.84, 0.03],
+        [0.3875, 1.04, 0.03],
+        [0.5812, 1.04, 0.03],
+        [0.5812, 0.84, 0.03],
+        [0.775, 0.84, 0.03],
+        [0.775, 1.04, 0.03],
+        [0.9688, 1.04, 0.03],
+        [0.9688, 0.84, 0.03],
+        [1.1625, 0.84, 0.03],
+        [1.1625, 1.04, 0.03],
+        [1.3562, 1.04, 0.03],
+        [1.3562, 0.84, 0.03]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "g_pulse_bead",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "graph",
+      "radius": 0.055,
+      "at": [-0.72, 2.82, 0.03],
+      "color": "amber",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "g_clock_bead",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "graph",
+      "radius": 0.04,
+      "at": [-1.1625, 1.04, 0.03],
+      "color": "amber",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "toa",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "parent": "px",
+      "look": "grains"
+    },
+    {
+      "id": "toa_mark",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "toa",
+      "straight": true,
+      "radius": 0.013,
+      "color": "amber",
+      "finish": "satin",
+      "path": [
+        [-0.9843, 2.06, -1.25],
+        [-0.9843, 0.74, -1.25]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "packet",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "toa",
+      "size": [0.2, 0.1, 0.16],
+      "at": [1.95, 0.275, 0],
+      "color": "amber",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "family",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [0, 0, 3.7],
+      "look": "grains"
+    },
+    {
+      "id": "fam_plinth",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "family",
+      "size": [5.7, 0.16, 2],
+      "at": [0, 0.08, 0],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "fam_medipix1",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "family",
+      "size": [0.56, 0.05, 0.66],
+      "at": [-2.27, 0.185, 0.42],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "fam_medipix2",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "family",
+      "size": [0.7, 0.05, 0.8],
+      "at": [-1.34, 0.185, 0.35],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "fam_timepix",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "family",
+      "size": [0.7, 0.05, 0.8],
+      "at": [-0.34, 0.185, 0.35],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "fam_timepix3",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "family",
+      "size": [0.7, 0.05, 0.8],
+      "at": [0.66, 0.185, 0.35],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "fam_timepix4",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "family",
+      "size": [1.23, 0.05, 1.5],
+      "at": [1.925, 0.185, 0],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    { "id": "space", "role": "principle", "form": "solid", "shape": "group", "look": "grains" },
+    {
+      "id": "capsule",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "parent": "space",
+      "at": [3.9, 1.75, -3.4],
+      "turn": [0, -20, 8],
+      "look": "grains"
+    },
+    {
+      "id": "cap_cabin",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "capsule",
+      "radius": 0.55,
+      "radiusTop": 0.2,
+      "height": 0.7,
+      "at": [0.385, 0, 0],
+      "turn": [0, 0, -90],
+      "color": "ink",
+      "finish": "glass",
+      "look": "grains"
+    },
+    {
+      "id": "cap_ribs",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "capsule",
+      "straight": true,
+      "radius": 0.014,
+      "color": "steel",
+      "finish": "metal",
+      "path": [
+        [0.035, 0.5081, 0.2105],
+        [0.735, 0.1848, 0.0765],
+        [0.735, 0.0765, 0.1848],
+        [0.035, 0.2105, 0.5081],
+        [0.035, -0.2105, 0.5081],
+        [0.735, -0.0765, 0.1848],
+        [0.735, -0.1848, 0.0765],
+        [0.035, -0.5081, 0.2105],
+        [0.035, -0.5081, -0.2105],
+        [0.735, -0.1848, -0.0765],
+        [0.735, -0.0765, -0.1848],
+        [0.035, -0.2105, -0.5081],
+        [0.035, 0.2105, -0.5081],
+        [0.735, 0.0765, -0.1848],
+        [0.735, 0.1848, -0.0765],
+        [0.035, 0.5081, -0.2105],
+        [0.035, 0.5081, 0.2105]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "cap_nose",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "capsule",
+      "radius": 0.2,
+      "height": 0.08,
+      "at": [0.77, 0, 0],
+      "turn": [0, 0, -90],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "cap_shield",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "capsule",
+      "radius": 0.57,
+      "height": 0.07,
+      "at": [0, 0, 0],
+      "turn": [0, 0, -90],
+      "color": "bone",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "cap_service",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "capsule",
+      "radius": 0.45,
+      "height": 0.85,
+      "at": [-0.47, 0, 0],
+      "turn": [0, 0, -90],
+      "color": "paper",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "cap_nozzle",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cone",
+      "parent": "capsule",
+      "radius": 0.24,
+      "height": 0.36,
+      "at": [-1.07, 0, 0],
+      "turn": [0, 0, -90],
+      "color": "bone",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "cap_wing_0",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "capsule",
+      "size": [0.34, 1.2, 0.025],
+      "at": [-0.66, 0.7778, 0.7778],
+      "turn": [45, 0, 0],
+      "color": "graphite",
+      "finish": "gloss",
+      "look": "grains"
+    },
+    {
+      "id": "cap_wing_1",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "capsule",
+      "size": [0.34, 1.2, 0.025],
+      "at": [-0.66, -0.7778, 0.7778],
+      "turn": [135, 0, 0],
+      "color": "graphite",
+      "finish": "gloss",
+      "look": "grains"
+    },
+    {
+      "id": "cap_wing_2",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "capsule",
+      "size": [0.34, 1.2, 0.025],
+      "at": [-0.66, -0.7778, -0.7778],
+      "turn": [225, 0, 0],
+      "color": "graphite",
+      "finish": "gloss",
+      "look": "grains"
+    },
+    {
+      "id": "cap_wing_3",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "capsule",
+      "size": [0.34, 1.2, 0.025],
+      "at": [-0.66, 0.7778, -0.7778],
+      "turn": [315, 0, 0],
+      "color": "graphite",
+      "finish": "gloss",
+      "look": "grains"
+    },
+    {
+      "id": "cap_det",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "capsule",
+      "size": [0.16, 0.05, 0.16],
+      "at": [0.3, -0.08, 0],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "cap_stand",
+      "role": "principle",
+      "form": "solid",
+      "shape": "cylinder",
+      "parent": "space",
+      "radius": 0.3,
+      "radiusTop": 0.05,
+      "height": 1.3,
+      "at": [3.6, 0.65, -3.5],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "ray_a",
+      "role": "principle",
+      "form": "solid",
+      "shape": "arrow",
+      "parent": "capsule",
+      "at": [0.385, 0.175, -0.085],
+      "turn": [-17.3909, 0, -14.7286],
+      "from": [0, 1.4356, 0],
+      "to": [0, -1.4356, 0],
+      "radius": 0.02,
+      "color": "vermilion",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "ray_b",
+      "role": "principle",
+      "form": "solid",
+      "shape": "arrow",
+      "parent": "capsule",
+      "from": [-1.6, 1.2, 1],
+      "to": [0.6, -0.9, -0.6],
+      "radius": 0.02,
+      "color": "vermilion",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo",
+      "role": "principle",
+      "form": "solid",
+      "shape": "group",
+      "at": [-4.9, 0, -3.7],
+      "turn": [0, -6, 0],
+      "look": "grains"
+    },
+    {
+      "id": "velo_rail_l",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [0.07, 0.1, 3.7],
+      "at": [-1.355, 1.3, 0],
+      "color": "bone",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_rail_r",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [0.07, 0.1, 3.7],
+      "at": [1.355, 1.3, 0],
+      "color": "bone",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_beam",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "at": [0, 1.3, -0.05],
+      "turn": [90, 0, 0],
+      "straight": true,
+      "radius": 0.016,
+      "color": "ink",
+      "finish": "matte",
+      "path": [
+        [0, -2.65, 0],
+        [0, 2.65, 0]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_card_l0",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [1, 0.4, 0.03],
+      "at": [-0.82, 1.3, -1.5],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_tile_l0",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "at": [0, 1.3, -1.465],
+      "scale": [1, 1, 0.12],
+      "radius": 0.11,
+      "color": "steel",
+      "finish": "satin",
+      "path": [
+        [-0.21, 0.3, 0],
+        [-0.21, -0.04, 0],
+        [-0.165, -0.165, 0],
+        [-0.04, -0.21, 0],
+        [0.3, -0.21, 0]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_card_r0",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [1, 0.4, 0.03],
+      "at": [0.82, 1.3, -1.38],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_tile_r0",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "at": [0, 1.3, -1.345],
+      "scale": [1, 1, 0.12],
+      "radius": 0.11,
+      "color": "steel",
+      "finish": "satin",
+      "path": [
+        [0.21, -0.3, 0],
+        [0.21, 0.04, 0],
+        [0.165, 0.165, 0],
+        [0.04, 0.21, 0],
+        [-0.3, 0.21, 0]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_card_l1",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [1, 0.4, 0.03],
+      "at": [-0.82, 1.3, -0.5],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_tile_l1",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "at": [0, 1.3, -0.465],
+      "scale": [1, 1, 0.12],
+      "radius": 0.11,
+      "color": "steel",
+      "finish": "satin",
+      "path": [
+        [-0.21, 0.3, 0],
+        [-0.21, -0.04, 0],
+        [-0.165, -0.165, 0],
+        [-0.04, -0.21, 0],
+        [0.3, -0.21, 0]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_card_r1",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [1, 0.4, 0.03],
+      "at": [0.82, 1.3, -0.38],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_tile_r1",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "at": [0, 1.3, -0.345],
+      "scale": [1, 1, 0.12],
+      "radius": 0.11,
+      "color": "steel",
+      "finish": "satin",
+      "path": [
+        [0.21, -0.3, 0],
+        [0.21, 0.04, 0],
+        [0.165, 0.165, 0],
+        [0.04, 0.21, 0],
+        [-0.3, 0.21, 0]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_card_l2",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [1, 0.4, 0.03],
+      "at": [-0.82, 1.3, 0.5],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_tile_l2",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "at": [0, 1.3, 0.535],
+      "scale": [1, 1, 0.12],
+      "radius": 0.11,
+      "color": "steel",
+      "finish": "satin",
+      "path": [
+        [-0.21, 0.3, 0],
+        [-0.21, -0.04, 0],
+        [-0.165, -0.165, 0],
+        [-0.04, -0.21, 0],
+        [0.3, -0.21, 0]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_card_r2",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [1, 0.4, 0.03],
+      "at": [0.82, 1.3, 0.62],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_tile_r2",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "at": [0, 1.3, 0.655],
+      "scale": [1, 1, 0.12],
+      "radius": 0.11,
+      "color": "steel",
+      "finish": "satin",
+      "path": [
+        [0.21, -0.3, 0],
+        [0.21, 0.04, 0],
+        [0.165, 0.165, 0],
+        [0.04, 0.21, 0],
+        [-0.3, 0.21, 0]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_card_l3",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [1, 0.4, 0.03],
+      "at": [-0.82, 1.3, 1.5],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_tile_l3",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "at": [0, 1.3, 1.535],
+      "scale": [1, 1, 0.12],
+      "radius": 0.11,
+      "color": "steel",
+      "finish": "satin",
+      "path": [
+        [-0.21, 0.3, 0],
+        [-0.21, -0.04, 0],
+        [-0.165, -0.165, 0],
+        [-0.04, -0.21, 0],
+        [0.3, -0.21, 0]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_card_r3",
+      "role": "principle",
+      "form": "solid",
+      "shape": "box",
+      "parent": "velo",
+      "size": [1, 0.4, 0.03],
+      "at": [0.82, 1.3, 1.62],
+      "color": "graphite",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "velo_tile_r3",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "at": [0, 1.3, 1.655],
+      "scale": [1, 1, 0.12],
+      "radius": 0.11,
+      "color": "steel",
+      "finish": "satin",
+      "path": [
+        [0.21, -0.3, 0],
+        [0.21, 0.04, 0],
+        [0.165, 0.165, 0],
+        [0.04, 0.21, 0],
+        [-0.3, 0.21, 0]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_pv",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "velo",
+      "radius": 0.07,
+      "at": [0, 1.3, -2.2],
+      "color": "vermilion",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "velo_track_0",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "straight": true,
+      "radius": 0.012,
+      "color": "vermilion",
+      "finish": "satin",
+      "path": [
+        [0, 1.3, -2.2],
+        [0.42, 1.5, 2.4]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_bead_0",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "velo",
+      "radius": 0.05,
+      "at": [0.21, 1.4, 0.1],
+      "color": "vermilion",
+      "finish": "gloss",
+      "look": "grains"
+    },
+    {
+      "id": "velo_track_1",
+      "role": "principle",
+      "form": "solid",
+      "shape": "tube",
+      "parent": "velo",
+      "straight": true,
+      "radius": 0.012,
+      "color": "vermilion",
+      "finish": "satin",
+      "path": [
+        [0, 1.3, -2.2],
+        [-0.25, 0.94, 2.4]
+      ],
+      "look": "grains"
+    },
+    {
+      "id": "velo_bead_1",
+      "role": "principle",
+      "form": "solid",
+      "shape": "sphere",
+      "parent": "velo",
+      "radius": 0.05,
+      "at": [-0.125, 1.12, 0.1],
+      "color": "vermilion",
+      "finish": "gloss",
+      "look": "grains"
+    },
+    {
+      "id": "world",
+      "role": "principle",
+      "form": "gltf-builder",
+      "module": "world.mjs",
+      "toggles": ["tpx", "slice", "bias", "dim_14", "pixel_marks", "cutaway", "dim_300", "particle", "charge", "signal", "pxcell", "trk", "frame"],
+      "params": {
+        "info": { "loop": "$loop", "above": [0.1282, 0.8376], "clockPeriods": 8 }
+      },
+      "look": "grains"
+    }
+  ],
+  "motions": [
+    {
+      "id": "pixel_pulse",
+      "duration": "$loop",
+      "tracks": [
+        {
+          "kind": "travel",
+          "part": "g_pulse_bead",
+          "path": [
+            [-1.35, 1.7, 0.03],
+            [-1.1, 1.7, 0.03],
+            [-1, 1.8344, 0.03],
+            [-0.92, 2.372, 0.03],
+            [-0.84, 2.7752, 0.03],
+            [-0.72, 2.82, 0.03],
+            [-0.1615, 2.54, 0.03],
+            [0.3769, 2.26, 0.03],
+            [0.9154, 1.98, 0.03],
+            [1.4538, 1.7, 0.03],
+            [1.5738, 1.7, 0.03],
+            [1.55, 1.7, 0.03]
+          ],
+          "mode": "loop",
+          "straight": false
+        }
+      ]
+    },
+    {
+      "id": "clock_ticks",
+      "duration": "$loop",
+      "tracks": [
+        {
+          "kind": "travel",
+          "part": "g_clock_bead",
+          "path": [
+            [-1.55, 0.84, 0.03],
+            [-1.55, 1.04, 0.03],
+            [-1.3562, 1.04, 0.03],
+            [-1.3562, 0.84, 0.03],
+            [-1.1625, 0.84, 0.03],
+            [-1.1625, 1.04, 0.03],
+            [-0.9688, 1.04, 0.03],
+            [-0.9688, 0.84, 0.03],
+            [-0.775, 0.84, 0.03],
+            [-0.775, 1.04, 0.03],
+            [-0.5813, 1.04, 0.03],
+            [-0.5813, 0.84, 0.03],
+            [-0.3875, 0.84, 0.03],
+            [-0.3875, 1.04, 0.03],
+            [-0.1937, 1.04, 0.03],
+            [-0.1937, 0.84, 0.03],
+            [0, 0.84, 0.03],
+            [0, 1.04, 0.03],
+            [0.1938, 1.04, 0.03],
+            [0.1938, 0.84, 0.03],
+            [0.3875, 0.84, 0.03],
+            [0.3875, 1.04, 0.03],
+            [0.5812, 1.04, 0.03],
+            [0.5812, 0.84, 0.03],
+            [0.775, 0.84, 0.03],
+            [0.775, 1.04, 0.03],
+            [0.9688, 1.04, 0.03],
+            [0.9688, 0.84, 0.03],
+            [1.1625, 0.84, 0.03],
+            [1.1625, 1.04, 0.03],
+            [1.3562, 1.04, 0.03],
+            [1.3562, 0.84, 0.03]
+          ],
+          "mode": "loop",
+          "straight": true
+        }
+      ]
+    },
+    {
+      "id": "packet_leaves",
+      "duration": 2,
+      "tracks": [
+        {
+          "kind": "travel",
+          "part": "packet",
+          "path": [
+            [1.75, 0.275, 0],
+            [2.75, 0.275, 0]
+          ],
+          "mode": "loop",
+          "straight": true
+        }
+      ]
+    },
+    {
+      "id": "cosmic_rays",
+      "duration": 2.6,
+      "tracks": [
+        {
+          "kind": "travel",
+          "part": "ray_a",
+          "path": [
+            [0.585, 0.925, -0.325],
+            [0.185, -0.575, 0.155]
+          ],
+          "mode": "loop",
+          "straight": true
+        },
+        {
+          "kind": "travel",
+          "part": "ray_b",
+          "path": [
+            [-0.5, 0.48, 0.36],
+            [0.5, -0.48, -0.36]
+          ],
+          "mode": "loop",
+          "straight": true
+        }
+      ]
+    },
+    {
+      "id": "velo_tracks",
+      "duration": 1.8,
+      "tracks": [
+        {
+          "kind": "travel",
+          "part": "velo_bead_0",
+          "path": [
+            [0, 1.3, -2.2],
+            [0.42, 1.5, 2.4]
+          ],
+          "mode": "loop",
+          "straight": true
+        },
+        {
+          "kind": "travel",
+          "part": "velo_bead_1",
+          "path": [
+            [0, 1.3, -2.2],
+            [-0.25, 0.94, 2.4]
+          ],
+          "mode": "loop",
+          "straight": true
+        },
+        { "kind": "pulse", "part": "velo_pv", "to": 1.6, "cycles": 1 }
+      ]
+    }
+  ],
+  "presets": {
+    "overview": {
+      "note": "the module whole on its carrier board, from above a corner: sensor, readout chip, wire bonds, connector",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookOverview", "az": 34, "el": 30, "d": 5.2 },
+        "target": "$lookOverview",
+        "fov": 40
+      },
+      "text": {
+        "title": "A camera for single particles",
+        "body": "Timepix is a pixel chip developed at CERN by the Medipix collaborations. It sees single particles: each of its 65,536 pixels can count hits, measure the charge a particle leaves, or record when the particle arrived.\n\nThe model shows a Timepix module greatly enlarged: a thin silicon sensor on top of the readout chip, wire bonds from the chip to the board, and a connector that carries the data away. The sensitive area is about 14 millimetres square.",
+        "facts": [
+          { "label": "Pixels", "value": "256 × 256" },
+          { "label": "Pixel size", "value": "55 µm" },
+          { "label": "Sensitive area", "value": "≈ 14 × 14 mm" }
+        ],
+        "show": ["tpx", "slice", "bias", "dim_14"],
+        "labels": [
+          { "anchor": "sensor", "text": "Sensor" },
+          { "anchor": "chip", "text": "Readout chip" },
+          { "anchor": "bonds", "text": "Wire bonds" },
+          { "anchor": "connector", "text": "Connector" },
+          { "anchor": "dim14", "text": "14 millimetres" }
+        ]
+      }
+    },
+    "two-layers": {
+      "note": "the sensor lifts off the readout chip: the two layers and the bumps between them",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookTwoLayers", "az": 50, "el": 19, "d": 3.3 },
+        "target": "$lookTwoLayers",
+        "fov": 40
+      },
+      "text": {
+        "title": "Two layers, joined pixel by pixel",
+        "body": "A Timepix detector is a hybrid pixel detector. A sensor layer, usually silicon, turns a passing particle into electric charge; a separate readout chip underneath, the Timepix chip itself, measures that charge.\n\nThe two layers are made separately and then joined pixel by pixel: each sensor pixel sits on its own readout pixel and is connected to it by a tiny bump bond. Here the sensor is lifted off the readout chip, and each dot on the chip is one bump bond.",
+        "show": ["tpx", "slice"],
+        "play": ["sensor_lifts"],
+        "labels": [
+          { "anchor": "sensor_up", "text": "Sensor" },
+          { "anchor": "chip_matrix", "text": "Readout chip" },
+          { "anchor": "bumps", "text": "Bump bonds" }
+        ]
+      }
+    },
+    "pixels": {
+      "note": "close over the chip's matrix, the sensor gone: a pixel's 55 µm marked, a bump painted on each",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookPixels", "az": 52, "el": 50, "d": 0.3 },
+        "target": "$lookPixels",
+        "fov": 34
+      },
+      "text": {
+        "title": "65,536 pixels of 55 micrometres",
+        "body": "The readout chip is a grid of 256 by 256 pixels, each 55 micrometres across. Every pixel has its own electronics, so all 65,536 of them can register a particle at the same time and independently of one another.\n\nWith the sensor lifted away, each square is one readout pixel, and the bead at its centre is the bump bond that connects it to the sensor pixel above.",
+        "facts": [
+          { "label": "Pixels", "value": "65,536" },
+          { "label": "Pitch", "value": "55 µm" }
+        ],
+        "show": ["tpx", "slice", "pixel_marks"],
+        "play": ["sensor_away"],
+        "labels": [
+          { "anchor": "matrix", "text": "256 × 256 pixels" },
+          { "anchor": "px55", "text": "55 micrometres" },
+          { "anchor": "bump_one", "text": "Bump bond" }
+        ]
+      }
+    },
+    "a-particle-crosses": {
+      "note": "at the cut, beside the clear pixels: a particle crosses the sensor and goes on through the chip",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookAParticleCrosses", "az": 78, "el": 15, "d": 0.25 },
+        "target": "$lookAParticleCrosses",
+        "fov": 34
+      },
+      "text": {
+        "title": "A charged particle crosses the sensor",
+        "body": "A fast charged particle, such as a cosmic muon, crosses the sensor and goes on through the chip beneath it. On its way through the silicon it knocks electrons out of the atoms and leaves positively charged holes behind. The module is drawn cut open here, and a few pixels of the sensor are drawn clear, to show the inside.\n\nIn silicon, freeing one electron–hole pair takes 3.65 electronvolts. A fast particle crossing 300 micrometres of silicon most often frees about 23,000 electrons: a tiny charge, but enough for the pixel electronics to measure.",
+        "facts": [
+          { "label": "Energy per pair", "value": "3.65 eV" },
+          { "label": "Most probable charge in 300 µm", "value": "≈ 23,000 electrons" }
+        ],
+        "show": ["tpx", "cutaway", "dim_300", "particle"],
+        "play": ["crossing"],
+        "labels": [
+          { "anchor": "particle", "text": "Charged particle" },
+          { "anchor": "cut_sensor", "text": "Sensor" },
+          { "anchor": "cut_chip", "text": "Readout chip" },
+          { "anchor": "300", "text": "300 micrometres" }
+        ]
+      }
+    },
+    "charge-drifts": {
+      "note": "inside the clear pixels: holes drift down to the pixels, electrons up to the back",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookChargeDrifts", "az": 97, "el": 8, "d": 0.115 },
+        "target": "$lookChargeDrifts",
+        "fov": 34
+      },
+      "text": {
+        "title": "The charge drifts to the pixels",
+        "body": "A bias voltage across the sensor pulls the two kinds of charge apart. The chip can collect either kind, depending on the sensor. In a sensor with p-type pixels in n-type silicon, as drawn here, the holes drift down to the pixels and the electrons up to the contact on the sensor's back.\n\nThe charge arrives at the pixels directly beneath the particle's path, so the pixels that are hit trace where the particle went. The sensor in this model is 300 micrometres thick.",
+        "facts": [
+          { "label": "Sensor in this model", "value": "300 µm of silicon" },
+          { "label": "Collects", "value": "electrons or holes" }
+        ],
+        "show": ["tpx", "cutaway", "particle", "charge"],
+        "play": ["crossing"],
+        "labels": [
+          { "anchor": "holes", "text": "Holes" },
+          { "anchor": "electrons", "text": "Electrons" },
+          { "anchor": "back", "text": "Back contact" },
+          { "anchor": "hit", "text": "Hit pixel" }
+        ]
+      }
+    },
+    "bump-bonds": {
+      "note": "low, at the bumps under the clear pixels: the signal passes into the readout pixels",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookBumpBonds", "az": 82, "el": 5, "d": 0.066 },
+        "target": "$lookBumpBonds",
+        "fov": 34
+      },
+      "text": {
+        "title": "One bump bond per pixel",
+        "body": "Each sensor pixel passes its charge through its own bump bond, a tiny ball of metal, into the readout pixel below. On a Medipix3 chip the bumps are 30 micrometres across.\n\nBecause every pixel has its own connection and its own electronics, each one amplifies and tests its own charge, independently of its neighbours. Pixels that are not hit stay silent.",
+        "facts": [
+          { "label": "Bump size (Medipix3)", "value": "30 µm" }
+        ],
+        "show": ["tpx", "cutaway", "particle", "charge", "signal"],
+        "play": ["crossing"],
+        "labels": [
+          { "anchor": "spx", "text": "Sensor pixel" },
+          { "anchor": "bump", "text": "Bump bond" },
+          { "anchor": "rpx", "text": "Readout pixel" }
+        ]
+      }
+    },
+    "one-pixel": {
+      "note": "the magnified readout pixel, a diagram: bump, amplifier, threshold, comparator, counter",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookOnePixel", "az": -24, "el": 36, "d": 6.2 },
+        "target": "$lookOnePixel",
+        "fov": 40
+      },
+      "text": {
+        "title": "Inside one pixel",
+        "body": "Every readout pixel holds a small circuit of its own, drawn here as a diagram on one pixel greatly enlarged. An amplifier turns the charge into a voltage pulse, and a comparator checks the pulse against a threshold set for that pixel. The noise is below about 100 electrons, so a signal above about 500 electrons is recognised cleanly.\n\nWhat the counter does next depends on the mode: count hits, measure how much charge arrived, or record when it arrived.",
+        "facts": [
+          { "label": "Noise", "value": "< 100 electrons" },
+          { "label": "Threshold", "value": "≈ 500 electrons" }
+        ],
+        "show": ["pxcell"],
+        "play": ["signal_flows"],
+        "labels": [
+          { "anchor": "px_bump", "text": "Bump bond" },
+          { "anchor": "px_amp", "text": "Amplifier" },
+          { "anchor": "px_thr", "text": "Threshold" },
+          { "anchor": "px_comp", "text": "Comparator" },
+          { "anchor": "px_counter", "text": "Counter" }
+        ]
+      }
+    },
+    "time-over-threshold": {
+      "note": "the pixel and the pulse graph behind it: the counter counts clock ticks over the threshold",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookTimeOverThreshold", "az": 8, "el": 10, "d": 6.4 },
+        "target": "$lookTimeOverThreshold",
+        "fov": 40
+      },
+      "text": {
+        "title": "Charge from time over threshold",
+        "body": "To measure the charge, the pixel counts clock ticks for as long as its pulse stays above the threshold. A larger charge makes a taller pulse that stays above the threshold longer, so this count, the time over threshold, measures the energy the particle left in that pixel.\n\nThe smaller pulse beside it crosses the threshold only briefly and gives a smaller count.",
+        "show": ["pxcell", "graph"],
+        "play": ["pixel_pulse", "clock_ticks", "bits_count"],
+        "labels": [
+          { "part": "g_pulse_bead", "text": "Pulse" },
+          { "part": "g_thr", "text": "Threshold" },
+          { "part": "g_tot_big", "text": "Time over threshold" },
+          { "part": "g_small", "text": "Smaller charge" },
+          { "part": "g_clock", "text": "Clock" }
+        ]
+      }
+    },
+    "time-of-arrival": {
+      "note": "the graph and the hit's packet: the arrival time on the clock",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookTimeOfArrival", "az": -16, "el": 20, "d": 6.8 },
+        "target": "$lookTimeOfArrival",
+        "fov": 40
+      },
+      "text": {
+        "title": "When each hit arrived",
+        "body": "The pixel can also record the moment its pulse first crosses the threshold: the time of arrival. Timepix3 keeps both numbers for every hit, with time stamps in steps of 1.56 nanoseconds.\n\nTimepix3 needs no trigger. Each hit leaves the chip at once as a packet holding its pixel address, its time and its charge, up to 40 million hits per square centimetre per second.",
+        "facts": [
+          { "label": "Time step (Timepix3)", "value": "1.56 ns" },
+          { "label": "Hit rate", "value": "up to 40 million / cm² / s" }
+        ],
+        "show": ["pxcell", "graph", "toa"],
+        "play": ["clock_ticks", "packet_leaves"],
+        "labels": [
+          { "part": "toa_mark", "text": "Arrival time" },
+          { "part": "g_clock", "text": "Clock" },
+          { "anchor": "px_counter", "text": "Counter" },
+          { "part": "packet", "text": "Hit data" }
+        ]
+      }
+    },
+    "tracks": {
+      "note": "close over the sensor's top: the lecture's four kinds of track, one by one",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookTracks", "az": 20, "el": 40, "d": 0.46 },
+        "target": "$lookTracks",
+        "fov": 34
+      },
+      "text": {
+        "title": "What the hit pixels show",
+        "body": "Together, the hit pixels draw the particle's track. An X-ray photon lights only a few pixels, an electron leaves a curly track, a cosmic muon a straight line, and an alpha particle a round blob of charge. Here each lit square is one pixel, drawn on the sensor's top above where it lies, brighter where more charge was measured.\n\nThe shape of the track and the energy measured in each pixel together tell which kind of radiation passed through.",
+        "show": ["tpx", "slice", "bias", "trk"],
+        "play": ["tracks_arrive"],
+        "labels": [
+          { "anchor": "trk_gamma", "text": "X-ray photon" },
+          { "anchor": "trk_electron", "text": "Electron" },
+          { "anchor": "trk_muon", "text": "Muon" },
+          { "anchor": "trk_alpha", "text": "Alpha particle" }
+        ]
+      }
+    },
+    "a-frame": {
+      "note": "the sensor's top whole: a frame fills with particles",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookAFrame", "az": 12, "el": 56, "d": 3.5 },
+        "target": "$lookAFrame",
+        "fov": 40
+      },
+      "text": {
+        "title": "A frame of hits",
+        "body": "The Medipix chips act as cameras: they take a picture of the particles that hit their pixels while an electronic shutter is open, and the picture is read out afterwards. Here the whole matrix of 65,536 pixels fills with the tracks of many particles during one exposure, each lit pixel brighter the more charge it measured, and is then cleared for the next.\n\nTimepix3 can also work frame by frame, but its main readout is driven by the data: every hit is sent off the chip as it happens.",
+        "facts": [
+          { "label": "Pixels in a frame", "value": "65,536" }
+        ],
+        "show": ["tpx", "slice", "bias", "frame"],
+        "play": ["frame_fills"],
+        "labels": [
+          { "anchor": "frame", "text": "Frame of hits" }
+        ]
+      }
+    },
+    "medipix-family": {
+      "note": "the five chips of the family to one scale",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookMedipixFamily", "az": -25, "el": 38, "d": 6.6 },
+        "target": "$lookMedipixFamily",
+        "fov": 40
+      },
+      "text": {
+        "title": "A family of chips",
+        "body": "Timepix grew out of the Medipix chips, made to take the pixel detectors built for the LHC into other fields. Medipix1 arrived in 1997 with 64 by 64 pixels; Medipix2 counted X-ray photons on 256 by 256 pixels of 55 micrometres.\n\nTimepix, a modified Medipix2, followed in 2006. Timepix3 added data-driven readout, and Timepix4, from 2019, has 448 by 512 pixels and time stamps finer than 200 picoseconds.",
+        "facts": [
+          { "label": "Medipix1", "value": "1997" },
+          { "label": "Timepix", "value": "2006" },
+          { "label": "Timepix4", "value": "2019" }
+        ],
+        "show": ["tpx", "slice", "bias", "family"],
+        "labels": [
+          { "part": "fam_medipix1", "text": "Medipix1" },
+          { "part": "fam_medipix2", "text": "Medipix2" },
+          { "part": "fam_timepix", "text": "Timepix" },
+          { "part": "fam_timepix3", "text": "Timepix3" },
+          { "part": "fam_timepix4", "text": "Timepix4" }
+        ]
+      }
+    },
+    "in-space": {
+      "note": "the capsule with its detector, cosmic rays crossing",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookInSpace", "az": 6, "el": 10, "d": 4.6 },
+        "target": "$lookInSpace",
+        "fov": 40
+      },
+      "text": {
+        "title": "Measuring radiation in space",
+        "body": "A Timepix chip measures the energy each particle leaves and shows the shape of its track, which tells kinds of radiation apart. Timepix detectors were first tested on the International Space Station in 2012, and one flew on Orion's first test flight in 2014.\n\nOn Artemis II, the first crewed flight to the Moon since 1972, launched in April 2026, six Timepix chips in NASA's HERA system measured the radiation inside the Orion capsule.",
+        "facts": [
+          { "label": "First on the ISS", "value": "2012" },
+          { "label": "Chips on Artemis II", "value": "6" }
+        ],
+        "show": ["tpx", "slice", "bias", "space"],
+        "play": ["cosmic_rays"],
+        "labels": [
+          { "part": "cap_nose", "text": "Orion capsule" },
+          { "part": "cap_det", "text": "Timepix detector" },
+          { "part": "ray_a", "text": "Cosmic radiation" }
+        ]
+      }
+    },
+    "lhcb-velopix": {
+      "note": "LHCb's pixel modules round the beam line, tracks from a collision",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookLhcbVelopix", "az": 36, "el": 22, "d": 6.6 },
+        "target": "$lookLhcbVelopix",
+        "fov": 40
+      },
+      "text": {
+        "title": "Back to particle physics",
+        "body": "The chips also went back into particle physics. LHCb's upgraded vertex detector reads out its pixels with VeloPix, a chip based on Timepix3.\n\nIn this model the detector's pixel modules stand in two rows, one on either side of the beam line, and the tracks of two particles from a collision cross them. Each module a particle crosses records one point of its track.",
+        "show": ["tpx", "slice", "bias", "velo"],
+        "play": ["velo_tracks"],
+        "labels": [
+          { "part": "velo_tile_r3", "text": "VeloPix modules" },
+          { "part": "velo_beam", "text": "Beam line" },
+          { "part": "velo_pv", "text": "Collision" },
+          { "part": "velo_track_0", "text": "Particle tracks" }
+        ]
+      }
+    },
+    "today": {
+      "note": "everything: the module, the family, the capsule, LHCb",
+      "camera": {
+        "position": { "recipe": "orbit", "target": "$lookToday", "az": -10, "el": 36, "d": 12.6 },
+        "target": "$lookToday",
+        "fov": 40
+      },
+      "text": {
+        "title": "One chip, many uses",
+        "body": "Chips of one family have measured radiation on the space station and on the way round the Moon, read out the vertex detector of LHCb, and make colour X-ray images, in which each pixel sorts photons by energy so that materials in the body show as different colours.\n\nIn 2018 MARS Bioimaging made the first 3D colour X-ray scan of a human with a Medipix3 chip. ADVACAM, founded in Prague in 2013, grew out of the same work at CERN.",
+        "facts": [
+          { "label": "First colour X-ray of a human", "value": "2018" },
+          { "label": "ADVACAM founded", "value": "2013" }
+        ],
+        "show": ["tpx", "slice", "bias", "frame", "family", "space", "velo"],
+        "play": ["frame_fills", "cosmic_rays", "velo_tracks"],
+        "labels": [
+          { "anchor": "chip", "text": "Timepix" },
+          { "part": "fam_plinth", "text": "The chip family" },
+          { "part": "cap_cabin", "text": "Radiation in space" },
+          { "part": "velo_rail_r", "text": "LHCb vertex detector" }
+        ]
+      }
+    }
+  },
+  "budget": {
+    "parts": 63,
+    "motions": 5,
+    "triangles": 54218,
+    "bytes": 659308,
+    "nodes": 250,
+    "meshNodes": 147,
+    "instances": 237,
+    "textures": 5,
+    "trianglesPerStep": [2020, 42588],
+    "phoneProxyMs": { "swiftshaderLight": [16.8, 44.5], "swiftshaderDark": [15.6, 48.4], "d3d12": [1.6, 3.5] },
+    "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench, 15 Dec 2026): SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
+  },
+  "rng": "part",
+  "thin": { "ref": 300000, "power": 1 },
+  "defaultStep": 1,
+  "inputs": {}
+}
