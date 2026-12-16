@@ -187,6 +187,8 @@ function visualOf(spec, scene, source) {
     bake: { seed: spec.seed, note: 'Nothing to bake: a scene spec (scene.yaml). The builder draws the grains at build time from the spec\'s forms with a seeded generator; `visuals compile` draws them in Node and pins every part at every tier in scene.lock.json. The checks are the lock and the goldens.' },
     data: {}, object, steps: { [spec.name]: scene.defaultStep }, name: spec.name,
     presets: scene.presets, budget: spec.budget, usedBy: spec.usedBy || [],
+    // the Scienced target's block (its slug, text and pins), where `visuals export scienced` reads a visual's
+    ...(spec.scienced ? { export: { scienced: spec.scienced } } : {}),
   }
 }
 

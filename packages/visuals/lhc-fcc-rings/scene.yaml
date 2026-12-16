@@ -22,6 +22,16 @@ name: rings
 seed: 7
 rng: shared
 thin: { ref: 300000, power: 0.5 }
+targets: [stage, scienced]
+
+# the Scienced target (`visuals export scienced lhc-fcc-rings`): a model of 1 m an object unit (the rings 70 m
+# across, not life size: Scienced's camera sees no farther than 500 m); three steps; the text is written in Scienced
+scienced:
+  slug: lhc-fcc-rings
+  unit: 1
+  presets: [clip-end, look, drift]
+  sha256:
+    points-dark: 0222ec9396a81c2e147d618de281bd37e27b4e2be3b584a45f058dcb11f4e63e
 
 inputs:
   map:

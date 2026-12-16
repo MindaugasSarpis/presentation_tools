@@ -11,6 +11,7 @@ The scene as a spec (`scene.yaml`, the visual engine: `lib/engine/`), the first 
 - The grain counts, from the lock: 131 474 at tier 0, 96 089 at tier 1, 58 967 at tier 2, 28 592 at tier 3. 1.0.0's notes said about 113 000 at tier 0; `budget.grains` is now the counted 131 474.
 - The presets and step 2 come from the recipe `clip-handoff` (`lib/engine/recipes/`); the compiled presets are 1.0.0's byte for byte. `after`'s path is given to it as explicit keys: its first keys follow the clip's own camera path (Karjera's) before it slows to rest, which the engine's `ease-out` generator does not reproduce.
 - `budget.frameMs` is `{ strong: 4 }` (1.0.0's 4 ms) and `proxy: 68` (the gate's calibration on llvmpipe at tier 2: 54.05 ms measured × 1.25, rounded up); `lint.allow` keeps the context share (47.7 % of the grains, over the lint's 40 %): 1.0.0's look, kept so the goldens hold; the ground sheet (42 000 grains) is the candidate to drop in the next minor under the owner's schematic steer.
+- The Scienced target: `targets: [stage, scienced]` and a `scienced` block. The export is 1 m an object unit (70 m across), with steps `clip-end`, `look` and `drift` (the swing as a clip). scene.glb is 659 520 B and pinned. The stage's grains and goldens are unchanged.
 - Pins: sent under the scene's `name` (`rings`) when the object has no name of its own (1.0.0 sent them under no name then).
 
 ## 1.0.0 (14 Dec 2026)

@@ -182,10 +182,14 @@ export class Gltf {
   }
 
   // ---- another glb, whole ----
-  // Its nodes keep their names (they must not clash); `drop` removes named root-level subtrees.
-  merge(glb, { parent = null, rename = (n) => n } = {}) {
+  // Its nodes keep their names (they must not clash), or take `rename`'s. A model that requires an extension is
+  // refused, unless it is one of `allowRequired` (the Scienced target's grains: KHR_mesh_quantization), which the
+  // merged model then requires too.
+  merge(glb, { parent = null, rename = (n) => n, allowRequired = [] } = {}) {
     const { json: g, bin } = readGlb(glb);
-    if (g.extensionsRequired?.length) throw new Error(`merge: the model requires ${g.extensionsRequired}`);
+    const refused = (g.extensionsRequired || []).filter((e) => !allowRequired.includes(e));
+    if (refused.length) throw new Error(`merge: the model requires ${refused}`);
+    for (const e of g.extensionsRequired || []) { this.required ??= new Set(); this.required.add(e); }
     // images, textures and samplers are not carried over (their indices would have to be moved, as the meshes' are)
     if (g.images?.length || g.textures?.length || g.samplers?.length) throw new Error('merge: the model has textures, which merge() does not carry over');
     for (const e of g.extensionsUsed || []) this.used.add(e);
@@ -206,6 +210,8 @@ export class Gltf {
       const c = { ...n, name };
       if (c.mesh != null) c.mesh += me0;
       if (c.children) c.children = c.children.map((k) => k + no0);
+      const inst = c.extensions?.EXT_mesh_gpu_instancing;
+      if (inst) c.extensions = { ...c.extensions, EXT_mesh_gpu_instancing: { ...inst, attributes: Object.fromEntries(Object.entries(inst.attributes).map(([k, v]) => [k, v + ac0])) } };
       j.nodes.push(c); this.names.set(name, no0 + i);
     });
     const roots = g.scenes[g.scene || 0].nodes.map((k) => k + no0);

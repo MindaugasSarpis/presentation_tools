@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "31c2e8ab90d33927a394e6f349e5dec583ed69810e270d9fc05642b8f40624bc",
+  "source": "3036846c9ab8e92fa6a1c9983697a46bb0aaa18f98ad4f77a6a24ce9543d7c6f",
   "id": "lhc-fcc-rings",
   "version": "1.0.1",
   "title": "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains",
@@ -11,6 +11,13 @@
   "seed": 7,
   "rng": "shared",
   "thin": { "ref": 300000, "power": 0.5 },
+  "targets": ["stage", "scienced"],
+  "scienced": {
+    "slug": "lhc-fcc-rings",
+    "unit": 1,
+    "presets": ["clip-end", "look", "drift"],
+    "sha256": { "points-dark": "0222ec9396a81c2e147d618de281bd37e27b4e2be3b584a45f058dcb11f4e63e" }
+  },
   "inputs": {
     "map": {
       "path": "input/accel_map.json",
@@ -838,6 +845,5 @@
       ]
     }
   },
-  "defaultStep": 1,
-  "targets": ["stage"]
+  "defaultStep": 1
 }
