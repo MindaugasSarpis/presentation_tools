@@ -118,7 +118,7 @@ test('review #3: a world fallen back for slowness rests, and a fallback keeps it
   const src = read('../components/Stage.vue');
   assert.match(src, /if \(tier >= MAX_TIER\) \{ space\?\.setPaused\(true\); return fallback\(why/);
   // (the check's 5 s render keeps it drawing for its length: Task 8)
-  assert.match(src, /const rest = \(\) => space\?\.setPaused\(!checking\.value && \(document\.hidden \|\| covered\.value \|\| recordedRest\.value \|\| status\.status === 'fallback'\)\)/);
+  assert.match(src, /const rest = \(\) => space\?\.setPaused\(!checking\.value && \(document\.hidden \|\| covered\.value \|\| recordedRest\.value \|\| (restSlide\.value \|\| )?status\.status === 'fallback'\)\)/);
 });
 
 // The frame guard (stage/guard.js): wall time, so a 3 fps machine steps down in seconds, not half a minute (Task 8);

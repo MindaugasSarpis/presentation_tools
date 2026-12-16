@@ -20,6 +20,7 @@ import { recordedOf, layerNow, slaveRate, plateStart } from '../stage/recorded.j
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
 import { setSteps, stepsAt, allSteps } from '../stage/steps.js'
+import { restOf, restClaimed, onRestChange, restDelayMs, REST_AFTER_S } from '../stage/rest.js'
 
 // The persistent 3D world under a whole deck. The addon mounts it from its
 // own global-bottom.vue whenever the headmatter has a `stage:` block:
@@ -54,6 +55,7 @@ import { setSteps, stepsAt, allSteps } from '../stage/steps.js'
 //     steady: true         # no grain twinkles here (eased in over 0.6 s; stage/twinkle.js)
 //     clock: music         # the world keeps the playing <StageSoundtrack>'s pace, not the wall's
 //     recorded: plate      # the slide is its recording over the world (plate | clip | { kind, music, at }; stage/recorded.js)
+//     rest: true           # the page is the picture: the world rests under it (stage/rest.js; <StageRest /> from a component)
 //   clicks: 3              # = stops.length
 //
 //   steps: { det: 1 }              # the step bus from this slide on, however it is reached
@@ -194,6 +196,8 @@ const onPlateExhausted = (no) => { plateMissing.value = new Set(plateMissing.val
 const onPlateState = (s) => { plateState.value = s }
 // a clip covers the slide (slidev-videos:cover): the world rests, and so do the living still and the plate
 const covered = ref(false)
+// the slide is its own picture and its wait is over: the world rests under it (`space.rest`, <StageRest />; below)
+const restSlide = ref(false)
 // the check's 5 s render runs (StageCheck.vue): the world draws, uncapped, whatever the mode
 const checking = ref(false)
 // the living still carries its own still; the plain one is for print and the still alone
@@ -656,10 +660,33 @@ const onGesture = () => {
   updateHum()
 }
 // (not while the check measures the world: it draws under the overlay whatever the mode)
-const rest = () => space?.setPaused(!checking.value && (document.hidden || covered.value || recordedRest.value || status.status === 'fallback'))
+const rest = () => space?.setPaused(!checking.value && (document.hidden || covered.value || recordedRest.value || restSlide.value || status.status === 'fallback'))
 // before it rests, the world stands where the slide settles (it would rest mid-flight, and the
 // next slide cut back to a pose between the last two)
 watch(recordedRest, (on) => { if (on) apply(true); rest() })
+
+// A slide that is its own picture (`space.rest`, or a <StageRest /> on it; stage/rest.js) rests the world: its wait
+// after entry (0.6 s for `rest: true`, as a covering clip's), or until its rate and ambient ramps have run out (2 s at
+// most), then the world stands where the slide settles and stops drawing. Leaving the slide wakes it at once, before
+// whatever the next slide's clip announces: a state of its own, not the cover's, so no event order to get right.
+// Never under the recorder: it films the world the plate is made of.
+const restClaim = ref(restClaimed())
+const offRest = onRestChange((on) => { restClaim.value = on })
+let restTimer = 0
+const restWanted = computed(() => !printing.value && (restOf(frontmatterSpace.value?.rest) != null || restClaim.value))
+watch([restWanted, () => nav.currentSlideNo.value], ([want]) => {
+  clearTimeout(restTimer); restTimer = 0
+  if (restSlide.value) { restSlide.value = false; rest() }
+  if (!want || globalThis.__stageMaxDt) return
+  const ms = restDelayMs(restOf(frontmatterSpace.value?.rest) ?? REST_AFTER_S, space?.rampsLeft ?? 0)
+  restTimer = setTimeout(() => {
+    restTimer = 0
+    if (!restWanted.value || !space) return
+    apply(true)
+    restSlide.value = true
+    rest()
+  }, ms)
+}, { flush: 'sync' })
 
 // A new slide: the watchdog's hand-over was for the slide it came on; a recorded slide's
 // plate starts from its top. With `music`, the video keeps the playing track's time
@@ -946,6 +973,7 @@ function probeState() {
     mode: mode.value,
     layer: layer.value,                 // what stands under the slide (stage/fallback.js)
     plate: plateState.value,            // the plate's state (StagePlate.vue)
+    rest: restSlide.value,              // the slide is its own picture and the world rests under it (stage/rest.js)
     changedAt,
     elapsed: p?.elapsed ?? 0,
     realTime: space?.realTime ?? 0,     // seconds at rate 1 (what settle counts)
@@ -1040,6 +1068,8 @@ onMounted(() => {
 })
 onUnmounted(() => {
   offMode()
+  offRest()
+  clearTimeout(restTimer)
   if (still) return   // the printed pages share <html>: what one set, the others still need
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('keydown', onKey)
