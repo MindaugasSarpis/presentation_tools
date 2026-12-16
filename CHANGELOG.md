@@ -27,7 +27,8 @@ From the LPPM harvest (`docs/visual-engine/harvest-lppm.md` on the visual-engine
   at once. Before, a slide was known to be a clip's only once its page had drawn, and a page not drawn in 1.5 s was
   taken to have a plate and asked for one: on a slow runner the clip slide's layer stood at `plate` until the 404 came
   (the venue suite's `light-mode` flake; CI 49669508175 went green on a re-run). The 1.5 s rule stays for decks without
-  an index.
+  an index. The index is asked for with a 15 s bound: under load a shorter one fired before the answer was taken in,
+  and the deck fell back to the old rule.
 - **The player says what its end logic made of a clip's end, and a key's seek counts its grace from where it lands
   (videos; E14).** Once `ended` has been decided, the player's root carries `data-video-end` (`advanced` or `held`) and
   `data-video-end-reason` (the rule's, `video-dust/advance.js`), cleared as its slide is entered again. `]` seeks a hair
@@ -44,9 +45,10 @@ From the LPPM harvest (`docs/visual-engine/harvest-lppm.md` on the visual-engine
   library's types. `addon-types` warns of a declaration it cannot read.
 - **Venue suite.** `clip-seek-at-end-does-not-advance` (E14) waits on the seek's `seeked`, the clip's `ended` and the
   player's `data-video-end`, 20 s each, instead of fixed sleeps, and wants `held (pressed)`; its control wants
-  `advanced`. `music-after-one-early-press` (E15) waits up to 15 s for each track's `playing` event (and the track
-  unpaused, unmuted, moving, above 0) instead of `currentTime > 0.05` within 3 s; it still fails on any play refused
-  after the one press. `light-mode` serves the plate index and wants slide 3 on the living still within 3 s, its plate
+  `advanced`. `music-after-one-early-press` (E15) presses once a soundtrack listens for a press (slide 2's, mounted beside
+  slide 1; a fixed 1.5 s came before that mount under load, and nothing was unlocked), and waits up to 15 s for each
+  track's `playing` event (and the track unpaused, unmuted, moving, above 0) instead of `currentTime > 0.05` within
+  3 s; it still fails on any play refused after the one press. `light-mode` serves the plate index and wants slide 3 on the living still within 3 s, its plate
   never asked for. New: `no-webgl2-click-plate` (slide 16 of the venue deck, a world click and a text click: the click
   plays `16-c1`, the text click keeps it, a click back holds `16` at its last frame, slide 15 and `16-c2` are never asked
   for) and `record-click-plates` (the recorder writes `16-plate.mp4` and `16-c1-plate.mp4`, no `16-c2`, and merges

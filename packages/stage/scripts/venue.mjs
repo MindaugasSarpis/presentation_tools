@@ -1595,7 +1595,9 @@ scenario('music-after-one-early-press', {}, async () => {
   await ctx.addInitScript(PLAYING_SEEN)
   try {
     const page = await open(ctx, '/1')
-    await sleep(1500)
+    // the press comes once the deck listens for one: slide 2's soundtrack (the next slide's, mounted beside slide 1)
+    // installs the listener. (A fixed 1.5 s: under load it came before that mount, and nothing was unlocked.)
+    need(await until(() => page.evaluate(() => !!globalThis[Symbol.for('slidev-addon-stage/soundtrack')]?.watching), 15000), 'no soundtrack listens for a press 15 s after opening slide 1')
     await page.keyboard.press('Shift')   // the one press: a full screen's
     await sleep(500)
     const go = async (hash, n) => {
