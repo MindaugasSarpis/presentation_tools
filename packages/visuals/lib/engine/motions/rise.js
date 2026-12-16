@@ -61,7 +61,8 @@ export function uniforms(reveal, rise, { Vector2, Vector3 }) {
     uT0: { value: -1e5 },
     uLand: { value: new Vector2(reveal?.land?.at ?? 0, reveal?.land?.over ?? 1.8) },
     uAt: { value: groups.map((g) => g.at) },
-    uOver: { value: groups.map((g) => g.over) },
+    // a group's `over` as the shader divides by it: at least 1e-4 s (a spec's over: 0 rises at once, not NaN)
+    uOver: { value: groups.map((g) => (g.over > 1e-4 ? g.over : 1e-4)) },
     uTile: { value: groups.map((g) => new Vector2(g.tile[0], g.tile[1])) },
     uFrom: { value: new Vector3(...rise.from) },
   }

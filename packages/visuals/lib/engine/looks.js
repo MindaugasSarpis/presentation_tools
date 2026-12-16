@@ -41,7 +41,7 @@ varying vec3 vColor; varying float vAlpha;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = (1.0 - smoothstep(0.22, 0.5, d)) * vAlpha;
-  gl_FragColor = vec4(pow(vColor * a, vec3(2.2)), 1.0);
+  gl_FragColor = vec4(pow(max(vColor * a, 0.0), vec3(2.2)), 1.0);   // max: a deck's negative gain gives no NaN
 }` }),
 }
 Object.assign(LOOKS, { crisp: { program: crispProgram, sphere: true }, glow: { program: glowProgram, sphere: true, drawOrder: DRAW_ORDER } })

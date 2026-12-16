@@ -28,7 +28,7 @@ void main() {
   float halo = vHalo * exp(-r * r / (0.85 * vCore * vCore));
   float ring = vRing.y * clamp(1.0 - abs(r - vRing.x) / vRing.z, 0.0, 1.0);
   float a = min(core + halo + ring, 1.25) * vAlpha;
-  gl_FragColor = vec4(pow(vColor * a, vec3(2.2)), 1.0);
+  gl_FragColor = vec4(pow(max(vColor * a, 0.0), vec3(2.2)), 1.0);   // max: a deck's negative gain gives no NaN
 }`
 
 const V3 = (a) => new Vector3(a[0], a[1], a[2])
@@ -113,7 +113,9 @@ void part_${k}() {
   float om = aQ.z, so = max(sin(om), 1e-4), bell = sin(3.14159 * s);
   vec3 q = (sin((1.0 - s) * om) * position + sin(s * om) * aB) / so;
   // a short arc stands up as a hoop; a long one leaves along the ground and rises toward its middle
-  q = normalize(q + normalize(cross(position, aB)) * side * bell) * (1.004 + lift * pow(bell, 0.85 + 0.6 * smoothstep(0.3, 1.0, om)));
+  // the side's direction; none for an arc whose end is its start or its antipode (cross 0: normalize would give NaN)
+  vec3 cx = cross(position, aB), across = dot(cx, cx) > 1e-12 ? normalize(cx) : vec3(0.0);
+  q = normalize(q + across * side * bell) * (1.004 + lift * pow(bell, 0.85 + 0.6 * smoothstep(0.3, 1.0, om)));
   vec3 n = uRot * q;
   vec4 wp = modelMatrix * vec4(n * uR, 1.0);
   float f = dot(normalize(mat3(modelMatrix) * n), normalize(cameraPosition - wp.xyz));

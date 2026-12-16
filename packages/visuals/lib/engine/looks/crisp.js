@@ -35,7 +35,7 @@ varying vec3 vColor; varying float vAlpha, vD, vPS;
 void main() {
   float r = length(gl_PointCoord - 0.5) * vPS;
   float a = clamp(vD * 0.5 - r + 0.5, 0.0, 1.0) * vAlpha;
-  gl_FragColor = vec4(pow(vColor * a, vec3(2.2)), 1.0);
+  gl_FragColor = vec4(pow(max(vColor * a, 0.0), vec3(2.2)), 1.0);   // max: a deck's negative gain gives no NaN
 }`
 
 const V3 = (a) => new Vector3(a[0], a[1], a[2])

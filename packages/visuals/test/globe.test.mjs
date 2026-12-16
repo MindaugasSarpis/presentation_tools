@@ -225,6 +225,39 @@ test('globe: frame for frame when the data comes after the forming has begun (la
   a.dispose(); b.dispose()
 })
 
+test('globe: a data file that does not come in is given up after the timeout: one warning, busy false, hidden', async () => {
+  await data()
+  const { FETCH } = await import(url('lib/engine/stage-forming.js'))
+  const stub = await import(url('test/helpers/stage-stub.mjs'))
+  const neu = builderOf(await import(url('globe/builder.js')))
+  const real = globalThis.fetch, was = FETCH.timeoutMs, warned = [], warn = console.warn
+  let late
+  globalThis.fetch = () => new Promise((r) => { late = r })   // hangs until the test lets it go
+  FETCH.timeoutMs = 60; console.warn = (...a) => warned.push(a.map(String).join(' '))
+  try {
+    stub.resetSteps(); stub.setStep('globe', 1)
+    const b = neu.fn({ name: 'globe' }, ctxOf(1))
+    b.update(0); assert.equal(b.api.busy(), true, 'busy while the data is on its way')
+    await new Promise((r) => setTimeout(r, 120))
+    for (let f = 1; f < 30; f++) b.update(f / 30)
+    assert.equal(b.api.busy(), false); assert.equal(b.group.visible, false); assert.equal(b.group.children.length, 0)
+    assert.equal(warned.length, 1); assert.match(warned[0], /stage: globe failed Error: its data \(globe-2\.0\.0\.bin\) did not come in 0\.06 s/)
+    // the file coming in after that is dropped
+    late({ ok: true, arrayBuffer: async () => BIN.buffer.slice(BIN.byteOffset, BIN.byteOffset + BIN.byteLength) })
+    await new Promise((r) => setTimeout(r, 30)); b.update(2)
+    assert.equal(b.group.children.length, 0); assert.equal(b.group.visible, false); assert.equal(warned.length, 1)
+    b.dispose()
+  } finally { globalThis.fetch = real; FETCH.timeoutMs = was; console.warn = warn }
+})
+
+test('globe: the glow look guards an arc\'s side direction (cross 0 at its start or antipode gives no NaN)', async () => {
+  await data()
+  const b = builderOf(await import(url('globe/builder.js'))).fn({ name: 'globe' }, ctxOf(0)); await settle([b])
+  const prog = newPoints(b).glow.material; b.dispose()
+  assert.match(prog.vertexShader, /vec3 cx = cross\(position, aB\), across = dot\(cx, cx\) > 1e-12 \? normalize\(cx\) : vec3\(0\.0\);/)
+  assert.doesNotMatch(prog.vertexShader, /normalize\(cross\(position, aB\)\)/)
+})
+
 test('globe: the sequence in Node gives busy until the arcs are home and the turn is at its target', async () => {
   await data()
   const R = resolve(compileScene(GLOBE).scene)

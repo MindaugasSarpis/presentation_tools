@@ -491,3 +491,35 @@ test('recipes: a part that `use`s a recipe gets its parts there, in order', () =
   assert.deepEqual(Object.keys(spec.anchors), ['mid', 'halo'])
   assert.deepEqual(validateSpec(spec), [])
 })
+
+// ---- the review's later items --------------------------------------------------------------------------
+
+test('recipes: \'%{x}\' of an optional param that was not given is an error, not the text "undefined"', async () => {
+  const { fill } = await import('../lib/engine/recipes.mjs')
+  assert.equal(fill('at %{x} s', { x: 2 }), 'at 2 s')
+  assert.throws(() => fill('at %{x} s', { x: undefined }, 'recipes[0] (demo) fragment.note'), /recipes\[0\] \(demo\) fragment\.note: '%\{x\}' has no value \(an optional param not given\)/)
+  assert.throws(() => fill('at %{x.y} s', { x: {} }), /'%\{x\.y\}' has no value/)
+  // a whole '%x' of one not given still leaves its key out
+  assert.deepEqual(fill({ a: '%x', b: 1 }, { x: undefined }), { b: 1 })
+})
+
+test('the compiler: a spec without a sequence that reads a data file is refused (stage.js has no fetch path)', () => {
+  const earth = loadSpec(join(ROOT, 'globe')).spec.inputs.earth
+  const s = base(); s.inputs.earth = earth
+  const e = compileErrors(unit(s))
+  assert.ok(e.some((x) => /^inputs\.earth: a data file \(globe-2\.0\.0\.bin\) is fetched on the stage only by a spec with a sequence/.test(x)), e.join('; '))
+})
+
+test('GLSL: max(…, 0.0) before pow in every look\'s fragment shader; rise\'s over is at least 1e-4 s', async () => {
+  const { LOOKS } = await import('../lib/engine/looks.js')
+  const { DISC_FRAG } = await import('../lib/engine/looks/crisp.js')
+  const glow = await import('../lib/engine/looks/glow.js')
+  const rise = await import('../lib/engine/motions/rise.js')
+  const THREE = await import('three')
+  const frag = LOOKS.tower.material('void main() {}', {}).fragmentShader
+  for (const [k, src] of [['tower', frag], ['crisp', DISC_FRAG], ...Object.entries(glow).filter(([, v]) => typeof v === 'string' && /gl_FragColor/.test(v))]) {
+    assert.doesNotMatch(src, /pow\(vColor \* a,/, k); assert.match(src, /pow\(max\(vColor \* a, 0\.0\), vec3\(2\.2\)\)/, k)
+  }
+  const u = rise.uniforms({ land: { at: 0, over: 1 }, groups: [{ at: 0, over: 0, tile: [1, 1] }, { at: 1, over: 2, tile: [1, 1] }] }, { from: [0, 0, 0] }, THREE)
+  assert.deepEqual(u.uOver.value, [1e-4, 2])
+})

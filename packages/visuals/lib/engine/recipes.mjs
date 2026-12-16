@@ -9,7 +9,7 @@
 // text; { '%each': list, as: x, do: template } maps a list (with '%x' and '%i', the index; an element of a list, it is
 // spliced into that list); { '%add' | '%mul':
 // [a, b, …] } is worked out at expansion. A value that comes out undefined (an optional param not given) leaves its
-// key out. `$` references stay as they are: the scene resolves them for each object.
+// key out; '%{name}' of one that is not given (undefined or null) is an error, not the text "undefined". `$` references stay as they are: the scene resolves them for each object.
 //
 //   loadRecipe(name, dir?) → { recipe, description, params, fragment }        dir: a folder URL (default recipes/)
 //   expandRecipes(spec, { dir }?) → { spec, origins: [{ prefix, label }], problems }   deterministic
@@ -49,7 +49,11 @@ export function fill(t, vars, where = 'fragment') {
   if (typeof t === 'string') {
     const m = VAR.exec(t)
     if (m) { const v = get(vars, m[1], m[2], where); return v && typeof v === 'object' ? structuredClone(v) : v }
-    return t.replace(TEXT, (_, n, p) => String(get(vars, n, p, where)))
+    return t.replace(TEXT, (_, n, p) => {
+      const v = get(vars, n, p, where)
+      if (v == null) throw new Error(`${where}: '%{${n}${p}}' has no value (an optional param not given): the text would say "${v}"`)
+      return String(v)
+    })
   }
   // a '%each' that is an element of a list is spliced into it (a fixed entry, then one per item)
   if (Array.isArray(t)) return t.flatMap((x, i) => { const v = fill(x, vars, `${where}[${i}]`); return x && typeof x === 'object' && !Array.isArray(x) && '%each' in x ? v : [v] }).filter((x) => x !== undefined)

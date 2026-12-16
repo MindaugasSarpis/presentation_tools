@@ -120,7 +120,11 @@ test('pentaquark-channels: the stage builder of 1.0.1 is 1.0.0\'s: uniforms, sha
     assert.equal(ub.uTwinkle, ua.uTwinkle, 'the page\'s twinkle')
     assert.deepEqual([ub.uTile.value[0].toArray(), ub.uTile.value[1].toArray(), ub.uTile.value[2].toArray()], [[0.7, 0.7], [0.7, 0.7], [0.5, 1.25]])
     assert.deepEqual(ub.uOver.value, [1.5, 1.5, 1.5])
-    assert.equal(pb.material.fragmentShader, pa.material.fragmentShader)
+    // 1.0.0's fragment shader, but for the max(…, 0.0) before pow (a deck's negative gain gives no NaN): the same
+    // pixels for every colour and alpha at or over 0
+    const was = 'gl_FragColor = vec4(pow(vColor * a, vec3(2.2)), 1.0);'
+    assert.ok(pa.material.fragmentShader.includes(was))
+    assert.equal(pb.material.fragmentShader, pa.material.fragmentShader.replace(was, 'gl_FragColor = vec4(pow(max(vColor * a, 0.0), vec3(2.2)), 1.0);   // max: a deck\'s negative gain gives no NaN'))
     for (const k of ['blending', 'transparent', 'depthWrite', 'depthTest']) assert.equal(pb.material[k], pa.material[k], k)
     assert.equal(b.frameScale, ub.uPixelRatio)
     assert.deepEqual([...b.anchors.keys()], [...a.anchors.keys()])
