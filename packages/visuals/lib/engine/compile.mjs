@@ -175,9 +175,6 @@ function semantic(spec) {
     if (part.of != null && !known.has(part.of)) p.push(`parts (${part.id}).of: no part '${part.of}'`)
   }
   if (spec.sequence && !Object.values(spec.frame || {}).some((f) => f.sphere)) p.push('sequence: a forming sequence draws on a sphere frame (frame.<name>.sphere)')
-  // the stage fetches a data file only in stage-forming.js (a spec with a sequence); stage.js has no fetch path, so such
-  // a spec would compile and then fail every build
-  if ((spec.targets ?? ['stage']).includes('stage') && !spec.sequence) for (const [k, i] of Object.entries(spec.inputs || {})) if (isFile(i)) p.push(`inputs.${k}: a data file (${i.file}) is fetched on the stage only by a spec with a sequence (stage-forming.js); give it as JSON (path or data), or leave stage out of targets`)
   if ((spec.targets || []).includes('scienced')) {
     // the spec route cannot carry a sphere frame's looks or a forming sequence (targets/scienced.mjs UNMAPPED)
     for (const part of spec.parts) if (['crisp', 'glow'].includes(part.look)) p.push(`parts (${part.id}): look ${part.look} has no Scienced mapping (its grains are placed by its shader on a sphere frame): drop scienced from targets and export by the data route`)

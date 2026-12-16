@@ -256,6 +256,34 @@ test('globe: data later than the timeout: one warning and busy false while it is
   } finally { globalThis.fetch = real; FETCH.timeoutMs = was; console.warn = warn }
 })
 
+test('a spec without a sequence that reads a data file: the shell fetches it, busy while it is out, then drawn on its steps', async () => {
+  await data()
+  const { loadSpec } = await import('../lib/engine/compile.mjs')
+  const { stringify } = await import('yaml')
+  const stub = await import(url('test/helpers/stage-stub.mjs'))
+  const { specUnit } = await import(url('lib/engine/stage.js'))
+  // globe's Earth and limb (look crisp) on plain steps: no sequence, no channels
+  const s = loadSpec(GLOBE).spec
+  Object.assign(s, { id: 'earth-steps', type: 'earth-steps', name: 'earth', parts: s.parts.slice(0, 2).map(({ channels, ...p }) => p), steps: { 0: { show: 'none' }, 1: { show: 'all', fade: 0.5 } } })
+  for (const k of ['sequence', 'visual', 'usedBy', 'lint']) delete s[k]
+  const dir = join(mkdtempSync(join(tmpdir(), 'earth-')), 'earth-steps'); (await import('node:fs')).mkdirSync(dir)
+  writeFileSync(join(dir, 'scene.yaml'), stringify(s))
+  const { scene } = compileScene(dir)
+  stub.resetSteps(); stub.setStep('earth', 1)
+  const b = builderOf(specUnit(scene)).fn({ name: 'earth' }, ctxOf(1))
+  assert.equal(b.anchors, undefined, 'on a sphere the pins are no stops')
+  b.update(0)
+  assert.equal(b.group.children.length, 0); assert.equal(b.api.busy(), true, 'busy: its step shows it and its data is on its way')
+  await settle([b])
+  b.update(0.1); b.update(0.35)
+  assert.equal(b.group.children.length, 1, 'one draw call: the crisp look')
+  const [pts] = b.group.children, u = pts.material.uniforms
+  assert.deepEqual([...u.uLevel.value], [Math.fround(0.7), Math.fround(0.7)], 'the steps\' fade: 0.35 s of frames of its 0.5 s')
+  assert.deepEqual([...u.uLitOn.value], [0, 0]); assert.equal(b.api.busy(), false); assert.equal(b.group.visible, true)
+  assert.equal(b.group.userData.grains, pts.geometry.attributes.position.count)
+  b.dispose()
+})
+
 test('globe: the glow look guards an arc\'s side direction (cross 0 at its start or antipode gives no NaN)', async () => {
   await data()
   const b = builderOf(await import(url('globe/builder.js'))).fn({ name: 'globe' }, ctxOf(0)); await settle([b])

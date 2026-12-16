@@ -504,11 +504,11 @@ test('recipes: \'%{x}\' of an optional param that was not given is an error, not
   assert.deepEqual(fill({ a: '%x', b: 1 }, { x: undefined }), { b: 1 })
 })
 
-test('the compiler: a spec without a sequence that reads a data file is refused (stage.js has no fetch path)', () => {
+test('the compiler: a spec without a sequence may read a data file (the stage\'s shell fetches it)', async () => {
+  await fetchFiles(join(ROOT, 'globe'))
   const earth = loadSpec(join(ROOT, 'globe')).spec.inputs.earth
   const s = base(); s.inputs.earth = earth
-  const e = compileErrors(unit(s))
-  assert.ok(e.some((x) => /^inputs\.earth: a data file \(globe-2\.0\.0\.bin\) is fetched on the stage only by a spec with a sequence/.test(x)), e.join('; '))
+  assert.deepEqual(compileErrors(unit(s)), [])
 })
 
 test('GLSL: max(…, 0.0) before pow in every look\'s fragment shader; rise\'s over is at least 1e-4 s', async () => {

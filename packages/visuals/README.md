@@ -572,8 +572,8 @@ export const { install, VERSION, layout } = specUnit(scene)
 
 `specUnit` registers one builder under `type`, fields `['pos', 'name']`.
 Every scene runs in one shell (`lib/engine/stage.js`): it fetches the
-spec's data files (busy while its step shows it and the data is out, for
-at most 20 s), draws one `Points` per
+spec's data files (any spec, with a sequence or not; busy while its step
+shows it and the data is out, for at most 20 s), draws one `Points` per
 look in use, warms for its first three frames once its data is in, sends
 the pins and runs a state machine each frame: the steps
 (`lib/engine/steps.js`), or the forming sequence (`lib/engine/sequence.js`)
