@@ -25,7 +25,7 @@ Evidence is read at these revisions; paths below are short:
 | `talk.py` | outreach_talks ccdbf1c, `scripts/talk.py` |
 | `stage/` | presentation_tools tag v1.0.0-rc.8 (6bd8ca6), `packages/stage/` |
 | `visuals/` | presentation_tools tag visuals-v0.9.0 (3d31359), `packages/visuals/` |
-| `CLAUDE:N` | `LPPM/CLAUDE.md` line N |
+| `CLAUDE.md:N` | `LPPM/CLAUDE.md` line N |
 
 The wiring traps keep the ids the engine spec gives them (W1 to W3,
 `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md` §1). They are placed under (b)
