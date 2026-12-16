@@ -30,6 +30,9 @@ import { soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel } from
 import { installMasterSound, masterKey, mediaVolume, outputText } from './stage/master-sound.js';
 import { recordedOf, layerNow, slaveRate } from './stage/recorded.js';
 import { createWatchdog, WATCHDOG } from './stage/watchdog.js';
+import { createFrameGuard, GUARD } from './stage/guard.js';
+import { PICTURE_BLEND, LAYER_SAMPLES } from './stage/layers.js';
+import { claimRest, restClaimed } from './stage/rest.js';
 import { GRAIN_BUDGET, grainsOf, litGrains, slideSteps } from './stage/budget.js';
 import { GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry } from './stage/grains.js';
 import { setStageGate, whenGateOpen } from './stage/gate.js';
@@ -76,7 +79,7 @@ export {
   setStep, setSteps, stepOf, hasStep, onStep, setStepLater, tickSteps, stepWaiting, stepper, worldTime,
   twinkleUniform, twinkleAt, OFF, eventLatch, whenEntered,
   createMusic, music, musicClock, equalPower, soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel, installMasterSound, masterKey, mediaVolume, outputText,
-  recordedOf, layerNow, slaveRate, createWatchdog, WATCHDOG, GRAIN_BUDGET, grainsOf, litGrains, slideSteps,
+  recordedOf, layerNow, slaveRate, createWatchdog, WATCHDOG, createFrameGuard, GUARD, PICTURE_BLEND, LAYER_SAMPLES, claimRest, restClaimed, GRAIN_BUDGET, grainsOf, litGrains, slideSteps,
   GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry,
   setStageGate, whenGateOpen,
   samplePixels, sampleFrame, decodeDepth, loadDepth, placeInDepth, makeDepthGrains, scaleLaw, poseOf, poseCamera, viewScale, POINT_GLSL,

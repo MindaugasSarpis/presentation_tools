@@ -590,6 +590,7 @@ async function boot() {
         else if (e === 'flight') onFlight(detail)
         else if (e === 'slow') onSlow(detail)
         else if (e === 'heat') onHeat(detail)
+        else if (e === 'picture') onPicture(detail)
         else if (e === 'guard') { if (root.value) root.value.dataset.stageGuard = String(detail?.stage ?? 0); renderDebug() }   // the frame guard stepped (stage/guard.js), either way
         else if (e === 'fallback') failed = detail
         else if (e === 'stall-hold') { try { window.dispatchEvent(new CustomEvent('slidev-stage:stall-hold', { detail })) } catch {} }   // ?stage-force=stall, for the venue suite
@@ -617,6 +618,7 @@ async function boot() {
   applyMode()
   apply(true)
   rest()          // a rebuild under a covering clip, or in a hidden tab, rests at once
+  syncAway()
   // ?stage-force=context-lost: the world up, its live context is lost as past the
   // last restore, so onContextLost runs its final branch (no rebuild: the fallback)
   if (forced === 'context-lost') {
@@ -628,6 +630,20 @@ async function boot() {
     } catch (e) { console.warn('stage: the context could not be lost —', e?.message || e) }
   }
 }
+
+// A picture layer (stage/layers.js, a builder's ctx.layer) shows over the world: the paper grain over the whole canvas
+// fades out (0.4 s) while it does, and back when none shows. The layers are away while the world is not what shows.
+const pictureGrain = ref('')   // '' | 'on' (resting) | 'off' (coming back, 450 ms)
+let pictureTimer = 0
+function onPicture(d) {
+  clearTimeout(pictureTimer)
+  if (d?.shows) { pictureGrain.value = 'on'; return }
+  if (pictureGrain.value !== 'on') return
+  pictureGrain.value = 'off'
+  pictureTimer = setTimeout(() => { if (pictureGrain.value === 'off') pictureGrain.value = '' }, 450)
+}
+const syncAway = () => space?.setAway?.(layer.value !== 'world' && layer.value !== 'world-floor')
+watch(layer, syncAway)
 
 // html[data-space-assembled]: set while no assembly runs (and always without WebGL), so the cover's title shows
 function assembled(on) {
@@ -1081,6 +1097,7 @@ onUnmounted(() => {
   window.removeEventListener('slidev-stage:check-closed', onCheckClosed)
   window.removeEventListener('slidev-stage:plate-wanted', onPlateWanted)
   clearTimeout(coverTimer)
+  clearTimeout(pictureTimer)
   clearInterval(debugTimer)
   clearInterval(stallTimer)
   clearTimeout(restoreTimer)
@@ -1123,7 +1140,7 @@ onUnmounted(() => {
     <StagePlate v-if="!printing && (layerBase === 'plate' || layer === 'plate')" :from="worldBase ? plateFrom : null" :slide="nav.currentSlideNo.value" :total="nav.total.value" :dir="PLATES" :base="base()" :remote="PLATE_REMOTE" :local-first="PLATE_LOCAL_FIRST" :covered="covered" @state="onPlateState" @exhausted="onPlateExhausted" />
     <div class="scrim" aria-hidden="true" :style="{ opacity: dim }"></div>
     <!-- not in print: an SVG noise filter prints as a page-sized raster on every page -->
-    <div v-if="!printing" class="grain" aria-hidden="true"></div>
+    <div v-if="!printing" class="grain" :class="{ 'picture-on': pictureGrain === 'on', 'picture-off': pictureGrain === 'off' }" aria-hidden="true"></div>
     <Transition name="hud">
       <div v-if="shown && arrived" class="hud" :key="shown.id">
         <slot name="hud" :record="shown" :figure="stopFigure" :rows="rows">
@@ -1175,6 +1192,9 @@ onUnmounted(() => {
   position: absolute; inset: 0; pointer-events: none; opacity: calc(0.05 * var(--stage-ambient, 1));
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+/* a picture layer shows (stage/layers.js): the paper grain rests over it, and comes back when none shows */
+.grain.picture-on, .grain.picture-off { transition: opacity 0.4s linear; }
+.grain.picture-on { opacity: 0; }
 /* the paper texture is fine detail an encoder smears; a broadcast frame goes without it */
 html[data-stage-look="broadcast"] .grain { display: none; }
 /* stop HUD: record left, figure right; sizes in px against the 980-wide canvas,

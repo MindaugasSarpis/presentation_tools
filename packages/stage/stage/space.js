@@ -28,6 +28,7 @@ import { createHeatMeter } from './heat.js';
 import { STALL } from './stall.js';
 import { frameSkip } from './modes.js';
 import { createFrameGuard } from './guard.js';
+import { createLayers } from './layers.js';
 
 // The stage: one persistent 3D world under a whole deck. A path of built
 // scenes (stations) stands in an ambient field of dust; slides steer the
@@ -254,6 +255,9 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   let steadyKeys = [[0, 0]], steadyT0 = 0, steadyNow = 0;          // a slide's calm (`steady`): 1 stills every grain's twinkle (stage/twinkle.js)
   const twinkleBase = Math.max(0, num(opt.twinkle, 1));
   const rateFns = new Set();
+  // picture layers (stage/layers.js): drawn after the post chain; a builder takes one with ctx.layer(name), the
+  // composer is handed over once it is made (below). onEvent('picture', { shows }) as one starts or stops showing
+  const layers = createLayers({ renderer, camera, tier, onShows: (shows) => onEvent?.('picture', { shows }) });
   const ctx = {
     records: byId, states: byId, palette: pal, anisotropy: renderer.capabilities.getMaxAnisotropy(), asset: asset || ((s) => s), helpers, twinkle: Math.max(0, num(opt.twinkle, 1)),
     tier, budget: BUDGETS[tier],                       // the grains a builder may draw at this tier
@@ -263,6 +267,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     audio: () => (typeof audio === 'function' ? audio() : null),
     // 'rate': { rate, cameraRate, keys, cameraKeys } as a ramp is set → off()
     on(kind, fn) { if (kind !== 'rate' || typeof fn !== 'function') return () => {}; rateFns.add(fn); return () => rateFns.delete(fn); },
+    // a picture layer, drawn after bloom, tone mapping and the finish (stage/layers.js): one per name, any number of users
+    layer: (name, o) => layers.get(name, o),
   };
   for (const st of space.stations || []) {
     const built = buildStation(st, ctx);
@@ -433,6 +439,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   const overlay = new Scene();
   const overlayPass = new OverlayPass(overlay, camera, { vignette: finish.uniforms.uVignette });
   composer.addPass(overlayPass);
+  layers.attach(composer);   // the picture layers' passes after the overlay, kept last
   canvas.__space = { scene, overlay, composer, bloom, finish, field, renderer, get guardStage() { return guardStage; }, holdQuality() { qualityHeld = true; saidSlow = true; if (guardStage) setGuard(0); }, get guardDowns() { return guardDowns; }, get qualityHeld() { return qualityHeld; }, set frameDelay(ms) { opt.frameDelay = Math.max(0, Math.min(1000, Number(ms) || 0)); }, get frameDelay() { return opt.frameDelay || 0; }, get elapsed() { return elapsed; }, get dpr() { return renderer.getPixelRatio(); }, get frames() { return frames; }, get options() { return { ...opt }; }, targets: type === FloatType ? 'float' : 'half-float', sim: size, tier, get post() { return opt.post !== false; } };   // a handle for the headless probes and the debug panel (options: as resolved, defaults filled in)
 
   // what builds itself at each station, on arrival
@@ -705,6 +712,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       if (p.vis !== want) showPlace(p, want > p.vis ? Math.min(1, p.vis + dt / PLACE_FADE) : Math.max(0, p.vis - dt / PLACE_FADE));
     }
     if (hiMesh) { const k = 1 + 0.12 * Math.sin(elapsed * 3); hiMesh.scale.set(k, k, k); }
+    layers.endFrame({ post: opt.post !== false });   // the picture layers some builder asked for this frame
     // frame-rate guard: step the pixel ratio down, then halve the field, if slow, and back up when the frames have
     // come back (stage/guard.js: four good windows, not within 10 s of a step down, backing off a step up that failed) —
     // before this frame's render, so the resized canvas is drawn at once (a resize
@@ -718,7 +726,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     // `post: false` (?stage-post=off): the scene straight to the screen, no
     // bloom or finish, to tell a post-processing fault from a scene one
     overlayPass.enabled = overlayPass.active;
-    if (opt.post === false) { renderer.render(scene, camera); overlayPass.drawDirect(renderer); }
+    if (opt.post === false) { renderer.render(scene, camera); overlayPass.drawDirect(renderer); layers.drawDirect(renderer); }
     else composer.render(dt);
     if (dogOn && performance.now() - blankAt >= STALL.blankEveryS * 1000) {
       blankAt = performance.now();
@@ -897,11 +905,17 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       heat.reset(performance.now() / 1000); guard.reset(); dog.reset(performance.now() / 1000);
     },
     setPost(on) { opt.post = on === false ? false : post0; },
+    // the world is not what shows (a plate, a still or the fallback stands in): the picture layers are away
+    // (Stage.vue, from its layer); setPaused makes them away by itself
+    setAway(a) { layers.setAway(!!a); },
+    // a picture layer for a component, as ctx.layer gives a builder (stage/layers.js)
+    layer(name, o) { return layers.get(name, o); },
     get maxFps() { return maxFps; },
     setPaused(p) {
       if (disposed || p === paused) return;
       paused = p;
       container.dataset.spacePaused = p ? '1' : '0';
+      layers.setPaused(p);
       havePrev = false;   // no streak across the gap
       blankPx = null; blankAt = performance.now();
       clearTimeout(holdTimer); holdTimer = 0;
@@ -922,6 +936,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       quad.geometry.dispose();
       for (const m of [copyMat, velMat, posMat]) m.dispose();
       scene.environment?.dispose?.();
+      layers.dispose();
       composer.dispose?.();
       renderer.dispose(); renderer.forceContextLoss?.();
     },
