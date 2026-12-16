@@ -110,13 +110,22 @@ test('L1: a step up that has had its four good windows is not blamed for a later
   assert.ok(log[i + 1][0] - log[i][0] < 14, JSON.stringify(log));
 });
 
-// S7 on CI: llvmpipe ran even a 320x180 page at the floor tier at 15 fps, under the guard's 40 fps line, so the step
-// up could never come. The smoke runs that page under a frame cap (__stage.maxFps), where the slow line is 0.8 x cap.
-test('S7: a frame cap from the probe; under 8 fps a steady 15 fps renderer is good and a 250 ms frame is slow', async () => {
+// S7 on CI: llvmpipe ran even a 320x180 page at the floor tier at 15 fps on one run and 5.5 on another, under the
+// guard's 40 fps line and then under a fixed 8 fps cap: the step up could not come. The smoke measures the page's rate
+// and caps it at 0.6 x that (2 fps at least); under a cap the slow line is 0.8 x cap, and its slow frames are 2 s / cap.
+test('S7: under a cap of 0.6 x a page\'s own rate its steady frames are good and the smoke\'s slow frames slow, at any rate', async () => {
   const vue = read('../components/Stage.vue');
   assert.match(vue, /maxFps: \(n\) => \{ space\?\.setMaxFps\?\.\(/);
-  const { slowFrameS } = await import('../stage/guard.js');
-  assert.ok(1 / 7 < slowFrameS(8) && 0.25 > slowFrameS(8));
+  const { slowFrameS, GUARD } = await import('../stage/guard.js');
+  for (const fps of [2.5, 4, 5.5, 15, 60, 120]) {
+    const cap = Math.max(2, Math.min(30, Math.floor(0.6 * fps * 10) / 10));
+    const slowMs = Math.min(900, Math.round(2000 / cap));
+    // a steady frame: no shorter than the cap's interval nor the page's own, and under the slow line
+    assert.ok(Math.max(1 / cap, 1 / fps) < slowFrameS(cap), `${fps} fps: frame ${Math.max(1 / cap, 1 / fps)} vs line ${slowFrameS(cap)}`);
+    // a slow frame: past the slow line, under the guard's gap
+    assert.ok(slowMs / 1000 > slowFrameS(cap) && slowMs / 1000 < GUARD.gapS, `${fps} fps: slow ${slowMs} ms`);
+  }
   const smoke = read('../scripts/smoke.mjs');
-  assert.match(smoke, /window\.__stage\.maxFps\(8\)/);
+  assert.match(smoke, /const cap18 = Math\.max\(2, Math\.min\(30, Math\.floor\(0\.6 \* fps18m \* 10\) \/ 10\)\)/);
+  assert.match(smoke, /const slow18 = Math\.min\(900, Math\.round\(2000 \/ cap18\)\)/);
 });
