@@ -1,0 +1,1060 @@
+{
+  "spec": 1,
+  "source": "709987ec88e65e3a12055a1b47b8781c92203142cde737a2144c5aa2288ab071",
+  "id": "pentaquark-channels",
+  "version": "1.0.1",
+  "title": "The b-hadron decay channels in which hidden-charm pentaquarks are, or could be, searched for: a field of towers, height and colour by status",
+  "licence": "The table is compiled from published results and proposals (each channel's sources are in input/channels.json); nothing to license. A deck that shows it says what height and colour mean (the status classes) and the date.",
+  "credit": "Channels and their status: publications of LHCb and CMS, the Particle Data Group's 2026 review of pentaquarks and the papers that propose the open channels, as of 14 Dec 2026",
+  "type": "pentaquark-channels",
+  "name": "channels",
+  "seed": 7,
+  "rng": "shared",
+  "thin": { "ref": 105000, "power": 1 },
+  "inputs": {
+    "table": {
+      "path": "input/channels.json",
+      "sha256": "f4a325f213988875f1f2666d01c41c5f6ae55236f30ebe8484b759c9aa14f7c1",
+      "licence": "facts from published papers; the compilation is this project's",
+      "provenance": "Compiled on 14 Dec 2026 for LPPM's slide 10 (the owner: a heatmap of possible pentaquark channels where the AUGUSTAS schematic's output is): 27 b-hadron decay channels from LHCb's and CMS's papers, the PDG's 2026 pentaquark review (Karliner, Skwarnicki) and the papers that propose the open channels, each with its sources, a confidence and a note. Status classes: observed (a candidate at 5σ or more), evidence (3 to 5σ), searched (a published search, no significant signal), decay_seen (the decay observed, no pentaquark search published), unexplored (no publication of the decay found; a published source names the channel). Absence was checked against the INSPIRE list of LHCb papers, the PDG review and web searches, and, in the review before the release, against a title scan of INSPIRE's published papers of LHCb, CMS, ATLAS, Belle, Belle II, CDF and D0 for 2012-2026 (two channels came in by it); conference notes and unpublished preprints were not checked. The table's `not_listed` names the decays considered and left out, each with the reason. The claims are in the talks' facts bank (lhcb-pentaquark-channels-observed, -evidence, -searched and the facts they cite).",
+      "data": {
+        "title": "Hidden-charm pentaquark search channels in b-hadron decays",
+        "as_of": "2026-12-14",
+        "status": {
+          "observed": "a pentaquark candidate observed in this channel (5σ or more)",
+          "evidence": "evidence, 3 to 5σ, for a pentaquark candidate or exotic contributions",
+          "searched": "a published search of this channel found no significant signal",
+          "decay_seen": "the decay is observed; no pentaquark search of it is published",
+          "unexplored": "no publication of the decay found; a published source names it as a search channel"
+        },
+        "markup": "_x a subscript, ^x a superscript ({…} for more than one character), ~X an overline",
+        "families": [
+          {
+            "system": "J/ψ p",
+            "channels": [
+              {
+                "id": "lhcb-01",
+                "parent": "Λ_b^0",
+                "final": "J/ψ p K^−",
+                "status": "observed",
+                "experiment": "LHCb",
+                "states": ["Pc(4312)+ = P_cc̄(4312)+ (PDG) = P_ψ^N(4312)+ (LHCb 2022 convention)", "Pc(4440)+ = P_cc̄(4440)+", "Pc(4457)+ = P_cc̄(4457)+", "Pc(4380)+ (2015, broad; PDG 2026 calls that amplitude analysis obsolete)"],
+                "significance": "2015: Pc(4380)+ 9σ and Pc(4450)+ 12σ (Run 1, 3 fb-1); 2016: J/ψp contributions required at > 9σ, model-independent; 2019: Pc(4312)+ 7.3σ, two-peak structure of Pc(4450)+ 5.4σ (Run 1+2, 9 fb-1)",
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of J/ψp resonances consistent with pentaquark states in Λb0→J/ψK−p decays",
+                    "journal": "Phys. Rev. Lett. 115 (2015) 072001",
+                    "arxiv": "1507.03414",
+                    "year": 2015,
+                    "url": "https://arxiv.org/abs/1507.03414",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Model-independent evidence for J/ψp contributions to Λb0→J/ψpK− decays",
+                    "journal": "Phys. Rev. Lett. 117 (2016) 082002",
+                    "arxiv": "1604.05708",
+                    "year": 2016,
+                    "url": "https://arxiv.org/abs/1604.05708",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of a narrow pentaquark state, Pc(4312)+, and of two-peak structure of the Pc(4450)+",
+                    "journal": "Phys. Rev. Lett. 122 (2019) 222001",
+                    "arxiv": "1904.03947",
+                    "year": 2019,
+                    "url": "https://arxiv.org/abs/1904.03947",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "high",
+                "note": "The discovery channel. Narrow-state masses and widths come from 1D fits to m(J/ψp), not a full amplitude analysis; spin-parity of the three narrow states not yet measured (PDG 2026). PDG quotes Pc(4312)+ 'over 7.6σ'; the paper's abstract says 7.3σ. The 2015 Pc(4380)+ is not confirmed by the 2019 analysis, which was insensitive to broad states."
+              },
+              {
+                "id": "lhcb-05",
+                "parent": "Λ_b^0",
+                "final": "J/ψ p π^−",
+                "status": "evidence",
+                "experiment": "LHCb",
+                "states": ["Pc(4380)+, Pc(4450)+ (2015 states) together with Zc(4200)− = T_cc̄1(4200)−"],
+                "significance": "model with all three exotic states supported at more than 3σ (Run 1, 3 fb-1)",
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Evidence for exotic hadron contributions to Λb0→J/ψpπ− decays",
+                    "journal": "Phys. Rev. Lett. 117 (2016) 082003; Addendum PRL 118 (2017) 119901",
+                    "arxiv": "1606.06999",
+                    "year": 2016,
+                    "url": "https://arxiv.org/abs/1606.06999",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "medium",
+                "note": "Evidence for exotic contributions (the sum of Pc and Zc), not for a single pentaquark state. Built on the 2015 two-state model, which PDG 2026 calls obsolete; PDG: 'statistically marginal ... should be treated with caution until both amplitude analyses are completed on the enlarged data sets'. Run 1 only; the decay is Cabibbo-suppressed. Confidence medium for 'evidence' as the class: the facts are certain, the class is a judgement."
+              },
+              {
+                "id": "lhcb-04",
+                "parent": "B_s^0",
+                "final": "J/ψ p ~p",
+                "status": "evidence",
+                "experiment": "LHCb",
+                "states": ["Pc(4337)+ (name used in the paper; not in PDG's table of established states)"],
+                "significance": "3.1 to 3.7σ depending on the JP hypothesis; M = 4337 +7−4 ± 2 MeV, Γ = 29 +26−12 ± 14 MeV",
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Evidence for a new structure in the J/ψp and J/ψp̄ systems in Bs0→J/ψpp̄ decays",
+                    "journal": "Phys. Rev. Lett. 128 (2022) 062001",
+                    "arxiv": "2108.04720",
+                    "year": 2021,
+                    "url": "https://arxiv.org/abs/2108.04720",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "high",
+                "note": "797 ± 31 decays, 9 fb-1, flavour-untagged. PDG: mass incompatible with Pc(4312)+ at 3.1σ; 'more data are required before this state is considered experimentally established'."
+              },
+              {
+                "id": "lhcb-29",
+                "parent": "B^0",
+                "final": "J/ψ p ~p",
+                "status": "decay_seen",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of B0(s)→J/ψpp̄ decays and precision measurements of the B0(s) masses",
+                    "journal": "Phys. Rev. Lett. 122 (2019) 191804",
+                    "arxiv": "1902.05588",
+                    "year": 2019,
+                    "url": "https://arxiv.org/abs/1902.05588",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["LHCb itself (arXiv:1902.05588): 'The decays B0(s)→J/ψpp̄ are sensitive to pentaquark searches in the J/ψp and J/ψp̄ components'; 'More data are needed for glueball and pentaquark searches through a full Dalitz plot analysis.'"],
+                "confidence": "high",
+                "note": "First observation, 5.2 fb-1; B(B0→J/ψpp̄) = (4.51 ± 0.40 ± 0.44) × 10^-7, Cabibbo suppressed. The 2022 amplitude analysis (arXiv:2108.04720) is of B_s0 only; there B0→J/ψpp̄ enters only as a component of the mass fit. No B0 pentaquark search found in LHCb's published list (INSPIRE, 2012–2026)."
+              }
+            ]
+          },
+          {
+            "system": "ψ(2S) p · χ_c p · η_c p",
+            "channels": [
+              {
+                "id": "lhcb-06",
+                "parent": "Λ_b^0",
+                "final": "η_c p K^−",
+                "status": "searched",
+                "experiment": "LHCb",
+                "states": ["Pc(4312)+ searched for"],
+                "significance": "no evidence; B(Λb0→Pc(4312)+K−)×B(Pc(4312)+→ηc p)/B(Λb0→ηc p K−) < 0.24 at 95% CL",
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "First observation of the decay Λb0→ηc(1S)pK−",
+                    "journal": "Phys. Rev. D 102 (2020) 112012",
+                    "arxiv": "2007.11292",
+                    "year": 2020,
+                    "url": "https://arxiv.org/abs/2007.11292",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "high",
+                "note": "Decay first observed in the same paper (5.5 fb-1, 13 TeV); a search with no significant signal. PDG names ηc p as a channel to explore with larger samples."
+              },
+              {
+                "id": "lhcb-07",
+                "parent": "Λ_b^0",
+                "final": "ψ(2S) p π^−",
+                "status": "searched",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": "no evidence for exotic resonances",
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of the decay Λb0→ψ(2S)pπ−",
+                    "journal": "JHEP 08 (2018) 131",
+                    "arxiv": "1806.08084",
+                    "year": 2018,
+                    "url": "https://arxiv.org/abs/1806.08084",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "high",
+                "note": "Decay observed; the ψ(2S)p and ψ(2S)π− mass spectra were inspected (not a full amplitude analysis) and showed no evidence for exotic states. 7, 8 and 13 TeV, 4.9 fb-1 in total."
+              },
+              {
+                "id": "lhcb-30",
+                "parent": "Λ_b^0",
+                "final": "χ_{c1} p π^−",
+                "status": "searched",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": "no evidence for contributions from exotic states (χc1p and χc1π− mass distributions consistent with phase space)",
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of the decay Λb0→χc1pπ−",
+                    "journal": "JHEP 05 (2021) 095",
+                    "arxiv": "2103.04949",
+                    "year": 2021,
+                    "url": "https://arxiv.org/abs/2103.04949",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["LHCb itself (arXiv:2103.04949, introduction): 'Investigation of such resonances in other decay modes, such as ηcp, χc1p and χc2p could shed light on the nature of these exotic states.'"],
+                "confidence": "high",
+                "note": "First observation, 6 fb-1 at 13 TeV; B(Λb0→χc1pπ−)/B(Λb0→χc1pK−) = (6.59 ± 1.01 ± 0.22) × 10^-2. Conclusion of the paper: 'The background-subtracted χc1p and χc1π− mass distributions for the Λb0→χc1pπ− decay are investigated. With the present dataset, the results are consistent with a phase space model, and no evidence for contributions from exotic states is found.' Only evidence (not observation) for Λb0→χc2pπ−, so that mode is not listed."
+              },
+              {
+                "id": "lhcb-10",
+                "parent": "Λ_b^0",
+                "final": "ψ(2S) p K^−",
+                "status": "decay_seen",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of Λb0→ψ(2S)pK− and Λb0→J/ψπ+π−pK− decays and a measurement of the Λb0 baryon mass",
+                    "journal": "JHEP 05 (2016) 132",
+                    "arxiv": "1603.06961",
+                    "year": 2016,
+                    "url": "https://arxiv.org/abs/1603.06961",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "medium",
+                "note": "Decay observed (Run 1, 3 fb-1), branching-fraction ratio measured; the paper reports no ψ(2S)p resonance study (full text searched for 'pentaquark' and 'ψ(2S)p': pentaquarks appear only in the J/ψpK− simulation model). No later LHCb paper on this channel found. Hadro-charmonium models link Pc(4440)/Pc(4457) to ψ(2S)p (PDG 2026). Confidence medium because absence rests on a keyword search."
+              },
+              {
+                "id": "lhcb-11",
+                "parent": "Λ_b^0",
+                "final": "χ_{c1} p K^−",
+                "status": "decay_seen",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of the decays Λb0→χc1pK− and Λb0→χc2pK−",
+                    "journal": "Phys. Rev. Lett. 119 (2017) 062001",
+                    "arxiv": "1704.07900",
+                    "year": 2017,
+                    "url": "https://arxiv.org/abs/1704.07900",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Physics case for an LHCb Upgrade II (CERN-LHCC-2018-027), section 9",
+                    "journal": "LHCb-PUB-2018-009",
+                    "arxiv": "1808.08865",
+                    "year": 2018,
+                    "url": "https://arxiv.org/abs/1808.08865",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["LHCb Upgrade II physics case §9.1.4: search for Pc+→χc1,2 p by amplitude analyses of Λb0→χc1,2 pK− (arXiv:1808.08865)"],
+                "confidence": "high",
+                "note": "The paper calls the observation 'an initial stage' of testing whether Pc(4450)+ is a rescattering effect at the χc1p threshold; no χc1p resonance study published. Run 1 only. PDG 2026: χcJ p is not expected to bind."
+              },
+              {
+                "id": "lhcb-12",
+                "parent": "Λ_b^0",
+                "final": "χ_{c2} p K^−",
+                "status": "decay_seen",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of the decays Λb0→χc1pK− and Λb0→χc2pK−",
+                    "journal": "Phys. Rev. Lett. 119 (2017) 062001",
+                    "arxiv": "1704.07900",
+                    "year": 2017,
+                    "url": "https://arxiv.org/abs/1704.07900",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Physics case for an LHCb Upgrade II (CERN-LHCC-2018-027), section 9",
+                    "journal": "LHCb-PUB-2018-009",
+                    "arxiv": "1808.08865",
+                    "year": 2018,
+                    "url": "https://arxiv.org/abs/1808.08865",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["LHCb Upgrade II physics case §9.1.4 (arXiv:1808.08865)"],
+                "confidence": "high",
+                "note": "As χc1 p K−. Run 1 only."
+              }
+            ]
+          },
+          {
+            "system": "Σ_c ~D · Λ_c ~D_{(s)}",
+            "channels": [
+              {
+                "id": "lhcb-08",
+                "parent": "Λ_b^0",
+                "final": "Λ_c^+ D_s^− K^+ K^−",
+                "status": "searched",
+                "experiment": "LHCb",
+                "states": ["Pcs(4338)0 and Pcs(4459)0 searched for"],
+                "significance": "no evidence; production ratios relative to Λc+D−s < 0.12 (Pcs(4338)0) and < 0.20 (Pcs(4459)0) at 95% CL",
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "First observation of the Λb0→Λc+D−sK+K− decay and search for pentaquarks in the Λc+D−s system",
+                    "journal": "Phys. Rev. D 112 (2025) 052013",
+                    "arxiv": "2507.10713",
+                    "year": 2025,
+                    "url": "https://arxiv.org/abs/2507.10713",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "high",
+                "note": "Open-charm decay mode of the strange pentaquarks; small sample (6 fb-1). Λc+D−s is named as a strange-pentaquark channel in the Upgrade II physics case (arXiv:1808.08865, §9.2.1)."
+              },
+              {
+                "id": "lhcb-14",
+                "parent": "Λ_b^0",
+                "final": "Λ_c^+ ~D^0 K^−",
+                "status": "decay_seen",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of Λb0→Λc+D̄(*)0K− and Λb0→Λc+D*−s decays",
+                    "journal": "Eur. Phys. J. C 84 (2024) 575",
+                    "arxiv": "2311.14088",
+                    "year": 2023,
+                    "url": "https://arxiv.org/abs/2311.14088",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "high",
+                "note": "Observed in 5.4 fb-1 at 13 TeV; the paper says the branching fractions 'provide the normalization for future pentaquark searches' in these channels. PDG 2026: Pc+→Λc+D̄(*)0 is a channel to explore; 'larger data samples are needed to probe for Pc+ signals'."
+              },
+              {
+                "id": "lhcb-15",
+                "parent": "Λ_b^0",
+                "final": "Λ_c^+ ~D^{*0} K^−",
+                "status": "decay_seen",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of Λb0→Λc+D̄(*)0K− and Λb0→Λc+D*−s decays",
+                    "journal": "Eur. Phys. J. C 84 (2024) 575",
+                    "arxiv": "2311.14088",
+                    "year": 2023,
+                    "url": "https://arxiv.org/abs/2311.14088",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Pan, Liu, Geng, Phys. Rev. D 108 (2023) 114022 (arXiv:2309.12050): some pentaquark molecules observable in Λb→D̄*ΛcK", "PDG 2026: in one molecular model Pc(4312)+ decays are dominated by Λc+D̄*0"],
+                "confidence": "high",
+                "note": "D̄*0 is partially reconstructed (π0 or γ not reconstructed). Same paper and PDG note as Λc+D̄0K−. An analysis by the Vilnius LHCb group is in preparation (their public talk of 2 Dec 2026), not published."
+              },
+              {
+                "id": "lhcb-16",
+                "parent": "Λ_b^0",
+                "final": "Σ_c^{(*)++} D^{(*)−} K^−",
+                "status": "decay_seen",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "First observation of Λb0→Σc(*)++D(*)−K− decays",
+                    "journal": "Phys. Rev. D 110 (2024) L031104",
+                    "arxiv": "2404.19510",
+                    "year": 2024,
+                    "url": "https://arxiv.org/abs/2404.19510",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Kuang et al., Eur. Phys. J. C 80 (2020) 433 (arXiv:2002.11959): measure Λb→D̄ΣcK− and Λb→D̄*ΣcK−", "Upgrade II physics case §9.2.1: Pc+→D*−Σc++ (arXiv:1808.08865)"],
+                "confidence": "high",
+                "note": "Four modes observed (6 fb-1): Σc++D−K−, Σc*++D−K−, Σc++D*−K−, Σc*++D*−K−. The paper: 'these initial observations mark the beginning of pentaquark searches in these modes'. Could be split into four cells."
+              },
+              {
+                "id": "lhcb-21",
+                "parent": "Λ_b^0",
+                "final": "Σ_c^+ ~D^0 K^−",
+                "status": "unexplored",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "theory: Kuang, Dai, Kang, Yao",
+                    "title": "Pole analysis on the hadron spectroscopy of Λb→J/ΨpK−",
+                    "journal": "Eur. Phys. J. C 80 (2020) 433",
+                    "arxiv": "2002.11959",
+                    "year": 2020,
+                    "url": "https://arxiv.org/abs/2002.11959",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Kuang, Dai, Kang, Yao, Eur. Phys. J. C 80 (2020) 433: 'the future experimental measurement of the decays of Λb→D̄ΣcK− and Λb→D̄*ΣcK− would further help to study the nature of these resonances'", "PDG 2026: Pc(4312)+ peaks right below the Σc+D̄0 threshold; molecular reading"],
+                "confidence": "medium",
+                "note": "The isospin partner of the observed Σc++D−K−. Σc+→Λc+π0 needs a π0; no publication of the decay found. An analysis by the Vilnius LHCb group is in preparation (their public talk of 2 Dec 2026), not published: the status changes when it is."
+              },
+              {
+                "id": "lhcb-22",
+                "parent": "Λ_b^0",
+                "final": "Σ_c^+ ~D^{*0} K^−",
+                "status": "unexplored",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "theory: Kuang, Dai, Kang, Yao",
+                    "title": "Pole analysis on the hadron spectroscopy of Λb→J/ΨpK−",
+                    "journal": "Eur. Phys. J. C 80 (2020) 433",
+                    "arxiv": "2002.11959",
+                    "year": 2020,
+                    "url": "https://arxiv.org/abs/2002.11959",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Kuang, Dai, Kang, Yao, Eur. Phys. J. C 80 (2020) 433: 'the future experimental measurement of the decays of Λb→D̄ΣcK− and Λb→D̄*ΣcK− would further help to study the nature of these resonances'", "PDG 2026: Pc(4440)+ and Pc(4457)+ lie below the Σc+D̄*0 threshold"],
+                "confidence": "medium",
+                "note": "Two unreconstructed neutrals (π0 from Σc+, π0/γ from D̄*0). No publication of the decay found."
+              },
+              {
+                "id": "lhcb-23",
+                "parent": "Λ_b^0",
+                "final": "Λ_c^+ D^− ~K^{*0}",
+                "status": "unexplored",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Physics case for an LHCb Upgrade II (CERN-LHCC-2018-027), section 9",
+                    "journal": "LHCb-PUB-2018-009",
+                    "arxiv": "1808.08865",
+                    "year": 2018,
+                    "url": "https://arxiv.org/abs/1808.08865",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["LHCb Upgrade II physics case §9.2.1: search for the neutral (I3 = −1/2) pentaquark partner in Λb0→Λc+D−K̄*0, resonances in the Λc+D− subsystem"],
+                "confidence": "medium",
+                "note": "Efficiency about 50 times lower than Λb0→J/ψpK− (Upgrade II estimate). No publication of the decay found. The source prints the kaon as K̄*0 (arXiv:1808.08865, §9.2.1)."
+              }
+            ]
+          },
+          {
+            "system": "J/ψ Λ",
+            "channels": [
+              {
+                "id": "lhcb-02",
+                "parent": "B^−",
+                "final": "J/ψ Λ ~p",
+                "status": "observed",
+                "experiment": "LHCb",
+                "states": ["Pcs(4338)0 = P_cc̄s(4338)0 (PDG) = P_ψs^Λ(4338)0 (LHCb)"],
+                "significance": "statistical significance exceeding 15σ (Wilks, paper); PDG 2026: > 14σ. J = 1/2, negative parity preferred. M = 4338.2 ± 0.7 ± 0.4 MeV, Γ = 7.0 ± 1.2 ± 1.3 MeV",
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of a J/ψΛ resonance consistent with a strange pentaquark candidate in B−→J/ψΛp̄ decays",
+                    "journal": "Phys. Rev. Lett. 131 (2023) 031901",
+                    "arxiv": "2210.10346",
+                    "year": 2022,
+                    "url": "https://arxiv.org/abs/2210.10346",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "high",
+                "note": "First pentaquark candidate with strangeness observed at > 5σ; about 4400 (PDG: 4620 ± 70) signal decays, 9 fb-1. Mass at the Ξc D̄ threshold."
+              },
+              {
+                "id": "lhcb-03",
+                "parent": "Ξ_b^−",
+                "final": "J/ψ Λ K^−",
+                "status": "evidence",
+                "experiment": "LHCb",
+                "states": ["Pcs(4459)0 = P_cc̄s(4459)0 (PDG) = P_ψs^Λ(4459)0 (LHCb)"],
+                "significance": "3.1σ including systematic uncertainties and look-elsewhere effect; M = 4458.8 ± 2.9 +4.7−1.1 MeV, Γ = 17.3 ± 6.5 +8.0−5.7 MeV",
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Evidence of a J/ψΛ structure and observation of excited Ξ− states in the Ξb−→J/ψΛK− decay",
+                    "journal": "Sci. Bull. 66 (2021) 1391",
+                    "arxiv": "2012.10380",
+                    "year": 2020,
+                    "url": "https://arxiv.org/abs/2012.10380",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "Particle Data Group (M. Karliner, T. Skwarnicki)",
+                    "title": "83. Pentaquarks (revised November 2025)",
+                    "journal": "Int. J. Mod. Phys. A 41, 2630011 (2026)",
+                    "arxiv": null,
+                    "year": 2026,
+                    "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-pentaquarks.pdf",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": [],
+                "confidence": "high",
+                "note": "Evidence for a structure, not an observation; also consistent with two resonances (PDG: 4454.9 and 4467.8 MeV, stat. only). The decay itself was first observed in Run 1 (Phys. Lett. B 772 (2017) 265, arXiv:1701.05274). Proposed as a Pcs search channel before the result: Chen et al., Phys. Rev. C 93 (2016) 065203, arXiv:1510.01803."
+              },
+              {
+                "id": "cms-19",
+                "parent": "Λ_b^0",
+                "final": "J/ψ Λ φ",
+                "status": "decay_seen",
+                "experiment": "CMS",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "CMS",
+                    "title": "Observation of the Λb0→J/ψΛφ decay in proton-proton collisions at √s = 13 TeV",
+                    "journal": "Phys. Lett. B 802 (2020) 135203",
+                    "arxiv": "1911.03789",
+                    "year": 2019,
+                    "url": "https://arxiv.org/abs/1911.03789",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Physics case for an LHCb Upgrade II (CERN-LHCC-2018-027), section 9",
+                    "journal": "LHCb-PUB-2018-009",
+                    "arxiv": "1808.08865",
+                    "year": 2018,
+                    "url": "https://arxiv.org/abs/1808.08865",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["LHCb Upgrade II physics case §9.2.1: 'complementary information can be also achieved by a study of the Λb0→J/ψΛφ decays' (arXiv:1808.08865)"],
+                "confidence": "medium",
+                "note": "The decay is observed by CMS, not reported by LHCb (no LHCb paper on it found). CMS measured a branching-fraction ratio only. Confidence medium: the absence at LHCb rests on the INSPIRE title/abstract search."
+              },
+              {
+                "id": "lhcb-24",
+                "parent": "Λ_b^0",
+                "final": "J/ψ η Λ",
+                "status": "unexplored",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "theory: Feijoo, Magas, Ramos, Oset",
+                    "title": "A hidden-charm S=−1 pentaquark from the decay of Λb into J/ψηΛ states",
+                    "journal": "Eur. Phys. J. C 76 (2016) 446",
+                    "arxiv": "1512.08152",
+                    "year": 2015,
+                    "url": "https://arxiv.org/abs/1512.08152",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Feijoo, Magas, Ramos, Oset, Eur. Phys. J. C 76 (2016) 446"],
+                "confidence": "medium",
+                "note": "Proposed for a strange hidden-charm pentaquark in m(J/ψΛ). No publication of the decay found."
+              },
+              {
+                "id": "lhcb-25",
+                "parent": "Λ_b^0",
+                "final": "J/ψ K^0 Λ",
+                "status": "unexplored",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "theory: Lu, Wang, Xie, Geng, Oset",
+                    "title": "The Λb→J/ψK0Λ reaction and a hidden-charm pentaquark state with strangeness",
+                    "journal": "Phys. Rev. D 93 (2016) 094009",
+                    "arxiv": "1601.00075",
+                    "year": 2016,
+                    "url": "https://arxiv.org/abs/1601.00075",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Lu, Wang, Xie, Geng, Oset, Phys. Rev. D 93 (2016) 094009"],
+                "confidence": "medium",
+                "note": "No publication of the decay found."
+              }
+            ]
+          },
+          {
+            "system": "J/ψ Ξ · η_c Ξ",
+            "channels": [
+              {
+                "id": "lhcb-17",
+                "parent": "Λ_b^0",
+                "final": "J/ψ Ξ^− K^+",
+                "status": "decay_seen",
+                "experiment": "CMS, LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "CMS",
+                    "title": "Observation of the Λb0→J/ψΞ−K+ decay",
+                    "journal": "Eur. Phys. J. C 84 (2024) 1062",
+                    "arxiv": "2401.16303",
+                    "year": 2024,
+                    "url": "https://arxiv.org/abs/2401.16303",
+                    "accessed": "2026-12-14"
+                  },
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of the Λb0→J/ψΞ−K+ and Ξb0→J/ψΞ−π+ decays",
+                    "journal": "Eur. Phys. J. C 85 (2025) 812",
+                    "arxiv": "2501.12779",
+                    "year": 2025,
+                    "url": "https://arxiv.org/abs/2501.12779",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["LHCb itself (arXiv:2501.12779): 'the search for a pentaquark with S = −2 in the J/ψΞ− system is the next natural step'", "Roca, Song, Oset, Eur. Phys. J. C 86 (2026) 100 (arXiv:2509.19840)"],
+                "confidence": "high",
+                "note": "Branching fraction measured (5.4 fb-1); m(J/ψΞ−) shown only for data-simulation comparison; no resonance search yet. First observed by CMS (arXiv:2401.16303, 140 fb-1)."
+              },
+              {
+                "id": "lhcb-18",
+                "parent": "Ξ_b^0",
+                "final": "J/ψ Ξ^− π^+",
+                "status": "decay_seen",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "LHCb",
+                    "title": "Observation of the Λb0→J/ψΞ−K+ and Ξb0→J/ψΞ−π+ decays",
+                    "journal": "Eur. Phys. J. C 85 (2025) 812",
+                    "arxiv": "2501.12779",
+                    "year": 2025,
+                    "url": "https://arxiv.org/abs/2501.12779",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Roca, Song, Oset, Eur. Phys. J. C 86 (2026) 100 (arXiv:2509.19840)"],
+                "confidence": "high",
+                "note": "First observation (5.4 fb-1); no resonance study."
+              },
+              {
+                "id": "lhcb-26",
+                "parent": "Ξ_b^−",
+                "final": "J/ψ Ξ^− φ",
+                "status": "unexplored",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "theory: Marsé-Valera, Magas, Ramos",
+                    "title": "Double strangeness pentaquarks and other exotic hadrons in the Ξb→ΞJ/Ψφ decay",
+                    "journal": "Phys. Rev. D 111 (2025) 054020",
+                    "arxiv": "2410.10682",
+                    "year": 2024,
+                    "url": "https://arxiv.org/abs/2410.10682",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Marsé-Valera, Magas, Ramos, Phys. Rev. D 111 (2025) 054020: Ξb→ΞJ/ψφ to explore double-strangeness hidden-charm pentaquarks"],
+                "confidence": "medium",
+                "note": "Charge state Ξb−→J/ψΞ−φ assumed for LHCb (the paper writes Ξb→ΞJ/ψφ). No publication of the decay found."
+              },
+              {
+                "id": "lhcb-27",
+                "parent": "Ξ_b^0",
+                "final": "η_c η Ξ^0",
+                "status": "unexplored",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "theory: Oset, Roca, Whitehead",
+                    "title": "Production of pentaquarks with hidden charm and double strangeness in Ξb and Ωb decays",
+                    "journal": "Phys. Rev. D 110 (2024) 034016",
+                    "arxiv": "2406.16504",
+                    "year": 2024,
+                    "url": "https://arxiv.org/abs/2406.16504",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Oset, Roca, Whitehead, Phys. Rev. D 110 (2024) 034016"],
+                "confidence": "medium",
+                "note": "The paper finds the signal in this mode two to three orders of magnitude weaker than in Ωb−→K−ηcΞ0. No publication of the decay found."
+              },
+              {
+                "id": "lhcb-28",
+                "parent": "Ω_b^−",
+                "final": "η_c Ξ^0 K^−",
+                "status": "unexplored",
+                "experiment": "LHCb",
+                "states": [],
+                "significance": null,
+                "sources": [
+                  {
+                    "collaboration": "theory: Oset, Roca, Whitehead",
+                    "title": "Production of pentaquarks with hidden charm and double strangeness in Ξb and Ωb decays",
+                    "journal": "Phys. Rev. D 110 (2024) 034016",
+                    "arxiv": "2406.16504",
+                    "year": 2024,
+                    "url": "https://arxiv.org/abs/2406.16504",
+                    "accessed": "2026-12-14"
+                  }
+                ],
+                "proposed_by": ["Oset, Roca, Whitehead, Phys. Rev. D 110 (2024) 034016: a clear resonant P_css signal expected in Ωb−→K−ηcΞ0"],
+                "confidence": "medium",
+                "note": "The only Ωb− channel a source names. LHCb fully reconstructed a Ξ0 for the first time in 2026 (Ξb0→Ξ0J/ψ, arXiv:2609.15251). No publication of this decay found."
+              }
+            ]
+          }
+        ],
+        "not_listed": [
+          {
+            "decay": "Λ_b^0 → J/ψ π^+ π^− p K^−",
+            "why": "Observed (LHCb, arXiv:1603.06961), but its branching fraction includes Λb0→ψ(2S)pK− (listed) and no source names it as a pentaquark channel: not counted apart."
+          },
+          {
+            "decay": "Λ_b^0 → χ_{c1}(3872) p K^−",
+            "why": "Observed (LHCb, arXiv:1907.00954); χc1(3872) is itself an exotic candidate and no source found names χc1(3872)p as a pentaquark channel."
+          },
+          {
+            "decay": "Λ_b^0 → χ_{c2} p π^−",
+            "why": "Evidence only (LHCb, arXiv:2103.04949), not an observation."
+          },
+          { "decay": "B^+ → J/ψ p ~p π^+", "why": "Searched for, not observed (LHCb, arXiv:1306.4489)." },
+          {
+            "decay": "two-body decays (Λb0→J/ψΛ, Λb0→Λc+Ds−, …) and Λc+Λ̄c− modes",
+            "why": "No charmonium-baryon or charmed-baryon-anticharm-meson pair apart from the whole final state."
+          }
+        ]
+      }
+    }
+  },
+  "params": {
+    "pitch": [1.9, 2.15],
+    "width": 0.8,
+    "heights": { "observed": 1.6, "evidence": 1.05, "searched": 0.45, "decay_seen": 0.22 },
+    "colors": {
+      "observed": "#ffffff",
+      "evidence": "#cfe2ff",
+      "searched": "#7fa9ff",
+      "decay_seen": "#8fb6ff",
+      "unexplored": "#9cc4ff"
+    },
+    "timing": { "field": 1.8, "known": 1.5, "searched": 4.4, "open": 6.2 },
+    "size": 0.5,
+    "alpha": 0.62,
+    "shade": 0.35,
+    "edge": 0.6,
+    "stagger": 0.5,
+    "dim": { "decay_seen": 0.62 },
+    "key": [0.45, 0.6, 0.66],
+    "from": null
+  },
+  "looks": {
+    "tower": { "shade": "$shade", "edge": "$edge", "key": "$key" }
+  },
+  "parts": [
+    {
+      "id": "field",
+      "role": "principle",
+      "form": "tower-field",
+      "look": "tower",
+      "rows": "table.families",
+      "items": "channels",
+      "class": "status",
+      "heights": "$heights",
+      "colors": "$colors",
+      "dim": "$dim",
+      "dashed": ["unexplored"],
+      "pitch": "$pitch",
+      "stagger": "$stagger",
+      "width": "$width",
+      "size": "$size",
+      "alpha": "$alpha",
+      "from": "$from"
+    }
+  ],
+  "steps": {
+    "0": { "show": "none", "fade": 1, "ease": "smooth" },
+    "1": {
+      "show": "all",
+      "hold": 0.9,
+      "timeline": [
+        {
+          "at": 0,
+          "show": "field",
+          "over": "$timing.field",
+          "labels": {
+            "lag": { "mul": ["$timing.field", 0.6] },
+            "over": 0.8
+          },
+          "note": "the tiles land; the rows' names and the legend come up"
+        },
+        {
+          "at": "$timing.known",
+          "show": "field.where(class=observed|evidence)",
+          "over": 1.5,
+          "stagger": 0.55,
+          "name": "known",
+          "labels": { "lag": 0.6, "over": 1 },
+          "note": "Λb⁰ → J/ψ p K⁻ first, one by one"
+        },
+        {
+          "at": "$timing.searched",
+          "show": "field.where(class=searched)",
+          "over": 1.5,
+          "stagger": 0.14,
+          "name": "searched",
+          "labels": { "lag": 0.6, "over": 1 }
+        },
+        {
+          "at": "$timing.open",
+          "show": "field.where(class=decay_seen|unexplored)",
+          "over": 1.5,
+          "stagger": 0.14,
+          "name": "open",
+          "tile": [0.5, 1.25],
+          "labels": { "lag": 0.6, "over": 1.4 },
+          "note": "the open field's tiles are faint until its turn, then they stand out"
+        }
+      ]
+    }
+  },
+  "labels": [
+    {
+      "each": "field.rows",
+      "text": "{system}",
+      "markup": "scripts",
+      "side": "left",
+      "rise-with": "field",
+      "style": { "font-size": "0.74rem", "font-weight": 600, "color": "#fff" }
+    },
+    {
+      "each": "field",
+      "text": "{parent} →<br>{final}",
+      "class": "{status}",
+      "markup": "scripts",
+      "side": "below",
+      "rise-with": "field",
+      "style": { "font-size": "0.64rem", "color": "#cfe2ff" },
+      "styles": {
+        "observed": { "font-size": "0.74rem", "color": "#fff", "font-weight": 600 },
+        "evidence": { "font-size": "0.68rem", "color": "#e6efff" },
+        "decay_seen": { "color": "#9cc4ff" },
+        "unexplored": { "color": "#9cc4ff" }
+      }
+    },
+    {
+      "legend": {
+        "entries": [
+          {
+            "class": "observed",
+            "text": "state observed",
+            "style": { "color": "#fff" },
+            "swatch": { "background": "#fff", "height": "1.0rem", "vertical-align": "-0.1rem" }
+          },
+          {
+            "class": "evidence",
+            "text": "evidence",
+            "style": { "color": "#e6efff" },
+            "swatch": { "background": "#cfe2ff", "height": "0.8rem" }
+          },
+          {
+            "class": "searched",
+            "text": "searched, no signal",
+            "swatch": { "background": "#7fa9ff", "border-color": "#7fa9ff" }
+          },
+          {
+            "class": "decay_seen",
+            "text": "decay seen, no search published",
+            "swatch": { "background": "rgba(143, 182, 255, 0.45)", "height": "0.34rem", "vertical-align": "0" }
+          },
+          {
+            "class": "unexplored",
+            "text": "proposed, decay not yet published",
+            "swatch": { "border-style": "dashed", "background": "none", "height": "0.34rem", "vertical-align": "0" }
+          }
+        ],
+        "note": "height and colour: status on {table.as_of|date}<br>sources: LHCb, CMS, PDG 2026, proposals in print"
+      },
+      "rise-with": "field"
+    }
+  ],
+  "presets": {
+    "look": {
+      "at": [-0.75, 0, 1.45],
+      "dist": 12.8,
+      "yaw": 8,
+      "pitch": 52,
+      "note": "the whole field from above its front: every tile and the place for its label under it in view (the front row's labels end 5 % above the frame's bottom), the known channels (at the left of each row) not hiding the row behind"
+    },
+    "drift": {
+      "at": [-0.75, 0, 1.45],
+      "dist": 12.8,
+      "yaw": 8,
+      "pitch": 52,
+      "path": [
+        [
+          0,
+          { "dist": 13.1, "yaw": 4, "pitch": 54 }
+        ],
+        [
+          45,
+          { "dist": 12.6, "yaw": 13, "pitch": 50 }
+        ],
+        [
+          100,
+          { "dist": 13, "yaw": 4, "pitch": 53 }
+        ],
+        [
+          160,
+          { "dist": 12.7, "yaw": 12, "pitch": 51 }
+        ],
+        [
+          230,
+          { "dist": 12.8, "yaw": 8, "pitch": 52 }
+        ]
+      ],
+      "note": "a slow sweep of a few degrees to and fro over the field, for as long as a slide talks over it; the labels follow their tiles"
+    }
+  },
+  "budget": {
+    "grains": 105000,
+    "drawCalls": 1,
+    "frameMs": { "weak": 3, "strong": 3 },
+    "notes": "About 105 000 grains at tier 0 and tier 1; a weaker tier draws its budget's share of them (60 000, 30 000). One draw call, no texture."
+  },
+  "defaultStep": 1,
+  "targets": ["stage"]
+}

@@ -1,0 +1,158 @@
+# pentaquark-channels: the b-hadron decay channels in which hidden-charm pentaquarks are, or could be, searched for,
+# as a field of towers. One tower a channel; its height and colour say its STATUS and nothing else:
+#
+#   observed     a pentaquark candidate observed in the channel            tall, white
+#   evidence     evidence (3 to 5σ)                                        middle, pale blue
+#   searched     a published search found no significant signal            low, blue
+#   decay_seen   the decay is observed, no pentaquark search published     a low step, dim
+#   unexplored   proposed in print, the decay itself not yet published     an empty dashed tile, grains stirring
+#                                                                          just over it (lower than any step)
+#
+# The channels, their status and the source of each are input/channels.json (researched on 14 Dec 2026 from LHCb's
+# papers, the PDG's 2026 pentaquark review and the papers that propose the open channels; the talks' facts bank holds
+# the claims). Rows are the system a state would show in (J/ψ p; another charmonium with a proton; an open-charm pair;
+# J/ψ Λ; J/ψ Ξ or ηc Ξ), a row's channels in the order of their status. 1.0.0 was a hand-written builder; 1.0.1 is
+# this spec and draws the same grains bit for bit (`rng: shared`, form tower-field, look tower, motion rise).
+#
+# The object: { type: pentaquark-channels, name, pos, pitch?: [1.9, 2.15] (units between towers, between rows: room
+# for a label under each tile), stagger?: 0.5 (every second row this share of a step to the right), width?: 0.8 (a
+# tower's side), heights?: { observed: 1.6, evidence: 1.05, searched: 0.45, decay_seen: 0.22 } (low enough that a
+# tower does not stand over the label of the row behind), colors?, dim?: { decay_seen: 0.62 } (a status's share of
+# its colour's light), from?: [x, y, z] (where the grains come from as the field appears, the object's frame: a deck
+# puts it where its schematic's output box is on screen), timing?: { field: 1.8, known: 1.5, searched: 4.4, open: 6.2 }
+# (s after the step: the tiles are down, the known towers start, the searched, the open field), size?: 0.5,
+# alpha?: 0.62, shade?: 0.35, edge?: 0.6, key?: [0.45, 0.6, 0.66], seed?: 7 }
+# Steps: 0 hidden; 1 the field appears and plays its order: tiles, then the channels with a state observed or with
+# evidence (Λb⁰ → J/ψ p K⁻ first), then the searched ones, then everything still open. Every arrival at step 1 plays
+# the order (about 11 s), also a slide opened at its last click or stepped back to.
+# Anchors (pins, for <VisualLabels> and <PentaquarkChannelLabels>): `<id>` at each tile's front edge, `row-<k>` at the
+# left of each row. The pin event also carries `levels` { field, known, searched, open, ids: { <id> } } (0..1), so
+# each label comes up with its own tower. Generated from this file by `visuals compile pentaquark-channels`:
+# scene.json, scene.lock.json, visual.json (do not edit those by hand).
+spec: 1
+id: pentaquark-channels
+version: 1.0.1
+title: "The b-hadron decay channels in which hidden-charm pentaquarks are, or could be, searched for: a field of towers, height and colour by status"
+licence: "The table is compiled from published results and proposals (each channel's sources are in input/channels.json); nothing to license. A deck that shows it says what height and colour mean (the status classes) and the date."
+credit: "Channels and their status: publications of LHCb and CMS, the Particle Data Group's 2026 review of pentaquarks and the papers that propose the open channels, as of 14 Dec 2026"
+type: pentaquark-channels
+name: channels
+seed: 7
+rng: shared
+thin: { ref: 105000, power: 1 }   # 1.0.0: a weaker tier draws its budget's share of the field's ~105 000 grains
+
+inputs:
+  table:
+    path: input/channels.json
+    sha256: f4a325f213988875f1f2666d01c41c5f6ae55236f30ebe8484b759c9aa14f7c1
+    licence: "facts from published papers; the compilation is this project's"
+    provenance: "Compiled on 14 Dec 2026 for LPPM's slide 10 (the owner: a heatmap of possible pentaquark channels where the AUGUSTAS schematic's output is): 27 b-hadron decay channels from LHCb's and CMS's papers, the PDG's 2026 pentaquark review (Karliner, Skwarnicki) and the papers that propose the open channels, each with its sources, a confidence and a note. Status classes: observed (a candidate at 5σ or more), evidence (3 to 5σ), searched (a published search, no significant signal), decay_seen (the decay observed, no pentaquark search published), unexplored (no publication of the decay found; a published source names the channel). Absence was checked against the INSPIRE list of LHCb papers, the PDG review and web searches, and, in the review before the release, against a title scan of INSPIRE's published papers of LHCb, CMS, ATLAS, Belle, Belle II, CDF and D0 for 2012-2026 (two channels came in by it); conference notes and unpublished preprints were not checked. The table's `not_listed` names the decays considered and left out, each with the reason. The claims are in the talks' facts bank (lhcb-pentaquark-channels-observed, -evidence, -searched and the facts they cite)."
+
+params:
+  pitch: [1.9, 2.15]
+  width: 0.8
+  heights: { observed: 1.6, evidence: 1.05, searched: 0.45, decay_seen: 0.22 }
+  colors: { observed: '#ffffff', evidence: '#cfe2ff', searched: '#7fa9ff', decay_seen: '#8fb6ff', unexplored: '#9cc4ff' }
+  timing: { field: 1.8, known: 1.5, searched: 4.4, open: 6.2 }
+  size: 0.5
+  alpha: 0.62
+  shade: 0.35
+  edge: 0.6
+  stagger: 0.5
+  dim: { decay_seen: 0.62 }
+  key: [0.45, 0.6, 0.66]
+  from: null          # where the tiles' grains fly in from; none: right of the field, 2 up
+
+looks:
+  tower: { shade: $shade, edge: $edge, key: $key }
+
+parts:
+  - id: field
+    role: principle
+    form: tower-field
+    look: tower
+    rows: table.families
+    items: channels
+    class: status
+    heights: $heights
+    colors: $colors
+    dim: $dim
+    dashed: [unexplored]
+    pitch: $pitch
+    stagger: $stagger
+    width: $width
+    size: $size
+    alpha: $alpha
+    from: $from
+
+steps:
+  0: { show: none, fade: 1.0, ease: smooth }
+  1:
+    show: all
+    hold: 0.9       # busy until the last labels are up: 2.4 s after the last tower starts
+    timeline:
+      - { at: 0, show: field, over: $timing.field, labels: { lag: { mul: [$timing.field, 0.6] }, over: 0.8 }, note: "the tiles land; the rows' names and the legend come up" }
+      - { at: $timing.known, show: field.where(class=observed|evidence), over: 1.5, stagger: 0.55, name: known, labels: { lag: 0.6, over: 1.0 }, note: 'Λb⁰ → J/ψ p K⁻ first, one by one' }
+      - { at: $timing.searched, show: field.where(class=searched), over: 1.5, stagger: 0.14, name: searched, labels: { lag: 0.6, over: 1.0 } }
+      - { at: $timing.open, show: field.where(class=decay_seen|unexplored), over: 1.5, stagger: 0.14, name: open, tile: [0.5, 1.25], labels: { lag: 0.6, over: 1.4 }, note: "the open field's tiles are faint until its turn, then they stand out" }
+
+labels:
+  - each: field.rows
+    text: '{system}'
+    markup: scripts
+    side: left
+    rise-with: field
+    style: { font-size: 0.74rem, font-weight: 600, color: '#fff' }
+  - each: field
+    text: '{parent} →<br>{final}'
+    class: '{status}'
+    markup: scripts
+    side: below
+    rise-with: field
+    style: { font-size: 0.64rem, color: '#cfe2ff' }
+    styles:
+      observed: { font-size: 0.74rem, color: '#fff', font-weight: 600 }
+      evidence: { font-size: 0.68rem, color: '#e6efff' }
+      decay_seen: { color: '#9cc4ff' }
+      unexplored: { color: '#9cc4ff' }
+  - legend:
+      entries:
+        - { class: observed, text: state observed, style: { color: '#fff' }, swatch: { background: '#fff', height: 1.0rem, vertical-align: -0.1rem } }
+        - { class: evidence, text: evidence, style: { color: '#e6efff' }, swatch: { background: '#cfe2ff', height: 0.8rem } }
+        - { class: searched, text: 'searched, no signal', swatch: { background: '#7fa9ff', border-color: '#7fa9ff' } }
+        - { class: decay_seen, text: 'decay seen, no search published', swatch: { background: 'rgba(143, 182, 255, 0.45)', height: 0.34rem, vertical-align: '0' } }
+        - { class: unexplored, text: 'proposed, decay not yet published', swatch: { border-style: dashed, background: none, height: 0.34rem, vertical-align: '0' } }
+      note: 'height and colour: status on {table.as_of|date}<br>sources: LHCb, CMS, PDG 2026, proposals in print'
+    rise-with: field
+
+presets:
+  look:
+    at: [-0.75, 0.0, 1.45]
+    dist: 12.8
+    yaw: 8
+    pitch: 52
+    note: "the whole field from above its front: every tile and the place for its label under it in view (the front row's labels end 5 % above the frame's bottom), the known channels (at the left of each row) not hiding the row behind"
+  drift:
+    at: [-0.75, 0.0, 1.45]
+    dist: 12.8
+    yaw: 8
+    pitch: 52
+    path:
+      - [0, { dist: 13.1, yaw: 4, pitch: 54 }]
+      - [45, { dist: 12.6, yaw: 13, pitch: 50 }]
+      - [100, { dist: 13.0, yaw: 4, pitch: 53 }]
+      - [160, { dist: 12.7, yaw: 12, pitch: 51 }]
+      - [230, { dist: 12.8, yaw: 8, pitch: 52 }]
+    note: "a slow sweep of a few degrees to and fro over the field, for as long as a slide talks over it; the labels follow their tiles"
+
+budget:
+  grains: 105000
+  drawCalls: 1
+  frameMs: { weak: 3, strong: 3 }
+  notes: "About 105 000 grains at tier 0 and tier 1; a weaker tier draws its budget's share of them (60 000, 30 000). One draw call, no texture."
+
+usedBy:
+  - talk: 2026_12_21_LPPM
+    branch: talk/lppm
+    how: "slide 10, at the AUGUSTAS schematic's output; talk on 21 Dec 2026"
+    pin: "slidev-videos#v1.0.0-rc.8"
