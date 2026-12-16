@@ -25,7 +25,7 @@ import { setStep, setSteps, stepOf, hasStep, onStep, setStepLater, tickSteps, st
 import { twinkleUniform, twinkleAt } from './stage/twinkle.js';
 import { OFF, eventLatch } from './stage/events.js';
 import { whenEntered } from './stage/slide-hooks.js';
-import { createMusic, music, musicClock, equalPower } from './stage/soundtrack.js';
+import { createMusic, music, musicClock, musicVoiceAt, musicLatency, equalPower } from './stage/soundtrack.js';
 import { soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel } from './stage/sound-level.js';
 import { installMasterSound, masterKey, mediaVolume, outputText } from './stage/master-sound.js';
 import { recordedOf, layerNow, slaveRate } from './stage/recorded.js';
@@ -78,7 +78,7 @@ export {
   formatCount, countLang,
   setStep, setSteps, stepOf, hasStep, onStep, setStepLater, tickSteps, stepWaiting, stepper, worldTime,
   twinkleUniform, twinkleAt, OFF, eventLatch, whenEntered,
-  createMusic, music, musicClock, equalPower, soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel, installMasterSound, masterKey, mediaVolume, outputText,
+  createMusic, music, musicClock, musicVoiceAt, musicLatency, equalPower, soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel, installMasterSound, masterKey, mediaVolume, outputText,
   recordedOf, layerNow, slaveRate, createWatchdog, WATCHDOG, createFrameGuard, GUARD, PICTURE_BLEND, LAYER_SAMPLES, claimRest, restClaimed, GRAIN_BUDGET, grainsOf, litGrains, slideSteps,
   GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry,
   setStageGate, whenGateOpen,

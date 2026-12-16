@@ -21,6 +21,8 @@
 //   musicClock(src?)                     → seconds into the playing track (the current
 //                                          one, or the playing track whose path holds src),
 //                                          null when none plays
+//   music.voiceAt(src, s)                → the effects context's time at which a Web Audio voice started sounds
+//                                          on s seconds of src (its output delay taken off: music.musicLatency())
 //   music.accent(src, at, { level, call }) → cancel(): at `at` seconds of src, its level
 //                                          set (on the context's clock) and/or call() run
 //
@@ -29,7 +31,7 @@
 // A fade steps the element's volume on a 30 ms timer along equalPower. Without a running
 // context (or before a gesture made it) the element's own time stands in for the clock.
 import { shared } from './shared.js';
-import { warmAudio } from './sound.js';
+import { warmAudio, effectsContext } from './sound.js';
 import { soundLevel } from './sound-level.js';
 import { masterInstalled } from './master-sound.js';
 
@@ -54,6 +56,56 @@ export function equalPower(from, to, n = FADE_POINTS) {
 // the context time at which the track was at its 0 s
 export const anchorOf = (ctxNow, mediaT) => ctxNow - mediaT;
 export const needsReanchor = (clockT, mediaT, tol = REANCHOR) => Math.abs(clockT - mediaT) > tol;
+
+// (rc.10) A track's clock: the context's time less an anchor, the anchor read off the element. An element's currentTime
+// is what it plays out now (Chromium counts its output's delay in), but read on the main thread it jitters by tens of
+// ms, and while its output starts, after `playing`, it crawls and then catches up. Up to rc.9 the anchor was one
+// reading, the first after `playing`, and was taken again only when 0.3 s off: in Chromium the clock then ran 87-106 ms
+// ahead of the element and of its sound for the whole track (LPPM's finale, 16 Dec 2026: a Web Audio boom on it came
+// 33-39 ms early, the context's own output delay making up the rest). Now the anchor is the median of the readings over
+// the last CLOCK_WINDOW s (those of the first CLOCK_SETTLE s after `playing` only while there are no others); for
+// CLOCK_FREE s it follows them at once, after that it moves at most CLOCK_SLEW s a second (the clock runs at 98-102 %:
+// smooth for the world on `clock: music`, never back), and a reading more than REANCHOR off (a seek, a stall) is taken
+// at once. read(now, e): now the context's time, e the element's; reset(now): from `playing`.
+export const CLOCK_WINDOW = 2;
+export const CLOCK_SETTLE = 0.3;
+export const CLOCK_FREE = 1.5;
+export const CLOCK_SLEW = 0.02;
+const median = (xs) => { const a = [...xs].sort((x, y) => x - y), n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; };
+export function trackClock() {
+  let reads = [], lastE = null, since = null, anchor = null, at = null;
+  return {
+    reset(now = null) { reads = []; lastE = null; anchor = null; at = null; since = now; },
+    read(now, e) {
+      if (since == null) since = now;
+      if (e !== lastE || !reads.length) { lastE = e; reads.push([now, now - e]); }
+      while (reads.length > 1 && reads[0][0] < now - CLOCK_WINDOW) reads.shift();
+      let use = reads.filter((r) => r[0] >= since + CLOCK_SETTLE);
+      if (use.length < 3) use = reads;
+      const target = median(use.map((r) => r[1]));
+      if (anchor == null || now - since < CLOCK_FREE || Math.abs(target - anchor) > REANCHOR) anchor = target;
+      else { const k = Math.max(0, now - at) * CLOCK_SLEW; anchor += Math.max(-k, Math.min(k, target - anchor)); }
+      at = now;
+      if (needsReanchor(now - anchor, e)) { reads = [[now, now - e]]; anchor = now - e; }
+      return now - anchor;
+    },
+  };
+}
+
+// (rc.10) The delay from a context's currentTime to its sound leaving the machine: baseLatency + outputLatency where the
+// browser reports them (Chromium, Firefox), else currentTime less the output timestamp's contextTime (Safari), else 0.
+// Anything outside 0..0.5 s is not believed (0). It changes with the output (an HDMI plugged): read it when needed.
+export const OUTPUT_DELAY_MAX = 0.5;
+export function outputDelay(c) {
+  if (!c) return 0;
+  const ok = (x) => Number.isFinite(x) && x >= 0 && x <= OUTPUT_DELAY_MAX;
+  const base = ok(c.baseLatency) ? c.baseLatency : 0;
+  if (Number.isFinite(c.outputLatency)) return ok(c.outputLatency) && ok(base + c.outputLatency) ? base + c.outputLatency : 0;
+  let ts = null;
+  try { ts = c.getOutputTimestamp?.(); } catch { /* none */ }
+  if (ts && ts.contextTime > 0) { const d = c.currentTime - ts.contextTime; return ok(d) ? d : 0; }
+  return base;
+}
 
 const later = (fn, ms) => setTimeout(fn, Math.max(0, ms));
 
@@ -98,6 +150,7 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   const tracks = new Map();
   const m = { current: null, pending: null, held: null };
   const ctxOf = () => { const c = context?.(); return c && c.state !== 'closed' ? c : null; };
+  const ctxNow = () => { const c = ctxOf(); return c && c.state === 'running' ? c.currentTime : null; };
   const ampEl = (v) => Math.max(0, Math.min(1, v * elementLevel()));
   // the level sounding now, as written
   const levelNow = (t) => {
@@ -129,7 +182,7 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     a.land = later(land, (a.at - m.musicClock(t.src)) * 1000);
   };
   // the arms waiting for a track to sound, and the accents to move when its time moves
-  const sounding = (t) => { t.started = true; t.anchor = null; for (const f of [...t.waits]) f(); aim(t); };
+  const sounding = (t) => { t.started = true; t.clock.reset(ctxNow()); for (const f of [...t.waits]) f(); aim(t); };
 
   // load: false (rc.8 review) — a track only unlocked, not yet wanted: no file asked for. A later track(src) (a prime,
   // a begin, a slide's load ahead) gives the element its file, preload="auto". A new track takes a spare element
@@ -152,12 +205,14 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       if (load) e.load?.();
       if (e.dataset) e.dataset.stageMusic = '1';   // the master sound control lets the music past 100 %
       if (spare && !load) { e.removeAttribute?.('src'); e.load?.(); }   // the silence it may still play: stopped
-      t = { src, e, level: 1, anchor: null, started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set(),
+      t = { src, e, level: 1, clock: trackClock(), started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set(),
         loaded: load, parked: !load, swapped: false, unlocked: !!spare, priming: false };
       if (spare) sparedAs.set(e, t);
       e.addEventListener?.('playing', () => sounding(t));
-      e.addEventListener?.('seeked', () => { t.anchor = null; aim(t); });
+      e.addEventListener?.('seeked', () => { t.clock.reset(ctxNow()); aim(t); });
       e.addEventListener?.('pause', () => { t.started = false; });
+      // waiting for data (rc.10): its time stands still, the element's own until it plays again
+      e.addEventListener?.('waiting', () => { t.started = false; });
       tracks.set(src, t);
     } else if (load && !t.loaded) {
       t.loaded = true;
@@ -285,7 +340,7 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   };
   m.spares = () => spares.length;
   const retire = (old, ms) => { if (old) m.fade(old, 0, ms, () => old.e.pause()); };
-  const restart = (t, from) => { t.e.currentTime = from; t.anchor = null; t.started = false; };
+  const restart = (t, from) => { t.e.currentTime = from; t.clock.reset(); t.started = false; };
   m.begin = (src, lvl, { fade = 2000, out = 1500 } = {}) => {
     const t = m.track(src), old = m.current;
     if (old && old !== t) retire(old, out);
@@ -307,15 +362,22 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     if (src == null) return m.current;
     return tracks.get(src) || [...tracks.values()].find((t) => t.src.includes(src) && m.playing(t)) || null;
   };
-  // the playing track's time, on the context's clock between the element's coarse updates
-  // (the element's own until its first sample has sounded: no anchor from a silent start)
+  // the playing track's time as it plays out, on the context's clock between the element's jittery readings (trackClock;
+  // the element's own until its first sample has sounded, while it waits for data, and without a running context)
   m.musicClock = (src) => {
     const t = find(src);
     if (!m.playing(t)) return null;
-    const c = ctxOf();
-    if (!c || c.state !== 'running' || !t.started) return t.e.currentTime;
-    if (t.anchor == null || needsReanchor(c.currentTime - t.anchor, t.e.currentTime)) t.anchor = anchorOf(c.currentTime, t.e.currentTime);
-    return c.currentTime - t.anchor;
+    const now = ctxNow();
+    if (now == null || !t.started) return t.e.currentTime;
+    return t.clock.read(now, t.e.currentTime);
+  };
+  // (rc.10) the effects context's output delay (outputDelay), and the context time at which a Web Audio voice started
+  // sounds on `s` seconds of src as it is heard; null when src is not playing or there is no running context
+  m.musicLatency = () => outputDelay(ctxOf());
+  m.voiceAt = (src, s) => {
+    const clock = m.musicClock(src), now = ctxNow();
+    if (clock == null || now == null) return null;
+    return now + (s - clock) - m.musicLatency();
   };
   // at `at` s of src: its level set on the context's clock, and/or call() — once src sounds
   m.accent = (src, at, { level: lvl, call } = {}) => {
@@ -430,6 +492,9 @@ export const music = new Proxy({}, {
   set(_, k, v) { music.current; page.m[k] = v; return true; },
 });
 export const musicClock = (src) => (page.m ? page.m.musicClock(src) : null);
+// (rc.10) for a deck's own Web Audio voice on the music: start it at musicVoiceAt(src, s) to be heard on s seconds of src
+export const musicVoiceAt = (src, s) => (page.m ? page.m.voiceAt(src, s) : null);
+export const musicLatency = () => (page.m ? page.m.musicLatency() : outputDelay(effectsContext()));
 
 // The soundtrack's state, one per window (components/StageSoundtrack.vue): the pages with a live soundtrack, the slide
 // history, the clipAt cues (src → the pages that cue it), and the press listener (installMusicPress).
