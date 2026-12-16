@@ -6,7 +6,7 @@ import { readFileSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LOOKS, PALETTES, resolveLook, resolvePalette, liftGround, definePalette, paletteVars } from '../stage/palette.js';
-import { parseArgs as recordArgs, main as recordMain, glMode, trackClip, clipEntry, embedEntry, arrivesFrom } from '../bin/record.mjs';
+import { parseArgs as recordArgs, main as recordMain, glMode, trackClip, clipEntry, embedEntry, arrivesFrom, worldOf, worldChanged, clickPlan } from '../bin/record.mjs';
 import { parseArgs as safeArgs, main as safeMain, judge, RULES } from '../bin/safe.mjs';
 import { detectBase, normaliseBase, parseSlides, checkSlides, parseSize } from '../bin/lib/record-serve.mjs';
 import { findFlashes } from '../bin/lib/record-flash.mjs';
@@ -210,7 +210,7 @@ test('--skip-clips leaves a clip slide to the clip itself', () => {
   // the first look that sees it playing is up to 100 ms on: example clip_dark read 8.1, not 8.0)
   assert.match(rec, /if \(x && !x\.playing\) rested = x\.t/);
   assert.match(rec, /track\.t - rested <= 0\.15/);
-  assert.match(rec, /if \(seg\.embed\) break/);
+  assert.match(rec, /if \(seg\.embed \|\| \(o\.plateOnly && seg\.skipped && seg\.clip\)\) break/);   // the clip covers the slide's clicks
   assert.match(rec, /\[--skip-clips\]/);
   // a plate-only segment keeps its place in the cut (its file is the plate)
   assert.match(rec, /if \(!s\.skipped && \(s\.file \|\| s\.plate\)\)/);
@@ -353,4 +353,54 @@ test('the broadcast rules flag the kit\'s small source line and kicker', () => {
   assert.equal(by['Inside and large enough'], undefined);
   assert.deepEqual(by['Where the logo goes'], ['corner']);
   assert.deepEqual(judge(state, RULES.hall), []);   // in a hall, 12 px on the slide is allowed
+});
+
+// ---- plates per click and the plate index (E5) ---------------------------------------------------
+test('the recorder\'s plate index options: --plate-index with a plate take, --fingerprint into it, --clicks world', () => {
+  assert.equal(recordArgs(['d', 'o']).plateIndex, null);
+  assert.equal(recordArgs(['d', 'o', '--plate-only', '--plate-index', 'public/plates.json']).plateIndex, 'public/plates.json');
+  assert.equal(recordArgs(['d', 'o', '--plate', '--plate-index', 'x.json']).plateIndex, 'x.json');
+  assert.throws(() => recordArgs(['d', 'o', '--plate-index', 'x.json']), /--plate-index wants --plate or --plate-only/);
+  assert.throws(() => recordArgs(['d', 'o', '--plate-only', '--plate-index']), /--plate-index wants a value/);
+  assert.equal(recordArgs(['d', 'o', '--plate-only', '--plate-index', 'x', '--fingerprint', '9f2c']).fingerprint, '9f2c');
+  assert.deepEqual(recordArgs(['d', 'o', '--plate-only', '--plate-index', 'x', '--fingerprint', '{"4":"a","10":"b"}']).fingerprint, { 4: 'a', 10: 'b' });
+  assert.throws(() => recordArgs(['d', 'o', '--plate-only', '--plate-index', 'x', '--fingerprint', '{"4":1}']), /--fingerprint wants a string, or a map/);
+  assert.throws(() => recordArgs(['d', 'o', '--plate-only', '--plate-index', 'x', '--fingerprint', '{nope']), /--fingerprint wants/);
+  assert.throws(() => recordArgs(['d', 'o', '--plate-only', '--fingerprint', 'a']), /--fingerprint goes into the plate index/);
+  assert.equal(recordArgs(['d', 'o', '--clicks', 'world']).clicks, 'world');
+  const rec = readFileSync(here('../bin/record.mjs'), 'utf8');
+  assert.match(rec, /\[--plate-index public\/plates\.json\] \[--fingerprint F\]/);
+  assert.match(rec, /\[--clicks all\|world\|none\|/);
+});
+
+test('a click has a plate only where the world changes on it; a text-only click none (and no take under --plate-only or --clicks world)', () => {
+  const s = { at: [1, 2, 3], station: 'det', stop: null, steps: { det: 1 }, slide: 10, clicks: 0, frames: 5, elapsed: 3 };
+  assert.equal(worldChanged(s, { ...s, clicks: 1, frames: 9, elapsed: 4 }), false);      // the clock and the click count are not the world
+  assert.equal(worldChanged(s, { ...s, steps: { det: 2 } }), true);                      // a StageSteps click
+  assert.equal(worldChanged(s, { ...s, steps: { det: 1, rings: 1 } }), true);
+  assert.equal(worldChanged(s, { ...s, stop: 'mark' }), true);                           // a stop
+  assert.equal(worldChanged(s, { ...s, at: [1, 2, 4] }), true);
+  assert.equal(worldChanged(s, { ...s, station: 'far' }), true);
+  assert.equal(worldOf(null), null);
+  // plate-only: a world click is filmed as a plate, a text-only one not at all
+  assert.deepEqual(clickPlan({ plate: true, plateOnly: true, clicks: 'all' }, true), { skip: false, plate: true });
+  assert.deepEqual(clickPlan({ plate: true, plateOnly: true, clicks: 'all' }, false), { skip: true, plate: false });
+  // the texted take with plates: a text-only click is filmed for the editor, without a plate
+  assert.deepEqual(clickPlan({ plate: true, plateOnly: false, clicks: 'all' }, false), { skip: false, plate: false });
+  assert.deepEqual(clickPlan({ plate: false, plateOnly: false, clicks: 'all' }, false), { skip: false, plate: false });
+  assert.deepEqual(clickPlan({ plate: false, plateOnly: false, clicks: 'all' }, true), { skip: false, plate: false });
+  // --clicks world: only the clicks that change the world are taken
+  assert.deepEqual(clickPlan({ plate: false, plateOnly: false, clicks: 'world' }, false), { skip: true, plate: false });
+  assert.deepEqual(clickPlan({ plate: true, plateOnly: false, clicks: 'world' }, true), { skip: false, plate: true });
+  // wired: the stage's state before and after the click, the plan, a text-only click logged and listed, a clip slide's clicks not taken for plates
+  const rec = readFileSync(here('../bin/record.mjs'), 'utf8');
+  assert.match(rec, /const before = await stageState\(deck\.page\);\n\s+await deck\.page\.keyboard\.press\('ArrowRight'\);/);
+  assert.match(rec, /plan = clickPlan\(o, worldChanged\(before, await stageState\(deck\.page\)\)\);/);
+  assert.match(rec, /recordSegment\(deck, n, k, o, ff, enc, plateEnc, named, \{ plate: plan\.plate \}\)/);
+  assert.match(rec, /if \(o\.plate && !clip && plate\) platePipe = /);
+  assert.match(rec, /textOnly: true/);
+  assert.match(rec, /if \(seg\.embed \|\| \(o\.plateOnly && seg\.skipped && seg\.clip\)\) break;/);
+  // the index: merged at the end of a take that finished, the old one read before anything is recorded
+  assert.match(rec, /mergePlateIndex\(oldIndex, report\.segments, \{ taken: o\.slides \? parseSlides\(o\.slides, 500\) : null, fingerprint: o\.fingerprint \}\)/);
+  assert.ok(rec.indexOf('const oldIndex = indexPath ? await readIndex(indexPath) : null') < rec.indexOf('await launch('), 'read before the browser launches');
 });

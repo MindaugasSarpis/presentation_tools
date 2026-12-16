@@ -418,6 +418,7 @@ against `canvas.__space`; it moves to the hook.
 | `html[data-stage-layer]` | what stands under the slide, from the first mount on: `world`, `world-floor`, `plate`, `living` or `still` (see [When the world cannot run](#when-the-world-cannot-run)) |
 | `html[data-stage-fallback]` | why the world does not run (`no-webgl2` …, as on the stage root); absent while it runs |
 | `html[data-stage-plate]`, `[data-stage-plate-next]` | this slide's plate: `loading`, `playing`, `paused`, `held` or `none`; the next slide's number once its plate can play, absent until then |
+| `html[data-stage-plate-slide]`, `[data-stage-plate-click]` | whose state `data-stage-plate` is: the slide, and which of its clicks' plates stands (0 its own; see *Plates per click*) |
 
 
 ### Steps
@@ -503,14 +504,23 @@ over. With no gate set, the work starts at once.
 
     slidev-stage-check [deck-dir] [--plugins hadron] [--types beacon] [--tier 0..3] [--json]
     slidev-stage-shots <dist> <out-dir> [options]   # see Headless review
-    slidev-stage-record <dist> <out-dir> [--fps 50] [--slides 2-5] [--plate | --plate-only] [--hold 8]
+    slidev-stage-record <dist> <out-dir> [--fps 50] [--slides 2-5] [--plate | --plate-only] [--plate-index public/plates.json] [--hold 8]
     slidev-stage-safe <dist> [--broadcast] [--json]
 
 `check` validates the space file, the headmatter's `stage:` block and every
 slide's `space:`; run it after editing any. It finds the types the deck
 registers in its `setup/*.{js,ts}` (`registerBuilder('lineup', buildLineup,
 { fields: [...] })` gives the type and its fields), and palettes it defines
-there; `--types` adds names it cannot find. The StagePhoto places the deck
+there. An addon in the headmatter's `addons:` declares the types it registers
+in its own `package.json`, and the check reads them (by the addon's name
+under `node_modules`, from the deck's directory up, `slidev-addon-<name>`
+too, or by its path):
+
+    "slidev-stage": { "types": [{ "type": "globe", "fields": ["pos", "arcs"] }, { "type": "hex-board", "fields": ["pos"], "enterable": true }] }
+
+`fields` defaults to `["pos"]`; `enterable` is the builder's own mark (see
+`camera-inside-form`). The deck's own `setup/` wins a type both name.
+`--types` adds names it still cannot find. The StagePhoto places the deck
 and the pages it pulls in stand up are pose targets too. Each problem names its slide, as
 Slidev counts them, and a code:
 
@@ -526,6 +536,9 @@ Slidev counts them, and a code:
 | `camera-inside-form` | warning: a slide's camera stands inside an object's `radius` (every grain is drawn across the screen). Not for a form a camera is meant to stand in: a `ring`, a type registered `registerBuilder(type, fn, { fields, enterable: true })` (a floor, enveloping strands), or an object with `"enterable": true` |
 | `unknown-key` | warning: a key of `stage:` or of a slide's `space:` that nothing reads |
 | `unknown-component` | warning: a `<Count>` tag, and no `Count` the deck registers itself (in `setup/` or `components/`): the addon's counter is `<StageCount>` |
+| `absolute-look-target` | warning: a station whose `look.target` reads as a place, not as the offset from `pos` it is (the engine adds the two): `pos + target` is more than 30 from `pos`, and the target alone is within 30 of it. LPPM's `lhcb` station, `pos [400, 0, 0]` and `target [400, 0, 0]`: a slide's `at: lhcb` looks at x = 800. The message gives both readings and the offset that would mean the place |
+| `step-left-on` | warning: a form a step put on (`steps:`, `<StageSteps>`, a talk's `<Grains>`) on an earlier slide that no later slide set again, whose station stands more than 30 from where the slide's camera looks at its end (its path's last key, else its last stop, else its pose; a slide without `space:` keeps the slide before's) and nearer to the camera than its far plane (400): it is drawn in that slide's world. Named once per form and the slide that set it, with the later slides it stays on through; set it to 0 where it should go |
+| `addon-types` | warning: an addon's `slidev-stage` declaration the check cannot read (a type without a name, fields that are not a list) |
 | `grain-budget` | warning: a slide lights more grains than its tier carries (600k at tier 0, 320k, 120k, 60k; `--tier`, else `stage.tier`, else 0): the dust (at the deck's `density`), every object no step drives, and the stepped ones (`steps:`, `<StageSteps :set>`, a talk's `<Grains :set>`) whose step is above 0, the heaviest named. A floor: a deck's own type counts only when its object says `grains`, and the `grains:` line after every check names the types it could not count |
 
 Also `duplicate-station`, `missing-look`, `bad-src`, `missing-file`,
@@ -911,7 +924,8 @@ unknown. The stop HUD needs the world and is not measured.
 ### Recording: slidev-stage-record
 
     slidev-stage-record <dist> <out-dir> [--fps 50] [--size 1920x1080] [--slides 2-5]
-                        [--plate | --plate-only] [--hold 8] [--max 40] [--clicks all|none|'{"3":1}']
+                        [--plate | --plate-only] [--plate-index public/plates.json] [--fingerprint F]
+                        [--hold 8] [--max 40] [--clicks all|world|none|'{"3":1}']
                         [--base auto] [--seed 1] [--flash] [--skip-clips] [--cold all|6,9-10]
                         [--gl auto|gpu-nvidia|d3d12|llvmpipe|swiftshader|gl]
                         [--chromium path] [--encoder auto|nvenc|x264]
@@ -934,7 +948,9 @@ from the others by about a level after its first frame).
 | file | |
 | --- | --- |
 | `NN.mp4` | slide NN arriving (1080p50 by default, H.264, BT.709) |
-| `NN-cK.mp4` | the same slide after its K-th click (a stop), for slides with clicks |
+| `NN-cK.mp4` | the same slide after its K-th click (a stop), for slides with clicks; with `--clicks world` only the clicks on which the world changes |
+| `NN-cK-plate.mp4` | with `--plate`: click K's plate, only where the world changes on the click (the stage's steps, pose, stop or station differ before and after it). It begins on the world as it stood at the click before, settled. A click that only brings text in has none (under `--plate-only` no take at all; the edit list names it `textOnly`), and the stage keeps the plate before it |
+| `--plate-index PATH` | with `--plate`: the plate index the stage reads, written to PATH (a deck's `public/plates.json`, committed; see *The plate index*). A take of the whole deck replaces it; a take with `--slides` replaces those slides' entries and keeps the rest. A file at PATH that is not an index stops the take before it starts. `--fingerprint F` goes into each entry of the take: a string, or a JSON map of slide to string (`'{"4":"9f2c"}'`) |
 | `NN-plate.mp4` | with `--plate`: the same frames as the world alone — without the slide's text, the halo, the stop HUD, the scrim, the paper grain or the videos addon's push overlay — for an editor's own type, and for the stage to play under the slide where the world cannot run ([When the world cannot run](#when-the-world-cannot-run)): it draws its scrim and grain over the plate as over the world, so neither is in the plate. `--plate-only` writes the plates alone, half the frames shot. A clip slide has no plate: the clip is the picture itself, and the edit list says so |
 | `index.json` | the edit list: each file's length, when it settled, where the camera stood, its frame hashes, the renderer, flash warnings, the clips it shows or could not record (a clip in the dist by its path there), and the clips ended before it arrived; `hold`, `plateFps` (the plates' rate, the same as `fps`; `null` without plates) and `plateOnly`, for whoever plays the plates. The takes are silent: a clip's `sound` says where it played in the take (`start` and `end` in the take's seconds, `t` the clip's own second at `start`, `muted`, the loudest `volume`, `loop`; `null` when it never played), for laying the source clip's sound back under it |
 
@@ -1109,7 +1125,8 @@ builds for a clip — the deck's own copy first in `slidev dev` or with
 only when there is no release — a URL that errors let go for the next, and a
 slide whose chain is exhausted left on its living still for the session.
 Three are loaded at a time: the slide before, this one, and the next,
-loading unseen at its start. Only a forward step from the slide before
+loading unseen at its start (with the plate index, *Plates per click*: the
+slide before's last plate, this slide's plates, the next's own). Only a forward step from the slide before
 replays a plate's arrival, the flight the recorder filmed; a back-step or a
 jump holds the slide's settled world at once, the plate's last frame (a
 still of the destination beats a flight the audience saw the other way, and
@@ -1120,6 +1137,45 @@ recorder began it on exactly that frame. The stills stay committed: each
 slide's picture for print and export, and the floor where there is no
 network, breathing under the plate that never comes.
 
+**Plates per click.** A slide whose click changes the world (a
+`<StageSteps :clicks>` step, a stop, a pose) has a plate for that click,
+`NN-cK-plate.mp4`, beside its own; a click that brings only text has none.
+The stage plays the plate of the deck's click: the highest click at or below
+it that has one, else the slide's own. A forward click onto a click with a
+plate plays that plate from its start (it begins where the plate before it
+ended); a click that keeps the plate standing changes nothing; a click back,
+or a jump over clicks, holds the plate standing then at its last frame. A
+back-step into a slide lands on its last click and holds that click's plate.
+The slide's click plates load under its own as it arrives; only the current
+one is seen. A click's plate that no URL answers for leaves the one below it.
+Click plates need the plate index: without one the stage asks for none.
+
+**The plate index.** `public/plates.json` (committed: a deploy strips
+`public/videos/`, so it cannot live with the plates), written by
+`slidev-stage-record --plate-index`:
+
+    { "version": 1,
+      "plates": [
+        { "slide": 4,  "click": 0, "file": "04-plate.mp4",    "seconds": 9.6, "fingerprint": "…" },
+        { "slide": 10, "click": 0, "file": "10-plate.mp4",    "seconds": 14,  "fingerprint": "…" },
+        { "slide": 10, "click": 1, "file": "10-c1-plate.mp4", "seconds": 6.2, "fingerprint": "…" } ] }
+
+One entry per plate, in slide then click order: `slide`; `click` (0 the
+slide's own plate, K the K-th click's); `file`, its name under `stage.plates`
+and on the release; `seconds`, its length; `fingerprint`, what the recorder
+was handed for it (`--fingerprint`; `null` when nothing was), for the talks'
+tools to tell a stale plate. A click's entry counts only beside its slide's
+own. With an index the stage asks for the plates it lists and no other: a
+slide it does not list (a clip slide, a slide never recorded) has no plate,
+and its layer goes to the living still at once, with no request and no wait.
+The stage reads it once a page, under the deck's base, the first time a plate
+is wanted (a deck whose world runs never asks); in the venue zip it rides in
+the sidecar with the rest of `public/`. While it is asked for, no plate is,
+and the living still stands. A deck without one (a 404, a file
+that is not an index, no answer in 15 s) keeps the rule of before: one plate
+per slide, asked for once the slide's page shows it has no covering clip (or
+1.5 s on, for a page that never draws a layout), and no click plates.
+
 **The recipe.** The plates alone (half the frames shot), at 25 fps with a
 20 s hold: the sway and the drift go on for 20 s, then the last frame holds,
 and the living still's grains keep a trace of motion under it. The recorder
@@ -1128,7 +1184,7 @@ encodes a plate on its rate-capped profile (4 Mbit/s at most, see
 second, 12.8 MiB for a 28 s plate.
 
     slidev build deck.md --out /tmp/deck --base /
-    slidev-stage-record /tmp/deck plates --plate-only --fps 25 --hold 20
+    slidev-stage-record /tmp/deck plates --plate-only --fps 25 --hold 20 --plate-index public/plates.json
     cp plates/*-plate.mp4 public/videos/
 
 Each `NN-plate.mp4` then goes to the release as a clip does: in

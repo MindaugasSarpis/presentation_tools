@@ -771,6 +771,12 @@ test('a plate the stage asked for and was refused is no failure under a plate or
   assert.equal(cacheable({ settled: true, layer: 'living', httpErrors: [plate] }), true);
   assert.equal(cacheable({ settled: true, layer: 'plate', httpErrors: [plate, still] }), false);
   assert.equal(cacheable({ settled: true, layer: 'world', httpErrors: [plate] }), false);
+  // rc.9: the plate index, asked for the first time a plate is wanted; a deck without one keeps the rule of before
+  const index = { status: 404, url: 'http://127.0.0.1:4000/talk/plates.json', local: true };
+  assert.deepEqual(problemsOf({ settled: true, layer: 'plate', httpErrors: [index] }), []);
+  assert.deepEqual(problemsOf({ settled: true, layer: 'living', httpErrors: [index] }), []);
+  assert.deepEqual(problemsOf({ settled: true, layer: 'world', httpErrors: [index] }), ['1 failed request(s)']);
+  assert.deepEqual(problemsOf({ settled: true, layer: 'plate', httpErrors: [{ ...index, url: 'http://127.0.0.1:4000/data/space.json' }] }), ['1 failed request(s)']);
 });
 
 test('slides are split into contiguous runs, one per page', () => {

@@ -12,7 +12,12 @@
 // Without flags it reads the headmatter's `stage:` block, and finds the
 // object types the deck registers itself in its setup/*.{js,ts,mjs,mts}:
 // registerBuilder('<type>', fn, { fields: [...] }) gives the type and its
-// fields. `--types` names more (each needing `pos` only).
+// fields. An addon in the headmatter's `addons:` declares the types it
+// registers in its package.json:
+//   "slidev-stage": { "types": [{ "type": "globe", "fields": ["pos", "arcs"], "enterable": false }] }
+// (found by its name under node_modules, from the deck's directory up, as
+// slidev-addon-<name> too, or by its path). `--types` names more (each
+// needing `pos` only).
 //
 // A problem names its slide when it has one (slides counted as Slidev counts
 // them: hidden ones are not) and carries a code:
@@ -53,16 +58,25 @@
 //                       read as a number (the grain budget counts the default)
 //   unknown-component   (warning) a <Count> tag, and no Count the deck registers itself:
 //                       the addon's counter is <StageCount> (a talk's own Count.vue removed, a tag not renamed)
+//   absolute-look-target (warning) a station whose look.target, an offset from its pos, reads as a place:
+//                       pos + target is farther than REACH (30) from pos, the target alone within REACH of
+//                       pos. A slide's `at: <station>` would look REACH and more away from the station
+//   step-left-on        (warning) a form a step put on (steps:, <StageSteps>) on an earlier slide and that no
+//                       later one set again, whose station stands farther than REACH from where the slide's
+//                       camera looks at its end (its path's last key, its last stop, else its pose), and
+//                       nearer to the camera than its far plane (400): it is drawn in this slide's world.
+//                       Once per form and slide that set it, naming the later slides it stays on through
+//   addon-types         (warning) an addon's `slidev-stage` declaration the check could not read
 //
 // Exit 1 on any error; warnings do not fail. --json prints
 // { ok, problems: [{ slide?, line?, station?, code, level, msg }], stats } to stdout.
 import { readFileSync, existsSync, realpathSync, readdirSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CORE_TYPES, PLUGIN_TYPES, STAGE_KEYS, OPTION_KEYS, SPACE_KEYS, ENTERABLE, anchorIds } from '../stage/types.js';
 import { PALETTES, DEFAULT_PALETTE, resolveLook } from '../stage/palette.js';
 import { placesDecl } from '../stage/place-groups.js';
-import { GRAIN_BUDGET, slideSteps, litGrains, grainCount, takeoverGrains, takeoverTags, TAKEOVER_N } from '../stage/budget.js';
+import { GRAIN_BUDGET, slideSteps, litGrains, grainCount, takeoverGrains, takeoverTags, TAKEOVER_N, stepKey } from '../stage/budget.js';
 import { lookOf as takeoverLook } from '../elements/takeover/looks.js';
 
 const DECK_NAMES = ['deck.md', 'slides.md'];
@@ -353,6 +367,48 @@ export function deckPlaceGroups(...sources) {
 export function deckPages(source) {
   return deckSlides(source).map((s) => s.fm.src).filter((p) => typeof p === 'string' && /\.md$/i.test(p));
 }
+// The builder types the deck's addons declare (the headmatter's `addons:`): each addon's package.json
+// "slidev-stage": { "types": [{ type, fields, enterable }] }. An addon is a path (./x, ../x, /x) from the
+// deck's directory, or a name looked for under node_modules from there up (and as slidev-addon-<name>, as
+// Slidev looks). → { types: { type: fields }, enterable: [type], from: { type: addon }, unread: [why] }.
+// An addon not found or with no declaration adds nothing; a declaration the check cannot read is said.
+export function addonTypes(dir, addons) {
+  const out = { types: {}, enterable: [], from: {}, unread: [] };
+  const list = Array.isArray(addons) ? addons : typeof addons === 'string' ? [addons] : [];
+  for (const a of list.map(String)) {
+    const pkg = addonPackage(dir, a);
+    if (!pkg) continue;
+    const decl = pkg.json?.['slidev-stage'];
+    if (decl == null) continue;
+    const types = decl && Array.isArray(decl.types) ? decl.types : null;
+    if (!types) { out.unread.push(`${pkg.name}: slidev-stage.types is not a list`); continue; }
+    for (const t of types) {
+      if (!t || typeof t.type !== 'string' || !t.type) { out.unread.push(`${pkg.name}: a type without a name`); continue; }
+      if (t.fields != null && !(Array.isArray(t.fields) && t.fields.every((f) => typeof f === 'string'))) { out.unread.push(`${pkg.name}: ${t.type}: fields is not a list of names`); continue; }
+      out.types[t.type] = t.fields && t.fields.length ? t.fields : ['pos'];
+      out.from[t.type] = pkg.name;
+      if (t.enterable === true) out.enterable.push(t.type);
+    }
+  }
+  return out;
+}
+// an addon's package.json → { name, json } (name: the package's for a name, the path as written for a path), or null
+function addonPackage(dir, a) {
+  const read = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+  if (/^(\.{1,2}(\/|$)|\/)/.test(a)) {
+    const json = read(join(resolve(dir, a), 'package.json'));
+    return json ? { name: a, json } : null;
+  }
+  const names = a.startsWith('slidev-addon-') || a.startsWith('@') ? [a] : [a, `slidev-addon-${a}`];
+  for (let d = resolve(dir); ; d = dirname(d)) {
+    for (const n of names) {
+      const f = join(d, 'node_modules', n, 'package.json');
+      if (existsSync(f)) { const json = read(f); if (json) return { name: n, json }; }
+    }
+    if (dirname(d) === d) return null;
+  }
+}
+
 export function readSetup(dir) {
   const setup = join(dir, 'setup');
   if (!existsSync(setup)) return [];
@@ -361,6 +417,8 @@ export function readSetup(dir) {
 
 // ---- the check -------------------------------------------------------------------
 const STOP_OFFSET = [0.6, -0.35, 0];   // space.js DEFAULTS.stopOffset
+export const REACH = 30;               // how near a place counts as here (a station's look.target, a form left on)
+const FAR = 400;                       // the camera's far plane (space.js)
 const POSE = { dist: 9, yaw: -20, pitch: 6 };   // space.js DEFAULTS.pose
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const COLOUR_KEYS = Object.keys(DEFAULT_PALETTE);
@@ -397,6 +455,11 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
     if (!sp) add('bad-vector', `${name}: pos must be [x, y, z]`, where);
     if (!st.look || typeof st.look.dist !== 'number') add('missing-look', `${name}: look.dist missing`, where);
     if (st.look?.target && !isVec(st.look.target)) add('bad-vector', `${name}: look.target must be [x, y, z]`, where);
+    else if (sp && isVec(st.look?.target)) {
+      // an offset written as a place (LPPM, 16 Dec: `at: lis` looked about 240 off; space.js adds the target to pos)
+      const t = st.look.target, off = len(t), asPlace = len(minus(t, sp));
+      if (off > REACH && asPlace <= REACH) add('absolute-look-target', `${name}: look.target ${vec(t)} is an offset from pos ${vec(sp)}: the camera looks at ${vec(plus(sp, t))}, ${round(off)} from the station; read as a place it is ${round(asPlace)} from pos. If the place is meant, write ${vec(minus(t, sp))}`, where, 'warning');
+    }
     for (const o of st.objects || []) {
       objects++;
       const req = types[o.type];
@@ -444,7 +507,8 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
     if (!knownGroups.has(g)) add('unknown-group', `places: no StagePhoto place in group ${g}${knownGroups.size ? ` (groups: ${[...knownGroups].join(', ')})` : ''}`);
   }
   for (const id of places) if (!stations.has(id)) names.push([id, 'place']);
-  const camera = (p) => {
+  // → { target, cam }: where the camera looks and where it stands, or null where `at` resolves to nothing
+  const pose = (p) => {
     let at = p.at, { dist, yaw, pitch } = p, offset = null;
     if (typeof at === 'string' && poses[at] && !stations.has(at)) {
       const n = poses[at] || {};
@@ -461,11 +525,24 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
     } else if (anchors.get(String(at))) t = plus(anchors.get(String(at)), STOP_OFFSET);
     else return null;
     const d = num(dist, POSE.dist), y = num(yaw, POSE.yaw) * Math.PI / 180, q = num(pitch, POSE.pitch) * Math.PI / 180;
-    return plus(t, [d * Math.sin(y) * Math.cos(q), d * Math.sin(q), d * Math.cos(y) * Math.cos(q)]);
+    return { target: t, cam: plus(t, [d * Math.sin(y) * Math.cos(q), d * Math.sin(q), d * Math.cos(y) * Math.cos(q)]) };
   };
+  const camera = (p) => pose(p)?.cam ?? null;
+  // where each slide's camera ends (its path's last key, else its last stop, else its pose), carried over a slide
+  // without a pose; null before the first or where it does not resolve
+  const ends = [];
+  let lastEnd = null;
   let nPoses = 0, nStops = 0;
   for (const s of slides) {
     const sp = s.fm.space;
+    ends[s.no - 1] = lastEnd;
+    if (sp != null && typeof sp === 'object' && !Array.isArray(sp)) {
+      const keys = Array.isArray(sp.path) && sp.path.every((x) => Array.isArray(x) && x.length === 2 && x[1] && typeof x[1] === 'object') ? sp.path : null;
+      const stopList = Array.isArray(sp.stops) ? sp.stops : [];
+      const last = keys && keys.length ? { ...sp, ...keys.reduce((a, b) => (b[0] >= a[0] ? b : a))[1] } : stopList.length ? { ...sp, at: stopList[stopList.length - 1] } : sp;
+      if (last.at != null) lastEnd = pose(last) ?? lastEnd;
+      ends[s.no - 1] = lastEnd;
+    }
     if (sp == null) continue;
     const where = { slide: s.no, line: s.line };
     if (typeof sp !== 'object' || Array.isArray(sp)) { add('bad-pose', `slide ${s.no}: space must be a map ({ at: …, dist: … })`, where); continue; }
@@ -536,7 +613,48 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
       add('grain-budget', `slide ${s.no}: ~${grainCount(lit.total)} grains lit at tier ${T}, over the ${grainCount(GRAIN_BUDGET[T])} budget (${top}${not}): a laptop's GPU goes white under them; thin a form, let one go, or record the slide (space.recorded)`, { slide: s.no, line: s.line }, 'warning');
     }
   });
+  checkStepsLeftOn({ slides, steps, stepped, stations, ends, add });
   return result(issues, { stations: stations.size, objects, places: places.size, poses: nPoses, stops: nStops, slides: slides.length, grains, tier: T, uncounted: [...uncounted] });
+}
+
+// A form a step put on stays on for every later slide that does not set it (stage/steps.js stepsAt): LPPM's slide 9
+// put the board and the photographs away by hand. On a slide that does not set it, a form whose station stands
+// farther than REACH from where the camera looks at the slide's end, and nearer to the camera than its far plane, is
+// drawn in that slide's world. Once per form and the slide that set it; the later slides it stays on through are named.
+function checkStepsLeftOn({ slides, steps, stepped, stations, ends, add }) {
+  const own = slides.map((s) => slideSteps([s.body], [s.fm.steps ?? null])[0]);   // what each slide sets itself
+  const forms = new Map();   // step key → [{ station, type, pos }]
+  for (const [id, st] of stations) {
+    if (!isVec(st.pos)) continue;
+    for (const o of st.objects || []) {
+      const key = stepKey(o);
+      if (key == null || !stepped.has(key)) continue;
+      if (!forms.has(key)) forms.set(key, []);
+      forms.get(key).push({ station: id, type: o.type, pos: st.pos });
+    }
+  }
+  const said = new Map();   // `${key}@${slide that set it}` → the warning's where and its later slides
+  slides.forEach((s, i) => {
+    const end = ends[i];
+    if (!end) return;
+    for (const [key, list] of forms) {
+      const step = steps[i][key];
+      if (!(step > 0) || key in own[i]) continue;
+      let from = i;
+      while (from > 0 && !(key in own[from])) from--;
+      if (!(key in own[from])) continue;   // on from the deck's start: never set by a slide
+      const out = list.filter((f) => len(minus(f.pos, end.target)) > REACH && len(minus(f.pos, end.cam)) < FAR);
+      if (!out.length) continue;
+      const id = `${key}@${from}`;
+      if (said.has(id)) { said.get(id).later.push(s.no); continue; }
+      const f = out[0];
+      said.set(id, { slide: s, key, step, from: slides[from].no, f, d: len(minus(f.pos, end.target)), later: [] });
+    }
+  });
+  for (const w of said.values()) {
+    const also = w.later.length ? ` (also on slide${w.later.length > 1 ? 's' : ''} ${w.later.join(', ')})` : '';
+    add('step-left-on', `slide ${w.slide.no}: steps.${w.key} is ${w.step} since slide ${w.from}: its ${w.f.type} at station ${w.f.station} stands ${round(w.d)} from where the camera looks, inside the far plane: it is drawn in this slide's world. If it should be gone, set ${w.key}: 0 on slide ${w.slide.no}${also}`, { slide: w.slide.no, line: w.slide.line }, 'warning');
+  }
 }
 
 // A deck that dropped its own Count.vue for the addon's <StageCount> and kept
@@ -596,6 +714,10 @@ function result(issues, stats) {
 }
 const isVec = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const round = (n) => (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1));
+const vec = (a) => `[${a.map((n) => +n.toFixed(3)).join(', ')}]`;
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 // where an anchor stands: an orb's own pos, or the object itself
 function anchorAt(o, id, at) {
@@ -661,11 +783,14 @@ export function main(argv = process.argv.slice(2)) {
   const plugins = args.plugins || [].concat(cfg.plugins || []).map(String);
   const setup = readSetup(dir);
   const own = deckTypes(setup);
+  // the types the deck's addons declare (their package.json); the deck's own setup/ wins a name both have
+  const addons = addonTypes(dir, deckSlides(deck)[0]?.fm?.addons);
   // the pages the deck pulls in: their StagePhoto places are pose targets too
   const pages = deckPages(deck).map((p) => { try { return readFileSync(resolve(dir, p), 'utf8'); } catch { return ''; } });
-  const r = checkStage({ space, records, deck, pages, plugins, extraTypes: args.types, deckOwn: own.types, deckEnterable: own.enterable, deckClocks: deckClocks(setup), palettes: own.palettes, publicDir, components: deckComponents(setup, dir), tier: args.tier,
+  const r = checkStage({ space, records, deck, pages, plugins, extraTypes: args.types, deckOwn: { ...addons.types, ...own.types }, deckEnterable: [...addons.enterable, ...own.enterable], deckClocks: deckClocks(setup), palettes: own.palettes, publicDir, components: deckComponents(setup, dir), tier: args.tier,
     fileBytes: (p) => { try { return statSync(join(publicDir, String(p).replace(/^\//, ''))).size; } catch { return null; } } });
-  const stats = { stations: r.stations, objects: r.objects, places: r.places, poses: r.poses, stops: r.stops, slides: r.slides, grains: r.grains, tier: r.tier, uncounted: r.uncounted, deckTypes: Object.keys(own.types) };
+  for (const why of addons.unread) { const p = { code: 'addon-types', level: 'warning', msg: `an addon's builder types could not be read: ${why}` }; r.issues.push(p); r.warnings.push(p.msg); }
+  const stats = { stations: r.stations, objects: r.objects, places: r.places, poses: r.poses, stops: r.stops, slides: r.slides, grains: r.grains, tier: r.tier, uncounted: r.uncounted, deckTypes: Object.keys(own.types), addonTypes: addons.from };
   // the grain figure is a floor where the deck's own types say no `grains`
   const grainLine = `grains: at most ~${Math.round(r.grains / 1000)}k lit on a slide at tier ${r.tier} (budget ${Math.round(GRAIN_BUDGET[r.tier] / 1000)}k)${r.uncounted?.length ? `, not counting ${r.uncounted.join(', ')} (give their objects \`grains\` to count them)` : ''}`;
   if (args.json) {
@@ -679,7 +804,7 @@ export function main(argv = process.argv.slice(2)) {
     console.error(`\n${r.problems.length} problem(s) in the stage.`);
     return 1;
   }
-  const own_ = stats.deckTypes.length ? `; the deck's own types: ${stats.deckTypes.join(', ')}` : '';
+  const own_ = (stats.deckTypes.length ? `; the deck's own types: ${stats.deckTypes.join(', ')}` : '') + (Object.keys(addons.from).length ? `; its addons' types: ${Object.keys(addons.from).join(', ')}` : '');
   const places_ = r.places ? `, ${r.places} StagePhoto place(s)` : '';
   console.log(`stage ok: ${r.stations} station(s), ${r.objects} object(s)${places_}; ${r.poses} pose(s) and ${r.stops} stop(s) in the deck resolve${own_}`);
   return 0;

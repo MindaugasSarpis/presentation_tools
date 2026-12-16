@@ -157,7 +157,8 @@ test('plateSlots: a slide is asked for once its page has drawn with no covering 
 
 test('StagePlate: the wait is per slide and sticks (a page without .slidev-layout keeps its plate across steps)', () => {
   const src = read('../components/StagePlate.vue');
-  assert.match(src, /const slots = computed\(\(\) => plateSlots\(windowOf\(\), \{ dead, urls: urlsOf, clipOf, past \}\)\)/);
+  // without a plate index (with one, the index says which slides have plates: no wait at all)
+  assert.match(src, /return plateSlots\(windowOf\(\), \{ dead, urls: \(n\) => urlsOf\(\{ no: n, k: 0 \}\), clipOf, past \}\)/);
   assert.match(src, /for \(const n of windowOf\(\)\) if \(clipCovers\(n\) === null\) past\[n\] = true/);
   assert.doesNotMatch(src, /late\.value = false/);
   assert.match(read('../scripts/venue.mjs'), /scenario\('plates-layout-none-keeps-its-plate'/);

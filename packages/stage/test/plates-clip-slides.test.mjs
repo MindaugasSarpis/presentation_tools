@@ -45,10 +45,11 @@ test('StagePlate asks for no plate where a clip covers the slide, and waits to k
   assert.match(src, /import \{[^}]*clipCovers[^}]*\} from '\.\.\/stage\/fallback\.js'/);
   // a slide in the window is asked for only once its page has drawn with no covering clip (or after a wait)
   // (rc.5: plateSlots, stage/fallback.js; the wait is per slide and sticks: takeover-rc5.test.mjs)
-  assert.match(src, /plateSlots\(windowOf\(\), \{ dead, urls: urlsOf, clipOf, past \}\)/);
+  assert.match(src, /plateSlots\(windowOf\(\), \{ dead, urls: \(n\) => urlsOf\(\{ no: n, k: 0 \}\), clipOf, past \}\)/);   // the rule without a plate index
   assert.match(read('../stage/fallback.js'), /!dead\[n\] && urls\(n\)\.length && \(clipOf\(n\) === false \|\| \(clipOf\(n\) === null && !!past\[n\]\)\)/);
   // a covering clip (its page's player, whose fit the cover signal carries): given up as a missing plate is, never requested
-  assert.match(src, /if \(!dead\[n\] && clipOf\(n\) === true\) \{ dead\[n\] = true; emit\('exhausted', n\) \}/);
+  // (with an index: a slide it does not list, at once, E16)
+  assert.match(src, /if \(dead\[n\]\) continue\n\s+if \(ix \? plateFor\(ix, n, 0\) == null : clipOf\(n\) === true\) \{ dead\[n\] = true; emit\('exhausted', n\) \}/);
 });
 
 test('the venue suite checks it under no-webgl2: no request for slides 3 and 5 (clips), slide 4\'s plate asked for', () => {

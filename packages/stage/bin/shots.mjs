@@ -1024,10 +1024,13 @@ export function cacheable(r) {
 // told no is not one where a plate or the living still stands: three are
 // asked for at a time (the slide before, this one, the next), a clip slide
 // never has one, and a deck without plates asks once per slide, as the README
-// says. Where the world runs, or the still stands alone, nothing should ask
+// says. So is the plate index (plates.json, stage/fallback.js), asked for once
+// the first time a plate is wanted: a deck without one keeps the rule of before.
+// Where the world runs, or the still stands alone, nothing should ask
 // for plates, and the 404 counts; a missing still counts everywhere.
 const PLATE = /-plate\.(mp4|webm|mov|m4v)$/i;
-const plateRefused = (h) => h.status === 404 && PLATE.test(clipName(h.url) || '');
+const PLATE_INDEX_URL = /\/plates\.json(\?|$)/;
+const plateRefused = (h) => h.status === 404 && (PLATE.test(clipName(h.url) || '') || PLATE_INDEX_URL.test(h.url));
 export function failedRequests(r) {
   const stood = r.layer === 'plate' || r.layer === 'living';
   return (r.httpErrors || []).filter((h) => h.local && !(stood && plateRefused(h)));

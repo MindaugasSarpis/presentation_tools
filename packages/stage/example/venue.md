@@ -4,7 +4,7 @@ colorSchema: dark
 routerMode: hash
 transition: fade
 aspectRatio: 16/9
-# The venue deck: fifteen slides the venue suite (scripts/venue.mjs) drives. Slide
+# The venue deck: sixteen slides the venue suite (scripts/venue.mjs) drives. Slide
 # numbers are fixed (the suite's scenarios name them): 1 cover, 2 world, 3 clip
 # and the music's keys, 4 world with a plate, 5 music and a clip, 6 end, 7 a long clip that
 # advances on its end (clip-controls-on-demand), 8 where it goes on to, 9 the takeover
@@ -13,8 +13,9 @@ aspectRatio: 16/9
 # 12 its 'seamless' look (a path that holds the pose a minute), with a plate, 13 a recorded clip slide whose music
 # starts on the clip's 0 s (<StageSoundtrack :clip-at="0">, music-clip-at-on-arrival), 14 a second clipAt track, long,
 # and no clip (music-cues-unlocked-on-first-press, music-loads-ahead-lazily), 15 music with a drop, a click's file and a
-# player that goes on its click, the only one near it (clip-flag-cleared-on-unmount, music-after-one-early-press). New
-# slides go after 15.
+# player that goes on its click, the only one near it (clip-flag-cleared-on-unmount, music-after-one-early-press), 16 a
+# world slide whose first click changes the world (a step) and whose second brings only text (no-webgl2-click-plate,
+# record-click-plates). New slides go after 16.
 # The clips, the music, the plates and slides 9 and 11's frame are made by the suite, not committed.
 # `./` is the stage addon; `../..` is the videos addon (the repository root), which the
 # deck needs for <VideoPlayer>: the stage example alone does not register it.
@@ -168,3 +169,15 @@ space: { at: wide }
 <VideoPlayer v-if="$clicks < 1" src="clip_venue_slow.webm" />
 
 <div v-click>The player is gone</div>
+
+---
+layout: default
+clicks: 2
+space: { at: wide }
+---
+
+# A click that changes the world
+
+<StageSteps :clicks="{ 1: { venueMark: 1 } }" />
+
+<div v-click="2" class="venue-text-click">A click that brings only text</div>

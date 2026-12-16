@@ -522,13 +522,19 @@ const controlsVisible = ref(false)
 const keysShown = ref(false)
 const showControls = computed(() => props.controls && (!props.autoHideControls || controlsVisible.value || keysShown.value))
 watch(isActive, (on) => { if (!on) keysShown.value = false })
-// the clip keys act on this player when its slide is the current one; a seek is no navigation (no advance on `ended`)
+// the clip keys act on this player when its slide is the current one; a seek is no navigation (no advance on `ended`).
+// The press is stamped, and stamped again where the seek lands: `]` lands a hair before the end and the clip ends
+// there, and on a loaded machine the seek alone can outlast the press's grace (NAV_GRACE_MS), which would go on.
 const clipPlayer = {
   video: () => videoRef.value,
   active: () => isActive.value,
   shown: () => keysShown.value,
   toggle: (on) => { keysShown.value = on },
-  seek: (t) => { lastNavMs = performance.now(); return seekTo(videoRef.value, t) },
+  seek: (t) => {
+    lastNavMs = performance.now()
+    videoRef.value?.addEventListener('seeked', () => { lastNavMs = performance.now() }, { once: true })
+    return seekTo(videoRef.value, t)
+  },
 }
 let hideTimer = null
 function scheduleHide(ms) {
@@ -698,7 +704,17 @@ const { currentPage, clicks, next, isPrintMode } = useNav()
 // which has navigated already.
 const effAdvance = computed(() => props.advanceOnEnd === undefined ? CFG.advanceOnEnd === true : props.advanceOnEnd)
 const gate = advanceGate()
-watch(isActive, (on) => { if (on) gate.arm(clicks?.value ?? 0); else gate.disarm() }, { immediate: true })
+// Once its end logic has run, the player says on its root what it made of the `ended`: data-video-end =
+// advanced | held, and data-video-end-reason the rule's (advance.js); cleared as the slide is entered again.
+// For the tools and the venue suite, which wait on it instead of a guess at how long the end takes.
+function markEnd(d) {
+  const el = wrapRef.value
+  if (!el) return
+  if (!d) { delete el.dataset.videoEnd; delete el.dataset.videoEndReason; return }
+  el.dataset.videoEnd = d.go ? 'advanced' : 'held'
+  el.dataset.videoEndReason = d.reason
+}
+watch(isActive, (on) => { if (on) { gate.arm(clicks?.value ?? 0); markEnd(null) } else gate.disarm() }, { immediate: true })
 watch(() => currentPage?.value, (p) => { if (p !== $page?.value) gate.disarm() })
 function onEnded() {
   const html = document.documentElement.dataset
@@ -710,6 +726,7 @@ function onEnded() {
     fallback: html.stageFallback, plateNext: html.stagePlateNext,
     lastNavMs, nowMs: performance.now(),
   })
+  markEnd(d)
   if (!d.go) return
   announce('advance', { src: props.src, from: $page.value, reason: d.reason })
   next()

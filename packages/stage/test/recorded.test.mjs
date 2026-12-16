@@ -85,6 +85,6 @@ test('review #7: before the world rests under a recorded plate it stands at the 
 
 test('review #8: over a running world only the current slide’s plate shows', () => {
   const src = read('../components/StagePlate.vue');
-  assert.match(src, /away: from != null && no !== slide/);
+  assert.match(src, /away: from != null && s\.key !== currentKey/);   // the current plate alone (a click's plate, too)
   assert.match(src, /\.plate video\.away \{ visibility: hidden; \}/);
 });
