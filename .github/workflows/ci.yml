@@ -4,7 +4,9 @@ on:
   pull_request:
   workflow_dispatch:
 # a newer run on the same ref cancels the one it supersedes
-concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 # apt: .github/ci/apt-sources.sh drops packages.microsoft.com (403s on 13-16 Dec 2026) before any apt-get update;
 # apt-get and `playwright install --with-deps` are retried up to 3 times (.github/ci/retry.sh).
 # The flaky list (packages/stage/scripts/flaky.json): a listed venue scenario or fidelity gate that fails runs once
