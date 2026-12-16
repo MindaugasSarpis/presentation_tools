@@ -53,4 +53,5 @@ labels:
 presets:
   look: { at: [0, 0, 0], dist: 12, yaw: 20, pitch: 30, steps: { rings: 1 } }
 
-budget: { grains: 40000, drawCalls: 2, frameMs: { weak: 4, strong: 1 } }
+# proxy: ms a frame on llvmpipe at tier 2, as measured (visuals gate ID --calibrate); weak: the laptop estimate
+budget: { grains: 40000, drawCalls: 2, frameMs: { weak: 4, strong: 1, proxy: 5 } }

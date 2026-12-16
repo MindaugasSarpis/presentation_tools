@@ -24,6 +24,11 @@
 // specUnit builder.js, or any file under lib/engine/forms, looks or motions. `git.base` moves to HEAD when nothing
 // of that changed since it, or when the gate runs with `reviewed` (`visuals gate ID --reviewed`: the review of
 // the code was done); a unit's first gate has no base, so it goes to review once.
+//
+// calibrate (`visuals gate ID --calibrate`): before the checks, the probe's shots, and budget.frameMs.proxy =
+// ceil(the weak leg's measured worst × 1.25) written into scene.yaml (the yaml Document API: comments and layout
+// kept); the checks then run on the new scene.yaml, so the compile check asks for `visuals compile ID` until the
+// lock is made again. gate.json records { calibrated: { proxyMs, measuredMs, renderer } }.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -33,7 +38,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT } from '../../manifest.mjs';
 import { lintSpec, lintStatus } from './lint.mjs';
 import { checkBudget, engineTiers } from './budget.mjs';
-import { probeUnit } from './probe.mjs';
+import { measureUnit, judgeProbe, judgeLeg, proxyOf } from './probe.mjs';
 
 export const ENGINE = join(ROOT, 'lib', 'engine');
 export const CHECKS = ['schema', 'compile', 'budget', 'probe', 'golden', 'lint'];
@@ -80,6 +85,42 @@ const runVisuals = (bin) => (args) => {
   const r = spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 });
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', error: r.error?.message };
 };
+
+// budget.frameMs.proxy = ms into scene.yaml's text. The yaml Document API finds the nodes; only the text at the
+// proxy (or where it goes) changes, so comments, flow or block style and spacing stay as they were (a whole
+// re-stringify would re-pad every flow sequence). The result is parsed again and must say proxy = ms.
+export function setProxy(text, ms, { parseDocument, isMap, isScalar }) {
+  const doc = parseDocument(text);
+  if (doc.errors.length) throw new Error(`scene.yaml: ${doc.errors[0].message.split('\n')[0]}`);
+  const col = (at) => at - (text.lastIndexOf('\n', at - 1) + 1);
+  // a key: value pair added to a mapping node, in its own style
+  const add = (map, key, val) => {
+    if (map.flow) {
+      const close = text.lastIndexOf('}', map.range[1]);
+      const body = text.slice(map.range[0], close).trimEnd(), at = map.range[0] + body.length;
+      return text.slice(0, at) + (map.items.length ? `, ${key}: ${val}` : ` ${key}: ${val} `) + text.slice(map.items.length ? at : close);
+    }
+    const last = map.items.at(-1), end = last.value?.range?.[1] ?? last.key.range[1];
+    const eol = text.indexOf('\n', end) < 0 ? text.length : text.indexOf('\n', end);
+    return text.slice(0, eol) + `\n${' '.repeat(col(map.items[0].key.range[0]))}${key}: ${val}` + text.slice(eol);
+  };
+  const budget = doc.get('budget', true), fm = doc.getIn(['budget', 'frameMs'], true), proxy = doc.getIn(['budget', 'frameMs', 'proxy'], true);
+  let out;
+  if (budget != null && !isMap(budget)) throw new Error('budget is not a mapping');
+  if (fm != null && !isMap(fm)) throw new Error('budget.frameMs is not a mapping: write it as { strong, weak } first');
+  if (proxy != null) { if (!isScalar(proxy)) throw new Error('budget.frameMs.proxy is not a number'); out = text.slice(0, proxy.range[0]) + String(ms) + text.slice(proxy.range[1]); }
+  else if (fm) out = add(fm, 'proxy', ms);
+  else if (budget) out = add(budget, 'frameMs', `{ proxy: ${ms} }`);
+  else out = text.replace(/\n*$/, '\n') + `budget: { frameMs: { proxy: ${ms} } }\n`;
+  const check = parseDocument(out);
+  if (check.errors.length || check.getIn(['budget', 'frameMs', 'proxy']) !== ms) throw new Error('scene.yaml: the proxy could not be written in place (write budget.frameMs.proxy by hand)');
+  return out;
+}
+
+export async function writeProxy(file, ms) {
+  const yaml = await import('yaml');
+  writeFileSync(file, setProxy(readFileSync(file, 'utf8'), ms, yaml));
+}
 
 async function loadYaml(file) {
   const { parse } = await import('yaml');
@@ -149,9 +190,21 @@ function reviewOfCode(dir, engineDir, prev, { git, reviewed }) {
   return { reasons: reviewed ? [] : [`code changed since ${base.slice(0, 12)}: ${changed.join(', ')}`], base: reviewed ? head : base, head, changed };
 }
 
-export async function gateUnit(dir, { render = true, reviewed = false, bin = join(ROOT, 'bin', 'visuals.mjs'), run = runVisuals(bin), engineDir = ENGINE, git = gitOps(dir), now = new Date(), write = true, tiers = null } = {}) {
+export async function gateUnit(dir, { render = true, reviewed = false, bin = join(ROOT, 'bin', 'visuals.mjs'), run = runVisuals(bin), engineDir = ENGINE, git = gitOps(dir), now = new Date(), write = true, tiers = null, calibrate = false } = {}) {
   const yamlFile = join(dir, 'scene.yaml');
   if (!existsSync(yamlFile)) throw new Error(`${dir} has no scene.yaml: the gate is for spec units`);
+  if (calibrate && !render) throw new Error('--calibrate measures on llvmpipe: it does not go with --no-render');
+  let measured = null, calibrated = null;
+  if (calibrate) {
+    const pre = await loadYaml(yamlFile), visual0 = readJson(join(dir, 'visual.json'));
+    if (!visual0) throw new Error('--calibrate: no visual.json (visuals compile writes it): nothing to shoot');
+    measured = measureUnit({ id: pre?.id || visual0.id || basename(dir), presets: visual0.presets || {} }, { run });
+    const w = measured.weak;
+    if (!w || w.none) throw new Error(`--calibrate: the weak leg gave no numbers: ${w?.none?.why || 'not measured'}`);
+    const measuredMs = judgeLeg(w.leg, w.readout, null).measuredMs;
+    calibrated = { proxyMs: proxyOf(measuredMs), measuredMs, renderer: w.readout.renderer };
+    await writeProxy(yamlFile, calibrated.proxyMs);
+  }
   const yamlBytes = readFileSync(yamlFile);
   const prev = readJson(join(dir, 'gate.json'));
   const checks = {};
@@ -186,8 +239,14 @@ export async function gateUnit(dir, { render = true, reviewed = false, bin = joi
     checks.probe = { status: 'fail', summary: 'no visual.json (visuals compile writes it): nothing to shoot' };
     checks.golden = { status: 'fail', summary: 'no visual.json (visuals compile writes it): nothing to shoot' };
   } else {
-    const p = probeUnit(unit, { run, budget: spec.budget });
-    const leg = (n) => { const l = p.legs[n]; return !l ? '' : l.status === 'skipped' || l.why ? `${n} ${l.status}: ${l.why}` : `${n} ${l.status} (mean ${l.meanMs} ms, ${l.worstMs != null ? `worst ${l.worstMs} ms` : 'no single frame recorded'}${l.budgetMs != null ? `, budget ${l.budgetMs}` : ''})${l.problems?.length ? ': ' + l.problems.join('; ') : ''}`; };
+    // the budget as scene.yaml now says it (calibrate may have written proxy since the compiler's scene was made)
+    const p = judgeProbe(unit, measured || measureUnit(unit, { run }), { ...spec.budget, frameMs: { ...spec.budget?.frameMs, ...raw.budget?.frameMs } });
+    const leg = (n) => {
+      const l = p.legs[n]; if (!l) return '';
+      const nums = l.meanMs == null ? '' : l.worstMs != null ? `mean ${l.meanMs} ms, worst frame ${l.worstMs} ms` : `mean ${l.meanMs} ms; worst-frame needs the shots tool's per-frame timing`;
+      const lim = [l.budgetMs != null ? `${l.key} ${l.budgetMs} ms` : '', l.estimateMs != null ? `estimate ${l.estimateMs} ms, not gated` : ''].filter(Boolean).join(', ');
+      return `${n} ${l.status}${nums || lim ? ` (${[nums, lim].filter(Boolean).join('; ')})` : ''}${l.why ? `: ${l.why}` : ''}${l.problems?.length ? ': ' + l.problems.join('; ') : ''}`;
+    };
     checks.probe = { status: p.status, summary: ['strong', 'weak'].map(leg).filter(Boolean).join(' · '), details: p };
     checks.golden = goldenCheck(unit, dir, run);
   }
@@ -214,6 +273,7 @@ export async function gateUnit(dir, { render = true, reviewed = false, bin = joi
     review: { reasons, ...(reviewed ? { recorded: 'the review of the code was done at this commit (--reviewed)' } : {}) },
     git: { head: code.head, base: code.base },
     render,
+    ...(calibrated ? { calibrated } : {}),
   };
   if (write) writeFileSync(join(dir, 'gate.json'), JSON.stringify(gate, null, 2) + '\n');
   return gate;
@@ -221,6 +281,7 @@ export async function gateUnit(dir, { render = true, reviewed = false, bin = joi
 
 export function printGate(g, { dir = null } = {}) {
   const lines = [`gate ${g.unit}@${g.version}: ${g.verdict.toUpperCase()}${g.needsReview ? ', needs review' : ', no review needed'}`];
+  if (g.calibrated) lines.push(`  calibrated: budget.frameMs.proxy ${g.calibrated.proxyMs} ms written to scene.yaml (measured ${g.calibrated.measuredMs} ms on ${g.calibrated.renderer}); visuals compile ${g.unit}, then the gate again`);
   for (const n of CHECKS) { const c = g.checks[n]; lines.push(`  ${n.padEnd(8)} ${c.status.padEnd(8)} ${c.summary || ''}`); }
   if (g.needsReview) { lines.push('  review, because:'); for (const r of g.review.reasons) lines.push(`    - ${r}`); }
   if (dir) lines.push(`  → ${relative(process.cwd(), join(dir, 'gate.json')) || 'gate.json'}`);

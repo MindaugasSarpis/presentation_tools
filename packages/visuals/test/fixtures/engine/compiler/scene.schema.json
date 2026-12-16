@@ -19,6 +19,22 @@
         }
       }
     },
-    "budget": { "type": "object", "required": ["grains"] }
+    "budget": {
+      "type": "object",
+      "required": ["grains"],
+      "properties": {
+        "grains": { "type": "integer", "minimum": 0 },
+        "drawCalls": { "type": "integer", "minimum": 0 },
+        "frameMs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "strong": { "type": "number", "exclusiveMinimum": 0 },
+            "weak": { "type": "number", "exclusiveMinimum": 0 },
+            "proxy": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    }
   }
 }

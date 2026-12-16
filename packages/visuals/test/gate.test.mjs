@@ -13,7 +13,7 @@ import { parse } from 'yaml';
 import { encodePng } from '../lib/png.mjs';
 import { lintSpec, lintStatus, sceneryWord, lumaOf, LIMITS } from '../lib/engine/checks/lint.mjs';
 import { checkBudget, engineTiers, looksInUse } from '../lib/engine/checks/budget.mjs';
-import { readProbe, judgeLeg, probeUnit, LEGS } from '../lib/engine/checks/probe.mjs';
+import { readProbe, judgeLeg, probeUnit, LEGS, proxyOf } from '../lib/engine/checks/probe.mjs';
 import { gateUnit, printGate, isSpecBuilder, canonical } from '../lib/engine/checks/gate.mjs';
 import { ROOT } from '../lib/manifest.mjs';
 
@@ -196,7 +196,7 @@ test('probe: the stage\'s fps become frame times; at the display\'s rate a small
   assert.match(strong.notes.join(' '), /display's rate/);
   const weak = judgeLeg(LEGS[1], r, 4);
   assert.equal(weak.status, 'fail');
-  assert.match(weak.problems[0], /after: mean 50 ms, over budget\.frameMs\.weak 4 ms/);
+  assert.match(weak.problems[0], /after: mean 50 ms, over budget\.frameMs\.proxy 4 ms/);
   const hung = judgeLeg(LEGS[1], readProbe(stageShots('u', [8], 'llvmpipe'), { id: 'u', presets: ['look'] }), null);
   assert.match(hung.problems[0], /125 ms, over 100 ms \(the hang rule\)/);
   // a core's frames: its worst frame is judged
@@ -232,6 +232,24 @@ test('probe: d3d12 not reached is skipped, not passed; both legs run at their ti
   assert.equal(none.legs.weak.status, 'pass');
   const slow = probeUnit(unit, { run: fakeRun({ d3d12: false, fps: { llvmpipe: 30 } }).run, budget: clean().budget });
   assert.equal(slow.status, 'fail');
+});
+
+test('probe: the weak leg is gated by the measured proxy; without one it is skipped as uncalibrated, with its numbers', () => {
+  const unit = { id: 'clean-rings', presets: { look: {} } };
+  const budget = { frameMs: { weak: 4, strong: 1 } };
+  const p = probeUnit(unit, { run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run, budget });
+  assert.equal(p.status, 'skipped');
+  const w = p.legs.weak;
+  assert.equal(w.status, 'skipped');
+  assert.equal(w.why, 'uncalibrated: run visuals gate clean-rings --calibrate');
+  assert.equal(w.measuredMs, 50); assert.equal(w.presets.look.meanMs, 50);
+  assert.equal(w.estimateMs, 4);   // the laptop estimate: reported, 50 ms over it fails nothing
+  assert.deepEqual(w.problems, []);
+  // within its proxy it passes; past it, it fails; the hang rule fails it uncalibrated too
+  assert.equal(probeUnit(unit, { run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run, budget: { frameMs: { ...budget.frameMs, proxy: 63 } } }).status, 'pass');
+  assert.equal(probeUnit(unit, { run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run, budget: { frameMs: { ...budget.frameMs, proxy: 40 } } }).status, 'fail');
+  assert.equal(probeUnit(unit, { run: fakeRun({ fps: { d3d12: 60, llvmpipe: 5 } }).run, budget }).legs.weak.status, 'fail');
+  assert.equal(proxyOf(50), 63); assert.equal(proxyOf(3.33), 5);
 });
 
 // ---- the gate ------------------------------------------------------------------------------------
@@ -347,6 +365,39 @@ test('gate: code changed since the reviewed commit needs review until --reviewed
   const first = await gateUnit(await unitDir({ base: null }), opts({ run }));
   assert.equal(first.needsReview, true); assert.match(first.review.reasons[0], /no earlier gate records a reviewed commit/);
   assert.equal(first.git.base, null);
+});
+
+test('gate: --calibrate writes proxy = ceil(measured × 1.25) into scene.yaml, comments kept, and asks for a compile', async () => {
+  const d = await unitDir();
+  const src = readFileSync(join(d, 'scene.yaml'), 'utf8');
+  writeFileSync(join(d, 'scene.yaml'), src.replace(', proxy: 5', ''));
+  const { compileScene } = await import(pathToFileURL(join(COMPILER, 'compile.mjs')).href);
+  writeFileSync(join(d, 'scene.lock.json'), JSON.stringify(compileScene(d).lock));
+  const before = await gateUnit(d, opts({ run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run }));
+  assert.equal(before.checks.probe.status, 'skipped');
+  assert.match(before.checks.probe.summary, /weak skipped \(mean 50 ms; worst-frame needs the shots tool's per-frame timing; estimate 4 ms, not gated\): uncalibrated: run visuals gate clean-rings --calibrate/);
+  assert.equal(before.checks.probe.details.legs.weak.measuredMs, 50);
+  const g = await gateUnit(d, opts({ calibrate: true, run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run }));
+  assert.deepEqual(g.calibrated, { proxyMs: 63, measuredMs: 50, renderer: 'fake llvmpipe' });
+  const after = readFileSync(join(d, 'scene.yaml'), 'utf8');
+  assert.match(after, /frameMs: \{ weak: 4, strong: 1, proxy: 63 \}/);
+  assert.equal(after.split('\n').filter((l) => l.startsWith('#')).length, src.split('\n').filter((l) => l.startsWith('#')).length);
+  assert.equal(after.replace(', proxy: 63', ''), src.replace(', proxy: 5', ''));
+  assert.equal(g.checks.probe.status, 'pass');
+  assert.equal(g.checks.compile.status, 'fail');   // the lock was made from the yaml before: visuals compile again
+  assert.match(printGate(g), /calibrated: budget\.frameMs\.proxy 63 ms written to scene\.yaml/);
+  await assert.rejects(gateUnit(d, opts({ calibrate: true, render: false })), /does not go with --no-render/);
+});
+
+test('gate: setProxy edits scene.yaml in place: flow or block, new or existing, comments and spacing kept', async () => {
+  const y = await import('yaml');
+  const { setProxy } = await import('../lib/engine/checks/gate.mjs');
+  assert.equal(setProxy('p: [0, 1]\nbudget: { grains: 1, frameMs: { weak: 4 } }  # b\n', 63, y), 'p: [0, 1]\nbudget: { grains: 1, frameMs: { weak: 4, proxy: 63 } }  # b\n');
+  assert.equal(setProxy('budget:\n  grains: 1\n  frameMs:\n    weak: 4   # est\nnext: 2\n', 63, y), 'budget:\n  grains: 1\n  frameMs:\n    weak: 4   # est\n    proxy: 63\nnext: 2\n');
+  assert.equal(setProxy('budget: { frameMs: { proxy: 9 } }\n', 63, y), 'budget: { frameMs: { proxy: 63 } }\n');
+  assert.equal(setProxy('budget:\n  grains: 1\n', 63, y), 'budget:\n  grains: 1\n  frameMs: { proxy: 63 }\n');
+  assert.equal(setProxy('budget: { frameMs: {} }\n', 63, y), 'budget: { frameMs: { proxy: 63 } }\n');
+  assert.throws(() => setProxy('budget: { frameMs: 4 }\n', 63, y), /not a mapping/);
 });
 
 test('gate: a builder.js in the three-line specUnit form is not code; any other is', async () => {
