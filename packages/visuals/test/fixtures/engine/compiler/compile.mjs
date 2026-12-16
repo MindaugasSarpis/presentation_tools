@@ -1,10 +1,12 @@
 // A stand-in for lib/engine/compile.mjs in the gate's tests, with the interface the gate assumes:
 //   compileScene(unitDir) → { scene, lock, visual }
+//   compiledFiles(result) → { 'scene.json', 'scene.lock.json', 'visual.json': text } · writeCompiled(unitDir, result)
+//   checkCompiled(unitDir, result?) → { ok, files: { name: 'same' | 'differs' | 'missing' } }
 //   lock = { source: sha256(scene.yaml), tiers: { "0".."3": { total, parts: { <id>: { grains, sha256 } } } } }
 // A part's grains at a tier: count × min(1, budget / thin.ref) ^ thin.power, rounded; a label part has none.
 // globalThis.__gateFlaky = true makes every compile differ (the determinism check's failing case).
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 
@@ -27,4 +29,12 @@ export function compileScene(dir) {
   });
   const visual = { id: scene.id, version: scene.version, spec: 'scene.yaml', builders: [scene.type || scene.id], presets: scene.presets || {}, budget: scene.budget };
   return { scene, lock: { source: sha(bytes), tiers }, visual };
+}
+
+export const compiledFiles = (res) => ({ 'scene.json': JSON.stringify(res.scene, null, 2), 'scene.lock.json': JSON.stringify(res.lock, null, 2), 'visual.json': JSON.stringify(res.visual, null, 2) });
+export function writeCompiled(dir, res) { for (const [f, text] of Object.entries(compiledFiles(res))) writeFileSync(join(dir, f), text); }
+export function checkCompiled(dir, res = compileScene(dir)) {
+  const files = {};
+  for (const [f, text] of Object.entries(compiledFiles(res))) { const p = join(dir, f); files[f] = !existsSync(p) ? 'missing' : readFileSync(p, 'utf8') === text ? 'same' : 'differs'; }
+  return { ok: Object.values(files).every((x) => x === 'same'), files, res };
 }

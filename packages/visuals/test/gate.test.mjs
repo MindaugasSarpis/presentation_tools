@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,7 +14,7 @@ import { encodePng } from '../lib/png.mjs';
 import { lintSpec, lintStatus, sceneryWord, lumaOf, LIMITS } from '../lib/engine/checks/lint.mjs';
 import { checkBudget, engineTiers, looksInUse } from '../lib/engine/checks/budget.mjs';
 import { readProbe, judgeLeg, probeUnit, LEGS, proxyOf } from '../lib/engine/checks/probe.mjs';
-import { gateUnit, printGate, isSpecBuilder, canonical } from '../lib/engine/checks/gate.mjs';
+import { gateUnit, printGate, isSpecBuilder, canonical, gitOps, reviewPaths, ENGINE } from '../lib/engine/checks/gate.mjs';
 import { ROOT } from '../lib/manifest.mjs';
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'engine');
@@ -97,11 +97,12 @@ test('lint: a context part brighter than the dimmest principle part warns; colou
   const s = clean(); s.parts[2].alpha = 1; s.parts[2].color = '#ffffff';
   const w = only(lintSpec(s, { lock: cleanLock(), goldens: goldens() }), 'warning');
   assert.deepEqual(w.map((x) => [x.rule, x.part]), [['context-bright', 'ground']]);
-  // a swatch is not read: said so (info), nothing follows
+  assert.equal(lumaOf('white'), 1); assert.equal(lumaOf(0xffffff), 1)
+  // a swatch is not read: the part is not judged, and that is a rule not run (a review reason), not a pass
   s.parts[2].color = 'steel';
   const f = lintSpec(s, { lock: cleanLock(), goldens: goldens() });
   assert.deepEqual(only(f, 'warning'), []);
-  assert.deepEqual(only(f, 'info').map((x) => [x.rule, x.part]), [['context-bright', 'ground']]);
+  assert.deepEqual(only(f, 'skipped').map((x) => [x.rule, x.part]), [['context-bright', 'ground']]);
 });
 
 test('lint: lint.allow silences a warning only with a why, and never an error', () => {
@@ -198,22 +199,29 @@ test('probe: the stage\'s fps become frame times; at the display\'s rate a small
   assert.equal(weak.status, 'fail');
   assert.match(weak.problems[0], /after: mean 50 ms, over budget\.frameMs\.proxy 4 ms/);
   const hung = judgeLeg(LEGS[1], readProbe(stageShots('u', [8], 'llvmpipe'), { id: 'u', presets: ['look'] }), null);
-  assert.match(hung.problems[0], /125 ms, over 100 ms \(the hang rule\)/);
+  assert.match(hung.problems[0], /a mean frame of 125 ms, so some frame was over 100 ms \(the hang rule\)/);
+  assert.equal(hung.hang, 'fail');
+  // a mean under 100 ms says nothing of single frames: the hang rule is not run, never passed
+  assert.equal(weak.hang, 'not run'); assert.match(weak.notes.join(' '), /the hang rule \(no frame over 100 ms\) is not run/);
   // a core's frames: its worst frame is judged
   const core = readProbe({ frames: [{ id: 'c', preset: 'p', ms: { frames: 30, median: 3, p95: 9, max: 140 }, backend: 'llvmpipe' }] }, { id: 'c' });
   assert.deepEqual(judgeLeg(LEGS[1], core, 10).problems, ['p: a frame of 140 ms, over 100 ms (the hang rule)']);
+  const fine = readProbe({ frames: [{ id: 'c', preset: 'p', ms: { frames: 30, median: 3, p95: 9, max: 40 }, backend: 'llvmpipe' }] }, { id: 'c' });
+  assert.equal(judgeLeg(LEGS[1], fine, 10).hang, 'pass');
 });
 
 // a stand-in for `visuals shot` and `visuals diff`: d3d12 reached or not, the fps each backend gives
-function fakeRun({ d3d12 = true, fps = { d3d12: 60, llvmpipe: 300 }, diffOk = true, id = 'clean-rings', presets = ['look'] } = {}) {
+// perFrame: the probe gives single frames (shots.json frames[].ms, as a scene core's), worst = 2 × mean, so the hang
+// rule runs: what the stage's probe will give once it records per-frame timing
+function fakeRun({ d3d12 = true, fps = { d3d12: 60, llvmpipe: 300 }, diffOk = true, id = 'clean-rings', presets = ['look'], perFrame = false } = {}) {
   const calls = [];
   const run = (args) => {
     calls.push(args);
     const out = args[args.indexOf('--out') + 1], gl = args[args.indexOf('--gl') + 1];
     if (args[0] === 'diff') return { status: diffOk ? 0 : 1, stdout: presets.map((p) => `${id}/${p}.png: mean |Δluma| ${diffOk ? '0.10' : '9.00'}, 0.00 % of pixels off by > 24 ${diffOk ? '  ok' : '  OVER'}`).join('\n'), stderr: '' };
     if (gl === 'd3d12' && !d3d12) return { status: 1, stdout: '', stderr: 'slidev-stage-shots: no browser reached d3d12 (d3d12: no /dev/dxg)\n' };
-    const frames = args.includes('--probe') ? [] : presets.map((p) => ({ id, preset: p, file: `${id}/${p}.png`, renderer: `fake ${gl}`, backend: gl }));
-    const report = args.includes('--probe') ? presets.map((p, i) => ({ visual: id, slide: i + 1, probe: true, fps: fps[gl], renderer: `fake ${gl}`, backend: gl })) : [];
+    const frames = args.includes('--probe') ? (perFrame ? presets.map((p) => ({ id, preset: p, ms: { frames: 30, median: 1000 / fps[gl], p95: 1500 / fps[gl], max: 2000 / fps[gl] }, renderer: `fake ${gl}`, backend: gl })) : []) : presets.map((p) => ({ id, preset: p, file: `${id}/${p}.png`, renderer: `fake ${gl}`, backend: gl }));
+    const report = args.includes('--probe') && !perFrame ? presets.map((p, i) => ({ visual: id, slide: i + 1, probe: true, fps: fps[gl], renderer: `fake ${gl}`, backend: gl })) : [];
     writeFileSync(join(out, 'shots.json'), JSON.stringify({ gl, frames, report }));
     return { status: args.includes('--probe') ? 1 : 0, stdout: '', stderr: '' };   // a stage probe takes no photographs: shot counts the frames missing
   };
@@ -260,11 +268,8 @@ async function unitDir({ yaml = join(FIX, 'clean', 'scene.yaml'), base = 'c0ffee
   const d = join(tmp(), 'clean-rings');
   mkdirSync(join(d, 'golden'), { recursive: true });
   cpSync(yaml, join(d, 'scene.yaml'));
-  const { compileScene } = await import(pathToFileURL(join(COMPILER, 'compile.mjs')).href);
-  const c = compileScene(d);
-  writeFileSync(join(d, 'scene.lock.json'), JSON.stringify(c.lock, null, 2));
-  writeFileSync(join(d, 'scene.json'), JSON.stringify(c.scene, null, 2));
-  writeFileSync(join(d, 'visual.json'), JSON.stringify(c.visual, null, 2));
+  const { compileScene, writeCompiled } = await import(pathToFileURL(join(COMPILER, 'compile.mjs')).href);
+  writeCompiled(d, compileScene(d));
   writeFileSync(join(d, 'golden', 'look.png'), png(100, 60, () => 12));
   writeFileSync(join(d, 'golden', 'labels.json'), JSON.stringify({ look: [{ anchor: 'ring', x: 50, y: 30 }] }));
   writeFileSync(join(d, 'golden', 'golden.json'), JSON.stringify({ id: 'clean-rings', version: '1.0.0', frames: {} }));
@@ -272,12 +277,14 @@ async function unitDir({ yaml = join(FIX, 'clean', 'scene.yaml'), base = 'c0ffee
   if (base) writeFileSync(join(d, 'gate.json'), JSON.stringify({ unit: 'clean-rings', git: { head: base, base } }));
   return d;
 }
-const gitAt = (head, changed = []) => ({ head: () => head, changedSince: () => changed });
+// a stand-in for gitOps: what changed in the code and in the goldens, and scene.yaml at the base
+// (scene.yaml at the base: `yaml`, else the unit's as it is now)
+const gitAt = (head, changed = [], { goldens = [], yaml = null } = {}) => ({ head: () => head, changedSince: (base, paths) => (paths.some((x) => x?.exts?.includes('png')) ? goldens : changed), show: (base, path) => yaml ?? readFileSync(path, 'utf8') });
 const opts = (o = {}) => ({ engineDir: COMPILER, tiers: TIERS, git: gitAt('c0ffee'), now: new Date('2026-12-16T12:00:00Z'), ...o });
 
 test('gate: a clean spec unit with every check run passes and needs no review', async () => {
   const d = await unitDir();
-  const f = fakeRun();
+  const f = fakeRun({ perFrame: true, fps: { d3d12: 2000, llvmpipe: 400 } });
   const g = await gateUnit(d, opts({ run: f.run }));
   for (const n of ['schema', 'compile', 'budget', 'probe', 'golden', 'lint']) assert.equal(g.checks[n].status, 'pass', `${n}: ${g.checks[n].summary}`);
   assert.equal(g.verdict, 'pass');
@@ -334,6 +341,16 @@ test('gate: the compile check wants two equal compiles, equal to the committed l
   const e = await unitDir();
   writeFileSync(join(e, 'scene.yaml'), readFileSync(join(e, 'scene.yaml'), 'utf8') + '\n# edited\n');
   assert.match((await gateUnit(e, opts({ render: false }))).checks.compile.summary, /committed scene\.lock\.json/);
+  // all three files, byte for byte: a hand edit of visual.json's presets fails, and so does a missing scene.json
+  const v = await unitDir();
+  const visual = JSON.parse(readFileSync(join(v, 'visual.json'), 'utf8')); visual.presets.look.dist += 1;
+  writeFileSync(join(v, 'visual.json'), JSON.stringify(visual, null, 2));
+  const gv = await gateUnit(v, opts({ render: false }));
+  assert.equal(gv.checks.compile.status, 'fail'); assert.match(gv.checks.compile.summary, /the committed visual\.json is not what the compiler gives/);
+  const m = await unitDir(); rmSync(join(m, 'scene.json'));
+  const gm = await gateUnit(m, opts({ render: false }));
+  assert.equal(gm.checks.compile.status, 'fail'); assert.match(gm.checks.compile.summary, /no committed scene\.json/);
+  assert.equal((await gateUnit(await unitDir(), opts({ render: false }))).checks.compile.summary, 'deterministic, and equal to the committed scene.json, scene.lock.json, visual.json');
 });
 
 test('gate: a spec with role atmosphere fails the schema and the lint', async () => {
@@ -355,23 +372,60 @@ test('gate: without the compiler and the schema (this branch alone) both are ski
 
 test('gate: code changed since the reviewed commit needs review until --reviewed; a first gate does too', async () => {
   const d = await unitDir();
-  const run = fakeRun().run;
+  const run = fakeRun({ perFrame: true, fps: { d3d12: 2000, llvmpipe: 400 } }).run;
   const g = await gateUnit(d, opts({ run, git: gitAt('beef01', ['packages/visuals/lib/engine/forms/ring.mjs']) }));
   assert.equal(g.verdict, 'pass'); assert.equal(g.needsReview, true);
   assert.deepEqual(g.review.reasons, ['code changed since c0ffee: packages/visuals/lib/engine/forms/ring.mjs']);
   assert.deepEqual(g.git, { head: 'beef01', base: 'c0ffee' });   // the base stays: a second run still sees the change
   const again = await gateUnit(d, opts({ run, git: gitAt('beef01', ['packages/visuals/lib/engine/forms/ring.mjs']) }));
   assert.equal(again.needsReview, true);
-  const r = await gateUnit(d, opts({ run, reviewed: true, git: gitAt('beef01', ['packages/visuals/lib/engine/forms/ring.mjs']) }));
+  await assert.rejects(gateUnit(d, opts({ run, reviewed: { by: 'engine' }, git: gitAt('beef01', ['x']) })), /--reviewed --by <role> --why <text>/);
+  const r = await gateUnit(d, opts({ run, reviewed: { by: 'engine review', why: 'the ring form\'s change read and tested' }, git: gitAt('beef01', ['packages/visuals/lib/engine/forms/ring.mjs']) }));
   assert.equal(r.needsReview, false); assert.deepEqual(r.git, { head: 'beef01', base: 'beef01' });
+  assert.deepEqual(r.review.recorded, { by: 'engine review', why: 'the ring form\'s change read and tested', at: 'beef01', cleared: ['code changed since c0ffee: packages/visuals/lib/engine/forms/ring.mjs'] });
+  assert.match(printGate(r), /reviewed by engine review: the ring form's change read and tested/);
   // nothing changed since the base: it moves to HEAD
   const n = await gateUnit(d, opts({ run, git: gitAt('cafe02', []) }));
   assert.equal(n.needsReview, false); assert.equal(n.git.base, 'cafe02');
   // no earlier gate.json
-  const first = await gateUnit(await unitDir({ base: null }), opts({ run }));
+  const first = await gateUnit(await unitDir({ base: null }), opts({ run, git: gitAt('c0ffee') }));
   assert.equal(first.needsReview, true); assert.match(first.review.reasons[0], /no earlier gate records a reviewed commit/);
   assert.equal(first.git.base, null);
 });
+
+test('gate: the stage\'s probe (frames a second) leaves the hang rule not run: a review reason, the 60 fps cap said', async () => {
+  const g = await gateUnit(await unitDir(), opts({ run: fakeRun().run }));
+  assert.equal(g.checks.probe.status, 'pass'); assert.equal(g.verdict, 'pass'); assert.equal(g.needsReview, true);
+  assert.deepEqual(g.checks.probe.details.notRun, ['hang']);
+  assert.match(g.checks.probe.summary, /^strong pass \(mean 16\.67 ms, at the display's 60 fps cap, so ≤ 16\.7 ms is all it resolves, hang rule not run; strong 1 ms\)/);
+  assert.match(g.checks.probe.summary, /; not run: the hang rule \(strong, weak: no single frame recorded\)$/);
+  assert.deepEqual(g.review.reasons, ['probe: the hang rule (no frame over 100 ms on arrival) not run: the stage\'s probe records frames a second, not single frames (open engine item: per-frame timing in slidev-stage-shots --probe)']);
+})
+
+test('gate: since the reviewed commit, retaken goldens, a budget that rose or was set, and a lint.allow that grew need review', async () => {
+  const run = fakeRun({ perFrame: true, fps: { d3d12: 2000, llvmpipe: 400 } }).run;
+  const d = await unitDir(), then = readFileSync(join(d, 'scene.yaml'), 'utf8');
+  // nothing changed: no review, the base moves
+  assert.equal((await gateUnit(d, opts({ run, git: gitAt('beef01', [], { yaml: then }) }))).needsReview, false);
+  // the goldens retaken
+  const g = await gateUnit(await unitDir(), opts({ run, git: gitAt('beef01', [], { goldens: ['packages/visuals/clean-rings/golden/look.png'], yaml: then }) }));
+  assert.deepEqual(g.review.reasons, ['goldens changed since c0ffee (the golden check passes on what was retaken: look at them): packages/visuals/clean-rings/golden/look.png']);
+  assert.equal(g.git.base, 'c0ffee', 'the base stays until the review');
+  // a budget that rose (proxy 4 → 5), one set (no grains at the base), one that fell (drawCalls 3 → 2: fine)
+  const older = then.replace('proxy: 5', 'proxy: 4').replace(/grains: 40000,? ?/, '').replace('drawCalls: 2', 'drawCalls: 3');
+  assert.notEqual(older, then);
+  const b = await gateUnit(await unitDir(), opts({ run, git: gitAt('beef01', [], { yaml: older }) }));
+  assert.deepEqual(b.review.reasons, ['budget.grains is 40000, set since c0ffee (a limit no review saw)', 'budget.frameMs.proxy rose since c0ffee: 4 → 5']);
+  // lint.allow grew
+  const e = await unitDir();
+  writeFileSync(join(e, 'scene.yaml'), then + '\nlint:\n  allow:\n    - { rule: glare, preset: look, why: the beam is meant to blow out here }\n');
+  const { compileScene, writeCompiled } = await import(pathToFileURL(join(COMPILER, 'compile.mjs')).href); writeCompiled(e, compileScene(e));
+  const a = await gateUnit(e, opts({ run, git: gitAt('beef01', [], { yaml: then }) }));
+  assert.deepEqual(a.review.reasons, ['lint.allow grew since c0ffee: glare (preset look): "the beam is meant to blow out here"']);
+  // --reviewed clears them, records who and why, and moves the base
+  const r = await gateUnit(e, opts({ run, reviewed: { by: 'owner', why: 'the glare is the beam dump' }, git: gitAt('beef01', [], { yaml: then }) }));
+  assert.equal(r.needsReview, false); assert.equal(r.git.base, 'beef01'); assert.equal(r.review.recorded.cleared.length, 1);
+})
 
 test('gate: --calibrate writes proxy = ceil(measured × 1.25) into scene.yaml, comments kept, and asks for a compile', async () => {
   const d = await unitDir();
@@ -381,7 +435,7 @@ test('gate: --calibrate writes proxy = ceil(measured × 1.25) into scene.yaml, c
   writeFileSync(join(d, 'scene.lock.json'), JSON.stringify(compileScene(d).lock));
   const before = await gateUnit(d, opts({ run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run }));
   assert.equal(before.checks.probe.status, 'skipped');
-  assert.match(before.checks.probe.summary, /weak skipped \(mean 50 ms; worst-frame needs the shots tool's per-frame timing; estimate 4 ms, not gated\): uncalibrated: run visuals gate clean-rings --calibrate/);
+  assert.match(before.checks.probe.summary, /weak skipped \(mean 50 ms, hang rule not run; estimate 4 ms, not gated\): uncalibrated: run visuals gate clean-rings --calibrate/);
   assert.equal(before.checks.probe.details.legs.weak.measuredMs, 50);
   const g = await gateUnit(d, opts({ calibrate: true, run: fakeRun({ fps: { d3d12: 60, llvmpipe: 20 } }).run }));
   assert.deepEqual(g.calibrated, { proxyMs: 63, measuredMs: 50, renderer: 'fake llvmpipe' });
@@ -410,16 +464,19 @@ test('gate: a builder.js in the three-line specUnit form is not code; any other 
   assert.equal(isSpecBuilder("import scene from './scene.json'\nimport { specUnit } from '../lib/engine/stage.js'\nexport const { install, VERSION, layout } = specUnit(scene)\n"), true);
   assert.equal(isSpecBuilder('// the rings\nimport scene from "./scene.json";\nimport {specUnit} from "../lib/engine/stage.js";\n\nexport const { install, VERSION, layout } = specUnit(scene);\n'), true);
   assert.equal(isSpecBuilder("import scene from './scene.json'\nimport { specUnit } from '../lib/engine/stage.js'\nscene.parts.pop()\nexport const { install, VERSION, layout } = specUnit(scene)\n"), false);
-  // what the gate asks git about: the unit's code and the engine's forms, looks and motions
+  // what the gate asks git about: the unit's code, the engine's (every .js and .mjs under it but the checks), the shared
+  // libs it imports and <VisualLabels>
   const d = await unitDir({ builder: "import { Group } from 'three'\nexport const install = () => {}\n" });
-  const engine = tmp(); for (const s of ['forms', 'looks']) mkdirSync(join(engine, s));
+  const pkg = tmp(), engine = join(pkg, 'lib', 'engine'); mkdirSync(engine, { recursive: true });
   cpSync(join(COMPILER, 'compile.mjs'), join(engine, 'compile.mjs')); cpSync(join(COMPILER, 'scene.schema.json'), join(engine, 'scene.schema.json'));
+  const shared = ['lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'components/VisualLabels.vue'].map((f) => join(pkg, f));
   let asked = null;
-  await gateUnit(d, opts({ render: false, engineDir: engine, git: { head: () => 'c0ffee', changedSince: (base, paths) => { asked = paths; return []; } } }));
-  assert.deepEqual(asked, [join(d, 'builder.js'), join(engine, 'forms'), join(engine, 'looks')]);
+  const spy = { head: () => 'c0ffee', changedSince: (base, paths) => { if (!paths[0]?.exts?.includes('png')) asked = paths; return []; }, show: () => null };
+  await gateUnit(d, opts({ render: false, engineDir: engine, git: spy }));
+  assert.deepEqual(asked, [join(d, 'builder.js'), { dir: engine, exts: ['js', 'mjs'], except: ['checks'] }, ...shared]);
   const spec = await unitDir();
-  await gateUnit(spec, opts({ render: false, engineDir: engine, git: { head: () => 'c0ffee', changedSince: (base, paths) => { asked = paths; return []; } } }));
-  assert.deepEqual(asked, [join(engine, 'forms'), join(engine, 'looks')]);
+  await gateUnit(spec, opts({ render: false, engineDir: engine, git: spy }));
+  assert.deepEqual(asked, [{ dir: engine, exts: ['js', 'mjs'], except: ['checks'] }, ...shared]);
 });
 
 test('gate: canonical JSON ignores key order only', () => {
@@ -432,6 +489,61 @@ test('gate verb: a unit without scene.yaml is a usage error; the usage is in --h
   const r = spawnSync(process.execPath, [bin, 'gate', 'lis-module', '--no-render'], { encoding: 'utf8' });
   assert.equal(r.status, 2); assert.match(r.stderr, /no spec unit 'lis-module'/);
   assert.equal(spawnSync(process.execPath, [bin, 'gate'], { encoding: 'utf8' }).status, 2);
-  assert.match(spawnSync(process.execPath, [bin, '--help'], { encoding: 'utf8' }).stdout, /visuals gate ID \[--no-render\] \[--reviewed\]/);
+  assert.match(spawnSync(process.execPath, [bin, '--help'], { encoding: 'utf8' }).stdout, /visuals gate ID \[--no-render\] \[--reviewed --by ROLE --why TEXT\]/);
+  const nowhy = spawnSync(process.execPath, [bin, 'gate', 'lhc-fcc-rings', '--no-render', '--reviewed', '--by', 'engine'], { encoding: 'utf8' });
+  assert.equal(nowhy.status, 2); assert.match(nowhy.stderr, /--reviewed --by <role> --why <text>/);
   assert.ok(!existsSync(join(ROOT, 'lis-module', 'gate.json')));
+});
+
+// ---- against real git and a real unit -------------------------------------------------------------
+
+test('gitOps in a real repository: every engine .js/.mjs (looks.js as well as looks/), the shared libs and <VisualLabels> count; the checks and recipe YAML do not', () => {
+  const repo = tmp(), sh = (...a) => { const r = spawnSync('git', a, { cwd: repo, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  const put = (f, text = `// ${f}\n`) => { mkdirSync(dirname(join(repo, f)), { recursive: true }); writeFileSync(join(repo, f), text); };
+  const P = 'packages/visuals';
+  for (const f of ['lib/engine/looks.js', 'lib/engine/looks/crisp.js', 'lib/engine/stage.js', 'lib/engine/recipes.mjs', 'lib/engine/checks/gate.mjs', 'lib/engine/recipes/clip-handoff.yaml',
+    'lib/grains.js', 'lib/pins.js', 'lib/defaults.js', 'lib/view.js', 'lib/data.mjs', 'components/VisualLabels.vue', 'components/VisualPin.vue',
+    'unit/scene.yaml', 'unit/golden/look.png', 'unit/golden/labels.json']) put(`${P}/${f}`);
+  put(`${P}/unit/builder.js`, "import scene from './scene.json'\nimport { specUnit } from '../lib/engine/stage.js'\nexport const { install, VERSION, layout } = specUnit(scene)\n");
+  sh('init', '-q'); sh('-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '-A'); sh('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base');
+  const base = sh('rev-parse', 'HEAD');
+  const unit = join(repo, P, 'unit'), engine = join(repo, P, 'lib', 'engine');
+  const git = gitOps(unit), paths = reviewPaths(unit, engine);
+  assert.equal(git.head(), base);
+  assert.deepEqual(git.changedSince(base, paths.code), []);
+  // the checks, recipe YAML, a component other than <VisualLabels>, lib/data.mjs: not code here
+  put(`${P}/lib/engine/checks/gate.mjs`, '// changed\n'); put(`${P}/lib/engine/recipes/clip-handoff.yaml`, 'x: 1\n'); put(`${P}/components/VisualPin.vue`, '<!-- -->\n'); put(`${P}/lib/data.mjs`, '// changed\n');
+  assert.deepEqual(git.changedSince(base, paths.code), []);
+  // looks.js beside looks/ (the old pathspec lib/engine/looks missed it), a new form (untracked), a shared lib gone, the labels component
+  put(`${P}/lib/engine/looks.js`, '// changed\n'); put(`${P}/lib/engine/forms/new.js`); rmSync(join(repo, P, 'lib/pins.js')); put(`${P}/components/VisualLabels.vue`, '<!-- changed -->\n');
+  assert.deepEqual(git.changedSince(base, paths.code), [`${P}/components/VisualLabels.vue`, `${P}/lib/engine/forms/new.js`, `${P}/lib/engine/looks.js`, `${P}/lib/pins.js`]);
+  // the unit's own builder.js is code only when it is not the specUnit form (unitCode), and the goldens are asked apart
+  assert.deepEqual(paths.code.filter((x) => typeof x === 'string' && x.startsWith(unit)), []);
+  assert.deepEqual(git.changedSince(base, paths.goldens), []);
+  put(`${P}/unit/golden/look.png`, 'other'); put(`${P}/unit/golden/labels.json`, '{}');
+  assert.deepEqual(git.changedSince(base, paths.goldens), [`${P}/unit/golden/look.png`]);
+  // scene.yaml at the base; a commit that is not there
+  put(`${P}/unit/scene.yaml`, 'budget: { grains: 2 }\n');
+  assert.equal(git.show(base, join(unit, 'scene.yaml')), `// ${P}/unit/scene.yaml`);
+  assert.equal(git.changedSince('0'.repeat(40), paths.code), null);
+  assert.equal(gitOps(tmp()).head(), null);
+});
+
+test('gate end to end on a copy of lhc-fcc-rings (--no-render): the real compiler, schema and lint; its warnings allowed with their reasons', async () => {
+  const d = join(tmp(), 'lhc-fcc-rings'), src = join(ROOT, 'lhc-fcc-rings');
+  cpSync(src, d, { recursive: true });
+  const prev = JSON.parse(readFileSync(join(src, 'gate.json'), 'utf8'));
+  writeFileSync(join(d, 'gate.json'), JSON.stringify({ ...prev, git: { head: 'c0ffee', base: 'c0ffee' } }));
+  const g = await gateUnit(d, { render: false, engineDir: ENGINE, git: gitAt('c0ffee'), now: new Date('2026-12-16T12:00:00Z') });
+  for (const n of ['schema', 'compile', 'budget', 'lint']) assert.equal(g.checks[n].status, 'pass', `${n}: ${g.checks[n].summary}`);
+  assert.equal(g.checks.compile.summary, 'deterministic, and equal to the committed scene.json, scene.lock.json, visual.json');
+  assert.equal(g.verdict, 'pass');
+  const f = g.checks.lint.details.findings.filter((x) => x.level !== 'info');
+  assert.deepEqual(f.map((x) => [x.rule, x.level, x.part ?? null, !!x.allowed]), [['context-share', 'warning', null, true], ['context-bright', 'warning', 'lines', true]]);
+  assert.match(f[1].message, /context part lines \(mean alpha × luma of its tier-0 grains 0\.698\) is brighter than principle part tunnel \(mean alpha × luma of its tier-0 grains 0\.376\)/);
+  assert.deepEqual(g.review.reasons, ['probe skipped: --no-render', 'golden skipped: --no-render']);
+  assert.equal(g.file, 'gate.partial.json');
+  // a hand edit of visual.json fails the compile check; so does a missing scene.json
+  const v = JSON.parse(readFileSync(join(d, 'visual.json'), 'utf8')); v.presets.look.dist += 1; writeFileSync(join(d, 'visual.json'), JSON.stringify(v, null, 2) + '\n');
+  assert.match((await gateUnit(d, { render: false, engineDir: ENGINE, git: gitAt('c0ffee'), write: false })).checks.compile.summary, /the committed visual\.json is not what the compiler gives/);
 });

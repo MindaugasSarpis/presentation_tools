@@ -184,6 +184,9 @@ lint:
   allow:
     - rule: context-share
       why: "1.0.0's look, kept by the migration so the goldens hold; the ground sheet (42 000 grains) is the candidate to drop in the next minor under the owner's schematic steer."
+    - rule: context-bright
+      part: lines
+      why: "1.0.0's look kept by the migration; the map lines read brighter than the LHC tunnel; candidate for the next minor under the owner's schematic steer."
 
 recipes:   # lib/engine/recipes/clip-handoff.yaml: the presets look, clip-end, after, drift and step 2
   - use: clip-handoff

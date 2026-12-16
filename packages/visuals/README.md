@@ -685,19 +685,19 @@ is checked by one verb:
 ```sh
 node bin/visuals.mjs gate lhc-fcc-rings              # every check; the render slot for the shots
 node bin/visuals.mjs gate lhc-fcc-rings --no-render  # no probe, no golden (CI without a GPU)
-node bin/visuals.mjs gate lhc-fcc-rings --reviewed   # after the review of a code change: records it
+node bin/visuals.mjs gate lhc-fcc-rings --reviewed --by <role> --why <text>   # after the review: records who and why
 node bin/visuals.mjs gate lhc-fcc-rings --calibrate  # measure on llvmpipe, write budget.frameMs.proxy
 ```
 
 It writes `<id>/gate.json` (`unit`, `version`, `at`, `checks`, `verdict`, `needsReview`, `review.reasons`,
-`git.head`, `git.base`), prints a table and exits 1 when a check fails. The code is in `lib/engine/checks/`.
+`review.recorded` after `--reviewed`: `{ by, why, at, cleared }`, `git.head`, `git.base`), prints a table and exits 1 when a check fails. The code is in `lib/engine/checks/`.
 
 | check | what | fails when |
 |---|---|---|
 | schema | `scene.yaml`, and the compiler's expanded scene, against `lib/engine/scene.schema.json` | a field breaks the schema |
-| compile | `compileScene` twice | the two differ, or differ from the committed `scene.lock.json` (or `scene.json`), or the lock's `source` is not the sha256 of `scene.yaml` |
+| compile | `compileScene` twice, then `checkCompiled` | the two differ; the committed `scene.json`, `scene.lock.json` or `visual.json` is missing or is not the compiler's bytes; the lock's `source` is not the sha256 of `scene.yaml` |
 | budget | the lock's grains; one draw call per look in use | tier 0 over `budget.grains`; a tier over the stage's per-builder budget (`FORM_BUDGET` in `packages/stage/stage/budget.js`: 300k, 160k, 60k, 30k); looks over `budget.drawCalls` |
-| probe | `visuals shot --probe` on d3d12 at tier 0 and on llvmpipe at tier 2 | a preset's mean frame over `budget.frameMs.strong` (d3d12) or `.proxy` (llvmpipe); a mean frame over 100 ms |
+| probe | `visuals shot --probe` on d3d12 at tier 0 and on llvmpipe at tier 2 | a preset's mean frame over `budget.frameMs.strong` (d3d12) or `.proxy` (llvmpipe); a frame over 100 ms (the hang rule; on the stage only a mean over 100 ms shows one, below) |
 | golden | `visuals shot --gl d3d12`, then `visuals diff` | a frame off the diff's tolerances (mean \|Δluma\| 3, 2 % of pixels) |
 | lint | the style lint, below | an error |
 
@@ -715,11 +715,14 @@ golden yet, d3d12 not reached on the machine, no `budget.frameMs.proxy`.
 
 On the stage the probe reads frames a second (`slidev-stage-shots --probe`): the mean frame is 1000 / fps.
 The browser draws at 60 Hz at most, so on the GPU the probe resolves nothing under 16.7 ms: a smaller
-`frameMs.strong` passes there, and the table says so. No single frame is recorded, so the 100 ms rule is
-judged on the mean. The table says "mean ms; worst-frame needs the shots tool's per-frame timing".
+`frameMs.strong` passes there, and the table says "at the display's 60 fps cap, so ≤ 16.7 ms is all it
+resolves". No single frame is recorded, so the hang rule (no frame over 100 ms on arrival) is **not run** on
+the stage: a 500 ms first frame inside 2 s at 60 fps averages about 21 ms. The table says "hang rule not
+run", the check's details have `notRun: ['hang']`, and it is a review reason. Only a mean over 100 ms judges
+it (some frame was over: fail).
 
-Open engine item: per-frame timing in `slidev-stage-shots --probe` (the worst frame per slide), so the
-100 ms rule can judge single frames on the stage as it does for the scene cores.
+Open engine item: per-frame timing in `slidev-stage-shots --probe` (the worst frame per slide, and an
+uncapped run), so the hang rule can judge single frames on the stage as it does for the scene cores.
 
 **The style lint** (the owner's steer: the principle as a simplified, photorealistic schematic; no
 environments or scenery; nothing added for atmosphere):
@@ -728,17 +731,23 @@ environments or scenery; nothing added for atmosphere):
   scenery (sky, stars, starfield, nebula, fog, haze, terrain, landscape, cavern, room, building, tree,
   cloud, backdrop, environment, as a whole word or a part of an `_` or `-` name; "cloud chamber" is not
   scenery);
-- warnings: context parts over 40 % of the tier-0 grains; a context part with a higher alpha × luma(color)
-  than the dimmest principle part (a `colors` block, the crisp and glow looks', counts its brightest colour); more than 12 parts; a golden with over 6 % of its pixels at luma > 235;
+- warnings: context parts over 40 % of the tier-0 grains; a context part brighter than the dimmest principle
+  part (`context-bright`, below); more than 12 parts; a golden with over 6 % of its pixels at luma > 235;
   a mean luma over 70 inside a label's box.
+
+`context-bright` judges a part drawn in its grains' own colour and alpha (looks `grains` and `tower`) from
+the compiled tier-0 grains: the mean over its grains of alpha × luma(colour). The mean is the statistic: it
+is how the whole part reads, and a part of mixed colours (a map's lines, `{ per: color }`) counts each grain.
+A part whose look colours it in its shader (`crisp`, `glow`) is judged from the spec: alpha × luma(color), a
+`colors` block by its brightest colour. A part neither can judge is a rule not run (a review reason), never a
+pass.
 
 The label boxes come from `golden/labels.json`, the pins in each golden's pixels:
 `{ "<preset>": [{ "anchor": "lhc", "x": 812, "y": 300, "w": 160, "h": 40 }] }` (w × h centred on the
 pin, 160 × 40 unless given). `visuals shot` writes it for a spec unit with labels: each box is a label's words as
 the frame lays them out (`<VisualLabels measure>` on the preview's slides: laid out, not drawn), its centre and size;
 the legend's entries are `legend:<class>`, its note `legend:note`. A spec with labels and no
-`labels.json` has that rule skipped. A colour given
-as a swatch name or an expression is not judged by the brightness rule (the table says which part).
+`labels.json` has that rule skipped.
 
 `lint.allow: [{ rule, part?, preset?, why }]` in `scene.yaml` silences one warning. An entry without a
 `why`, or one naming an error's rule, is an error itself.
@@ -746,13 +755,21 @@ as a swatch name or an expression is not judged by the brightness rule (the tabl
 **What passing means for review.** `verdict: pass` with `needsReview: false` means the unit is merged on the
 checks alone, with no xhigh review. `needsReview` is true when:
 
-- a check, or a lint rule, was skipped;
+- a check, a lint rule or the probe's hang rule was skipped or not run;
 - a lint warning is not allowed;
-- code changed since `git.base`, the commit the last review covered: a `.js`/`.mjs` file in the unit other
-  than the three-line `specUnit` `builder.js`, or any file under `lib/engine/forms`, `looks` or `motions`.
+- since `git.base`, the commit the last review covered:
+  - code changed: a `.js`/`.mjs` file in the unit other than the three-line `specUnit` `builder.js`; any
+    `.js`/`.mjs` file under `lib/engine/` but `lib/engine/checks/` (they judge a unit and draw nothing of it;
+    a change there is reviewed as engine code before a tag); `lib/grains.js`, `lib/pins.js`,
+    `lib/defaults.js`, `lib/view.js`; `components/VisualLabels.vue`. Recipe YAML is not code here: what a
+    recipe adds is in the unit's compiled files, which the compile check holds to their bytes;
+  - a golden changed (`golden/*.png`: retaken with `visuals golden ID`, the golden check passes on it);
+  - a `budget.*` number rose or was set (`--calibrate` sets `budget.frameMs.proxy`);
+  - `lint.allow` grew (an entry by rule, part and preset that was not there).
 
-`git.base` moves to HEAD when none of that code changed since it, or with `--reviewed`. A unit's first gate has
-no base, so it goes to review once.
+`git.base` moves to HEAD when none of that happened since it, or with `--reviewed --by <role> --why <text>`,
+which records who reviewed, why, and the reasons it cleared. A unit's first gate has no base, so it goes to
+review once.
 
 **gate.json is committed** with the unit, in the same commit as the change it judged (or the one after). It
 records the reviewed base (`git.base`) for the next gate, and the verdict the change was merged on. Its

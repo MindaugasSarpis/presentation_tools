@@ -21,7 +21,9 @@
 //       clock (shots.json `report`, `probe: true`, `fps`). The mean frame is 1000 / fps. The browser draws at the
 //       display's rate at most (60 Hz), so at about 60 fps the mean says only "16.7 ms or less" (`capped`): a
 //       budget below that passes there with a note, as a scene the GPU draws at the display's rate. The stage's
-//       probe records no single frame: the hang rule is then judged on the mean, and the note says so.
+//       probe records no single frame, so the hang rule is `not run` (hang: 'not run'; the gate makes it a review
+//       reason): a 500 ms first frame inside 2 s at 60 fps averages about 21 ms. Only a mean over 100 ms judges it
+//       (some frame was over: fail).
 //   a scene core  lib/core/shoot.mjs: the 30 frames before each preset, each waited for (shots.json frames[].ms:
 //       median, p95, max): the mean is the median, the worst is max.
 // A backend the machine does not reach (no /dev/dxg, no Mesa d3d12 driver, no display) is `skipped`, never passed.
@@ -57,21 +59,25 @@ export function readProbe(shots, { id, presets = [] }) {
   return out;
 }
 
-// One leg's verdict from its readout: every preset's mean against the budget, every frame against the hang rule.
+// One leg's verdict from its readout: every preset's mean against the budget, every recorded frame against the hang
+// rule. hang: 'pass' | 'fail' | 'not run' (a preset with no single frame recorded and a mean under the limit).
 export function judgeLeg(leg, readout, budgetMs) {
   const problems = [], notes = [];
   const rows = Object.entries(readout.presets);
   const key = leg.key || leg.name;
   if (budgetMs == null) notes.push(`no budget.frameMs.${key}: only the hang rule is judged`);
-  let capNoted = false, worstNoted = false;
+  let capNoted = false, worstNoted = false, hang = 'pass';
   for (const [preset, p] of rows) {
     if (budgetMs != null && p.meanMs > budgetMs) {
-      if (p.capped && budgetMs < DISPLAY_MS) { if (!capNoted) notes.push(`at the display's rate (about 60 fps) the stage's probe says only ≤ ${DISPLAY_MS.toFixed(1)} ms; the budget ${budgetMs} ms is below what it resolves: passed as drawn at the display's rate`); capNoted = true; }
+      if (p.capped && budgetMs < DISPLAY_MS) { if (!capNoted) notes.push(`at the display's 60 fps cap the stage's probe says only ≤ ${DISPLAY_MS.toFixed(1)} ms; the budget ${budgetMs} ms is below what it resolves: passed as drawn at the display's rate`); capNoted = true; }
       else problems.push(`${preset}: mean ${p.meanMs} ms, over budget.frameMs.${key} ${budgetMs} ms`);
     }
-    const worst = p.worstMs ?? p.meanMs;
-    if (worst > HANG_MS) problems.push(`${preset}: ${p.worstMs != null ? 'a frame of' : 'a mean frame of'} ${worst} ms, over ${HANG_MS} ms (the hang rule)`);
-    if (p.worstMs == null && !worstNoted) { notes.push('the stage\'s probe records no single frame: the hang rule is judged on the mean'); worstNoted = true; }
+    if (p.worstMs != null) { if (p.worstMs > HANG_MS) { problems.push(`${preset}: a frame of ${p.worstMs} ms, over ${HANG_MS} ms (the hang rule)`); hang = 'fail'; } }
+    else if (p.meanMs > HANG_MS) { problems.push(`${preset}: a mean frame of ${p.meanMs} ms, so some frame was over ${HANG_MS} ms (the hang rule)`); hang = 'fail'; }
+    else {
+      if (hang === 'pass') hang = 'not run';
+      if (!worstNoted) { notes.push(`the stage's probe records no single frame: the hang rule (no frame over ${HANG_MS} ms) is not run; a mean under it does not say every frame was`); worstNoted = true; }
+    }
   }
   // the worst single frame where the probe recorded one (a core's), else null: the stage's probe gives means only
   const recorded = rows.filter(([, p]) => p.worstMs != null);
@@ -79,7 +85,7 @@ export function judgeLeg(leg, readout, budgetMs) {
   const meanMs = rows.length ? +(rows.reduce((s, [, p]) => s + p.meanMs, 0) / rows.length).toFixed(2) : null;
   // the slowest the leg measured: the worst frame where recorded, else the worst preset's mean (what calibrate takes)
   const measuredMs = rows.length ? Math.max(...rows.map(([, p]) => p.worstMs ?? p.meanMs)) : null;
-  return { status: problems.length ? 'fail' : 'pass', problems, notes, worstMs, meanMs, measuredMs };
+  return { status: problems.length ? 'fail' : 'pass', problems, notes, worstMs, meanMs, measuredMs, hang: rows.length ? hang : 'not run' };
 }
 
 // a budget.frameMs field, or null: { strong, weak, proxy }; the library's older plain number is an estimate, never gated

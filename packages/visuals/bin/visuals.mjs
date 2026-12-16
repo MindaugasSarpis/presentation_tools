@@ -37,11 +37,12 @@
 //   visuals diff [ID…] [--from DIR] [--max-mean N] [--max-share F]
 //                                     compare the last shots with golden/: mean |Δluma| and the share
 //                                     of pixels off by more than 24 levels; exit 1 over the limits
-//   visuals gate ID [--no-render] [--reviewed] [--calibrate]
+//   visuals gate ID [--no-render] [--reviewed --by ROLE --why TEXT] [--calibrate]
 //                                     a spec unit's checks (schema, compile, budget, probe, golden, lint) into
 //                                     <id>/gate.json, a table, exit 1 on a failure; --no-render skips the probe and
-//                                     the golden; --reviewed records that the code's review was done; --calibrate
-//                                     writes budget.frameMs.proxy from llvmpipe's frame times (README, "The gate")
+//                                     the golden; --reviewed records that the review of what changed since the last
+//                                     reviewed commit was done, by whom (a role) and why; --calibrate writes
+//                                     budget.frameMs.proxy from llvmpipe's frame times (README, "The gate")
 //   visuals new ID                    scaffold <id>/ (visual.json, CHANGELOG.md, builder.js, bake/, golden/)
 //                                     and print the two lines index.js and package.json need
 //   visuals export scienced ID [--route points|instanced] [--theme dark|light] [--out DIR] [--presets a,b] [--max-grains N]
@@ -674,13 +675,15 @@ if (MAIN) {
   } else if (verb === 'diff') {
     process.exit(diff(positional(), opt('--from', join(PREVIEW, 'shots')), Number(opt('--max-mean', 3)), Number(opt('--max-share', 0.02))) ? 1 : 0);
   } else if (verb === 'gate') {
-    const [id] = positional(); if (!id) fail('visuals gate ID [--no-render] [--reviewed] [--calibrate]', 2);
+    const [id] = positional(); if (!id) fail('visuals gate ID [--no-render] [--reviewed --by ROLE --why TEXT] [--calibrate]', 2);
+    const reviewed = flag('--reviewed') ? { by: opt('--by', ''), why: opt('--why', '') } : null;
+    if (reviewed && !(reviewed.by.trim() && reviewed.why.trim())) fail('--reviewed records who reviewed and why: visuals gate ID --reviewed --by <role> --why <text>', 2);
     const dir = join(ROOT, id);
     if (!/^[a-z][a-z0-9-]*$/.test(id) || !existsSync(join(dir, 'scene.yaml'))) fail(`no spec unit '${id}' (no ${id}/scene.yaml): the gate is for spec units`, 2);
     if (!flag('--no-render')) underLock();   // the probe's and the golden's shots, in one hold of the render slot
     const { gateUnit, printGate } = await import('../lib/engine/checks/gate.mjs');
     let g;
-    try { g = await gateUnit(dir, { render: !flag('--no-render'), reviewed: flag('--reviewed'), calibrate: flag('--calibrate') }); } catch (e) { fail(e.message); }
+    try { g = await gateUnit(dir, { render: !flag('--no-render'), reviewed, calibrate: flag('--calibrate') }); } catch (e) { fail(e.message); }
     say(printGate(g, { dir }));
     process.exit(g.verdict === 'pass' ? 0 : 1);
   } else if (verb === 'new') {

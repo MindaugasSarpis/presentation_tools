@@ -304,12 +304,16 @@ resolved). The schema enforces Scienced's limits on a spec that names `targets: 
 `node bin/visuals.mjs gate ID` runs all of them and writes `<unit>/gate.json`:
 
 1. **schema**: `scene.yaml` against `scene.schema.json`, and the expanded spec again.
-2. **compile**: twice, the same `scene.lock.json`; equal to the committed lock.
+2. **compile**: twice, the same `scene.lock.json`; the committed `scene.json`, `scene.lock.json`
+   and `visual.json` each the compiler's bytes (`checkCompiled`).
 3. **budget**: grains per tier from the lock against `budget.grains` and the engine's tier
    budgets (300k, 160k, 60k, 30k); draw calls = looks in use against `budget.drawCalls`.
 4. **probe**: `visuals shot ID --probe` on the GPU (d3d12) at tier 0 and on llvmpipe at tier 2
    (the weak proxy): worst and mean frame ms over the presets against `budget.frameMs`, and no
-   frame over 100 ms on arrival. Under the render lock.
+   frame over 100 ms on arrival. Under the render lock. The stage's probe gives frames a second
+   (capped at the display's 60 fps), not single frames, so for a stage unit the 100 ms rule is
+   reported as not run (a review reason) until `slidev-stage-shots --probe` records per-frame
+   times.
 5. **golden**: `visuals shot` and `diff` against `golden/` (the library's tolerances).
 6. **style lint** (the owner's schematic steer), from the spec and the goldens:
    - error: a part whose `role` is not `principle`, `context` or `label`; a form or an id from
@@ -322,7 +326,11 @@ resolved). The schema enforces Scienced's limits on a spec that names `targets: 
    - `lint.allow: [{ rule, part, why }]` in the spec silences one warning with a stated reason.
 
 A spec change that passes 1–6 with no new warnings is merged on the checks alone. New
-primitives, looks, motions and engine code keep the xhigh review.
+primitives, looks, motions and engine code keep the xhigh review: the gate counts as code every
+`.js`/`.mjs` under `lib/engine/` but `checks/`, the shared libs the engine imports and
+`<VisualLabels>`, and sends to review, besides, retaken goldens, a `budget.*` number that rose or
+was set and a `lint.allow` that grew since the last reviewed commit (`--reviewed --by --why`
+records the review).
 
 ## 8. Model routing
 
@@ -352,6 +360,27 @@ difference explained in its CHANGELOG:
    `pentaquark-interiors`, `augustas-flow`, `hex-board` (needs the stage's `ctx.layer()`, rc.9).
 
 Scene cores (`kind: core`) stay modules; a core becomes a spec only when it is next redesigned.
+
+**Tracked for `visuals-v0.11.0`: one stage runtime.** From the review before `visuals-v0.10.0`
+(16 Dec 2026). The engine has two stage runtimes: `stage.js` + `steps.js` (lhc-fcc-rings,
+pentaquark-channels) and `stage-forming.js` + `sequence.js` (globe). Each carries its own warm-up,
+visibility, pins, busy and material assembly (`header` looks against `program` looks), and "the
+step state with the largest key ≤ k" is written three times (`steps.js`, `sequence.js`, the
+Scienced target's `visibleAt`). The reviewer's sketch:
+
+- one builder shell: the group, the warm-up (three hidden frames), the pins, the data files'
+  fetch (with its timeout), `busy` and `dispose`, with a pluggable state machine (the step
+  machine or the forming sequence) behind one interface;
+- one `stateAt(states, k)` for the largest key ≤ k, used by both machines and the Scienced
+  target;
+- `rise` as a program look like `crisp` and `glow`, so the vertex-shader generator in `stage.js`
+  loses its five flags and the "one rising part per look" rule;
+- one `runVisuals` for the gate and the probe, and one schema check (the compiler's strict Ajv,
+  not a second non-strict one in the gate).
+
+Done when the three units' locks, their frame-by-frame parity tests against 1.0.0 and 2.0.0, and
+their goldens (mean 0.00) are unchanged, and `stage.js`'s fetch path covers a spec without a
+sequence that reads a data file (refused at compile until then).
 
 ## 10. The LPPM harvest and the engine fixes
 

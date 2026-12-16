@@ -2,7 +2,7 @@
   "id": "lhc-fcc-rings",
   "version": "1.0.1",
   "spec": "scene.yaml",
-  "source": "2d76e0ca9dff86f45c6f81436b91d7fb4681a196bf3bcfe6e6c14f9527a07cfc",
+  "source": "56de6f274e4ce4db777ceeaa1cc9a78d3fde7a0f9169ba3994f780653f0a4432",
   "title": "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains",
   "builders": [
     "lhc-fcc-rings"

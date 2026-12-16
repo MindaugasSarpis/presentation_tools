@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "2d76e0ca9dff86f45c6f81436b91d7fb4681a196bf3bcfe6e6c14f9527a07cfc",
+  "source": "56de6f274e4ce4db777ceeaa1cc9a78d3fde7a0f9169ba3994f780653f0a4432",
   "id": "lhc-fcc-rings",
   "version": "1.0.1",
   "title": "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains",
@@ -709,6 +709,11 @@
       {
         "rule": "context-share",
         "why": "1.0.0's look, kept by the migration so the goldens hold; the ground sheet (42 000 grains) is the candidate to drop in the next minor under the owner's schematic steer."
+      },
+      {
+        "rule": "context-bright",
+        "part": "lines",
+        "why": "1.0.0's look kept by the migration; the map lines read brighter than the LHC tunnel; candidate for the next minor under the owner's schematic steer."
       }
     ]
   },

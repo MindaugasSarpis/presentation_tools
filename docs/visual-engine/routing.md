@@ -27,14 +27,26 @@ written only for something no primitive, look, motion or recipe can do yet.
 
 `visuals gate ID` passes with `needsReview: false`:
 
-- the spec validates and compiles to the committed lock, twice the same;
+- the spec validates and compiles to the committed `scene.json`, `scene.lock.json` and
+  `visual.json`, byte for byte, twice the same;
 - grains and draw calls are within the budget and the engine's tier budgets;
-- the probe holds the frame-time budget on the GPU and on the weak proxy, with no frame over
-  100 ms on arrival;
-- the goldens match (or the new goldens were taken and the owner has seen them);
-- the style lint has no error and no warning without a stated `lint.allow`;
-- no code changed: the unit's `builder.js` is the three-line `specUnit` form and nothing under
-  `lib/engine/forms`, `looks` or `motions` changed since the last gate.
+- the probe holds the frame-time budget on the GPU and on the weak proxy, and the hang rule (no
+  frame over 100 ms on arrival) ran and held. The stage's probe gives frames a second, not single
+  frames, so for a spec unit the hang rule does not run yet and every spec unit goes to review on
+  it, until `slidev-stage-shots --probe` records per-frame times. On the GPU the display caps the
+  probe at 60 fps: it resolves nothing under 16.7 ms;
+- the goldens match, and none was retaken since the last reviewed commit (retaken goldens go to
+  review: the owner looks at them, then `--reviewed`);
+- no `budget.*` number rose or was set since the last reviewed commit (`--calibrate` sets
+  `budget.frameMs.proxy`), and `lint.allow` did not grow;
+- the style lint has no error, no rule it could not run, and no warning without a stated
+  `lint.allow`;
+- no code changed since the last reviewed commit: the unit's `builder.js` is the three-line
+  `specUnit` form, and nothing changed in the engine's `.js` and `.mjs` files under `lib/engine/`
+  (its `checks/` aside), in `lib/grains.js`, `lib/pins.js`, `lib/defaults.js`, `lib/view.js` or in
+  `components/VisualLabels.vue`.
+
+The review is recorded with `visuals gate ID --reviewed --by <role> --why <text>`.
 
 Anything else goes to an xhigh review.
 
@@ -54,5 +66,7 @@ work after that goes back to the compose role.
 2. Edit `scene.yaml` only. `node bin/visuals.mjs compile ID`.
 3. `node bin/visuals.mjs gate ID` (it takes the render lock itself).
 4. If a golden moved on purpose: bump the version (minor), `visuals golden ID`, say in the
-   CHANGELOG what moved and why, and send the shots' paths to Home for the owner.
+   CHANGELOG what moved and why, and send the shots' paths to Home for the owner. The gate lists
+   the retaken goldens as a review reason until the owner has seen them and the gate runs with
+   `--reviewed --by owner --why <what they said>`.
 5. Commit; report the gate's table to Home.

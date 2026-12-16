@@ -2,23 +2,31 @@
 // photorealistic schematic; no full environments or scenery; anything added for atmosphere comes out."
 // (docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md §7.6). Node built-ins and lib/png.mjs only.
 //
-//   lintSpec(spec, { lock?, goldens? }) → [{ rule, level, part?, preset?, message, allowed?, why? }]
+//   lintSpec(spec, { lock?, goldens?, grains? }) → [{ rule, level, part?, preset?, message, allowed?, why? }]
 //
 // spec     the scene as scene.yaml says it (parsed), or the compiler's expanded `scene`
 // lock     scene.lock.json: { source, tiers: { "0": { total, parts: { <id>: { grains, sha256 } } }, … } }
 // goldens  the unit's golden/ folder: <preset>.png, and an optional labels.json (below)
+// grains   the compiled tier-0 grains ([{ id, look, set }]: compile.mjs compileScene(dir).grains[0]); context-bright
+//          judges a part drawn in its grains' own colour and alpha from them
 //
 // Levels: `error` (the gate fails; lint.allow cannot silence it), `warning` (the gate warns, and a warning
-// not allowed sends the unit to review), `skipped` (a rule that could not run: what it needs is missing;
-// the unit goes to review), `info` (a part a rule could not judge, said so; nothing follows from it).
+// not allowed sends the unit to review), `skipped` (a rule that could not run, or a part it could not judge: what it
+// needs is missing; the unit goes to review), `info` (said for the record; nothing follows from it).
 //
 // Rules:
 //   role               error    a part's role is missing or not principle, context or label
 //   scenery            error    a part's id or form names scenery (SCENERY, as a whole word or an _/- part)
 //   allow              error    a lint.allow entry without a why, or one that names an error's rule
 //   context-share      warning  context parts carry over 40 % of the tier-0 grains (from the lock)
-//   context-bright     warning  a context part's alpha × luma(color) is above the dimmest principle part's (a
-//                               `colors` block: its brightest colour)
+//   context-bright     warning  a context part is brighter than the dimmest principle part. A part drawn in its
+//                               grains' own colour and alpha (looks grains, tower: GRAIN_COLOURED) is judged from the
+//                               compiled tier-0 grains: the mean over its grains of alpha × luma(colour), the
+//                               statistic the whole part reads by (a few bright grains do not make a part bright; a
+//                               part made of mixed colours, as a map's lines `{ per: color }`, counts each). A part
+//                               whose look colours it in its shader (crisp, glow) is judged from the spec: alpha ×
+//                               luma(color), a `colors` block by its brightest colour. A part that neither can judge
+//                               is `skipped` (a review reason), never passed.
 //   part-count         warning  more than 12 parts
 //   glare              warning  a preset's golden has over 6 % of its pixels at luma > 235 (a blown-out glow)
 //   busy-behind-label  warning  the mean luma inside a label's box is over 70 (words over a busy picture)
@@ -29,6 +37,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { decodePng } from '../../png.mjs';
+import { hexOf } from '../color.js';
 
 export const ROLES = ['principle', 'context', 'label'];
 export const SCENERY = ['sky', 'stars', 'starfield', 'nebula', 'fog', 'haze', 'terrain', 'landscape', 'cavern', 'room', 'building', 'tree', 'cloud', 'backdrop', 'environment'];
@@ -55,20 +64,28 @@ export function sceneryWord(name) {
 // a `$name` reference to the spec's params, resolved; anything else as it is
 const param = (spec, x) => (typeof x === 'string' && /^\$[A-Za-z_]\w*$/.test(x) ? spec.params?.[x.slice(1)] : x);
 
-const NAMED = { white: '#ffffff', black: '#000000' };
 // a colour's luma (Rec. 709 weights on the sRGB values, 0..1, as lib/png.mjs reads a frame), or null when the
-// lint cannot read it (a swatch name, an expression)
+// lint cannot read it (a swatch name, an expression). A colour as the engine takes it (color.js hexOf: hex, an
+// integer, a CSS name).
+const luma = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 export function lumaOf(color) {
-  let c = color;
-  if (typeof c === 'number' && Number.isInteger(c) && c >= 0 && c <= 0xffffff) c = '#' + c.toString(16).padStart(6, '0');
-  if (typeof c !== 'string') return null;
-  c = NAMED[c.toLowerCase()] || c;
-  let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i);
-  if (m) c = `#${m[1]}${m[1]}${m[2]}${m[2]}${m[3]}${m[3]}`;
-  m = c.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?:[0-9a-f]{2})?$/i);
-  if (!m) return null;
-  const [r, g, b] = m.slice(1, 4).map((h) => parseInt(h, 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const hex = hexOf(color);
+  if (!hex) return null;
+  const h = parseInt(hex.slice(1), 16);
+  return luma((h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255);
+}
+
+// the looks that draw a grain in its own colour and alpha (the set's color and alpha): their parts are judged from
+// the grains; the crisp and glow looks colour a grain in their shader from the part's `colors`
+export const GRAIN_COLOURED = new Set(['grains', 'tower']);
+// linear light (a GrainSet's colours, color.js) back to sRGB, 0..1
+const srgb = (c) => { const x = Math.min(1, Math.max(0, c)); return x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055; };
+// the mean over a grain set of alpha × luma(colour), or null for an empty set
+export function grainBrightness(set) {
+  if (!set?.count) return null;
+  let s = 0;
+  for (let i = 0; i < set.count; i++) s += set.alpha[i] * luma(srgb(set.color[3 * i]), srgb(set.color[3 * i + 1]), srgb(set.color[3 * i + 2]));
+  return s / set.count;
 }
 
 // a part's brightness, alpha × luma(color), or { why } when it cannot be read
@@ -108,7 +125,7 @@ export function glareShare(img, level = LIMITS.glareLuma) {
   return n / img.l.length;
 }
 
-export function lintSpec(spec, { lock = null, goldens = null } = {}) {
+export function lintSpec(spec, { lock = null, goldens = null, grains = null } = {}) {
   const out = [];
   const add = (rule, level, message, where = {}) => out.push({ rule, level, ...where, message });
   const parts = partsOf(spec);
@@ -137,21 +154,32 @@ export function lintSpec(spec, { lock = null, goldens = null } = {}) {
     if (share > LIMITS.contextShare) add('context-share', 'warning', `context parts carry ${(share * 100).toFixed(1)} % of the tier-0 grains (${ctx} of ${total}), over ${LIMITS.contextShare * 100} %: what places the principle outweighs it`);
   }
 
-  // ---- context-bright
+  // ---- context-bright: from the tier-0 grains where the look draws them in their own colour, else from the spec
   const principle = parts.filter((p) => p.role === 'principle'), context = parts.filter((p) => p.role === 'context');
+  const setOf = new Map((Array.isArray(grains) ? grains : []).map((g) => [g.id, g.set]));
+  const bright = (p) => {
+    if (GRAIN_COLOURED.has(p.look ?? 'grains') && setOf.has(p.id)) {
+      const v = grainBrightness(setOf.get(p.id));
+      return v == null ? { why: 'no grains at tier 0' } : { value: v, what: 'mean alpha × luma of its tier-0 grains' };
+    }
+    const b = brightnessOf(spec, p);
+    if (b.why && GRAIN_COLOURED.has(p.look ?? 'grains') && !grains) b.why += ' (and no compiled grains to judge it by)';
+    return b.why ? b : { ...b, what: 'alpha × luma of its colour' };
+  };
   if (principle.length && context.length) {
-    let dimmest = null;
+    let dimmest = null, unjudged = 0;
     for (const p of principle) {
-      const b = brightnessOf(spec, p);
-      if (b.why) { add('context-bright', 'info', `principle part ${p.id}: not judged, ${b.why}`, { part: p.id }); continue; }
-      if (!dimmest || b.value < dimmest.value) dimmest = { id: p.id, value: b.value };
+      const b = bright(p);
+      if (b.why) { add('context-bright', 'skipped', `principle part ${p.id}: not judged, ${b.why}`, { part: p.id }); unjudged++; continue; }
+      if (!dimmest || b.value < dimmest.value) dimmest = { id: p.id, ...b };
     }
-    if (!dimmest) add('context-bright', 'skipped', 'no principle part has a colour the lint reads: the context parts are not compared');
+    if (!dimmest) add('context-bright', 'skipped', 'no principle part could be judged: the context parts are not compared');
     else for (const p of context) {
-      const b = brightnessOf(spec, p);
-      if (b.why) { add('context-bright', 'info', `context part ${p.id}: not judged, ${b.why}`, { part: p.id }); continue; }
-      if (b.value > dimmest.value + 1e-9) add('context-bright', 'warning', `context part ${p.id} (alpha × luma ${b.value.toFixed(3)}) is brighter than principle part ${dimmest.id} (${dimmest.value.toFixed(3)})`, { part: p.id });
+      const b = bright(p);
+      if (b.why) { add('context-bright', 'skipped', `context part ${p.id}: not judged, ${b.why}`, { part: p.id }); continue; }
+      if (b.value > dimmest.value + 1e-9) add('context-bright', 'warning', `context part ${p.id} (${b.what} ${b.value.toFixed(3)}) is brighter than principle part ${dimmest.id} (${dimmest.what} ${dimmest.value.toFixed(3)})`, { part: p.id });
     }
+    if (dimmest && unjudged) add('context-bright', 'info', `the dimmest principle part judged is ${dimmest.id}; ${unjudged} principle part(s) not judged could be dimmer`);
   }
 
   // ---- glare and busy-behind-label, from the goldens
