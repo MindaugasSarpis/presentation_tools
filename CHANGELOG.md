@@ -12,6 +12,23 @@ From LPPM's harvest (16 Dec 2026, `docs/visual-engine/harvest-lppm.md` on the vi
 E10–E16, W1–W3) and the review of what came of it. Each item replaces something the talk wrote around the engine or
 fixes what the review found.
 
+Fixes from the rc.9 review (runtime):
+
+- **A guard step up no longer reads as heat (B2).** The heat meter's baseline could be taken while the guard stood at
+  0.5; its step back up then raised frame times by design and read as heat (on the review's 120 Hz laptop at 180 s: a
+  rebuild a tier lower, and the second time recorded mode to the end). Each guard step starts a new baseline.
+- **The guard's blame window (L1).** A step down blamed a step up only within 6 s, two windows; a load turning heavy
+  3.5 s after each step up flipped the guard 37 times in 300 s. It now blames the step up until the new step has had
+  its four good windows, and failures decay (one per 300 s without a blame).
+- **A dip on one clock (S3).** The cut ran on the world's clock and the black on wall timers: at 3 fps the cut came
+  as the black opened. One timer now marks the page black, lands the steps and cuts. Leaving a dip slide before its
+  black drops its deferred steps (L3); a click while the camera holds is cut to, not flown to (L4).
+- **Shots of a dip slide (S2).** `slidev-stage-shots` waits for a dip's black to open before it ends the transitions;
+  a shot came out black with its after-dip words hidden. The example has a dip held 4 s (slide 10); the smoke shoots it.
+- **`guard: 'hold'` from the address only (S4)**; the check's new `bad-value` warning names a deck's `guard: hold` or
+  `watchdog: false`, and a slide's `dip` or `rest` the stage would drop (L8).
+- The smoke's guard step up runs on a small page at the floor tier and must happen (S7).
+
 For a deck (stage, videos):
 
 - **The frame-rate guard steps back up (stage, E1).** It only stepped down: LPPM's slide 3 (four looping videos over a
@@ -19,14 +36,16 @@ For a deck (stage, videos):
   later slide ran at half resolution with half the dust, the watchdog armed for the rest of the deck (three frames
   over 250 ms on any later slide handed it to its plate). Now a 2 s window is down (slow frames fill half of it),
   good (under 10 %) or neither; four good windows in a row step up one, never sooner than 10 s after a step down; a
-  step down within 6 s of a step up backs the next step up off 30 s, then 120 s, then holds for the rest of the world.
+  step down before the step up has had its own four good windows backs the next step up off 30 s, then 120 s, then
+  holds it, and a failure decays after 300 s without a blame. Each step starts the heat meter's baseline over.
   One setter steps both ways and gives the dust back below stage 2, so the watchdog judges only while the guard is at
   2. A rest starts the guard's window over. `holdQuality()` holds the guard at full (it set stage 2 before, which
   now means half resolution). The check counts steps down; `.stage[data-stage-guard]` and the `guard` event say each
   step; `__stage.frameDelay(ms)` sets slow frames at run time for rehearsing it.
 - **`?stage-guard=off|hold` (stage, E2).** `off`: the guard does not step (the watchdog judges at once, as under a
   broadcast look's `guard: false`); `hold`: neither the guard nor the watchdog steps, as `__stage.holdQuality()`.
-  Also the option `guard: 'hold'`. LPPM's rehearsal check was reading `__stage.state().dpr` by hand.
+  From the address only: a deck's `guard: 'hold'` is read as `true` (it would keep the watchdog off for the talk).
+  LPPM's rehearsal check was reading `__stage.state().dpr` by hand.
 - **`space.rest` and `<StageRest />` (stage, E3).** A slide whose picture is the page's own rests the world under it:
   after 0.6 s (or `rest: <s>`), once the camera has landed and the rate and ambient ramps have run out (2 s past that
   at most), the world stops drawing where it is; the next slide wakes it at once. Its own state in the stage's rest
