@@ -461,3 +461,128 @@ Taken without the owner (AFK rule); to change one, edit here and the code.
 5. **`rng: shared` exists only for migrations;** new scenes use per-part streams.
 6. **The lint is a gate with stated exceptions** (`lint.allow`), not a judgement of taste: it
    flags what the owner's steer names (scenery, atmosphere, glare, busy backgrounds behind words).
+
+## 13. Shots
+
+The owner, 16 Dec: "having a 3d scene set up, and then being able to change angles, level of detail, timing … hand
+over to an engine and keep claude as an orchestrator". The LPPM retrospective (`docs/visual-engine/retro-lppm.md`
+§3, §4.1, §5.1) and the finale study (`docs/visual-engine/finale/finale-study.md` §3) give the why: the finale's
+6 h 17 min went to measuring a crossing from frame brightness, placing camera keys and a boom by hand round it, and
+re-taking an old deck at its old pin for each change. A shot is the spec of a recorded clip; `visuals render` makes
+the clip, its sound and the event times from it on the current pin.
+
+### 13.1 The spec
+
+`packages/visuals/shots/<id>/shot.yaml`, checked against `lib/engine/shot.schema.json`, compiled by `visuals compile
+<id>` to `shot.json` (the plan) and `warp.png` (the warp, plotted), both committed and held to a fresh compile by
+`compile --check`. Code: `lib/shot/` (plan, warp, audio, sounds, render, compare).
+
+| key | what |
+|---|---|
+| `length`, `render` | output seconds; fps (50), size, tier (one for the deck: the stage's tier is global), crf, maxrate |
+| `look`, `space` | the stage's headmatter (palette, look, options) and the slide's own space keys (dim, ambient, sway) |
+| `stations`, `units` | library units by id at stations, with object `fields` over the unit's defaults; `companions: false` drops a unit's companion objects |
+| `steps` | the step bus at the first frame |
+| `events` | named, in world seconds from the first frame: a number; `{ at, step?, plus? }` (a step set at `at`, the event `plus` s later); `{ from, add }` (`add` a number or `$<unit>.<field path>`); `{ output: T }` (pinned in output time); `emit` on the library's bus (`{ bus, detail }`, `'@<event>'` its world time, or `{ set }`). `open` and `end` are built in |
+| `warp` | rate keys `[T, rate, { hold }?]`, in output seconds from the first frame or from an `anchor` event's moment, which is solved so the anchor keeps its world time; `stall: { min, window }` |
+| `camera` | keys `{ at: <event> \| T, offset?, pose \| preset: <unit>/<name>, control? }`; `interp: stage` (the keys as they are) or `pchip` (a monotone cubic per number, sampled every `step` s over `sample`) |
+| `lod` | `{ from, to, units: { <unit>: { <field>: value } }, swap? }`: field sets per segment |
+| `audio` | `inputs` (sounds by id, or pinned files), `cues` (`at` or `ends` an event or a time, `offset`, `from`/`to` in the source, `gain` as dB or dB keys, `fade`), `ducks` (`target` spans: linear, raised-cosine, hold, sin2; or `under` a cue: attack, hold, release), `loudness` |
+| `reference` | a published clip and mix to compare a render with: their files by sha256, measured event frames, cut points |
+| `missing` | what the shot cannot do with the library yet, in words |
+
+### 13.2 Clocks
+
+Three clocks, as the finale study names them: **T**, output seconds (frame / fps); **W**, world seconds (the stage's
+`elapsed`); the camera on T (`cameraRate: 1`). The warp is the stage's own rate keys: W(T) = ∫ rate, smoothstep
+between keys, worked out exactly (a smoothstep integrates to u³ − u⁴/2).
+
+The stage does not integrate exactly. Under the recorder the page's clock fires a frame every 16 ms, each adding
+16 ms × the rate at its own time (a right-hand sum), and capture i is taken at (i + 1) / fps with the rAFs up to it.
+Where the rate falls the sum lags the integral by about half a frame times the drop: 0.0073 world s from 1 to 1/12,
+which at 1/12 is 0.088 output s. That is the finale study's unexplained 0.09–0.11 s at the crossing (§1.4). The plan
+works each event out on that model (`lib/shot/warp.mjs` stageTime, stageFrame): `t` the exact inverse, `tStage` the
+stage frame that reaches it, `frame` the first output frame that shows it, `frameT` = frame / fps. An anchor is solved
+on the stage's clock too (`warp.solve: stage`, the default; `exact` for the integral): keys relative to the anchor are
+relative to the moment the stage shows it, as a builder's `setRate` from its own event is. At a slow rate that moment
+is ill-conditioned (a rAF of shift moves it up to ~0.1 s), so camera keys bind to the event's `tStage` and audio cues
+to its `frameT`, not to the anchor.
+
+A slide the recorder opens on itself (a page load) has run 0.04 s before its first frame's own 1/fps (the recorder
+squares its clock to 100 ms after the load; measured on the test shot): the deck a shot compiles to starts its own
+clock that much later (`RECORDER_LEAD`), so a shot's frames count as in a take that arrives from a slide before.
+
+### 13.3 The deck
+
+One slide, generated (`lib/shot/plan.mjs` deckOf), with the stage's existing features only: the stations and objects
+in `public/data/space.json`; `space: { rate: <keys>, cameraRate: 1, path: <keys>, … }`; `steps:` for the first
+frame; and `<ShotCues :cues>` (components/), which on the slide's opening sets each step with `setStepLater` (world
+time: a slowed world brings it later, a frozen one holds it) and, for each event, a step on a bus of its own whose
+listener emits it in the world's frame: into the stage's event log (`emitEvent`) where the stage has one, and on the
+library's bus for an `emit`. LOD variants are one object each on a bus `<name>-lod<k>`; the steps the shot sets on the
+unit's bus go to the variant in force; a switch while the unit shows is refused unless `swap: fade`.
+
+### 13.4 `visuals render`
+
+`visuals render <shot> [--out DIR] [--tier N] [--fps 50] [--size 1920x1080] [--gl B] [--audio-only] [--no-compare]`:
+build the deck under the package (`addons: [slidev-addon-stage, ./]`), record its slide with the stage the package
+resolves (`slidev-stage-record --slides 1 --clicks none --hold 3600 --max <length> --seed 1`, and `--events PATH`
+where the recorder takes it), in the render slot; take the events from the recorder's log, else from the schedule
+(`source: scheduled`, said in every output); mix the sound from the cues bound to those events; encode with x264
+(slow, crf 18, maxrate 8M, BT.709) and mux. Outputs: `<shot>.mp4`, `<shot>.m4a` (the mix at −16 LUFS, −1 dBTP: a
+plain gain where the true peak allows, else a look-ahead limiter 1 dB under the ceiling with its delay compensated),
+`<shot>.deck.m4a` (the mix at the spec's levels, the hits baked in: a deck plays it beside the clip and the browser
+cannot misplace a separate voice), `<shot>.events.json`, `<shot>.sheet.png` (a contact sheet at the events) and
+`<shot>.report.json` (events, cuts, loudness and true peak, the stall check, the stage's version and commit, the
+renderer, the comparison with `reference`).
+
+Determinism: the same shot, stage and renderer give the same events and the same audio bytes (the mix is a fixed
+filtergraph run bit-exact: `aeval` evaluates each cue's envelope per sample; `amix` sums unscaled); the video's
+encoder bytes may differ, so two renders are compared by SSIM (`test/shot-render.test.mjs`, `VISUALS_RENDER=1`).
+
+### 13.5 Sounds
+
+`packages/visuals/sounds/<id>/sound.yaml` (`lib/engine/sound.schema.json`): a pinned file (sha256, seconds,
+channels, licence, credit; `private: true` keeps it in the inputs cache only, never in git or on a release) or a
+synthesis recipe whose output is pinned (`visuals sound <id>` makes it into the sounds cache and refuses other bytes).
+`lhcb-boom` and `lhcb-riser` are LPPM's `lhcb_boom.py` (8917644) ported unchanged: they give the talk's WAVs byte for
+byte. `starfire` is Scott Buckley's master (CC BY 4.0), a private-cache input: Karjera's `starfire_bed.py` run on it
+gives the committed `starfire_bed.m4a` and `starfire_finale.m4a` byte for byte, so it is the master Karjera used.
+
+### 13.6 What the stage must add (for rc.10)
+
+- **The event log:** `emitEvent(name)` for builders and deck code, recorded by `slidev-stage-record --events PATH` as
+  `[{ name, frame, t, world }]` (frame and output second of the first frame that shows it, the world's `elapsed`). The
+  render reads that shape (or `{ events: [...] }`), detects the option in the recorder's source, and marks each event
+  observed or scheduled.
+- **The collision's own events into it:** `start`, `cross`, `flyout` from the collision once it is a library unit,
+  and a unit's derived events (the detector's front reaching a part), so the log checks the schedule rather than
+  echoing it.
+- **A tier per object** (LOD by tier per segment; today the tier is the deck's).
+- **Partial takes** (`--from-frame`/`--to-frame`): iterating on the 5 s round a crossing without the whole take.
+- **The recorder's lead stated in its index** (the seconds the world ran before frame 0), so `RECORDER_LEAD` is read,
+  not measured.
+
+### 13.7 The first two shots (17 Dec 2026, d3d12, RTX 5080, the worktree's rc.9 stage, no event log)
+
+- `test-rings`: 400 frames at 0.052 s a frame. The rings' step 1 (world 0.5 s) shows first on frame 25, the frame
+  scheduled; the swing (world 3.0 s) on frame 165 (T 3.30; the exact integral says 3.225); the 1/12 span a stated
+  hold. Two renders: the same events.json, the same `.m4a` and `.deck.m4a` bytes, SSIM over 0.99 at the events. The
+  mix: −16.0 LUFS, −2.0 dBTP (limited); the deck's −18.7 LUFS.
+- `lppm-finale` against `lhcb_to_fcc6.mp4` and `starfire_lhcb.m4a`: the warp gives fcc6's own rate keys (17.07, 17.67,
+  20.28, 22.48, 24.427 s); events scheduled, not observed: the crossing on frame 903 (fcc6's luma step: 904), the
+  bloom on 1111 (1111), the cascade on 1322 (1322). The sound: the music's 0 at 6.20 s (the deck's drop put it at
+  6.19), so every cut is 10 ms later than the deck's and the same within 1 ms in the music's own time (riser start
+  8.52, riser cut 11.718 against 11.719, boom 11.859 against 11.859, arrival 16.00); cross-correlation r 0.993-0.999;
+  short-term loudness within 0.1 LU at ten checkpoints; not the same bytes (the render mixes the master, the talk's
+  file had the finale cut through one more AAC generation). Frames: SSIM (all) 0.73 at frame 0 (a black page-load
+  fade against the flag's photograph), 0.83 at 10.8 and 12.2 s, 0.77 at the crossing, 0.74 at the bloom, 0.83 at the
+  cascade and the let-go, 0.96 at the last frame. The camera's framing matches; the look does not: no collision
+  bunches or tracks, no flag, no cavern floor, shaft or beams, the library's detector colours, and the rings come up at
+  the let-go where Karjera's map showed as the camera rose.
+
+### 13.8 Routing
+
+An angle, a timing or a level of detail is an edit of `shot.yaml` (the compose role) and one `visuals render`: no
+design session, no old deck rebuilt at its old pin. The engine code under `lib/shot/` and `<ShotCues>` keeps the xhigh
+review; a shot that only edits its spec is checked by `compile --check`, its render's report and the owner's look.

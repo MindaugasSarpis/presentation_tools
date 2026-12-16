@@ -1,5 +1,16 @@
 # slidev-addon-visuals
 
+## Unreleased (visuals-v0.12.0)
+
+Shots as specs and `visuals render` (design §13, `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`; README "Shots and render"). A recorded clip is `shots/<id>/shot.yaml`: library units at stations, events in world time, a time warp, camera keys bound to events, LOD per segment, sound cues bound to events. The engine records it on the current pin and mixes its sound. The units, their types, fields, steps and presets are as in 0.11.0.
+
+- `visuals compile <shot>` → `shots/<id>/shot.json` (each event's world time, its output time by the exact warp and on the stage's 16 ms clock, its frame; the warp's keys; the camera's path keys; the steps' schedule; the LOD's variants; the cues in samples) and `warp.png`; `--all --check` takes the shots too.
+- `visuals render <shot>`: the shot's one-slide deck (rate keys, `cameraRate: 1`, a path, `<ShotCues>`: steps by `setStepLater` and each event emitted in the world's frame), recorded by the stage's `slidev-stage-record`, the events from its event log where the stage has one (`--events`) and from the schedule otherwise, marked so; the sound mixed by an ffmpeg filtergraph built from the cues (sample-exact placement, envelopes per sample, bit-exact); `<shot>.mp4`, `.m4a` (−16 LUFS), `.deck.m4a`, `.events.json`, `.sheet.png`, `.report.json` (with the comparison against the shot's reference).
+- The stage's clock modelled (`lib/shot/warp.mjs`): the world is a right-hand sum over 16 ms frames, which lags the integral where the rate falls (0.088 s of output at 1/12: the finale study's unexplained offset at the crossing); a warp's anchor is solved on it, so fcc6's own rate keys come out of the finale's spec (17.07, 17.67, 20.28, 22.48, 24.427 s). A slide the recorder opens on itself ran 0.04 s before its first frame: the deck's clock starts that much later.
+- `sounds/<id>/sound.yaml` and `visuals sound`: `lhcb-boom` and `lhcb-riser` (LPPM's `lhcb_boom.py` ported, its WAVs byte for byte), `starfire` (Scott Buckley's master, CC BY 4.0, a private-cache input; the one Karjera's `starfire_bed.py` was run on, byte for byte).
+- Shots: `test-rings` (the pipeline's proof) and `lppm-finale` (LPPM's finale from lis-module, lhcb-shaded and lhc-fcc-rings, compared with lhcb_to_fcc6.mp4 and starfire_lhcb.m4a; what the library lacks for it is in its `missing`).
+- `components/ShotCues.vue`.
+
 ## 0.11.0 (2026-12-16)
 
 One stage runtime for every spec unit; `bubble-chamber`, `pet-scanner` and `timepix-chip` as scene specs, each building 1.0.0's explainer.json and scene.glb byte for byte (the one re-pin: bubble-chamber's draft.json); the gate's hang rule judged from single frames. The units' types, object fields, steps, pins and presets are as in 0.10.0: a talk's slides need no change. The peer dependency stays `slidev-addon-stage >=1.0.0-rc.7`: the spec units' runtime uses no rc.8 or rc.9 API, and the per-frame probe the gate reads is a dev tool (`slidev-stage-shots --probe`, run from the workspace's stage).

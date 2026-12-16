@@ -19,9 +19,19 @@ written only for something no primitive, look, motion or recipe can do yet.
 | Moving a hand-written builder's drawing into a primitive (no new look) | engine, high | xhigh |
 | Compiler, stage and Scienced targets, the gate, engine fixes | engine, high | xhigh before a tag |
 | Composing a scene: parts, presets, steps, labels, budgets, a recipe's use | compose, medium | the gate (`visuals gate ID`); the owner looks at the goldens |
+| A shot: an angle, a timing, a level of detail, a sound cue (`shots/<id>/shot.yaml`) | compose, medium | `visuals compile --check`, `visuals render <id>`'s report; the owner looks at the clip |
 | A new recipe (a spec fragment with parameters) | compose, medium | the gate on every unit that uses it |
 | Judging the goldens' look against the owner's steer | review, medium | the owner decides |
 | Plumbing: data uploads, pins, zips, release notes, changelogs | plumbing, low | none beyond the tests |
+
+## Shots: an edit and a render, no design session
+
+A recorded clip is a shot (`packages/visuals/shots/<id>/shot.yaml`, design §13). Changing its camera angle, its
+timing (an event, the warp's slow motion, where a sound lands) or its level of detail is an edit of the spec by the
+compose role and one `node bin/visuals.mjs render <id>`, which records it on the current pin and writes the clip, its
+sound, the event times and a report. No design session, and no old deck rebuilt at its old pin. The design role is
+called only when the shot needs something the library has not got (its `missing:` says what): a unit, a form, a look.
+The engine code under `lib/shot/` and `components/ShotCues.vue` keeps the xhigh review.
 
 ## When a spec needs no xhigh review
 

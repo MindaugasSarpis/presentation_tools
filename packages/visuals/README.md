@@ -809,3 +809,104 @@ records the reviewed base (`git.base`) for the next gate, and the verdict the ch
 `git.head` is the commit the gate ran on, which is the commit before the one that adds gate.json. A unit's
 gate.json is renewed by running the gate again; nothing edits it by hand. Only a run of every check writes it: a
 `--no-render` run writes `<id>/gate.partial.json` (ignored by git) and leaves the committed record as it was. New primitives, looks, motions and engine code keep their xhigh review.
+
+## Shots and render
+
+A shot is a recorded clip as a spec: `shots/<id>/shot.yaml` (`lib/engine/shot.schema.json`; design §13) names
+library units at stations, events in world time, a time warp, camera keys bound to events, LOD per segment and
+sound cues bound to events. The engine records it and mixes its sound on the current pin. A change of angle, timing
+or level of detail is an edit of the spec and one render.
+
+```sh
+node bin/visuals.mjs compile test-rings              # shots/test-rings/shot.json (the plan) and warp.png (the warp)
+node bin/visuals.mjs compile --all --check           # units and shots: the committed files a fresh compile?
+node bin/visuals.mjs sound                           # make the synthesised sounds, check every sound against its pin
+node bin/visuals.mjs render test-rings               # record, mix, mux: shots/test-rings/render/ (git-ignored)
+node bin/visuals.mjs render lppm-finale --audio-only # the sound alone, the events as scheduled (no GPU, no lock)
+```
+
+A small one, `shots/test-rings/shot.yaml`:
+
+```yaml
+shot: 1
+id: test-rings
+title: The LHC and FCC rings come up, then turn in slow motion on a boom
+length: 8                                   # output seconds
+stations: { accel: { pos: [0, 0, 0] } }
+units: { rings: { unit: lhc-fcc-rings, station: accel } }
+steps: { rings: 0 }
+events:                                     # world seconds from the first frame
+  rise: { step: { rings: 1 }, at: 0.5 }
+  swing: { step: { rings: 2 }, at: 3.0 }
+warp:                                       # rate keys, here from the swing's moment
+  anchor: swing
+  keys: [[-0.6, 1], [0, 0.083333, { hold: true }], [1.5, 0.083333], [2.1, 1]]
+camera:
+  keys:
+    - { at: 0, preset: lhc-fcc-rings/look }
+    - { at: swing, offset: -0.4, preset: lhc-fcc-rings/look }
+    - { at: swing, offset: 2.4, pose: { at: [10.56, -10.024, 44.912], dist: 42, yaw: 38, pitch: 24 } }
+audio:
+  inputs: { boom: { sound: lhcb-boom }, riser: { sound: lhcb-riser } }
+  cues:
+    - { sound: riser, ends: swing, offset: -0.14, gain: -10 }
+    - { sound: boom, at: swing, gain: -1 }
+  loudness: { target: -16, truePeak: -1 }
+```
+
+**Events** are world seconds from the shot's first frame (the slide's opening): a number, `{ at, step, plus }` (a
+step set at `at` on the world's clock, the event `plus` later), `{ from: <event>, add: s | '$<unit>.<field>' }`,
+`{ output: T }`; `emit: { bus, detail }` or `emit: { set }` sends it on the library's bus (lib/bus.js), `'@<event>'`
+in a detail standing for that event's world time (the finale's `start` to lhcb-shaded). `open` and `end` are built in.
+
+**The warp** is the stage's own rate keys `[T, rate]` (smoothstep between, the last holding; `[T, rate, { hold:
+true }]` says the span after it is meant to stand still), from the first frame or from an `anchor` event's moment,
+solved so the anchor keeps its world time. `warp.png` plots W against T and the rate, with the events. The stall check
+flags a span of at least `stall.window` s (0.5) where the world runs slower than `stall.min` (0.1 world s an output s)
+without a hold.
+
+**Times of an event.** `shot.json` gives each event `world`, `t` (the warp's exact inverse), `tStage` (the stage's
+16 ms frame that reaches it: under the recorder the world is a right-hand sum that lags the integral where the rate
+falls, ~0.09 s of output at 1/12), `frame` (the first output frame that shows it) and `frameT` = frame / fps. Camera
+keys bind to `tStage`, sound cues to `frameT` (`audio.clock: exact` for `t`).
+
+**The camera.** Keys `{ at: <event> | T, offset?, pose | preset: '<unit>/<name>' }`; `interp: stage` writes them as
+they are, `pchip` samples a monotone cubic per number every `step` s over `sample: { from, to }` (keys with `control:
+false` are written but not used as controls), as the finale's take was written.
+
+**LOD.** `lod: [{ from, to, units: { <unit>: { <field>: value } }, swap? }]`: each field set is an object of its own
+on a bus `<name>-lod<k>`, the shot's steps routed to the variant in force; a switch while the unit shows is refused
+unless `swap: fade`. The tier is one for the deck (`render.tier`, `--tier`).
+
+**Sound.** `audio.inputs` are sounds (`sounds/<id>/sound.yaml`: a pinned file, or a synthesis whose output is pinned;
+`visuals sound`) or pinned files. A cue is `{ sound, at | ends, offset?, from?, to?, gain?, fade? }`: `at` an
+event places its start on that event's frame, `ends` its end; `from` and `to` are the source's seconds or `m:ss.xx`;
+`gain` is dB or `{ keys: [[s, dB], …], clock: output | cue }`. Ducks are explicit envelopes: `{ target, from, to,
+db, shape: linear | raised-cosine | hold | sin2 }` (inside the span only), or `{ under: <cue>, db, attack, hold,
+release }` on the others. The filtergraph trims each cue in samples, delays it by samples and multiplies it by its
+envelope per sample (`aeval`), then sums unscaled. Two outputs: `<shot>.deck.m4a` at the spec's levels, for a deck
+that plays the sound beside the clip with the hits baked in, and `<shot>.m4a` at the loudness target, muxed.
+
+**`visuals render`** builds the shot's deck (one slide: `space.rate`, `cameraRate: 1`, `path`, and `<ShotCues>`,
+which sets the steps with `setStepLater` on the world's clock and emits each event in the world's frame), records it
+with the stage's `slidev-stage-record` (`--slides 1 --clicks none --max <length> --seed 1`, and `--events` where the
+recorder takes it) in the render slot, takes the events from the recorder's log where the stage keeps one and from the
+schedule otherwise (`source: scheduled`), mixes, encodes and muxes. In `DIR` (default `shots/<id>/render/`):
+
+| file | |
+|---|---|
+| `<shot>.mp4` | the picture (x264 slow, crf 18, maxrate 8M, BT.709) with `<shot>.m4a` |
+| `<shot>.m4a` | the mix at −16 LUFS and under −1 dBTP: a gain, and a look-ahead limiter (its delay compensated) where the peak needs it |
+| `<shot>.deck.m4a` | the mix at the spec's own levels |
+| `<shot>.events.json` | each event: `t` and `frame` of the output, `world`, `source` observed or scheduled |
+| `<shot>.sheet.png` | the frames at the events |
+| `<shot>.report.json` | the events, the cuts (each cue's start and end, what it is bound to), loudness and true peak of both mixes, the warp and its stall check, the stage's version and commit, the renderer, and against `reference` (event frames, SSIM at the frames it lists and at the events, the sound's offset and cut points by cross-correlation and by level steps, short-term loudness) |
+| `<shot>.deck.md` | the deck that was recorded |
+
+Two renders of one shot on one stage and renderer give the same events and the same audio bytes; their pictures are
+compared by SSIM (`VISUALS_RENDER=1 node --test test/shot-render.test.mjs`).
+
+| shot | what |
+|---|---|
+| `test-rings` | the pipeline's proof: lhc-fcc-rings, two events, a 1/12 span, a camera move on an event, a riser into a boom |
+| `lppm-finale` | LPPM's finale (lhcb_to_fcc6 under starfire_lhcb) from the library's units, with its reference and what is missing |
