@@ -1,6 +1,6 @@
 # The Scienced units as specs: the plan for visuals-v0.11.0
 
-16 Dec 2026. Status: a plan. Nothing in it is built yet. It builds on the Scienced target
+16 Dec 2026. Status: bubble-chamber is done (1.0.1, below); pet-scanner and timepix-chip are still a plan. It builds on the Scienced target
 (`packages/visuals/lib/engine/targets/scienced.mjs`, `docs/visuals/scienced-export.md` "From a scene spec") and on the
 design's §6.1 and §9.2: `pet-scanner`, `bubble-chamber` and `timepix-chip` become specs that rebuild to their
 published bytes, or the difference is explained.
@@ -37,6 +37,21 @@ Rebuilds are checked by `visuals check ID`:
 - No unit test rebuilds bytes.
 
 ### bubble-chamber 1.0.0
+
+**Done in 1.0.1** (feat/ve-bubble). The spec route rebuilds the published scene.glb (f699f8df…) and explainer.json
+(bbf4434b…) byte for byte. draft.json is re-pinned (f088b158…): 54 integer-valued floats, and 7 last digits in
+`vee_decays`' third track. make_draft.py wrote motions unrounded, and V8's `sin`/`cos` differ from glibc's by an ulp
+for some angles. What was built:
+- `scienced.compile: draft` with `scienced.round`;
+- spec-level `motions`;
+- a preset's placed or framed `camera`;
+- `text.show`, `text.play` and labels on parts;
+- the recipes `polar`, `helix`, `along`, `entry`, `racetrack`, `shift`, `join`, `affine`, `extreme`.
+
+Not built: the `fit` recipe. The cameras are placed with make_draft.py's numbers, and the table's fallback is enough
+for byte identity. Also not built: a `kind` field at the top of the spec; `visual.kind: scienced` carries it. The old
+build (`build.sh`, `make_draft.py`, `text.json`) is retired. The plan as written before the work:
+
 
 Pins:
 - `bubble-chamber-1.0.0.glb`: f699f8df…, 1 164 072 B, the published model;

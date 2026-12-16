@@ -264,13 +264,13 @@ test('one Scienced checkout for every script: the same variable, default and pin
   assert.equal(sciencedDir({ HOME: '/home/x', XDG_CACHE_HOME: '/c' }), '/c/slidev-visuals/scienced-prod');
   assert.equal(sciencedDir({ SLIDEV_VISUALS_SCIENCED: '/tmp/scienced-prod' }), '/tmp/scienced-prod');
   assert.equal(sciencedDir({ SLIDEV_VISUALS_SCIENCED: '/x' }), '/x');
-  for (const f of ['bubble-chamber/build.sh', 'lib/scienced/check.sh']) {
+  for (const f of ['lib/scienced/check.sh']) {
     const s = readFileSync(join(ROOT, f), 'utf8');
     assert.ok(s.includes('${SLIDEV_VISUALS_SCIENCED:-${XDG_CACHE_HOME:-$HOME/.cache}/slidev-visuals/scienced-prod}'), f);
     assert.ok(!/scienced-main|\$\{SCIENCED:-/.test(s), `${f} reads no other checkout`);
   }
-  assert.match(readFileSync(join(ROOT, 'bubble-chamber/build.sh'), 'utf8'), new RegExp(`PIN="${SCIENCED_PIN}"`));
-  for (const f of ['lib/scienced/capture.mjs', 'pet-scanner/build.mjs', 'timepix-chip/build.mjs', 'lib/scienced/journey.mjs']) {
+  // bubble-chamber builds through the engine's Scienced target (its build.sh is retired in 1.0.1)
+  for (const f of ['lib/scienced/capture.mjs', 'pet-scanner/build.mjs', 'timepix-chip/build.mjs', 'lib/scienced/journey.mjs', 'lib/engine/targets/scienced.mjs']) {
     const s = readFileSync(join(ROOT, f), 'utf8');
     assert.match(s, /sciencedCheckout\(\)/, f); assert.ok(!/scienced-main|process\.env\.SCIENCED\b/.test(s), `${f} reads no other checkout`);
   }

@@ -1,0 +1,589 @@
+# bubble-chamber: how a bubble chamber photographs particles, a Scienced explainer as one Scienced draft
+# (scienced.compile: draft). The engine's Scienced target writes the draft from this file and Scienced's compiler at the
+# pinned checkout (da3c6b3) writes explainer.json and scene.glb from it: the bytes published as version 1 (1.0.0).
+#   visuals compile bubble-chamber · visuals export scienced bubble-chamber [--check] · visuals check bubble-chamber
+# Ported from make_draft.py (1.0.0, in git history): the curves are geometry recipes (lib/engine/recipes/geometry.js)
+# that give its numbers exactly; every other number is the one it wrote. Its comments, in short:
+#   - the beam runs along +x at y = 1.6; the field points up (+y), so seen from above a positive track turns
+#     clockwise and a negative one anticlockwise. A part whose id starts at_ is an empty group, a place for a label.
+#   - Scienced lets a glass part and everything on it cast no shadow, and a draft has no other switch: so the tracks
+#     hang on liquid, and the steps that look straight down swap the standing ironwork (beam_magnet: the coils, the
+#     posts, the beam line) for plan_magnet, a copy of the coils and the beam line that hangs on liquid too.
+#   - every camera but BEBC's is placed (make_draft.py's fit() and cam(): a direction, a lens and the parts the 16:10
+#     frame must hold), its numbers as it wrote them; Scienced takes a lens of 15 to 90 degrees.
+spec: 1
+id: bubble-chamber
+version: 1.0.1
+title: "How a bubble chamber photographs particles: a Scienced explainer (14 steps, native meshes)"
+licence: "Original model, code and text (MIT, as this repository). The facts are from the pages in scienced.sources (facts.md quotes them); no third-party geometry."
+credit: "None needed: an original model, its text from the sources listed"
+type: bubble-chamber
+name: bubble
+seed: 7
+targets: [scienced]
+
+scienced:
+  compile: draft
+  round: 4
+  slug: bubble-chamber
+  ground: floor
+  title: "How a bubble chamber photographs particles"
+  summary: "A bubble chamber turns the path of a charged particle into a line of bubbles in a superheated liquid. A piston, a flash, cameras and a magnet together made the photographs from which physicists read each particle's charge and momentum, and in 1973 found the weak neutral current."
+  sources:
+    - { title: "NobelPrize.org: The Nobel Prize in Physics 1960, presentation speech", url: "https://www.nobelprize.org/prizes/physics/1960/ceremony-speech/" }
+    - { title: "NobelPrize.org: Donald A. Glaser, facts", url: "https://www.nobelprize.org/prizes/physics/1960/glaser/facts/" }
+    - { title: "CERN Courier: In the tracks of the bubble chamber", url: "https://cerncourier.com/a/in-the-tracks-of-the-bubble-chamber/" }
+    - { title: "CERN: Gargamelle", url: "https://home.cern/science/experiments/gargamelle" }
+    - { title: "CERN: How a detector works", url: "https://home.cern/science/experiments/how-detector-works" }
+    - { title: "CERN Archives: Big European Bubble Chamber (BEBC)", url: "https://library.cern/archives/CERN_archive/guide/experimental_physics/SPS/isabebc" }
+    - { title: "Berkeley Lab: Lawrence and His Laboratory, chapter 6", url: "https://www2.lbl.gov/Science-Articles/Research-Review/Magazine/1981/81fchp6.html" }
+    - { title: "Brookhaven National Laboratory: accelerator history", url: "https://www.bnl.gov/about/history/accelerators.php" }
+    - { title: "NobelPrize.org: The Nobel Prize in Physics 1992, press release", url: "https://www.nobelprize.org/prizes/physics/1992/press-release/" }
+
+let:
+  # the liquid's centre height (children of liquid sit from it) and the magnet box (its children sit from it)
+  liq: { div: [{ add: [0.61, 2.2] }, 2] }
+  magnet: [-3.2, 1.6, 0]
+  # the tracks end at the liquid's edge: radius 0.895, from 0.3 above its floor to 0.06 under its top
+  clip: { radius: 0.895, y: [{ add: [0.61, 0.3] }, { sub: [2.2, 0.06] }] }
+  # the beam: four tracks and the middle one, entering the liquid along +x, bent a little by the field
+  beam1: { recipe: helix, p0: { recipe: entry, radius: 0.895, y: 1.53, z: -0.5, inset: 0.005 }, heading: 0, radius: 12, charge: -1, n: 8, clip: $clip }
+  beam2: { recipe: helix, p0: { recipe: entry, radius: 0.895, y: 1.66, z: -0.25, inset: 0.005 }, heading: 0, radius: 12, charge: -1, n: 8, clip: $clip }
+  beam3: { recipe: helix, p0: { recipe: entry, radius: 0.895, y: 1.55, z: 0.25, inset: 0.005 }, heading: 0, radius: 12, charge: -1, n: 8, clip: $clip }
+  beam4: { recipe: helix, p0: { recipe: entry, radius: 0.895, y: 1.67, z: 0.5, inset: 0.005 }, heading: 0, radius: 12, charge: -1, n: 8, clip: $clip }
+  beamMid: { recipe: helix, p0: { recipe: entry, radius: 0.895, y: 1.6, z: 0, inset: 0.005 }, heading: 0, radius: 12, charge: -1, n: 8, clip: $clip }
+  particlePath: { recipe: shift, of: $beamMid, minus: [0, $liq, 0] }
+  seen: { recipe: along, path: $beamMid, fraction: 0.525 }
+  # beads that ride the beam line into the liquid (at rest they sit inside the pipe), in the magnet box's frame
+  way1: { recipe: shift, of: { recipe: join, paths: [[-3.2, 1.6, 0], [-1.65, 1.6, 0], $beam1] }, minus: $magnet }
+  way2: { recipe: shift, of: { recipe: join, paths: [[-2.7, 1.6, 0], [-1.65, 1.6, 0], $beamMid] }, minus: $magnet }
+  way3: { recipe: shift, of: { recipe: join, paths: [[-2.2, 1.6, 0], [-1.65, 1.6, 0], $beam4] }, minus: $magnet }
+  # the event: a negative beam particle meets a proton at vtx; a positive and a negative track leave it
+  vtx: [-0.05, 1.6, 0.03]
+  beamIn: { recipe: helix, p0: $vtx, heading: 180, radius: 12, charge: 1, n: 6, clip: $clip, reverse: true }
+  posPath: { recipe: helix, p0: $vtx, heading: 30, radius: 1, charge: 1, slope: 0.16, n: 14, clip: $clip }
+  negPath: { recipe: helix, p0: $vtx, heading: -40, radius: 0.65, charge: -1, slope: -0.2, n: 14, clip: $clip }
+  # a knock-on electron, set moving along beam 2, winding inward as it slows
+  spiral: { recipe: helix, p0: { recipe: along, path: $beam2, fraction: 0.14 }, heading: -4, radius: 0.09, charge: -1, slope: 0.012, length: 1.2, radiusEnd: 0.012, n: 32, byAngle: true }
+  # the neutral particle: no track from the vertex, then a V where it decays, 0.5 m on at -4 degrees
+  decay: { recipe: shift, of: { recipe: polar, r: 0.5, deg: -4, y: { sub: [1.6, 0.04] } }, plus: [-0.05, 0, 0.03] }
+  neutral: [$vtx, $decay]
+  veePos: { recipe: helix, p0: $decay, heading: 8, radius: 2.6, charge: 1, slope: 0.05, n: 8, clip: $clip }
+  veeNeg: { recipe: helix, p0: $decay, heading: -28, radius: 0.48, charge: -1, slope: -0.12, n: 14, clip: $clip }
+  # a photon turning into an electron and a positron: two opposite spirals from one point
+  gamma: [0.62, { add: [1.6, 0.1] }, 0.38]
+  # Gargamelle's electron: its field is along z, so the spiral is laid into the x-y plane
+  gElectron: { recipe: affine, of: { recipe: helix, p0: [-0.5, 0, 0], heading: 0, radius: 0.3, charge: -1, length: 1.7, radiusEnd: 0.03, n: 30, byAngle: true }, rows: [[1, 0, 0, 0], [0, 0, -1, { sub: [1.2, 0.42] }], [0, 0, 0, 0.05]] }
+  # a hit through BEBC's wire chambers
+  hit: [[2.85, 0.62, 0.42], [4.95, 0.86, 0.2]]
+
+parts:
+  - { id: machine, role: principle, form: solid, shape: group }
+  - { id: plinth, role: principle, form: solid, shape: cylinder, parent: machine, radius: 1.8, height: 0.1, at: [0, 0.05, 0], color: graphite, finish: matte }
+  - { id: drive, role: principle, form: solid, shape: cylinder, parent: machine, radius: 0.4, height: 0.24, at: [0, 0.22, 0], color: paper }
+  - { id: drive_cap, role: principle, form: solid, shape: cylinder, parent: machine, radius: 0.19, height: 0.06, at: [0, 0.37, 0], color: graphite }
+  - { id: at_drive, role: label, form: solid, shape: group, parent: machine, at: { recipe: polar, r: 0.4, deg: 62, y: 0.25 } }
+  - { id: foot_1, role: principle, form: solid, shape: box, parent: machine, size: [0.14, 0.4, 0.14], at: { recipe: polar, r: 0.8, deg: 30, y: 0.3 }, turn: [0, -30, 0], color: graphite }
+  - { id: foot_2, role: principle, form: solid, shape: box, parent: machine, size: [0.14, 0.4, 0.14], at: { recipe: polar, r: 0.8, deg: 150, y: 0.3 }, turn: [0, -150, 0], color: graphite }
+  - { id: foot_3, role: principle, form: solid, shape: box, parent: machine, size: [0.14, 0.4, 0.14], at: { recipe: polar, r: 0.8, deg: 270, y: 0.3 }, turn: [0, -270, 0], color: graphite }
+  - { id: at_coil, role: label, form: solid, shape: group, parent: machine, at: { recipe: polar, r: 1.3, deg: 10, y: { add: [1.6, 0.46, 0.14] } } }
+  - { id: at_vessel, role: label, form: solid, shape: group, parent: machine, at: { recipe: polar, r: 1, deg: 62, y: 1.72 } }
+  - { id: at_wall, role: label, form: solid, shape: group, parent: machine, at: { recipe: polar, r: 1, deg: -5, y: 1.4 } }
+  - { id: beam_magnet, role: principle, form: solid, shape: box, parent: machine, size: [0.55, 0.46, 0.46], at: [-3.2, 1.6, 0], color: bone }
+  - { id: coil_lower, role: principle, form: solid, shape: torus, parent: beam_magnet, at: [3.2, -0.46, 0], radius: 1.3, tube: 0.1, scale: [1, 1.4, 1], color: copper, finish: metal }
+  - { id: coil_upper, role: principle, form: solid, shape: torus, parent: beam_magnet, at: [3.2, 0.46, 0], radius: 1.3, tube: 0.1, scale: [1, 1.4, 1], color: copper, finish: metal }
+  - { id: beam_pipe, role: principle, form: solid, shape: cylinder, parent: beam_magnet, at: [0.675, 0, 0], radius: 0.085, height: 1.9, turn: [0, 0, -90], color: steel, finish: metal }
+  - { id: beam_window, role: principle, form: solid, shape: cylinder, parent: beam_magnet, at: [1.92, 0, 0], radius: 0.09, radiusTop: 0.46, height: 0.64, turn: [0, 0, -90], scale: [0.25, 1, 1], color: steel, finish: metal }
+  - { id: pipe_flange_a, role: principle, form: solid, shape: cylinder, parent: beam_magnet, at: [1.6, 0, 0], radius: 0.15, height: 0.06, turn: [0, 0, -90], color: graphite }
+  - { id: post_1, role: principle, form: solid, shape: box, parent: beam_magnet, at: { recipe: shift, of: { recipe: polar, r: 1.47, deg: 30, y: 1.2 }, minus: $magnet }, size: [0.12, 2.2, 0.12], turn: [0, -30, 0], color: bone }
+  - { id: post_2, role: principle, form: solid, shape: box, parent: beam_magnet, at: { recipe: shift, of: { recipe: polar, r: 1.47, deg: 150, y: 1.2 }, minus: $magnet }, size: [0.12, 2.2, 0.12], turn: [0, -150, 0], color: bone }
+  - { id: post_3, role: principle, form: solid, shape: box, parent: beam_magnet, at: { recipe: shift, of: { recipe: polar, r: 1.47, deg: 210, y: 1.2 }, minus: $magnet }, size: [0.12, 2.2, 0.12], turn: [0, -210, 0], color: bone }
+  - { id: post_4, role: principle, form: solid, shape: box, parent: beam_magnet, at: { recipe: shift, of: { recipe: polar, r: 1.47, deg: 330, y: 1.2 }, minus: $magnet }, size: [0.12, 2.2, 0.12], turn: [0, -330, 0], color: bone }
+  - { id: magnet_stand, role: principle, form: solid, shape: box, parent: beam_magnet, at: [0, -0.915, 0], size: [0.34, 1.37, 0.34], color: graphite }
+  - { id: pipe_stand, role: principle, form: solid, shape: box, parent: beam_magnet, at: [1.2, -0.84, 0], size: [0.09, 1.52, 0.09], color: graphite }
+  - { id: piston, role: principle, form: solid, shape: cylinder, parent: machine, radius: 0.9, height: 0.1, at: [0, 0.69, 0], color: graphite }
+  - { id: piston_rod, role: principle, form: solid, shape: cylinder, parent: piston, radius: 0.07, height: 0.44, at: [0, -0.27, 0], color: steel, finish: metal }
+  - { id: vessel, role: principle, form: solid, shape: cylinder, radius: 1, height: 1.78, at: [0, 1.39, 0], color: steel, finish: metal }
+  - { id: flange_bottom, role: principle, form: solid, shape: cylinder, parent: vessel, radius: 1.07, height: 0.07, at: [0, -0.87, 0], color: steel, finish: metal }
+  - { id: flange_top, role: principle, form: solid, shape: cylinder, parent: vessel, radius: 1.07, height: 0.07, at: [0, 0.875, 0], color: steel, finish: metal }
+  - { id: lid, role: principle, form: solid, shape: cylinder, parent: vessel, radius: 1, radiusTop: 0.86, height: 0.12, at: [0, 0.97, 0], color: steel, finish: metal }
+  - { id: window_neck, role: principle, form: solid, shape: cylinder, parent: vessel, radius: 0.26, height: 0.16, at: [0, 0.21, 1.02], turn: [90, 0, 0], color: graphite }
+  - { id: window, role: principle, form: solid, shape: cylinder, parent: vessel, radius: 0.2, height: 0.02, at: [0, 0.21, 1.1], turn: [90, 0, 0], color: sky, finish: gloss }
+  - { id: vessel_glass, role: principle, form: solid, shape: cylinder, radius: 1, height: 1.78, at: [0, 1.39, 0], color: glass, finish: glass }
+  - { id: liquid, role: principle, form: solid, shape: cylinder, radius: 0.92, height: 1.59, at: [0, 1.405, 0], color: sky, finish: glass }
+  - { id: rims, role: principle, form: solid, shape: group, parent: liquid }
+  - { id: rim_bottom, role: principle, form: solid, shape: torus, parent: rims, radius: 1, tube: 0.028, at: [0, -0.905, 0], color: steel, finish: metal }
+  - { id: rim_top, role: principle, form: solid, shape: torus, parent: rims, radius: 1, tube: 0.028, at: [0, 0.875, 0], color: steel, finish: metal }
+  - { id: at_liquid, role: label, form: solid, shape: group, parent: liquid, at: { recipe: polar, r: 0.92, deg: 105, y: { sub: [1.6, $liq] } } }
+  - { id: plan_magnet, role: principle, form: solid, shape: box, parent: liquid, size: [0.55, 0.46, 0.46], at: [-3.2, 0.195, 0], color: bone }
+  - { id: coil_lower_plan, role: principle, form: solid, shape: torus, parent: plan_magnet, at: [3.2, -0.46, 0], radius: 1.3, tube: 0.1, scale: [1, 1.4, 1], color: copper, finish: metal }
+  - { id: coil_upper_plan, role: principle, form: solid, shape: torus, parent: plan_magnet, at: [3.2, 0.46, 0], radius: 1.3, tube: 0.1, scale: [1, 1.4, 1], color: copper, finish: metal }
+  - { id: beam_pipe_plan, role: principle, form: solid, shape: cylinder, parent: plan_magnet, at: [0.675, 0, 0], radius: 0.085, height: 1.9, turn: [0, 0, -90], color: steel, finish: metal }
+  - { id: beam_window_plan, role: principle, form: solid, shape: cylinder, parent: plan_magnet, at: [1.92, 0, 0], radius: 0.09, radiusTop: 0.46, height: 0.64, turn: [0, 0, -90], scale: [0.25, 1, 1], color: steel, finish: metal }
+  - { id: pipe_flange_a_plan, role: principle, form: solid, shape: cylinder, parent: plan_magnet, at: [1.6, 0, 0], radius: 0.15, height: 0.06, turn: [0, 0, -90], color: graphite }
+  - { id: top_gear, role: principle, form: solid, shape: group, at: [0, 2.42, 0] }
+  - { id: lid_glass, role: principle, form: solid, shape: cylinder, parent: top_gear, radius: 0.99, radiusTop: 0.85, height: 0.112, at: [0, -0.06, 0], color: glass, finish: glass }
+  - { id: lens_1, role: principle, form: solid, shape: cylinder, parent: top_gear, radius: 0.09, height: 0.14, at: { recipe: polar, r: 0.5, deg: 30, y: 0.07 }, color: steel, finish: metal }
+  - { id: camera_1, role: principle, form: solid, shape: box, parent: top_gear, size: [0.3, 0.22, 0.3], at: { recipe: polar, r: 0.5, deg: 30, y: 0.25 }, turn: [0, -30, 0], color: graphite }
+  - { id: film_1, role: principle, form: solid, shape: cylinder, parent: top_gear, radius: 0.115, height: 0.07, at: { recipe: polar, r: 0.5, deg: 30, y: 0.44 }, turn: [0, 60, 90], color: bone }
+  - { id: lens_2, role: principle, form: solid, shape: cylinder, parent: top_gear, radius: 0.09, height: 0.14, at: { recipe: polar, r: 0.5, deg: 150, y: 0.07 }, color: steel, finish: metal }
+  - { id: camera_2, role: principle, form: solid, shape: box, parent: top_gear, size: [0.3, 0.22, 0.3], at: { recipe: polar, r: 0.5, deg: 150, y: 0.25 }, turn: [0, -150, 0], color: graphite }
+  - { id: film_2, role: principle, form: solid, shape: cylinder, parent: top_gear, radius: 0.115, height: 0.07, at: { recipe: polar, r: 0.5, deg: 150, y: 0.44 }, turn: [0, -60, 90], color: bone }
+  - { id: lens_3, role: principle, form: solid, shape: cylinder, parent: top_gear, radius: 0.09, height: 0.14, at: { recipe: polar, r: 0.5, deg: 270, y: 0.07 }, color: steel, finish: metal }
+  - { id: camera_3, role: principle, form: solid, shape: box, parent: top_gear, size: [0.3, 0.22, 0.3], at: { recipe: polar, r: 0.5, deg: 270, y: 0.25 }, turn: [0, -270, 0], color: graphite }
+  - { id: film_3, role: principle, form: solid, shape: cylinder, parent: top_gear, radius: 0.115, height: 0.07, at: { recipe: polar, r: 0.5, deg: 270, y: 0.44 }, turn: [0, -180, 90], color: bone }
+  - { id: flash_lamp, role: principle, form: solid, shape: cylinder, parent: top_gear, radius: 0.14, height: 0.18, at: [0, 0.09, 0], color: bone }
+  - { id: flash_tube, role: principle, form: solid, shape: torus, parent: top_gear, radius: 0.17, tube: 0.028, at: [0, -0.17, 0], color: glass, finish: gloss }
+  - { id: beam_1, role: principle, form: solid, shape: tube, parent: liquid, at: [0, -1.405, 0], path: $beam1, radius: 0.013, color: cobalt }
+  - { id: beam_2, role: principle, form: solid, shape: tube, parent: beam_1, path: $beam2, radius: 0.013, color: cobalt }
+  - { id: beam_3, role: principle, form: solid, shape: tube, parent: beam_1, path: $beam3, radius: 0.013, color: cobalt }
+  - { id: beam_4, role: principle, form: solid, shape: tube, parent: beam_1, path: $beam4, radius: 0.013, color: cobalt }
+  - { id: at_fast, role: label, form: solid, shape: group, parent: beam_1, at: [-0.62, 1.683, 0.5] }
+  - { id: beam_mid, role: principle, form: solid, shape: tube, parent: liquid, at: [0, -1.405, 0], path: $beamMid, radius: 0.013, color: cobalt }
+  - { id: beam_bead_1, role: principle, form: solid, shape: sphere, parent: beam_magnet, radius: 0.03, at: [0, 0, 0], color: cobalt, finish: glow }
+  - { id: beam_bead_2, role: principle, form: solid, shape: sphere, parent: beam_magnet, radius: 0.03, at: [0.5, 0, 0], color: cobalt, finish: glow }
+  - { id: beam_bead_3, role: principle, form: solid, shape: sphere, parent: beam_magnet, radius: 0.03, at: [1, 0, 0], color: cobalt, finish: glow }
+  - { id: bubbles, role: principle, form: solid, shape: group, parent: liquid, at: [0, -1.405, 0] }
+  - { id: bubble_01, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.025 }, color: steel, finish: metal }
+  - { id: bubble_02, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.075 }, color: steel, finish: metal }
+  - { id: bubble_03, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.125 }, color: steel, finish: metal }
+  - { id: bubble_04, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.175 }, color: steel, finish: metal }
+  - { id: bubble_05, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.225 }, color: steel, finish: metal }
+  - { id: bubble_06, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.275 }, color: steel, finish: metal }
+  - { id: bubble_07, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.325 }, color: steel, finish: metal }
+  - { id: bubble_08, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.375 }, color: steel, finish: metal }
+  - { id: bubble_09, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.425 }, color: steel, finish: metal }
+  - { id: bubble_10, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.475 }, color: steel, finish: metal }
+  - { id: bubble_11, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.525 }, color: steel, finish: metal }
+  - { id: bubble_12, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.575 }, color: steel, finish: metal }
+  - { id: bubble_13, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.625 }, color: steel, finish: metal }
+  - { id: bubble_14, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.675 }, color: steel, finish: metal }
+  - { id: bubble_15, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.725 }, color: steel, finish: metal }
+  - { id: bubble_16, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.775 }, color: steel, finish: metal }
+  - { id: bubble_17, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.825 }, color: steel, finish: metal }
+  - { id: bubble_18, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.875 }, color: steel, finish: metal }
+  - { id: bubble_19, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.925 }, color: steel, finish: metal }
+  - { id: bubble_20, role: principle, form: solid, shape: sphere, parent: bubbles, radius: 0.02, at: { recipe: along, path: $beamMid, fraction: 0.975 }, color: steel, finish: metal }
+  - { id: particle, role: principle, form: solid, shape: sphere, parent: liquid, radius: 0.034, at: [-0.89, 0.195, 0], color: cobalt, finish: glow }
+  - { id: sight_1, role: principle, form: solid, shape: tube, parent: liquid, at: [0, -1.405, 0], radius: 0.007, straight: true, path: [{ recipe: polar, r: 0.5, deg: 30, y: 2.32 }, $seen], color: graphite, finish: matte }
+  - { id: sight_2, role: principle, form: solid, shape: tube, parent: sight_1, radius: 0.007, straight: true, path: [{ recipe: polar, r: 0.5, deg: 150, y: 2.32 }, $seen], color: graphite, finish: matte }
+  - { id: sight_3, role: principle, form: solid, shape: tube, parent: sight_1, radius: 0.007, straight: true, path: [{ recipe: polar, r: 0.5, deg: 270, y: 2.32 }, $seen], color: graphite, finish: matte }
+  - { id: flash_glow, role: principle, form: solid, shape: torus, parent: sight_1, radius: 0.17, tube: 0.045, at: [0, 2.25, 0], color: glass, finish: glow }
+  - { id: beam_in, role: principle, form: solid, shape: tube, parent: liquid, at: [0, -1.405, 0], path: $beamIn, radius: 0.016, color: cobalt }
+  - { id: track_pos, role: principle, form: solid, shape: tube, parent: beam_in, path: $posPath, radius: 0.018, color: vermilion }
+  - { id: track_neg, role: principle, form: solid, shape: tube, parent: beam_in, path: $negPath, radius: 0.018, color: cobalt }
+  - { id: at_beam, role: label, form: solid, shape: group, parent: beam_in, at: { recipe: along, path: $beamIn, fraction: 0.04 } }
+  - { id: at_pos, role: label, form: solid, shape: group, parent: beam_in, at: { recipe: along, path: $posPath, fraction: 0.9 } }
+  - { id: at_neg, role: label, form: solid, shape: group, parent: beam_in, at: { recipe: along, path: $negPath, fraction: 0.6 } }
+  - { id: bead_pos, role: principle, form: solid, shape: sphere, parent: beam_in, radius: 0.032, at: [-0.05, 1.6, 0.03], color: vermilion, finish: glow }
+  - { id: bead_neg, role: principle, form: solid, shape: sphere, parent: beam_in, radius: 0.032, at: [-0.05, 1.6, 0.03], color: cobalt, finish: glow }
+  - { id: electron, role: principle, form: solid, shape: tube, parent: liquid, at: [0, -1.405, 0], path: $spiral, radius: 0.011, color: cobalt }
+  - { id: at_electron, role: label, form: solid, shape: group, parent: electron, at: { recipe: extreme, of: $spiral, axis: 2, end: min } }
+  - { id: bead_electron, role: principle, form: solid, shape: sphere, parent: electron, radius: 0.022, at: [-0.6198, 1.66, -0.2524], color: cobalt, finish: glow }
+  - { id: vee_pos, role: principle, form: solid, shape: tube, parent: liquid, at: [0, -1.405, 0], path: $veePos, radius: 0.018, color: vermilion }
+  - { id: vee_neg, role: principle, form: solid, shape: tube, parent: vee_pos, path: $veeNeg, radius: 0.018, color: cobalt }
+  - { id: at_vee_pos, role: label, form: solid, shape: group, parent: vee_pos, at: { recipe: along, path: $veePos, fraction: 0.6 } }
+  - { id: at_vee_neg, role: label, form: solid, shape: group, parent: vee_pos, at: { recipe: along, path: $veeNeg, fraction: 0.55 } }
+  - { id: neutral_1, role: principle, form: solid, shape: tube, parent: vee_pos, path: [{ recipe: along, path: $neutral, fraction: 0.14 }, { recipe: along, path: $neutral, fraction: 0.3 }], radius: 0.008, straight: true, color: paper, finish: matte }
+  - { id: neutral_2, role: principle, form: solid, shape: tube, parent: vee_pos, path: [{ recipe: along, path: $neutral, fraction: 0.44 }, { recipe: along, path: $neutral, fraction: 0.6 }], radius: 0.008, straight: true, color: paper, finish: matte }
+  - { id: neutral_3, role: principle, form: solid, shape: tube, parent: vee_pos, path: [{ recipe: along, path: $neutral, fraction: 0.74 }, { recipe: along, path: $neutral, fraction: 0.9 }], radius: 0.008, straight: true, color: paper, finish: matte }
+  - { id: bead_neutral, role: principle, form: solid, shape: sphere, parent: vee_pos, radius: 0.028, at: [-0.05, 1.6, 0.03], color: bone }
+  - { id: bead_vee_pos, role: principle, form: solid, shape: sphere, parent: vee_pos, radius: 0.032, at: [0.4488, 1.56, -0.0049], color: vermilion, finish: glow }
+  - { id: bead_vee_neg, role: principle, form: solid, shape: sphere, parent: vee_pos, radius: 0.032, at: [0.4488, 1.56, -0.0049], color: cobalt, finish: glow }
+  - { id: pair_electron, role: principle, form: solid, shape: tube, parent: liquid, at: [0, -1.405, 0], color: cobalt, radius: 0.011, path: { recipe: helix, p0: $gamma, heading: 18, radius: 0.1, charge: -1, slope: 0.01, length: 1.1, radiusEnd: 0.012, n: 28, byAngle: true } }
+  - { id: pair_positron, role: principle, form: solid, shape: tube, parent: pair_electron, color: vermilion, radius: 0.011, path: { recipe: helix, p0: $gamma, heading: 18, radius: 0.115, charge: 1, slope: -0.01, length: 1.2, radiusEnd: 0.012, n: 28, byAngle: true } }
+  - { id: field_arrow, role: principle, form: solid, shape: arrow, from: [0, 2.32, 0], to: [0, 3.15, 0], radius: 0.035, color: graphite }
+  - { id: mark_down, role: principle, form: solid, shape: arrow, from: { recipe: polar, r: 1.14, deg: 62, y: 0.92 }, to: { recipe: polar, r: 1.14, deg: 62, y: 0.56 }, radius: 0.022, color: graphite }
+  - { id: mark_up, role: principle, form: solid, shape: arrow, from: { recipe: polar, r: 1.14, deg: 62, y: 0.56 }, to: { recipe: polar, r: 1.14, deg: 62, y: 0.92 }, radius: 0.022, color: graphite }
+  - { id: gargamelle, role: principle, form: solid, shape: group }
+  - { id: garg_body, role: principle, form: solid, shape: cylinder, parent: gargamelle, radius: 0.75, height: 2.85, at: [0, 1.2, 0], turn: [0, 0, 90], color: sky, finish: glass }
+  - { id: at_freon, role: label, form: solid, shape: group, parent: gargamelle, at: [0.75, 0.9, 0.69] }
+  - { id: garg_cap_1, role: principle, form: solid, shape: sphere, parent: gargamelle, radius: 0.76, at: [-1.425, 1.2, 0], scale: [0.5, 1, 1], color: steel, finish: metal }
+  - { id: garg_cap_2, role: principle, form: solid, shape: sphere, parent: gargamelle, radius: 0.76, at: [1.425, 1.2, 0], scale: [0.5, 1, 1], color: steel, finish: metal }
+  - { id: garg_coil_front, role: principle, form: solid, shape: tube, parent: gargamelle, path: { recipe: racetrack, y: 1.2, z: 0.9, half: 0.95, radius: 0.55, seam: 0.3 }, radius: 0.1, color: copper, finish: metal }
+  - { id: garg_coil_back, role: principle, form: solid, shape: tube, parent: gargamelle, path: { recipe: racetrack, y: 1.2, z: -0.9, half: 0.95, radius: 0.55, seam: 0.3 }, radius: 0.1, color: copper, finish: metal }
+  - { id: garg_saddle_1, role: principle, form: solid, shape: box, parent: gargamelle, size: [0.4, 0.56, 1.5], at: [-1, 0.28, 0], color: graphite }
+  - { id: garg_saddle_2, role: principle, form: solid, shape: box, parent: gargamelle, size: [0.4, 0.56, 1.5], at: [1, 0.28, 0], color: graphite }
+  - { id: garg_port_1, role: principle, form: solid, shape: cylinder, parent: gargamelle, radius: 0.085, height: 0.24, at: [-0.9, 1.5, 0.78], turn: [90, 0, 0], color: graphite }
+  - { id: garg_port_2, role: principle, form: solid, shape: cylinder, parent: gargamelle, radius: 0.085, height: 0.24, at: [-0.3, 1.5, 0.78], turn: [90, 0, 0], color: graphite }
+  - { id: garg_port_3, role: principle, form: solid, shape: cylinder, parent: gargamelle, radius: 0.085, height: 0.24, at: [0.3, 1.5, 0.78], turn: [90, 0, 0], color: graphite }
+  - { id: garg_port_4, role: principle, form: solid, shape: cylinder, parent: gargamelle, radius: 0.085, height: 0.24, at: [0.9, 1.5, 0.78], turn: [90, 0, 0], color: graphite }
+  - { id: neutrino_beam, role: principle, form: solid, shape: arrow, parent: gargamelle, from: [-3.1, 1.2, 0], to: [-2.05, 1.2, 0], radius: 0.05, color: bone }
+  - { id: garg_electron, role: principle, form: solid, shape: tube, parent: gargamelle, path: $gElectron, radius: 0.016, color: cobalt }
+  - { id: garg_bead, role: principle, form: solid, shape: sphere, parent: gargamelle, radius: 0.04, at: [-0.5, 0.78, 0.05], color: cobalt, finish: glow }
+  - { id: bebc, role: principle, form: solid, shape: group }
+  - { id: bebc_base, role: principle, form: solid, shape: cylinder, parent: bebc, radius: 1.55, height: 0.35, at: [0, 0.175, 0], color: graphite, finish: matte }
+  - { id: bebc_vessel, role: principle, form: solid, shape: cylinder, parent: bebc, radius: 1.39, height: 2.3, at: [0, 1.5, 0], color: steel, finish: metal }
+  - { id: bebc_dome, role: principle, form: solid, shape: sphere, parent: bebc, radius: 1.39, at: [0, 2.65, 0], scale: [1, 0.5, 1], color: steel, finish: metal }
+  - { id: bebc_coil_lower, role: principle, form: solid, shape: torus, parent: bebc, radius: 1.72, tube: 0.27, at: [0, 1.1, 0], color: copper, finish: metal }
+  - { id: bebc_coil_upper, role: principle, form: solid, shape: torus, parent: bebc, radius: 1.72, tube: 0.27, at: [0, 2, 0], color: copper, finish: metal }
+  - { id: at_bebc_coil, role: label, form: solid, shape: group, parent: bebc, at: { recipe: polar, r: 1.72, deg: 60, y: 2.27 } }
+  - { id: bebc_port_1, role: principle, form: solid, shape: cylinder, parent: bebc, radius: 0.13, height: 0.34, at: { recipe: polar, r: 0.62, deg: 90, y: 3.3 }, color: graphite }
+  - { id: bebc_port_2, role: principle, form: solid, shape: cylinder, parent: bebc, radius: 0.13, height: 0.34, at: { recipe: polar, r: 0.62, deg: 210, y: 3.3 }, color: graphite }
+  - { id: bebc_port_3, role: principle, form: solid, shape: cylinder, parent: bebc, radius: 0.13, height: 0.34, at: { recipe: polar, r: 0.62, deg: 330, y: 3.3 }, color: graphite }
+  - { id: wire_base, role: principle, form: solid, shape: box, parent: bebc, size: [1.5, 0.1, 1.3], at: [3.9, 0.05, 0.3], color: graphite, finish: matte }
+  - { id: wire_plane_1, role: principle, form: solid, shape: box, parent: bebc, size: [0.05, 1.15, 1.15], at: [3.45, 0.675, 0.3], color: paper }
+  - { id: wire_plane_2, role: principle, form: solid, shape: box, parent: bebc, size: [0.05, 1.15, 1.15], at: [3.75, 0.675, 0.3], color: paper }
+  - { id: wire_plane_3, role: principle, form: solid, shape: box, parent: bebc, size: [0.05, 1.15, 1.15], at: [4.05, 0.675, 0.3], color: paper }
+  - { id: wire_plane_4, role: principle, form: solid, shape: box, parent: bebc, size: [0.05, 1.15, 1.15], at: [4.35, 0.675, 0.3], color: paper }
+  - { id: wire_track, role: principle, form: solid, shape: tube, parent: bebc, path: $hit, radius: 0.012, straight: true, color: cobalt }
+  - { id: wire_bead, role: principle, form: solid, shape: sphere, parent: bebc, radius: 0.04, at: [2.85, 0.62, 0.42], color: cobalt, finish: glow }
+  - { id: crate, role: principle, form: solid, shape: box, parent: bebc, size: [0.5, 1, 0.45], at: [3.9, 0.5, -1], color: graphite }
+  - { id: cable, role: principle, form: solid, shape: tube, parent: bebc, radius: 0.022, color: ink, finish: matte, path: [[3.9, 1.25, 0.3], [3.9, 1.5, -0.1], [3.9, 1.35, -0.7], [3.9, 1, -0.95]] }
+  - { id: figure, role: context, form: solid, shape: capsule, radius: 0.12, height: 1.07, at: [2.45, 0.535, 0.25], color: bone, finish: matte }
+  - { id: figure_head, role: context, form: solid, shape: sphere, parent: figure, radius: 0.105, at: [0, 0.665, 0], color: bone, finish: matte }
+  - { id: glaser, role: principle, form: solid, shape: group, at: [2.9, 0, -0.75] }
+  - { id: pedestal, role: principle, form: solid, shape: box, parent: glaser, size: [0.7, 0.7, 0.7], at: [0, 0.35, 0], color: bone }
+  - { id: vial_base, role: principle, form: solid, shape: cylinder, parent: glaser, radius: 0.3, height: 0.06, at: [0, 0.73, 0], color: graphite }
+  - { id: vial, role: principle, form: solid, shape: capsule, parent: glaser, radius: 0.25, height: 1.3, at: [0, 1.41, 0], color: glass, finish: glass }
+  - { id: vial_ether, role: principle, form: solid, shape: capsule, parent: glaser, radius: 0.2, height: 0.9, at: [0, 1.26, 0], color: sky, finish: glass }
+  - { id: vial_track, role: principle, form: solid, shape: tube, parent: glaser, radius: 0.014, color: cobalt, path: [[-0.17, 1.42, 0.04], [0, 1.29, 0], [0.17, 1.12, -0.04]] }
+
+motions:
+  - { id: piston_drops, duration: 3.2, tracks: [{ kind: bob, part: piston, offset: [0, -0.12, 0] }] }
+  - { id: piston_recompresses, duration: 3.2, tracks: [{ kind: travel, part: piston, path: [[0, { sub: [0.69, 0.12] }, 0], [0, 0.69, 0]], mode: pingpong, straight: true }] }
+  - id: beam_arrives
+    duration: 2.6
+    tracks:
+      - { kind: travel, part: beam_bead_1, path: $way1, straight: true }
+      - { kind: travel, part: beam_bead_2, path: $way2, straight: true }
+      - { kind: travel, part: beam_bead_3, path: $way3, straight: true }
+  - { id: particle_passes, duration: 2.4, tracks: [{ kind: travel, part: particle, path: $particlePath }] }
+  - id: bubbles_swell_a
+    duration: 2.4
+    tracks:
+      - { kind: pulse, part: bubble_01, to: 1.7 }
+      - { kind: pulse, part: bubble_02, to: 1.7 }
+      - { kind: pulse, part: bubble_03, to: 1.7 }
+      - { kind: pulse, part: bubble_04, to: 1.7 }
+      - { kind: pulse, part: bubble_05, to: 1.7 }
+      - { kind: pulse, part: bubble_06, to: 1.7 }
+      - { kind: pulse, part: bubble_07, to: 1.7 }
+      - { kind: pulse, part: bubble_08, to: 1.7 }
+      - { kind: pulse, part: bubble_09, to: 1.7 }
+      - { kind: pulse, part: bubble_10, to: 1.7 }
+  - id: bubbles_swell_b
+    duration: 2.4
+    tracks:
+      - { kind: pulse, part: bubble_11, to: 1.7 }
+      - { kind: pulse, part: bubble_12, to: 1.7 }
+      - { kind: pulse, part: bubble_13, to: 1.7 }
+      - { kind: pulse, part: bubble_14, to: 1.7 }
+      - { kind: pulse, part: bubble_15, to: 1.7 }
+      - { kind: pulse, part: bubble_16, to: 1.7 }
+      - { kind: pulse, part: bubble_17, to: 1.7 }
+      - { kind: pulse, part: bubble_18, to: 1.7 }
+      - { kind: pulse, part: bubble_19, to: 1.7 }
+      - { kind: pulse, part: bubble_20, to: 1.7 }
+  - id: bubbles_collapse_a
+    duration: 3.2
+    tracks:
+      - { kind: pulse, part: bubble_01, to: 0.05 }
+      - { kind: pulse, part: bubble_02, to: 0.05 }
+      - { kind: pulse, part: bubble_03, to: 0.05 }
+      - { kind: pulse, part: bubble_04, to: 0.05 }
+      - { kind: pulse, part: bubble_05, to: 0.05 }
+      - { kind: pulse, part: bubble_06, to: 0.05 }
+      - { kind: pulse, part: bubble_07, to: 0.05 }
+      - { kind: pulse, part: bubble_08, to: 0.05 }
+      - { kind: pulse, part: bubble_09, to: 0.05 }
+      - { kind: pulse, part: bubble_10, to: 0.05 }
+  - id: bubbles_collapse_b
+    duration: 3.2
+    tracks:
+      - { kind: pulse, part: bubble_11, to: 0.05 }
+      - { kind: pulse, part: bubble_12, to: 0.05 }
+      - { kind: pulse, part: bubble_13, to: 0.05 }
+      - { kind: pulse, part: bubble_14, to: 0.05 }
+      - { kind: pulse, part: bubble_15, to: 0.05 }
+      - { kind: pulse, part: bubble_16, to: 0.05 }
+      - { kind: pulse, part: bubble_17, to: 0.05 }
+      - { kind: pulse, part: bubble_18, to: 0.05 }
+      - { kind: pulse, part: bubble_19, to: 0.05 }
+      - { kind: pulse, part: bubble_20, to: 0.05 }
+  - { id: flash_fires, duration: 1.6, tracks: [{ kind: pulse, part: flash_glow, to: 1.45 }] }
+  - { id: pair_flies, duration: 2.6, tracks: [{ kind: travel, part: bead_pos, path: $posPath }, { kind: travel, part: bead_neg, path: $negPath }] }
+  - { id: electron_spirals, duration: 3, tracks: [{ kind: travel, part: bead_electron, path: $spiral }] }
+  - id: vee_decays
+    duration: 2.6
+    tracks:
+      - { kind: travel, part: bead_neutral, path: $neutral, straight: true }
+      - { kind: travel, part: bead_vee_pos, path: $veePos }
+      - { kind: travel, part: bead_vee_neg, path: $veeNeg }
+  - { id: garg_electron_winds, duration: 3, tracks: [{ kind: travel, part: garg_bead, path: $gElectron }] }
+  - { id: wire_chamber_hit, duration: 1.4, tracks: [{ kind: travel, part: wire_bead, path: $hit, straight: true }] }
+
+presets:
+  overview:
+    note: "the machine whole, solid, from the front left: vessel, coils, cameras, beam pipe, drive"
+    camera: { position: [-5.415259268265952, 3.4225288502054636, 9.94316307122349], target: [-0.7682310774976912, 1.2017041675252556, -0.4942331346115998], fov: 20 }
+    text:
+      title: "A machine that makes particle paths visible"
+      body: |-
+        A bubble chamber is a tank of liquid that turns the path of a charged particle into a line of tiny bubbles, which cameras photograph. From the 1950s to the mid-1980s more than 100 bubble chambers were built, and they took more than 100 million stereo pictures.
+
+        The model shows the main parts: the pressure vessel that holds the liquid, the magnet coils around it, cameras on the lid, a beam pipe that brings particles in, and the expansion drive below.
+      facts:
+        - { label: "Chambers built", value: "more than 100" }
+        - { label: "Stereo pictures", value: "more than 100 million" }
+      show: [machine, beam_magnet, vessel, top_gear]
+      labels:
+        - { part: at_vessel, text: "Chamber" }
+        - { part: at_coil, text: "Magnet coils" }
+        - { part: camera_2, text: "Cameras" }
+        - { part: beam_pipe, text: "Beam pipe" }
+        - { part: window, text: "Window" }
+        - { part: at_drive, text: "Expansion drive" }
+  superheated:
+    note: "the vessel see-through over the liquid on its piston, the arrow up: the liquid held under pressure"
+    camera: { position: [3.9535012202696755, 5.724491287235584, 8.666835535405063], target: [-0.5838167709061687, 1.0106853309163133, 0.13338150770859925], fov: 24 }
+    text:
+      title: "A liquid on the edge of boiling"
+      body: |-
+        The vessel holds a liquid kept under pressure close to its boiling point. In the large hydrogen chambers the liquid is hydrogen, held about 20 degrees above absolute zero, which gives incoming particles a target of pure protons.
+
+        As long as the pressure stays high the liquid stays quiet. A piston forms the floor of the liquid; moving it changes the pressure in the whole volume at once.
+      facts:
+        - { label: "Liquid hydrogen", value: "≈ 20 K (−253 °C)" }
+      show: [machine, liquid, rims, beam_magnet, vessel_glass, top_gear, mark_up]
+      labels:
+        - { part: at_liquid, text: "Liquid hydrogen" }
+        - { part: at_wall, text: "Pressure vessel" }
+        - { part: piston, text: "Piston" }
+  expansion:
+    note: "low, from the front: the piston drops and the pressure falls"
+    camera: { position: [2.0099022843248204, 2.004540293695584, 11.374959423411951], target: [-0.010168014444615119, 0.9867740663601097, -0.08142853634885909], fov: 15 }
+    text:
+      title: "The piston makes it superheated"
+      body: |-
+        Just before particles arrive, the piston drops and the pressure falls. The liquid is now superheated: hotter than its boiling point at the new pressure, but not yet boiling. In this unstable state the smallest disturbance can start a bubble.
+
+        The model's piston moves much farther than a real one. In BEBC, the largest chamber at CERN, a piston weighing 2 tonnes drove each expansion.
+      facts:
+        - { label: "BEBC piston", value: "2 tonnes" }
+      show: [machine, liquid, rims, beam_magnet, vessel_glass, mark_down]
+      play: [piston_drops]
+      labels:
+        - { part: piston, text: "Piston" }
+        - { part: at_drive, text: "Expansion drive" }
+        - { part: at_liquid, text: "Liquid hydrogen" }
+  the-beam:
+    note: "from above the beam line: beads ride the pipe into the liquid"
+    camera: { position: [-6.474414001363008, 6.995138127607727, 5.256717476270347], target: [-0.9263151355756545, 0.86501745332399, -0.2913813895170075], fov: 28 }
+    text:
+      title: "Particles enter"
+      body: |-
+        While the liquid is superheated, a pulse of particles from an accelerator enters through a thin window in the side of the vessel. Most pass straight through; a few collide with a proton in the liquid and produce new particles.
+
+        Every charged particle, incoming or newly made, ionises the atoms along its path: it knocks electrons out of them and leaves a trail of charged ions behind.
+      show: [machine, liquid, rims, beam_magnet, vessel_glass, beam_1, beam_mid]
+      play: [beam_arrives]
+      labels:
+        - { part: beam_pipe, text: "Beam pipe" }
+        - { part: beam_window, text: "Beam window" }
+        - { part: beam_4, text: "Beam tracks" }
+  bubbles:
+    note: "straight down on one track: bubbles swell on it as a particle passes"
+    camera: { position: [0.04894232913271021, 6.60119334287358, 0.0679030955422534], target: [0.0847724731714602, 1.599987287882497, -0.030539416140018823], fov: 15 }
+    text:
+      title: "Bubbles grow on the ions"
+      body: |-
+        The ions along a particle's path act as seeds. Within a few milliseconds bubbles grow on them, and the path appears as a fine line of bubbles in the clear liquid.
+
+        The model draws the bubbles far too large and far apart; real tracks look like thin threads. The coloured lines in this explainer stand for these threads. The bubbles themselves have no colour.
+      facts:
+        - { label: "Bubbles form", value: "within a few milliseconds" }
+      show: [machine, liquid, beam_1, bubbles, particle]
+      play: [bubbles_swell_a, bubbles_swell_b, particle_passes]
+      labels:
+        - { part: bubble_11, text: "Bubbles" }
+        - { part: particle, text: "Charged particle" }
+  flash-and-photo:
+    note: "the open vessel from above: the flash, and each camera's line of sight to one bubble"
+    camera: { position: [1.7049602919210138, 8.019612352505067, 6.939799918164232], target: [-0.7273605616160832, 0.9079819383248704, 0.2570532962024668], fov: 26 }
+    text:
+      title: "A flash and several cameras"
+      body: |-
+        A flash lights the chamber and the bubbles are photographed at once, before they grow and the track blurs. Several cameras look into the chamber from slightly different angles.
+
+        With pictures from more than one direction each track can be rebuilt in three dimensions, the way two eyes judge depth. The model has three cameras; real chambers differed.
+      show: [machine, liquid, rims, beam_magnet, vessel_glass, top_gear, beam_1, bubbles, sight_1]
+      play: [flash_fires]
+      labels:
+        - { part: camera_1, text: "Camera" }
+        - { part: film_2, text: "Film" }
+        - { part: flash_lamp, text: "Flash lamp" }
+        - { part: bubble_11, text: "Bubble track" }
+  recompress:
+    note: "low, from the back: the piston rises and the bubbles collapse"
+    camera: { position: [-2.009902284324819, 2.004540293695584, 11.374959423411951], target: [0.010168014444615108, 0.9867740663601097, -0.08142853634885909], fov: 15 }
+    text:
+      title: "Reset for the next pulse"
+      body: |-
+        After the photograph the piston rises and the pressure returns. The bubbles collapse, the liquid is no longer superheated, and the chamber is ready for the next expansion.
+
+        Expansion, flash and recompression repeat for every pulse of particles. Each cycle gives one set of pictures, so bubble chambers collected data slowly. Late chambers used electronic triggers to fire the flash only for interesting events.
+      show: [machine, liquid, rims, beam_magnet, vessel_glass, bubbles, mark_up]
+      play: [piston_recompresses, bubbles_collapse_a, bubbles_collapse_b]
+      labels:
+        - { part: piston, text: "Piston" }
+        - { part: bubble_11, text: "Bubbles" }
+  magnetic-field:
+    note: "the coils and the field arrow: a positive and a negative track curl apart"
+    camera: { position: [2.498450498178962, 6.497405527854881, 6.186231890268168], target: [-0.5317490229467519, 0.896761236776406, 0.23913047633016654], fov: 30 }
+    text:
+      title: "A magnet bends the tracks"
+      body: |-
+        Magnet coils around the chamber send a magnetic field through the liquid. A charged particle moving through the field is pushed sideways, so its track curves.
+
+        The sense of the curve depends on the sign of the charge: positive particles bend one way and negative particles the other. Here vermilion marks positive tracks and cobalt marks negative ones. BEBC's superconducting magnet gave 3.5 tesla.
+      facts:
+        - { label: "BEBC field", value: "3.5 T" }
+      show: [machine, liquid, rims, beam_magnet, beam_in, field_arrow]
+      play: [pair_flies]
+      labels:
+        - { part: at_coil, text: "Magnet coil" }
+        - { part: field_arrow, text: "Magnetic field" }
+        - { part: at_pos, text: "Positive" }
+        - { part: at_neg, text: "Negative" }
+        - { part: at_beam, text: "Beam particle" }
+  momentum:
+    note: "the plan view: a fast straight beam track, a curled lower-momentum one, a slow spiralling electron"
+    camera: { position: [1.8933406753200878e-17, 14.638584124590803, 0.3092059974579291], target: [2.214856865579564e-19, 0.04992423180691201, 0.0036171357604847924], fov: 15 }
+    text:
+      title: "The curve gives the momentum"
+      body: |-
+        How tightly a track curves gives the particle's momentum. Particles with high momentum travel in almost straight lines; those with very little curl into tight spirals.
+
+        The beam particles cross the chamber nearly straight. The particles made in the collision curve more, and a slow electron spirals inward as it loses energy in the liquid. Measuring each track's radius on the photographs gives its momentum.
+      show: [machine, liquid, rims, plan_magnet, beam_in, electron, beam_1]
+      play: [pair_flies, electron_spirals]
+      labels:
+        - { part: at_fast, text: "High momentum" }
+        - { part: at_pos, text: "Lower momentum" }
+        - { part: at_electron, text: "Slow electron" }
+  neutral-vees:
+    note: "straight down on the vertex: no track, then a V where the neutral particle decays"
+    camera: { position: [0.2, 6.308334707762876, 0.0986255526148443], target: [0.2, 1.6, 0], fov: 15 }
+    text:
+      title: "Neutral particles leave no track"
+      body: |-
+        A particle without electric charge does not ionise the liquid, so it leaves no bubbles. It shows itself only through the charged particles it sets moving.
+
+        Here a neutral particle travels unseen from the collision, marked by a dashed guide, and decays into one positive and one negative particle. Their tracks start in empty liquid and open into a V that points back to the collision.
+      show: [machine, liquid, beam_in, vee_pos]
+      play: [pair_flies, vee_decays]
+      labels:
+        - { part: neutral_2, text: "No track" }
+        - { part: at_vee_pos, text: "Positive" }
+        - { part: at_vee_neg, text: "Negative" }
+  an-event:
+    note: "the plan view of a whole event: beam, the pair, the V, the knock-on electron, a photon's pair"
+    camera: { position: [1.8933406753200878e-17, 14.638584124590803, 0.3092059974579291], target: [2.214856865579564e-19, 0.04992423180691201, 0.0036171357604847924], fov: 15 }
+    text:
+      title: "Reading a whole event"
+      body: |-
+        One photograph holds the whole event: the incoming beam particle, the collision point, the curved tracks of new particles, the V of a neutral decay, a knock-on electron and the two opposite spirals of an electron and a positron.
+
+        People searched such pictures by eye and measured every track to work out which particles had been made. In 1964 a team at Brookhaven found the omega-minus particle this way, in the 80-inch chamber.
+      facts:
+        - { label: "Omega-minus found", value: "1964, Brookhaven" }
+      show: [machine, liquid, rims, plan_magnet, beam_in, vee_pos, electron, pair_electron, beam_1]
+      play: [pair_flies, vee_decays, electron_spirals]
+      labels:
+        - { part: at_beam, text: "Beam particle" }
+        - { part: at_pos, text: "Positive" }
+        - { part: at_neg, text: "Negative" }
+        - { part: at_vee_pos, text: "Neutral decay" }
+        - { part: at_electron, text: "Knock-on electron" }
+        - { part: pair_positron, text: "Electron and positron" }
+  gargamelle:
+    note: "Gargamelle beside a person, the neutrino beam and one electron"
+    camera: { position: [-3.8462055067070455, 2.4119761593623905, 8.262131126788804], target: [-0.4619533425749349, 0.8190117627241008, -0.11418691330022987], fov: 24 }
+    text:
+      title: "Gargamelle and the neutral current"
+      body: |-
+        Gargamelle, at CERN, was 4.8 metres long and held nearly 12 cubic metres of freon, a heavy liquid in which neutrinos interact more often than in hydrogen. Neutrinos have no charge and leave no tracks; the freon showed the charged particles they set moving.
+
+        In July 1973 the Gargamelle team presented the first direct evidence of the weak neutral current: neutrinos that interact without turning into a muon. One event showed a lone electron set in motion.
+      facts:
+        - { label: "Length", value: "4.8 m" }
+        - { label: "Freon", value: "≈ 12 m³" }
+        - { label: "Weight", value: "1000 tonnes" }
+        - { label: "Neutral currents", value: "July 1973" }
+      show: [gargamelle, figure]
+      play: [garg_electron_winds]
+      labels:
+        - { part: at_freon, text: "Freon" }
+        - { part: garg_coil_front, text: "Magnet coil" }
+        - { part: garg_port_2, text: "Camera ports" }
+        - { part: neutrino_beam, text: "Neutrinos" }
+        - { part: garg_electron, text: "Electron" }
+  bebc-and-the-end:
+    note: "BEBC beside a person, and the wire chambers that followed (Scienced frames it)"
+    camera: { focus: [], view: three-quarter, orbit: -8, zoom: 1 }
+    text:
+      title: "BEBC and the end of an era"
+      body: |-
+        BEBC, the Big European Bubble Chamber, was 3.7 metres across and held 35 cubic metres of liquid inside the largest superconducting magnet of its day. From 1973 to 1984 it took 6.3 million photographs on 3000 kilometres of film.
+
+        By the mid-1980s electronic detectors had taken over. Georges Charpak's multiwire chamber, published at CERN in 1968, sent signals straight to a computer and recorded tracks about a thousand times faster.
+      facts:
+        - { label: "Photographs", value: "6.3 million" }
+        - { label: "Film", value: "3000 km" }
+        - { label: "In use", value: "1973–1984" }
+      show: [bebc, figure]
+      play: [wire_chamber_hit]
+      labels:
+        - { part: bebc_dome, text: "BEBC" }
+        - { part: at_bebc_coil, text: "Superconducting coils" }
+        - { part: wire_plane_2, text: "Wire chambers" }
+        - { part: crate, text: "Electronics" }
+  legacy:
+    note: "the machine with an event, beside Glaser's first chamber, enlarged"
+    camera: { position: [7.304080806859905, 2.681830537767995, 7.225461519425595], target: [0.4872314936452439, 1.1913760266942504, -0.898543139771349], fov: 24 }
+    text:
+      title: "From a glass vial to giant chambers"
+      body: |-
+        Donald Glaser built the first bubble chamber in 1952: a glass vessel a few centimetres across, filled with ether, shown here enlarged. Berkeley Lab's history tells that the idea took shape in a saloon, when someone noticed that a stream of beer bubbles made a nice track.
+
+        Glaser received the 1960 Nobel Prize in Physics. Luis Alvarez's liquid-hydrogen chambers followed, and for three decades bubble chambers led particle physics.
+      facts:
+        - { label: "Invented", value: "1952" }
+        - { label: "Nobel Prize", value: "1960" }
+      show: [machine, liquid, rims, beam_magnet, vessel_glass, top_gear, beam_in, vee_pos, electron, pair_electron, beam_1, glaser]
+      play: [pair_flies, vee_decays, electron_spirals]
+      labels:
+        - { part: vial, text: "First chamber, 1952" }
+        - { part: at_vessel, text: "Bubble chamber" }
+        - { part: camera_1, text: "Cameras" }
+        - { part: at_coil, text: "Magnet coils" }
+
+lint:
+  allow:
+    - { rule: part-count, why: "A Scienced draft of the whole machine: 160 solid parts at Scienced's limit, most of them anchors, tracks and bubbles; a step shows a few of its toggles at a time" }
+    - { rule: glare, why: "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow" }
+
+budget: { parts: 160, motions: 14, triangles: 80972, bytes: 1164072, notes: "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark." }
+
+visual:
+  kind: scienced
+  bake:
+    cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
+    outputs: { draft.json: "bubble-chamber-{version}.draft.json", explainer.json: "bubble-chamber-{version}.explainer.json", scene.glb: "bubble-chamber-{version}.glb" }
+    tools: { node: "the engine's Scienced target (lib/engine/targets/scienced.mjs, scienced.compile: draft)", scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)" }
+    note: "The engine's Scienced target writes the draft from scene.yaml; Scienced's compiler turns it into explainer.json and scene.glb. Deterministic: the build from source gives the published bytes (explainer.json and scene.glb are 1.0.0's; draft.json is re-pinned in 1.0.1, CHANGELOG.md)."
+  build:
+    outputs:
+      bubble-chamber-1.0.1.draft.json: { sha256: "f088b1585c0b57e454f895d7a4dec39edec6310d0789ebb829ece82419a2fe8c", size: 87106 }
+      bubble-chamber-1.0.1.explainer.json: { sha256: "bbf4434b58a35c8f8252572028b9ea0000dad5d72259110bf1aec6dea5e1efeb", size: 22285 }
+      bubble-chamber-1.0.1.glb: { sha256: "f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db", size: 1164072 }
+  scienced:
+    slug: bubble-chamber
+    url: https://scienced.org/@mindaugas/explainers/bubble-chamber
+    published:
+      - { version: 1, date: "2026-12-14", visual: 1.0.0, route: "draft (the server compiles it)", model_sha256: "f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db", visibility: public, publisher: "the Scienced session, through the owner's agent token" }
+  goldens: [overview, magnetic-field, an-event, legacy]
+
+usedBy:
+  - { talk: scienced.org, how: "published explainer, v1, public", pin: visual 1.0.0 }

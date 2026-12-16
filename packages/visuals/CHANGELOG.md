@@ -1,5 +1,12 @@
 # slidev-addon-visuals
 
+## Unreleased
+
+- The engine's Scienced target takes a whole explainer as one Scienced draft (`scienced.compile: draft`): every part a solid, spec-level `motions` in the draft's shape, and a step a preset with a placed or framed `camera` and `text.show`, `text.play` and labels on parts. Scienced's compiler at the pinned checkout writes explainer.json and scene.glb, and the target adds nothing to either. `scienced.round: n` rounds a part's numbers as Python's `round()` does. A kind-scienced unit can be a spec (`visual: { kind: scienced, bake, build, scienced, goldens }`): its bake is `node lib/engine/targets/scienced.mjs <unit> <out>`. `docs/visuals/scienced-export.md`, "A whole draft".
+- Geometry recipes (`lib/engine/recipes/geometry.js`): a spec value `{ recipe: polar | helix | along | entry | racetrack | shift | join | affine | extreme, … }` is worked out into a point or a path, wherever a let, a part or a motion takes one. Ported from bubble-chamber's make_draft.py, number for number (Python's `math.dist` and `round()` included).
+- The gate on a spec that targets Scienced only: the budget check is Scienced's limits and the spec's parts, motions, triangles and bytes (the model built), and the probe is skipped with the reason. The lint leaves solid parts out of the brightness rule.
+- `bubble-chamber` 1.0.1: a scene spec. Its explainer.json and scene.glb are 1.0.0's bytes, the model published as version 1; draft.json is re-pinned (its CHANGELOG). `build.sh`, `make_draft.py` and `text.json` are retired.
+
 ## 0.10.0 (16 Dec 2026)
 
 The visual engine: a stage visual as a spec, compiled, checked by one gate, and three units migrated to it with their goldens unchanged (mean |Δluma| 0.00). Design: `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`; who does what: `docs/visual-engine/routing.md`.
