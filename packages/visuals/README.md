@@ -497,6 +497,33 @@ and draws one `Points` per look. Its anchors are pins and stops
 A new form, look or motion is engine code: a module in `lib/engine/`, its
 fields in the schema, a row in the tables above and a test.
 
+**The Scienced target.** A spec whose `targets` include `scienced`
+exports to a Scienced explainer folder (`lib/engine/targets/scienced.mjs`;
+`docs/visuals/scienced-export.md`, "From a scene spec"):
+
+```sh
+node bin/visuals.mjs export scienced lhc-fcc-rings          # → export/scienced/points/lhc-fcc-rings/
+node bin/visuals.mjs export scienced lhc-fcc-rings --pin    # scene.glb's sha256 into scene.yaml, compiled again
+bash lib/scienced/check.sh export/scienced/points/lhc-fcc-rings   # Scienced's own checks
+```
+
+- `scienced:` in the spec: `slug`, `title`, `summary`, `unit` (metres an
+  object unit, default 1), `ground` (`none` or `floor`, for solid parts),
+  `presets` (the steps, in order; default every preset), `sources`,
+  `credits`, `sha256` (the pins).
+- A preset's `text: { title, body, facts, labels }` is its step's words
+  (at most 4 facts and 8 labels). A step without them gets TODO
+  placeholders, which Scienced's publish check refuses.
+- `form: solid` is a part of Scienced's draft: `shape` (`box`, `sphere`,
+  `cylinder`, `cone`, `torus`, `capsule`, `tube`, `arrow`, `group`), its
+  sizes, `at`, `turn`, `scale`, `parent`, a swatch `color` (`steel`,
+  `cobalt`, `sky`, …) and a `finish`. Scienced's compiler builds it. A spec
+  with a solid part targets Scienced only, since the stage does not draw
+  solids yet.
+- With `scienced` in `targets`, the schema and the export keep Scienced's
+  limits: at most 32 parts (toggles), 8 labels and 4 facts a step, 40
+  steps, node names `^[A-Za-z0-9_-]{1,64}$`, 12 MB.
+
 ## Working on a scene core
 
 ```sh

@@ -2,7 +2,7 @@
   "id": "lhc-fcc-rings",
   "version": "1.0.1",
   "spec": "scene.yaml",
-  "source": "548cc77589d24c32d580503f43a9df72feeabb87064f603289805efbe07c664b",
+  "source": "ecf2cdd7d03a9dd16636b238741bb6441ba8cfc91be416917fd84803ddb888d0",
   "title": "The LHC and the proposed FCC under the land round Geneva: the two rings, their shafts, the lake, the border and the Rhône, as grains",
   "builders": [
     "lhc-fcc-rings"
@@ -427,5 +427,19 @@
       "how": "slide 14 after its clip (lhcb_to_fcc2.mp4) and the credits slide; talk on 21 Dec 2026",
       "pin": "slidev-videos#v1.0.0-rc.8"
     }
-  ]
+  ],
+  "export": {
+    "scienced": {
+      "slug": "lhc-fcc-rings",
+      "unit": 1,
+      "presets": [
+        "clip-end",
+        "look",
+        "drift"
+      ],
+      "sha256": {
+        "points-dark": "0222ec9396a81c2e147d618de281bd37e27b4e2be3b584a45f058dcb11f4e63e"
+      }
+    }
+  }
 }

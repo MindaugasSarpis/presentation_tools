@@ -9,6 +9,7 @@ The scene as a spec (`scene.yaml`, the visual engine: `lib/engine/`), the first 
 - Against the goldens of 1.0.0, on d3d12 (RTX 5080): `look`, `clip-end`, `after` and `drift` each mean |Δluma| 0.00 and 0.00 % of pixels off by more than 24; the four frames are the goldens' bytes (the same sha256). The goldens were not taken again.
 - The grain counts, from the lock: 131 474 at tier 0, 96 089 at tier 1, 58 967 at tier 2, 41 781 at tier 3. 1.0.0's notes said about 113 000 at tier 0; `budget.grains` is now the counted 131 474. Tier 3 is over the stage's 30 000, as in 1.0.0.
 - `after`'s path stays explicit keys: its first keys follow the clip's own camera path (Karjera's) before it slows to rest, which the engine's `ease-out` generator does not reproduce.
+- The Scienced target: `targets: [stage, scienced]` and a `scienced` block. The export is 1 m an object unit (70 m across), with steps `clip-end`, `look` and `drift` (the swing as a clip). scene.glb is 659 520 B and pinned. The stage's grains and goldens are unchanged; only the lock's `source` moved.
 - Pins: sent under the scene's `name` (`rings`) when the object has no name of its own (1.0.0 sent them under no name then).
 
 ## 1.0.0 (14 Dec 2026)
