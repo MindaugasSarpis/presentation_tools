@@ -945,6 +945,10 @@ async function shootFrame(deck, o, rec, { sec = null } = {}) {
   // a forced fallback settles on the real clock, after the world's (none, or lost) settle
   const forced = o.force ? await forcedWait(deck, o) : null;
   const t1 = Date.now();
+  // A dip (space.dip) is marked on the real clock, the engine runs on this one: finish() during its 'down' or 'hold'
+  // would jump the black to full and leave the slide's .stage-after-dip words hidden. Wait for it to open (or go), on
+  // the real clock; then finish() lands the opening
+  await page.waitForFunction(() => { const d = document.documentElement.dataset.stageDip; return d == null || d === 'open'; }, null, { timeout: 15000, polling: 50 }).catch(() => {});
   await page.evaluate(() => window.__shots.finish());
   await page.evaluate(() => window.__shots.frames(2));
   await page.evaluate(() => window.__shots.finish());   // what the first finish started

@@ -143,9 +143,28 @@ space:
 steps: { dipDemo: 1 }
 ---
 
-# Through black <span class="stage-after-dip">to the ring</span>
+# Through black
+
+<div class="mt-md stage-after-dip">to the ring</div>
 
 <!-- `space.dip`: the page goes black over 0.5 s while the camera holds where
      the slide before left it, cuts under the black (the path's first key is at
      0.8 s), and opens over 1.6 s. The slide's steps (`dipDemo`) land when the
      page is black; the words in .stage-after-dip come as it opens. -->
+
+---
+layout: statement
+space:
+  at: ring
+  dist: 26
+  yaw: -30
+  pitch: 20
+  dip: { down: 0.5, hold: 4, up: 1 }
+---
+
+# A long black
+
+<div class="mt-md stage-after-dip">and back</div>
+
+<!-- A dip held 4 s: slidev-stage-shots waits for the black to open before it
+     shoots (the smoke shoots this slide). -->

@@ -259,7 +259,7 @@ const probe = await page.evaluate(() => {
   const s = window.__stage?.state()
   return s ? { version: window.__stage.version, total: s.total, aliases: !!window.__stage.space && !!window.__stage.probe } : null
 })
-check('window.__stage publishes the deck', probe?.version === 1 && probe.total === 9 && probe.aliases, JSON.stringify(probe))
+check('window.__stage publishes the deck', probe?.version === 1 && probe.total === 10 && probe.aliases, JSON.stringify(probe))
 await goto(3)
 await until((s) => s.at === 'marks')
 const ct = await page.evaluate(() => window.__stage.state().clicksTotal)
@@ -334,6 +334,28 @@ check('and cuts under the black', moved.length > 0 && moved.every(([, d]) => d >
 const marks = dip.marks.map(([, m]) => m).join(' ')
 check('html[data-stage-dip] goes down, hold, open', marks === 'down hold open', JSON.stringify(dip.marks))
 check('the slide\'s steps land when the page is black', dip.stepAt != null && dip.stepAt >= 400 && dip.stepAt < 1500, `step at ${dip.stepAt} ms`)
+// S3: the same dip on slow frames (300 ms each, about 3 fps; the world's clock gains at most 83 ms a frame, so the cut
+// on it came about a second after the black): the cut comes with the
+// page's black, on the first frame after the 'hold' mark, not when the world's clock has counted `down`
+await goto(7)
+await until((s) => s.paused === '0' && !s.flying, 60000)
+await page.evaluate(() => {
+  const sp = document.querySelector('.stage').__space, html = document.documentElement
+  window.__stage.frameDelay(300)
+  window.__dip2 = { hold: null, cut: null, t0: performance.now() }
+  new MutationObserver(() => { if (html.dataset.stageDip === 'hold' && window.__dip2.hold == null) window.__dip2.hold = performance.now() - window.__dip2.t0 }).observe(html, { attributes: true, attributeFilter: ['data-stage-dip'] })
+  const p0 = sp.camera.position.clone()
+  const tick = () => {
+    const t = performance.now() - window.__dip2.t0
+    if (window.__dip2.cut == null && sp.camera.position.distanceTo(p0) > 1) window.__dip2.cut = t
+    if (t < 5000) requestAnimationFrame(tick)
+  }
+  location.hash = '#/9'
+  requestAnimationFrame(tick)
+})
+await page.waitForTimeout(5500)
+const dip2 = await page.evaluate(() => { window.__stage.frameDelay(0); return window.__dip2 })
+check('on slow frames the dip cuts with the black, not on the world\'s clock', dip2.hold != null && dip2.cut != null && dip2.cut >= dip2.hold && dip2.cut - dip2.hold < 450, JSON.stringify(dip2))
 await goto(8)
 await until((s) => s.paused === '1', 5000)
 const dipGone = await page.evaluate(() => document.documentElement.dataset.stageDip ?? null)
@@ -347,8 +369,8 @@ check('nothing on the page threw', errors.length === 0, errors.join(' | '))
 // A fresh page each, on the same browser: the GL is there, the switch alone takes
 // it away. Page errors only: the plate's 404 is a console error by design.
 const forcedErrors = []
-const forcedPage = async (query) => {
-  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+const forcedPage = async (query, viewport = { width: 1280, height: 720 }) => {
+  const pg = await browser.newPage({ viewport })
   pg.on('pageerror', (e) => { if (!/Wake Lock/i.test(e.message)) forcedErrors.push(`${query}: ${e.message.slice(0, 200)}`) })
   await pg.addInitScript(() => { window.__fallbacks = []; window.addEventListener('slidev-stage:fallback', (e) => window.__fallbacks.push(e.detail)) })
   await pg.goto(`http://localhost:${port}/?${query}`, { waitUntil: 'load' })
@@ -424,8 +446,8 @@ check('the panel says the fallback was forced and counts the three losses',
 await p14.close()
 // 17. the frame-rate guard in a real browser (stage/guard.js, E1 and E2): ?stage-guard=hold keeps the pixel ratio under
 // slow frames; without it, slow frames (?stage-frame-delay=40) step it down twice, and once they are gone
-// (__stage.frameDelay(0)) it steps back up to full. A machine whose world is slow at full size by itself (llvmpipe on
-// a loaded runner) is not asked to recover: the check says so instead
+// (__stage.frameDelay(0)) it steps back up to full. That page is small and at the floor tier, so a software renderer
+// runs it well past the guard's 40 fps line: the step up must happen
 const guardOf = (pg) => pg.evaluate(() => { const s = window.__stage.state(); return { guard: s.guard, dpr: s.dpr, dust: s.dust, held: !!window.__stage.probe?.qualityHeld, mark: document.querySelector('.stage')?.dataset.stageGuard ?? null } })
 const p17 = await forcedPage('stage-guard=hold&stage-frame-delay=40')
 await p17.waitForFunction(() => (window.__stage?.state?.().frames ?? 0) > 5, null, { timeout: 60000 })
@@ -434,7 +456,7 @@ await p17.waitForTimeout(12000)
 const g17 = await guardOf(p17)
 check('?stage-guard=hold keeps the pixel ratio and the dust under slow frames', g17.guard === 0 && g17.dpr === g17a.dpr && g17.dust === g17a.dust && g17.held, JSON.stringify({ before: g17a, after: g17 }))
 await p17.close()
-const p18 = await forcedPage('stage-frame-delay=40')
+const p18 = await forcedPage('stage-frame-delay=40&stage-tier=3', { width: 320, height: 180 })
 await p18.waitForFunction(() => (window.__stage?.state?.().frames ?? 0) > 5, null, { timeout: 60000 })
 const g18a = await guardOf(p18)
 const t18 = Date.now()
@@ -445,8 +467,8 @@ await p18.evaluate(() => window.__stage.frameDelay(0))
 const t18b = Date.now()
 while (g18.guard !== 0 && Date.now() - t18b < 45000) { await p18.waitForTimeout(250); g18 = await guardOf(p18) }
 const fps18 = g18.guard === 0 ? null : await p18.evaluate(() => window.__stage.fps(2))
-check('once they are gone it steps back up to full: the pixel ratio and the dust back', (g18.guard === 0 && g18.mark === '0' && g18.dpr === g18a.dpr && g18.dust === g18a.dust) || (fps18 && fps18.fps < 45),
-  g18.guard === 0 ? `full again after ${((Date.now() - t18b) / 1000).toFixed(1)} s` : `not back (${JSON.stringify(g18)}); the world itself runs at ${fps18?.fps} fps here, too slow to step up`)
+check('once they are gone it steps back up to full: the pixel ratio and the dust back', g18.guard === 0 && g18.mark === '0' && g18.dpr === g18a.dpr && g18.dust === g18a.dust,
+  g18.guard === 0 ? `full again after ${((Date.now() - t18b) / 1000).toFixed(1)} s` : `not back (${JSON.stringify(g18)}); the world runs at ${fps18?.fps} fps here`)
 await p18.close()
 
 check('nothing threw on a forced page', forcedErrors.length === 0, forcedErrors.join(' | '))
@@ -595,6 +617,13 @@ check('shots reads the text on screen', recs.every((r) => r.wordsOnScreen > 0 &&
 check('shots exits 0 on a clean deck', res.code === 0, JSON.stringify(res.problems))
 check('shots says the world stood under every frame', recs.every((r) => r.layer === 'world' && r.fallback === null), brief)
 console.log(`     shots: ${res.renderer} (${res.backend})`)
+// S2: shots of the dip slides, each reached from the slide before it: the black opened, the .stage-after-dip words
+// shown (slide 10 holds its black 4 s: a shot taken on the engine's clock came out black, its words hidden)
+const dipShot = await shoot(parseArgs([dist, join(out, 'dip'), '--slides', '8-10', '--no-lock']), () => {})
+const dipBox = (no, re) => dipShot.records.find((r) => r.slide === no && r.png)?.textBoxes?.find((b) => re.test(b.text))
+const dipBoxes = [dipBox(9, /Through black/), dipBox(9, /^to the ring$/), dipBox(10, /A long black/), dipBox(10, /^and back$/)]
+check('shots of dip slides are not black and show their after-dip words', dipBoxes.every((b) => b && b.lumMean > 0.05) && !dipShot.fatal,
+  JSON.stringify(dipShot.fatal ?? dipShot.records.filter((r) => r.slide > 8).map((r) => [r.slide, r.textBoxes?.map((b) => [b.text, b.lumMean])])))
 
 // --probe: each slide's frames timed on arrival from the slide before, the GPU
 // waited for after each; then one slow frame on purpose (--probe-hitch: the

@@ -162,7 +162,7 @@ test('the example deck passes', () => {
   assert.deepEqual(r.problems, []);
   assert.deepEqual(r.warnings, []);
   assert.equal(r.stations, 5);
-  assert.equal(r.slides, 9);   // 8: a rest slide, 9: a dip (rc.9)
+  assert.equal(r.slides, 10);   // 8: a rest slide, 9: a dip (rc.9)
   assert.ok(r.poses >= 6 && r.stops === 2);
   // without the deck's own types the tally is unknown
   assert.ok(checkStage({ space: exampleSpace, deck: exampleDeck }).issues.some((p) => p.code === 'unknown-type' && p.station === 'tally'));
