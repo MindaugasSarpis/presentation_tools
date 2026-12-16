@@ -273,6 +273,10 @@ not depend on the spec's text, its pins or its sha256, so pinning or rewording a
 - 131 474 grains in 8 parts, with a mobile prefix of 115 039. 32 nodes. 3 steps plus credits, one clip (`swing_2`).
 - On light: 653 092 B. Instanced: 330 772 B with 35 999 grains.
 - The Khronos validator reports 0 errors and 0 warnings.
+- A render in Scienced's own runtime on d3d12 (`lib/scienced/journey.mjs --mode stills`, steps `clip-end`, `look`,
+  `drift`; also `scripts/scienced-reference.mjs`) matches the golden `look` in framing and structure: both rings,
+  the eight shafts, Point 8, the lake and the border. The differences are the 16:10 frame (a little more above and
+  below) and no bloom (the stage's halo round Point 8 and the FCC's dashes).
 - `lib/scienced/check.sh`: manifest, glb, references and size pass. The text check fails because the TODO
   placeholders are still there, which is by design: the text is written in Scienced.
 
