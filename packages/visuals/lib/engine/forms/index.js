@@ -7,5 +7,12 @@ import discFill from './disc-fill.js'
 import ring from './ring.js'
 import column from './column.js'
 import cluster from './cluster.js'
+import points from './points.js'
+import limb from './limb.js'
+import nodes from './nodes.js'
+import sparks from './sparks.js'
+import arc from './arc.js'
+import arcEnds from './arc-ends.js'
 
 export const FORMS = { polylines, 'disc-fill': discFill, ring, column, cluster }
+Object.assign(FORMS, { points, limb, nodes, sparks, arc, 'arc-ends': arcEnds })   // globe 2.0.1's (a form may also give anchors(params, place) and duration(params))
