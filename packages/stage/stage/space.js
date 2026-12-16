@@ -350,9 +350,10 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // over a duration that grows with the distance. onArrive fires once per flight.
   const fromPos = new Vector3(), fromLook = new Vector3();
   let flightT0 = -1, flightDur = 1.6, arrived = true;
-  // a dip (space.dip, stage/dip.js): until realT reaches dipUntil the camera holds where the slide before left it
-  // (the page is going black over it), then cuts to the slide's pose or path; -1 when no dip holds it
-  let dipUntil = -1;
+  // a dip (space.dip, stage/dip.js): while dipHeld the camera holds where the slide before left it (the page is going
+  // black over it), until cutDip() (Stage.vue, when it marks the page black: one wall-clock callback with the black and
+  // the steps) or, in a window that has no such timer, the wall-clock bound dipBound (down + hold); then it cuts
+  let dipHeld = false, dipBound = 0;
   const smoother = (u) => u * u * u * (u * (u * 6 - 15) + 10);
   let firstFrame = true, currentTarget = 'wide', activeStation = firstStation;
   let atStation = null;      // the station the pose stands at, or null out in the open dust
@@ -646,12 +647,12 @@ export function createSpace(canvas, container, { space, records = [], palette, o
 
     applyPose(pose, camT);
     if (firstFrame) { curPos.copy(goalPos); curLook.copy(goalLook); firstFrame = false; }
-    if (dipUntil >= 0 && realT < dipUntil) {
+    if (dipHeld && performance.now() < dipBound) {
       // a dip: the camera holds where it stood (no idle drift) until the page is black
     } else {
-      if (dipUntil >= 0) {
+      if (dipHeld) {
         // the page is black: the cut. A pose lands at once; a path goes on from its time since the slide's opening
-        dipUntil = -1; havePrev = false;
+        dipHeld = false; havePrev = false;
         if (!pathKeys) { curPos.copy(goalPos); curLook.copy(goalLook); arrived = true; onArrive?.(currentTarget); if (armedFor != null && armedFor === atStation) startAssembly(armedFor); armedFor = null; }
       }
       if (pathKeys) {
@@ -758,7 +759,9 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     get activeStation() { return activeStation; },
     get hero() { return heroId; },
     get atStation() { return atStation; },
-    get flying() { return flightT0 >= 0 || !pathDone || dipUntil >= 0; },
+    get flying() { return flightT0 >= 0 || !pathDone || dipHeld; },
+    // the page is black (Stage.vue's dip timer): the camera cuts to the slide's pose on the next frame
+    cutDip() { if (dipHeld) dipBound = 0; },
     get rate() { return worldRate; },
     get cameraRate() { return camRate; },
     get realTime() { return realT; },
@@ -840,8 +843,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
       const fresh = sig !== clockSig;
       // a dip on the slide's arrival (not on a click within it, nor when the pose is placed at once)
       const dip = fresh && !(immediate || firstFrame) ? dipOf(p.dip) : null;
-      if (dip) dipUntil = realT + dip.down;
-      else if (fresh || immediate) dipUntil = -1;
+      if (dip) { dipHeld = true; dipBound = performance.now() + (dip.down + dip.hold) * 1000; }
+      else if (fresh || immediate) dipHeld = false;
       if (fresh) {
         clockSig = sig; setClock(p.rate ?? 1, num(p.rateEase, 1), p.cameraRate ?? null);
         ambKeys = rampKeys(p.ambient ?? 1, ambient, num(p.rateEase, 1)).map(([t, v]) => [t, Math.min(1, v)]); ambT0 = realT;
@@ -883,7 +886,8 @@ export function createSpace(canvas, container, { space, records = [], palette, o
         if (apis.length) armedFor = atStation;
       }
       // under a dip, no flight: the camera holds, and the frame loop cuts to the pose when the page is black
-      if (dip) { flightT0 = -1; flightU = 0; arrived = false; return; }
+      // (a click while the dip holds: its pose is cut to as well, not flown to from the pose before the dip)
+      if (dip || dipHeld) { flightT0 = -1; flightU = 0; arrived = false; return; }
       const d = fromPos.distanceTo(goalPos) + 0.5 * fromLook.distanceTo(goalLook);
       const [lo, hi2] = opt.flight;
       // a slide's own `flight` (seconds) beats the rule from the distance

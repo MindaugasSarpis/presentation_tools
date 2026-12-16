@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dipOf, dipPhase, DIP } from '../stage/dip.js';
-import { setStep, setSteps, stepOf, deferSteps, releaseSteps, stepsDeferred, _resetSteps } from '../stage/steps.js';
+import { setStep, setSteps, stepOf, deferSteps, releaseSteps, discardSteps, stepsDeferred, _resetSteps } from '../stage/steps.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -64,14 +64,57 @@ test('E7: the engine holds the camera until the page is black, then cuts to the 
   const src = read('../stage/space.js');
   assert.match(src, /const dip = fresh && !\(immediate \|\| firstFrame\) \? dipOf\(p\.dip\) : null;/);
   assert.match(src, /if \(pathKeys\[0\]\.t > 0 && !\(immediate \|\| firstFrame\) && !dip\) pathKeys\.unshift/);
-  assert.match(src, /if \(dipUntil >= 0 && realT < dipUntil\) \{/);
-  assert.match(src, /get flying\(\) \{ return flightT0 >= 0 \|\| !pathDone \|\| dipUntil >= 0; \}/);
+  assert.match(src, /get flying\(\) \{ return flightT0 >= 0 \|\| !pathDone \|\| dipHeld; \}/);
+});
+
+// S3 (the rc.9 review): the cut ran on the world's clock (realT, at most 1/12 s a frame), the black and the steps on
+// wall timers: at 3 fps the cut came when the black had opened to 75 %. One clock now: Stage.vue's timer at `down`
+// marks the page black, lands the steps and tells the engine to cut, in one callback; the engine's own bound is wall
+// time too (down + hold), for a window that has no timer.
+test('S3: the dip\'s black, steps and cut are one callback on one clock', () => {
+  const vue = read('../components/Stage.vue');
+  assert.match(vue, /html\.dataset\.stageDip = 'hold'; releaseSteps\(\); space\?\.cutDip\?\.\(\)/);
+  assert.match(vue, /deferSteps\(\)/);
+  const src = read('../stage/space.js');
+  assert.doesNotMatch(src, /realT < dipUntil/);
+  assert.match(src, /if \(dipHeld && performance\.now\(\) < dipBound\) \{/);
+  assert.match(src, /if \(dip\) \{ dipHeld = true; dipBound = performance\.now\(\) \+ \(dip\.down \+ dip\.hold\) \* 1000; \}/);
+  assert.match(src, /cutDip\(\) \{ if \(dipHeld\) dipBound = 0; \}/);
+});
+
+// L4: a click in a dip's first seconds set a flight that ran at the cut from the pose before the dip: the camera
+// crossed the world as the black opened. While a dip holds, a new pose on the slide is taken at the cut, not flown to.
+test('L4: a pose set while a dip holds is cut to, not flown to', () => {
+  const src = read('../stage/space.js');
+  assert.match(src, /if \(dip \|\| dipHeld\) \{ flightT0 = -1; flightU = 0; arrived = false; return; \}/);
+});
+
+// L3: leaving a dip slide before its page was black landed its deferred steps, then the next slide's: builders saw the
+// dip slide's values for a moment, and a quick back-press re-grew forms. They are dropped now.
+test('L3: a dip slide left before its black drops what it deferred', () => {
+  _resetSteps();
+  setSteps({ team: 1 });
+  deferSteps();
+  setStep('team', 0);
+  setStep('aug', 2);
+  discardSteps();
+  assert.equal(stepOf('team'), 1);
+  assert.equal(stepOf('aug'), undefined);
+  assert.equal(stepsDeferred(), false);
+  setStep('team', 3);
+  assert.equal(stepOf('team'), 3);
+  // deferSteps() with no time waits for its release
+  deferSteps();
+  setStep('team', 4);
+  assert.equal(stepOf('team'), 3);
+  releaseSteps();
+  assert.equal(stepOf('team'), 4);
+  _resetSteps();
 });
 
 test('E7: Stage.vue defers the slide\'s steps under the dip, marks html[data-stage-dip], and the black is drawn over the slides', () => {
   const vue = read('../components/Stage.vue');
-  assert.match(vue, /releaseSteps\(\)/);
-  assert.match(vue, /deferSteps\(d\.down\)/);
+  assert.match(vue, /discardSteps\(\)/);
   assert.match(vue, /html\.dataset\.stageDip = /);
   assert.match(vue, /delete document\.documentElement\.dataset\.stageDip/);
   const top = read('../global-top.vue');

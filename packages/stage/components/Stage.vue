@@ -19,7 +19,7 @@ import { musicClock, installMusicPress } from '../stage/soundtrack.js'
 import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
 import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
-import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps } from '../stage/steps.js'
+import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps, discardSteps } from '../stage/steps.js'
 import { dipOf } from '../stage/dip.js'
 import { restOf, restClaimed, onRestChange, restReady, REST_AFTER_S } from '../stage/rest.js'
 
@@ -438,28 +438,37 @@ watch(() => nav.currentSlideNo.value, () => applyPlaces(false))
 // A slide's `steps:` (stage/steps.js stepsAt): the step bus as the deck stands at this slide,
 // however it was reached. Synchronously on the change, so the slide's own <StageSteps> lands after.
 const stepDecls = computed(() => (nav.slides.value || []).map((r) => r?.meta?.slide?.frontmatter?.steps ?? null))
-// A slide reached through a dip (`space.dip`, stage/dip.js) in the audience's window: the black over the slides
-// (StageDip.vue reads html[data-stage-dip]), and its steps, the frontmatter's and its <StageSteps>', land when the page
-// is black. A dip not yet black when the slide is left lands what it deferred at once. Not on the first slide shown.
+// A slide reached through a dip (`space.dip`, stage/dip.js): in the audience's window the black over the slides
+// (StageDip.vue reads html[data-stage-dip]), and its steps, the frontmatter's and its <StageSteps>', held back. One
+// wall-clock timer at `down` marks the page black, lands the steps and tells the engine to cut, so the three cannot
+// drift apart on a slow machine (the cut ran on the world's clock: at 3 fps it came as the black was opening). The
+// presenter's window has no black and no deferral; its camera cuts on the same timer. A dip slide left before its
+// page was black drops what it deferred: the next slide's steps follow. Not on the first slide shown.
 let dipTimers = []
-function startDip(d) {
+function startDip(d, black) {
   for (const t of dipTimers) clearTimeout(t)
   dipTimers = []
   const html = document.documentElement
-  if (!d) { delete html.dataset.stageDip; return }
-  html.style.setProperty('--stage-dip-down', `${d.down}s`)
-  html.style.setProperty('--stage-dip-up', `${d.up}s`)
-  html.dataset.stageDip = 'down'
-  dipTimers.push(setTimeout(() => { html.dataset.stageDip = 'hold' }, d.down * 1000))
-  dipTimers.push(setTimeout(() => { html.dataset.stageDip = 'open' }, (d.down + d.hold) * 1000))
+  if (!d || !black) delete html.dataset.stageDip
+  if (!d) return
+  if (black) {
+    html.style.setProperty('--stage-dip-down', `${d.down}s`)
+    html.style.setProperty('--stage-dip-up', `${d.up}s`)
+    html.dataset.stageDip = 'down'
+  }
+  dipTimers.push(setTimeout(() => {
+    if (black) { html.dataset.stageDip = 'hold'; releaseSteps(); space?.cutDip?.() } else space?.cutDip?.()
+  }, d.down * 1000))
+  if (black) dipTimers.push(setTimeout(() => { html.dataset.stageDip = 'open' }, (d.down + d.hold) * 1000))
 }
 watch(() => nav.currentSlideNo.value, (n, was) => {
   if (printRoute()) return
-  releaseSteps()
-  const d = was != null && !nav.isPresenter?.value && typeof document !== 'undefined' ? dipOf((nav.slides.value || [])[n - 1]?.meta?.slide?.frontmatter?.space?.dip) : null
-  if (d) deferSteps(d.down)
+  discardSteps()
+  const d = was != null && typeof document !== 'undefined' ? dipOf((nav.slides.value || [])[n - 1]?.meta?.slide?.frontmatter?.space?.dip) : null
+  const black = !!d && !nav.isPresenter?.value
+  if (black) deferSteps()
   setSteps(stepsAt(stepDecls.value, n))
-  if (typeof document !== 'undefined') startDip(d)
+  if (typeof document !== 'undefined') startDip(d, black)
 }, { immediate: true, flush: 'sync' })
 
 // the engine time of the last pose or step change, for the probes' settle
@@ -1127,7 +1136,7 @@ onUnmounted(() => {
   clearTimeout(coverTimer)
   clearTimeout(pictureTimer)
   for (const t of dipTimers) clearTimeout(t)
-  releaseSteps()
+  discardSteps()
   clearInterval(debugTimer)
   clearInterval(stallTimer)
   clearTimeout(restoreTimer)
