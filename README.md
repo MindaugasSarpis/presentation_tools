@@ -75,7 +75,13 @@ its picture, is not one). Without a world (the stage has fallen back:
 loaded plate (`html[data-stage-plate-next]`), which begins on the world as
 it stood under this clip: the clip's fade lands on it, or its push where the
 overlay runs; onto a still the speaker goes on by hand. The player also sends a
-`slidev-videos:advance` event (`{ src, from, reason }`) as it goes on.
+`slidev-videos:advance` event (`{ src, from, reason }`) as it goes on. A seek
+by the stage's clip keys (`]` lands a hair before the end) counts as a press,
+from the key and again from where the seek lands. Once a clip's end has been
+decided, the player's root (`.video-player`) carries `data-video-end`
+(`advanced` or `held`) and `data-video-end-reason` (the rule that decided:
+`ended`, `plate`, `pressed`, `clicks`, `off` …), until its slide is entered
+again: tools wait on it instead of guessing how long the end takes.
 
 **Push out of a clip:** `<VideoPlayer src="tunnel.mp4" transition="dust"
 exit="push" exit-at="0.44,0.40" />` leaves by pushing the camera on into that

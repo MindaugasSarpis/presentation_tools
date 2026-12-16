@@ -6,6 +6,52 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased (for rc.9)
+
+From the LPPM harvest (`docs/visual-engine/harvest-lppm.md` on the visual-engine branch: E5, E10–E16, W1, W3):
+
+- **Plates per click, and a plate index (stage, recorder; E5).** Without a world, LPPM's slide 10 showed its click's
+  channel field only as a still of its own, because a plate was the slide before its clicks. The recorder now films a
+  plate for a click on which the world changes (`NN-cK-plate.mp4`: the stage's steps, pose, stop or station differ
+  before and after the click), beginning on the world as it stood at the click before; a click that brings only text
+  gets none (under `--plate-only` no take at all, `textOnly` in the edit list). `--clicks world` takes only the clicks
+  that change the world. `--plate-index PATH` writes the plate index the stage reads, the deck's `public/plates.json`
+  (committed): `{ version: 1, plates: [{ slide, click, file, seconds, fingerprint }] }`, one entry per plate; a take of
+  the whole deck replaces it, a take with `--slides` replaces those slides' entries; `--fingerprint` (a string, or a
+  JSON map of slide to string) is stored with each plate of the take. The stage reads the index once a page, the first
+  time a plate is wanted, and plays the plate of the deck's click (the highest click at or below it with a plate, else
+  the slide's own): a forward click onto it plays it from its start, a click back or a jump holds the plate standing
+  then at its last frame, a back-step into the slide holds its last click's plate. `html[data-stage-plate-click]` says
+  which. A deck without an index keeps the rule of before, with no click plates.
+- **A slide the plate index does not list is never asked for a plate (stage; E16).** Its layer goes to the living still
+  at once. Before, a slide was known to be a clip's only once its page had drawn, and a page not drawn in 1.5 s was
+  taken to have a plate and asked for one: on a slow runner the clip slide's layer stood at `plate` until the 404 came
+  (the venue suite's `light-mode` flake; CI 49669508175 went green on a re-run). The 1.5 s rule stays for decks without
+  an index.
+- **The player says what its end logic made of a clip's end, and a key's seek counts its grace from where it lands
+  (videos; E14).** Once `ended` has been decided, the player's root carries `data-video-end` (`advanced` or `held`) and
+  `data-video-end-reason` (the rule's, `video-dust/advance.js`), cleared as its slide is entered again. `]` seeks a hair
+  before the end, where the clip ends at once; the press was stamped when it was made, and a seek that took longer
+  than the 500 ms grace on a loaded machine let the clip's end go on to the next slide. The seek is now stamped again on
+  its `seeked`.
+- **`slidev-stage-check`: two wiring warnings and the addons' types (W1, W3, E13).** `absolute-look-target`: a station
+  whose `look.target`, an offset from its `pos`, reads as a place (`pos + target` more than 30 from `pos`, the target
+  alone within 30 of it); on LPPM's space it names `lhcb`, `lis` and `channels`. `step-left-on`: a form a step put on
+  on an earlier slide, not set again since, whose station stands more than 30 from where the slide's camera looks at
+  its end and inside the camera's far plane (400); named once per form and the slide that set it. An addon declares
+  the builder types it registers in its `package.json` (`"slidev-stage": { "types": [{ "type", "fields",
+  "enterable" }] }`), and the check reads the deck's `addons:` for them: a deck no longer needs `--types` for a
+  library's types. `addon-types` warns of a declaration it cannot read.
+- **Venue suite.** `clip-seek-at-end-does-not-advance` (E14) waits on the seek's `seeked`, the clip's `ended` and the
+  player's `data-video-end`, 20 s each, instead of fixed sleeps, and wants `held (pressed)`; its control wants
+  `advanced`. `music-after-one-early-press` (E15) waits up to 15 s for each track's `playing` event (and the track
+  unpaused, unmuted, moving, above 0) instead of `currentTime > 0.05` within 3 s; it still fails on any play refused
+  after the one press. `light-mode` serves the plate index and wants slide 3 on the living still within 3 s, its plate
+  never asked for. New: `no-webgl2-click-plate` (slide 16 of the venue deck, a world click and a text click: the click
+  plays `16-c1`, the text click keeps it, a click back holds `16` at its last frame, slide 15 and `16-c2` are never asked
+  for) and `record-click-plates` (the recorder writes `16-plate.mp4` and `16-c1-plate.mp4`, no `16-c2`, and merges
+  slide 16 into an index, keeping the other slides' entries).
+
 ## Unreleased (for rc.8)
 
 - The clip being watched loads first (videos, stage). A clip on the current slide now counts as settled once it has
