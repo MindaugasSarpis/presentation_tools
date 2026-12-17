@@ -39,11 +39,13 @@ export function deferSteps(seconds) {
 }
 export const stepsDeferred = () => gate.on;
 
-export function setStep(name, step) {
+// `at` (rc.10): the world time the step is due at, when it was set for a time (setStepLater, setStepAt): a builder that
+// starts something on it (the detector's front) starts it then, not on the frame that brings it (stepper's `at`)
+export function setStep(name, step, { at = null } = {}) {
   if (gate.on) { gate.queued.set(name, step); return; }
   if (state.get(name) === step) return;
   state.set(name, step);
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(BUS, { detail: { name, step } }));
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(BUS, { detail: { name, step, at } }));
 }
 // several at once: setSteps({ det: 1, ltFlag: 0 })
 export function setSteps(steps) { for (const [name, step] of Object.entries(steps || {})) setStep(name, step); }
@@ -60,15 +62,19 @@ export function onStep(name, fn) {
   return () => window.removeEventListener(BUS, h);
 }
 
-// a step `s` seconds of world time from now (the world's clock: tickSteps(t) each frame)
-export function setStepLater(name, step, s) {
-  const p = { name, step, at: clock.t + s };
+// a step `s` seconds of world time from now (the world's clock: tickSteps(t) each frame) → cancel()
+export function setStepLater(name, step, s) { return setStepAt(name, step, clock.t + s); }
+// (rc.10) a step at world time `t` (the clock the event log and __stage.state().elapsed read): it lands on the first
+// frame whose world time reaches t, carrying t (setStep's `at`), so a builder starts its run at t itself. A start at a
+// world time, with no poll, no music and no fallback timer. A world built again starts its clock at 0. → cancel()
+export function setStepAt(name, step, t) {
+  const p = { name, step, at: Number(t) };
   pending.add(p);
   return () => pending.delete(p);
 }
 export function tickSteps(t) {
   clock.t = t;
-  for (const p of pending) if (t >= p.at) { pending.delete(p); setStep(p.name, p.step); }
+  for (const p of [...pending].sort((a, b) => a.at - b.at)) if (t >= p.at) { pending.delete(p); setStep(p.name, p.step, { at: p.at }); }
 }
 // the world's clock as tickSteps last saw it (0 before the world has run)
 export const worldTime = () => clock.t;
@@ -77,9 +83,13 @@ export const stepWaiting = (name) => [...pending].some((p) => p.name === name);
 // A builder's view of one name: { step, prev, fresh, off }. `fresh` turns true on
 // each change (and at once when the name already has a step); the builder clears
 // it once it has applied the step on a frame.
+// `at`: the world time the last change was due at (a step set for a time), else null (rc.10)
 export function stepper(name, initial = 0) {
-  const s = { step: state.get(name) ?? initial, prev: initial, fresh: state.has(name), off: () => {} };
-  s.off = onStep(name, (k) => { s.prev = s.step; s.step = k; s.fresh = true; });
+  const s = { step: state.get(name) ?? initial, prev: initial, fresh: state.has(name), at: null, off: () => {} };
+  if (typeof window === 'undefined') return s;
+  const h = (e) => { if (e.detail?.name === name) { s.prev = s.step; s.step = e.detail.step; s.at = e.detail.at ?? null; s.fresh = true; } };
+  window.addEventListener(BUS, h);
+  s.off = () => window.removeEventListener(BUS, h);
   return s;
 }
 

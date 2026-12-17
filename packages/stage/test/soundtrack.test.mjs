@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createMusic, equalPower, anchorOf, needsReanchor, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES, installMusicPress, soundtrackState } from '../stage/soundtrack.js';
+import { createMusic, equalPower, anchorOf, needsReanchor, trackClock, outputDelay, arrivalOf, applyArrival, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES, installMusicPress, soundtrackState } from '../stage/soundtrack.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -497,4 +497,128 @@ test('installMusicPress: a press before any soundtrack unlocks the spares; once 
   assert.ok(stage.indexOf('installMusicPress({') < stage.indexOf("if (still) { staticBg.value = true"), 'installed before a still stage returns');
   assert.match(track, /installMusicPress\(\{ nav, live: /);
   assert.doesNotMatch(track, /addEventListener\('keydown'/);
+});
+
+// rc.10, from LPPM's finale (16 Dec 2026): slide 14 is <StageSoundtrack src="audio/starfire_lhcb.m4a" :level="0.85"
+// :drop="{ clock: 'clip', at: 18.05, file: 'audio/starfire_lhcb.m4a', hit: 11.86, duck: 5.5, out: 0, … }" />, the
+// Starfire bed playing at 0.15 from the slides before. The tag's arrive() faded whatever played to its own level, so
+// the bed rose toward 0.85 at the slide's entry, while the drop, counted on the clip's clock (which starts only when the
+// clip plays, up to ~1.5 s later), was to take it at 5.5 s: the bed played loud through the clip's opening until the
+// duck. The talk held it with a second tag (src bed, level 0.15) whose arrive came after. On a slide with a drop the
+// level is the drop's (its file at the peak, and the duck's `out` of it): a track playing that is not the tag's own
+// `src` keeps its level until the drop takes it.
+test('arrivalOf (rc.10): on a drop slide another piece playing keeps its level until the drop takes it; the tag’s own piece and a slide without a drop as before', () => {
+  const lppm = { src: 'audio/starfire_lhcb.m4a', level: 0.85, drop: { clock: 'clip', at: 18.05, file: 'audio/starfire_lhcb.m4a', hit: 11.86, duck: 5.5, out: 0, fade: 3000, xfade: 5000, quiet: 1 } };
+  const bed = { forward: true, playing: true, current: 'audio/starfire_bed.m4a', currentTime: 400 };
+  assert.equal(arrivalOf(lppm, bed), null, 'the bed is not raised to the drop file’s level');
+  // the tag's own piece playing (a step back from slide 15): its level on this slide
+  assert.deepEqual(arrivalOf(lppm, { ...bed, current: 'audio/starfire_lhcb.m4a' }), { fadeTo: 0.85, ms: 1200 });
+  // Tokyo's finale: src is the bed, the drop's file another: the bed's level on this slide
+  const tokyo = { src: 'audio/wonder_bed.m4a', level: 0.46, start: true, drop: { at: 14.3, file: 'audio/starfire_finale_tokyo_d.m4a', hit: 10.3, duck: 0, out: 0 } };
+  assert.deepEqual(arrivalOf(tokyo, { ...bed, current: 'audio/wonder_bed.m4a' }), { fadeTo: 0.46, ms: 1200 });
+  assert.deepEqual(arrivalOf(tokyo, { forward: true, playing: false, current: null, currentTime: 0 }), { begin: 'audio/wonder_bed.m4a', level: 0.46 });
+  // no drop: whatever plays goes to the slide's level, as up to rc.9 (Innoday's and Karjera's slides)
+  assert.deepEqual(arrivalOf({ src: 'audio/starfire_bed.m4a', level: 0.15 }, { ...bed, current: 'audio/starfire_lhcb.m4a' }), { fadeTo: 0.15, ms: 1200 });
+  assert.equal(arrivalOf({ src: 'audio/starfire_bed.m4a', level: 0.15 }, { ...bed, playing: false }), null);
+  // start only forward and with nothing playing; resync's two files
+  assert.equal(arrivalOf({ src: 'a.m4a', level: 0.3, start: true }, { forward: false, playing: false, current: null, currentTime: 0 }), null);
+  const fin = { src: 'a.m4a', tail: 'b.m4a', tailAt: 20, level: 0.5, resync: true };
+  assert.deepEqual(arrivalOf(fin, { forward: true, playing: false, current: null, currentTime: 0 }), { begin: 'b.m4a', level: 0.5 });
+  assert.deepEqual(arrivalOf(fin, { forward: true, playing: true, current: 'a.m4a', currentTime: 12 }), { crossfade: 'b.m4a', level: 0.5, ms: 1500 });
+  assert.deepEqual(arrivalOf(fin, { forward: true, playing: true, current: 'a.m4a', currentTime: 25 }), { fadeTo: 0.5, ms: 1200 });
+});
+test('arrivalOf (rc.10), as the music hears it: LPPM’s bed stays at 0.15 through the clip’s opening, then the drop’s duck takes it', () => {
+  const { m } = rig();
+  const t = playing(m, 'audio/starfire_bed.m4a', 0.15); m.set(t, 0.15);
+  const a = arrivalOf({ src: 'audio/starfire_lhcb.m4a', level: 0.85, drop: { clock: 'clip', duck: 5.5, out: 0 } }, { forward: true, playing: m.playing(), current: m.current.src, currentTime: 400 });
+  applyArrival(m, a);
+  assert.equal(t.level, 0.15); assert.equal(t.e.volume, 0.15);
+  // the duck (StageSoundtrack's drop at 5.5 s of the clip): out 0 of the level
+  m.fadeTo(0.85 * 0, 3000); assert.equal(t.level, 0);
+});
+test('StageSoundtrack’s arrive() goes through arrivalOf (rc.10)', () => {
+  const src = read('../components/StageSoundtrack.vue');
+  assert.match(src, /applyArrival\(music, arrivalOf\(props, \{ forward: prev == null \|\| prev < page\(\), playing: music\.playing\(\), current: music\.current\?\.src \?\? null, currentTime: music\.current\?\.e\?\.currentTime \?\? 0 \}\)\)/);
+  assert.doesNotMatch(src, /if \(music\.playing\(\)\) music\.fadeTo\(props\.level, 1200\)/);
+});
+
+// rc.10: musicClock ran ahead of the music as heard. Found by LPPM's finale (16 Dec 2026): the boom, played as a Web
+// Audio voice on the music's clock, came 33-39 ms before the music's arrival in a headless walk. Measured again here with
+// this module in Chromium (a click in the track, a Web Audio click scheduled on musicClock, the machine's output
+// recorded): musicClock ran 87-106 ms ahead of the element's currentTime for the whole track, and crossed a second
+// 93-123 ms before that second was heard; the Web Audio voice, itself heard the context's output latency (~0.1 s) after
+// it was scheduled, came 1-22 ms early. The clock's anchor (context time minus element time) was taken from one
+// reading, the first after `playing`, when the element's time is least like its sound (its output is starting: the
+// time crawls, then catches up), and taken again only when 0.3 s off. Now the anchor is the median of the readings over
+// the last 2 s (those of the first 0.3 s after `playing` only while there are no others), follows them at once for the
+// first 1.5 s, and after that moves at most 2 % of the time elapsed, so the clock stays smooth; a jump past 0.3 s (a
+// seek, a stall) is taken at once.
+test('trackClock (rc.10): an element whose time crawls while its output starts: the clock is on the sound once it runs, not 0.1 s ahead for the track', () => {
+  const c = trackClock(); c.reset(100);
+  // heard: the track's second s at context time 100.135 + s; the element's time crawls for 0.15 s, then runs, and its
+  // reading carries ±10 ms of jitter (Chromium's interpolated currentTime)
+  const heard = (now) => Math.max(0, now - 100.135);
+  const elem = (now, i) => (now < 100.15 ? (now - 100) * 0.1 : Math.max(0, heard(now) + 0.01 * Math.sin(i * 1.7)));
+  let worst = 0, last = -1, back = 0;
+  for (let i = 0; i < 600; i++) {                       // 10 s of frames, one reading each
+    const now = 100 + i / 60, t = c.read(now, elem(now, i));
+    if (now > 102) worst = Math.max(worst, Math.abs(t - heard(now)));
+    if (now > 101.5 && t < last) back++;
+    last = t;
+  }
+  assert.ok(worst < 0.006, `off the sound by ${(worst * 1000).toFixed(1)} ms after 2 s`);
+  assert.equal(back, 0, 'after the first 1.5 s it never steps back');
+  // the rc.9 clock: one anchor from the first reading
+  const old = (now) => now - (100 + 1 / 60 - elem(100 + 1 / 60, 1));
+  assert.ok(Math.abs(old(105) - heard(105)) > 0.1, 'rc.9 was 0.1 s ahead');
+});
+test('trackClock (rc.10): a seek or a stall is taken at once; a small change of the output’s delay is followed smoothly', () => {
+  const c = trackClock(); c.reset(0);
+  let t = 0;
+  for (let i = 0; i < 300; i++) t = c.read(i / 60, i / 60);
+  assert.ok(Math.abs(t - 299 / 60) < 1e-9);
+  // a seek to 40 s
+  assert.ok(Math.abs(c.read(5.01, 40) - 40) < 1e-9);
+  // the output's delay grows by 40 ms (a new device): the element's time steps back 40 ms; the clock follows at ≤ 2 %
+  const base = 5.01 - 40, ts = [];
+  for (let i = 1; i <= 360; i++) { const now = 5.01 + i / 60; ts.push([now, c.read(now, now - base - 0.04)]); }
+  for (let i = 1; i < ts.length; i++) {
+    const rate = (ts[i][1] - ts[i - 1][1]) / (ts[i][0] - ts[i - 1][0]);
+    assert.ok(rate >= 0.98 - 1e-9 && rate <= 1.02 + 1e-9, `rate ${rate} at ${i}`);
+  }
+  const [now, last] = ts[ts.length - 1];
+  assert.ok(Math.abs(last - (now - base - 0.04)) < 0.002, 'on the new delay within 6 s');
+});
+test('musicClock (rc.10): the context’s time between readings, the median anchor, the element’s own time while it waits for data', () => {
+  const { m, ctx } = rig();
+  const t = playing(m, 'audio/a.m4a', 0.5);
+  t.e.currentTime = 12; assert.equal(m.musicClock(), 12);
+  ctx.currentTime = 100.2; assert.ok(Math.abs(m.musicClock() - 12.2) < 1e-9);
+  // a stall (waiting for data): the element's own time, and from the next `playing` the clock is taken afresh
+  t.e.fire('waiting'); ctx.currentTime = 101; assert.equal(m.musicClock(), 12);
+  t.e.currentTime = 12.01; t.e.fire('playing'); assert.ok(Math.abs(m.musicClock() - 12.01) < 1e-9);
+});
+
+// The music's sound and the effects' context leave the machine with a delay: what the context renders at its
+// currentTime is heard baseLatency + outputLatency later (Chromium and Firefox report both; Safari only baseLatency and
+// getOutputTimestamp). A Web Audio voice (a deck's ctx.audio(), a sample) that should sound on a second of the music
+// starts that much before it: music.voiceAt(src, s). Where the platform reports nothing usable, no correction.
+test('outputDelay (rc.10): baseLatency + outputLatency where reported, else the output timestamp, else 0; never more than 0.5 s', () => {
+  assert.ok(Math.abs(outputDelay({ baseLatency: 0.0116, outputLatency: 0.08, currentTime: 10 }) - 0.0916) < 1e-9);
+  // Safari: no outputLatency; the output timestamp says which context second is being heard
+  assert.ok(Math.abs(outputDelay({ baseLatency: 0.005, currentTime: 10, getOutputTimestamp: () => ({ contextTime: 9.97, performanceTime: 1 }) }) - 0.03) < 1e-9);
+  assert.equal(outputDelay({ currentTime: 10, getOutputTimestamp: () => ({ contextTime: 0, performanceTime: 0 }) }), 0, 'not running yet');
+  assert.equal(outputDelay({ currentTime: 10 }), 0);
+  assert.equal(outputDelay({ outputLatency: 3, currentTime: 10 }), 0, 'nonsense: none');
+  assert.equal(outputDelay({ outputLatency: NaN, baseLatency: -1, currentTime: 10 }), 0);
+  assert.equal(outputDelay(null), 0);
+});
+test('music.voiceAt (rc.10): the context time at which a voice sounds on a second of the music', () => {
+  const ctx = Object.assign(fakeContext(), { baseLatency: 0.01, outputLatency: 0.09 });
+  const { m } = rig({ ctx });
+  assert.equal(m.voiceAt('audio/a.m4a', 2), null, 'no track playing');
+  const t = playing(m, 'audio/a.m4a', 0.5); t.e.currentTime = 1.5;
+  // the music is heard at 1.5 s now (context 100): its 2.0 s in 0.5 s, so the voice starts 0.1 s before that
+  assert.ok(Math.abs(m.voiceAt('audio/a.m4a', 2) - 100.4) < 1e-9);
+  assert.ok(Math.abs(m.musicLatency() - 0.1) < 1e-9);
 });

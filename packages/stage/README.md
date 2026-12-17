@@ -192,6 +192,17 @@ with their flavour as a subscript (Λb⁰, Σc⁺, Pc(4312)⁺).
 
 ### LHCb: `plugins: [lhcb]`
 
+The detector logs its collision (rc.10; the event log, *Steps*), each at the
+world time its shader uses, detail `{ name }`: `start` (step 0 → 1; detail `{
+at, cross }`; this detector has no run-in, so its crossing is its start),
+`cross` (and `crossing`) on the frame loop's first frame at or past it,
+`flyout` on the first frame after it on which the world runs at more than 0.6
+of its pace (lhc-opening's names, which the library's lhcb-shaded and the
+finale's shot use), `bloom` (the front's first light on a grain), `cascade`
+(step 1 → 2: the hits light; detail `leave`, the first one leaving, and
+`every: 3.4`) and `let-go` (back to 0). Shown whole (a later step arrived at
+directly), it logs nothing.
+
 LHCb's real Run 3 geometry as grains, and what stands with it. Each form
 follows its `name` on the step bus (`<StageSteps>`, below).
 
@@ -346,6 +357,15 @@ races them, and a fast machine shoots the slide before it happens. Step it
 from the world's time (`window.__stage.state().elapsed`, or a builder that
 listens for the step) instead.
 
+The world's time is a sum over frames: each frame adds its real time (at most
+1/12 s, or the recorder's 1/fps) times the rate *at that frame*, a right-hand
+sum, not the integral of the rate keys. Where the rate changes fast, the two
+part: at rate 1/12 over 16 ms frames the sum lags the exact integral by about
+0.09 s of output (the LPPM finale's shot study). A shot that maps world time to
+output time through a slide's `rate` keys should step them the same way, or
+read the world's time back (the event log, the recorder's `--events`), rather
+than integrate the keys. Not changed in rc.10.
+
 **Building on arrival.** When the camera sets out from elsewhere for a pose
 *at* a station, the engine calls `arm()` on every api there that has
 `assemble`: scatter, hide, start from nothing. When it lands it calls
@@ -441,6 +461,35 @@ const s = stepper(o.name)              // { step, prev, fresh, off }
   not at the next slide. A frozen world holds it and a faster rate brings it
   sooner. It returns a cancel, and `stepWaiting(name)` says whether one is
   pending.
+- **Start it at world t (rc.10).** `setStepAt(name, k, t)` sets `k` at world
+  time `t` (the clock `__stage.state().elapsed` and the event log read; a world
+  built again starts it at 0); from a slide, `<StageSteps :at="{ 14.92: {
+  collision: 1 } }" />` sets it `14.92` world seconds after the slide opened
+  (dropped if the slide is left first). Either way the step lands on the first
+  frame at or past its time and carries that time (`stepper(name).at`), so a
+  builder starts its run at the instant itself, not on the frame after: the
+  lhcb detector does (`const t0 = s.at ?? now`). No poll, no music, no
+  fallback timer (the finale's collision was started by a 50 ms poll on a
+  fallback timer).
+- **The event log (rc.10).** `emitEvent(name, detail?, { world }?)` records `{
+  name, world, slide, click, detail }` in the page's log and dispatches
+  `slidev-stage:event`: `world` the world time (`world` when a builder has
+  worked out the instant, else the clock now), `slide` and `click` where the
+  deck was. `stageEvents()` and `window.__stage.events()` read the log, oldest
+  first; it is cleared when the world is built again. The stage logs `slide`
+  at each slide's opening; the lhcb detector logs its collision (below).
+  `slidev-stage-record --events PATH` writes each event with its frame.
+- **Seeded asynchronous builds (rc.10).** What a builder makes after its data
+  comes (a fetch, an image's decode, the stage's gate) draws from a stream of
+  its own: `ctx.random(key)` (a `() => [0, 1)`) or `ctx.seeded(key, fn)` (`fn`
+  with `Math.random` so seeded), keyed by what the object is and seeded with
+  the take's seed (`globalThis.__stageSeed`, the recorder's `--seed`), so two
+  takes of one recipe draw the same grains whenever the data came.
+  `seededRandom` and `withRandom` are exported; the lhcb detector and emblem
+  use them.
+- **A tier per object (rc.10).** An object's `tier: N` builds it at tier N or
+  a fuller one, whatever the deck's (its `ctx.tier` is the lesser of the two,
+  its `ctx.budget` that tier's): `tier: 0` keeps a shot's subject whole.
 - **The bus is the event `slidev-stage:steps`,** one per page. A talk's own
   older bus (`master:grains`, `innoday:grains`) is untouched until the talk
   moves its forms onto this one.
@@ -493,7 +542,7 @@ over. With no gate set, the work starts at once.
   - **The slot** (the word) shows `wordAfter` s (3.2) after the camera stops, and by `wordBy` s (34) at the latest. Without a running world, printed and in the previews, the slide is the still and the word; over a recorded plate the still fades onto it (see [When the world cannot run](#when-the-world-cannot-run)).
   - **The camera JSON, depth PNG and still** come from `tools/lis/lis_scene.py`. The light injection system's set is in `stage-data` by name (`lis_last.jpg`, `lis_last.depth.png`, `lis.json`, fetched like the geometry), its clip `lis_flag.mp4` in the shared library.
 - `StageTakeover` — the element `takeover` (`elements/takeover/`, its README has a working slide): on the slide after a clip, the clip's last frame becomes grains in the world, each on its pixel's line of sight from the camera as it stands on the slide; the still fades into them, and the slide's `path`, if it has one, moves the camera through them. `<StageTakeover src="figures/clip_last.jpg" :n="140000" />` (500 000 for a detailed full frame; the slide wants `space: { dim: 0, sway: 0 }`, and `turned: 'cloud'` lets the dimmer grains go dark as the camera turns: the element's README). Use the clip's last frame as a still for the venue zip (a clip over `file://` cannot be read back). Drawn by the stage's renderer, in its overlay (after bloom, tone mapping and the vignette), one grain a pixel of the frame: from the slide's pose the grains are the still, so the hand-over does not show (`scripts/takeover-fidelity.mjs` gates it); without a world the slide's plate plays under the still. `look="world"` (1.0.0-rc.5) is rc.2's look instead: grains where the frame is bright, drawn in the world under its bloom and vignette, a bright cloud as the camera turns, with rc.2's `size` and `gain` (MasterTalk on rc.5: `look="world" :n="500000" :size="2.2" :gain="0.42"`); the switch from the still shows. `look="seamless"` (1.0.0-rc.6) is invisible at the pose and the bright cloud as the camera moves: the overlay grains at the pose, cross-faded into the world grains as the slide's `path` takes the camera away (MasterTalk: `look="seamless" :n="300000" :size="2.84" :gain="0.5"`; `size` and `gain` are the world part's). Turned, the `'world'` grains' border frays, so seen from the side it is no straight edge (rc.6).
-- `StageSoundtrack` — the deck's music, one piece across the slides that carry it: `<StageSoundtrack src="audio/piece.m4a" :level="0.3" start />`. Only the audience's window plays it; going to a slide without one fades it out; `+` / `-` step every level by a tenth (0 … 2×) and `0` mutes, on every slide and in every window, with a badge (`stage.sound.labels: { level: 'Garsas {n} %', off: 'Garsas išjungtas', output: 'Garsas: {name}', outputChanged: 'Garso išvestis pakeista' }` words it); the effects (`stage.sound.level`: the collision, the hum, the whoosh, the rise, a deck's `ctx.audio()`) follow the level, never past what was written, and the mute; when the machine's audio outputs change (an HDMI plugged, a headset pulled; not a camera or an input) the music and the effects move to the new output and the badge, in every window, names it (`output`), or says that it changed where the browser shows no names before a media permission (`outputChanged`); a clip stays at what was written (above 100 % only the music is louder); `keys` is kept for 0.x decks and does nothing. `resync`, `tail`, `tailAt`: a finale's second file. `clipAt`: start when the slide's clip reaches that second; each press in the audience's window unlocks every track there is without loading it, and spare elements for the tracks made after it, so with one press there (to go full screen) a slide brought from the presenter's window plays its `clipAt`, `start`, `drop` and `onClick` music in Safari too. The stage listens for that press from its boot, so it counts though no slide with music has mounted yet; the presenter's window and print unlock nothing. A slide's `clipAt`, `onClick` and `drop` files load while it is the current slide or the next, once the clip being watched has its buffer (html[data-video-buffering] gone). `onClick: { click, file, level, xfade }`: a cross-fade on a click. `drop: { at, file, hit, duck, quiet, out?, fade?, xfade?, clock? }`: the music falls away at `duck`, `file` (cut `hit` s before its peak) comes in quiet so its peak lands at `at`, and the level opens on the peak file's own clock; `clock` counts those seconds on `clip` (the slide's clip, its rate nudged ±10 % to the music; the default on a slide with a clip, as the talks had it), `music` (the audio clock since the slide opened; the default without a clip, where the talks needed `clock: 'world'`) or `world`. Fades are one equal-power curve on the AudioContext and accents are set at the context time of a music second (`music.accent(src, at, { level, call })`), never stepped on frames: Užsikrauk karjerai's accent, timed off the world, missed whenever a frame ran long. `musicClock(src?)` reads the playing track's time off the audio clock; `space.clock: music` keeps the world on it. From Innoday's and Užsikrauk karjerai's `setup/Soundtrack.vue` and `soundLevel.js`, whose props it keeps.
+- `StageSoundtrack` — the deck's music, one piece across the slides that carry it: `<StageSoundtrack src="audio/piece.m4a" :level="0.3" start />`. Only the audience's window plays it; going to a slide without one fades it out; `+` / `-` step every level by a tenth (0 … 2×) and `0` mutes, on every slide and in every window, with a badge (`stage.sound.labels: { level: 'Garsas {n} %', off: 'Garsas išjungtas', output: 'Garsas: {name}', outputChanged: 'Garso išvestis pakeista' }` words it); the effects (`stage.sound.level`: the collision, the hum, the whoosh, the rise, a deck's `ctx.audio()`) follow the level, never past what was written, and the mute; when the machine's audio outputs change (an HDMI plugged, a headset pulled; not a camera or an input) the music and the effects move to the new output and the badge, in every window, names it (`output`), or says that it changed where the browser shows no names before a media permission (`outputChanged`); a clip stays at what was written (above 100 % only the music is louder); `keys` is kept for 0.x decks and does nothing. `resync`, `tail`, `tailAt`: a finale's second file. `clipAt`: start when the slide's clip reaches that second; each press in the audience's window unlocks every track there is without loading it, and spare elements for the tracks made after it, so with one press there (to go full screen) a slide brought from the presenter's window plays its `clipAt`, `start`, `drop` and `onClick` music in Safari too. The stage listens for that press from its boot, so it counts though no slide with music has mounted yet; the presenter's window and print unlock nothing. A slide's `clipAt`, `onClick` and `drop` files load while it is the current slide or the next, once the clip being watched has its buffer (html[data-video-buffering] gone). `onClick: { click, file, level, xfade }`: a cross-fade on a click. `drop: { at, file, hit, duck, quiet, out?, fade?, xfade?, clock? }`: the music falls away at `duck`, `file` (cut `hit` s before its peak) comes in quiet so its peak lands at `at`, and the level opens on the peak file's own clock; `clock` counts those seconds on `clip` (the slide's clip, its rate nudged ±10 % to the music; the default on a slide with a clip, as the talks had it), `music` (the audio clock since the slide opened; the default without a clip, where the talks needed `clock: 'world'`) or `world`. Fades are one equal-power curve on the AudioContext and accents are set at the context time of a music second (`music.accent(src, at, { level, call })`), never stepped on frames: Užsikrauk karjerai's accent, timed off the world, missed whenever a frame ran long. `musicClock(src?)` reads the playing track's time as it plays out, off the audio clock: its anchor to the element is the median of the element's readings over the last 2 s, moving at most 2 % a second once the track has played 1.5 s (rc.10: up to rc.9 one reading just after `playing`, while the output starts, and the clock ran about 0.1 s ahead of the sound in Chromium); `space.clock: music` keeps the world on it. `musicVoiceAt(src, s)` is the effects context's time at which a deck's own Web Audio voice, started then, sounds on `s` seconds of the track (the context's output delay, `musicLatency()`: `baseLatency + outputLatency`, or the output timestamp in Safari, else 0). On a slide with a `drop`, `level` is the drop's: a different piece playing on arrival keeps its level until the duck (rc.10; LPPM's finale needed a second tag to hold its bed). From Innoday's and Užsikrauk karjerai's `setup/Soundtrack.vue` and `soundLevel.js`, whose props it keeps.
 - `StageRest` — `<StageRest />` on a slide whose picture is the page's own: the world rests under it while its slide is the live one, as the slide key `space.rest` says (for a component that is its own picture, as the library's tiles). `:on="false"` lets go. The overview and the presenter's previews never claim it.
 - `StageDip` — the black of a slide's `space.dip`. Mounted for you, over the slides.
 - `StagePanel` — a translucent panel with a `kicker`, haloed.
@@ -928,6 +977,7 @@ unknown. The stop HUD needs the world and is not measured.
                         [--plate | --plate-only] [--plate-index public/plates.json] [--fingerprint F]
                         [--hold 8] [--max 40] [--clicks all|world|none|'{"3":1}']
                         [--base auto] [--seed 1] [--flash] [--skip-clips] [--cold all|6,9-10]
+                        [--events PATH] [--from-frame N] [--to-frame M]
                         [--gl auto|gpu-nvidia|d3d12|llvmpipe|swiftshader|gl]
                         [--chromium path] [--encoder auto|nvenc|x264]
 
@@ -943,8 +993,14 @@ animations held to the same clock and clips seeked to it (the engine's
 frame-time clamp is lifted to 1/fps, so a take under 12 fps moves at the live
 pace, not slower); the clock waits
 for a clip's data and for every seek, which come in real time. Two runs on
-the same renderer give the same frames (on d3d12, one take in six differed
-from the others by about a level after its first frame).
+the same renderer give the same frames, pixel for pixel (rc.10: five takes
+each of two decks on llvmpipe, four on d3d12; the stage smoke checks two).
+Under the recorder the world stands at 0 until the page has loaded, then
+steps once for each frame of the take's, by exactly its time, and an
+animation frame's time is put on the take's frame grid; before, the world
+stepped on every animation frame, whose phase against the take's frames
+followed the instant the page's load ended, and two takes of one recipe
+differed by a level or so in every frame (one in two on d3d12).
 
 | file | |
 | --- | --- |
@@ -954,6 +1010,34 @@ from the others by about a level after its first frame).
 | `--plate-index PATH` | with `--plate`: the plate index the stage reads, written to PATH (a deck's `public/plates.json`, committed; see *The plate index*). A take of the whole deck replaces it; a take with `--slides` replaces those slides' entries and keeps the rest. A file at PATH that is not an index stops the take before it starts. `--fingerprint F` goes into each entry of the take: a string, or a JSON map of slide to string (`'{"4":"9f2c"}'`) |
 | `NN-plate.mp4` | with `--plate`: the same frames as the world alone — without the slide's text, the halo, the stop HUD, the scrim, the paper grain, a dip's black or the videos addon's push overlay — for an editor's own type, and for the stage to play under the slide where the world cannot run ([When the world cannot run](#when-the-world-cannot-run)): it draws its scrim, grain and dip black over the plate as over the world, so none is in the plate. `--plate-only` writes the plates alone, half the frames shot. A clip slide has no plate: the clip is the picture itself, and the edit list says so |
 | `index.json` | the edit list: each file's length, when it settled, where the camera stood, its frame hashes, the renderer, flash warnings, the clips it shows or could not record (a clip in the dist by its path there), and the clips ended before it arrived; `hold`, `plateFps` (the plates' rate, the same as `fps`; `null` without plates) and `plateOnly`, for whoever plays the plates. The takes are silent: a clip's `sound` says where it played in the take (`start` and `end` in the take's seconds, `t` the clip's own second at `start`, `muted`, the loudest `volume`, `loop`; `null` when it never played), for laying the source clip's sound back under it |
+
+`--events PATH` (rc.10) writes the stage's event log over the takes as one
+JSON array, in order: `[{ name, frame, t, world, slide, click, detail, take,
+clicks }]`. `world` is the world time the event happened at (world seconds,
+which a slide's `rate` bends); `frame` the take's frame (0-based) on which the
+world clock first reaches it, counted from the take's first frame whether or
+not `--from-frame` left it out; `t = frame / fps`, output seconds; `take` and
+`clicks` the take it fell in. Events from before a take's first frame are left
+out, and so is one the take ended before (`index.json` keeps it at frame
+`null`). Each segment in `index.json` also has its `events`, `world0` (the
+world time on its first frame), `opened` (the world time its slide opened at:
+its `slide` event, 0 for a page's load) and `lead`: the world seconds the
+slide had run before the take's first frame was stepped (0 for a slide opened
+by the page's load: the world stands at 0 until the page has loaded), so on frame i the world has run `lead + (i + 1) / fps` since the slide
+opened, at rate 1. `frameSha1` lists each
+frame's picture hash (16 hex digits) for comparing takes frame by frame.
+
+`--from-frame N --to-frame M` (rc.10) takes part of a take, by its own frames
+(0-based, both taken): the clock runs from the take's start through every
+frame as in a whole take, stepped and not skipped, so the world is the same
+frame for frame, with no picture taken before N, and stops after M (or at the
+take's own end). For re-rendering a segment; the segment says `firstFrame`,
+`lastFrame` and `takeFrames`. Not with `--plate-index`.
+
+`--seed` seeds `Math.random` before the deck runs and (rc.10) the stage's
+asynchronous builds (`globalThis.__stageSeed`; *Steps*): the stage smoke takes
+slide 2 of `example-lhcb/events.md` twice and finds the same pictures, frame
+for frame.
 
 `--cold` opens the slides it names (`all`, or slides and ranges) on
 themselves instead: the page loads at the slide, with nothing of the slide

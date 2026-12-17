@@ -3,6 +3,14 @@ on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
+# a newer run on the same ref cancels the one it supersedes
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+# apt: .github/ci/apt-sources.sh drops packages.microsoft.com (403s on 13-16 Dec 2026) before any apt-get update;
+# apt-get and `playwright install --with-deps` are retried up to 3 times (.github/ci/retry.sh).
+# The flaky list (packages/stage/scripts/flaky.json): a listed venue scenario or fidelity gate that fails runs once
+# more; each retry is a report line in $STAGE_FLAKY_REPORT, which the last step of the job puts in its summary.
 jobs:
   python:
     runs-on: ubuntu-24.04   # pinned: lift when Playwright supports ubuntu 26.04
@@ -10,45 +18,55 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg   # the frames tests cut real strips
+      - run: .github/ci/apt-sources.sh
+      - run: .github/ci/apt-install.sh ffmpeg   # the frames tests cut real strips
       - run: pip install -e . pytest
       - run: python -m pytest tests -q
   addon:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # the model-name check reads the pushed range's commit messages
       - uses: pnpm/action-setup@v4
         with: { version: 10 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg   # the example's one real clip
+      - run: node scripts/check-model-names.mjs   # tracked files and the range's messages: scripts/model-names.json
+      - run: .github/ci/apt-sources.sh
+      - run: .github/ci/apt-install.sh ffmpeg   # the example's one real clip
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium   # Linux system libs for the headless shell
+      - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium   # Linux system libs for the headless shell
       - run: pnpm test
       - run: pnpm make:clip
       - run: pnpm build:example
       - run: pnpm smoke
   stage:
     runs-on: ubuntu-24.04
+    env:
+      STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with: { version: 10 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
+      - run: .github/ci/apt-sources.sh
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
       - run: pnpm stage:test
       - run: pnpm visuals:test   # the visual library: manifests, data pins, the preview deck, the golden diff
       - run: node packages/stage/bin/check.mjs packages/stage/example
       - run: pnpm stage:build
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg xvfb libgl1-mesa-dri libegl1   # ffmpeg: the smoke makes synthetic plates; xvfb + Mesa: llvmpipe, not SwiftShader
+      - run: .github/ci/apt-install.sh ffmpeg xvfb libgl1-mesa-dri libegl1   # ffmpeg: the smoke makes synthetic plates; xvfb + Mesa: llvmpipe, not SwiftShader
       - run: pnpm stage:build:venue
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:smoke
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:venue   # one scenario per past failure; later tasks turn the todo ones green
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:smoke:dev   # the example under `slidev dev`: a deck's own builder, one engine, no WebGL in export
       - run: pnpm stage:build:fidelity
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:fidelity   # the takeover's gates on MasterTalk's cosmic web: the grains are the still (SSIM ≥ 0.95, mean luma within 3), 'overlay' and 'seamless'; 'seamless' turned 38° at 50 fps: no luma step > 6, past the cross-fade the 'world' look (SSIM ≥ 0.97)
+      - name: flaky retries
+        if: always()
+        run: node packages/stage/scripts/flaky.mjs summary --annotate "$STAGE_FLAKY_REPORT"
   explain3d:
     runs-on: ubuntu-24.04
     steps:
@@ -57,23 +75,30 @@ jobs:
         with: { version: 10 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
+      - run: .github/ci/apt-sources.sh
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
       - run: pnpm explain3d:test      # the engine, and every explainer's data, golden picture and numbers
       - run: pnpm explain3d:build
       - run: pnpm explain3d:smoke     # live, drag, views, states, two windows, the watchdog, the fallbacks
   webkit:
     # Safari's engine (a Mac opened in Safari by accident): the keys, the modes and the check, without WebGL
     runs-on: ubuntu-24.04
+    env:
+      STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with: { version: 10 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
+      - run: .github/ci/apt-sources.sh
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps webkit
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg   # the suite makes its clips
+      - run: .github/ci/retry.sh pnpm exec playwright install --with-deps webkit
+      - run: .github/ci/apt-install.sh ffmpeg   # the suite makes its clips
       - run: pnpm stage:build:venue
       - run: pnpm stage:venue --browser webkit --only master-keys-every-slide --only check-opens-on-key --only recorded-key --only music-clip-at-on-arrival --only music-cues-unlocked-on-first-press --only music-after-one-early-press --only music-press-before-any-soundtrack
         continue-on-error: false
+      - name: flaky retries
+        if: always()
+        run: node packages/stage/scripts/flaky.mjs summary --annotate "$STAGE_FLAKY_REPORT"

@@ -2,7 +2,7 @@
 import { ref, watch, onMounted, onUnmounted, effectScope } from 'vue'
 import { onSlideLeave, useIsSlideActive, useSlideContext, useNav } from '@slidev/client'
 import { whenEntered, trackPrev } from '../stage/slide-hooks.js'
-import { music, afterClips, loadsAhead, soundtrackState, installMusicPress } from '../stage/soundtrack.js'
+import { music, afterClips, loadsAhead, soundtrackState, installMusicPress, arrivalOf, applyArrival } from '../stage/soundtrack.js'
 import { warmAudio } from '../stage/sound.js'
 import { onSoundLevel, musicKeys, installSoundKeys } from '../stage/sound-level.js'
 import { slaveRate } from '../stage/recorded.js'
@@ -14,7 +14,8 @@ import { slaveRate } from '../stage/recorded.js'
 // (stage/sound-level.js). Fades and accents run on the audio clock
 // (stage/soundtrack.js), and a slide's `space.clock: music` keeps the world on it.
 //
-//   src, level   the piece and its level on this slide (0..1; low under speech)
+//   src, level   the piece and its level on this slide (0..1; low under speech). With a drop, the level is the
+//                drop's (its file at the peak): another piece playing keeps its own until the duck (rc.10)
 //   start        on a forward arrival with nothing playing, `src` from its top
 //   resync, tail, tailAt
 //                (a finale) while `src` is still before `tailAt` s, cross-fade to
@@ -69,13 +70,9 @@ function arrive() {
   unlock()
   music.unhold()   // a pause held on the slide before does not carry on to this one
   const prev = G.hist?.prev ?? null
-  const forward = prev == null || prev < page()
-  if (props.start && !music.playing() && forward) return music.begin(props.src, props.level)
-  if (props.resync && props.tail) {
-    if (!music.playing()) return music.begin(props.tail, props.level)   // opened here: the build onward
-    if (music.current === music.track(props.src) && music.current.e.currentTime < props.tailAt) return music.crossfade(props.tail, props.level, 1500)
-  }
-  if (music.playing()) music.fadeTo(props.level, 1200)
+  // start, resync's tail (opened here: the build onward), or the slide's level; on a drop slide another piece keeps
+  // its level until the drop takes it (rc.10: stage/soundtrack.js arrivalOf)
+  applyArrival(music, arrivalOf(props, { forward: prev == null || prev < page(), playing: music.playing(), current: music.current?.src ?? null, currentTime: music.current?.e?.currentTime ?? 0 }))
 }
 
 let cueRaf = 0

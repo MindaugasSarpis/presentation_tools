@@ -1,0 +1,13 @@
+{
+  "about": "scripts/check-model-names.mjs: the names it looks for (whole words, any case) and the spans it lets through. Each allow entry: a regular expression (`flags` optional), optional `paths` it is scoped to, and why.",
+  "names": ["Fable", "Opus", "Sonnet", "Haiku", "Claude"],
+  "allow": [
+    { "pattern": "Co-Authored-By: Claude Opus 5\\.5 <noreply@anthropic\\.com>", "why": "the commit trailer" },
+    { "pattern": "CLAUDE\\.md", "why": "the file name" },
+    { "pattern": "\\.claude\\b", "why": "the .claude/ directory" },
+    { "pattern": "\\bOpus (codec|audio)\\b", "flags": "i", "why": "the audio codec" },
+    { "pattern": "\\.opus\\b", "why": "an Opus audio file's extension" },
+    { "pattern": "\"opus\"", "paths": ["src/slidev_videos/pipeline.py", "tests/test_pptx.py"], "why": "ffprobe's name for the audio codec" }
+  ],
+  "skip": ["scripts/model-names.json", "test/fixtures/model-names/"]
+}

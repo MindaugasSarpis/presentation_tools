@@ -4,7 +4,7 @@
 //   example/public/video-frames/*.jpg + index.json   (committed; clip_dark also has its
 //     poster, the first lit frame, which print shows; clip_dust has none, so print uses its strip)
 // The smoke test plays them to watch the `dust` transition end to end, and a
-// clip that opens on black arrive as its first lit frame. VP9/Opus
+// clip that opens on black arrive as its first lit frame. VP9 video, Opus audio,
 // because Playwright's Chromium ships without the H.264 and AAC decoders.
 // Usage: node scripts/make-example-clip.mjs [--strip]   (--strip also rewrites the committed strip)
 import { spawnSync } from 'node:child_process'

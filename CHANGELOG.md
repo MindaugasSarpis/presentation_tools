@@ -6,6 +6,120 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased (for rc.10)
+
+Three stage bugs that LPPM's audio and finale sessions found (16-17 Dec 2026, `talks/2026_12_21_LPPM/CLAUDE.md` and
+`scripts/starfire_lhcb.py` in the talks repo).
+
+- **World labels drawn again once their face is in (stage).** A label or a text (`stage/labels.js`: the `label` and
+  `text` objects, every builder's names, the hadron plugin's) was drawn to its canvas once, at build; drawn before the
+  deck's web font had loaded it kept the fallback face for the talk (LPPM's slide 11: three names at weight 600 before
+  any Space Grotesk face had come; the talk put words on the page instead). When `document.fonts` says the face is not
+  in for the label's characters, it is asked for, and once in the label is painted again on a new canvas and texture,
+  the sprite set to its new proportions; a label let go meanwhile is left alone. `labels.js` is the stage's only text
+  drawn to a canvas (the emblem draws images, the halo and the living layer dots); a test keeps it so. As the library's
+  hex-board 1.0.1.
+- **A drop slide's arrival leaves another piece at its level (stage).** LPPM's finale tag (`src` and the drop's file
+  the crescendo, `level` 0.85, the drop on the clip's clock) arrived with the Starfire bed playing at 0.15, and the
+  tag's arrival faded whatever played to its own level: the bed rose toward 0.85 at the slide's entry, while the drop,
+  counted on the clip's clock (which starts when the clip plays, up to ~1.5 s later), was to duck it at 5.5 s. The talk
+  held the bed with a second tag. On a slide with a `drop` the level is the drop's: a track playing that is not the
+  tag's own `src` keeps its level until the duck or the cross-fade (`arrivalOf`). A slide without a drop, and a drop
+  slide whose own piece plays (Tokyo's), as before. LPPM's second tag can go.
+- **`musicClock` on the music as it plays out (stage).** The track clock's anchor (context time less element time)
+  was one reading, the first after `playing`, while the element's output starts and its time crawls and catches up;
+  it was taken again only when 0.3 s off. Measured in Chromium on this module (a click in the track, a Web Audio click
+  scheduled on `musicClock`, the machine's output recorded): the clock ran 87-106 ms ahead of the element's time for
+  the whole track and crossed a second 93-123 ms before it was heard; a Web Audio voice on it, itself heard the
+  context's ~0.1 s output delay later, came 1-22 ms early (LPPM's boom: 33-39 ms). The anchor is now the median of the
+  element's readings over the last 2 s (those of the first 0.3 s after `playing` only while there are no others); it
+  follows them at once for 1.5 s, then moves at most 2 % a second (the clock never steps back), and a reading 0.3 s
+  off (a seek, a stall) is taken at once; while the element waits for data its own time stands in. Measured the same
+  way: within 3 ms of the sound 4 s in, 17-40 ms late at 2 s (on this workstation's audio output the element's own
+  time wanders by up to 90 ms in its first seconds). `space.clock: music`, the drop's clip nudge and the accents read
+  it. New: `musicVoiceAt(src, s)`, the effects context's time at which a Web Audio voice started sounds on `s` seconds
+  of the track, and `musicLatency()`, the context's output delay it takes off (`baseLatency + outputLatency`; Safari:
+  the output timestamp; else 0; nothing over 0.5 s believed).
+
+For `visuals render` (the LPPM finale study, `docs/visual-engine/finale/finale-study.md` §3.8 on feat/shot-render):
+
+- **The event log (stage).** `emitEvent(name, detail?, { world }?)` records `{ name, world, slide, click, detail }`
+  in the page's log (`world`: the world clock's t, or the instant a builder worked out) and dispatches
+  `slidev-stage:event`; `stageEvents()` and `window.__stage.events()` read it, oldest first; cleared when the world is
+  built again. The stage logs `slide` at each opening. The lhcb `detector` logs its collision at the world times its
+  shader uses: `start` (detail `{ at, cross }`; no run-in, so the crossing is the start), `cross` and `crossing`,
+  `flyout` (the first frame after it at more than 0.6 of the world's pace), `bloom` (the front's first light on a
+  grain), `cascade` (the hits) and `let-go`. The finale's crossing was found from a step in the frames' mean luma, up
+  to five frames late in slow motion; the library's lhcb-shaded and the lhc-collision unit can log through
+  `emitEvent` (a visuals change).
+- **Starts at a world time (stage).** `setStepAt(name, k, t)`, and `<StageSteps :at="{ 14.92: { collision: 1 } }">`
+  (world seconds after the slide opened, dropped on leaving). The step lands on the first frame at or past its time and
+  carries that time (`stepper().at`): the detector starts its front at the instant, not on the next frame. The finale's
+  collision was started by a 50 ms poll on a fallback timer.
+- **Seeded asynchronous builds (stage).** A build that waits for its data (a fetch, a decode, the gate) draws from a
+  stream of its own (`ctx.random(key)`, `ctx.seeded(key, fn)`; `seededRandom`, `withRandom`), keyed by the object and
+  seeded with the take's seed (`globalThis.__stageSeed`, the recorder's `--seed`). The detector and the emblem use it.
+  The finale's takes differed (SSIM 0.75 at 3 s) where a takeover drew its grains whenever its data came.
+- **A tier per object (stage).** An object's `tier: N` builds it at tier N or a fuller one, whatever the deck's.
+- **The recorder (stage).** `--events PATH`: the event log over the takes as one JSON array `[{ name, frame, t, world,
+  slide, click, detail, take, clicks }]` (`frame`: the take's frame on which the world clock first reaches the event;
+  `t = frame / fps`, output seconds; `world`, world seconds). `index.json` gives each segment its `events`, `world0`,
+  `opened`, `lead` (the world seconds the slide had run before the take's first frame: 0 for a slide opened by the
+  page's load) and `frameSha1` (each frame's picture hash). `--from-frame N --to-frame M`: a partial take, the
+  clock stepped through every earlier frame unseen. `--seed` seeds the stage's asynchronous builds too.
+- **Takes the same, frame for frame (stage, recorder).** The world stepped on every animation frame, whose phase
+  against the take's frames followed the instant the page's load ended (a millisecond or two apart): two takes of one
+  recipe had the same world time on each frame by different steps, and the dust and the halo drew a level or so apart
+  in every frame (half the takes, on llvmpipe and on d3d12). Under the recorder the world now stands at 0 until the page
+  has loaded (`__stageRecGo`), then steps once for each frame of the take's, by exactly its time, and an animation
+  frame's time is put on the take's frame grid. Five takes each of the events deck and the example's slide 3 on
+  llvmpipe, and four on d3d12, are the same pixels. On a take's frame i the world has run `lead + (i + 1) / fps` since its slide opened, at rate 1.
+- **Documented, not changed:** the world's time is a right-hand sum over frames; at rate 1/12 over 16 ms frames it lags
+  the integral of the rate keys by about 0.09 s of output (README, *The clock*).
+- Tests: `test/events.test.mjs` (the log, `setStepAt`, the detector's events at its shader's times from a synthetic
+  .bin, the flyout after a slow motion, seeded builds, the tier); the stage smoke records `example-lhcb/events.md`'s
+  slide 2 (built with the example): the crossing set for 1.5 world s after the opening lands on its predicted frame, the
+  log has start, cross, flyout and bloom, two takes with one seed have the same frame hashes on llvmpipe, and `--from-frame 10 --to-frame 14` gives frames 10-14 of the whole take.
+
+From LPPM's harvest:
+
+- **Tap to play (player, E11).** A clip slide opened straight on an iPhone stayed stopped, and a tap did not start it.
+  A refused start (a play() refused, or a muted clip paused as its sound came on) arms one press on the page that
+  starts the clip with its sound and is used up by it, so the deck does not also advance (`components/video-dust/
+  tap.js`; `html[data-video-tap-to-play]`). Tests: `test/tap.test.mjs`; the venue scenario `clip-tap-starts-on-cold-
+  open` under an iPhone rule (every play() without a press refused, muted too). Not yet in the CI's WebKit list, and
+  wants one check on a real iPhone.
+
+Not tested headless: the music's sound on a Mac, over HDMI, or in Safari (this machine's output is WSLg's; WebKit
+reports no `outputLatency`); whether an accent's level change, set on the element's volume, is heard the element's
+output delay after its second (not measured; an accent may land that much late now that the clock is no longer early);
+the label redraw in a real deck whose font comes late (the unit test fakes `document.fonts`).
+For this repository (CI; nothing a deck sees). From the LPPM retro's CI data (13–16 Dec 2026: 887 of 1,739 job-minutes
+in attempts that did not pass; of 27 failed job attempts 14 flakes and 4 infrastructure; 6 of 17 green runs green only
+on a manual re-run):
+
+- **The flaky list** (`packages/stage/scripts/flaky.json`, `scripts/flaky.mjs`). A listed venue scenario or fidelity
+  gate that fails runs once more in the same process and passes as "passed on retry"; the suite's last line counts the
+  retries ("1 flaky retry"), each retry is a `flaky-report` JSON line (appended to `$STAGE_FLAKY_REPORT`), and the
+  stage and WebKit jobs put them in their job summary with a warning annotation. A scenario not listed never retries;
+  a listed one that fails twice fails the suite. Each entry names its evidence (CI run/attempt), the date, an issue and
+  `until`, at most 45 days on; past it the entry is ignored and the suite warns. `STAGE_FLAKY_FORCE=name[:n]` fails a
+  scenario's first n attempts to rehearse it. Listed: the venue suite's `clip-flag-cleared-at-the-cap` (no first frame
+  in 15 s behind the shaping server; CI 49384882949/2, 49660784096/1; issue #3) and the fidelity gate's comparison past
+  the cross-fade, `seamless-vs-world-past-the-cross-fade` (SSIM 0.9140 and 0.9207 against 0.97 on code that measured
+  0.9957 and 0.9998 on a re-run; 20 of 22 runs 0.983–1.000; issue #4). Its threshold stays; its retry takes its two
+  pictures again on fresh pages, not the whole 20-minute gate. The other flakes of the retro were fixed in rc.9 and are
+  not listed: `clip-seek-at-end-does-not-advance` (E14), `music-after-one-early-press` (E15), `light-mode` (E16),
+  `clip-controls-on-demand` (the presenter's `V`), `music-clip-at-on-arrival` (its press waits for the cue).
+- **apt.** Each job drops the runner's `packages.microsoft.com` source before any `apt-get update` (it answered 403
+  three times: CI 49248894125, 49736343678, 49804326024); `apt-get` and `playwright install --with-deps` are retried
+  up to 3 times, 20 s and 60 s apart (`.github/ci/`).
+- **A superseded run cancels itself** (`concurrency: ci-<ref>`, cancel in progress).
+- **No model names** (`scripts/check-model-names.mjs`, in the addon job): the tracked files and the commit messages of
+  the pushed range (a push's before..after, a pull request's base..head, else the nearest tag..HEAD). The names and the
+  spans let through (the commit trailer, `CLAUDE.md`, `.claude/`, the audio codec) are in `scripts/model-names.json`.
+  Its first run found two comments that named the codec after a slash with VP9; they now say "VP9 video, Opus audio".
+
 ## 1.0.0-rc.9 — 2026-12-16
 
 From LPPM's harvest (16 Dec 2026, `docs/visual-engine/harvest-lppm.md` on the visual-engine branch: E1–E5, E7,

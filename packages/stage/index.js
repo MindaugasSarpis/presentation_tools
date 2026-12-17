@@ -21,11 +21,13 @@ import { createSpace } from './stage/space.js';
 import { warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut, effectsContext, followOutput, watchOutputs } from './stage/sound.js';
 import { shared } from './stage/shared.js';
 import { formatCount, countLang } from './stage/count.js';
-import { setStep, setSteps, stepOf, hasStep, onStep, setStepLater, tickSteps, stepWaiting, stepper, worldTime } from './stage/steps.js';
+import { setStep, setSteps, stepOf, hasStep, onStep, setStepLater, setStepAt, tickSteps, stepWaiting, stepper, worldTime } from './stage/steps.js';
+import { emitEvent, stageEvents, EVENT as STAGE_EVENT } from './stage/event-log.js';
+import { seededRandom, withRandom } from './stage/random.js';
 import { twinkleUniform, twinkleAt } from './stage/twinkle.js';
 import { OFF, eventLatch } from './stage/events.js';
 import { whenEntered } from './stage/slide-hooks.js';
-import { createMusic, music, musicClock, equalPower } from './stage/soundtrack.js';
+import { createMusic, music, musicClock, musicVoiceAt, musicLatency, equalPower } from './stage/soundtrack.js';
 import { soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel } from './stage/sound-level.js';
 import { installMasterSound, masterKey, mediaVolume, outputText } from './stage/master-sound.js';
 import { recordedOf, layerNow, slaveRate } from './stage/recorded.js';
@@ -76,9 +78,10 @@ export {
   PALETTES, DEFAULT_PALETTE, LOOKS, definePalette, resolvePalette, resolveLook, liftGround, paletteVars,
   warmAudio, playCollision, playWhoosh, playRise, startHum, stopHum, humProbe, stageOut, effectsContext, followOutput, watchOutputs,
   formatCount, countLang,
-  setStep, setSteps, stepOf, hasStep, onStep, setStepLater, tickSteps, stepWaiting, stepper, worldTime,
+  setStep, setSteps, stepOf, hasStep, onStep, setStepLater, setStepAt, tickSteps, stepWaiting, stepper, worldTime,
+  emitEvent, stageEvents, STAGE_EVENT, seededRandom, withRandom,
   twinkleUniform, twinkleAt, OFF, eventLatch, whenEntered,
-  createMusic, music, musicClock, equalPower, soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel, installMasterSound, masterKey, mediaVolume, outputText,
+  createMusic, music, musicClock, musicVoiceAt, musicLatency, equalPower, soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel, installMasterSound, masterKey, mediaVolume, outputText,
   recordedOf, layerNow, slaveRate, createWatchdog, WATCHDOG, createFrameGuard, GUARD, PICTURE_BLEND, LAYER_SAMPLES, claimRest, restClaimed, GRAIN_BUDGET, grainsOf, litGrains, slideSteps,
   GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry,
   setStageGate, whenGateOpen,
