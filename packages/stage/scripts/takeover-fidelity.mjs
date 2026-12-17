@@ -25,6 +25,10 @@
 //   node scripts/takeover-fidelity.mjs [--only overlay|seamless] [--out DIR] [--dpr 1] [--min-ssim 0.95]
 //                                      [--max-luma 3] [--min-world 0.97] [--max-step 6] [--tier 0]
 //
+// The flaky list (scripts/flaky.json, suite 'fidelity') can name a gate by its id (GATE below): when the only gates
+// that fail are listed, each is measured once more (its pictures taken again on fresh pages) and passes on retry or
+// fails the run; the retry is in the last line and a report line (scripts/flaky.mjs; STAGE_FLAKY_FORCE rehearses it).
+//
 // Exit 0 when every gate passes, 1 when one does not, 2 on a missing build or a failed run. --out keeps the
 // pictures (still.png, grains.png; seamless-still.png, seamless-0.png, seamless-mid.png, seamless-20.png,
 // seamless-38.png, world-20.png, world-38.png, and luma.csv: the turn's frames). --dpr is the page's
@@ -36,11 +40,14 @@ import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
 import { serve } from '../bin/shots.mjs'
 import { launch } from '../bin/lib/chromium.mjs'
+import { readList, activeList, forcedFailures, withRetry, report, retryLine, warnAll, retries } from './flaky.mjs'
 
 const DIST = new URL('../example/dist/fidelity', import.meta.url).pathname
 const FRAME = new URL('../test/fixtures/takeover_web.jpg', import.meta.url).pathname
 const VIEWPORT = { width: 1920, height: 1080 }
 const SLIDE = { overlay: 2, seamless: 3, world: 4 }
+// the gates the flaky list may name (each with a re-measure below)
+const GATE = { past: 'seamless-vs-world-past-the-cross-fade' }
 
 // run as a script (not imported: the venue suite takes pngLuma from here)
 const MAIN = !!process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]
@@ -161,7 +168,12 @@ if (MAIN) {
   if (opt.out) await mkdir(opt.out, { recursive: true })
   const keep = (name, png) => opt.out ? writeFile(join(opt.out, name), png) : null
   const fails = []
-  const gate = (ok, what) => { if (!ok) fails.push(what) }
+  const measured = new Set()   // the ids of the gates measured in this run
+  const gate = (ok, what, id = null) => { if (id) measured.add(id); if (!ok) fails.push({ what, id }) }
+  const remeasure = {}   // a gate's id → () => its failure on fresh pictures, or null
+  const flaky = activeList(readList(), { suite: 'fidelity', browser: 'chromium', known: Object.values(GATE) })
+  warnAll(flaky.warnings, { suite: 'fidelity', browser: 'chromium' })
+  const force = forcedFailures()
   let code = 2
 
   // a page on a slide of the deck: its world up, the full pixel ratio held (a software renderer's slow frames would
@@ -177,6 +189,13 @@ if (MAIN) {
     await page.waitForFunction(() => window.__stage?.probe?.scene, null, { timeout: 60000, polling: 50 })
     await page.evaluate(() => window.__stage.holdQuality())
     return { ctx, page, no, name: 'takeover:' + no }
+  }
+  // the 'world' slide, its grains revealed and the still gone, 500 ms on
+  async function openWorld() {
+    const W = await open(SLIDE.world)
+    await W.page.waitForFunction(([n, no]) => { const h = window.__stage?.probe, p = h?.scene?.getObjectByName(n); return p && p.visible && p.material.uniforms.uReveal.value >= 1 && !document.querySelector(`.slidev-page-${no} .stage-takeover .st-still`) }, [W.name, W.no], { timeout: 90000, polling: 100 })
+    await W.page.waitForTimeout(500)
+    return W
   }
   const frames = (page, n = 2) => page.evaluate((k) => new Promise((r) => { const f = () => (--k <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
   const shot = (page) => page.screenshot({ type: 'png' })
@@ -359,9 +378,7 @@ if (MAIN) {
     // ---- 'world' (slide 4, look A): the same poses past the cross-fade, and half way
     if (seam) {
       console.log('   world (slide 4)')
-      const W = await open(SLIDE.world)
-      await W.page.waitForFunction(([n, no]) => { const h = window.__stage?.probe, p = h?.scene?.getObjectByName(n); return p && p.visible && p.material.uniforms.uReveal.value >= 1 && !document.querySelector(`.slidev-page-${no} .stage-takeover .st-still`) }, [W.name, W.no], { timeout: 90000, polling: 100 })
-      await W.page.waitForTimeout(500)
+      const W = await openWorld()
       const rows = seam.rows, out = []
       for (const [label, k] of [['past the cross-fade', dropAt], ['20°', at20], ['38°', poses.length - 1]]) {
         await pose(W.page, poses[k])
@@ -370,7 +387,27 @@ if (MAIN) {
         if (label === '38°') await keep('world-38.png', png)
         const s = sim(want[k === dropAt ? 'drop' : k === at20 ? 20 : 38], png)
         out.push(`${label} (frame ${k}, ${poses[k].yaw.toFixed(2)}°) SSIM ${s.toFixed(4)}`)
-        gate(s >= opt.minWorld, `seamless vs world ${label}: SSIM ${s.toFixed(4)}`)
+        gate(s >= opt.minWorld, `seamless vs world ${label}: SSIM ${s.toFixed(4)}`, k === dropAt ? GATE.past : null)
+      }
+      // the retry of the comparison past the cross-fade (on the flaky list: runs 0.914 and 0.921 on code that measured
+      // 0.996 and 0.9998 on a re-run): a fresh 'seamless' page turned frame by frame to where the overlay set dropped,
+      // a fresh 'world' page at that pose, the same threshold
+      remeasure[GATE.past] = async () => {
+        const S = await open(SLIDE.seamless)
+        let a, gone
+        try {
+          await handOver(S)
+          for (const p of poses.slice(0, dropAt + 1)) await pose(S.page, p)
+          a = await shot(S.page)
+          gone = await S.page.evaluate((n) => !window.__stage.probe.overlay.getObjectByName(n)?.visible, S.name)
+        } finally { await S.ctx.close() }
+        const R = await openWorld()
+        let b
+        try { await pose(R.page, poses[dropAt]); b = await shot(R.page) } finally { await R.ctx.close() }
+        await keep('retry-seamless-drop.png', a); await keep('retry-world-drop.png', b)
+        const s = sim(a, b)
+        console.log(`     retry: 'seamless' against 'world' past the cross-fade (frame ${dropAt}, ${poses[dropAt].yaw.toFixed(2)}°, the overlay set ${gone ? 'dropped' : 'still drawn'}) SSIM ${s.toFixed(4)} (gate ≥ ${opt.minWorld})`)
+        return s >= opt.minWorld && gone ? null : `seamless vs world past the cross-fade, on retry: SSIM ${s.toFixed(4)}${gone ? '' : ', the overlay set still drawn'}`
       }
       console.log(`     'seamless' against 'world' at the same pose: ${out.join(', ')} (gate ≥ ${opt.minWorld})`)
       // the border at 38° on 'world' itself, and with the fray off (aFray 1: rc.5's border), the same frame else
@@ -399,8 +436,26 @@ if (MAIN) {
       gate(!W.page.errors.length, `page errors: ${W.page.errors.join('; ')}`)
       await W.ctx.close()
     }
-    for (const f of fails) console.log(`     ✗ ${f}`)
-    console.log(fails.length ? 'FAIL takeover-fidelity' : 'PASS takeover-fidelity')
+    // STAGE_FLAKY_FORCE: a listed gate's first measure fails, whatever it measured
+    for (const id of measured) if (force.get(id) && !fails.some((f) => f.id === id)) fails.push({ what: 'forced failure (STAGE_FLAKY_FORCE, attempt 1)', id })
+    // the flaky list: when every gate that failed is listed (and can be measured again), each is measured once more
+    const listed = (f) => f.id && flaky.active.has(f.id) && remeasure[f.id]
+    let tried = 0, onRetry = []
+    if (fails.length && fails.every(listed)) {
+      for (const f of [...fails]) {
+        const entry = flaky.active.get(f.id)
+        const r = await withRetry(f.id, async (n) => (n === 1 ? f.what : remeasure[f.id]()), {
+          active: flaky.active, force,
+          onRetry: (e) => console.log(`   RETRY ${f.id} — on the flaky list (${entry.issue}, until ${entry.until}); the first measure: ${e}`),
+        })
+        tried++
+        report(retryLine({ suite: 'fidelity', browser: 'chromium', scenario: f.id, entry, first: r.first, err: r.err }))
+        if (r.err) f.what = `${r.err} (failed twice: on the flaky list, it fails the gate)`
+        else { fails.splice(fails.indexOf(f), 1); onRetry.push(f.id) }
+      }
+    }
+    for (const f of fails) console.log(`     ✗ ${f.what}`)
+    console.log(`${fails.length ? 'FAIL' : 'PASS'} takeover-fidelity${onRetry.length ? ` (passed on retry: ${onRetry.join(', ')})` : ''}; ${retries(tried)}`)
     code = fails.length ? 1 : 0
   } catch (e) {
     console.error(`FAIL takeover-fidelity: ${e.message}`)

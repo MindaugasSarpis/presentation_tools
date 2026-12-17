@@ -1,0 +1,22 @@
+{
+  "about": "test/check-model-names.test.mjs: lines the check must flag (with the names it must find) and lines it must let through",
+  "hit": [
+    { "line": "This session ran on Opus.", "names": ["Opus"] },
+    { "line": "branch feat/visuals-fable", "names": ["fable"] },
+    { "line": "model: claude-sonnet-4-5", "names": ["claude", "sonnet"] },
+    { "line": "Asked Claude to do it; Haiku was faster.", "names": ["Claude", "Haiku"] },
+    { "line": "ffmpeg makes VP9/Opus here", "names": ["Opus"] },
+    { "line": "Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>", "names": ["Claude", "Sonnet"] },
+    { "line": "BROWSER_SAFE = {\"opus\"}", "names": ["opus"], "path": "src/other.py" },
+    { "line": "see CLAUDE.md, then ask Claude", "names": ["Claude"] }
+  ],
+  "clean": [
+    { "line": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" },
+    { "line": "Read CLAUDE.md first; worktrees live in .claude/worktrees/<name>." },
+    { "line": "the music is Opus audio in a WebM; the Opus codec at 128 kb/s" },
+    { "line": "'.opus': 'audio/ogg', libopus, -c:a libopus" },
+    { "line": "BROWSER_SAFE_AUDIO = frozenset({\"aac\", \"mp3\", \"opus\"})", "path": "src/slidev_videos/pipeline.py" },
+    { "line": "an opuscule, a fabled sonnetry: no whole word" }
+  ],
+  "commit": "fix: the guard\n\nWritten with Opus.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
+}

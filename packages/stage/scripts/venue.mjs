@@ -22,7 +22,7 @@
 // player that goes on the click (clip-flag-cleared-on-unmount, music-after-one-early-press), 16 a world slide whose
 // first click changes the world and whose second brings only text (no-webgl2-click-plate, record-click-plates).
 // Build order: `pnpm stage:build` (the example wipes example/dist), then `pnpm stage:build:venue`.
-// The clips, the music and the plates are made here with ffmpeg (VP9/Opus: the
+// The clips, the music and the plates are made here with ffmpeg (VP9 video, Opus audio: the
 // test browser has no H.264/AAC) into a copy of the build, as smoke.mjs does.
 import { mkdtemp, mkdir, rm, cp, access, writeFile, readFile, readdir, symlink, stat } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
@@ -34,6 +34,7 @@ import { serve } from '../bin/shots.mjs'
 import { launch, loadPlaywright } from '../bin/lib/chromium.mjs'
 import { pngLuma, ssim } from './takeover-fidelity.mjs'
 import { PLAYING_SEEN } from './venue-page.mjs'
+import { readList, activeList, forcedFailures, withRetry, report, retryLine, warnAll, retries } from './flaky.mjs'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
 const VIEWPORT = { width: 1920, height: 1080 }   // what the decks are made for (owner, 3 Dec)
@@ -1895,10 +1896,13 @@ for (const n of only) if (!scenarios.some((s) => s.name === n)) {
   console.error(`no scenario ${n}; they are: ${scenarios.map((s) => s.name).join(', ')}`)
   await browser.close(); server.close(); shapedServer.close(); await rm(served, { recursive: true, force: true }); process.exit(2)
 }
+// the flaky list (scripts/flaky.json, scripts/flaky.mjs): a listed scenario that fails runs once more; a todo never does
+const flaky = activeList(readList(), { suite: 'venue', browser: browserName, known: scenarios.map((s) => s.name) })
+warnAll(flaky.warnings, { suite: 'venue', browser: browserName })
+const force = forcedFailures()
 let failures = 0
-const counts = { pass: 0, todo: 0 }
-for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) {
-  const t0 = Date.now()
+const counts = { pass: 0, todo: 0, retried: 0, onRetry: 0 }
+const runOnce = async (s) => {
   let err = null
   opened.length = 0
   closed = false
@@ -1907,12 +1911,31 @@ for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) 
   } catch (e) { err = e.message ?? String(e) }
   closed = true
   await Promise.all(opened.map((c) => c.close().catch(() => {})))
-  const secs = `${((Date.now() - t0) / 1000).toFixed(1)} s`
+  return err
+}
+for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) {
+  const t0 = Date.now()
+  let t1 = t0
+  const entry = flaky.active.get(s.name)
+  const { err, retried, first } = await withRetry(s.name, () => runOnce(s), {
+    active: s.todo ? new Map() : flaky.active,
+    force,
+    onRetry: (e) => {
+      console.log(`RETRY ${s.name} — on the flaky list (${entry.issue}, until ${entry.until}); the first attempt: ${e} [${((Date.now() - t0) / 1000).toFixed(1)} s]`)
+      t1 = Date.now()
+    },
+  })
+  const secs = `${((Date.now() - t1) / 1000).toFixed(1)} s`
+  if (retried) {
+    counts.retried++
+    report(retryLine({ suite: 'venue', browser: browserName, scenario: s.name, entry, first, err }))
+  }
   if (s.todo) { counts.todo++; console.log(`TODO ${s.name} (${s.todo}) — ${err ? `would fail: ${err}` : 'passes already: remove its todo'} [${secs}]`) }
-  else if (err) { failures++; console.log(`FAIL ${s.name} — ${err} [${secs}]`) }
+  else if (err) { failures++; console.log(`FAIL ${s.name}${retried ? ' (failed twice: on the flaky list, it fails the suite)' : ''} — ${err} [${secs}]`) }
+  else if (retried) { counts.pass++; counts.onRetry++; console.log(`PASS ${s.name} (passed on retry) [${secs}]`) }
   else { counts.pass++; console.log(`PASS ${s.name} [${secs}]`) }
 }
-console.log(`${counts.pass} passed, ${counts.todo} todo, ${failures} failed`)
+console.log(`${counts.pass} passed${counts.onRetry ? ` (${counts.onRetry} on retry)` : ''}, ${counts.todo} todo, ${failures} failed; ${retries(counts.retried)}`)
 await browser.close()
 unshape(); shapedServer.close()
 server.close()

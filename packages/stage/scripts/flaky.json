@@ -1,0 +1,25 @@
+{
+  "rules": "A listed scenario that fails is run once more in the same process and passes as 'passed on retry'; the retry is in the suite's summary and its report line. One not listed never retries; a listed one that fails twice fails the suite. An entry is used only up to its `until` (at most 45 days after `added`); after it the entry is ignored and the suite warns. Evidence: CI runs as run/attempt (docs/visual-engine/retro-data.md §5.2). scripts/flaky.mjs reads it.",
+  "entries": [
+    {
+      "suite": "venue",
+      "scenario": "clip-flag-cleared-at-the-cap",
+      "browser": "chromium",
+      "evidence": ["49384882949/2", "49660784096/1"],
+      "added": "2026-12-16",
+      "until": "2027-01-30",
+      "issue": "https://github.com/MindaugasSarpis/presentation_tools/issues/3",
+      "why": "slide 7's clip has no first frame in 15 s behind the shaping server; 2 failures, 24 passes (21.1-21.8 s) in 13-16 Dec; nothing it depends on changed up to bbd5aae"
+    },
+    {
+      "suite": "fidelity",
+      "scenario": "seamless-vs-world-past-the-cross-fade",
+      "browser": "chromium",
+      "evidence": ["49359756544/1", "49804326024/1"],
+      "added": "2026-12-16",
+      "until": "2027-01-30",
+      "issue": "https://github.com/MindaugasSarpis/presentation_tools/issues/4",
+      "why": "SSIM 0.9140 and 0.9207 against a gate of 0.97; the same commits measured 0.9957 and 0.9998 on a re-run; 20 of 22 runs 0.983-1.000"
+    }
+  ]
+}
