@@ -131,3 +131,92 @@ def test_frames_has_nothing_to_cut_for_a_plate(tmp_path, capsys):
     root = make_talk(tmp_path)
     assert run(root, "frames", "--only", "03-plate.mp4") == 0
     assert "not referenced by the deck" in capsys.readouterr().out
+
+
+class DatedGh(FakeGh):
+    """FakeGh whose release listing carries each asset's upload time (`updatedAt`), as gh's does."""
+
+    def __init__(self, assets, updated):
+        super().__init__(assets)
+        self.updated = updated
+
+    def run(self, cmd, *a, **k):
+        if cmd[:3] == ["gh", "release", "view"] and "--json" in cmd:
+            self.calls.append(list(cmd))
+            listing = {"assets": [{"name": n, "size": s, "url": f"https://x/{n}", "id": i, "updatedAt": self.updated}
+                                  for i, (n, s) in enumerate(self.assets.items())]}
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps(listing), stderr="")
+        return super().run(cmd, *a, **k)
+
+
+@pytest.fixture
+def dated(monkeypatch):
+    def install(assets, updated="2026-12-16T10:00:00Z"):
+        gh = DatedGh(assets, updated)
+        monkeypatch.setattr(pipeline.subprocess, "run", gh.run)
+        monkeypatch.setattr(pipeline.subprocess, "call", gh.call)
+        monkeypatch.setattr(pipeline.shutil, "which", lambda name: f"/usr/bin/{name}")
+        return gh
+    return install
+
+
+def _at(path, iso):
+    import datetime
+    import os
+    t = datetime.datetime.fromisoformat(iso).timestamp()
+    os.utime(path, (t, t))
+
+
+def test_pull_keeps_a_newer_local_plate(tmp_path, dated, capsys):
+    """T5 (the LPPM harvest): a second worktree's videos:pull replaced the plates just recorded with the release's."""
+    root = make_talk(tmp_path)
+    plate = root / "public" / "videos" / "03-plate.mp4"
+    # recorded after the release's was uploaded, not yet published: kept, and said so
+    _at(plate, "2026-12-16T12:00:00+00:00")
+    gh = dated({"a.mp4": 10, "03-plate.mp4": 12})
+    assert run(root, "pull") == 0
+    assert gh.gh("download") == []
+    out = capsys.readouterr().out
+    assert "~ 03-plate.mp4: kept, the local plate is newer than the release's: written 2026-12-16 12:00 UTC, after the release's was uploaded (2026-12-16 10:00 UTC)" in out
+    assert "videos:publish --only 03-plate.mp4" in out
+    assert plate.read_bytes() == b"x" * 10
+
+    # older than the release's upload: the release's take comes down
+    _at(plate, "2026-12-15T12:00:00+00:00")
+    gh = dated({"a.mp4": 10, "03-plate.mp4": 12})
+    assert run(root, "pull") == 0
+    (download,) = gh.gh("download")
+    assert "03-plate.mp4" in download
+
+    # older by its time, but the take videos/plates.json records (its size): kept
+    (root / "videos" / "plates.json").write_text(json.dumps({"fingerprint": "f", "slides": [3], "bytes": {"03-plate.mp4": 10}}), encoding="utf-8")
+    gh = dated({"a.mp4": 10, "03-plate.mp4": 12})
+    assert run(root, "pull") == 0
+    assert gh.gh("download") == []
+    assert "kept, the local plate is newer than the release's: it is the take videos/plates.json records (10 B; the release's is 12 B)" in capsys.readouterr().out
+
+    # --force takes the release's
+    gh = dated({"a.mp4": 10, "03-plate.mp4": 12})
+    assert run(root, "pull", "--force") == 0
+    assert any("03-plate.mp4" in d for d in gh.gh("download"))
+
+    # a clip is not a plate: a newer local clip of another size is replaced, as before
+    _at(root / "public" / "videos" / "a.mp4", "2026-12-20T12:00:00+00:00")
+    gh = dated({"a.mp4": 11, "03-plate.mp4": 10})
+    assert run(root, "pull") == 0
+    (download,) = gh.gh("download")
+    assert "a.mp4" in download
+
+
+def test_pull_no_plates_leaves_the_plates_alone(tmp_path, dated, capsys):
+    root = make_talk(tmp_path, local=("a.mp4",))
+    gh = dated({"a.mp4": 11, "03-plate.mp4": 10})
+    assert run(root, "pull", "--no-plates") == 0
+    (download,) = gh.gh("download")
+    assert "a.mp4" in download and "03-plate.mp4" not in download
+    assert "~ 1 plate(s) left as they are (--no-plates): 03-plate.mp4" in capsys.readouterr().out
+    assert not (root / "public" / "videos" / "03-plate.mp4").exists()
+    # only plates asked for: nothing to pull
+    gh = dated({"a.mp4": 11, "03-plate.mp4": 10})
+    assert run(root, "pull", "--no-plates", "--only", "03-plate.mp4") == 0
+    assert gh.calls == []

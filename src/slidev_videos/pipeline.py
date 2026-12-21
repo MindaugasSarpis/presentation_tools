@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import datetime
 import functools
 import json
 import os
@@ -844,7 +845,8 @@ def _remote_assets(tag: str, repo: str | None = None) -> dict[str, dict] | None:
     try:
         return {
             a["name"]: {"size": a.get("size", -1), "url": a.get("url", ""),
-                        "version": f"{a.get('id', '')}@{a.get('updatedAt', '')}"}
+                        "version": f"{a.get('id', '')}@{a.get('updatedAt', '')}",
+                        "updated": a.get("updatedAt", "")}
             for a in json.loads(listing.stdout).get("assets", [])
         }
     except (ValueError, KeyError):
@@ -953,6 +955,40 @@ def _publish_tier(
     return 0
 
 
+def _plate_take() -> dict[str, int]:
+    """The take `talk record --plates` made, as the talk's videos/plates.json
+    (beside the manifest) records it: {plate name: bytes}; {} without one."""
+    try:
+        take = json.loads((MANIFEST.parent / "plates.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, AttributeError):
+        return {}
+    sizes = take.get("bytes") if isinstance(take, dict) else None
+    return {str(n): b for n, b in sizes.items() if isinstance(b, int)} if isinstance(sizes, dict) else {}
+
+
+def _newer_local_plate(dst: Path, remote: dict, take: dict[str, int]) -> str | None:
+    """Why a local plate that differs from the release's is newer, or None.
+
+    A plate is recorded locally (`talk record --plates`) and published after;
+    a pull in between, or in a second worktree of the talk, must not put the
+    release's older take over it. The local file is newer when it is the take
+    videos/plates.json records (its size), or when it was written after the
+    release's asset was uploaded."""
+    size = dst.stat().st_size
+    if take.get(dst.name) == size:
+        return f"it is the take videos/plates.json records ({human_size(size)}; the release's is {human_size(remote['size'])})"
+    try:
+        uploaded = datetime.datetime.fromisoformat(str(remote.get("updated", "")).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if uploaded.tzinfo is None:
+        uploaded = uploaded.replace(tzinfo=datetime.timezone.utc)
+    written = datetime.datetime.fromtimestamp(dst.stat().st_mtime, datetime.timezone.utc)
+    if written > uploaded:
+        return f"written {written:%Y-%m-%d %H:%M} UTC, after the release's was uploaded ({uploaded:%Y-%m-%d %H:%M} UTC)"
+    return None
+
+
 def _pull_tier(
     videos: list[VideoEntry],
     dst_dir: Path,
@@ -971,6 +1007,8 @@ def _pull_tier(
     public/videos/ tree was populated for a previous architecture).
     `keep` is every name in the whole manifest; as in _publish_tier, --prune
     deletes only files outside it, never files outside an --only subset.
+    A plate (a generated entry) whose local file is newer than the release's
+    is kept, and said so (_newer_local_plate); --force takes the release's.
     """
     protected = protected or set()
     if not shutil.which("gh"):
@@ -978,12 +1016,14 @@ def _pull_tier(
         return 2
 
     dst_dir.mkdir(parents=True, exist_ok=True)
-    remote_sizes = _remote_asset_sizes(tag, repo)
-    if remote_sizes is None:
+    remote = _remote_assets(tag, repo)
+    if remote is None:
         print(f"error: release {tag!r} not found", file=sys.stderr)
         return 2
+    remote_sizes = {name: a["size"] for name, a in remote.items()}
 
     wanted = keep if keep is not None else {v.name for v in videos}
+    take = _plate_take() if any(v.generated for v in videos) else {}
     to_fetch: list[str] = []
     for v in videos:
         if v.name not in remote_sizes:
@@ -993,6 +1033,12 @@ def _pull_tier(
         if not force and dst.exists() and dst.stat().st_size == remote_sizes[v.name]:
             print(f"  = {v.name}: up to date ({human_size(dst.stat().st_size)})")
             continue
+        if not force and v.generated and dst.exists():
+            why = _newer_local_plate(dst, remote[v.name], take)
+            if why:
+                print(f"  ~ {v.name}: kept, the local plate is newer than the release's: {why}. "
+                      f"videos:publish --only {v.name} puts it on the release; pull --force takes the release's")
+                continue
         to_fetch.append(v.name)
 
     for name in to_fetch:
@@ -1182,6 +1228,11 @@ def cmd_pull(args: argparse.Namespace) -> int:
         if not args.include_shared:
             return filtered
         filtered = []  # --only may name inherited clips; shared pass below
+    if args.no_plates:
+        plates = [v.name for v in filtered if v.generated]
+        if plates:
+            print(f"  ~ {len(plates)} plate(s) left as they are (--no-plates): {', '.join(plates)}")
+        filtered = [v for v in filtered if not v.generated]
     tag = defaults.get("release_tag", _auto_release_tag("videos"))
     if filtered:
         rc = _pull_tier(
@@ -3317,6 +3368,7 @@ def main(argv: list[str] | None = None) -> int:
     p_pull.add_argument("--prune", action="store_true", help="delete local files not in manifest (shared-registry names are protected; needs --yes, or --dry-run)")
     p_pull.add_argument("--yes", action="store_true", help="confirm that --prune may delete")
     p_pull.add_argument("--include-shared", action="store_true", help="also pull deck-referenced shared clips (offline/portable builds)")
+    p_pull.add_argument("--no-plates", action="store_true", help="leave the stage's plates (generated entries) as they are: pull the clips only")
     p_pull.set_defaults(func=cmd_pull)
 
     p_chk = add("check", help="sanity-check manifest vs raw/web/slides")
