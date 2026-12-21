@@ -452,7 +452,7 @@ can say who holds the lock, for how long, and where its own job stands.
     slidev-videos queue wait "$id"            # follow its log; exit with its code
     slidev-videos queue wait "$id" --timeout 600   # exit 75 if not done by then (the job goes on)
     slidev-videos queue status                # the holder, the queue with ETAs, the last 10 finished
-    slidev-videos queue cancel "$id"          # a queued job never runs; a running one gets SIGTERM
+    slidev-videos queue cancel "$id"          # a queued job never runs; a running one gets SIGTERM, SIGKILL 10 s later
     slidev-videos queue run -- CMD …          # submit + wait, for scripts
 
 To move a script off a bare flock, change one line:
@@ -461,8 +461,9 @@ To move a script off a bare flock, change one line:
 
 (`flock -w S` → `queue run --wait-max S`: a job that has not started after
 S seconds is cancelled, exit 75.) A signal to `queue run` (Ctrl-C, SIGTERM)
-stops its job, as it would stop flock's command; a submitted job outlives
-its submitter.
+stops its job, as it would stop flock's command, and `run` returns once the
+command has stopped and the slot is free; a submitted job outlives its
+submitter.
 
 - **One worker.** The first `submit` starts a detached worker (its own
   session; it exits after 60 s idle, `SLIDEV_RENDER_QUEUE_IDLE`). It runs
@@ -482,8 +483,9 @@ its submitter.
   `npm_config_*`, `PYTHON*`, `CONDA_PREFIX`, `MAMBA_*`), plus `--env K=V`
   and `--env-from-shell K` (repeatable: carries one variable from the
   caller's shell); the worker lays it over its own minimal environment.
-  A name like `GH_TOKEN`, `*_TOKEN`, `*_KEY`, `*SECRET*` or `ANTHROPIC_*`
-  is never written: left out of the allowlist, refused (exit 2) when
+  A name with `TOKEN`, `KEY`, `PASS`, `PAT` or `AUTH` as a word between
+  underscores, or `SECRET`, `PASSWORD`, `PASSWD`, `APIKEY`, `API_KEY`,
+  `CREDENTIAL` or `COOKIE` anywhere in it, or `ANTHROPIC_*`, is never written: left out of the allowlist, refused (exit 2) when
   passed on purpose. The job runs with `SLIDEV_STAGE_SHOTS_LOCKED` set, so the
   stage tools, `visuals` and `pnpm talk` inside it do not wait for the lock
   again. `queue run` inside a held slot runs the command directly.
@@ -493,8 +495,15 @@ its submitter.
   ticket tries the lock. `status` names a holder from `<lock>.who`, or a
   bare flock by its pid and command line from `/proc/locks`.
 - **A worker that dies** mid-job leaves the job `failed` ("worker lost",
-  `wait` exits 1) and its command stopped; the next `submit`, `wait` or
-  `status` notices, and the next submit starts a new worker.
+  `wait` exits 1) and its command stopped (on Linux the kernel sends the
+  command SIGTERM when its worker dies); the next `submit`, `wait` or
+  `status` notices, and the next submit starts a new worker. An error in
+  the worker while it takes or runs a job fails that job ("worker error: …")
+  and the worker goes on. The worker keeps no descriptor of its submitter's,
+  so `flock <lock> slidev-videos queue submit …` does not leave it the lock.
+- **Stale jobs expire.** A worker, when it starts, sets `expired` every
+  queued job submitted more than 12 h ago or before the machine booted;
+  `status` lists them, and `wait` on one exits 130.
 - **Exit codes** of `wait` and `run`: the command's own (128 + N when a
   signal killed it); 75 for `--timeout` or `--wait-max`; 130 for a job
   cancelled before it started; 2 for an unknown id.

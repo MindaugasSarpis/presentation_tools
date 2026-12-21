@@ -345,3 +345,154 @@ def test_a_secret_passed_on_purpose_is_refused(q, monkeypatch, capsys, args):
     assert q.all_jobs() == []
     with pytest.raises(queue.SecretEnv):
         q.submit(["true"], extra_env={args[1].split("=")[0]: "x"})
+
+
+# ---------------------------------------------------------------- hardening (rc.10 review)
+
+def test_a_job_command_dies_with_its_worker():
+    """PR_SET_PDEATHSIG: a parent killed outright takes its child with it."""
+    if queue.die_with_parent() is None:
+        pytest.skip("no prctl here")
+    code = ("import subprocess, sys, time\n"
+            "from slidev_videos import queue\n"
+            "p = subprocess.Popen(['sleep', '30'], preexec_fn=queue.die_with_parent())\n"
+            "print(p.pid, flush=True)\n"
+            "time.sleep(30)\n")
+    parent = subprocess.Popen([sys.executable, "-c", code], env={**os.environ, "PYTHONPATH": SRC},
+                              stdout=subprocess.PIPE, text=True)
+    child = int(parent.stdout.readline())
+    assert queue.alive(child)
+    parent.kill()
+    parent.wait()
+    until(lambda: not queue.alive(child), timeout=5)
+
+
+def test_die_with_parent_is_none_off_linux(monkeypatch):
+    monkeypatch.setattr(queue.sys, "platform", "darwin")
+    assert queue.die_with_parent() is None
+
+
+def test_a_job_that_breaks_the_worker_fails_and_the_next_job_runs(q, capsys):
+    q.mkdirs()
+    q.put({"id": "bad", "name": "bad", "state": "queued", "priority": 0, "submitted_ns": time.time_ns()})
+    good = submit(q, ["sh", "-c", "echo good"], name="good")
+    assert queue.wait(q, good) == 0
+    bad = q.get("bad")
+    assert bad["state"] == "failed" and bad["error"].startswith("worker error: KeyError")
+    assert queue.wait(q, "bad") == queue.EXIT_LOST
+    assert (q.root / "worker.log").read_text().count(": up (") == 1      # one worker did both
+
+
+def test_a_command_that_cannot_be_given_to_popen_fails_its_job_only(q, capsys):
+    q.mkdirs()
+    rec, _ = q.submit(["true"], name="first")
+    with q.state_lock():
+        r = q.get(rec["id"])
+        r["cmd"] = None                                                   # Popen raises TypeError
+        q.put(r)
+    nxt = submit(q, ["true"], name="next")
+    assert queue.wait(q, nxt) == 0
+    first = q.get(rec["id"])
+    assert first["state"] == "failed" and "TypeError" in first["error"]
+
+
+def test_old_and_pre_boot_queued_jobs_expire_when_a_worker_starts(q, capsys):
+    q.mkdirs()
+    now = time.time()
+    for jid, age in (("stale", 13 * 3600), ("fresh", 60)):
+        q.put({"id": jid, "name": jid, "state": "queued", "priority": 3, "cmd": ["true"], "cwd": "/",
+               "env": {}, "submitted_ns": int((now - age) * 1e9)})
+    with q.state_lock():
+        got = q.expire(now=now, boot=now - 600)                           # booted 10 min ago
+    assert {r["id"]: r["error"] for r in got} == {
+        "stale": "expired: submitted before the machine booted"}
+    q.put({**q.get("stale"), "state": "queued"})
+    with q.state_lock():
+        [r] = q.expire(now=now, boot=now - 86400)
+    assert r["id"] == "stale" and r["error"].startswith("expired: queued for 13h00m, over 12 h")
+    assert q.get("fresh")["state"] == "queued"
+
+    q.put({**q.get("stale"), "state": "queued", "error": None})
+    nxt = submit(q, ["true"], name="now")                                 # a worker starts and drops it
+    assert queue.wait(q, nxt) == 0
+    assert q.get("stale")["state"] == "expired"
+    assert queue.wait(q, "stale") == queue.EXIT_CANCELLED
+    capsys.readouterr()
+    assert queue.main(["status"]) == 0
+    out = capsys.readouterr().out
+    assert "expired: 1 job(s)" in out and "stale" in out
+    assert queue.snapshot(q)["expired"] == ["stale"]
+
+
+@pytest.mark.parametrize("name", ["DB_PASS", "PGPASSWORD", "MYSQL_PASSWD", "GH_PAT", "HF_AUTH", "SERVICE_APIKEY",
+                                  "OPENAI_API_KEY", "AWS_CREDENTIALS", "SESSION_COOKIE", "SSH_AUTH_SOCK"])
+def test_more_secret_names_are_refused(name):
+    assert queue.secret_name(name)
+    with pytest.raises(queue.SecretEnv):
+        queue.job_env({}, {name: "x"})
+
+
+@pytest.mark.parametrize("name", ["PATH", "PYTHONPATH", "LD_LIBRARY_PATH", "XDG_RUNTIME_DIR", "SLIDEV_RENDER_LOCK",
+                                  "NODE_OPTIONS", "PNPM_HOME", "MAMBA_ROOT_PREFIX", "GIT_AUTHOR_NAME"])
+def test_ordinary_names_are_not_secrets(name):
+    assert not queue.secret_name(name)
+
+
+def test_flock_holders_match_device_and_inode(tmp_path):
+    lock = tmp_path / "l"
+    lock.touch()
+    st = lock.stat()
+    dev = f"{os.major(st.st_dev):02x}:{os.minor(st.st_dev):02x}"
+    other = f"{os.major(st.st_dev) + 1:02x}:{os.minor(st.st_dev):02x}"
+    text = (f"1: FLOCK  ADVISORY  WRITE 111 {dev}:{st.st_ino} 0 EOF\n"
+            f"2: FLOCK  ADVISORY  WRITE 222 {other}:{st.st_ino} 0 EOF\n"     # same inode, another filesystem
+            f"3: FLOCK  ADVISORY  WRITE 333 {dev}:{st.st_ino + 1} 0 EOF\n")
+    assert queue.flock_holders(lock, text) == {111}
+    with open(lock) as f:                                                  # and against the real /proc/locks
+        fcntl.flock(f, fcntl.LOCK_EX)
+        assert os.getpid() in queue.flock_holders(lock)
+
+
+def test_a_ticket_whose_pid_was_reused_is_dropped(q):
+    q.tickets_dir.mkdir(parents=True)
+    me = os.getpid()
+    started = queue.proc_started_at(me)
+    if started is None:
+        pytest.skip("no /proc start times here")
+    live = q.tickets_dir / f"2-{time.time_ns():020d}-{me}.json"
+    live.write_text("{}")
+    # written an hour before this process started: its writer is gone, the pid is another's now
+    reused = q.tickets_dir / f"2-{int((started - 3600) * 1e9):020d}-{me}.json"
+    reused.write_text("{}")
+    # a record that names its writer's start time, which is not this process's
+    wrong = q.tickets_dir / f"3-{time.time_ns():020d}-{me}.json"
+    wrong.write_text(json.dumps({"pid_start": "1"}))
+    # an older worker's ticket, named for its job's submit, before the worker started: kept
+    older_worker = q.tickets_dir / f"1-{int((started - 3600) * 1e9):020d}-{me}.json"
+    older_worker.write_text(json.dumps({"queue_job": "j"}))
+    assert [t["ticket"] for t in q.tickets()] == [older_worker.name, live.name]
+    assert not reused.exists() and not wrong.exists()
+
+
+def test_cancel_kills_a_job_that_ignores_sigterm(q, monkeypatch):
+    monkeypatch.setenv("SLIDEV_RENDER_QUEUE_KILL_AFTER", "0.5")
+    jid = submit(q, ["sh", "-c", "trap '' TERM; sleep 30"])
+    until(lambda: q.get(jid).get("child_pid"))
+    assert queue.main(["cancel", jid]) == 0
+    assert queue.wait(q, jid, timeout=10) == 128 + signal.SIGKILL
+    assert q.get(jid)["state"] == "cancelled"
+    assert "SIGKILL" in (q.root / "worker.log").read_text()
+
+
+def test_run_interrupted_returns_only_when_the_slot_is_free(q, monkeypatch, tmp_path):
+    monkeypatch.setenv("SLIDEV_RENDER_QUEUE_KILL_AFTER", "0.5")
+    env = {**os.environ, "PYTHONPATH": SRC}
+    p = subprocess.Popen([sys.executable, "-m", "slidev_videos.queue", "run", "--",
+                          "sh", "-c", "trap '' TERM; sleep 30"], env=env,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    rec = until(lambda: next((j for j in q.all_jobs() if j.get("child_pid")), None))
+    p.send_signal(signal.SIGINT)
+    _, err = p.communicate(timeout=30)
+    assert p.returncode == 128 + signal.SIGINT, err
+    assert q.get(rec["id"])["state"] == "cancelled"
+    assert subprocess.run(["flock", "-n", str(q.lock), "true"]).returncode == 0    # free on return

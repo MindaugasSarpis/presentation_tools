@@ -45,6 +45,15 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
   and a plate smaller than the release's asset is not kept as "newer" unless
   it is the take `videos/plates.json` records.
 
+- **Queue hardening.** A job's command gets SIGTERM from the kernel when its
+  worker dies (Linux `PR_SET_PDEATHSIG`); an error on one job fails that job
+  and the worker goes on; queued jobs older than 12 h or from before the boot
+  expire when a worker starts (`status` lists them). Cancel and Ctrl-C send
+  SIGKILL 10 s after SIGTERM, and `run` returns once the slot is free. The
+  secret filter also refuses PASS, PASSWD, PAT, AUTH, APIKEY, API_KEY,
+  CREDENTIAL and COOKIE; tickets and `<lock>.who` are checked by pid and start
+  time; flock holders are matched by device and inode.
+
 - **`useStageLayer()` and `<NoWorld>` (stage, harvest E8).** `useStageLayer()` returns a read-only ref of
   `html[data-stage-layer]` (`world`, `world-floor`, `plate`, `living`, `still`; `''` until the stage mounts), kept by
   one `MutationObserver` for the page whichever copy of the package asks (`stage/stage-layer.js`). `<NoWorld>` renders
