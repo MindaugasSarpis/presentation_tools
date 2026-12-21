@@ -37,6 +37,14 @@ test('the list and the fixtures are skipped; nothing else is', () => {
   assert.ok(!skipped('scripts/check-model-names.mjs', c))
 })
 
+// The script reads GITHUB_EVENT_PATH for its default range; in CI that is the real push, whose commits are not in
+// the scratch repository, so the spawned script gets an environment without the GitHub event.
+const isolatedEnv = () => {
+  const env = { ...process.env }
+  for (const k of Object.keys(env)) if (k.startsWith('GITHUB_')) delete env[k]
+  return env
+}
+
 test('in a git repository: tracked files and the range\'s commit messages, the trailer let through', () => {
   const dir = mkdtempSync(join(tmpdir(), 'model-names-'))
   const g = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' })
@@ -55,10 +63,10 @@ test('in a git repository: tracked files and the range\'s commit messages, the t
     assert.equal(commits.length, 2, 'one hit in each message, the trailer let through')
     assert.ok(commits.every((h) => /message line 3$/.test(h.where)))
     assert.equal(defaultRange(dir, {}), 'v0..HEAD')
-    const r = spawnSync(process.execPath, [SCRIPT, '--root', dir], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [SCRIPT, '--root', dir], { encoding: 'utf8', env: isolatedEnv() })
     assert.equal(r.status, 1)
     assert.match(r.stdout, /model names: 3 hits \(tracked files, 2 commit messages read in v0\.\.HEAD\)/)
-    const clean = spawnSync(process.execPath, [SCRIPT, '--root', dir, '--range', 'v0'], { encoding: 'utf8' })
+    const clean = spawnSync(process.execPath, [SCRIPT, '--root', dir, '--range', 'v0'], { encoding: 'utf8', env: isolatedEnv() })
     assert.equal(clean.status, 1, 'b.md still names one')
     const late = compile({ ...readConfig(), messagesSince: '2999-01-01T00:00:00Z' })
     assert.equal(scanCommits(dir, 'v0..HEAD', late).length, 0, 'messages committed before messagesSince are not read')
