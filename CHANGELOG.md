@@ -8,6 +8,8 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
 
 ## Unreleased (for rc.10)
 
+- **The model-name check reads messages from its own landing on** (`scripts/model-names.json` `messagesSince`). A commit committed before 16 Dec 2026 23:55 (+02:00) is not read, so merging the v1 line into `main` does not fail on messages that only a force-push could change. Tracked files are read as before.
+
 - **`slidev-videos queue`, the render slot as a queue** (`feat/render-queue`).
   Four sessions on one machine waited 10–15 min on
   `flock /tmp/slidev-stage-shots.lock`, blocked and blind. `queue submit`

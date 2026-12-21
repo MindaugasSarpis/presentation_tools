@@ -3,6 +3,8 @@
 // names in scripts/model-names.json (`names`, whole words, any case). A match inside a span that one of its `allow`
 // patterns covers is let through (the commit trailer, the CLAUDE.md file name, `.claude/` paths, the audio codec);
 // the files under `skip` (the list itself, the test's fixtures) are not read. The names live only in those files.
+// A commit committed before `messagesSince` (the check's own landing) is not read: a range that brings older history
+// into main (a release branch's merge) would otherwise fail on messages that cannot be rewritten without a force-push.
 //
 //   node scripts/check-model-names.mjs [--range A..B] [--no-files] [--no-commits] [--root DIR] [--config FILE]
 //
@@ -22,6 +24,7 @@ export function compile(cfg) {
     find: new RegExp(`\\b(${words})\\b`, 'gi'),
     allow: cfg.allow.map((a) => ({ re: new RegExp(a.pattern, (a.flags ?? '').replace('g', '') + 'g'), paths: a.paths ?? null, why: a.why })),
     skip: cfg.skip ?? [],
+    since: cfg.messagesSince ? Date.parse(cfg.messagesSince) : null,
   }
 }
 
@@ -55,9 +58,10 @@ export function scanFiles(root, c) {
 
 export function scanCommits(root, range, c) {
   const out = []
-  for (const rec of git(root, ['log', '--format=%H%x00%B%x1e', range]).split('\x1e')) {
-    const [sha, body] = rec.replace(/^\n/, '').split('\0')
+  for (const rec of git(root, ['log', '--format=%H%x00%cI%x00%B%x1e', range]).split('\x1e')) {
+    const [sha, date, body] = rec.replace(/^\n/, '').split('\0')
     if (!sha || body == null) continue
+    if (c.since != null && Date.parse(date) < c.since) continue   // written before the check existed: history is not rewritten
     for (const h of scanText(body, '', c)) out.push({ where: `commit ${sha.slice(0, 12)}, message line ${h.line}`, ...h })
   }
   return out

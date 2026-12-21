@@ -9,5 +9,6 @@
     { "pattern": "\\.opus\\b", "why": "an Opus audio file's extension" },
     { "pattern": "\"opus\"", "paths": ["src/slidev_videos/pipeline.py", "tests/test_pptx.py"], "why": "ffprobe's name for the audio codec" }
   ],
+  "messagesSince": "2026-12-16T23:55:39+02:00",
   "skip": ["scripts/model-names.json", "test/fixtures/model-names/"]
 }
