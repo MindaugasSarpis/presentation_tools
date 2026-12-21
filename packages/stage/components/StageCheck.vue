@@ -77,6 +77,26 @@ function playTone() {
     return ac
   } catch { return null }
 }
+// (rc.10) The music's own path: 0.8 s of 660 Hz at −18 dBFS from an <audio> element, as the soundtrack plays (LPPM, 21 Dec
+// 2026: the clips sounded and the music did not, and the check's tone, on the effects' context, could not tell).
+// → 'played' | 'refused' (the browser wants a press in this window) | 'failed'
+function toneWav(hz = 660, s = 0.8, rate = 22050) {
+  const n = Math.round(s * rate), peak = 10 ** (-18 / 20) * 32767, b = new DataView(new ArrayBuffer(44 + n * 2))
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) b.setUint8(o + i, t.charCodeAt(i)) }
+  str(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true)
+  b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, n * 2, true)
+  for (let i = 0; i < n; i++) { const env = Math.min(1, i / (0.02 * rate), (n - i) / (0.02 * rate)); b.setInt16(44 + i * 2, Math.round(peak * env * Math.sin(2 * Math.PI * hz * i / rate)), true) }
+  let bin = ''; const u = new Uint8Array(b.buffer); for (let i = 0; i < u.length; i++) bin += String.fromCharCode(u[i])
+  return `data:audio/wav;base64,${btoa(bin)}`
+}
+async function playMusicTone() {
+  try {
+    const e = new Audio(toneWav())
+    e.className = 'stage-check-tone'
+    await e.play()
+    return 'played'
+  } catch (err) { return err?.name === 'NotAllowedError' ? 'refused' : 'failed' }
+}
 // A 2 MB range request of the next clip (or plate), timed; on file:// the files are local. GitHub's release
 // assets (the 302 and release-assets.githubusercontent.com) send no CORS header: a <video> plays them, a fetch
 // cannot read them. Then the deck's own server is timed instead (a same-origin file, the cache bypassed), and only
@@ -178,12 +198,16 @@ async function measure(runId) {
   setLine('speed', scored('speed'))
   // the tone, through the output this window plays to. A context the browser keeps suspended (no key or click in
   // this window yet, or one made again after an output change) plays nothing: then Y/N would only blame the output
+  const musicTone = await playMusicTone()
+  if (musicTone !== 'refused') await sleep(1000)   // the effects' tone after the music's
+  if (!live()) return
   const ac = playTone()
   if (ac && ac.state !== 'running') await Promise.race([Promise.resolve().then(() => ac.resume()).catch(() => {}), sleep(300)])
   if (!live()) return
   const output = await outputLabel(ac)
   known.output = output
-  if (!ac) known.tone = 'skipped'
+  if (musicTone === 'refused') known.tone = 'music-refused'
+  else if (!ac) known.tone = 'skipped'
   else if (ac.state !== 'running') known.tone = 'blocked'
   else {
     ask.value = fill(S.value.toneAsk, { output: output || S.value.systemDefault })
@@ -256,7 +280,7 @@ function close(send = true) {
   if (phase.value !== 'closed') closed()
   phase.value = 'closed'
 }
-const GROUP = { heard: 'tone', 'not-heard': 'tone', accept: 'choice', live: 'choice', recorded: 'choice', light: 'choice', close: 'close' }
+const GROUP = { heard: 'tone', 'not-heard': 'tone', 'music-only': 'tone', 'effects-only': 'tone', accept: 'choice', live: 'choice', recorded: 'choice', light: 'choice', close: 'close' }
 // an action, pressed here (local) or sent by another window; the first of its group counts
 function act(action, local) {
   const group = GROUP[action]

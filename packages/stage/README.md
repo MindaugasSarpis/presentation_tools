@@ -1408,7 +1408,7 @@ the presenter's window asks that one, over BroadcastChannel
 | --- | --- | --- |
 | Graphics | WebGL2 and float targets, the GPU's name | a software renderer is weak; none fails |
 | 3D speed | the median frame time over 5 s at the heaviest scene (`stage.check.slide`), flown to under the overlay and back, at the quality the world runs at (named on the line) | ≤ 20 ms ok; ≤ 40 ms, or the frame guard lowering the resolution meanwhile, weak; slower or no world failed |
-| Sound | a 1 s 440 Hz tone at −18 dBFS through the current output, named; `Y` heard, `N` not | not heard fails ("check the sound output, then press Shift+C again"); a context the browser keeps suspended (no key pressed in that window yet) is weak, with no question |
+| Sound | two tones through the current output, named: 0.8 s of 660 Hz from an `<audio>` element (the music's and the clips' path), then 1 s of 440 Hz on the effects' context, both at −18 dBFS; `Y` both heard, `1` only the first, `2` only the second, `N` none | none heard, or the music's not heard, fails; the effects' alone not heard is weak ("press a key in the projected window"); a music tone the browser refuses, or a context it keeps suspended (no key pressed in that window yet), is weak, with no question (rc.10) |
 | Clips | a 2 MB range request of the next clip (or plate), timed; where the clip host refuses a timed read (GitHub's release assets send no CORS header), the deck's own server; `file://` is local files | under 1.5 MB/s, unreachable, or offline is weak: use the zip |
 | Screen | size in device pixels and refresh (ten frame intervals) | under 1920 × 1080 is weak ("the deck is made for 1920 × 1080"), and under 50 Hz |
 
@@ -1427,6 +1427,28 @@ that tier (it builds the world there under the overlay first, and back at the
 floor when closed in recorded). `stage.check.lang: lt` words it in Lithuanian; the mode names
 follow `stage.sound.labels`. Scoring and words: `stage/check-run.js`; the
 overlay and the measurements: `components/StageCheck.vue`.
+
+## The sound's state (rc.10)
+
+The music plays in the audience's window only, and a browser that wants a press for sound refuses it until one comes
+there (LPPM, 21 Dec 2026: the clips sounded and the music did not, and nothing said so). `stage/sound-status.js`,
+installed in every window by the addon's `setup/main.ts`:
+
+- the presenter's window shows one line, bottom left above the mode's label (`.stage-sound-status`, `data-state`):
+  `Music: bed.m4a, 15 % · output HDMI`, `Music refused by the browser: click once in the audience window`, `Music:
+  held with the clip`, `Music: paused`, `Music: none`, the effects' context when it is held, and `Sound: no audience
+  window` when none has reported for 5 s (red for the last two and a refusal);
+- the audience's window, while the music is refused, shows `Click once to enable sound` (`.stage-sound-hint`); the
+  next press there plays the music and takes it away. A press in the presenter's window does not count;
+- when the machine's audio outputs change, what plays moves to the new default: `setSinkId('')` on an element that has
+  it, else the music's element is loaded again and plays on from where it was (a clip without it is left as it is).
+
+Neither shows under the recorder or in print. `stage.sound.labels` words them (`enable`, `musicPlaying`,
+`musicRefused`, `musicHeld`, `musicPaused`, `musicNone`, `effectsHeld`, `outputIs`, `noAudience`).
+`SLIDEV_STAGE_AUTOPLAY=gesture` launches the toolkit's Chromium under Chrome's own rule
+(`--autoplay-policy=document-user-activation-required`) in place of `no-user-gesture-required`, so a tool can see a
+refusal; a probe then reads the page through CDP `Runtime.evaluate` with `userGesture: false` (Playwright's
+`page.evaluate` counts as a press). The venue suite's `music-refused-shown` holds the line and the hint.
 
 ## At the venue
 

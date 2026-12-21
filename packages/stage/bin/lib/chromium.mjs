@@ -38,6 +38,14 @@ export const ARGS = {
   none: ['--disable-3d-apis'],
 };
 export const COMMON = ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--hide-scrollbars'];
+// $SLIDEV_STAGE_AUTOPLAY=gesture: Chrome's own rule (a play() with sound needs a press on the page) in place of
+// no-user-gesture-required, under which no tool could ever see the music refused (LPPM, 21 Dec 2026). Headless Chromium
+// keeps it; a page.evaluate() counts as a press there, so a probe reads the page through CDP Runtime.evaluate with
+// userGesture: false.
+export function autoplayArgs(args, mode = process.env.SLIDEV_STAGE_AUTOPLAY) {
+  if (mode !== 'gesture') return args;
+  return [...args.filter((a) => !a.startsWith('--autoplay-policy=')), '--autoplay-policy=document-user-activation-required'];
+}
 export const MESA_D3D12 = join(homedir(), '.local', 'share', 'mesa-d3d12');
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|lavapipe|software/i;
 // what a backend's renderer string has to say
@@ -154,7 +162,7 @@ export function plan(mode = 'auto', { args = [], env = process.env, m = machine(
   for (const backend of list) {
     const why = whyNot[backend]();
     if (why && (list.length > 1 || (backend === 'd3d12' && !m.mesa.ok))) { skipped.push({ backend, why }); continue; }
-    steps.push({ backend, args: [...ARGS[backend], ...COMMON, ...args, ...extraArgs], env: { ...envOf[backend](), ...extraEnv } });
+    steps.push({ backend, args: autoplayArgs([...ARGS[backend], ...COMMON, ...args, ...extraArgs]), env: { ...envOf[backend](), ...extraEnv } });
   }
   return { mode, steps, skipped };
 }

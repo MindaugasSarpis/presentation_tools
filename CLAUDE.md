@@ -108,3 +108,7 @@ turns one red is not done. Details: `CHANGELOG.md` and
   line while music and other files loaded beside it; the clip being watched
   loads first. In Safari one press in the audience window must unlock every
   music track.
+- LPPM, 21 Dec: MacBook over HDMI, a hybrid Zoom meeting, the screen shared
+  again mid-talk: the clips sounded, the music did not, and nothing said so.
+  A refused or stopped music shows in the presenter's line and the audience's
+  hint (`music-refused-shown`); what plays follows an output change.

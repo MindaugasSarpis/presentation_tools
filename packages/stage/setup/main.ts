@@ -5,6 +5,7 @@
 // router is ready, set the print range from the address.
 import { useNav, configs } from '@slidev/client'
 import { installMasterSound } from '../stage/master-sound.js'
+import { installSoundStatus } from '../stage/sound-status.js'
 import { installClipKeys } from '../stage/clip-keys.js'
 import { installModes, probePlates } from '../stage/modes.js'
 import { platesDir, plateRelease } from '../stage/fallback.js'
@@ -17,6 +18,13 @@ export default function setup({ app, router }: { app: any, router: any }) {
   const sound = (configs as any)?.stage?.sound
   const labels = sound && typeof sound === 'object' ? sound.labels : undefined
   installMasterSound({ labels })
+  // the music's state: a line in the presenter's window, "click once to enable sound" in the audience's while a play is
+  // refused, and what plays moved to the new output when the outputs change (stage/sound-status.js)
+  installSoundStatus({
+    labels,
+    isPresenter: () => /^\/presenter(\/|$)/.test(router.currentRoute.value?.path || ''),
+    isPrint: () => new URLSearchParams(location.search).has('print') || /^\/(print|export)(\/|$)/.test(router.currentRoute.value?.path || ''),
+  })
   // V shows a clip's control bar on demand, [ and ] seek 5 s (stage/clip-keys.js), in every window
   installClipKeys({ isPresenter: () => /^\/presenter(\/|$)/.test(router.currentRoute.value?.path || '') })
   // the modes (R recorded and back, L live; the mode on html[data-stage-mode]; a badge, and a corner label in the

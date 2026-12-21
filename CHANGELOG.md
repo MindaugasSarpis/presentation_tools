@@ -8,6 +8,11 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
 
 ## Unreleased (for rc.10)
 
+- **The sound's state, where the presenter sees it** (stage, `stage/sound-status.js`; LPPM, 21 Dec 2026: at the talk the clips sounded and the music did not, and nothing on any screen said so). The music reports what it does (`createMusic`'s `report`: playing with its track and level, refused for want of a press, held, paused). The audience's window sends it over `slidev-stage:sound`; the presenter's window shows it as one line, with the effects' context when held and the output; the audience's window shows "Click once to enable sound" while the music is refused. Not under the recorder or in print. Venue scenario `music-refused-shown` (also in the WebKit job).
+- **What plays follows an output change** (stage). `setSinkId('')` on each playing media element that has it; the music's element without it (Safari) is loaded again and plays on from its time. Up to rc.10 only the effects' context followed (`followOutput`). `music-follows-output` checks it.
+- **The check's sound line tests the music's path too** (stage). Two tones: 660 Hz from an `<audio>` element, as the music and the clips play, then 440 Hz on the effects' context; `Y` both, `1` / `2` only the first / second, `N` none; a refused music tone says to click once in the projected window.
+- **`SLIDEV_STAGE_AUTOPLAY=gesture`** (stage tools): the toolkit's Chromium under Chrome's own autoplay rule, so a walk or a probe can see the music refused; the default stays `no-user-gesture-required`.
+
 - **The model-name check reads messages from its own landing on** (`scripts/model-names.json` `messagesSince`). A commit committed before 16 Dec 2026 23:55 (+02:00) is not read, so merging the v1 line into `main` does not fail on messages that only a force-push could change. Tracked files are read as before.
 
 - **`slidev-videos queue`, the render slot as a queue** (`feat/render-queue`).
