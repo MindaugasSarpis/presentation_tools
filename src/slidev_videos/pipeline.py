@@ -973,10 +973,15 @@ def _newer_local_plate(dst: Path, remote: dict, take: dict[str, int]) -> str | N
     a pull in between, or in a second worktree of the talk, must not put the
     release's older take over it. The local file is newer when it is the take
     videos/plates.json records (its size), or when it was written after the
-    release's asset was uploaded."""
+    release's asset was uploaded and is not smaller than it: a smaller file
+    written after the upload is what an interrupted download leaves (before
+    _pull_tier downloaded into a temporary), so it is not kept."""
     size = dst.stat().st_size
     if take.get(dst.name) == size:
         return f"it is the take videos/plates.json records ({human_size(size)}; the release's is {human_size(remote['size'])})"
+    remote_size = remote.get("size")
+    if isinstance(remote_size, int) and remote_size > 0 and size < remote_size:
+        return None
     try:
         uploaded = datetime.datetime.fromisoformat(str(remote.get("updated", "")).replace("Z", "+00:00"))
     except ValueError:
@@ -987,6 +992,31 @@ def _newer_local_plate(dst: Path, remote: dict, take: dict[str, int]) -> str | N
     if written > uploaded:
         return f"written {written:%Y-%m-%d %H:%M} UTC, after the release's was uploaded ({uploaded:%Y-%m-%d %H:%M} UTC)"
     return None
+
+
+def _download_asset(tag: str, name: str, dst_dir: Path, repo: str | None = None) -> int:
+    """`gh release download` of one asset into a temporary directory beside
+    `dst_dir` (the same filesystem), moved over dst_dir/name only after gh
+    exits 0. gh writes in place: an interrupted download into dst_dir left a
+    truncated file whose mtime is newer than the asset's upload, and pull then
+    kept it as a newer local plate."""
+    tmp = Path(tempfile.mkdtemp(prefix=".pull-", dir=dst_dir))
+    try:
+        rc = subprocess.call([
+            "gh", "release", "download", tag,
+            *(["--repo", repo] if repo else GH_REPO_ARGS),
+            "--pattern", name, "--dir", str(tmp), "--clobber",
+        ])
+        if rc != 0:
+            return rc
+        got = tmp / name
+        if not got.is_file():
+            print(f"error: gh release download {tag} --pattern {name} wrote no {name}", file=sys.stderr)
+            return 1
+        os.replace(got, dst_dir / name)
+        return 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def _pull_tier(
@@ -1045,11 +1075,7 @@ def _pull_tier(
         print(f"  + {name}: downloading ({human_size(remote_sizes[name])})")
         if dry_run:
             continue
-        rc = subprocess.call([
-            "gh", "release", "download", tag,
-            *(["--repo", repo] if repo else GH_REPO_ARGS),
-            "--pattern", name, "--dir", str(dst_dir), "--clobber",
-        ])
+        rc = _download_asset(tag, name, dst_dir, repo)
         if rc != 0:
             return rc
 

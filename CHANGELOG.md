@@ -40,6 +40,11 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
   render lock, held the lock after flock exited and then waited on its own
   flock: the queue and every bare flock deadlocked. It now closes fd 3 and up.
 
+- **`slidev-videos pull` no longer keeps a truncated plate.** gh downloads into a
+  temporary directory beside the file, moved into place only when gh exits 0;
+  and a plate smaller than the release's asset is not kept as "newer" unless
+  it is the take `videos/plates.json` records.
+
 - **`useStageLayer()` and `<NoWorld>` (stage, harvest E8).** `useStageLayer()` returns a read-only ref of
   `html[data-stage-layer]` (`world`, `world-floor`, `plate`, `living`, `still`; `''` until the stage mounts), kept by
   one `MutationObserver` for the page whichever copy of the package asks (`stage/stage-layer.js`). `<NoWorld>` renders

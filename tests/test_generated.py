@@ -6,6 +6,7 @@ pull and preflight carry them like any clip, so the release, the venue
 bundle and the preflight see what the live fallback will play.
 """
 import json
+import pathlib
 import types
 
 import pytest
@@ -173,7 +174,7 @@ def test_pull_keeps_a_newer_local_plate(tmp_path, dated, capsys):
     plate = root / "public" / "videos" / "03-plate.mp4"
     # recorded after the release's was uploaded, not yet published: kept, and said so
     _at(plate, "2026-12-16T12:00:00+00:00")
-    gh = dated({"a.mp4": 10, "03-plate.mp4": 12})
+    gh = dated({"a.mp4": 10, "03-plate.mp4": 8})
     assert run(root, "pull") == 0
     assert gh.gh("download") == []
     out = capsys.readouterr().out
@@ -187,6 +188,8 @@ def test_pull_keeps_a_newer_local_plate(tmp_path, dated, capsys):
     assert run(root, "pull") == 0
     (download,) = gh.gh("download")
     assert "03-plate.mp4" in download
+    assert plate.read_bytes() == b"r" * 12
+    plate.write_bytes(b"x" * 10)
 
     # older by its time, but the take videos/plates.json records (its size): kept
     (root / "videos" / "plates.json").write_text(json.dumps({"fingerprint": "f", "slides": [3], "bytes": {"03-plate.mp4": 10}}), encoding="utf-8")
@@ -220,3 +223,40 @@ def test_pull_no_plates_leaves_the_plates_alone(tmp_path, dated, capsys):
     gh = dated({"a.mp4": 11, "03-plate.mp4": 10})
     assert run(root, "pull", "--no-plates", "--only", "03-plate.mp4") == 0
     assert gh.calls == []
+
+
+def test_pull_replaces_a_truncated_plate_newer_than_the_release(tmp_path, dated, capsys):
+    """An interrupted download leaves a short file written after the upload: not a newer take."""
+    root = make_talk(tmp_path)
+    plate = root / "public" / "videos" / "03-plate.mp4"
+    _at(plate, "2026-12-16T12:00:00+00:00")                     # 10 B, after the 12 B asset's upload
+    gh = dated({"a.mp4": 10, "03-plate.mp4": 12})
+    assert run(root, "pull") == 0
+    (download,) = gh.gh("download")
+    assert "03-plate.mp4" in download
+    assert "kept" not in capsys.readouterr().out
+    assert plate.read_bytes() == b"r" * 12
+
+
+def test_pull_downloads_beside_the_file_and_moves_it_only_when_gh_succeeds(tmp_path, dated, monkeypatch):
+    root = make_talk(tmp_path)
+    web = root / "public" / "videos"
+    plate = web / "03-plate.mp4"
+    _at(plate, "2026-12-15T12:00:00+00:00")
+    gh = dated({"a.mp4": 10, "03-plate.mp4": 12})
+
+    def interrupted(cmd, *a, **k):                            # gh writes part of the file, then fails
+        gh.calls.append(list(cmd))
+        d = pathlib.Path(cmd[cmd.index("--dir") + 1])
+        assert d.parent == web and d.name.startswith(".pull-")   # a temporary in the same directory
+        (d / "03-plate.mp4").write_bytes(b"r" * 3)
+        return 1
+    monkeypatch.setattr(pipeline.subprocess, "call", interrupted)
+    assert run(root, "pull") == 1
+    assert plate.read_bytes() == b"x" * 10                    # the old file, whole
+    assert sorted(p.name for p in web.iterdir()) == ["03-plate.mp4", "a.mp4"]   # no temporary left
+
+    monkeypatch.setattr(pipeline.subprocess, "call", gh.call)
+    assert run(root, "pull") == 0
+    assert plate.read_bytes() == b"r" * 12
+    assert sorted(p.name for p in web.iterdir()) == ["03-plate.mp4", "a.mp4"]
