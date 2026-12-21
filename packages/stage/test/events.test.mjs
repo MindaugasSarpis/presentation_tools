@@ -160,10 +160,12 @@ test('flyout waits for the world to run again after a slow-motion crossing', asy
 test('an object’s own tier: built at it or fuller, whatever the deck’s', async () => {
   const { objectCtx } = await import('../stage/builders.js');
   const deck = { tier: 2, budget: 60000, palette: 1 };
-  assert.deepEqual(objectCtx({ tier: 0 }, deck), { tier: 0, budget: 300000, palette: 1 });
-  assert.equal(objectCtx({ tier: 3 }, deck), deck, 'a leaner tier than the deck’s: the deck’s');
-  assert.equal(objectCtx({}, deck), deck);
-  assert.equal(objectCtx({ tier: 'x' }, deck), deck);
+  const rec = { recording: true };
+  assert.deepEqual(objectCtx({ tier: 0 }, deck, rec), { tier: 0, budget: 300000, palette: 1 });
+  assert.equal(objectCtx({ tier: 3 }, deck, rec), deck, 'a leaner tier than the deck’s: the deck’s');
+  assert.equal(objectCtx({}, deck, rec), deck);
+  assert.equal(objectCtx({ tier: 'x' }, deck, rec), deck);
+  assert.equal(objectCtx({ tier: 0 }, deck, { recording: false }), deck, 'live, the machine\'s tier stands (rc.10 review)');
 });
 
 test('under the recorder the world steps once a frame of the take’s, by its frame time, from when the recorder lets it go (rc.10)', () => {

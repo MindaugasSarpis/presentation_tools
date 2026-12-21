@@ -19,6 +19,7 @@
 // `aside` or `geo`, when it sets them on the object. `aspect`: the slide's width over its height (16/9). `fov`: the
 // stage camera's, in degrees (default: the running stage's, else 50).
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { configs } from '@slidev/client'
 import flow from '../augustas-flow/input/flow.json'
 import { layout, labels as labelsOf, placeAt, toObject, smooth, fields, wordAnchors, PART_LINES } from '../augustas-flow/layout.js'
 import { project, stageFov } from '../lib/engine/labels.js'
@@ -89,7 +90,7 @@ function onPin(e) {
   quiet = setTimeout(() => { live.value = false }, 1500)
 }
 onMounted(() => {
-  if (props.fov == null) fovNow.value = stageFov()
+  if (props.fov == null) fovNow.value = stageFov(document, configs?.stage?.options?.fov)
   window.addEventListener(PIN_EVENT, onPin)
   readLayer()
   watcher = new MutationObserver(readLayer); watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-stage-layer'] })

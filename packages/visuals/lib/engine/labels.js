@@ -134,10 +134,12 @@ export function project(p, P, { aspect = 16 / 9, fov = 50 } = {}) {
 }
 
 // The stage camera's vertical field of view in degrees, as the running stage resolved it (its canvas' `__space.options`),
-// else 50, the stage's default: a deck with `stage.options.fov` gets its fallback words placed for its own camera.
-export function stageFov(doc = globalThis.document) {
+// else the deck's `stage.options.fov` (rc.10 review: without WebGL there is no stage canvas, and that is where the
+// fallback words are seen), else 50, the stage's default.
+export function stageFov(doc = globalThis.document, deckFov) {
   for (const c of doc?.querySelectorAll?.('canvas') || []) { const f = Number(c.__space?.options?.fov); if (f > 0 && f < 180) return f }
-  return 50
+  const d = Number(deckFov)
+  return d > 0 && d < 180 ? d : 50
 }
 
 // The label boxes of one shot, for golden/labels.json (the gate's lint, checks/lint.mjs busy-behind-label): the

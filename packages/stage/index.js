@@ -30,7 +30,7 @@ import { whenEntered } from './stage/slide-hooks.js';
 import { createMusic, music, musicClock, musicVoiceAt, musicLatency, equalPower } from './stage/soundtrack.js';
 import { soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel } from './stage/sound-level.js';
 import { installMasterSound, masterKey, mediaVolume, outputText } from './stage/master-sound.js';
-import { installSoundStatus, soundReport, statusText, followMedia } from './stage/sound-status.js';
+import { installSoundStatus, soundReport, statusText, followMedia, resink, refreshSoundStatus, STATUS_LABELS, STATUS_LABELS_LT } from './stage/sound-status.js';
 import { recordedOf, layerNow, slaveRate } from './stage/recorded.js';
 import { createWatchdog, WATCHDOG } from './stage/watchdog.js';
 import { createFrameGuard, GUARD } from './stage/guard.js';
@@ -83,7 +83,7 @@ export {
   setStep, setSteps, stepOf, hasStep, onStep, setStepLater, setStepAt, tickSteps, stepWaiting, stepper, worldTime,
   emitEvent, stageEvents, STAGE_EVENT, seededRandom, withRandom,
   twinkleUniform, twinkleAt, OFF, eventLatch, whenEntered,
-  createMusic, music, musicClock, musicVoiceAt, musicLatency, equalPower, soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel, installMasterSound, masterKey, mediaVolume, outputText, installSoundStatus, soundReport, statusText, followMedia,
+  createMusic, music, musicClock, musicVoiceAt, musicLatency, equalPower, soundLevel, onSoundLevel, musicKeys, installSoundKeys, stepLevel, installMasterSound, masterKey, mediaVolume, outputText, installSoundStatus, soundReport, statusText, followMedia, resink, refreshSoundStatus, STATUS_LABELS, STATUS_LABELS_LT,
   recordedOf, layerNow, slaveRate, createWatchdog, WATCHDOG, createFrameGuard, GUARD, PICTURE_BLEND, LAYER_SAMPLES, claimRest, restClaimed, GRAIN_BUDGET, grainsOf, litGrains, slideSteps,
   GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry,
   setStageGate, whenGateOpen,

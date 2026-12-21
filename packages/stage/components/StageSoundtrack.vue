@@ -219,7 +219,9 @@ onMounted(() => {
   // first-mounted soundtrack's), so either way the fade is set and it ends paused
   const off = watch(() => nav.currentSlideNo?.value, (n) => {
     const t = music.current
-    if (!G.pages.has(n) && t && (music.playing() || music.held === t)) music.fade(t, 0, 1500, () => t.e.pause())
+    // a track the browser refused goes too (rc.10 review): its level to 0, so the next press does not start it on a
+    // slide without music, and the presenter's line and the audience's hint stop saying it waits
+    if (!G.pages.has(n) && t && (music.playing() || music.held === t || t.refused)) music.fade(t, 0, 1500, () => t.e.pause())
   })
   stop = () => { off(); G.watching = false }
 })

@@ -70,3 +70,25 @@ test('VideoPlayer arms it on a refused start and on a clip paused as its sound c
   assert.match(src, /async function exit\(\) \{\n  untap\(\)/);
   assert.match(src, /onUnmounted\(\(\) => \{\n  unregisterClip\?\.\(\)\n  untap\(\)/);
 });
+
+test('rc.10 review: the key it uses goes to the music press first; a used tap takes the click after it', () => {
+  const win = fakeWin();
+  const key = Symbol.for('slidev-addon-stage/soundtrack');
+  const had = globalThis[key];
+  const pressed = [];
+  globalThis[key] = { pressNow: (e) => pressed.push(e.type) };
+  try {
+    let clicks = 0;
+    win.addEventListener('click', () => clicks++);
+    armTapToPlay(() => {}, { win });
+    win.fire('keydown', { key: 'ArrowRight' });
+    assert.deepEqual(pressed, ['keydown'], 'the music heard the key Slidev did not');
+    armTapToPlay(() => {}, { win });
+    win.fire('pointerup');
+    assert.deepEqual(pressed, ['keydown'], 'a pointerup\'s pointerdown reached the music already');
+    const c = win.fire('click');
+    assert.ok(c.stopped && c.prevented); assert.equal(clicks, 0, 'the ▶ does not pause what the tap started');
+    win.fire('click');
+    assert.equal(clicks, 1, 'one click only');
+  } finally { globalThis[key] = had; }
+});

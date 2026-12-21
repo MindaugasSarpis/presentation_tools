@@ -490,6 +490,9 @@ const s = stepper(o.name)              // { step, prev, fresh, off }
 - **A tier per object (rc.10).** An object's `tier: N` builds it at tier N or
   a fuller one, whatever the deck's (its `ctx.tier` is the lesser of the two,
   its `ctx.budget` that tier's): `tier: 0` keeps a shot's subject whole.
+  Under the recorder only (shots, plates): live, the tier the machine was
+  measured to hold stands, so a shot recipe's `tier: 0` copied into a deck
+  does not overload a weak GPU.
 - **The bus is the event `slidev-stage:steps`,** one per page. A talk's own
   older bus (`master:grains`, `innoday:grains`) is untouched until the talk
   moves its forms onto this one.
@@ -1455,14 +1458,22 @@ installed in every window by the addon's `setup/main.ts`:
 - the presenter's window shows one line, bottom left above the mode's label (`.stage-sound-status`, `data-state`):
   `Music: bed.m4a, 15 % · output HDMI`, `Music refused by the browser: click once in the audience window`, `Music:
   held with the clip`, `Music: paused`, `Music: none`, the effects' context when it is held, and `Sound: no audience
-  window` when none has reported for 5 s (red for the last two and a refusal);
+  window` when none has reported for 5 s (red for a refusal and for no audience window; a deck or a part without music
+  is not red);
 - the audience's window, while the music is refused, shows `Click once to enable sound` (`.stage-sound-hint`); the
-  next press there plays the music and takes it away. A press in the presenter's window does not count;
-- when the machine's audio outputs change, what plays moves to the new default: `setSinkId('')` on an element that has
-  it, else the music's element is loaded again and plays on from where it was (a clip without it is left as it is).
+  next press there plays the music and takes it away. A press in the presenter's window does not count. A refused
+  track the deck lets go (a slide without music) says `paused`, the hint goes, and the next press does not start it;
+- when the machine's audio outputs change, what plays moves to the new default. The music's current track only (not
+  one being primed, held with its clip, or fading out) and the playing clips: an element with `setSinkId` is sent to
+  the `'default'` device and back to its own sink (`resink`; a `setSinkId` to the sink it already has does nothing).
+  The music's element without it (Safari) is loaded again and plays on from where it was, through the music's own
+  play, so a refusal or a failed load is reported; a clip without it is left as it is. Whether Chrome on a Mac moves
+  to an HDMI output plugged in mid-talk has not been heard yet: the `Shift+C` check's two tones are the test there.
 
-Neither shows under the recorder or in print. `stage.sound.labels` words them (`enable`, `musicPlaying`,
-`musicRefused`, `musicHeld`, `musicPaused`, `musicNone`, `effectsHeld`, `outputIs`, `noAudience`).
+Neither shows under the recorder or in print (a `@media print` rule, and a redraw on each route change).
+`stage.sound.labels` words them (`enable`, `musicPlaying`, `musicRefused`, `musicHeld`, `musicPaused`, `musicNone`,
+`effectsHeld`, `outputIs`, `noAudience`); without them, a Lithuanian deck gets Lithuanian words (`stage.sound.lang`,
+else `stage.check.lang`, `stage.lang`, the deck's `lang`; `STATUS_LABELS_LT`).
 `SLIDEV_STAGE_AUTOPLAY=gesture` launches the toolkit's Chromium under Chrome's own rule
 (`--autoplay-policy=document-user-activation-required`) in place of `no-user-gesture-required`, so a tool can see a
 refusal; a probe then reads the page through CDP `Runtime.evaluate` with `userGesture: false` (Playwright's

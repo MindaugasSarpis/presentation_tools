@@ -343,6 +343,14 @@ test('AtClipEnd shows at duration minus lead, on the media\'s own events, and is
   assert.equal(other, false)
   for (const fn of fns) fn({ type: 'ended', target: page })
   assert.equal(other, true)
+  // rc.10 review: a clip that fails shows it too, its own error or its <source>'s
+  let failed = 0
+  const fe = []
+  watchClipEnd({ addEventListener: (t, fn) => fe.push([t, fn]), removeEventListener() {} }, { lead: 0, show: () => { failed++ } })
+  assert.ok(fe.some(([t]) => t === 'error'))
+  const vid = fakeMedia(NaN)
+  for (const [t, fn] of fe) if (t === 'error') fn({ type: 'error', target: { tagName: 'SOURCE', parentElement: vid } })
+  assert.equal(failed, 1)
 })
 
 test('AtClipEnd: no timer and no search for the <video>; LDFK\'s class and fade kept', () => {

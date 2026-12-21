@@ -427,9 +427,13 @@ registerBuilder('collider', buildCollider, { fields: ['pos', 'radius'] });
 // ---- a station -----------------------------------------------------------------------------------------
 // (rc.10) An object's own `tier` (0 the fullest): it is built at that tier or a fuller one, whatever the deck's (its
 // tier is min(the deck's, its own), its grain budget that tier's), e.g. `tier: 0` keeps a shot's subject whole on a
-// lower tier. A builder reads ctx.tier and ctx.budget; the rest of ctx is the deck's.
-export function objectCtx(o, ctx) {
+// lower tier. A builder reads ctx.tier and ctx.budget; the rest of ctx is the deck's. Under the recorder only
+// (`__stageMaxDt`, a shot or a plate): live, the deck's tier stands.
+export function objectCtx(o, ctx, { recording = !!globalThis.__stageMaxDt } = {}) {
   const own = Number(o?.tier);
+  // (rc.10 review) under the recorder only: live, the deck's tier is what the machine was measured to hold (the probe,
+  // the watchdog's floor), and an object's tier 0 over it brought back Užsikrauk's white slide on a weak GPU
+  if (!recording) return ctx;
   if (!Number.isInteger(own) || own < 0 || own >= BUDGETS.length || ctx.tier == null || own >= ctx.tier) return ctx;
   return { ...ctx, tier: own, budget: BUDGETS[own] };
 }

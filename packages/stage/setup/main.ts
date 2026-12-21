@@ -5,7 +5,7 @@
 // router is ready, set the print range from the address.
 import { useNav, configs } from '@slidev/client'
 import { installMasterSound } from '../stage/master-sound.js'
-import { installSoundStatus } from '../stage/sound-status.js'
+import { installSoundStatus, refreshSoundStatus } from '../stage/sound-status.js'
 import { installClipKeys } from '../stage/clip-keys.js'
 import { installModes, probePlates } from '../stage/modes.js'
 import { platesDir, plateRelease } from '../stage/fallback.js'
@@ -20,8 +20,11 @@ export default function setup({ app, router }: { app: any, router: any }) {
   installMasterSound({ labels })
   // the music's state: a line in the presenter's window, "click once to enable sound" in the audience's while a play is
   // refused, and what plays moved to the new output when the outputs change (stage/sound-status.js)
+  // the words: the deck's labels, else its language's (`stage.sound.lang`, `stage.check.lang`, `stage.lang`, `lang`)
+  const st = (configs as any)?.stage || {}
   installSoundStatus({
     labels,
+    lang: (sound && typeof sound === 'object' && sound.lang) || st.check?.lang || st.lang || (configs as any)?.lang,
     isPresenter: () => /^\/presenter(\/|$)/.test(router.currentRoute.value?.path || ''),
     isPrint: () => new URLSearchParams(location.search).has('print') || /^\/(print|export)(\/|$)/.test(router.currentRoute.value?.path || ''),
   })
@@ -42,7 +45,7 @@ export default function setup({ app, router }: { app: any, router: any }) {
     },
   })
   router.isReady().then(() => app.runWithContext(() => { try { total = useNav().total.value || 0 } catch { /* the probe tries the first slides */ } modes.refresh?.() }))
-  router.afterEach(() => modes.refresh?.())
+  router.afterEach(() => { modes.refresh?.(); refreshSoundStatus() })
   const range = new URLSearchParams(location.search).get('range')
   if (!range) return
   router.isReady().then(() => app.runWithContext(() => {

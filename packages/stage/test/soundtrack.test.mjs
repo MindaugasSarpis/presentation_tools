@@ -229,7 +229,7 @@ test('held, then a slide without music: faded out and paused, whichever runs fir
     assert.ok(t.e.paused, `${order}: paused`); assert.equal(t.e.volume, 0, `${order}: at 0`); assert.equal(t.level, 0);
   }
   const src = read('../components/StageSoundtrack.vue');
-  assert.match(src, /!G\.pages\.has\(n\) && t && \(music\.playing\(\) \|\| music\.held === t\)\) music\.fade\(t, 0, 1500/);
+  assert.match(src, /!G\.pages\.has\(n\) && t && \(music\.playing\(\) \|\| music\.held === t \|\| t\.refused\)\) music\.fade\(t, 0, 1500/);
 });
 
 // rc.6 (review): the call of an accent (`call`, StageSoundtrack's cue) fired at once when the track was held before its

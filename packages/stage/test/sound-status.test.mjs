@@ -3,15 +3,15 @@
 // The page's behaviour (two windows, the gesture rule) is the venue suite's music-refused-shown.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { statusText, followMedia, installSoundStatus, reportMusic, soundReport, STALE_MS, SOUND_CHANNEL } from '../stage/sound-status.js';
+import { statusText, followMedia, installSoundStatus, reportMusic, soundReport, refreshSoundStatus, STALE_MS, SOUND_CHANNEL } from '../stage/sound-status.js';
 import { createMusic } from '../stage/soundtrack.js';
 import { autoplayArgs, COMMON } from '../bin/lib/chromium.mjs';
 
 test('the presenter\'s line says what the music does, the effects held and the output', () => {
   const now = 1e6;
-  assert.equal(statusText(null, {}, now).state, 'none');
+  assert.equal(statusText(null, {}, now).state, 'absent');
   assert.match(statusText(null, {}, now).text, /no audience window/);
-  assert.equal(statusText({ music: 'playing', track: 'audio/bed.m4a?v=2', level: 0.15, at: now - STALE_MS - 1 }, {}, now).state, 'none', 'a report older than 5 s is no report');
+  assert.equal(statusText({ music: 'playing', track: 'audio/bed.m4a?v=2', level: 0.15, at: now - STALE_MS - 1 }, {}, now).state, 'absent', 'a report older than 5 s is no report');
   const p = statusText({ music: 'playing', track: '/base/audio/bed.m4a?v=2', level: 0.15, effects: 'running', output: 'HDMI', at: now }, {}, now);
   assert.equal(p.state, 'playing');
   assert.equal(p.text, 'Music: bed.m4a, 15 % · output HDMI');
@@ -34,10 +34,13 @@ function media({ paused = false, sink = true, t = 12.5 } = {}) {
   return e;
 }
 
-test('an output change moves what plays: setSinkId(\'\'), else the music loaded again at its time', () => {
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+test('an output change moves what plays: to the default device and back, else loaded again at its time', async () => {
   const a = media(), b = media({ paused: true }), c = media({ sink: false }), d = media({ sink: false });
   assert.equal(followMedia([a, b, c]), 1, 'only a: b is paused, c has no setSinkId and is not to be reloaded');
-  assert.deepEqual(a.sinks, ['']); assert.deepEqual(b.sinks, []); assert.equal(c.loads, 0);
+  await tick();
+  assert.deepEqual(a.sinks, ['default', ''], 'a detour: a setSinkId to the sink it has does nothing'); assert.deepEqual(b.sinks, []); assert.equal(c.loads, 0);
   assert.equal(followMedia([d], { reload: true }), 1);
   assert.equal(d.loads, 1);
   d.fire('loadedmetadata');
@@ -127,6 +130,120 @@ test('under the recorder neither the hint nor the line shows', () => {
   const off = installSoundStatus({ win: w, isPresenter: () => false, mediaDevices: null });
   reportMusic({ music: 'refused' });
   assert.ok(!w.document.body.kids.some((e) => e.className === 'stage-sound-hint' && e.style.display === ''));
+  off();
+  reportMusic({ music: 'none' });
+});
+
+// ---- the review's (rc.10): the music follows, the refusal goes, the line's colour, the words, print ----
+function fakeEl({ sink = false } = {}) {
+  const e = { currentTime: 0, paused: true, ended: false, volume: 1, src: '', on: {}, dataset: {}, refuse: false, fail: null, loads: 0, sinks: [] };
+  e.play = () => {
+    if (e.refuse) return Promise.reject(Object.assign(new Error('no press'), { name: 'NotAllowedError' }));
+    if (e.fail) return Promise.reject(Object.assign(new Error('bad'), { name: e.fail }));
+    e.paused = false; return Promise.resolve();
+  };
+  e.pause = () => { const was = e.paused; e.paused = true; if (!was) e.fire('pause'); };
+  e.load = () => { e.loads++; };
+  e.removeAttribute = () => {};
+  e.addEventListener = (k, f) => { (e.on[k] ||= []).push(f); };
+  e.removeEventListener = (k, f) => { e.on[k] = (e.on[k] || []).filter((x) => x !== f); };
+  e.fire = (k) => { for (const f of [...(e.on[k] || [])]) f(); };
+  if (sink) { e.sinkId = ''; e.setSinkId = (id) => { e.sinks.push(id); e.sinkId = id; return Promise.resolve(); }; }
+  return e;
+}
+const musicWith = (opts = {}) => {
+  const said = [];
+  const m = createMusic({ context: () => null, audio: () => fakeEl(opts), report: (p) => said.push(p) });
+  return { m, said };
+};
+
+test('follow: the current playing track only; a reload plays on through m.play, a failed one says paused', async () => {
+  const { m, said } = musicWith();
+  const t = m.begin('audio/bed.m4a', 0.5);
+  await tick(); t.e.fire('playing');
+  t.e.currentTime = 42;
+  assert.equal(m.follow(), 1);
+  assert.equal(t.e.loads >= 1, true);
+  t.e.paused = true;   // a load stops it
+  t.e.currentTime = 0; t.e.fire('loadedmetadata');
+  assert.equal(t.e.currentTime, 42, 'from where it was');
+  assert.equal(t.e.paused, false, 'played again');
+  // refused after the reload: said, and the next press plays it
+  t.e.refuse = true; m.follow(); t.e.paused = true; t.e.fire('loadedmetadata'); await tick();
+  assert.equal(said.at(-1).music, 'refused');
+  assert.equal(typeof m.pending, 'function');
+  // a load that fails: paused, not "playing"
+  t.e.refuse = false; t.e.paused = false; m.follow(); t.e.fire('error');
+  assert.equal(said.at(-1).music, 'paused');
+  assert.equal((t.e.on.loadedmetadata || []).length, 0, 'its listeners let go');
+});
+
+test('follow leaves alone a track going out, held, or being primed; with setSinkId it detours', async () => {
+  const { m } = musicWith();
+  const t = m.begin('audio/a.m4a', 0.5); await tick(); t.e.fire('playing');
+  m.fade(t, 0, 1500, () => t.e.pause());
+  assert.equal(m.follow(), 0, 'level 0: a leave\'s fade');
+  const u = m.begin('audio/b.m4a', 0.5); await tick(); u.e.fire('playing');
+  assert.equal(m.current, u);
+  m.hold();
+  assert.equal(m.follow(), 0, 'held with the clip');
+  m.unhold();
+  u.priming = true; assert.equal(m.follow(), 0, 'being primed'); u.priming = false;
+  // gone between the load and its metadata: stays stopped
+  assert.equal(m.follow(), 1);
+  m.fade(u, 0, 0); u.e.paused = true; u.e.fire('loadedmetadata');
+  assert.equal(u.e.paused, true);
+  const s = musicWith({ sink: true });
+  const v = s.m.begin('audio/c.m4a', 0.5); await tick(); v.e.fire('playing');
+  assert.equal(s.m.follow(), 1); await tick();
+  assert.deepEqual(v.e.sinks, ['default', '']);
+  assert.equal(v.e.loads, 1, 'not reloaded (the one load is the track\'s own)');
+});
+
+test('a refused track the deck lets go says paused, and the next press does not start it', async () => {
+  const { m, said } = musicWith();
+  const t = m.track('audio/bed.m4a'); t.e.refuse = true;
+  m.begin('audio/bed.m4a', 0.3); await tick();
+  assert.equal(said.at(-1).music, 'refused');
+  m.fade(t, 0, 1500, () => t.e.pause());   // the leave's fade (StageSoundtrack)
+  assert.equal(said.at(-1).music, 'paused', 'the hint goes');
+  t.e.refuse = false; m.pending();
+  assert.equal(t.e.paused, true, 'not started at level 0');
+  // a play that fails for another reason than a press: paused
+  const u = m.track('audio/x.m4a'); u.e.fail = 'NotSupportedError';
+  m.begin('audio/x.m4a', 0.3); await tick();
+  assert.deepEqual(said.at(-1), { music: 'paused', track: 'audio/x.m4a' });
+  const n = said.length; const w = m.track('audio/y.m4a'); w.e.fail = 'AbortError'; m.begin('audio/y.m4a', 0.3); await tick();
+  assert.equal(said.length, n, 'an AbortError is the page\'s own cut');
+});
+
+test('the line: no music is not red, a refusal and no audience window are; Lithuanian words by lang', () => {
+  const pre = fakeWindow();
+  const off = installSoundStatus({ win: pre, isPresenter: () => true, mediaDevices: null, lang: 'lt' });
+  const ch = new FakeChannel(SOUND_CHANNEL);
+  ch.postMessage({ type: 'report', report: { music: 'none', effects: 'running', output: '', at: Date.now() } });
+  const line = pre.document.body.kids.find((e) => e.className === 'stage-sound-status');
+  assert.equal(line.textContent, 'Muzikos nėra');
+  assert.equal(line.style.background, 'rgba(0,0,0,0.72)');
+  ch.postMessage({ type: 'report', report: { music: 'refused', effects: 'running', output: '', at: Date.now() } });
+  assert.match(line.textContent, /projektoriaus lange/);
+  assert.equal(line.style.background, 'rgba(150,20,20,0.85)');
+  ch.close(); off();
+  assert.equal(statusText({ music: 'paused', at: 1 }, { musicPaused: 'X' }, 1, 'lt').text, 'X', 'the deck\'s labels over the language\'s');
+  assert.equal(statusText(null, {}, 1, 'lt').state, 'absent');
+});
+
+test('print: a rule hides both; a route change draws them again', () => {
+  const w = fakeWindow();
+  w.document.head = { kids: [], appendChild(e) { this.kids.push(e); } };
+  let presenter = false;
+  const off = installSoundStatus({ win: w, isPresenter: () => presenter, mediaDevices: null });
+  assert.match(w.document.head.kids[0]?.textContent || '', /@media print/);
+  reportMusic({ music: 'refused' });
+  const hint = w.document.body.kids.find((e) => e.className === 'stage-sound-hint');
+  assert.equal(hint.style.display, '');
+  presenter = true; refreshSoundStatus();
+  assert.equal(hint.style.display, 'none', 'the window became the presenter\'s: no hint');
   off();
   reportMusic({ music: 'none' });
 });

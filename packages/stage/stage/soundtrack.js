@@ -34,7 +34,7 @@ import { shared } from './shared.js';
 import { warmAudio, effectsContext } from './sound.js';
 import { soundLevel } from './sound-level.js';
 import { masterInstalled } from './master-sound.js';
-import { reportMusic } from './sound-status.js';
+import { reportMusic, resink } from './sound-status.js';
 
 const FADE_POINTS = 32;
 const STEP_MS = 30;   // a fade's step: a timer, never an animation frame
@@ -211,9 +211,9 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       if (e.dataset) e.dataset.stageMusic = '1';   // the master sound control lets the music past 100 %
       if (spare && !load) { e.removeAttribute?.('src'); e.load?.(); }   // the silence it may still play: stopped
       t = { src, e, level: 1, clock: trackClock(), started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set(),
-        loaded: load, parked: !load, swapped: false, unlocked: !!spare, priming: false };
+        loaded: load, parked: !load, swapped: false, unlocked: !!spare, priming: false, refused: false };
       if (spare) sparedAs.set(e, t);
-      e.addEventListener?.('playing', () => { sounding(t); if (!t.priming && t === m.current) say({ music: 'playing', track: t.src, level: t.level }); });
+      e.addEventListener?.('playing', () => { sounding(t); t.refused = false; if (!t.priming && t === m.current) say({ music: 'playing', track: t.src, level: t.level }); });
       e.addEventListener?.('seeked', () => { t.clock.reset(ctxNow()); aim(t); });
       e.addEventListener?.('pause', () => { t.started = false; if (!t.priming && t === m.current) say({ music: m.held === t ? 'held' : 'paused', track: t.src }); });
       // waiting for data (rc.10): its time stands still, the element's own until it plays again
@@ -255,6 +255,9 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       go();
     } else { m.set(t, to); t.then = then || null; }
     if (then) t.timer = later(() => { t.timer = 0; t.then = null; then(); }, ms);
+    // (rc.10 review) a refused track never played, so no `pause` says it went: its fade to 0 (a leave, a retire) says it
+    // is paused, and the audience's hint goes; a fade up again says it is still refused
+    if (t.refused && t === m.current && t.e.paused) say({ music: to > 0 ? 'refused' : 'paused', track: t.src });
   };
   // the presenter's `+` / `-`: every track at its level times the new multiplier; a fade under
   // way goes on to it over what is left, an accent ahead stays
@@ -283,9 +286,39 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     p?.catch?.((err) => {
       // no press yet in this window: again on the next one, and the presenter's line and the audience's hint say so
       console.warn('StageSoundtrack:', err?.message);
-      if (refused(err) && t === m.current) say({ music: 'refused', track: t.src });
-      m.pending = () => { try { t.e.play()?.catch?.(() => {}); } catch { /* refused again: the next press */ } };
+      if (refused(err)) { t.refused = true; if (t === m.current) say({ music: 'refused', track: t.src }); }
+      // (rc.10 review) any other failure but the page's own cut (AbortError): a source the browser will not play
+      else if (err?.name !== 'AbortError' && t === m.current) say({ music: 'paused', track: t.src });
+      // the next press plays it, if it is still the music and still wanted (a refused track the deck has since let go,
+      // faded to 0, is not started then to play on unheard)
+      m.pending = () => {
+        if (t !== m.current || t.level <= 0 || m.held === t) return;
+        try { t.e.play()?.catch?.(() => {}); } catch { /* refused again: the next press */ }
+      };
     });
+  };
+  // (rc.10 review) the machine's outputs changed (stage/sound-status.js): the current track to the new default. Not a
+  // track being primed, held, or going out (level 0: a leave's or a retire's fade), nor one that does not play. An
+  // element with setSinkId: resink. One without (Safari): loaded again and played on from where it was, through m.play
+  // (a refusal is said, and waits for the next press); a load that fails says paused. → 1 if moved, else 0
+  m.follow = () => {
+    const t = m.current;
+    if (!t || t.priming || m.held === t || t.level <= 0 || !m.playing(t)) return 0;
+    const e = t.e;
+    if (typeof e.setSinkId === 'function') { resink(e); return 1; }
+    if (typeof e.load !== 'function') return 0;
+    const at = e.currentTime;
+    const off = () => { e.removeEventListener?.('loadedmetadata', again); e.removeEventListener?.('error', failed); };
+    function again() {
+      off();
+      if (m.current !== t || t.level <= 0 || m.held === t) return;   // gone meanwhile: it stays stopped
+      try { e.currentTime = at; } catch { /* not seekable: from its top */ }
+      m.play(t);
+    }
+    function failed() { off(); if (m.current === t) say({ music: 'paused', track: t.src }); }
+    e.addEventListener?.('loadedmetadata', again); e.addEventListener?.('error', failed);
+    try { e.load(); } catch { off(); return 0; }
+    return 1;
   };
   // Unlock a track for a later play(): a browser that wants a gesture for sound (Safari) lets an element play with
   // sound once it has played inside one, and keeps that across a change of its source. Called inside a press (a
@@ -532,6 +565,8 @@ export function installMusicPress({ nav, live = () => true, win = typeof window 
     if (G.presses.length > 10) G.presses.shift();
   };
   win.addEventListener('keydown', onPress); win.addEventListener('pointerdown', onPress);
-  G.press = () => { win.removeEventListener('keydown', onPress); win.removeEventListener('pointerdown', onPress); G.press = null; };
+  // the player's tap-to-play stops the key it uses (components/video-dust/tap.js) and hands it here first
+  G.pressNow = onPress;
+  G.press = () => { win.removeEventListener('keydown', onPress); win.removeEventListener('pointerdown', onPress); G.press = null; G.pressNow = null; };
   return G.press;
 }

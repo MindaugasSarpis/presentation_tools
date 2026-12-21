@@ -93,7 +93,10 @@ async function playMusicTone() {
   try {
     const e = new Audio(toneWav())
     e.className = 'stage-check-tone'
-    await e.play()
+    // a play that never settles (rc.10 review): given up after 2 s, the check goes on
+    const late = Symbol('late')
+    const r = await Promise.race([e.play(), sleep(2000).then(() => late)])
+    if (r === late) { try { e.pause() } catch { /* gone */ } return 'failed' }
     return 'played'
   } catch (err) { return err?.name === 'NotAllowedError' ? 'refused' : 'failed' }
 }
