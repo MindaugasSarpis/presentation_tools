@@ -125,6 +125,23 @@ export function layout(flow, o = {}) {
   return { G, X, levels, tools, nodes, gates, park, loopBack, calls, answers, ups, ons, outs, back, backEnd, again, born, data, spectrum, outNode, log, anchors }
 }
 
+// A part's name on its lines at the 18 px floor (<AugustasLabels>): on one line the long ones ran into their neighbours,
+// the columns being ~122 px apart. The words are the proposal's (part B1): "analysis strategy" for the first gate
+export const PART_LINES = { fit: ['Amplitude fit', 'on GPU'], anomaly: ['Anomaly', 'statistics'], strategy: ['Analysis', 'strategy'] }
+
+// Where each part's name hangs at the 18 px floor, in the form's own space (L from layout()): a gate's and an agent
+// part's on the front edge of its terrace (the name hangs below it), a tool's on its terrace in front of the tool (the
+// name's top). From LPPM's slide 10 (setup/augustasWords.js, 17 Dec 2026): on the terraces, where `anchors` puts the
+// parts' names, at 18 px they ran into the parts and each other. → { <part id>: [x, y, z] }
+export function wordAnchors(L) {
+  const G = L.G, [T, A, P] = L.levels
+  const a = {}
+  for (const n of L.gates) a[n.id] = [n.p[0], P.y, P.z + G.depth / 2]
+  for (const n of L.nodes) a[n.id] = [n.p[0], A.y, A.z + G.depth / 2]
+  for (const n of L.tools) a[n.id] = [n.p[0], T.y, T.z + G.node + 0.72]
+  return a
+}
+
 // The labels: { id, text, kind (how it hangs on its anchor) }
 export function labels(flow) {
   const out = []

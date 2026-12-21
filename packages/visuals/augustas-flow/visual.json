@@ -1,6 +1,6 @@
 {
   "id": "augustas-flow",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "AUGUSTAS, the architecture of the owner's ERC proposal, as a world at work: deterministic physics tools, the agent's loop, the physicists' four gates, the provenance log; its output pours into the field of pentaquark search channels",
   "builders": [
     "augustas-flow"
