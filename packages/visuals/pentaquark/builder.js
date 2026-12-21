@@ -108,7 +108,7 @@ void main() {
   float rc = length(aScat);
   // in the cloud a few grains are bright and large, most faint and fine
   // (and those the camera passes close by step back, so the way in through the cloud is not a snowfall)
-  float spark = pow(hash(seed * 61.0), 4.0);
+  float spark = pow(max(hash(seed * 61.0), 0.0), 4.0);
   float cloudA = uCloud * (0.62 + 1.2 * spark), cloudS = uSize * (0.72 + 0.55 * spark);
   vec3 p, color; float alpha, size;
   float settled = 1.0;   // how far the grain is from the cloud's look (0) to its place's (1)

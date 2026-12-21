@@ -516,10 +516,12 @@ test('GLSL: max(…, 0.0) before pow in every look\'s fragment shader; rise\'s o
   const { DISC_FRAG } = await import('../lib/engine/looks/crisp.js')
   const glow = await import('../lib/engine/looks/glow.js')
   const rise = await import('../lib/engine/motions/rise.js')
+  const { powFindings } = await import('../lib/shader-lint.mjs')
   const THREE = await import('three')
   const frag = LOOKS.tower.material('void main() {}', {}).fragmentShader
   for (const [k, src] of [['tower', frag], ['crisp', DISC_FRAG], ...Object.entries(glow).filter(([, v]) => typeof v === 'string' && /gl_FragColor/.test(v))]) {
     assert.doesNotMatch(src, /pow\(vColor \* a,/, k); assert.match(src, /pow\(max\(vColor \* a, 0\.0\), vec3\(2\.2\)\)/, k)
+    assert.deepEqual(powFindings(src), [], `${k}: the shader lint of \`visuals check\``)
   }
   const u = rise.uniforms({ land: { at: 0, over: 1 }, groups: [{ at: 0, over: 0, tile: [1, 1] }, { at: 1, over: 2, tile: [1, 1] }] }, { from: [0, 0, 0] }, THREE)
   assert.deepEqual(u.uOver.value, [1e-4, 2])

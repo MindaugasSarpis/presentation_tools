@@ -1,5 +1,9 @@
 # lhcb-shaded
 
+## 1.1.2 (21 Dec 2026)
+
+- Every `pow()` in its shaders takes `max(…, 0.0)` of its base (the gamma step's colour, the thinning's `uThin`, the pulse, the rim): pow of a negative base is undefined in GLSL, and a deck's negative gain or colour could give NaN on some drivers. The same pixels for every base at or over 0; nothing is re-baked. The Scienced export's four pins are taken again: the export carries the version (1.1.2), nothing else in it moved.
+
 ## 1.1.1 (17 Dec 2026)
 
 - **The stage's event log.** On slidev-addon-stage rc.10 the detector logs its collision with the names the stage's own lhcb detector gives (`emitEvent`): `start` when its `pulse` collision starts (world `at`), `cross` and `crossing` at the crossing's world time, `bloom` when the debris front first lights a grain past the vertex (the nearest of RICH1 on: crossing + (its distance along the beam − 0.3) / `light`), `cascade` at the cascade's first front, `let-go` when its step goes to 0 while shown. `slidev-stage-record --events` writes them with their frames; `visuals render` reads them. An older stage has no `emitEvent`: nothing is logged, nothing else changes.

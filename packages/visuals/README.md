@@ -344,11 +344,20 @@ export PATH=~/micromamba/envs/outreach_talks/bin:$PATH
 cd packages/visuals
 node bin/visuals.mjs list                  # versions, data cached, inputs present
 node bin/visuals.mjs inputs globe          # fetch and check the public inputs
-node bin/visuals.mjs check globe           # bake twice: the same bytes, as pinned?
+node bin/visuals.mjs check globe           # the shader lint, then bake twice: the same bytes, as pinned?
+node bin/visuals.mjs check --shaders       # the shader lint alone, every unit
 pnpm preview:dev                           # the preview deck, live reload (every visual, every preset)
 node bin/visuals.mjs shot globe --gl d3d12 # build the preview and photograph globe's presets on the GPU
 node bin/visuals.mjs diff globe            # against golden/
 ```
+
+**The shader lint.** `visuals check ID` first reads the unit's own `.js`, `.mjs` and shader files
+(`golden/` and `input/` aside) for GLSL `pow(x, y)` whose `x` is not wrapped whole in `max(…, 0.0)`,
+`abs(…)` or `clamp(…)` (a non-negative number passes): pow of a negative base is undefined in GLSL, NaN on
+some drivers. Each finding is a `SHADER` line with its file and line, and fails the check; the bake or the
+shots still run. Wrap the base, even one that is at or over 0 by the maths (`1.0 - dot(n, v)` goes below 0
+by a rounding): `max` gives the same value for every base at or over 0. `visuals check --shaders [ID…]` runs
+the lint alone (every unit with no ID). Comments and JS's `Math.pow` are not read.
 
 A new version:
 

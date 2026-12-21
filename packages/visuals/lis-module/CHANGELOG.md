@@ -1,5 +1,9 @@
 # lis-module
 
+## 1.2.1 (21 Dec 2026)
+
+- Every `pow()` in its shaders takes `max(…, 0.0)` of its base (the gamma step's colour, the thinning's `uThin`): pow of a negative base is undefined in GLSL, and a deck's negative gain could give NaN on some drivers. The same pixels for every base at or over 0; nothing is re-baked: the data stay 1.2.0's files, which `bake.outputs` now names. The Scienced export's three pins are taken again: the export carries the version (1.2.1), nothing else in it moved.
+
 ## 1.2.0 (14 Dec 2026)
 
 The owner gave the module's STEP file on 14 Dec, the day 1.1.0 was tagged.

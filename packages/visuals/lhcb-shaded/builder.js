@@ -77,7 +77,7 @@ varying vec3 vColor; varying float vAlpha;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = (1.0 - smoothstep(0.04, 0.5, d)) * vAlpha;
-  gl_FragColor = vec4(pow(vColor * a, vec3(2.2)), 1.0);
+  gl_FragColor = vec4(pow(max(vColor * a, 0.0), vec3(2.2)), 1.0);
 }`
 
 export function material(vertexShader, uniforms) {
@@ -195,7 +195,7 @@ void main() {
     // person) is then larger and a little brighter, so the focus picture and its balance are the same on every
     // tier (a grain's light is its area times alpha^2.2: 0.6 + 2.2 · 0.18 = 1). At tier 0 uThin is 1. Steps 1
     // and 2 are thinned as in 1.0.0, without it.
-    a *= mix(1.0, pow(uThin, 0.18), uFocus); fsize *= mix(1.0, pow(uThin, 0.3), uFocus);
+    a *= mix(1.0, pow(max(uThin, 0.0), 0.18), uFocus); fsize *= mix(1.0, pow(max(uThin, 0.0), 0.3), uFocus);
   }   // the beam pipe (part 1) read as a stick when lit, then as a stray dash: not drawn; the VELO (0), its grains packed round the vertex, read as a white-hot blob: dimmed; the calorimeters and muon stations (7-9), spread over the widest walls, read as haze: doubled
   float size = uSize * (1.0 - 0.25 * edge) * fsize;
   if (uHitT < 1e8) {
@@ -237,7 +237,7 @@ void main() {
     if (tau > 0.0) {
       float g = exp(uCascR * tau), f = 0.35 * g, ph = 0.35 * (g - 1.0) / uCascR;
       float merged = smoothstep(1.0, 2.2, f);
-      float pulse = pow(0.5 + 0.5 * cos(6.2832 * ph), 12.0) * (1.0 - merged);
+      float pulse = pow(max(0.5 + 0.5 * cos(6.2832 * ph), 0.0), 12.0) * (1.0 - merged);
       float glow = merged;
       // a different few grains each crossing: hits of other collisions (fine, so no flash)
       float spark = merged * step(0.993, hash(aSeed * 57.0 + floor(uTime * 9.0)));
@@ -275,7 +275,7 @@ void main() {
   float since = uTime - uShowT, d = since / uSweep * uLen - vX;
   float passed = smoothstep(-0.4, 0.0, d), flash = passed * exp(-max(d, 0.0) * 0.9);
   float fade = uHideT > 1e8 ? 1.0 : 1.0 - smoothstep(0.0, 1.2, uTime - uHideT);
-  float k = uLine > 0.0 ? uLine : uFace + uRim * pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5);
+  float k = uLine > 0.0 ? uLine : uFace + uRim * pow(max(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0), 2.5);
   vec3 col = mix(uCol, uHot, 0.6 * flash);
   float a = k * passed + 0.3 * flash * (uLine > 0.0 ? 1.0 : 0.3);
   if (uCrossT < 1e8) {
@@ -289,12 +289,12 @@ void main() {
     if (tau > 0.0) {
       float g = exp(uCascR * tau), f = 0.35 * g, ph = 0.35 * (g - 1.0) / uCascR;
       float merged = smoothstep(1.0, 2.2, f);
-      float pulse = pow(0.5 + 0.5 * cos(6.2832 * ph), 12.0) * (1.0 - merged);
+      float pulse = pow(max(0.5 + 0.5 * cos(6.2832 * ph), 0.0), 12.0) * (1.0 - merged);
       col = mix(col, uHot, min(1.0, 0.45 * pulse + 0.1 * merged)); a *= 1.0 + 1.2 * pulse + 0.3 * merged;
     }
   }
   a *= fade;
-  gl_FragColor = vec4(pow(col, vec3(2.2)) * a, 1.0);
+  gl_FragColor = vec4(pow(max(col, 0.0), vec3(2.2)) * a, 1.0);
 }`
 
 function buildDetector(o, ctx) {

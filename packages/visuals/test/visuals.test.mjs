@@ -280,3 +280,25 @@ test('one Scienced checkout for every script: the same variable, default and pin
     for (const fr of Object.values(g.frames)) assert.equal(fr.scienced, SCIENCED_PIN, `${v.id}'s goldens were shot on the pinned Scienced`);
   }
 });
+
+test('shader lint flags pow of an unguarded base', async () => {
+  const { lintUnitShaders, powFindings, guarded } = await import('../lib/shader-lint.mjs');
+  const bad = lintUnitShaders(join(ROOT, 'test', 'fixtures', 'shader-lint', 'bad'));
+  assert.deepEqual(bad.map((x) => `${x.file}:${x.line} ${x.base}`), [
+    'builder.js:4 ${\'uK\'} - 0.5',
+    'shader.frag:5 vD',
+    'shader.frag:6 1.0 - max(dot(vColor, vColor), 0.0)',
+    'shader.frag:7 max(vD, 0.0) - 0.5',
+    'shader.frag:8 vColor * uGain',
+  ]);
+  assert.deepEqual(lintUnitShaders(join(ROOT, 'test', 'fixtures', 'shader-lint', 'good')), []);
+  assert.deepEqual(powFindings('pow(d, 2.)').map((x) => x.base), ['d']);
+  assert.deepEqual(powFindings('pow(max(d, 0.), 2.)'), []);
+  for (const b of ['max(d, 0.)', 'abs(d)', 'clamp(d, 0., 1.)', '2.0', '.5', '1e3']) assert.ok(guarded(b), b);
+  for (const b of ['-2.0', 'max(d, 0.) * k', 'hash(d)', 'd']) assert.ok(!guarded(b), b);
+});
+
+test('every stage unit and Scienced unit passes the shader lint (`visuals check`)', async () => {
+  const { lintUnitShaders, describe } = await import('../lib/shader-lint.mjs');
+  for (const v of [...loadVisuals(), ...loadVisuals(ROOT, { kind: 'scienced' })]) assert.deepEqual(lintUnitShaders(v.dir).map(describe), [], v.id);
+});

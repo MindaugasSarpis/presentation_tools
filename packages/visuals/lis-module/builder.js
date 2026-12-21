@@ -58,7 +58,7 @@ varying vec3 vColor; varying float vAlpha;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = (1.0 - smoothstep(0.22, 0.5, d)) * vAlpha;
-  gl_FragColor = vec4(pow(vColor * a, vec3(2.2)), 1.0);
+  gl_FragColor = vec4(pow(max(vColor * a, 0.0), vec3(2.2)), 1.0);
 }`
 
 // `turn`: the form's own slow swing about the vertical through `pivot`, the same for the module and its pulse
@@ -117,7 +117,7 @@ void main() {
   a *= mix(1.0, uFog.z, smoothstep(uFog.x, uFog.y, -mv.z));
   // fewer grains on a lower tier (every uThin-th): each larger and a little brighter, the same light in all
   // (a grain's light is its area times alpha^2.2: 0.6 + 2.2 · 0.18 = 1)
-  place(position, size * pow(uThin, 0.3), a * fade * pow(uThin, 0.18), col, aSeed);
+  place(position, size * pow(max(uThin, 0.0), 0.3), a * fade * pow(max(uThin, 0.0), 0.18), col, aSeed);
 }`
 
 function buildLisModule(o, ctx) {

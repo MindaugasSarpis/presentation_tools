@@ -1,5 +1,9 @@
 # pentaquark
 
+## 1.1.1 (21 Dec 2026)
+
+- The sparks' `pow(hash(…), 4.0)` takes `max(…, 0.0)` of its base: the library's shader lint (`visuals check`) asks it of every pow. The same pixels.
+
 ## 1.1.0 (15 Dec 2026)
 
 For LPPM's cover (Home, for the owner, 15 Dec: "a stronger opening image from the same pentaquark: gathering out of a cloud, the camera coming in"; the owner earlier: "Cover slide much more spectacular", "can we also make it better resolved? the blurry points I don't like"). The same particle: the quarks' places and motion, the gluons' curl, the sea and the colours are 1.0.0's (Tokyo's).

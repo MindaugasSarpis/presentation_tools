@@ -1,6 +1,6 @@
 {
   "id": "pentaquark",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "title": "A pentaquark in grains: five quarks in colour, gluon strings, the sea and the skin; it gathers out of a cloud (the cover form)",
   "builders": [
     "pentaquark-colour"
