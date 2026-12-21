@@ -1,5 +1,9 @@
 # pentaquark-interiors
 
+## 2.0.1 (21 Dec 2026)
+
+- Every `pow()` in its shaders takes `max(…, 0.0)` of its base (the wave, the bunch's tail, the gamma step's colour): pow of a negative base is undefined in GLSL, and a deck's negative gain could give NaN on some drivers. The same pixels for every base at or over 0.
+
 ## 2.0.0 (15 Dec 2026)
 
 The three pictures told apart at a glance (LPPM's results slide; the owner on Tokyo's: "molecule rotating around eachother indicate some interaction in the middle, the other ones the shell is too static"). Tokyo's forms redrawn in the vocabulary of the cover's pentaquark (`pentaquark` 1.0.0): a quark is a ball of grains with a hot core, a gluon a curl with light running along it, the sea's pairs on the gluons, a skin. What differs is where the quarks are, what binds what, and how large the thing is.

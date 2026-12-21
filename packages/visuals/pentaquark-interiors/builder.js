@@ -78,7 +78,7 @@ void main() {
   } else if (aKind < 1.5) {
     // a gluon: a curl of grains from ball to ball, a wave of light along it
     p = gluon(ia, ib, aT, aP.y) + aOff * 0.012;
-    float wave = 0.55 + 0.45 * pow(0.5 + 0.5 * sin(6.2832 * aT * 1.5 - uTime * 2.4 + aA * 1.3), 3.0);
+    float wave = 0.55 + 0.45 * pow(max(0.5 + 0.5 * sin(6.2832 * aT * 1.5 - uTime * 2.4 + aA * 1.3), 0.0), 3.0);
     color = mix(mix(uCol[ia], uCol[ib], aT), vec3(1.0), 0.5);
     alpha = uAlpha * aP.x * wave * smoothstep(0.0, 0.08, aT) * (1.0 - smoothstep(0.92, 1.0, aT));
     size = uSize * 0.62 * (0.8 + 0.4 * hash(aSeed * 13.0));
@@ -119,7 +119,7 @@ void main() {
     // what the two bodies exchange: bunches of grains that leave one skin, cross on a bowed path and enter the other,
     // over on one side and back on the other; and a thin stream along both ways
     float bunch = aT;
-    float ph = mix(hash(aSeed * 7.0), (floor(hash(aSeed * 11.0) * 3.0) + (aB > 0.0 ? 0.0 : 0.5)) / 3.0 - 0.07 * pow(hash(aSeed * 5.3), 2.0), bunch);   // a bunch has a head and a short tail
+    float ph = mix(hash(aSeed * 7.0), (floor(hash(aSeed * 11.0) * 3.0) + (aB > 0.0 ? 0.0 : 0.5)) / 3.0 - 0.07 * pow(max(hash(aSeed * 5.3), 0.0), 2.0), bunch);   // a bunch has a head and a short tail
     float tt = fract(ph + uTime * 0.17);
     float along = aB > 0.0 ? tt : 1.0 - tt;
     vec3 a = uEx0, b = uEx1;
@@ -157,7 +157,7 @@ varying vec3 vColor; varying float vAlpha; varying float vSoft;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = (1.0 - smoothstep(mix(${edge}, 0.04, vSoft), 0.5, d)) * vAlpha;
-  gl_FragColor = ${lin ? 'vec4(pow(vColor * a, vec3(2.2)), 1.0)' : 'vec4(vColor * a, a)'};
+  gl_FragColor = ${lin ? 'vec4(pow(max(vColor * a, 0.0), vec3(2.2)), 1.0)' : 'vec4(vColor * a, a)'};
 }`
 const inBall = () => { for (;;) { const v = [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1]; if (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] <= 1) return v } }
 const onSphere = () => { const z = 2 * Math.random() - 1, ph = Math.random() * Math.PI * 2, q = Math.sqrt(1 - z * z); return [q * Math.cos(ph), z, q * Math.sin(ph)] }

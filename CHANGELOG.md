@@ -8,6 +8,10 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
 
 ## Unreleased (for rc.10)
 
+- **`slidev-videos pull` keeps a newer local plate.** A plate (a `generated` entry) whose local file differs from the release's is kept, with a line saying why, when it is the take the talk's `videos/plates.json` records (its size) or was written after the release's asset was uploaded (gh's `updatedAt`); `--force` takes the release's. `pull --no-plates` leaves the plates alone and pulls the clips only. LPPM's second worktree ran `videos:pull` to get its clips local and it replaced the plates just recorded with the release's (the LPPM harvest's T5, the toolkit half; `pnpm talk open --lane` is the talk CLI's).
+
+- **`slidev-stage-check` warns `unused-type`**: a type the deck's own `setup/` registers (`registerBuilder`) that no station's object uses and no slide or page names as a type (`type: <t>`, `type="<t>"`). An addon's types are not counted. LPPM installed eight such types on every load (`kgrains.js`'s seven and `pentaquark.js`'s `kpentaquark`); the check names those eight there, and six in MasterTalk (`histogram`, `pairs`, `streams`, `ghost`, `quintet`, `spark`). A warning: the exit code is unchanged.
+
 - **The model-name check reads messages from its own landing on** (`scripts/model-names.json` `messagesSince`). A commit committed before 16 Dec 2026 23:55 (+02:00) is not read, so merging the v1 line into `main` does not fail on messages that only a force-push could change. Tracked files are read as before.
 
 - **`slidev-videos queue`, the render slot as a queue** (`feat/render-queue`).

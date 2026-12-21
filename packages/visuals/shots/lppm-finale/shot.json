@@ -4,8 +4,8 @@
   "title": "Out of a SciFi module to LHCb, the crossing in slow motion on a boom, up to the LHC and FCC rings",
   "source": "6ec82ed901790a45763ad2b2c6ad1454b3bf12c1648cb0a117959ae8086d2bec",
   "units": {
-    "lhcb": "lhcb-shaded@1.1.1",
-    "module": "lis-module@1.2.0",
+    "lhcb": "lhcb-shaded@1.1.2",
+    "module": "lis-module@1.2.1",
     "rings": "lhc-fcc-rings@1.0.1"
   },
   "length": 49.36,

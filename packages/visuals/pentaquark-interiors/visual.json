@@ -1,6 +1,6 @@
 {
   "id": "pentaquark-interiors",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "title": "Three pictures of a pentaquark's inside, told apart at a glance: molecule, compact, hadroquarkonium",
   "builders": [
     "pentaquark-interior"

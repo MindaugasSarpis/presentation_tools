@@ -248,3 +248,37 @@ test('addonTypes: by name (slidev-addon-<name> too), by path; a missing addon or
     assert.deepEqual(addonTypes(dir, 'visuals').from, { globe: 'slidev-addon-visuals', 'hex-board': 'slidev-addon-visuals' });   // one addon written as a word
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---- D1: a type the deck registers and nothing uses ------------------------------------------
+// LPPM installed kgrains.js's seven types and pentaquark.js's kpentaquark on every load; no station used any of them
+test('unused-type names a registered type no station uses', () => {
+  const dir = deckDir(['visuals']);
+  try {
+    mkdirSync(join(dir, 'setup'));
+    writeFileSync(join(dir, 'setup/main.ts'), [
+      "import { registerBuilder } from 'slidev-addon-stage'",
+      "registerBuilder('lineup', buildLineup, { fields: ['pos'] })",
+      "registerBuilder('khistogram', () => ({}))",
+      "registerBuilder('kpentaquark', buildPentaquark)",
+      "registerBuilder('quintet', buildQuintet)",
+    ].join('\n'));
+    writeFileSync(join(dir, 'public/data/space.json'), JSON.stringify({ stations: [{ id: 'home', pos: [0, 0, 0], look: { dist: 9 }, objects: [
+      { type: 'lineup', pos: [0, 0, 0] }, { type: 'globe', pos: [0, 0, 0], arcs: [] },
+    ] }] }));
+    // a slide that names a type (an object a component puts up) uses it
+    writeFileSync(join(dir, 'deck.md'), `---\naddons:\n  - visuals\nstage:\n  space: data/space.json\n---\n\n# one\n\n---\n\n<MyForm :object="{ type: 'quintet', pos: [0, 0, 0] }" />\n`);
+    const { code, r } = runJson([dir]);
+    const w = r.problems.filter((p) => p.code === 'unused-type');
+    // khistogram and kpentaquark: registered, on no station and named by no slide; the addon's hex-board, unused too, is not the deck's own
+    assert.deepEqual(w.map((p) => p.msg.match(/type ([\w-]+)/)[1]), ['khistogram', 'kpentaquark']);
+    assert.ok(w.every((p) => p.level === 'warning'));
+    assert.match(w[0].msg, /the deck's setup\/ registers type khistogram and no station's object or slide uses it/);
+    assert.equal(code, 0);   // a warning, not a failure
+    // the same through checkStage: only deckRegistered is read
+    const space = { stations: [{ id: 'a', pos: [0, 0, 0], look: { dist: 9 }, objects: [{ type: 'lineup' }] }] };
+    assert.deepEqual(warned(checkStage({ space, deck: '# a\n', deckOwn: { lineup: ['pos'], extra: ['pos'] }, deckRegistered: ['lineup'] }), 'unused-type'), []);
+    assert.equal(warned(checkStage({ space, deck: '# a\n', deckRegistered: ['lineup', 'k-grains'] }), 'unused-type').length, 1);
+    assert.deepEqual(warned(checkStage({ space, deck: '<X type="k-grains" />\n', deckRegistered: ['k-grains'] }), 'unused-type'), []);
+    assert.equal(warned(checkStage({ space, deck: '<X type="k-grains-2" />\n', deckRegistered: ['k-grains'] }), 'unused-type').length, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

@@ -15,7 +15,11 @@
 //                                     under this version's names (a new version: bump first)
 //   visuals check ID                  bake twice; exit 0 only if both runs give the same bytes and
 //                                     those match the pins. A scene core: shoot it twice; exit 0 only if
-//                                     the two runs give the same pixels and match its golden/
+//                                     the two runs give the same pixels and match its golden/. First, for
+//                                     every unit, the shader lint (lib/shader-lint.mjs): a pow(x, …) in its
+//                                     own .js, .mjs or shader files whose x is not wrapped in max(…, 0.0),
+//                                     abs(…) or clamp(…) fails the check (pow of a negative base is undefined)
+//   visuals check --shaders [ID…]     the shader lint alone (no bake, no shots); every unit with no ID
 //   visuals preview [--tier N]        write preview/slides.md and preview/public/data/space.json:
 //                                     a station per visual, a slide per camera preset
 //   visuals shot [ID…] [--gl B] [--out DIR] [--dev] [--tier N] [--probe]
@@ -96,6 +100,7 @@ import { poseOf } from '../lib/pose.mjs';
 import { ensure } from '../lib/data.mjs';
 import { resolve as resolveScene } from '../lib/engine/scene.js';
 import { labelsOf, labelBoxes, hasLabels } from '../lib/engine/labels.js';
+import { lintUnitShaders, describe as describePow } from '../lib/shader-lint.mjs';
 
 const LOCK = '/tmp/slidev-stage-shots.lock';
 const ENV_BIN = join(homedir(), 'micromamba', 'envs', 'outreach_talks', 'bin');
@@ -117,7 +122,7 @@ const SPACING = 200;   // world units between the preview's stations
 
 // Arguments: `--name value` or `--name=value`; the flags below take no value; a bare `--` (pnpm
 // forwards one to scripts) is dropped.
-const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus', '--all', '--no-render', '--reviewed', '--calibrate', '--audio-only', '--no-compare', '--keep', '--fetch']);
+const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus', '--all', '--no-render', '--reviewed', '--calibrate', '--audio-only', '--no-compare', '--keep', '--fetch', '--shaders']);
 const argv = [];
 for (const a of process.argv.slice(2)) {
   if (a === '--') continue;
@@ -538,6 +543,14 @@ function diff(ids, from, maxMean, maxShare) {
   return bad;
 }
 
+// The shader lint of one unit, said line by line: the number of findings.
+function shaderLint(v) {
+  const found = lintUnitShaders(v.dir);
+  for (const x of found) say(`  SHADER ${v.id}/${describePow(x)}`);
+  if (found.length) say(`${v.id}@${v.version}: ${found.length} pow(…) with an unguarded base`);
+  return found.length;
+}
+
 // A scene core's check: two runs from scratch, each in a browser of its own, compared pixel for pixel, then
 // with the golden (its tolerances, the same renderer only). On llvmpipe two runs are byte for byte the same,
 // and must be. On a GPU (d3d12) the driver's rounding moves a few pixels, in different frames each run: mostly
@@ -637,13 +650,20 @@ if (MAIN) {
     rmSync(res.work, { recursive: true, force: true });
     process.exit(same || flag('--pin') ? 0 : 1);
   } else if (verb === 'check') {
-    const [id] = positional(); if (!id) fail('visuals check ID', 2);
+    if (flag('--shaders')) {
+      const ids = positional();
+      let n = 0;
+      for (const v of ids.length ? ids.map(byId) : everything) { const f = shaderLint(v); n += f; if (!f) say(`${v.id}@${v.version}: shaders ok`); }
+      process.exit(n ? 1 : 0);
+    }
+    const [id] = positional(); if (!id) fail('visuals check ID | visuals check --shaders [ID…]', 2);
     const v = byId(id);
+    const lint = shaderLint(v);   // reported first; the rest of the check still runs
     if (isCore(v)) {
       underLock();
-      process.exit(await checkCore(v, opt('--gl', process.env.SLIDEV_STAGE_GL)) ? 0 : 1);
+      process.exit(await checkCore(v, opt('--gl', process.env.SLIDEV_STAGE_GL)) && !lint ? 0 : 1);
     }
-    if (!v.bake?.cmd?.length) { say(`${id}@${v.version}: procedural, nothing to bake (its shots are its check: visuals shot ${id} && visuals diff ${id})`); process.exit(0); }
+    if (!v.bake?.cmd?.length) { say(`${id}@${v.version}: procedural, nothing to bake (its shots are its check: visuals shot ${id} && visuals diff ${id})`); process.exit(lint ? 1 : 0); }
     if (heavyBake(v)) underLock();
     let a, b;
     try { a = bakeOnce(v, { quiet: true }); b = bakeOnce(v, { quiet: true }); } catch (e) { fail(e.message); }
@@ -656,7 +676,7 @@ if (MAIN) {
     if (!compare(v, a.outputs)) ok = false;
     rmSync(a.work, { recursive: true, force: true }); rmSync(b.work, { recursive: true, force: true });
     say(ok ? `${id}@${v.version}: reproducible, and matches its pins` : `${id}@${v.version}: NOT reproducible or not as pinned`);
-    process.exit(ok ? 0 : 1);
+    process.exit(ok && !lint ? 0 : 1);
   } else if (verb === 'preview') {
     const index = writePreview();
     say(`preview: ${index.length} slides, ${visuals.length} stations → ${PREVIEW}/slides.md`);

@@ -421,6 +421,15 @@ problems were found, 2 for usage and setup errors (a bad flag, no
 version and the directory it runs from. rclone's `--progress` is passed only
 when stdout is a terminal.
 
+`pull` keeps a plate (a `generated` entry, the stage's recorded plates) whose
+local file is newer than the release's: the take the talk's
+`videos/plates.json` records (by its size), or a file written after the
+release's asset was uploaded. It says so (`~ 03-plate.mp4: kept, the local
+plate is newer than the release's: …`); `videos:publish --only <plate>` puts
+it on the release, `pull --force` takes the release's. `pull --no-plates`
+leaves every plate as it is and pulls the clips only (a second worktree of a
+talk that needs its clips local).
+
 `--prune` (on `publish`, `publish-hq`, `pull`, `pull-hq`) deletes what the
 whole manifest no longer lists: release assets for the publish commands, local
 files for the pull commands. It cannot be combined with `--only`, and it

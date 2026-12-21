@@ -1,6 +1,6 @@
 {
   "id": "lis-module",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "title": "The end of a LHCb SciFi module: fibre mats, cold box and the light injection system, as grains",
   "builders": [
     "lis-module",
@@ -37,8 +37,8 @@
     "seed": 7,
     "note": "Two stages. FreeCAD tessellates each of the CAD's parts to within 0.4 mm (7 236 parts, about 6.5 million triangles, 6.2 million once welded); bake/sample.py welds each part's triangles, finds its feature edges (two faces whose normals differ by more than 32 degrees, or a face's open side), throws three times too many candidates on the faces and drops the nearest of same-part neighbours until each group's count is left (an even spread, every grain on a triangle, the parts' weights kept), and lays grains evenly along the feature edges. 296 000 grains with their faces' own normals. A failed stage ends the bake with a non-zero status (freecadcmd by itself would exit 0). 1.1.0 refined the published 1.0.0 grains instead (bake/refine.py at visuals-v0.3.0), for want of the STEP file. Positions are rounded to whole millimetres before they are written (the precision of the grains public since 2 Dec 2026); the builder's `dither` spreads a face's grain within its face's plane as it draws.",
     "outputs": {
-      "lis-module.bin": "lis-module-{version}.bin",
-      "lis-module.shape.bin": "lis-module-{version}.shape.bin"
+      "lis-module.bin": "lis-module-1.2.0.bin",
+      "lis-module.shape.bin": "lis-module-1.2.0.shape.bin"
     }
   },
   "data": {
@@ -381,9 +381,9 @@
       ],
       "credits": "Grains of the end of a LHCb SciFi tracker module, sampled from its CAD model (LHCb SciFi). Made with slidev-addon-visuals.",
       "sha256": {
-        "points-dark": "2eb5ec7e636b846d320d26d0cc6e029dc61f4090247fc6c27c4210b25d410bae",
-        "instanced-dark": "95703b3dc9d33dc2276e50dcbbc5421f5cd4bcccaf702619f772b5f4f9dc7d32",
-        "points-light": "2abf1150e5ad3bebc2331f6acbb2b0db4da1102290d8df2f9dcd64225856371f"
+        "points-dark": "a3b26e3681fad56231f1e6e8639d8769ba976179a68adc70a3017ac6fbf69190",
+        "instanced-dark": "26f4dcf044a85144a15fde99686b9e7c20432b4ec67be2f8ae0d97e5d1ef1053",
+        "points-light": "5a217b975b65dc8e3cac123259d52cdd75cece77ad7e188b2c229eafeb598031"
       }
     }
   },
