@@ -399,7 +399,9 @@ def test_a_command_that_cannot_be_given_to_popen_fails_its_job_only(q, capsys):
 def test_old_and_pre_boot_queued_jobs_expire_when_a_worker_starts(q, capsys):
     q.mkdirs()
     now = time.time()
-    for jid, age in (("stale", 13 * 3600), ("fresh", 60)):
+    # "fresh" is submitted now: a CI runner may have booted less than a minute ago, and the worker below reads the
+    # real boot time
+    for jid, age in (("stale", 13 * 3600), ("fresh", 0)):
         q.put({"id": jid, "name": jid, "state": "queued", "priority": 3, "cmd": ["true"], "cwd": "/",
                "env": {}, "submitted_ns": int((now - age) * 1e9)})
     with q.state_lock():
