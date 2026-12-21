@@ -6,7 +6,11 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
-## Unreleased (for rc.10)
+## 1.0.0-rc.10 — 2026-12-21
+
+slidev-videos 1.0.0-rc.10 · slidev-addon-stage 1.0.0-rc.10 · slidev-addon-videos 1.0.0-rc.10 · slidev-addon-explain3d 1.0.0-rc.10
+
+The packages' versions read 1.0.0-rc.10; at the rc.8 and rc.9 tags they still read 1.0.0-rc.7.
 
 - **The sound's state, where the presenter sees it** (stage, `stage/sound-status.js`; LPPM, 21 Dec 2026: at the talk the clips sounded and the music did not, and nothing on any screen said so). The music reports what it does (`createMusic`'s `report`: playing with its track and level, refused for want of a press, held, paused). The audience's window sends it over `slidev-stage:sound`; the presenter's window shows it as one line, with the effects' context when held and the output; the audience's window shows "Click once to enable sound" while the music is refused. Not under the recorder or in print. Venue scenario `music-refused-shown` (also in the WebKit job).
 - **What plays follows an output change** (stage). `setSinkId('')` on each playing media element that has it; the music's element without it (Safari) is loaded again and plays on from its time. Up to rc.10 only the effects' context followed (`followOutput`). `music-follows-output` checks it.
