@@ -15,6 +15,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { planShot, ShotError } from './plan.mjs'
 import { planAudio } from './audio.mjs'
 import { warpPng } from './warp.mjs'
+import { decodePng, samePixels } from '../png.mjs'
 import { expandShotRecipes } from '../engine/recipes.mjs'
 
 const SCHEMA = JSON.parse(readFileSync(new URL('../engine/shot.schema.json', import.meta.url), 'utf8'))
@@ -97,7 +98,9 @@ export function checkShot(res) {
   const files = {}
   for (const [f, b] of Object.entries(shotFiles(res))) {
     const p = join(res.shot.dir, f)
-    files[f] = !existsSync(p) ? 'missing' : readFileSync(p).equals(b) ? 'same' : 'differs'
+    // a PNG by its pixels: zlib's bytes differ between Node versions (CI's 22, a workstation's 24) for the same image
+    const same = (have) => have.equals(b) || (f.endsWith('.png') && (() => { try { return samePixels(decodePng(have), decodePng(b)) } catch { return false } })())
+    files[f] = !existsSync(p) ? 'missing' : same(readFileSync(p)) ? 'same' : 'differs'
   }
   return { ok: Object.values(files).every((x) => x === 'same'), files }
 }
