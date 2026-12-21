@@ -280,3 +280,53 @@ test('one Scienced checkout for every script: the same variable, default and pin
     for (const fr of Object.values(g.frames)) assert.equal(fr.scienced, SCIENCED_PIN, `${v.id}'s goldens were shot on the pinned Scienced`);
   }
 });
+
+// L8 (LPPM harvest): <AtClipEnd lead> hears the player's media events, as a fake media element sends them
+const fakeMedia = (duration) => {
+  const ls = new Map()
+  return {
+    currentTime: 0, duration, ended: false,
+    addEventListener(t, fn, capture) { assert.equal(capture, true, 'captured on the way down: media events do not bubble'); (ls.get(t) ?? ls.set(t, new Set()).get(t)).add(fn) },
+    removeEventListener(t, fn) { ls.get(t)?.delete(fn) },
+    send(t, at) { if (at != null) this.currentTime = at; for (const fn of ls.get(t) || []) fn({ type: t, target: this }) },
+    get listening() { return [...ls.values()].reduce((n, s) => n + s.size, 0) },
+  }
+}
+
+test('AtClipEnd shows at duration minus lead, on the media\'s own events, and is reset on leave', async () => {
+  const { atClipEnd, watchClipEnd } = await import('../lib/clip-end.js')
+  const d = 12, lead = 4, m = fakeMedia(d)
+  let shown = false, shows = 0
+  const enter = () => { shown = false; return watchClipEnd(m, { lead: () => lead, show: () => { shown = true; shows++ } }) }
+  let off = enter()
+  m.send('timeupdate', d - lead - 0.1); assert.equal(shown, false)
+  m.send('timeupdate', d - lead + 0.1); assert.equal(shown, true)
+  m.send('timeupdate', d - 0.5); m.send('ended'); assert.equal(shows, 1, 'shown once')
+  off(); assert.equal(m.listening, 0, 'left: no listener stays')
+  // the slide entered again: hidden until the clip comes round to its end again
+  m.currentTime = 0; off = enter(); assert.equal(shown, false)
+  m.send('timeupdate', 3); assert.equal(shown, false)
+  m.ended = true; m.send('ended'); assert.equal(shown, true, 'ended shows whatever the time says')
+  off()
+  // no duration yet (metadata not in): never at its end before it has one
+  const n = fakeMedia(NaN); n.currentTime = 99
+  assert.equal(atClipEnd(n, 4), false); assert.equal(atClipEnd({ ...n, duration: 0 }, 4), false)
+  assert.equal(atClipEnd({ currentTime: 8, duration: 12, ended: false }, 4), true); assert.equal(atClipEnd(null, 4), false)
+  // another element's event on the page (no currentTime) is not the clip's
+  const page = fakeMedia(d); let other = false
+  page.currentTime = d   // the page's own fields are not read: only the event's target's
+  const fns = []
+  watchClipEnd({ addEventListener: (t, fn) => fns.push(fn), removeEventListener() {} }, { lead: 4, show: () => { other = true } })
+  for (const fn of fns) fn({ type: 'timeupdate', target: { ended: true } })
+  assert.equal(other, false)
+  for (const fn of fns) fn({ type: 'ended', target: page })
+  assert.equal(other, true)
+})
+
+test('AtClipEnd: no timer and no search for the <video>; LDFK\'s class and fade kept', () => {
+  const src = readFileSync(join(ROOT, 'components/AtClipEnd.vue'), 'utf8')
+  assert.match(src, /watchClipEnd\(page, \{ lead: \(\) => props\.lead/)
+  assert.ok(!/setInterval|querySelector\(/.test(src), 'no polling, no DOM search')
+  assert.match(src, /\['slide', 'presenter'\]\.includes\(\$renderContext\?\.value\) && !isPrintMode\?\.value/)
+  assert.match(src, /class="at-clip-end" :class="\{ on: shown \}"/)
+})

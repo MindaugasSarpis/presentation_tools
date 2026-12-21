@@ -282,6 +282,17 @@ Put `<VisualAfterClip>` before the `<VideoPlayer>`: until the hand-off it lays a
   happens and the clip holds its last frame. A clip that cannot load is handed over at once.
 - The clip comes back when the slide is entered again.
 
+**Words at a clip's end.** `<AtClipEnd :lead="4">…</AtClipEnd>` shows what it wraps once the slide's clip is within
+`lead` seconds (default 0.8) of its end, or has ended, and hides it again when the slide is left. It hears the
+player's `timeupdate` and `ended` (`lib/clip-end.js`), caught on the slide's page. A full-frame wrapper over the clip
+(z-index 26, a 1.2 s fade; `style="transition-delay: 2.5s"` holds one back). Off the live slide (the overview, print,
+the presenter's next-slide preview) it shows at once.
+
+```html
+<AtClipEnd :lead="4"><div class="lines">…</div></AtClipEnd>
+<AtClipEnd :lead="1.5" style="transition-delay: 2.5s"><div class="thanks">…</div></AtClipEnd>
+```
+
 **Upgrading:**
 
 1. Move the tag.
