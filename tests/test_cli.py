@@ -141,6 +141,30 @@ def test_venue_dry_run_names_the_variables(tmp_path, monkeypatch, capsys):
     assert "VITE_VIDEOS_LOCAL_FIRST=1 VIDEOS_VENUE_FILE=1 pnpm build:portable," in capsys.readouterr().out
 
 
+def test_venue_gives_pull_and_preflight_every_option_their_parsers_do(tmp_path, monkeypatch):
+    """venue calls pull and preflight with arguments of its own making: they must carry every option the commands'
+    parsers give them (rc.10: pull read --no-plates, venue's arguments had none, and every `pnpm venue` and
+    `pnpm talk ready` crashed)."""
+    root = make_talk(tmp_path)
+    seen = {}
+    def fake(name):
+        def f(args):
+            seen.setdefault(name, []).append(set(vars(args)))
+            return 0
+        return f
+    monkeypatch.setattr(pipeline, "cmd_pull", fake("pull"))
+    monkeypatch.setattr(pipeline, "cmd_preflight", fake("preflight"))
+    monkeypatch.setattr(pipeline, "_release_assets", lambda *a: (None, None))
+    monkeypatch.setattr(pipeline, "_probe_media", lambda src: None)
+    assert pipeline.main(["--project", str(root), "venue", "--dry-run"]) == 0       # venue's own (first)
+    pipeline.main(["--project", str(root), "pull"])                                  # the parser's (second)
+    pipeline.main(["--project", str(root), "preflight"])
+    for name in ("pull", "preflight"):
+        venue_keys, parser_keys = seen[name]
+        missing = parser_keys - venue_keys - {"func", "project", "json", "cmd", "command"}
+        assert not missing, f"venue's {name} arguments lack {sorted(missing)}"
+
+
 @pytest.mark.parametrize("head, warned", [
     ("", True),                                             # Slidev's default: the path router
     ("---\nrouterMode: history\n---\n", True),

@@ -3016,14 +3016,16 @@ def cmd_venue(args: argparse.Namespace) -> int:
     """
     if not args.skip_pull:
         print("=== venue: pull web tier (incl. inherited shared clips) ===")
+        # every option `pull` reads (tests/test_cli.py holds these to the parser's): rc.10 added --no-plates and venue
+        # crashed on it. The venue bundle wants the plates.
         rc = cmd_pull(argparse.Namespace(
-            only=None, force=False, dry_run=args.dry_run, prune=False, include_shared=True,
+            only=None, force=False, dry_run=args.dry_run, prune=False, yes=False, include_shared=True, no_plates=False,
         ))
         if rc != 0:
             return rc
 
     print("\n=== venue: preflight (metadata only; run videos:preflight for loudness) ===")
-    pf = cmd_preflight(argparse.Namespace(only=None, no_loudness=True, max_mbps=None, mode="local-first"))
+    pf = cmd_preflight(argparse.Namespace(only=None, no_loudness=True, max_mbps=None, mode="local-first", jobs=PREFLIGHT_JOBS))
     if pf != 0:
         print("WARNING: preflight flagged clips above. Bundle continues — fix or accept consciously.")
 

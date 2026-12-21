@@ -6,6 +6,10 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased (for rc.11)
+
+- **`slidev-videos venue` crashed on rc.10** (`AttributeError: 'Namespace' object has no attribute 'no_plates'`): it calls `pull` with arguments of its own, which lacked rc.10's `--no-plates`, so every `pnpm venue` and the `venue` step of `pnpm talk ready` failed (MasterTalk's ready on 21 Dec). Its `pull` and `preflight` arguments now carry every option, and a test holds them to the commands' parsers.
+
 ## 1.0.0-rc.10 — 2026-12-21
 
 slidev-videos 1.0.0-rc.10 · slidev-addon-stage 1.0.0-rc.10 · slidev-addon-videos 1.0.0-rc.10 · slidev-addon-explain3d 1.0.0-rc.10
