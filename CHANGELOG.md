@@ -27,6 +27,14 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
   allowlist of the submitter's environment plus `--env`/`--env-from-shell`;
   tokens, keys and secrets are never written. Stdlib only.
 
+- **`useStageLayer()` and `<NoWorld>` (stage, harvest E8).** `useStageLayer()` returns a read-only ref of
+  `html[data-stage-layer]` (`world`, `world-floor`, `plate`, `living`, `still`; `''` until the stage mounts), kept by
+  one `MutationObserver` for the page whichever copy of the package asks (`stage/stage-layer.js`). `<NoWorld>` renders
+  its slot only on `plate`, `living` or `still`, with no wrapper; `noWorld(layer)`, `WORLD_LAYERS` and
+  `NO_WORLD_LAYERS` say the same rule. All exported from the package; `<NoWorld>` also as a component a slide uses
+  without an import. LPPM watched the attribute with an observer of its own (`setup/motion.js`) and keyed `.dom-only`
+  on it in CSS.
+
 Three stage bugs that LPPM's audio and finale sessions found (16-17 Dec 2026, `talks/2026_12_21_LPPM/CLAUDE.md` and
 `scripts/starfire_lhcb.py` in the talks repo).
 

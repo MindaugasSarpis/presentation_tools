@@ -35,6 +35,7 @@ import { createWatchdog, WATCHDOG } from './stage/watchdog.js';
 import { createFrameGuard, GUARD } from './stage/guard.js';
 import { PICTURE_BLEND, LAYER_SAMPLES } from './stage/layers.js';
 import { claimRest, restClaimed } from './stage/rest.js';
+import { useStageLayer, NoWorld, noWorld, WORLD_LAYERS, NO_WORLD_LAYERS } from './stage/stage-layer.js';
 import { GRAIN_BUDGET, grainsOf, litGrains, slideSteps } from './stage/budget.js';
 import { GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry } from './stage/grains.js';
 import { setStageGate, whenGateOpen } from './stage/gate.js';
@@ -85,6 +86,7 @@ export {
   recordedOf, layerNow, slaveRate, createWatchdog, WATCHDOG, createFrameGuard, GUARD, PICTURE_BLEND, LAYER_SAMPLES, claimRest, restClaimed, GRAIN_BUDGET, grainsOf, litGrains, slideSteps,
   GRAIN_GLSL, GRAIN_FRAG, NEAR, grainMaterial, grainPoints, grainGeometry,
   setStageGate, whenGateOpen,
+  useStageLayer, NoWorld, noWorld, WORLD_LAYERS, NO_WORLD_LAYERS,
   samplePixels, sampleFrame, decodeDepth, loadDepth, placeInDepth, makeDepthGrains, scaleLaw, poseOf, poseCamera, viewScale, POINT_GLSL,
   TAKEOVER, isClip, placeAlongRays, buildTakeover, loadFrame,
 };
