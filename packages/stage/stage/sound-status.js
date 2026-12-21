@@ -17,6 +17,14 @@
 //   spec, and an element on the default sink ('') may or may not follow the system's default by itself. Not yet heard
 //   on the Mac over HDMI: the Shift+C check's tones are the test there. The music's element without setSinkId (Safari)
 //   is loaded again and plays on from where it was; a clip without it is left as it is (a reload would show).
+// - (rc.10, after LPPM) The audience's report says whether that window has had a press (`armed`, from
+//   navigator.userActivation; null where the browser does not say). The presenter's line says so in red from the cover
+//   on ("no press in the audience window yet"), and the audience's window shows the hint while a presenter's window is
+//   open (it asks every HEARTBEAT_MS) and no press has come: in the presenter view the presses go to the presenter's
+//   window and the music, played in the audience's, waited for a press that never came there. A deck run in one window
+//   shows no hint before its first press: that press is the presenter's. The player (slidev-addon-videos,
+//   components/video-dust/sound-owner.js) reads `armed` too: the presenter's window plays its clips muted while an armed
+//   audience window reports, so each clip is heard once, from the window the room sees.
 // `stage.sound.labels` words the line and the hint (STATUS_LABELS' keys, as the badge's); without them, the words of
 // the deck's language (`stage.sound.lang`, else `stage.check.lang`, `stage.lang`, the deck's `lang`): English or
 // Lithuanian.
@@ -33,6 +41,7 @@ export const STATUS_LABELS = {
   musicHeld: 'Music: held with the clip',
   musicPaused: 'Music: paused',
   musicNone: 'Music: none',
+  unarmed: 'No press in the audience window yet: click once there',
   effectsHeld: 'effects held until a press in the audience window',
   outputIs: 'output {name}',
   noAudience: 'Sound: no audience window',
@@ -45,6 +54,7 @@ export const STATUS_LABELS_LT = {
   musicHeld: 'Muzika: sustabdyta kartu su klipu',
   musicPaused: 'Muzika: sustabdyta',
   musicNone: 'Muzikos nėra',
+  unarmed: 'Projektoriaus lange dar nespustelėta: spustelėkite jame kartą',
   effectsHeld: 'efektai laukia paspaudimo projektoriaus lange',
   outputIs: 'išvestis {name}',
   noAudience: 'Garsas: projektoriaus langas neatsako',
@@ -53,14 +63,15 @@ const labelsOf = (labels, lang) => ({ ...STATUS_LABELS, ...(lang === 'lt' ? STAT
 const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''));
 const fileOf = (src) => String(src || '').split(/[?#]/)[0].split('/').pop();
 
-// The presenter's line for a report (pure). report: { music, track, level, effects, output, at }, null when no audience
-// window has reported; now: Date.now(). → { text, state }: state the music's, 'absent' when no audience window has
-// reported for STALE_MS
+// The presenter's line for a report (pure). report: { music, track, level, effects, output, armed, at }, null when no
+// audience window has reported; now: Date.now(). → { text, state }: state the music's, 'absent' when no audience window
+// has reported for STALE_MS, 'unarmed' when it has had no press and no music plays or is refused there
 export function statusText(report, labels = {}, now = Date.now(), lang) {
   const L = labelsOf(labels, lang);
   if (!report || now - (report.at || 0) > STALE_MS) return { text: L.noAudience, state: 'absent' };
-  const state = report.music || 'none';
-  const head = state === 'playing' ? fill(L.musicPlaying, { track: fileOf(report.track), level: Math.round((report.level ?? 1) * 100) })
+  let state = report.music || 'none';
+  if (report.armed === false && (state === 'none' || state === 'paused')) state = 'unarmed';
+  const head = state === 'unarmed' ? L.unarmed : state === 'playing' ? fill(L.musicPlaying, { track: fileOf(report.track), level: Math.round((report.level ?? 1) * 100) })
     : state === 'refused' ? L.musicRefused : state === 'held' ? L.musicHeld : state === 'paused' ? L.musicPaused : L.musicNone;
   const parts = [head];
   if (report.effects && report.effects !== 'running' && report.effects !== 'none') parts.push(L.effectsHeld);
@@ -105,7 +116,9 @@ export function followMedia(list, { reload = false } = {}) {
   return moved;
 }
 
-const S = () => shared('sound-status', () => ({ report: { music: 'none', track: null, level: null, effects: 'none', output: '', at: 0 }, installed: null, sinks: [] }));
+const S = () => shared('sound-status', () => ({ report: { music: 'none', track: null, level: null, effects: 'none', output: '', armed: null, at: 0 }, installed: null, sinks: [] }));
+// whether a window has had a press (navigator.userActivation), null where the browser does not say
+export const armedIn = (win) => { const u = win?.navigator?.userActivation; return u ? !!u.hasBeenActive : null; };
 const musicOf = () => globalThis[Symbol.for('slidev-addon-stage/music')]?.m || null;
 const musicTracks = () => musicOf()?.tracks?.() || [];
 
@@ -129,7 +142,7 @@ export function installSoundStatus({ labels = {}, lang, isPresenter = () => fals
   if (s.installed) return s.installed.uninstall;
   const L = labelsOf(labels, lang);
   const quiet = () => !!win.__stageMaxDt || isPrint();
-  let channel = null, heard = null, line = null, hint = null, beat = 0, tick = 0;
+  let channel = null, heard = null, line = null, hint = null, beat = 0, tick = 0, presenterAt = 0;
   const doc = () => win.document;
   const el = (cls, css) => {
     const d = doc(); if (!d?.body) return null;
@@ -146,19 +159,23 @@ export function installSoundStatus({ labels = {}, lang, isPresenter = () => fals
     if (!audience()) return;
     const c = effectsContext(), cur = musicOf()?.current;
     s.report.effects = c ? c.state : 'none';
+    s.report.armed = armedIn(win);
     if (s.report.music === 'playing' && cur) s.report.level = cur.level;   // a fade's target, as the slide wrote it
     s.report.at = Date.now();
     try { channel?.postMessage({ type: 'report', report: { ...s.report } }); } catch { /* closed */ }
   };
   const drawHint = () => {
-    const want = audience() && !quiet() && s.report.music === 'refused';
+    // refused; or (a presenter's window open) no press here yet
+    const unarmed = armedIn(win) === false && presenterAt > 0 && Date.now() - presenterAt <= STALE_MS;
+    const want = audience() && !quiet() && (s.report.music === 'refused' || unarmed);
     if (!want) { if (hint) hint.style.display = 'none'; return; }
     if (!hint || !hint.isConnected) hint = el('stage-sound-hint', { left: '50%', bottom: '28px', transform: 'translateX(-50%)', padding: '8px 16px', borderRadius: '6px', background: 'rgba(0,0,0,0.78)', font: '600 18px/1.3 system-ui, sans-serif' });
     if (!hint) return;
     hint.textContent = L.enable;
     hint.style.display = '';
   };
-  const onPress = () => { if (hint) hint.style.display = 'none'; };
+  // a press: the hint goes, and the presenter hears at once that this window has had one
+  const onPress = () => { if (hint) hint.style.display = 'none'; send(); };
 
   // ---- the presenter's window: the line ----
   const drawLine = () => {
@@ -169,7 +186,7 @@ export function installSoundStatus({ labels = {}, lang, isPresenter = () => fals
     line.textContent = text;
     line.dataset.state = state;
     // red for what needs the presenter: the music refused, or no audience window; a deck or a part without music is not
-    line.style.background = state === 'refused' || state === 'absent' ? 'rgba(150,20,20,0.85)' : 'rgba(0,0,0,0.72)';
+    line.style.background = state === 'refused' || state === 'absent' || state === 'unarmed' ? 'rgba(150,20,20,0.85)' : 'rgba(0,0,0,0.72)';
     line.style.display = '';
   };
 
@@ -182,11 +199,13 @@ export function installSoundStatus({ labels = {}, lang, isPresenter = () => fals
     channel.onmessage = (m) => {
       const d = m.data;
       if (d?.type === 'report' && d.report) { heard = d.report; drawLine(); }
-      if (d?.type === 'ask') send();
+      if (d?.type === 'ask') { if (d.from === 'presenter') presenterAt = Date.now(); send(); drawHint(); }
     };
   } catch { /* no BroadcastChannel: the presenter's line says no audience window */ }
-  try { channel?.postMessage({ type: 'ask' }); } catch { /* closed */ }
-  beat = setInterval(() => { send(); drawLine(); }, HEARTBEAT_MS);
+  const ask = () => { try { channel?.postMessage({ type: 'ask', ...(isPresenter() && !quiet() ? { from: 'presenter' } : {}) }); } catch { /* closed */ } };
+  ask();
+  // the presenter's window asks on every beat: the audience's knows it is there (its hint), and answers
+  beat = setInterval(() => { if (isPresenter()) ask(); send(); drawLine(); drawHint(); }, HEARTBEAT_MS);
   tick = setTimeout(drawLine, 300);
   win.addEventListener?.('keydown', onPress, true); win.addEventListener?.('pointerdown', onPress, true);
 

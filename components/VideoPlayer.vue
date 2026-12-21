@@ -3,6 +3,7 @@
 import { ref } from 'vue'
 import { NAV_KEYS, navPress } from './video-dust/advance.js'
 import { videoHasBuffer, BUFFERING_ATTR, SETTLE_CAP_MS, SUSPEND_HOLD_MS, clipSettled, pageSettled } from './video-dust/buffer.js'
+import { watchAudience } from './video-dust/sound-owner.js'
 
 // ---- session volume ---------------------------------------------------------
 // `+` / `-` set a presenter-chosen level that sticks for every later clip in
@@ -23,6 +24,16 @@ function readStoredVolume() {
 function setSessionVolume(v) {
   sessionVolume.value = v
   try { localStorage.setItem(VOLUME_KEY, String(v)) } catch {}
+}
+
+// ---- one window owns the clips' sound (video-dust/sound-owner.js) -----------------
+// In the presenter's window: true while an armed audience window reports (the stage's sound status); its clips then
+// play muted. One watcher a page, made by the first player in the presenter's window.
+const audienceHasSound = ref(false)
+let audienceWatch = null
+function watchAudienceOnce() {
+  if (audienceWatch || typeof window === 'undefined') return
+  audienceWatch = watchAudience({ win: window, onChange: (o) => { audienceHasSound.value = o } })
 }
 
 // ---- the last navigation gesture ----------------------------------------------
@@ -402,7 +413,7 @@ async function enter() {
   if (!v || status.value === 'error') return
   announce('cover', { covered: true, src: props.src, fit: effFit.value })
   if (!props.autoplay) {
-    v.muted = props.muted
+    v.muted = soundMuted()
     v.volume = targetVolume()
     return
   }
@@ -410,7 +421,7 @@ async function enter() {
   v.muted = true
   v.play().then(() => {
     if (id !== run) return
-    if (!props.muted) v.muted = false
+    if (!soundMuted()) v.muted = false
     rampVolume(v, targetVolume(), AUDIO_IN_MS)
     pausedOnSound(v, () => id === run)
   }).catch((err) => { try { v.volume = targetVolume() } catch {} ; if (id === run && refused(err)) tapToPlay(v) })
@@ -515,12 +526,12 @@ function syncPlayback() {
     if (!props.autoplay) {
       // Manual start: the presenter's click on the controls is the gesture,
       // so it may play with sound straight away.
-      video.muted = props.muted
+      video.muted = soundMuted()
       return
     }
     video.muted = true
     video.play().then(() => {
-      if (!props.muted) video.muted = false
+      if (!soundMuted()) video.muted = false
       pausedOnSound(video, () => isActive.value)
     }).catch((err) => { if (refused(err)) tapToPlay(video) })
   } else {
@@ -623,7 +634,7 @@ function stepVolume(video, dir) {
   cancelRamp()
   const next = clamp01(Math.round((from + dir * VOLUME_STEP) * 10) / 10)
   video.volume = next
-  if (dir > 0 && video.muted && !props.muted) video.muted = false
+  if (dir > 0 && video.muted && !soundMuted()) video.muted = false
   setSessionVolume(next)
   flashVolume(next)
 }
@@ -645,7 +656,7 @@ function onKey(e) {
   if (isUp) return stepVolume(video, +1)
   if (isDown) return stepVolume(video, -1)
   if (video.paused) {
-    video.muted = props.muted
+    video.muted = soundMuted()
     video.play().catch(() => {})
   } else {
     video.pause()
@@ -696,6 +707,18 @@ const { $page, $renderContext } = useSlideContext()
 // cannot decode (H.264 in Playwright's Chromium) printed as a blank box.
 const PRINTING = typeof location !== 'undefined' && (/[?&]print\b/.test(location.search) || !!document.documentElement?.classList.contains('print'))
 const isLive = computed(() => !PRINTING && ($renderContext.value === 'slide' || $renderContext.value === 'presenter'))
+// The presenter's window plays its clip muted while an armed audience window has the sound (LPPM, 21 Dec 2026: each
+// clip was heard twice, and the presenter's copy hid an audience window with no press). Its `+` / `-` and P still act.
+const presenterCopy = () => $renderContext.value === 'presenter' && !PRINTING
+const soundMuted = () => props.muted || (presenterCopy() && audienceHasSound.value)
+if (presenterCopy()) watchAudienceOnce()
+// the audience's window arming (or going) while this clip plays: muted at once, or its sound back (the presenter's
+// window has had the presses, so an unmute here is allowed)
+watch(audienceHasSound, () => {
+  const v = videoRef.value
+  if (!presenterCopy() || !v || v.paused || props.muted) return
+  v.muted = soundMuted()
+})
 
 // In print, PDF export and the overview the placeholder shows the clip's
 // first lit frame: the poster `slidev-videos frames` writes beside the strip

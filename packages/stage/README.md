@@ -1469,10 +1469,17 @@ installed in every window by the addon's `setup/main.ts`:
   The music's element without it (Safari) is loaded again and plays on from where it was, through the music's own
   play, so a refusal or a failed load is reported; a clip without it is left as it is. Whether Chrome on a Mac moves
   to an HDMI output plugged in mid-talk has not been heard yet: the `Shift+C` check's two tones are the test there.
+- the audience's report says whether that window has had a press (`armed`, from `navigator.userActivation`). With
+  none, the presenter's line reads `No press in the audience window yet: click once there` (red, `data-state="unarmed"`)
+  from the cover on, before any music is asked for, and the audience's window shows `Click once to enable sound` while
+  a presenter's window is open; a deck run in one window shows no hint, since its first press is the presenter's;
+- once an armed audience window reports, the presenter's window plays its clips muted (the player's
+  `components/video-dust/sound-owner.js`), so each clip is heard once, from the window the room sees. With no report
+  (no audience window, a browser that does not say, no press there yet) the presenter's clips keep their sound.
 
 Neither shows under the recorder or in print (a `@media print` rule, and a redraw on each route change).
 `stage.sound.labels` words them (`enable`, `musicPlaying`, `musicRefused`, `musicHeld`, `musicPaused`, `musicNone`,
-`effectsHeld`, `outputIs`, `noAudience`); without them, a Lithuanian deck gets Lithuanian words (`stage.sound.lang`,
+`effectsHeld`, `outputIs`, `noAudience`, `unarmed`); without them, a Lithuanian deck gets Lithuanian words (`stage.sound.lang`,
 else `stage.check.lang`, `stage.lang`, the deck's `lang`; `STATUS_LABELS_LT`).
 `SLIDEV_STAGE_AUTOPLAY=gesture` launches the toolkit's Chromium under Chrome's own rule
 (`--autoplay-policy=document-user-activation-required`) in place of `no-user-gesture-required`, so a tool can see a

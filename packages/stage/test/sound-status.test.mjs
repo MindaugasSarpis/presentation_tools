@@ -255,3 +255,47 @@ test('SLIDEV_STAGE_AUTOPLAY=gesture: Chrome\'s own rule in place of no-user-gest
   assert.ok(!g.includes('--autoplay-policy=no-user-gesture-required'));
   assert.ok(g.includes('--x') && g.includes('--mute-audio'));
 });
+
+// ---- after LPPM (rc.10): the audience window says whether it has had a press ----
+test('armed: the line says no press in the audience window yet, in red; music playing or refused says itself', () => {
+  const now = 1e6;
+  const u = statusText({ music: 'none', armed: false, at: now }, {}, now);
+  assert.equal(u.state, 'unarmed');
+  assert.equal(u.text, 'No press in the audience window yet: click once there');
+  assert.equal(statusText({ music: 'paused', armed: false, at: now }, {}, now).state, 'unarmed');
+  assert.equal(statusText({ music: 'refused', armed: false, at: now }, {}, now).state, 'refused', 'the refusal says it first');
+  assert.equal(statusText({ music: 'playing', track: 'a.m4a', level: 0.15, armed: false, at: now }, {}, now).state, 'playing', 'a browser that lets it play anyway');
+  assert.equal(statusText({ music: 'none', armed: null, at: now }, {}, now).state, 'none', 'a browser that does not say: as before');
+  assert.match(statusText({ music: 'none', armed: false, at: now }, {}, now, 'lt').text, /Projektoriaus lange dar nespustelėta/);
+  const pre = fakeWindow();
+  const off = installSoundStatus({ win: pre, isPresenter: () => true, mediaDevices: null });
+  const ch = new FakeChannel(SOUND_CHANNEL);
+  ch.postMessage({ type: 'report', report: { music: 'none', effects: 'running', output: '', armed: false, at: Date.now() } });
+  const line = pre.document.body.kids.find((e) => e.className === 'stage-sound-status');
+  assert.equal(line.dataset.state, 'unarmed');
+  assert.equal(line.style.background, 'rgba(150,20,20,0.85)');
+  ch.close(); off();
+});
+
+test('armed: the audience window reports it, shows the hint while a presenter window is open, and a press sends at once', () => {
+  let active = false;
+  const aud = fakeWindow();
+  aud.navigator = { userActivation: { get hasBeenActive() { return active; } } };
+  const pch = new FakeChannel(SOUND_CHANNEL), got = [];
+  pch.onmessage = (m) => got.push(m.data);
+  const off = installSoundStatus({ win: aud, isPresenter: () => false, mediaDevices: null });
+  reportMusic({ music: 'none', track: null });
+  assert.equal(got.filter((d) => d.type === 'report').at(-1).report.armed, false);
+  const hint = () => aud.document.body.kids.find((e) => e.className === 'stage-sound-hint');
+  assert.ok(!hint() || hint().style.display === 'none', 'one window, no presenter: no hint before the first press');
+  pch.postMessage({ type: 'ask', from: 'presenter' });
+  assert.ok(hint() && hint().style.display === '', 'a presenter window open and no press here: the hint');
+  assert.equal(hint().textContent, 'Click once to enable sound');
+  active = true; aud.press('pointerdown');
+  assert.equal(hint().style.display, 'none');
+  assert.equal(got.filter((d) => d.type === 'report').at(-1).report.armed, true, 'the press is reported at once');
+  pch.postMessage({ type: 'ask', from: 'presenter' });
+  assert.equal(hint().style.display, 'none', 'armed: the presenter\'s asks bring no hint back');
+  pch.close(); off();
+  reportMusic({ music: 'none' });
+});

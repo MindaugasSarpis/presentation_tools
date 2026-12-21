@@ -1803,6 +1803,44 @@ scenario('music-refused-shown', {}, async () => {
   } finally { await ctx.close() }
 })
 
+// LPPM, 21 Dec 2026 (after the talk): in the presenter view each clip played with sound in both windows, and the
+// presenter's copy hid an audience window that had had no press (its music refused, its clips paused on their sound).
+// The audience's report says whether it has had a press (`armed`); with none the presenter's line says so and the
+// audience's window shows the hint while the presenter's is open; once it has, the presenter's window plays its clip
+// muted (components/video-dust/sound-owner.js). navigator.userActivation stands in for the browser's record of a press,
+// as GESTURE_RULE does for its rule: to Chromium a page.evaluate is a gesture.
+const ACTIVATION_RULE = () => {
+  let active = false
+  for (const t of ['keydown', 'pointerdown', 'mousedown', 'touchstart']) addEventListener(t, () => { active = true }, true)
+  const ua = { get hasBeenActive() { return active }, get isActive() { return active } }
+  try { Object.defineProperty(Navigator.prototype, 'userActivation', { configurable: true, get: () => ua }) } catch { /* a browser without it */ }
+}
+scenario('clips-heard-once', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(GESTURE_RULE)
+  await ctx.addInitScript(ACTIVATION_RULE)
+  try {
+    const audience = await open(ctx, '/1'), presenter = await open(ctx, '/presenter/1')
+    const line = () => presenter.evaluate(() => { const l = document.querySelector('.stage-sound-status'); return l ? { state: l.dataset.state, text: l.textContent } : null })
+    const hint = () => audience.evaluate(() => { const h = document.querySelector('.stage-sound-hint'); return h && h.style.display !== 'none' ? h.textContent : null })
+    const clip = (page) => page.evaluate(() => { const v = [...document.querySelectorAll('video')].find((e) => /clip_venue\.webm/.test(e.currentSrc || '') && !e.paused && e.currentTime > 0); return v ? { muted: v.muted, t: v.currentTime } : null })
+    need(await until(async () => (await line())?.state === 'unarmed', 8000), `on the cover with no press in the audience window the presenter's line is ${JSON.stringify(await line())}, not unarmed`)
+    need(await until(hint, 8000), 'no hint in the audience window while the presenter\'s is open and no press came there')
+    await presenter.keyboard.press('ArrowDown'); await presenter.keyboard.press('ArrowDown')
+    need(await until(async () => (await slideNo(audience)) === 3, 8000), `the audience window is on slide ${await slideNo(audience)}, not 3`)
+    const before = await until(() => clip(presenter), 15000)
+    need(before, 'the presenter window\'s clip does not play')
+    need(before.muted === false, 'with no press in the audience window the presenter\'s clip was muted: the room would hear nothing')
+    await audience.keyboard.press('Shift')   // the one press: a full screen's
+    need(await until(async () => (await clip(presenter))?.muted === true, 6000), `after the press in the audience window the presenter's clip still sounds: ${JSON.stringify(await clip(presenter))}`)
+    need(await until(async () => (await clip(audience))?.muted === false, 8000), `the audience window's clip does not play with sound: ${JSON.stringify(await clip(audience))}`)
+    need(await until(async () => !(await hint()), 3000), 'the hint stayed after the press')
+    need(await until(async () => (await line())?.state === 'playing', 8000), `the presenter's line after the press: ${JSON.stringify(await line())}, not playing`)
+    console.log(`     clips-heard-once: presenter line "${(await line()).text}"`)
+    need(!audience.errors.length && !presenter.errors.length, `page errors: ${[...audience.errors, ...presenter.errors].join('; ')}`)
+  } finally { await ctx.close() }
+})
+
 // The headless tools on the takeover's slides (rc.7: with 'seamless' MasterTalk's slide came out black in
 // slidev-stage-shots, mean luma 2.7, while live it was right; 'world' was black too, the shot taken mid hand-over).
 // slidev-stage-shots of slides 9, 11 and 12 ('overlay', 'world', 'seamless'): each frame settled, and its mean luma
