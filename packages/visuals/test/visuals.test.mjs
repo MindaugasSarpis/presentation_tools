@@ -302,3 +302,76 @@ test('every stage unit and Scienced unit passes the shader lint (`visuals check`
   const { lintUnitShaders, describe } = await import('../lib/shader-lint.mjs');
   for (const v of [...loadVisuals(), ...loadVisuals(ROOT, { kind: 'scienced' })]) assert.deepEqual(lintUnitShaders(v.dir).map(describe), [], v.id);
 });
+
+// L8 (LPPM harvest): <AtClipEnd lead> hears the player's media events, as a fake media element sends them
+const fakeMedia = (duration) => {
+  const ls = new Map()
+  return {
+    currentTime: 0, duration, ended: false,
+    addEventListener(t, fn, capture) { assert.equal(capture, true, 'captured on the way down: media events do not bubble'); (ls.get(t) ?? ls.set(t, new Set()).get(t)).add(fn) },
+    removeEventListener(t, fn) { ls.get(t)?.delete(fn) },
+    send(t, at) { if (at != null) this.currentTime = at; for (const fn of ls.get(t) || []) fn({ type: t, target: this }) },
+    get listening() { return [...ls.values()].reduce((n, s) => n + s.size, 0) },
+  }
+}
+
+test('AtClipEnd shows at duration minus lead, on the media\'s own events, and is reset on leave', async () => {
+  const { atClipEnd, watchClipEnd } = await import('../lib/clip-end.js')
+  const d = 12, lead = 4, m = fakeMedia(d)
+  let shown = false, shows = 0
+  const enter = () => { shown = false; return watchClipEnd(m, { lead: () => lead, show: () => { shown = true; shows++ } }) }
+  let off = enter()
+  m.send('timeupdate', d - lead - 0.1); assert.equal(shown, false)
+  m.send('timeupdate', d - lead + 0.1); assert.equal(shown, true)
+  m.send('timeupdate', d - 0.5); m.send('ended'); assert.equal(shows, 1, 'shown once')
+  off(); assert.equal(m.listening, 0, 'left: no listener stays')
+  // the slide entered again: hidden until the clip comes round to its end again
+  m.currentTime = 0; off = enter(); assert.equal(shown, false)
+  m.send('timeupdate', 3); assert.equal(shown, false)
+  m.ended = true; m.send('ended'); assert.equal(shown, true, 'ended shows whatever the time says')
+  off()
+  // no duration yet (metadata not in): never at its end before it has one
+  const n = fakeMedia(NaN); n.currentTime = 99
+  assert.equal(atClipEnd(n, 4), false); assert.equal(atClipEnd({ ...n, duration: 0 }, 4), false)
+  assert.equal(atClipEnd({ currentTime: 8, duration: 12, ended: false }, 4), true); assert.equal(atClipEnd(null, 4), false)
+  // another element's event on the page (no currentTime) is not the clip's
+  const page = fakeMedia(d); let other = false
+  page.currentTime = d   // the page's own fields are not read: only the event's target's
+  const fns = []
+  watchClipEnd({ addEventListener: (t, fn) => fns.push(fn), removeEventListener() {} }, { lead: 4, show: () => { other = true } })
+  for (const fn of fns) fn({ type: 'timeupdate', target: { ended: true } })
+  assert.equal(other, false)
+  for (const fn of fns) fn({ type: 'ended', target: page })
+  assert.equal(other, true)
+})
+
+test('AtClipEnd: no timer and no search for the <video>; LDFK\'s class and fade kept', () => {
+  const src = readFileSync(join(ROOT, 'components/AtClipEnd.vue'), 'utf8')
+  assert.match(src, /watchClipEnd\(page, \{ lead: \(\) => props\.lead/)
+  assert.ok(!/setInterval|querySelector\(/.test(src), 'no polling, no DOM search')
+  assert.match(src, /\['slide', 'presenter'\]\.includes\(\$renderContext\?\.value\) && !isPrintMode\?\.value/)
+  assert.match(src, /class="at-clip-end" :class="\{ on: shown \}"/)
+})
+
+// L1 (LPPM harvest): <VisualAfterClip station="rings"> in place of a hand-written :origin="[1000, 0, 0]"
+test('VisualAfterClip resolves origin from station id', async () => {
+  const { stationOrigin, poseOf } = await import('../lib/pose.mjs')
+  const rings = visuals.find((x) => x.id === 'lhc-fcc-rings')
+  // LPPM's station as the stage's space.station('rings') gives it
+  const station = { id: 'rings', pos: [1000, 0, 0], objects: [{ type: 'lhc-fcc-rings', name: 'rings', pos: [0, 0, 0] }] }
+  assert.deepEqual(stationOrigin(station, rings.builders), [1000, 0, 0])
+  assert.deepEqual(poseOf(rings.presets.after, stationOrigin(station, rings.builders)), poseOf(rings.presets.after, [1000, 0, 0]))
+  // the object's own pos is added; the first object of one of the visual's types counts; another type's is not read
+  const team = { id: 'team', pos: [220, 0, 0], objects: [{ type: 'photo-panel', pos: [-2.07, 0, -16] }, { type: 'hex-board', pos: [1, 2, 3] }] }
+  assert.deepEqual(stationOrigin(team, ['hex-board']), [221, 2, 3])
+  assert.deepEqual(stationOrigin(team, ['globe']), [220, 0, 0], 'no object of the type: the station\'s pos')
+  assert.equal(stationOrigin(null, rings.builders), null, 'no such station (or a stage without space.station): the caller keeps :origin')
+  const src = readFileSync(join(ROOT, 'components/VisualAfterClip.vue'), 'utf8')
+  assert.match(src, /station: \{ type: String, default: '' \}/)
+  assert.match(src, /origin: \{ type: Array, default: \(\) => \[0, 0, 0\] \}/, ':origin still works')
+  assert.match(src, /originAt\(props\.visual, typeof api\.station === 'function' \? api\.station\(props\.station\) : null\)/)
+  assert.match(src, /presetPose\(props\.visual, props\.preset, originOf\(api\)\)/)
+  // the stage has no wake call (space.rest only rests): the cover event stays the lever
+  assert.match(src, /new CustomEvent\('slidev-videos:cover', \{ detail: \{ covered: false/)
+  assert.match(readFileSync(join(ROOT, 'lib/presets.js'), 'utf8'), /export function originAt\(visual, station\) \{\n  return stationOrigin\(station, MANIFESTS\.find\(\(m\) => m\.id === visual\)\?\.builders \|\| \[\]\)/)
+})

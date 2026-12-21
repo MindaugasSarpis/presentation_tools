@@ -1,13 +1,17 @@
 <script setup>
-// <VisualAfterClip visual="lhc-fcc-rings" preset="after" :origin="[1000, 0, 0]" :steps="{ rings: 2 }" />
+// <VisualAfterClip visual="lhc-fcc-rings" preset="after" station="rings" :steps="{ rings: 2 }" />
 // On a slide whose clip ends on a view the world can draw: as the clip ends, the live world takes the
 // picture over and goes on moving. The slide's own `space:` stands at the clip's last view (the visual's
 // preset for it), so the world, resting under the clip, already holds that frame. Then, at the clip's end:
-//   1. the camera takes the preset's `path`, in the deck's world (`origin`: the station's pos). A path
+//   1. the camera takes the preset's `path`, in the deck's world: at the visual's place at `station` (the station's
+//      pos, plus its object's of the visual's type; the stage's `space.station(id)`, rc.10), else at `origin`
+//      (`:origin="[1000, 0, 0]"`, as before, and for a stage older than rc.10). A path
 //      whose first two keys are both at 0 s starts at the second one at the speed the first gives it, so
 //      the picture does not stop between the clip's last frame and the live one;
 //   2. `steps` are set (the form's own motion);
-//   3. the world wakes (the stage rests under a clip that covers the slide: it is told the cover is off);
+//   3. the world wakes (the stage rests under a clip that covers the slide: it is told the cover is off). The
+//      stage has no call that wakes it: `space.rest` and <StageRest> (rc.9) only rest it, so the videos addon's
+//      cover event stays the lever, on every stage;
 //   4. the clip fades out over `fade` s (0.3: its last frame stands still over a picture that already moves).
 // Until then it lays a black ground between the world and the clip (put it BEFORE the <VideoPlayer> in the
 // slide), so nothing of the world shows through the clip's own fade-in. A clip that cannot play (a load
@@ -23,11 +27,12 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useIsSlideActive, useNav, useSlideContext } from '@slidev/client'
 import { setSteps } from 'slidev-addon-stage'
-import { presetPose } from '../lib/presets.js'
+import { originAt, presetPose } from '../lib/presets.js'
 
 const props = defineProps({
   visual: { type: String, required: true },
   preset: { type: String, default: 'after' },
+  station: { type: String, default: '' },   // the station the visual stands at; wins over `origin` where the stage knows it
   origin: { type: Array, default: () => [0, 0, 0] },
   steps: { type: Object, default: () => ({}) },
   fade: { type: Number, default: 0.3 },      // s: short. The clip's last frame stands still while the live picture already moves on, so a long cross-fade shows the two apart (1.6 s: a double image)
@@ -50,8 +55,17 @@ const stage = () => {
   if (!['world', 'world-floor'].includes(html.dataset.stageLayer)) return null
   return el.__space || null
 }
+let warned = false
+// where the visual stands: at its station, as the stage has it, else `origin`
+function originOf(api) {
+  if (!props.station) return props.origin
+  const at = originAt(props.visual, typeof api.station === 'function' ? api.station(props.station) : null)
+  if (at) return at
+  if (!warned) { warned = true; console.warn(`VisualAfterClip: no station "${props.station}" on the stage (or a stage before rc.10, without space.station): :origin is used`) }
+  return props.origin
+}
 function hand() {
-  const api = stage(), pose = presetPose(props.visual, props.preset, props.origin)
+  const api = stage(), pose = api && presetPose(props.visual, props.preset, originOf(api))
   if (!api || !pose) return false
   api.setPose({ ...pose, sway: 0, ambient: props.ambient, ...props.space }, { key: `after-clip:${$page?.value ?? ''}` })
   setSteps(props.steps)

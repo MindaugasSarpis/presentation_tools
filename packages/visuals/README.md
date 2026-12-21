@@ -271,16 +271,33 @@ steps: { rings: 1 }
 
 ```html
 <VideoPlayer src="lhcb_to_fcc2.mp4" muted :controls="false" />
-<VisualAfterClip visual="lhc-fcc-rings" preset="after" :origin="[1000, 0, 0]" :steps="{ rings: 2 }" />
+<VisualAfterClip visual="lhc-fcc-rings" preset="after" station="rings" :steps="{ rings: 2 }" />
 ```
 
 Put `<VisualAfterClip>` before the `<VideoPlayer>`: until the hand-off it lays a black ground under the clip.
+
+- **`station`** names the station the visual stands at; the preset is moved to its pos plus its object's (the stage's
+  `space.station(id)`, rc.10). `:origin="[1000, 0, 0]"` gives the place by hand, as before; on a stage older than
+  rc.10, or for a station the deck lacks, `origin` is used and the console says so once.
+- The world wakes by the videos addon's cover event (`covered: false`): the stage has no call that wakes it
+  (`space.rest` and `<StageRest>` only rest it).
 
 - **No clicks on that slide** (`clicks:`, v-click, `<StageSteps :clicks>`): on a click the stage gives the camera
   the slide's own `space:` again, and the picture would cut back to the clip's last view.
 - Where the world does not run (no WebGL, the stage's recorded and light modes, a plate standing in, print) nothing
   happens and the clip holds its last frame. A clip that cannot load is handed over at once.
 - The clip comes back when the slide is entered again.
+
+**Words at a clip's end.** `<AtClipEnd :lead="4">…</AtClipEnd>` shows what it wraps once the slide's clip is within
+`lead` seconds (default 0.8) of its end, or has ended, and hides it again when the slide is left. It hears the
+player's `timeupdate` and `ended` (`lib/clip-end.js`), caught on the slide's page. A full-frame wrapper over the clip
+(z-index 26, a 1.2 s fade; `style="transition-delay: 2.5s"` holds one back). Off the live slide (the overview, print,
+the presenter's next-slide preview) it shows at once.
+
+```html
+<AtClipEnd :lead="4"><div class="lines">…</div></AtClipEnd>
+<AtClipEnd :lead="1.5" style="transition-delay: 2.5s"><div class="thanks">…</div></AtClipEnd>
+```
 
 **Upgrading:**
 

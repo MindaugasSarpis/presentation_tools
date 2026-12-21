@@ -625,3 +625,67 @@ test('a stale plate index cannot fetch a plate under a clip or of another slide 
   assert.match(src, /const deckWorld = \(n\) => slideWorld\(nav\.slides\?\.value\?\.\[n - 1\]\?\.meta\?\.slide\?\.frontmatter\)/);
   assert.doesNotMatch(src, /if \(pagesRaf \|\| index\.value \|\|/);
 });
+
+// ---- the layer for a deck's own code (E8, LPPM harvest) -------------------------------------
+// LPPM read html[data-stage-layer] through a MutationObserver of its own (setup/motion.js) and keyed `.dom-only` on it
+test('useStageLayer follows html[data-stage-layer]', async () => {
+  const { useStageLayer, _resetStageLayer, WORLD_LAYERS, NO_WORLD_LAYERS, noWorld } = await import('../stage/stage-layer.js');
+  assert.deepEqual(WORLD_LAYERS, ['world', 'world-floor']);
+  assert.deepEqual(NO_WORLD_LAYERS, ['plate', 'living', 'still']);
+  assert.deepEqual([...LAYERS].sort(), [...WORLD_LAYERS, ...NO_WORLD_LAYERS].sort(), 'every layer is one or the other');
+  for (const l of ['', undefined, 'world', 'world-floor', 'elsewhere']) assert.equal(noWorld(l), false, String(l));
+  const html = { dataset: {} }, observers = [];
+  const was = { document: globalThis.document, MutationObserver: globalThis.MutationObserver };
+  globalThis.document = { documentElement: html };
+  globalThis.MutationObserver = class { constructor(fn) { this.fn = fn; observers.push(this); } observe(el, o) { this.el = el; this.o = o; } disconnect() { this.off = true; } };
+  try {
+    _resetStageLayer();
+    const layer = useStageLayer();
+    assert.equal(layer.value, '', 'before the stage mounts: no layer');
+    assert.equal(useStageLayer(), layer, 'one ref for the page');
+    assert.equal(observers.length, 1, 'one observer for the page');
+    assert.equal(observers[0].el, html);
+    assert.deepEqual(observers[0].o, { attributes: true, attributeFilter: ['data-stage-layer'] });
+    for (const l of ['world', 'plate', 'living', 'world-floor', 'still']) { html.dataset.stageLayer = l; observers[0].fn(); assert.equal(layer.value, l); }
+    delete html.dataset.stageLayer; observers[0].fn(); assert.equal(layer.value, '');
+    const warn = console.warn; console.warn = () => {};
+    try { layer.value = 'world'; } finally { console.warn = warn; }
+    assert.equal(layer.value, '', 'read-only to the deck');
+    // a second copy of the package (Vite's pre-bundle beside the addon's source) reads the same ref
+    const other = await import('../stage/stage-layer.js?copy=2');
+    assert.equal(other.useStageLayer(), layer);
+    assert.equal(observers.length, 1);
+    // the attribute already set when the first call comes
+    _resetStageLayer(); assert.equal(observers[0].off, true);
+    html.dataset.stageLayer = 'plate';
+    assert.equal(useStageLayer().value, 'plate');
+  } finally {
+    _resetStageLayer();
+    globalThis.document = was.document; globalThis.MutationObserver = was.MutationObserver;
+  }
+});
+
+test('NoWorld renders only when the layer is plate, living or still', async () => {
+  const { NoWorld, _resetStageLayer } = await import('../stage/stage-layer.js');
+  const html = { dataset: {} }, observers = [];
+  const was = { document: globalThis.document, MutationObserver: globalThis.MutationObserver };
+  globalThis.document = { documentElement: html };
+  globalThis.MutationObserver = class { constructor(fn) { observers.push(fn); } observe() {} disconnect() {} };
+  try {
+    _resetStageLayer();
+    const render = NoWorld.setup({}, { slots: { default: () => ['the slide\'s own picture'] } });
+    const at = (l) => { if (l == null) delete html.dataset.stageLayer; else html.dataset.stageLayer = l; observers.at(-1)(); return render(); };
+    assert.equal(at(null), null, 'nothing before the stage says which');
+    for (const l of ['world', 'world-floor']) assert.equal(at(l), null, l);
+    for (const l of ['plate', 'living', 'still']) assert.deepEqual(at(l), ['the slide\'s own picture'], l);
+    assert.equal(NoWorld.setup({}, { slots: {} })(), undefined, 'no slot: nothing');
+  } finally {
+    _resetStageLayer();
+    globalThis.document = was.document; globalThis.MutationObserver = was.MutationObserver;
+  }
+  // a slide writes it without an import; the deck's script imports both from the package
+  const sfc = read('../components/NoWorld.vue');
+  assert.match(sfc, /import \{ useStageLayer, noWorld \} from '\.\.\/stage\/stage-layer\.js'/);
+  assert.match(sfc, /<template><slot v-if="noWorld\(layer\)" \/><\/template>/);
+  assert.match(read('../index.js'), /import \{ useStageLayer, NoWorld, noWorld, WORLD_LAYERS, NO_WORLD_LAYERS \} from '\.\/stage\/stage-layer\.js'/);
+});
