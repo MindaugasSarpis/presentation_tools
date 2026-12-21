@@ -3,12 +3,12 @@
 13 Dec 2026. Branch `feat/visual-library`, from `feat/engine-v1` (v1.0.0-rc.8 and
 one docs commit). The package is `packages/visuals` (`slidev-addon-visuals`).
 
-The owner, 13 Dec: "So I will try to improve the visuals on Fable, I then want
+The owner, 13 Dec: "So I will try to improve the visuals on [the design model], I then want
 all the visuals to be reproducible across the talks (I might end up putting
 some of them on scienced as explainers) so kind of versioned, reproducible,
 upgradable"; "also in tools make everything ready for good visuals, will just
-wait for fable tomorrow to actually render"; then, through Home: "want to keep
-rendering to the GPU, and fable should just do whatever needs to be done to
+wait for [the design model] tomorrow to actually render"; then, through Home: "want to keep
+rendering to the GPU, and [the design model] should just do whatever needs to be done to
 prepare the designs".
 
 What this spec covers:
@@ -20,8 +20,8 @@ What this spec covers:
 3. Rendering stays live on the GPU (WebGL, the stage). A **bake** prepares
    data: point sets, normals, geometry. It does not pre-render video. Plates
    and stills remain only the fallback for a machine without WebGL.
-4. The improvement work itself (Fable, 14 Dec) is not designed here. The
-   brief is `docs/visuals/fable-brief-2026-12-14.md`.
+4. The improvement work itself ([the design model], 14 Dec) is not designed here. The
+   brief is `docs/visuals/design-brief-2026-12-14.md`.
 
 ## 1. Inventory (13 Dec 2026)
 
@@ -365,7 +365,7 @@ one, edit this list and the code.
    follow once the looks settle.
 10. **The LHC / FCC ring scene is inventoried, not migrated.** It is the
     second customer (LPPM slide 14, after the LIS). Its pieces are Karjera's
-    `accel.js` and `accel_map.json`. Fable builds it as `lhc-fcc-rings` with
+    `accel.js` and `accel_map.json`. [the design model] builds it as `lhc-fcc-rings` with
     `visuals new` (§5), so its design is not fixed in advance. The hand-off
     from the clip's last frame can use the stage's takeover
     (`slidev-addon-stage/elements/takeover`, `<StageDepthGrains>`, which
@@ -393,7 +393,7 @@ one, edit this list and the code.
     preview still shows every visual.
 13. **Goldens are full-size PNGs** (1600×900, about 0.3–1.1 MB a frame;
     10.5 MB for the 16 frames of 1.0.0), committed, because they are what
-    the owner and Fable look at. A version replaces its visual's frames
+    the owner and [the design model] look at. A version replaces its visual's frames
     (git keeps the old ones).
 
 14. **A version that changes only its builder keeps its data files** (14 Dec, `lhcb-shaded` 1.1.0). Its `data`

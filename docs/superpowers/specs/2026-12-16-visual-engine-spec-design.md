@@ -465,7 +465,7 @@ Taken without the owner (AFK rule); to change one, edit here and the code.
 ## 13. Shots
 
 The owner, 16 Dec: "having a 3d scene set up, and then being able to change angles, level of detail, timing … hand
-over to an engine and keep claude as an orchestrator". The LPPM retrospective (`docs/visual-engine/retro-lppm.md`
+over to an engine and keep [the assistant] as an orchestrator". The LPPM retrospective (`docs/visual-engine/retro-lppm.md`
 §3, §4.1, §5.1) and the finale study (`docs/visual-engine/finale/finale-study.md` §3) give the why: the finale's
 6 h 17 min went to measuring a crossing from frame brightness, placing camera keys and a boom by hand round it, and
 re-taking an old deck at its old pin for each change. A shot is the spec of a recorded clip; `visuals render` makes
@@ -497,29 +497,31 @@ Three clocks, as the finale study names them: **T**, output seconds (frame / fps
 `elapsed`); the camera on T (`cameraRate: 1`). The warp is the stage's own rate keys: W(T) = ∫ rate, smoothstep
 between keys, worked out exactly (a smoothstep integrates to u³ − u⁴/2).
 
-The stage does not integrate exactly. Under the recorder the page's clock fires a frame every 16 ms, each adding
-16 ms × the rate at its own time (a right-hand sum), and capture i is taken at (i + 1) / fps with the rAFs up to it.
-Where the rate falls the sum lags the integral by about half a frame times the drop: 0.0073 world s from 1 to 1/12,
-which at 1/12 is 0.088 output s. That is the finale study's unexplained 0.09–0.11 s at the crossing (§1.4). The plan
-works each event out on that model (`lib/shot/warp.mjs` stageTime, stageFrame): `t` the exact inverse, `tStage` the
-stage frame that reaches it, `frame` the first output frame that shows it, `frameT` = frame / fps. An anchor is solved
-on the stage's clock too (`warp.solve: stage`, the default; `exact` for the integral): keys relative to the anchor are
-relative to the moment the stage shows it, as a builder's `setRate` from its own event is. At a slow rate that moment
-is ill-conditioned (a rAF of shift moves it up to ~0.1 s), so camera keys bind to the event's `tStage` and audio cues
-to its `frameT`, not to the anchor.
+The stage does not integrate exactly. Under the recorder (slidev-addon-stage rc.10) the world stands at 0 until the
+page has loaded, then steps once for each frame of the take by exactly 1/fps, adding 1/fps × the rate at the step's
+own time (a right-hand sum); frame i shows the world after i steps (index.json's `world0` is 0, its `lead` 0 for a
+slide the page's load opens). Where the rate falls the sum lags the integral by about half a step times the drop:
+0.0092 world s from 1 to 1/12 at 50 fps, 0.11 output s at 1/12. That is the finale study's unexplained 0.09–0.11 s at
+the crossing (§1.4; rc.9 stepped on Playwright's 16 ms frames and lagged as much). The plan works each event out on
+that model (`lib/shot/warp.mjs` stageTime, stageFrame): `t` the exact inverse, `tStage` the step that reaches it,
+`frame` the first output frame that shows it (the recorder's event log counts the same way), `frameT` = frame / fps.
+An anchor is solved on the stage's clock too (`warp.solve: stage`, the default; `exact` for the integral): keys
+relative to the anchor are relative to the moment the stage shows it, as a builder's `setRate` from its own event is.
+At a slow rate that moment is ill-conditioned (a step of shift moves it up to ~0.1 s), so camera keys bind to the
+event's `tStage` and audio cues to its `frameT` (the observed frame, when the log has it), not to the anchor.
 
-A slide the recorder opens on itself (a page load) has run 0.04 s before its first frame's own 1/fps (the recorder
-squares its clock to 100 ms after the load; measured on the test shot): the deck a shot compiles to starts its own
-clock that much later (`RECORDER_LEAD`), so a shot's frames count as in a take that arrives from a slide before.
+The deck's own clock starts `lead` later than the shot's (`RECORDER_LEAD`, 0 under rc.10, which writes the lead into
+index.json; the render reads it and warns when the take's is not the plan's). rc.9's recorder squared its clock to
+100 ms after the load and the world ran 0.04 s before frame 0; the deck compensated that until rc.10.
 
 ### 13.3 The deck
 
 One slide, generated (`lib/shot/plan.mjs` deckOf), with the stage's existing features only: the stations and objects
 in `public/data/space.json`; `space: { rate: <keys>, cameraRate: 1, path: <keys>, … }`; `steps:` for the first
-frame; and `<ShotCues :cues>` (components/), which on the slide's opening sets each step with `setStepLater` (world
-time: a slowed world brings it later, a frozen one holds it) and, for each event, a step on a bus of its own whose
-listener emits it in the world's frame: into the stage's event log (`emitEvent`) where the stage has one, and on the
-library's bus for an `emit`. LOD variants are one object each on a bus `<name>-lod<k>`; the steps the shot sets on the
+frame; and `<ShotCues :cues>` (components/), which on the slide's opening sets each step at its world time
+(`setStepAt` on rc.10: the step lands on the first frame at or past it and carries the time, so a builder starts at
+the instant; `setStepLater` on an older stage) and, for each event, a step on a bus of its own whose listener logs it as
+`shot:<name>` at its world time (`emitEvent`, where the stage has one) and sends an `emit` on the library's bus. LOD variants are one object each on a bus `<name>-lod<k>`; the steps the shot sets on the
 unit's bus go to the variant in force; a switch while the unit shows is refused unless `swap: fade`.
 
 ### 13.4 `visuals render`
@@ -527,8 +529,11 @@ unit's bus go to the variant in force; a switch while the unit shows is refused 
 `visuals render <shot> [--out DIR] [--tier N] [--fps 50] [--size 1920x1080] [--gl B] [--audio-only] [--no-compare]`:
 build the deck under the package (`addons: [slidev-addon-stage, ./]`), record its slide with the stage the package
 resolves (`slidev-stage-record --slides 1 --clicks none --hold 3600 --max <length> --seed 1`, and `--events PATH`
-where the recorder takes it), in the render slot; take the events from the recorder's log, else from the schedule
-(`source: scheduled`, said in every output); mix the sound from the cues bound to those events; encode with x264
+where the recorder takes it), in the render slot; take the events from the recorder's log: a builder's own entry under
+the event's name (`observed`: lhcb-shaded's `crossing`, `cascade`, `let-go`), else the shot's `shot:<name>` cue as the
+stage's clock ran it (`observed-cue`), else the schedule (`scheduled`, on a stage without a log); check each observed
+event against its schedule (more than one frame apart a warning, more than three an error: `visuals render` exits 1,
+the outputs written); mix the sound from the cues bound to those events; encode with x264
 (slow, crf 18, maxrate 8M, BT.709) and mux. Outputs: `<shot>.mp4`, `<shot>.m4a` (the mix at −16 LUFS, −1 dBTP: a
 plain gain where the true peak allows, else a look-ahead limiter 1 dB under the ceiling with its delay compensated),
 `<shot>.deck.m4a` (the mix at the spec's levels, the hits baked in: a deck plays it beside the clip and the browser
@@ -538,7 +543,8 @@ renderer, the comparison with `reference`).
 
 Determinism: the same shot, stage and renderer give the same events and the same audio bytes (the mix is a fixed
 filtergraph run bit-exact: `aeval` evaluates each cue's envelope per sample; `amix` sums unscaled); the video's
-encoder bytes may differ, so two renders are compared by SSIM (`test/shot-render.test.mjs`, `VISUALS_RENDER=1`).
+encoder's bytes may differ, so two renders are compared by the recorder's frame hashes (rc.10's `frameSha1`: the
+pictures, pixel for pixel), or by SSIM on an older stage (`test/shot-render.test.mjs`, `VISUALS_RENDER=1`).
 
 ### 13.5 Sounds
 
@@ -549,19 +555,16 @@ synthesis recipe whose output is pinned (`visuals sound <id>` makes it into the 
 byte. `starfire` is Scott Buckley's master (CC BY 4.0), a private-cache input: Karjera's `starfire_bed.py` run on it
 gives the committed `starfire_bed.m4a` and `starfire_finale.m4a` byte for byte, so it is the master Karjera used.
 
-### 13.6 What the stage must add (for rc.10)
+### 13.6 What the stage had to add (rc.10 did) and what it still could
 
-- **The event log:** `emitEvent(name)` for builders and deck code, recorded by `slidev-stage-record --events PATH` as
-  `[{ name, frame, t, world }]` (frame and output second of the first frame that shows it, the world's `elapsed`). The
-  render reads that shape (or `{ events: [...] }`), detects the option in the recorder's source, and marks each event
-  observed or scheduled.
-- **The collision's own events into it:** `start`, `cross`, `flyout` from the collision once it is a library unit,
-  and a unit's derived events (the detector's front reaching a part), so the log checks the schedule rather than
-  echoing it.
-- **A tier per object** (LOD by tier per segment; today the tier is the deck's).
-- **Partial takes** (`--from-frame`/`--to-frame`): iterating on the 5 s round a crossing without the whole take.
-- **The recorder's lead stated in its index** (the seconds the world ran before frame 0), so `RECORDER_LEAD` is read,
-  not measured.
+- Done in rc.10: the event log (`emitEvent(name, detail?, { world }?)`, `slidev-stage-record --events PATH` writing
+  `[{ name, frame, t, world, slide, click, detail, take, clicks }]`), exact world-time starts (`setStepAt`), one world
+  step a frame under the recorder and two takes pixel for pixel, the lead in index.json, partial takes
+  (`--from-frame`/`--to-frame`), a tier per object. The library's lhcb-shaded 1.1.1 logs its collision under the stage
+  detector's names (start, cross, crossing, bloom, cascade, let-go).
+- Still: the collision itself as a library unit (it would log its own `cross` and its debris' first light, the finale's
+  `debris`, which nothing logs today); per-segment LOD by tier through the per-object tier (not yet used by shots);
+  `visuals render --from-frame/--to-frame` (the recorder has it; the render does not pass it yet).
 
 ### 13.7 The first two shots (17 Dec 2026, d3d12, RTX 5080, the worktree's rc.9 stage, no event log)
 

@@ -66,7 +66,7 @@ Two thirds went to design work (751.9 USD) and to the engine and its reviews (43
    `visuals render` records the clip and mixes its audio on the current pin, and writes the event times. A
    change of angle, timing or level of detail is an edit to the spec and one render, not a session that
    rebuilds an old deck. The owner's ask: "having a 3d scene set up, and then being able to change angles,
-   level of detail, timing … hand over to an engine and keep claude as an orchestrator".
+   level of detail, timing … hand over to an engine and keep [the assistant] as an orchestrator".
 2. **CI and review cost** (engine 434.3 USD; 51 % of CI minutes wasted). Known flakes quarantined (a named list,
    one automatic retry per scenario, the retry recorded and counted, a flake that fails twice is red); apt made
    robust (retries, no third-party apt source); a superseded run cancelled by CI itself; one xhigh review per

@@ -1,4 +1,4 @@
-# Fable brief, 14 Dec 2026: the visuals
+# [the design model] brief, 14 Dec 2026: the visuals
 
 **You are the designer.** The owner wants the talks' 3D visuals to look
 good, render live on the GPU, and be reproducible and versioned, so every
@@ -10,10 +10,10 @@ The goals and the checks are below. How you reach them is up to you.
 
 The owner, 13 Dec:
 
-- "So I will try to improve the visuals on Fable, I then want all the
+- "So I will try to improve the visuals on [the design model], I then want all the
   visuals to be reproducible across the talks [...] so kind of versioned,
   reproducible, upgradable";
-- "want to keep rendering to the GPU, and fable should just do whatever
+- "want to keep rendering to the GPU, and [the design model] should just do whatever
   needs to be done to prepare the designs".
 
 ## Where things are
@@ -72,8 +72,8 @@ node bin/visuals.mjs check globe              # the bake twice: same bytes?
    ID`. The old goldens are 1.0.0's: `diff` shows how far the new look moved.
    It should move; that check catches a change you did not mean.
 5. `pnpm test` in `packages/visuals` (the manifests, the pins).
-6. Commit on the branch (no model name; end with the `Co-Authored-By: Claude
-   Opus 5.5` line the repo uses).
+6. Commit on the branch (no model name; end with the co-author trailer line
+   the repo uses).
 7. Report to Home: the visual, the version, and the shots' paths for the
    owner.
 
