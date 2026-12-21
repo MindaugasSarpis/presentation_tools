@@ -35,6 +35,11 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
   allowlist of the submitter's environment plus `--env`/`--env-from-shell`;
   tokens, keys and secrets are never written. Stdlib only.
 
+- **The queue's worker no longer inherits its submitter's descriptors.** Under
+  `flock <lock> slidev-videos queue submit …` it kept flock(1)'s fd on the
+  render lock, held the lock after flock exited and then waited on its own
+  flock: the queue and every bare flock deadlocked. It now closes fd 3 and up.
+
 - **`useStageLayer()` and `<NoWorld>` (stage, harvest E8).** `useStageLayer()` returns a read-only ref of
   `html[data-stage-layer]` (`world`, `world-floor`, `plate`, `living`, `still`; `''` until the stage mounts), kept by
   one `MutationObserver` for the page whichever copy of the package asks (`stage/stage-layer.js`). `<NoWorld>` renders

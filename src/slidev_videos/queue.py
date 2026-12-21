@@ -510,8 +510,9 @@ class Queue:
 # ---------------------------------------------------------------- the worker
 
 def spawn_worker(q: Queue) -> None:
-    """A detached worker: double fork, a session of its own, stdio on worker.log. It runs this
-    very package (PYTHONPATH), whichever checkout the caller imported it from."""
+    """A detached worker: double fork, a session of its own, stdio on worker.log, and no other
+    descriptor of its caller's. It runs this very package (PYTHONPATH), whichever checkout the
+    caller imported it from."""
     q.mkdirs()
     log = open(q.root / "worker.log", "ab")
     pkg_parent = str(Path(__file__).resolve().parent.parent)
@@ -530,12 +531,25 @@ def spawn_worker(q: Queue) -> None:
             os.dup2(devnull, 0)
             os.dup2(log.fileno(), 1)
             os.dup2(log.fileno(), 2)
+            # Close everything else the caller had open. Under `flock <lock> slidev-videos queue
+            # submit …` fd 3 is flock(1)'s descriptor on the render lock, opened without
+            # close-on-exec: a worker that kept it would hold the lock after flock exits, then
+            # block on its own flock of the same file, and the queue and every bare flock with it.
+            os.closerange(3, _max_fd())
             os.chdir("/")
             os.execve(sys.executable, argv, env)
         finally:
             os._exit(127)
     log.close()
     os.waitpid(pid, 0)
+
+
+def _max_fd() -> int:
+    try:
+        n = os.sysconf("SC_OPEN_MAX")
+    except (OSError, ValueError):
+        n = -1
+    return n if n > 0 else 65536
 
 
 class _Stop(Exception):

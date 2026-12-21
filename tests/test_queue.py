@@ -152,6 +152,40 @@ def test_racing_submitters_start_exactly_one_worker_and_their_jobs_outlive_them(
     assert log.count(": up (") == 1
 
 
+def _fds_on(pid, path):
+    """The descriptors process `pid` has open on `path`."""
+    out = []
+    try:
+        fds = list(Path(f"/proc/{pid}/fd").iterdir())
+    except OSError:
+        return out
+    for fd in fds:
+        try:
+            if os.readlink(fd) == str(path):
+                out.append(int(fd.name))
+        except OSError:
+            pass
+    return out
+
+
+def test_a_submit_under_a_hand_run_flock_leaves_the_worker_no_fd_on_the_lock(q, tmp_path):
+    """`flock <lock> slidev-videos queue submit …`: flock(1)'s fd on the lock (no close-on-exec)
+    reaches the submitter; a worker that inherited it held the lock after flock exited, then
+    waited on its own flock of the same file, and the queue and every bare flock deadlocked."""
+    q.lock.parent.mkdir(parents=True, exist_ok=True)
+    mark = tmp_path / "ran"
+    env = {**os.environ, "PYTHONPATH": SRC}
+    r = subprocess.run(["flock", str(q.lock), sys.executable, "-m", "slidev_videos.queue", "submit", "--",
+                        "touch", str(mark)], env=env, capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    jid = r.stdout.strip()
+    w = until(q.worker)
+    assert queue.wait(q, jid, timeout=10) == 0                            # flock has exited: the job runs
+    assert mark.exists()
+    until(lambda: _fds_on(w["pid"], q.lock) == [], timeout=1.0)          # the worker's own fd is closed after the job
+    assert subprocess.run(["flock", "-n", str(q.lock), "true"]).returncode == 0
+
+
 def test_two_workers_started_at_once_leave_one(q, monkeypatch):
     monkeypatch.setenv("SLIDEV_RENDER_QUEUE_IDLE", "10")                # the first outlives the second's retries
     q.mkdirs()
