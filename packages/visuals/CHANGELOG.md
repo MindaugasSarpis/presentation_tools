@@ -1,6 +1,6 @@
 # slidev-addon-visuals
 
-## Unreleased (visuals-v0.12.0)
+## 0.12.0 (2026-12-21)
 
 Shots as specs and `visuals render` (design §13, `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`; README "Shots and render"). A recorded clip is `shots/<id>/shot.yaml`: library units at stations, events in world time, a time warp, camera keys bound to events, LOD per segment, sound cues bound to events. The engine records it on the current pin and mixes its sound. The units, their types, fields, steps and presets are as in 0.11.0.
 

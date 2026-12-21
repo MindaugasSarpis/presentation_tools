@@ -93,10 +93,10 @@ An entry is one of:
 
 ## In a talk
 
-Pin a tag (the newest: `visuals-v0.11.0`; the package's `CHANGELOG.md` lists each tag's visuals):
+Pin a tag (the newest: `visuals-v0.12.0`; the package's `CHANGELOG.md` lists each tag's visuals):
 
 ```json
-"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.11.0&path:/packages/visuals"
+"slidev-addon-visuals": "github:MindaugasSarpis/slidev-videos#visuals-v0.12.0&path:/packages/visuals"
 ```
 
 ```yaml
