@@ -39,9 +39,9 @@ events:
     note: "the collision's start, as the take's no-music fallback started it (14.86 s and the first 50 ms poll)"
     emit: { bus: start, detail: { name: inside, at: '@run-in', cross: '@crossing' } }
   crossing: { from: run-in, add: 2.5, note: "the collision's approach: the bunches meet" }
-  bloom: { from: crossing, add: 0.57, note: "the debris' first light on the detector (0.55-0.58 world s after the crossing in every take)" }
+  debris: { from: crossing, add: 0.57, note: "the collision's debris' first light on the detector (fcc6's bloom: 0.55-0.58 world s after the crossing in every take). The collision is not in the library, so nothing draws it; lhcb-shaded logs its own `bloom`, its front's first light past the vertex, which is another moment" }
   cascade: { from: crossing, add: $lhcb.cascade.after }
-  letgo:
+  let-go:
     step: { det: 0, lis: 0, rings: 1 }
     at: 38.5
     emit: { set: { inside: 0 } }
@@ -101,7 +101,7 @@ reference:
       release: { t: 25.0, kind: xcorr }
   events:   # lhcb_to_fcc6.report.json
     crossing: { t: 18.08, frame: 904, how: "the detector's steady light off, mean luma 30.07 → 25.33 in one frame" }
-    bloom: { t: 22.22, frame: 1111, how: "the debris' first light, mean luma rising 0.5 a frame from 22.20 s" }
+    debris: { t: 22.22, frame: 1111, how: "the debris' first light, mean luma rising 0.5 a frame from 22.20 s" }
     cascade: { t: 26.45, frame: 1322 }
   frames: [0, 540, 610, 904, 1014, 1111, 1322, 2177, 2467]
 

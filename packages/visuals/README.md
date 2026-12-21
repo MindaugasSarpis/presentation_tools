@@ -19,7 +19,7 @@ The design, the inventory and the decisions are in
 |---|---|---|---|
 | `lis-module` | 1.2.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module, shaded grains, and the light injection system's packets (LDFK, LPPM) |
 | `globe` | 2.0.0 | `globe` | the Earth in grains with relief, LHCb's institutes lighting from CERN outward with Vilnius last, Lithuania outlined, the projects as light travelling out of Vilnius (LPPM's slides 6 and 9) |
-| `lhcb-shaded` | 1.1.0 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
+| `lhcb-shaded` | 1.1.1 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
 | `pentaquark` | 1.1.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the skin; it gathers out of a cloud as the camera comes in (Tokyo's form, canonical; LPPM's cover) |
 | `pentaquark-interiors` | 2.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium, told apart at a glance: two bodies circling and exchanging, five in one tight skin, a c c̄ core in a wide cloud (Tokyo's forms in the cover's vocabulary; LPPM's results slide) |
 | `lhc-fcc-rings` | 1.0.1 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`); a scene spec (`scene.yaml`) |
@@ -906,9 +906,10 @@ flags a span of at least `stall.window` s (0.5) where the world runs slower than
 without a hold.
 
 **Times of an event.** `shot.json` gives each event `world`, `t` (the warp's exact inverse), `tStage` (the stage's
-16 ms frame that reaches it: under the recorder the world is a right-hand sum that lags the integral where the rate
-falls, ~0.09 s of output at 1/12), `frame` (the first output frame that shows it) and `frameT` = frame / fps. Camera
-keys bind to `tStage`, sound cues to `frameT` (`audio.clock: exact` for `t`).
+step that reaches it: under the recorder, rc.10, the world steps once a frame by 1/fps, a right-hand sum that lags the
+integral where the rate falls, ~0.11 s of output at 1/12), `frame` (the first output frame that shows it: frame i
+shows the world after i steps, as the recorder's event log counts) and `frameT` = frame / fps. Camera keys bind to
+`tStage`, sound cues to `frameT`, the observed one when the log has it (`audio.clock: exact` for `t`).
 
 **The camera.** Keys `{ at: <event> | T, offset?, pose | preset: '<unit>/<name>' }`; `interp: stage` writes them as
 they are, `pchip` samples a monotone cubic per number every `step` s over `sample: { from, to }` (keys with `control:
@@ -928,23 +929,26 @@ envelope per sample (`aeval`), then sums unscaled. Two outputs: `<shot>.deck.m4a
 that plays the sound beside the clip with the hits baked in, and `<shot>.m4a` at the loudness target, muxed.
 
 **`visuals render`** builds the shot's deck (one slide: `space.rate`, `cameraRate: 1`, `path`, and `<ShotCues>`,
-which sets the steps with `setStepLater` on the world's clock and emits each event in the world's frame), records it
-with the stage's `slidev-stage-record` (`--slides 1 --clicks none --max <length> --seed 1`, and `--events` where the
-recorder takes it) in the render slot, takes the events from the recorder's log where the stage keeps one and from the
-schedule otherwise (`source: scheduled`), mixes, encodes and muxes. In `DIR` (default `shots/<id>/render/`):
+which sets each step at its world time with `setStepAt`, rc.10, or `setStepLater` on an older stage, and logs each
+event as `shot:<name>` in the world's frame), records it with the stage's `slidev-stage-record` (`--slides 1 --clicks
+none --max <length> --seed 1`, and `--events` where the recorder takes it) in the render slot, takes each event from
+the recorder's log (`observed`: a builder's own entry under its name, as lhcb-shaded's `crossing`; `observed-cue`: the
+shot's `shot:<name>`; `scheduled` on a stage without a log), checks each observed one against its schedule (more than
+one frame apart: a warning; more than three: an error, and the verb exits 1 after writing its outputs), mixes,
+encodes and muxes. In `DIR` (default `shots/<id>/render/`):
 
 | file | |
 |---|---|
 | `<shot>.mp4` | the picture (x264 slow, crf 18, maxrate 8M, BT.709) with `<shot>.m4a` |
 | `<shot>.m4a` | the mix at −16 LUFS and under −1 dBTP: a gain, and a look-ahead limiter (its delay compensated) where the peak needs it |
 | `<shot>.deck.m4a` | the mix at the spec's own levels |
-| `<shot>.events.json` | each event: `t` and `frame` of the output, `world`, `source` observed or scheduled |
+| `<shot>.events.json` | each event: `t` and `frame` of the output, `world`, `source` (observed, observed-cue, scheduled), its schedule and the frames between; the log's other entries (`log`) |
 | `<shot>.sheet.png` | the frames at the events |
 | `<shot>.report.json` | the events, the cuts (each cue's start and end, what it is bound to), loudness and true peak of both mixes, the warp and its stall check, the stage's version and commit, the renderer, and against `reference` (event frames, SSIM at the frames it lists and at the events, the sound's offset and cut points by cross-correlation and by level steps, short-term loudness) |
 | `<shot>.deck.md` | the deck that was recorded |
 
-Two renders of one shot on one stage and renderer give the same events and the same audio bytes; their pictures are
-compared by SSIM (`VISUALS_RENDER=1 node --test test/shot-render.test.mjs`).
+Two renders of one shot on one stage and renderer give the same events, the same audio bytes and (rc.10) the same
+pictures, by the recorder's frame hashes (`recorder.frameSha1` in the report); the x264 encode's bytes may differ (`VISUALS_RENDER=1 node --test test/shot-render.test.mjs`).
 
 | shot | what |
 |---|---|

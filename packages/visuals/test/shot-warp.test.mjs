@@ -2,7 +2,7 @@
 // (smoothstep between keys, the last holding), the stage's frame-stepped clock, and the stall check.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { rateKeys, rateAt, worldAt, outputAt, anchorKeys, stageWorldAt, stageFrame, stalls, warpPng, RAF } from '../lib/shot/warp.mjs'
+import { rateKeys, rateAt, worldAt, outputAt, anchorKeys, stageWorldAt, stageFrame, stageTime, stalls, warpPng, stepOf } from '../lib/shot/warp.mjs'
 import { rampKeys, rampAt } from '../../stage/stage/clock.js'
 import { decodePng } from '../lib/png.mjs'
 
@@ -48,21 +48,31 @@ test('keys anchored on an event: the anchor\'s output time is solved so the even
   assert.ok(keys.every((x, i) => i === 0 || x[0] > keys[i - 1][0]))
 })
 
-test('the stage\'s clock: world time is the right-hand sum over its 16 ms frames', () => {
+const STEP = stepOf(50)
+test('the stage\'s clock under the recorder: world time is the right-hand sum over one step a frame', () => {
   const k = rateKeys([[1, 1], [2, 0.25]])
-  // at rate 1 the sum is the time on the 16 ms grid
-  near(stageWorldAt(k, 0.5), Math.floor(0.5 / RAF + 1e-9) * RAF, 1e-12)
+  // at rate 1 the sum is the time on the frame grid
+  near(stageWorldAt(k, 0.5, STEP), 0.5, 1e-12)
+  near(stageWorldAt(k, 0.51, STEP), 0.5, 1e-12)
   // slowing down, the right-hand sum lags the integral by about half a frame times the change of rate
-  const lag = worldAt(k, 3) - stageWorldAt(k, 3)
-  assert.ok(lag > 0 && lag < RAF, `lag ${lag}`)
+  const lag = worldAt(k, 3) - stageWorldAt(k, 3, STEP)
+  // half a step times the drop: 0.01 × 0.75
+  near(lag, 0.0075, 2e-4)
+  // from 1 to 1/12 the event lags about 0.11 s of output at 1/12
+  const s = rateKeys([[1, 1], [1.6, 1 / 12]])
+  const W = worldAt(s, 1.6) + 0.1
+  const late = stageTime(s, W, STEP) - outputAt(s, W)
+  assert.ok(late > 0.09 && late < 0.13, `late ${late}`)
 })
 
-test('an event\'s frame: the first output frame whose capture sees the world past it', () => {
+test('an event\'s frame: the first output frame that has the world past it (frame i: i steps)', () => {
   const k = rateKeys([[0, 1]])
-  // at rate 1, capture i is at (i + 1) / fps, and sees the rAFs up to it
-  const f = stageFrame(k, 1.0, { fps: 50 })
-  // world 1.0 is reached on the rAF at 1.008 s (63 × 16 ms), seen first by capture 50 at 1.02 s
-  assert.equal(f, 50)
+  // world 1.0 is reached on step 50, which output frame 50 shows (frame 0 is the world at 0, index.json's world0):
+  // the recorder's event log counts so (test-rings, rc.10: the rings' step at world 0.5 on frame 25)
+  assert.equal(stageFrame(k, 1.0, { fps: 50 }), 50)
+  assert.equal(stageFrame(k, 1.001, { fps: 50 }), 51)
+  // a lead (the world ran before the take's first frame) moves the frame earlier
+  assert.equal(stageFrame(k, 1.0, { fps: 50, phase: 0.04 }), 48)
   assert.equal(stageFrame(k, 0, { fps: 50 }), 0)
 })
 

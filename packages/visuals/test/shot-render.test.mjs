@@ -1,5 +1,6 @@
 // `visuals render` end to end on the test shot (shots/test-rings): two renders give the same events and the same
-// audio bytes, their frames the same picture by SSIM, and the rings' step shows first on its scheduled frame. It
+// audio bytes, the same pictures (the recorder's frame hashes, rc.10; SSIM where it has none), the events observed in
+// the stage's log on their scheduled frames, and the rings' step shows first on its frame. It
 // records with the stage's recorder on the GPU (in the render slot): it runs only with VISUALS_RENDER=1 and a
 // renderer the launcher reaches, and is skipped otherwise.
 import { test } from 'node:test'
@@ -24,6 +25,9 @@ test('the test shot renders the same twice, its step on its scheduled frame', { 
     }
     const [a, b] = dirs.map((d) => JSON.parse(readFileSync(join(d, 'test-rings.events.json'), 'utf8')))
     assert.deepEqual(a, b)
+    const [ra, rb] = dirs.map((d) => JSON.parse(readFileSync(join(d, 'test-rings.report.json'), 'utf8')))
+    if (ra.recorder.frameSha1) assert.deepEqual(ra.recorder.frameSha1, rb.recorder.frameSha1, 'the two takes\' frames differ')
+    if (a.eventLog) for (const n of ['rise', 'swing']) { assert.match(a.events[n].source, /^observed/); assert.ok(Math.abs(a.events[n].delta) <= 1, `${n}: ${a.events[n].delta} frames from the schedule`) }
     for (const f of ['test-rings.m4a', 'test-rings.deck.m4a']) assert.ok(readFileSync(join(dirs[0], f)).equals(readFileSync(join(dirs[1], f))), `${f} differs`)
     const frames = Object.values(a.events).map((e) => e.frame)
     for (const s of ssimFrames(join(dirs[0], 'test-rings.mp4'), join(dirs[1], 'test-rings.mp4'), [...new Set(frames)].sort((x, y) => x - y))) assert.ok(s.all > 0.99, `frame ${s.frame}: SSIM ${s.all}`)

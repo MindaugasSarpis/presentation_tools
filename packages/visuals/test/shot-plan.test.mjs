@@ -62,7 +62,7 @@ test('the plan: events mapped through an anchored warp, the stage\'s rate keys f
   assert.deepEqual(planShot(spec, { units: UNITS, lead: 0 }).deck.space.rate, p.warp.keys)
   assert.equal(p.deck.space.cameraRate, 1)
   // the stage's frame for each event, and output time = frame / fps for it
-  assert.equal(p.events.rise.frame, 50)   // world 1.0 on the rAF at 1.008 s, seen by capture 50
+  assert.equal(p.events.rise.frame, 50)   // world 1.0 on step 50, which output frame 50 shows
   assert.equal(p.events.rise.source, 'scheduled')
 })
 
@@ -73,11 +73,11 @@ test('the anchor solved on the stage\'s clock: keys relative to the frame the st
   // the stage reaches the anchor's world time about at the anchor's moment (at 1/12 one rAF of shift moves the
   // event by up to ~0.1 s: the event's own stage time is what camera and sound bind to)
   near(p.events.turn.tStage, p.warp.anchorT, 0.1)
-  near(p.warp.anchorT / 0.016, Math.round(p.warp.anchorT / 0.016), 1e-6)
+  near(p.warp.anchorT / 0.02, Math.round(p.warp.anchorT / 0.02), 1e-6)
   // later than the exact integral's moment: the stage's right-hand sum lags while the rate falls
   const exact = planShot({ ...spec, warp: { ...spec.warp, solve: 'exact' } }, { units: UNITS })
   assert.ok(p.events.turn.tStage > exact.events.turn.t, `${p.events.turn.tStage} vs ${exact.events.turn.t}`)
-  assert.equal(p.events.turn.frame, Math.ceil(p.events.turn.tStage * 50 - 1e-9) - 1)
+  assert.equal(p.events.turn.frame, Math.ceil(p.events.turn.tStage * 50 - 1e-9))
 })
 
 test('the camera: keys at events with offsets, presets moved to their station, a key at 0', () => {
@@ -159,4 +159,19 @@ test('the recorder\'s lead: the slide\'s clock starts that much later, the shot\
   assert.deepEqual(b.deck.space.path[0], [0, a.deck.space.path[0][1]])
   assert.equal(b.deck.space.path[1][0], 0.04)
   assert.deepEqual(b.deck.cues.map((c) => c.w), a.deck.cues.map((c) => Math.round((c.w + 0.04) * 1e6) / 1e6))
+})
+
+test('observed events: a builder\'s own entry first, then the shot\'s cue; checked against the schedule', async () => {
+  const { eventsOf } = await import('../lib/shot/render.mjs')
+  const plan = { events: { open: { frame: 0, frameT: 0, world: 0 }, a: { frame: 100, frameT: 2, world: 1 }, b: { frame: 200, frameT: 4, world: 3 }, c: { frame: 300, frameT: 6, world: 5 } } }
+  const log = [
+    { name: 'shot:a', frame: 101, world: 1 }, { name: 'a', frame: 102, world: 1.001, detail: { name: 'det' } },
+    { name: 'shot:b', frame: 205, world: 3 },
+  ]
+  const r = eventsOf(plan, log, 50)
+  assert.equal(r.events.a.source, 'observed'); assert.equal(r.events.a.frame, 102); assert.equal(r.events.a.by, 'det'); assert.equal(r.events.a.delta, 2)
+  assert.equal(r.events.b.source, 'observed-cue'); assert.equal(r.events.b.delta, 5)
+  assert.equal(r.events.c.source, 'scheduled')
+  assert.equal(r.warnings.length, 1); assert.match(r.warnings[0], /^a:/)
+  assert.equal(r.errors.length, 1); assert.match(r.errors[0], /^b:/)
 })

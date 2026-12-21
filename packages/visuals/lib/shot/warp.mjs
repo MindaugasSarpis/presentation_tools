@@ -15,13 +15,16 @@
 //                       the same, solved on the stage's clock (below): anchorT is the stage's frame on which the world
 //                       reaches anchorW, so keys relative to the anchor are relative to the moment the stage shows it
 //                       (as a builder's setRate from its own event is: the finale's `after` keys from the crossing)
-//   stageWorldAt(keys, realT, raf = RAF) · stageTime(keys, W, raf) · stageFrame(keys, W, { fps, raf, phase })
-//                       the stage's clock as the recorder drives it: the page's rAF fires every 16 ms of its fake
-//                       clock (Playwright's clock: a frame every 16 ms), each adding raf × rate(at that rAF) to the
-//                       world (space.js: realT += rd, then the rate at realT); capture i (output frame i) is taken
-//                       at (i + 1) / fps and sees the rAFs up to it. → the world at a real time; the real time of the
-//                       rAF on which the world reaches W; the first output frame that shows W reached. The right-hand sum lags the integral where the rate falls: at
-//                       1/12 that lag is about 0.1 s of output (the finale study's unexplained 0.09-0.11 s, §1.4)
+//   stageWorldAt(keys, realT, step) · stageTime(keys, W, step) · stageFrame(keys, W, { fps, phase })
+//                       the stage's clock as the recorder drives it (slidev-addon-stage rc.10): the world stands at
+//                       0 until the page has loaded, then steps once for each frame of the take, by exactly 1/fps,
+//                       adding step × rate(at the step's own time) (space.js: realT += rd, then the rate at realT: a
+//                       right-hand sum); output frame i shows the world after i steps (index.json's world0, the world
+//                       on frame 0, is 0), plus the slide's `lead` (0 for a slide the page's load opened). → the world at a real time; the real
+//                       time of the step on which the world reaches W; the first output frame that shows W reached
+//                       (the recorder's event log counts frames the same way). The right-hand sum lags the integral
+//                       where the rate falls: at 1/12, from rate 1, about 0.11 s of output at 50 fps (the finale
+//                       study's unexplained 0.09-0.11 s, §1.4, which the 16 ms rAFs of rc.9 gave too)
 //   stalls(keys, length, { min, window, holds }) → [{ from, to, minRate, held }]
 //                       spans of at least `window` s where the world runs slower than `min` world s an output s;
 //                       `held` when a stated hold covers the span
@@ -30,13 +33,12 @@
 import { encodePng } from '../png.mjs'
 
 export const MAX_RATE = 8
-export const RAF = 0.016   // s: the recorder's page clock fires a frame every 16 ms
-// s: how far the world has run on a slide the recorder opens on itself (a page load at the slide) before its first
-// frame's own 1/fps: the recorder squares its clock to 100 ms after the load (record.mjs openDeck), and the world runs
-// through it. Measured on the test shot (16 Dec 2026, rc.9's recorder): the rings' step 1, due at world 0.5 s, shows
-// first on frame 23, where the model without it gives 25. The deck a shot compiles to starts its own clock this much
-// later (lib/shot/plan.mjs deckOf), so a shot's frames are counted as in a take that arrives from a slide before.
-export const RECORDER_LEAD = 0.04
+// s: the stage's step under the recorder: one a frame of the take (rc.10; rc.9 stepped on Playwright's 16 ms rAFs)
+export const stepOf = (fps = 50) => 1 / fps
+// s: how far the world has run before the take's first frame is stepped. 0 under rc.10's recorder for a slide the page's
+// load opens (it writes `lead` into index.json, which the render reads and reports); rc.9's squared its clock to 100 ms
+// after the load and the world ran 0.04 s first
+export const RECORDER_LEAD = 0
 
 const clampRate = (r) => Math.min(MAX_RATE, Math.max(0, Number.isFinite(Number(r)) ? Number(r) : 1))
 const smooth = (u) => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x) }
@@ -108,15 +110,15 @@ export function anchorKeys(rel, anchorW, from = 1) {
 
 // ---- the stage's clock under the recorder ------------------------------------------------------------
 
-export function stageWorldAt(keys, realT, raf = RAF) {
+export function stageWorldAt(keys, realT, raf = stepOf()) {
   const n = Math.floor(realT / raf + 1e-9)
   let w = 0
   for (let k = 1; k <= n; k++) w += raf * rateAt(keys, k * raf)
   return w
 }
 
-// the real time (s from the slide's opening) of the stage's frame on which the world reaches W
-export function stageTime(keys, W, raf = RAF) {
+// the real time (s from the slide's opening) of the stage's step on which the world reaches W
+export function stageTime(keys, W, raf = stepOf()) {
   if (!(W > 0)) return 0
   let w = 0, k = 0
   while (w < W - 1e-12) {
@@ -127,9 +129,10 @@ export function stageTime(keys, W, raf = RAF) {
   return k * raf
 }
 
-// the first output frame i (captured at (i + 1) / fps + phase) whose last rAF has the world at W or past it
-export const frameOfTime = (t, fps = 50, phase = 0) => Math.max(0, Math.ceil((t - phase) * fps - 1e-9) - 1)
-export function stageFrame(keys, W, { fps = 50, raf = RAF, phase = 0 } = {}) {
+// the first output frame i that has the world at W or past it: frame i shows the world after i steps (index.json's
+// world0 is 0: the first frame is the world as the page's load left it), phase s ahead (the lead)
+export const frameOfTime = (t, fps = 50, phase = 0) => Math.max(0, Math.ceil((t - phase) * fps - 1e-9))
+export function stageFrame(keys, W, { fps = 50, raf = stepOf(fps), phase = 0 } = {}) {
   if (!(W > 0)) return 0
   return frameOfTime(stageTime(keys, W, raf), fps, phase)
 }
@@ -140,7 +143,7 @@ export function stageFrame(keys, W, { fps = 50, raf = RAF, phase = 0 } = {}) {
 // |h|). At a slow rate the moment is ill-conditioned: one rAF of shift moves the world by 16 ms × the rate before
 // it, which at 1/12 moves the event by up to about 0.1 s; the event's own moment (stageTime) is what binds the
 // camera and the sound, not Ta
-export function anchorKeysStage(rel, anchorW, from = 1, raf = RAF) {
+export function anchorKeysStage(rel, anchorW, from = 1, raf = stepOf()) {
   const at = (Ta) => rateKeys(rel.map(([t, r]) => [Ta + Number(t), r]), from)
   const h = (Ta) => stageTime(at(Ta), anchorW, raf) - Ta
   const { anchorT: exact } = anchorKeys(rel, anchorW, from)

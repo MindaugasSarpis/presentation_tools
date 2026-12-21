@@ -38,7 +38,7 @@
 // segment says `swap: fade` (the unit's own step fades cross the two). The stage's tier is one for the whole deck:
 // `render.tier` (or --tier), not a segment's.
 
-import { rateKeys, rateAt, worldAt, outputAt, anchorKeys, anchorKeysStage, stageTime, frameOfTime, stalls as stallSpans, RAF, RECORDER_LEAD } from './warp.mjs'
+import { rateKeys, rateAt, worldAt, outputAt, anchorKeys, anchorKeysStage, stageTime, frameOfTime, stalls as stallSpans, stepOf, RECORDER_LEAD } from './warp.mjs'
 import { poseOf } from '../pose.mjs'
 
 export class ShotError extends Error {
@@ -265,7 +265,7 @@ function lodPlan(spec, units, events, initial, stepEvents) {
 
 // ---- the plan -------------------------------------------------------------------------------------
 
-export function planShot(spec, { units, fps = spec.render?.fps ?? 50, raf = RAF, phase = 0, lead = RECORDER_LEAD } = {}) {
+export function planShot(spec, { units, fps = spec.render?.fps ?? 50, raf = stepOf(fps), phase = 0, lead = RECORDER_LEAD } = {}) {
   const id = spec.id || 'shot'
   const problems = [], warnings = []
   const length = Number(spec.length)

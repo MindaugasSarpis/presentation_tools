@@ -833,9 +833,10 @@ if (MAIN) {
     try {
       rep = await renderShot(ROOT, id, { units: unitManifests(), sounds: await soundList(), out: opt('--out') ? resolve(opt('--out')) : null, tier, fps, size, gl: opt('--gl', process.env.SLIDEV_STAGE_GL), audioOnly: flag('--audio-only'), compare: !flag('--no-compare'), keep: flag('--keep'), log: say });
     } catch (e) { fail(e.message); }
-    for (const [n, e] of Object.entries(rep.events)) if (n !== 'open') say(`  ${n.padEnd(12)} T ${String(e.t).padEnd(7)} frame ${String(e.frame).padEnd(5)} W ${String(e.world).padEnd(9)} ${e.source}`);
+    for (const [n, e] of Object.entries(rep.events)) if (n !== 'open') say(`  ${n.padEnd(12)} T ${String(e.t).padEnd(7)} frame ${String(e.frame).padEnd(5)} W ${String(e.world).padEnd(9)} ${e.source}${e.scheduled ? ` (scheduled ${e.scheduled.frame}, ${e.delta >= 0 ? '+' : ''}${e.delta})` : ''}`);
     if (rep.audio) say(`  audio: deck ${rep.audio.deck.lufs} LUFS, true peak ${rep.audio.deck.truePeak} dBTP; video ${rep.audio.video.lufs} LUFS, ${rep.audio.video.truePeak} dBTP (${rep.audio.video.normalization})`);
     say(`  → ${opt('--out') || join(ROOT, 'shots', id, 'render')}/${id}.report.json`);
+    if (rep.failed) fail(`${rep.eventCheck.errors.length} event(s) more than 3 frames from the schedule (the report's eventCheck)`);
   } else if (verb === 'sound') {
     const { soundPath } = await import('../lib/shot/sounds.mjs');
     const list = await soundList();

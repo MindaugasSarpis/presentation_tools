@@ -32,6 +32,7 @@ let trajectories = null   // library: from install()
 // LPPM: no cover latch here; the grains build at once
 const places = { when: (fn) => { fn(); return () => {} } }
 import { stepper } from 'slidev-addon-stage'   // LPPM: the kit's step bus
+import * as stageApi from 'slidev-addon-stage'   // library: the event log (rc.10), looked up so an older stage needs none
 import { bus } from '../lib/bus.js'   // library
 
 const BUS = 'innoday:grains'
@@ -349,6 +350,11 @@ function buildDetector(o, ctx) {
         for (let j = 0; j < b.length; j += 2) if ((b[j] - x) ** 2 + (b[j + 1] - y) ** 2 < r * r) { hit[i] = 1; hits++; break }
       }
     }
+    // library: where the debris front first lights the detector past the vertex (the nearest grain of RICH1 on: not the
+    // VELO or the beam pipe round the vertex, not the person), for the event log's bloom
+    let lo = Infinity
+    for (let i = 0; i < n; i++) if (part[i] >= 1.5 && part[i] <= 9.5 && ax[i] > 0 && ax[i] < lo) lo = ax[i]
+    firstLight = Number.isFinite(lo) ? lo : null
     const geo = geometry(n, { position: pos, aX: [ax, 1], aHit: [hit, 1], aSeed: [seed, 1], aPart: [part, 1] })
     geo.setAttribute('aShape', new BufferAttribute(sh, 4, true))
     if (o.grains !== false) g.add(points(geo, mat))
@@ -398,7 +404,7 @@ function buildDetector(o, ctx) {
     })
     g.add(root)
   }
-  let alive = true, warm = 0
+  let alive = true, warm = 0, firstLight = null   // library: firstLight, set by build()
   const onWarm = () => { warm = 3 }
   addEventListener('innoday:prewarm', onWarm)
   const offLatch = places.when(() => {
@@ -409,20 +415,33 @@ function buildDetector(o, ctx) {
   })
   const s = stepper(o.name)
   let now = 0, lastT = null   // LPPM: lastT
+  // library: the stage's event log (slidev-addon-stage rc.10 `emitEvent`; nothing on an older stage), with the names the
+  // stage's own lhcb detector gives: start, cross, crossing, bloom, cascade, let-go, each at the world instant worked out
+  const EMIT = 'emitEvent', who = { name: o.name ?? null, collision: o.pulse ?? null }
+  const emit = (name, detail, world) => { const f = stageApi[EMIT]; if (typeof f === 'function') f(name, { ...who, ...(detail || {}) }, { world }) }
+  let crossAt = null, bloomAt = null, cascAt = null
   // the named collision's crossing (world time, from its start) and its letting go
   const offPulse = o.pulse ? [
     bus.on('start', (e) => {
       if (e.name !== o.pulse) return
       u.uCrossT.value = e.cross; u.uCrossHide.value = 1e9
       if (o.cascade) u.uCascT.value = e.cross + (o.cascade.after ?? 7)
+      emit('start', { at: e.at ?? now, cross: e.cross }, Number.isFinite(e.at) ? e.at : now)   // library
+      crossAt = e.cross; bloomAt = e.cross; cascAt = o.cascade ? u.uCascT.value : null   // library
     }),
     bus.listen(o.pulse, (k) => { if (!k && u.uCrossT.value < 1e8 && u.uCrossHide.value > 1e8) u.uCrossHide.value = now }),
   ] : []
   const apply = () => {
     const k = s.step
-    if (k <= 0) { if (u.uShowT.value < 1e8 && u.uHideT.value > 1e8) u.uHideT.value = now; if (now - u.uHideT.value > 1.3) u.uShowT.value = 1e9; u.uHitT.value = 1e9; return }
+    // library: a step set for a world time (rc.10's setStepAt) starts at that instant, not on the frame after
+    const t0 = s.at != null && s.at <= now ? s.at : now
+    s.at = null
+    if (k <= 0) {
+      if (u.uShowT.value < 1e8 && u.uHideT.value > 1e8) { u.uHideT.value = t0; emit('let-go', null, t0) }
+      if (now - u.uHideT.value > 1.3) u.uShowT.value = 1e9; u.uHitT.value = 1e9; crossAt = bloomAt = cascAt = null; return
+    }
     // arriving at a later step directly (a jump) shows the detector whole at once
-    if (u.uShowT.value > 1e8 || u.uHideT.value < 1e8) u.uShowT.value = k === 1 && s.prev === 0 ? now : now - 100
+    if (u.uShowT.value > 1e8 || u.uHideT.value < 1e8) u.uShowT.value = k === 1 && s.prev === 0 ? t0 : t0 - 100
     u.uHideT.value = 1e9
     if (k === 2) { if (u.uHitT.value > 1e8) u.uHitT.value = s.prev === 1 ? now : now - 100 } else u.uHitT.value = 1e9   // LPPM: hits at step 2 only (3 is the focus)
   }
@@ -432,6 +451,10 @@ function buildDetector(o, ctx) {
     update(t) {
       now = t; u.uTime.value = t
       if (s.fresh) { s.fresh = false; apply() }
+      // library: the crossing, the debris' first light past the vertex, the cascade's first front, as the clock passes them
+      if (crossAt != null && t >= crossAt) { emit('cross', null, crossAt); emit('crossing', null, crossAt); crossAt = null }
+      if (bloomAt != null && firstLight != null) { const b = bloomAt + Math.max(0, (firstLight - 0.3) / u.uLight.value); if (t >= b) { emit('bloom', null, b); bloomAt = null } }
+      if (cascAt != null && t >= cascAt) { emit('cascade', null, cascAt); cascAt = null }
       { const f = s.step === 3 ? 1 : 0, du = Math.min(1, Math.max(0, t - (lastT ?? t)) / 1.2); u.uFocus.value += (f - u.uFocus.value) * du; lastT = t }   // LPPM: the focus eases in and out over about 1.2 s
       if (s.step <= 0 && u.uHideT.value < 1e8 && t - u.uHideT.value > 1.3) u.uShowT.value = 1e9
       if (warm > 0) warm--

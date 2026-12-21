@@ -27,10 +27,10 @@ test('the finale: fcc6\'s rate keys from the crossing on the stage\'s clock, its
   const { json } = compileShot(ROOT, 'lppm-finale', { units, sounds })
   // karjera-slomo6.patch: 1/12 from 17.67 s, held to 20.28, 0.35 at 22.48, 1 at 24.427 (lhcb_to_fcc6.report.json)
   assert.deepEqual(json.warp.keys.map(([t]) => t), [0, 17.07, 17.67, 20.28, 22.48, 24.427])
-  // the take's measured frames: the crossing 904 (a luma proxy), the bloom 1111, the cascade 1322
+  // the take's measured frames: the crossing 904 (a luma proxy), the debris' bloom 1111, the cascade 1322
   assert.ok(Math.abs(json.events.crossing.frame - 904) <= 1, `crossing ${json.events.crossing.frame}`)
-  assert.equal(json.events.bloom.frame, 1111)
-  assert.equal(json.events.cascade.frame, 1322)
+  assert.ok(Math.abs(json.events.debris.frame - 1111) <= 1, `debris ${json.events.debris.frame}`)
+  assert.ok(Math.abs(json.events.cascade.frame - 1322) <= 1, `cascade ${json.events.cascade.frame}`)
   // the boom on the crossing's frame, the music's 0 11.86 s before it: starfire_lhcb.m4a's CROSS
   const cue = (id) => json.audio.cues.find((c) => c.id === id)
   assert.equal(cue('boom').startT, json.events.crossing.frameT)

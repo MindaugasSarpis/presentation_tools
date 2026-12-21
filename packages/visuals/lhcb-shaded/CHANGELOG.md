@@ -1,5 +1,11 @@
 # lhcb-shaded
 
+## 1.1.1 (17 Dec 2026)
+
+- **The stage's event log.** On slidev-addon-stage rc.10 the detector logs its collision with the names the stage's own lhcb detector gives (`emitEvent`): `start` when its `pulse` collision starts (world `at`), `cross` and `crossing` at the crossing's world time, `bloom` when the debris front first lights a grain past the vertex (the nearest of RICH1 on: crossing + (its distance along the beam − 0.3) / `light`), `cascade` at the cascade's first front, `let-go` when its step goes to 0 while shown. `slidev-stage-record --events` writes them with their frames; `visuals render` reads them. An older stage has no `emitEvent`: nothing is logged, nothing else changes.
+- A step set for a world time (rc.10's `setStepAt`, `<StageSteps :at>`) starts the reveal or the let-go at that instant, not on the frame after. The picture is otherwise 1.1.0's; nothing is re-baked.
+- The Scienced export's four pins are taken again: the export carries the version (1.1.1), nothing else in it moved.
+
 ## 1.1.0 (14 Dec 2026)
 
 - **The SciFi focus (step 3) reads as three stations.** At LPPM slide 12's distance, side on, the stations' great faces lie along the line of sight: all their grains fell in a few columns of pixels and 1.0.0 drew them white and 1.2 times brighter, a bar with a halo. Now a grain of a face seen edge-on is left 0.5 of its light, the focused grains are 0.62 the size, the feature edges are brighter, and the rest of the detector keeps 0.22 (0.12) so the magnet still reads beside it. `focus: { gain, size, graze, edge, rest, person }` sets it. Steps 1 and 2 are drawn as before.

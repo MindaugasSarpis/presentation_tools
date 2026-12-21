@@ -40,25 +40,34 @@ export function stageOf(root) {
   return { dir, version: pkg.version, git: git.status === 0 ? git.stdout.trim() : null, commit: head.status === 0 ? head.stdout.trim() : null, recorder: rec, events: /['"]--events['"]/.test(src) }
 }
 
-// the recorder's event log: [{ name, frame, t, world? }] (or { events: [...] }) → { <name>: { frame, t, world } }
+// the recorder's event log (slidev-addon-stage rc.10 --events): [{ name, frame, t, world, slide, click, detail, take,
+// clicks }] (or { events: [...] }) → the entries in order; frame null where the take ended before it
 export function readEventLog(file) {
   if (!file || !existsSync(file)) return null
   const j = JSON.parse(readFileSync(file, 'utf8'))
-  const list = Array.isArray(j) ? j : j.events || []
-  const out = {}
-  for (const e of list) if (e && typeof e.name === 'string' && !(e.name in out)) out[e.name] = { frame: Number(e.frame), t: e.t != null ? Number(e.t) : null, world: e.world != null ? Number(e.world) : null }
-  return out
+  return (Array.isArray(j) ? j : j.events || []).filter((e) => e && typeof e.name === 'string')
 }
 
-// events for the outputs: observed (the log) where the log has them, scheduled otherwise
+export const CHECK = { warn: 1, error: 3 }   // frames between an observed event and its schedule
+
+// events for the outputs. Observed from the log where it has them: a builder's own entry under the event's name (the
+// lhcb detector's crossing: the event itself), else <ShotCues>' `shot:<name>` (the stage's clock running the shot's
+// own cue); scheduled otherwise. Each observed one is checked against its schedule: more than CHECK.warn frames apart
+// is a warning, more than CHECK.error an error.
 export function eventsOf(plan, log, fps) {
-  const out = {}
+  const out = {}, warnings = [], errors = []
+  const first = (name) => log?.find((e) => e.name === name && Number.isFinite(e.frame))
   for (const [name, e] of Object.entries(plan.events)) {
-    const o = log?.[name]
-    if (o && Number.isFinite(o.frame)) out[name] = { ...e, frame: o.frame, frameT: r3(o.frame / fps), world: o.world ?? e.world, source: 'observed', scheduled: { frame: e.frame, t: e.t } }
-    else out[name] = { ...e, source: name === 'open' || name === 'end' ? 'shot' : 'scheduled' }
+    const own = first(name), cue = own ? null : first(`shot:${name}`), o = own || cue
+    if (o && name !== 'open' && name !== 'end') {
+      const delta = o.frame - e.frame
+      out[name] = { ...e, frame: o.frame, frameT: r3(o.frame / fps), world: o.world ?? e.world, source: own ? 'observed' : 'observed-cue', by: own ? (o.detail?.name ?? o.detail?.collision ?? 'a builder') : 'ShotCues', scheduled: { frame: e.frame, t: e.frameT, world: e.world }, delta }
+      const say = `${name}: observed on frame ${o.frame} (world ${r3(o.world)}), scheduled ${e.frame} (world ${r3(e.world)}): ${delta > 0 ? '+' : ''}${delta} frame(s)`
+      if (Math.abs(delta) > CHECK.error) errors.push(say)
+      else if (Math.abs(delta) > CHECK.warn) warnings.push(say)
+    } else out[name] = { ...e, source: name === 'open' || name === 'end' ? 'shot' : 'scheduled' }
   }
-  return out
+  return { events: out, warnings, errors }
 }
 
 function sh(cmd, args, what, opts = {}) {
@@ -112,8 +121,12 @@ export async function renderShot(root, id, { units, sounds, out, tier, fps, size
       if (!seg) throw new Error('the recorder wrote no take of the shot\'s slide')
       if (seg.frames !== N) throw new Error(`the take has ${seg.frames} frames, the shot ${N}`)
       eventLog = stage.events ? readEventLog(join(take, 'events.json')) : null
+      // the world seconds the slide had run before the take's first frame (rc.10's index.json): the plan's own lead
+      if (seg.lead != null && Math.abs(seg.lead - plan.lead) > 1e-9) plan.warnings.push(`the take's lead is ${seg.lead} s, the plan's ${plan.lead} s: frames are counted ${Math.round((seg.lead - plan.lead) * F)} apart`)
     }
-    const events = eventsOf(plan, eventLog, F)
+    const { events, warnings: evWarnings, errors: evErrors } = eventsOf(plan, eventLog, F)
+    for (const w of evWarnings) log(`  warning: ${w}`)
+    for (const e of evErrors) log(`  ERROR: ${e}`)
 
     // ---- the sound ----
     let audio = null
@@ -161,8 +174,11 @@ export async function renderShot(root, id, { units, sounds, out, tier, fps, size
         outputs.sheet = { file: `${id}.sheet.png`, frames: at, names: at.map((f) => Object.entries(events).filter(([n, e]) => n !== 'open' && Math.min(N - 1, e.frame) === f).map(([n]) => n)) }
       }
     }
-    const evOut = Object.fromEntries(Object.entries(events).map(([n, e]) => [n, { t: e.frameT, frame: e.frame, world: e.world, exact: e.t, source: e.source, ...(e.scheduled ? { scheduled: e.scheduled } : {}) }]))
-    writeFileSync(join(out, `${id}.events.json`), JSON.stringify({ shot: id, fps: F, frames: N, eventLog: !!eventLog, note: eventLog ? 'observed: from the recorder\'s event log' : 'scheduled, not observed: the stage has no event log; each frame is the shot\'s own schedule through the warp on the stage\'s clock (lib/shot/warp.mjs stageFrame)', events: evOut }, null, 2) + '\n')
+    const evOut = Object.fromEntries(Object.entries(events).map(([n, e]) => [n, { t: e.frameT, frame: e.frame, world: e.world, exact: e.t, source: e.source, ...(e.by ? { by: e.by } : {}), ...(e.scheduled ? { scheduled: e.scheduled, delta: e.delta } : {}) }]))
+    const logged = (eventLog || []).filter((e) => !e.name.startsWith('shot:')).map((e) => ({ name: e.name, frame: e.frame, t: e.t, world: e.world, detail: e.detail }))
+    writeFileSync(join(out, `${id}.events.json`), JSON.stringify({ shot: id, fps: F, frames: N, eventLog: !!eventLog,
+      note: eventLog ? 'observed: a builder\'s own entry under the event\'s name in the recorder\'s event log (source observed), else the shot\'s cue as the stage\'s clock ran it (observed-cue), else the schedule; each observed one with its schedule and the frames between' : 'scheduled, not observed: the stage has no event log; each frame is the shot\'s own schedule through the warp on the stage\'s clock (lib/shot/warp.mjs stageFrame)',
+      events: evOut, log: logged }, null, 2) + '\n')
 
     // ---- the comparison with the reference ----
     let comparison = null
@@ -171,14 +187,15 @@ export async function renderShot(root, id, { units, sounds, out, tier, fps, size
     const report = {
       shot: id, title: spec.title, source: res0.shot.source, length: spec.length, fps: F, frames: N, size: [W, H], tier: render.tier ?? null,
       stage: { version: stage.version, git: stage.git, commit: stage.commit, dir: stage.dir.replace(homedir(), '~'), eventLog: stage.events },
-      recorder: recIndex ? { renderer: recIndex.renderer, backend: recIndex.backend, browser: recIndex.browser, encoder: recIndex.encoder, look: recIndex.look, secondsPerFrame: recIndex.secondsPerFrame, errors: recIndex.errors, settle: recIndex.segments[0]?.settle ?? null, sha1: recIndex.segments[0]?.sha1 ?? null } : null,
-      events: evOut,
+      recorder: recIndex ? (() => { const g = recIndex.segments.find((x) => x.slide === 1 && x.file) || {}; return { renderer: recIndex.renderer, backend: recIndex.backend, browser: recIndex.browser, encoder: recIndex.encoder, look: recIndex.look, secondsPerFrame: recIndex.secondsPerFrame, errors: recIndex.errors, lead: g.lead ?? null, world0: g.world0 ?? null, sha1: g.sha1 ?? null, frameSha1: g.frameSha1 || null } })() : null,
+      events: evOut, eventCheck: { warn: `more than ${CHECK.warn} frame(s) from the schedule`, error: `more than ${CHECK.error}`, warnings: evWarnings, errors: evErrors },
       warp: { keys: plan.warp.keys, anchor: plan.warp.anchor, anchorT: plan.warp.anchorT, stalls: plan.stalls },
       warnings: plan.warnings,
       audio: audio && { clock: spec.audio.clock || 'frame', cuts: audio.cuts, deck: audio.deck, video: audio.video, inputs: audio.inputs },
       outputs, comparison, missing: spec.missing || [],
     }
     writeFileSync(join(out, `${id}.report.json`), JSON.stringify(report, null, 2) + '\n')
+    report.failed = evErrors.length > 0
     return report
   } finally { if (!keep) rmSync(work, { recursive: true, force: true }); else log(`  kept ${work}`) }
 }

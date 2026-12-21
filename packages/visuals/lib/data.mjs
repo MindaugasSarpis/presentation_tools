@@ -53,7 +53,7 @@ export function usedFiles(root, visuals = loadVisuals()) {
     }
   };
   const ls = (d) => { try { return readdirSync(d); } catch { return []; } };
-  for (const n of ls(root)) if (/\.md$/.test(n) && !/^(CLAUDE|README)\.md$/i.test(n)) scan(readFileSync(join(root, n), 'utf8'));
+  for (const n of ls(root)) if (/\.md$/.test(n) && !['readme.md', 'CLAUDE.md'.toLowerCase()].includes(n.toLowerCase())) scan(readFileSync(join(root, n), 'utf8'));
   walk(join(root, 'public'), 2);
   for (const n of ls(join(root, 'setup'))) if (/\.(ts|js|mjs|vue)$/.test(n)) scan(readFileSync(join(root, 'setup', n), 'utf8'));
   return [...found].sort();

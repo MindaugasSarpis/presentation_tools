@@ -75,7 +75,7 @@ export function compileShot(root, id, { units, sounds }) {
     shot: 1, id, title: spec.title, source: shot.source,
     units: Object.fromEntries(Object.entries(spec.units).map(([k, u]) => [k, `${u.unit}@${units[u.unit].version}`])),
     length: spec.length, fps: plan.fps, frames: Math.round(spec.length * plan.fps),
-    clock: 'events in world s from the slide\'s opening; t: output s through the warp; frame: the first output frame that shows it under the recorder (the stage\'s 16 ms frames, capture i at (i + 1) / fps); frameT = frame / fps',
+    clock: 'events in world s from the slide\'s opening; t: output s through the warp; frame: the first output frame that shows it under the recorder (one world step of 1/fps a frame, frame i after i steps); frameT = frame / fps',
     events: plan.events,
     warp: plan.warp, stalls: plan.stalls, warnings: plan.warnings,
     camera: plan.camera, steps: plan.steps, lod: plan.lod,
