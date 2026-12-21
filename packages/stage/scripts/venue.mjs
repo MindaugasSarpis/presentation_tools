@@ -174,6 +174,12 @@ const SPIES = () => {
   HTMLMediaElement.prototype.play = function (...a) { window.__media.add(this); return play.apply(this, a) }
   window.__sinks = []
   window.__contexts = []
+  // a media element's setSinkId and load (stage/sound-status.js followMedia)
+  window.__elSinks = []; window.__reloads = 0
+  const elSink = HTMLMediaElement.prototype.setSinkId
+  if (elSink) HTMLMediaElement.prototype.setSinkId = function (id, ...r) { window.__elSinks.push(id); return elSink.call(this, id, ...r) }
+  const load = HTMLMediaElement.prototype.load
+  HTMLMediaElement.prototype.load = function (...a) { if (this.dataset?.stageMusic && !this.paused) window.__reloads++; return load.apply(this, a) }
   const AC = window.AudioContext
   if (AC) {
     const sink = AC.prototype.setSinkId
@@ -412,6 +418,15 @@ scenario('music-follows-output', {}, async () => {
       md.dispatchEvent(new Event('devicechange'))
     })
     need(await until(async () => (await badge(page)) === 'Sound: Venue HDMI', 2000), `the output badge reads "${await badge(page)}", not "Sound: Venue HDMI"`)
+    // (rc.10, stage/sound-status.js) the playing music moved too: setSinkId('') on its element, or, without one
+    // (WebKit), the element loaded again and playing on from where it was, not from its top
+    const moved = await until(() => page.evaluate(() => {
+      const m = [...window.__media].find((e) => e.tagName === 'AUDIO' && e.dataset.stageMusic && !e.paused)
+      if (!m) return null
+      if (HTMLMediaElement.prototype.setSinkId) return (window.__elSinks || []).includes('') ? 'setSinkId' : null
+      return (window.__reloads || 0) > 0 && m.currentTime > 1 ? 'reloaded' : null
+    }), 5000)
+    need(moved, `the playing music did not follow the new output (${await page.evaluate(() => JSON.stringify({ sinks: window.__elSinks || [], reloads: window.__reloads || 0 }))})`)
     need(await until(async () => (await page.evaluate(() => document.querySelector('.stage-sound-badge')?.style.opacity)) === '0', 2500), 'the output badge did not go after 1.4 s')
   } finally { await ctx.close() }
 })
@@ -759,6 +774,8 @@ scenario('check-opens-on-key', { ms: 240000 }, async () => {
     need(lines === 5, `${lines} result lines, not 5`)
     need(await until(async () => (await checkPhase(page)) === 'tone', 20000), `the tone never asked (phase ${await checkPhase(page)})`)
     need(await tones(page) === 1, `${await tones(page)} tones of 440 Hz started, not 1`)
+    // (rc.10) before it, the music's own path: an <audio> element's tone
+    need(await page.evaluate(() => [...window.__media].some((e) => e.className === 'stage-check-tone')), 'the music\'s tone (an <audio> element) was not played before the effects\' tone')
     await page.keyboard.press('y')
     need(await until(() => recommended(page), 30000), `no recommended mode shown (phase ${await checkPhase(page)})`)
     // a browser without WebGL2 (Safari's engine on a CI box) takes the check's no-WebGL path: assert it, not skip it
@@ -1752,6 +1769,37 @@ scenario('music-press-before-any-soundtrack', {}, async () => {
     need(!refused.length, `plays refused after the press: ${refused.join('; ')}`)
     need(await page.evaluate(() => window.__presses) === 1, 'more than one press reached the page')
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
+})
+
+// LPPM, 21 Dec 2026: the clips sounded and the music did not, and nothing said why. Under the gesture rule, the
+// audience's window opened on slide 2 (its `start` music) and the presenter's beside it, no press in the audience's: the
+// music is refused, the audience's window shows "Click once to enable sound" and the presenter's line says the music is
+// refused (stage/sound-status.js). One press in the audience's window: the music plays, the hint goes, the line says
+// playing. A press in the presenter's window alone does not count (the music plays in the audience's). Run in the WebKit
+// job too.
+scenario('music-refused-shown', {}, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(GESTURE_RULE)
+  await ctx.addInitScript(PLAYING_SEEN)
+  try {
+    const audience = await open(ctx, '/2'), presenter = await open(ctx, '/presenter/2')
+    const hint = () => audience.evaluate(() => { const h = document.querySelector('.stage-sound-hint'); return h && h.style.display !== 'none' ? h.textContent : null })
+    const line = () => presenter.evaluate(() => { const l = document.querySelector('.stage-sound-status'); return l ? { state: l.dataset.state, text: l.textContent } : null })
+    need(await until(hint, 15000), `no hint in the audience window 15 s after its music was refused (${await audience.evaluate(MUSIC_STATE)})`)
+    need(await hint() === 'Click once to enable sound', `the hint reads "${await hint()}"`)
+    need(await until(async () => (await line())?.state === 'refused', 8000), `the presenter's line: ${JSON.stringify(await line())}`)
+    await presenter.keyboard.press('Shift')
+    await sleep(1000)
+    need(!(await audience.evaluate(TRACK_PLAYS, 'venue.ogg')), 'a press in the presenter window started the music in the audience window')
+    await audience.keyboard.press('Shift')   // the one press: a full screen's
+    const heard = await until(() => audience.evaluate(TRACK_PLAYS, 'venue.ogg'), 8000, 50)
+    if (!heard) console.log(`     music-refused-shown: ${await audience.evaluate(MUSIC_STATE)}`)
+    need(heard, 'one press in the audience window did not start the music')
+    need(await until(async () => !(await hint()), 3000), 'the hint stayed after the press')
+    need(await until(async () => (await line())?.state === 'playing', 8000), `the presenter's line after the press: ${JSON.stringify(await line())}`)
+    console.log(`     music-refused-shown: presenter line "${(await line()).text}"`)
+    need(!audience.errors.length, `page errors: ${audience.errors.join('; ')}`)
   } finally { await ctx.close() }
 })
 

@@ -9,7 +9,9 @@
 //           world runs, the deck's pin or pickTier)
 //   frames  frame times (ms) of the 5 s render; [] when the world did not run
 //   guardStepped  the frame guard lowered the resolution during the render: scored as the ≤ 40 ms band
-//   tone    'heard' | 'not-heard' | 'blocked' (the browser kept the context suspended) | 'skipped';
+//   tone    'heard' (both tones: the music's <audio>, then the effects' context) | 'music-only' | 'effects-only' |
+//           'not-heard' | 'blocked' (the browser kept the context suspended) | 'music-refused' (the browser refused
+//           the music's play()) | 'skipped';
 //           output: the output's label ('' → "system default")
 //   clips   { bytesPerS, local, via: 'clip' | 'site', offline }: a 2 MB range fetch of a clip, else (the clip
 //           host refuses a timed read: GitHub's release assets send no CORS header) of the deck's own server;
@@ -41,10 +43,13 @@ export const STRINGS = {
     speedSlow: '{ms} per frame at {quality}: too slow for the 3D world', speedNone: 'Not measured: the 3D world is not running',
     fullQuality: 'full quality', qualityStep: 'step {n} of 3', lighter: 'lighter (step {n} of 3)',
     speedRunning: 'Measuring for 5 s …',
-    toneAsk: 'Tone playing on {output}.', question: 'Heard the tone? Y – yes, N – no',
+    toneAsk: 'Two tones on {output}: the music’s, then the effects’.', question: 'Heard both? Y – yes, 1 – only the first, 2 – only the second, N – none',
     soundHeard: 'Heard on {output}', soundNotHeard: 'Not heard on {output}: check the sound output, then press Shift+C again',
     soundBlocked: 'The browser holds the sound: press a key in the projected window, then Shift+C',
     soundSkipped: 'Not tested', systemDefault: 'system default',
+    soundMusicOnly: 'Music heard, effects not, on {output}: press a key in the projected window, then Shift+C',
+    soundEffectsOnly: 'Effects heard, music not, on {output}: check the sound output and the browser tab’s sound, then Shift+C',
+    soundMusicRefused: 'The browser refused the music: click once in the projected window, then Shift+C',
     clipsRunning: 'Timing a download …', clipsLocal: 'Local files', clipsOk: '{rate}',
     clipsSlow: '{rate}: slow, use the zip', clipsNone: 'Could not be reached: use the zip',
     clipsSite: '{rate} from the deck’s own server (the clips themselves could not be timed)',
@@ -69,10 +74,13 @@ export const STRINGS = {
     speedSlow: '{ms} vienam kadrui, {quality}: 3D pasauliui per lėta', speedNone: 'Neišmatuota: 3D pasaulis neveikia',
     fullQuality: 'pilna kokybė', qualityStep: 'pakopa {n} iš 3', lighter: 'lengvesnė (pakopa {n} iš 3)',
     speedRunning: 'Matuojama 5 s …',
-    toneAsk: 'Tonas skamba per {output}.', question: 'Girdite toną? Y – taip, N – ne',
+    toneAsk: 'Du tonai per {output}: muzikos, tada efektų.', question: 'Girdite abu? Y – taip, 1 – tik pirmą, 2 – tik antrą, N – nė vieno',
     soundHeard: 'Girdimas per {output}', soundNotHeard: 'Negirdimas per {output}: patikrinkite garso išvestį ir vėl paspauskite Shift+C',
     soundBlocked: 'Naršyklė neleidžia garso: paspauskite bet kurį klavišą projektoriaus lange, tada Shift+C',
     soundSkipped: 'Netikrinta', systemDefault: 'numatytąją sistemos išvestį',
+    soundMusicOnly: 'Muzika girdima, efektai ne, per {output}: paspauskite bet kurį klavišą projektoriaus lange, tada Shift+C',
+    soundEffectsOnly: 'Efektai girdimi, muzika ne, per {output}: patikrinkite garso išvestį ir naršyklės kortelės garsą, tada Shift+C',
+    soundMusicRefused: 'Naršyklė neleido muzikos: spustelėkite kartą projektoriaus lange, tada Shift+C',
     clipsRunning: 'Matuojamas atsisiuntimas …', clipsLocal: 'Vietiniai failai', clipsOk: '{rate}',
     clipsSlow: '{rate}: per lėta, naudokite ZIP archyvą', clipsNone: 'Nepasiekiami: naudokite ZIP archyvą',
     clipsSite: '{rate} iš pristatymo serverio (pačių įrašų išmatuoti nepavyko)',
@@ -170,6 +178,11 @@ export function scoreCheck({ gl = {}, frames = [], guardStepped = false, tone = 
   if (tone === 'heard') lines.push({ key: 'sound', status: 'ok', text: fill(S.soundHeard, { output: out }) });
   else if (tone === 'not-heard') lines.push({ key: 'sound', status: 'failed', text: fill(S.soundNotHeard, { output: out }) });
   else if (tone === 'blocked') lines.push({ key: 'sound', status: 'weak', text: S.soundBlocked });
+  // (rc.10) the music's own path, an <audio> element, beside the effects' context: LPPM, 21 Dec 2026, the clips sounded
+  // and the music did not
+  else if (tone === 'music-only') lines.push({ key: 'sound', status: 'weak', text: fill(S.soundMusicOnly, { output: out }) });
+  else if (tone === 'effects-only') lines.push({ key: 'sound', status: 'failed', text: fill(S.soundEffectsOnly, { output: out }) });
+  else if (tone === 'music-refused') lines.push({ key: 'sound', status: 'weak', text: S.soundMusicRefused });
   else lines.push({ key: 'sound', status: 'weak', text: S.soundSkipped });
   // the clips: local files, or a download's speed on the web
   const bps = Number(clips?.bytesPerS);
@@ -233,7 +246,7 @@ export function checkInAddress(loc = globalThis.location) {
 
 // A key's meaning in a phase of the check (closed | ready | waiting | measuring | tone | result):
 // open (Shift+C, in any phase: again while open runs it again), start (Enter, ready), heard / not-heard
-// (Y / N while the tone asks), accept / live / recorded / light (Enter, 1, 2, 3 on the result), close (Esc),
+// (Y / N while the tones ask; 1 / 2: only the first, the music's, or only the second, the effects'), accept / live / recorded / light (Enter, 1, 2, 3 on the result), close (Esc),
 // swallow (one of the check's keys out of its phase), pass (a slide key: it closes the check and goes on
 // to the deck), or null (not the check's: a modified press, a modifier alone, typing in a field, closed).
 // Plain `c` is the stage's rebuild key: never the check's.
@@ -249,6 +262,8 @@ export function checkKey(e, phase = 'closed') {
   const low = k.toLowerCase();
   if (phase === 'tone' && low === 'y') return 'heard';
   if (phase === 'tone' && low === 'n') return 'not-heard';
+  if (phase === 'tone' && k === '1') return 'music-only';
+  if (phase === 'tone' && k === '2') return 'effects-only';
   if (phase === 'result' && k === 'Enter') return 'accept';
   if (phase === 'result' && (k === '1' || k === '2' || k === '3')) return ({ 1: 'live', 2: 'recorded', 3: 'light' })[k];
   if (phase === 'ready' && k === 'Enter') return 'start';

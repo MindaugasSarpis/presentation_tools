@@ -121,7 +121,7 @@ test('the strings: no emoji, no straight quotes in Lithuanian, plain words', () 
   }
   for (const [k, v] of Object.entries(STRINGS.lt)) assert.doesNotMatch(v, /"/, `lt.${k}`);
   assert.equal(STRINGS.lt.title, 'Patikra');
-  assert.equal(STRINGS.lt.question, 'Girdite toną? Y – taip, N – ne');
+  assert.equal(STRINGS.lt.question, 'Girdite abu? Y – taip, 1 – tik pirmą, 2 – tik antrą, N – nė vieno');
   // an unknown language is English; a deck's mode labels win for the mode names
   assert.equal(checkStrings('fr').title, STRINGS.en.title);
   assert.equal(checkStrings('lt', { recorded: 'Įrašas' }).recorded, 'Įrašas');
@@ -240,6 +240,9 @@ test('the keys: Shift+C opens (never plain c), the answers and choices by phase'
   assert.equal(checkKey(k('y'), 'closed'), null);
   assert.equal(checkKey(k('y'), 'tone'), 'heard');
   assert.equal(checkKey(k('N'), 'tone'), 'not-heard');
+  assert.equal(checkKey(k('1'), 'tone'), 'music-only');
+  assert.equal(checkKey(k('2'), 'tone'), 'effects-only');
+  assert.equal(checkKey(k('3'), 'tone'), 'swallow');
   assert.equal(checkKey(k('Enter'), 'result'), 'accept');
   assert.equal(checkKey(k('1'), 'result'), 'live');
   assert.equal(checkKey(k('2'), 'result'), 'recorded');
@@ -279,4 +282,18 @@ test('Stage.vue mounts the check and keeps the probed tier for L and the check (
   assert.match(src, /if \(tierFromMode && liveTier != null && liveTier < tier\)/);
   const types = read('../stage/types.js');
   assert.match(types, /STAGE_KEYS = \[[^\]]*'check'/);
+});
+
+test('rc.10: the music\'s tone beside the effects\': one heard, the other not, or the music refused, each says what to do', () => {
+  const line = (tone, lang = 'en') => scoreCheck({ ...ok, tone, output: 'HDMI', lang }).lines.find((l) => l.key === 'sound');
+  assert.equal(line('heard').status, 'ok');
+  assert.equal(line('music-only').status, 'weak');
+  assert.match(line('music-only').text, /^Music heard, effects not, on HDMI: .*Shift\+C$/);
+  assert.equal(line('effects-only').status, 'failed');
+  assert.match(line('effects-only').text, /^Effects heard, music not, on HDMI/);
+  assert.equal(line('music-refused').status, 'weak');
+  assert.match(line('music-refused').text, /refused the music: click once in the projected window/);
+  for (const t of ['music-only', 'effects-only', 'music-refused']) assert.match(line(t, 'lt').text, /Shift\+C$/);
+  // the tones do not decide the mode
+  assert.equal(scoreCheck({ ...ok, tone: 'effects-only' }).recommend, scoreCheck({ ...ok, tone: 'heard' }).recommend);
 });

@@ -34,6 +34,7 @@ import { shared } from './shared.js';
 import { warmAudio, effectsContext } from './sound.js';
 import { soundLevel } from './sound-level.js';
 import { masterInstalled } from './master-sound.js';
+import { reportMusic } from './sound-status.js';
 
 const FADE_POINTS = 32;
 const STEP_MS = 30;   // a fade's step: a timer, never an animation frame
@@ -146,9 +147,13 @@ const frame = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnim
 // master sound control installed (stage/master-sound.js) that is 1: the control multiplies every
 // element's volume itself, and the music's (`data-stage-music`) by the level, so a second factor
 // here would square it.
-export function createMusic({ context, audio, level = () => 1, elementLevel = level, url = (s) => s, unlockMs = UNLOCK_MS, spareCount = SPARES }) {
+// `report(patch)` (rc.10, stage/sound-status.js): what the music is doing, for the presenter's line and the audience
+// window's hint: { music: 'playing', track, level } when the current track sounds, 'refused' when its play() is refused
+// for want of a press, 'held' or 'paused' when it stops.
+export function createMusic({ context, audio, level = () => 1, elementLevel = level, url = (s) => s, unlockMs = UNLOCK_MS, spareCount = SPARES, report = () => {} }) {
   const tracks = new Map();
   const m = { current: null, pending: null, held: null };
+  const say = (patch) => { try { report(patch); } catch { /* the status's */ } };
   const ctxOf = () => { const c = context?.(); return c && c.state !== 'closed' ? c : null; };
   const ctxNow = () => { const c = ctxOf(); return c && c.state === 'running' ? c.currentTime : null; };
   const ampEl = (v) => Math.max(0, Math.min(1, v * elementLevel()));
@@ -208,9 +213,9 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       t = { src, e, level: 1, clock: trackClock(), started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set(),
         loaded: load, parked: !load, swapped: false, unlocked: !!spare, priming: false };
       if (spare) sparedAs.set(e, t);
-      e.addEventListener?.('playing', () => sounding(t));
+      e.addEventListener?.('playing', () => { sounding(t); if (!t.priming && t === m.current) say({ music: 'playing', track: t.src, level: t.level }); });
       e.addEventListener?.('seeked', () => { t.clock.reset(ctxNow()); aim(t); });
-      e.addEventListener?.('pause', () => { t.started = false; });
+      e.addEventListener?.('pause', () => { t.started = false; if (!t.priming && t === m.current) say({ music: m.held === t ? 'held' : 'paused', track: t.src }); });
       // waiting for data (rc.10): its time stands still, the element's own until it plays again
       e.addEventListener?.('waiting', () => { t.started = false; });
       tracks.set(src, t);
@@ -276,8 +281,9 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     let p;
     try { p = t.e.play(); } catch (err) { p = Promise.reject(err); }
     p?.catch?.((err) => {
-      // no press yet in this window: again on the next one
+      // no press yet in this window: again on the next one, and the presenter's line and the audience's hint say so
       console.warn('StageSoundtrack:', err?.message);
+      if (refused(err) && t === m.current) say({ music: 'refused', track: t.src });
       m.pending = () => { try { t.e.play()?.catch?.(() => {}); } catch { /* refused again: the next press */ } };
     });
   };
@@ -485,6 +491,7 @@ export const music = new Proxy({}, {
       audio: (u) => new Audio(u),
       elementLevel: () => (masterInstalled() ? 1 : soundLevel()),
       url: (p) => (p.startsWith('/') || /^https?:/.test(p) ? p : (import.meta.env?.BASE_URL || '/') + p),
+      report: reportMusic,
     });
     const v = page.m[k];
     return typeof v === 'function' ? v.bind(page.m) : v;
