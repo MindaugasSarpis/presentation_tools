@@ -991,3 +991,19 @@ test('shots: the overflow check leaves out a clip\'s player and what is marked d
   assert.match(src, /bleed: FULL_BLEED/);
   assert.doesNotMatch(src, /el\.closest\('\.video-player'\)\) continue/);
 });
+
+// L1 (LPPM harvest): the library's <VisualAfterClip station="rings"> reads where its visual stands from the engine
+test('space.station(id): the station as the deck placed it, copies; null for none', async () => {
+  const { Vector3 } = await import('three');
+  const src = readFileSync(new URL('../stage/space.js', import.meta.url), 'utf8');
+  const m = src.match(/\n    station\(id\) \{\n([\s\S]*?)\n    \},\n/);
+  assert.ok(m, 'space.station(id) in the engine\'s API');
+  const station = new Function('stations', `return function (id) {\n${m[1]}\n}`);
+  const def = { id: 'rings', pos: [1000, 0, 0], objects: [{ type: 'lhc-fcc-rings', name: 'rings', pos: [0, 0, 0], turn: null }, { type: 'label' }] };
+  const of = station(new Map([['rings', { def, pos: new Vector3(...def.pos), built: {} }]]));
+  const s = of('rings');
+  assert.deepEqual(s, { id: 'rings', pos: [1000, 0, 0], objects: [{ type: 'lhc-fcc-rings', name: 'rings', pos: [0, 0, 0] }, { type: 'label', name: null, pos: [0, 0, 0] }] });
+  s.pos[0] = 0; s.objects[0].pos[0] = 9;
+  assert.deepEqual(of('rings').pos, [1000, 0, 0]); assert.deepEqual(def.objects[0].pos, [0, 0, 0], 'copies: the deck\'s stays');
+  assert.equal(of('nowhere'), null);
+});

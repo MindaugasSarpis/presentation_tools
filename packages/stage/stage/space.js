@@ -829,6 +829,13 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     // the five sample pixels (RGBA ×5) of the latest frame sampled, once; null when none is new
     readBlank() { const p = blankPx; blankPx = null; return p; },
     get stationIds() { return [...stations.keys()]; },
+    // (rc.10) a station as the deck placed it: { id, pos, objects: [{ type, name, pos }] }, copies; null for no such
+    // station. The library's <VisualAfterClip station> reads where its visual stands from it.
+    station(id) {
+      const s = stations.get(id);
+      if (!s) return null;
+      return { id, pos: s.pos.toArray(), objects: (s.def.objects || []).map((o) => ({ type: o.type, name: o.name ?? null, pos: Array.isArray(o.pos) ? [...o.pos] : [0, 0, 0] })) };
+    },
     // the idle sway a pose has (its own, else its named pose's or station's look, else 2.5°)
     swayOf(p) { return resolve({ at: 'wide', ...(p || {}) }).sway ?? 2.5; },
     has(at) { return Array.isArray(at) || stations.has(at) || places.has(String(at)) || anchors.has(String(at)) || !!NAMED[at]; },

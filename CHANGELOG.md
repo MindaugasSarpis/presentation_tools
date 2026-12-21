@@ -35,6 +35,10 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
   without an import. LPPM watched the attribute with an observer of its own (`setup/motion.js`) and keyed `.dom-only`
   on it in CSS.
 
+- **`space.station(id)` (stage, for harvest L1).** The engine's API gives a station as the deck placed it:
+  `{ id, pos, objects: [{ type, name, pos }] }`, copies, or `null` for no such station. The library's
+  `<VisualAfterClip station="rings">` reads its visual's place from it in place of a hand-written `:origin`.
+
 Three stage bugs that LPPM's audio and finale sessions found (16-17 Dec 2026, `talks/2026_12_21_LPPM/CLAUDE.md` and
 `scripts/starfire_lhcb.py` in the talks repo).
 

@@ -330,3 +330,26 @@ test('AtClipEnd: no timer and no search for the <video>; LDFK\'s class and fade 
   assert.match(src, /\['slide', 'presenter'\]\.includes\(\$renderContext\?\.value\) && !isPrintMode\?\.value/)
   assert.match(src, /class="at-clip-end" :class="\{ on: shown \}"/)
 })
+
+// L1 (LPPM harvest): <VisualAfterClip station="rings"> in place of a hand-written :origin="[1000, 0, 0]"
+test('VisualAfterClip resolves origin from station id', async () => {
+  const { stationOrigin, poseOf } = await import('../lib/pose.mjs')
+  const rings = visuals.find((x) => x.id === 'lhc-fcc-rings')
+  // LPPM's station as the stage's space.station('rings') gives it
+  const station = { id: 'rings', pos: [1000, 0, 0], objects: [{ type: 'lhc-fcc-rings', name: 'rings', pos: [0, 0, 0] }] }
+  assert.deepEqual(stationOrigin(station, rings.builders), [1000, 0, 0])
+  assert.deepEqual(poseOf(rings.presets.after, stationOrigin(station, rings.builders)), poseOf(rings.presets.after, [1000, 0, 0]))
+  // the object's own pos is added; the first object of one of the visual's types counts; another type's is not read
+  const team = { id: 'team', pos: [220, 0, 0], objects: [{ type: 'photo-panel', pos: [-2.07, 0, -16] }, { type: 'hex-board', pos: [1, 2, 3] }] }
+  assert.deepEqual(stationOrigin(team, ['hex-board']), [221, 2, 3])
+  assert.deepEqual(stationOrigin(team, ['globe']), [220, 0, 0], 'no object of the type: the station\'s pos')
+  assert.equal(stationOrigin(null, rings.builders), null, 'no such station (or a stage without space.station): the caller keeps :origin')
+  const src = readFileSync(join(ROOT, 'components/VisualAfterClip.vue'), 'utf8')
+  assert.match(src, /station: \{ type: String, default: '' \}/)
+  assert.match(src, /origin: \{ type: Array, default: \(\) => \[0, 0, 0\] \}/, ':origin still works')
+  assert.match(src, /originAt\(props\.visual, typeof api\.station === 'function' \? api\.station\(props\.station\) : null\)/)
+  assert.match(src, /presetPose\(props\.visual, props\.preset, originOf\(api\)\)/)
+  // the stage has no wake call (space.rest only rests): the cover event stays the lever
+  assert.match(src, /new CustomEvent\('slidev-videos:cover', \{ detail: \{ covered: false/)
+  assert.match(readFileSync(join(ROOT, 'lib/presets.js'), 'utf8'), /export function originAt\(visual, station\) \{\n  return stationOrigin\(station, MANIFESTS\.find\(\(m\) => m\.id === visual\)\?\.builders \|\| \[\]\)/)
+})

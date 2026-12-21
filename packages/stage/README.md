@@ -908,6 +908,11 @@ rehearsing the guard's steps down and back up on a fast machine),
 older probes read as `root.__space`, `canvas.__space` and `root.__hum`. The
 tool falls back to those handles on decks built with an older engine.
 
+`space.station(id)` (rc.10) gives a station as the deck placed it:
+`{ id, pos, objects: [{ type, name, pos }] }`, copies, or `null` where the
+deck has no such station. The library's `<VisualAfterClip station="rings">`
+reads its visual's place from it.
+
 ## Broadcast and recording
 
 A deck that is filmed, recorded or streamed meets three things a hall does
