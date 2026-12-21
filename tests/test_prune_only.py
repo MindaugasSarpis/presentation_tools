@@ -49,6 +49,11 @@ class FakeGh:
 
     def call(self, cmd, *a, **k):
         self.calls.append(list(cmd))
+        if cmd[:3] == ["gh", "release", "download"] and self.assets:
+            # as gh does: the asset, at its size, into --dir
+            name, d = cmd[cmd.index("--pattern") + 1], Path(cmd[cmd.index("--dir") + 1])
+            if name in self.assets:
+                (d / name).write_bytes(b"r" * max(self.assets[name], 0))
         return 0
 
     def gh(self, verb: str) -> list[list[str]]:

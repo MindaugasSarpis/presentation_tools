@@ -28,7 +28,7 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
 
 - **`slidev-stage-check` warns `unused-type`**: a type the deck's own `setup/` registers (`registerBuilder`) that no station's object uses and no slide or page names as a type (`type: <t>`, `type="<t>"`). An addon's types are not counted. LPPM installed eight such types on every load (`kgrains.js`'s seven and `pentaquark.js`'s `kpentaquark`); the check names those eight there, and six in MasterTalk (`histogram`, `pairs`, `streams`, `ghost`, `quintet`, `spark`). A warning: the exit code is unchanged.
 
-- **The model-name check reads messages from its own landing on** (`scripts/model-names.json` `messagesSince`). A commit committed before 16 Dec 2026 23:55 (+02:00) is not read, so merging the v1 line into `main` does not fail on messages that only a force-push could change. Tracked files are read as before.
+- **The model-name check reads messages from its own landing on** (`scripts/model-names.json` `messagesSince`). A commit committed before 16 Dec 2026 23:55 (+02:00) is not read, so merging the v1 line into `main` does not fail on messages that only a force-push could change. Tracked files are read as before. Such a commit is skipped only when it is also an ancestor of `origin/main` or has no ancestor committed after the cutoff, so a commit given an old date on top of newer history is read; the summary line counts the skipped messages, and `--verbose` lists them.
 
 - **`slidev-videos queue`, the render slot as a queue** (`feat/render-queue`).
   Four sessions on one machine waited 10–15 min on
@@ -46,6 +46,25 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
   submits start one worker; jobs are kept 7 days. A job file stores an
   allowlist of the submitter's environment plus `--env`/`--env-from-shell`;
   tokens, keys and secrets are never written. Stdlib only.
+
+- **The queue's worker no longer inherits its submitter's descriptors.** Under
+  `flock <lock> slidev-videos queue submit …` it kept flock(1)'s fd on the
+  render lock, held the lock after flock exited and then waited on its own
+  flock: the queue and every bare flock deadlocked. It now closes fd 3 and up.
+
+- **`slidev-videos pull` no longer keeps a truncated plate.** gh downloads into a
+  temporary directory beside the file, moved into place only when gh exits 0;
+  and a plate smaller than the release's asset is not kept as "newer" unless
+  it is the take `videos/plates.json` records.
+
+- **Queue hardening.** A job's command gets SIGTERM from the kernel when its
+  worker dies (Linux `PR_SET_PDEATHSIG`); an error on one job fails that job
+  and the worker goes on; queued jobs older than 12 h or from before the boot
+  expire when a worker starts (`status` lists them). Cancel and Ctrl-C send
+  SIGKILL 10 s after SIGTERM, and `run` returns once the slot is free. The
+  secret filter also refuses PASS, PASSWD, PAT, AUTH, APIKEY, API_KEY,
+  CREDENTIAL and COOKIE; tickets and `<lock>.who` are checked by pid and start
+  time; flock holders are matched by device and inode.
 
 - **`useStageLayer()` and `<NoWorld>` (stage, harvest E8).** `useStageLayer()` returns a read-only ref of
   `html[data-stage-layer]` (`world`, `world-floor`, `plate`, `living`, `still`; `''` until the stage mounts), kept by

@@ -3,10 +3,13 @@
 // names in scripts/model-names.json (`names`, whole words, any case). A match inside a span that one of its `allow`
 // patterns covers is let through (the commit trailer, the CLAUDE.md file name, `.claude/` paths, the audio codec);
 // the files under `skip` (the list itself, the test's fixtures) are not read. The names live only in those files.
-// A commit committed before `messagesSince` (the check's own landing) is not read: a range that brings older history
-// into main (a release branch's merge) would otherwise fail on messages that cannot be rewritten without a force-push.
+// A commit committed before `messagesSince` (the check's own landing) is not read when it is also old by its place in
+// history: an ancestor of origin/main, or a commit none of whose ancestors was committed on or after `messagesSince`.
+// A range that brings older history into main (a release branch's merge) would otherwise fail on messages that cannot
+// be rewritten without a force-push; a commit given an old date on top of newer history is still read. The summary
+// line counts the messages read and the ones skipped; --verbose lists the skipped.
 //
-//   node scripts/check-model-names.mjs [--range A..B] [--no-files] [--no-commits] [--root DIR] [--config FILE]
+//   node scripts/check-model-names.mjs [--range A..B] [--no-files] [--no-commits] [--verbose] [--root DIR] [--config FILE]
 //
 // The range, when not given: a push's before..after, a pull request's base..head (from GITHUB_EVENT_PATH), else the
 // nearest tag..HEAD (a dispatched run, a local run). Exit 0 clean, 1 on any hit, 2 on a bad argument or a git error.
@@ -56,16 +59,52 @@ export function scanFiles(root, c) {
   return out
 }
 
-export function scanCommits(root, range, c) {
-  const out = []
-  for (const rec of git(root, ['log', '--format=%H%x00%cI%x00%B%x1e', range]).split('\x1e')) {
-    const [sha, date, body] = rec.replace(/^\n/, '').split('\0')
-    if (!sha || body == null) continue
-    if (c.since != null && Date.parse(date) < c.since) continue   // written before the check existed: history is not rewritten
-    for (const h of scanText(body, '', c)) out.push({ where: `commit ${sha.slice(0, 12)}, message line ${h.line}`, ...h })
+const tryGit = (root, args) => { try { return git(root, args) } catch { return null } }
+
+// The commits under the range's tips that were committed on or after `since` (ms), or have such an ancestor: a commit
+// outside this set is old by its place in history, not only by its date. A parent missing from a shallow clone counts
+// as old.
+export function laterHistory(root, range, since) {
+  const tips = git(root, ['rev-parse', range]).split('\n').filter((l) => l && !l.startsWith('^'))
+  const later = new Set()
+  if (!tips.length) return later
+  for (const line of git(root, ['log', '--topo-order', '--reverse', '--format=%H %ct %P', ...tips]).split('\n')) {
+    const [sha, ct, ...parents] = line.trim().split(' ')
+    if (!sha) continue
+    if (Number(ct) * 1000 >= since || parents.some((p) => later.has(p))) later.add(sha)
+  }
+  return later
+}
+
+// The range's commit messages: { hits, read, skipped: [{ sha, date, subject, why }] }. A commit committed before
+// `messagesSince` is skipped when it is an ancestor of `mainRef` (when that ref exists) or has no ancestor committed
+// on or after it (laterHistory); one with an old date on top of later history is read.
+export function readCommits(root, range, c, { mainRef = 'origin/main' } = {}) {
+  const out = { hits: [], read: 0, skipped: [] }
+  const recs = git(root, ['log', '--format=%H%x00%cI%x00%B%x1e', range]).split('\x1e')
+    .map((rec) => rec.replace(/^\n/, '').split('\0')).filter(([sha, , body]) => sha && body != null)
+  let later = null
+  let onMain = null
+  for (const [sha, date, body] of recs) {
+    if (c.since != null && Date.parse(date) < c.since) {
+      later ??= laterHistory(root, range, c.since)
+      if (onMain == null) {
+        const main = mainRef && tryGit(root, ['rev-parse', '--verify', '-q', `${mainRef}^{commit}`])
+        onMain = new Set(main ? git(root, ['rev-list', main.trim()]).split('\n').filter(Boolean) : [])
+      }
+      const why = onMain.has(sha) ? `on ${mainRef}` : !later.has(sha) ? 'no later ancestor' : null
+      if (why) {
+        out.skipped.push({ sha, date, subject: body.split('\n')[0], why })
+        continue                 // written before the check existed: history is not rewritten
+      }
+    }
+    out.read++
+    for (const h of scanText(body, '', c)) out.hits.push({ where: `commit ${sha.slice(0, 12)}, message line ${h.line}`, ...h })
   }
   return out
 }
+
+export const scanCommits = (root, range, c, opt) => readCommits(root, range, c, opt).hits
 
 // the pushed range for this run
 export function defaultRange(root, env = process.env) {
@@ -83,7 +122,7 @@ export function defaultRange(root, env = process.env) {
 // ---- the command line ---------------------------------------------------------------------------
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   const argv = process.argv.slice(2)
-  const opt = { range: '', files: true, commits: true, root: process.cwd(), config: CONFIG }
+  const opt = { range: '', files: true, commits: true, verbose: false, root: process.cwd(), config: CONFIG }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--range') opt.range = argv[++i]
@@ -91,7 +130,8 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     else if (a === '--config') opt.config = argv[++i]
     else if (a === '--no-files') opt.files = false
     else if (a === '--no-commits') opt.commits = false
-    else { console.error(`unknown argument ${a}\nusage: node scripts/check-model-names.mjs [--range A..B] [--no-files] [--no-commits] [--root DIR] [--config FILE]`); process.exit(2) }
+    else if (a === '--verbose') opt.verbose = true
+    else { console.error(`unknown argument ${a}\nusage: node scripts/check-model-names.mjs [--range A..B] [--no-files] [--no-commits] [--verbose] [--root DIR] [--config FILE]`); process.exit(2) }
   }
   try {
     opt.root = git(opt.root, ['rev-parse', '--show-toplevel']).trim()
@@ -99,10 +139,17 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     const hits = []
     if (opt.files) hits.push(...scanFiles(opt.root, c))
     const range = opt.commits ? opt.range || defaultRange(opt.root) : ''
-    const n = range ? git(opt.root, ['rev-list', '--count', range]).trim() : 0
-    if (range) hits.push(...scanCommits(opt.root, range, c))
+    const msgs = range ? readCommits(opt.root, range, c) : null
+    if (msgs) hits.push(...msgs.hits)
     for (const h of hits) console.log(`${h.where}: "${h.name}" in: ${h.text}`)
-    console.log(`model names: ${hits.length} hit${hits.length === 1 ? '' : 's'} (${opt.files ? 'tracked files' : 'no files'}${range ? `, ${n} commit message${n === '1' ? '' : 's'} in ${range}` : ''})`)
+    if (msgs && opt.verbose) {
+      for (const s of msgs.skipped) console.log(`skipped commit ${s.sha.slice(0, 12)} ${s.date} (${s.why}): ${s.subject.slice(0, 100)}`)
+    }
+    const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`
+    const what = !msgs ? ''
+      : `, ${plural(msgs.read, 'commit message')} read in ${range}`
+        + (msgs.skipped.length ? `, ${msgs.skipped.length} skipped as committed before messagesSince${opt.verbose ? '' : ' (--verbose lists them)'}` : '')
+    console.log(`model names: ${plural(hits.length, 'hit')} (${opt.files ? 'tracked files' : 'no files'}${what})`)
     process.exit(hits.length ? 1 : 0)
   } catch (e) {
     console.error(`check-model-names: ${e.message}`)

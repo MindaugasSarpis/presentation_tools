@@ -18,7 +18,7 @@ State lives in $XDG_STATE_HOME/slidev-render-queue (default
 ~/.local/state/slidev-render-queue):
 
     jobs/<id>.json    the job: command, cwd, environment (an allowlist), state
-                      (queued, running, done, failed, cancelled), exit code,
+                      (queued, running, done, failed, cancelled, expired), exit code,
                       start, end, the worker's pid; written atomically
     jobs/<id>.log     the command's stdout and stderr
     queue.lock        flock held for each short read-modify-write of the jobs
@@ -35,10 +35,12 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import ctypes
 import datetime as dt
 import fcntl
 import json
 import os
+import re
 import secrets
 import shlex
 import signal
@@ -46,6 +48,7 @@ import statistics
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 DEFAULT_LOCK = "/tmp/slidev-stage-shots.lock"
@@ -53,8 +56,9 @@ EXIT_TIMEOUT = 75          # EX_TEMPFAIL: `wait --timeout` ran out, the job goes
 EXIT_CANCELLED = 130       # a job cancelled before it started
 EXIT_LOST = 1              # a job whose worker died has no exit code of its own
 KEEP_DAYS = 7
+EXPIRE_HOURS = 12          # a job still queued this long after its submit is dropped when a worker starts
 TAIL_LINES = 20
-FINISHED = ("done", "failed", "cancelled")
+FINISHED = ("done", "failed", "cancelled", "expired")
 # The same order as talk.py's render queue: what blocks a venue first, then
 # recordings, then looks, then the rest.
 PRIORITY = {"deploy": 0, "ready": 0, "record": 1, "pptx": 1, "shots": 2, "review": 2}
@@ -76,6 +80,11 @@ def idle_s() -> float:
 
 def poll_s() -> float:
     return _env_float("SLIDEV_RENDER_QUEUE_POLL", 0.2)
+
+
+def kill_after_s() -> float:
+    """Seconds between a cancel's SIGTERM to a job's group and the SIGKILL that follows it."""
+    return _env_float("SLIDEV_RENDER_QUEUE_KILL_AFTER", 10.0)
 
 
 def lock_path() -> Path:
@@ -158,14 +167,42 @@ def alive(pid, start: str | None = None) -> bool:
         return True
 
 
-def proc_age(pid: int) -> float | None:
+def boot_time() -> float | None:
+    """The machine's boot time (epoch seconds, /proc/stat btime), or None where there is none."""
     try:
-        start = int(proc_start(pid) or "")
-        btime = next(int(l.split()[1]) for l in Path("/proc/stat").read_text().splitlines()
-                     if l.startswith("btime "))
-        return max(0.0, time.time() - (btime + start / os.sysconf("SC_CLK_TCK")))
-    except (OSError, ValueError, StopIteration):
+        return float(next(int(l.split()[1]) for l in Path("/proc/stat").read_text().splitlines()
+                          if l.startswith("btime ")))
+    except (OSError, ValueError, IndexError, StopIteration):
         return None
+
+
+def proc_started_at(pid) -> float | None:
+    """When the process started (epoch seconds), or None where /proc cannot say."""
+    try:
+        ticks = int(proc_start(pid) or "")
+        btime = boot_time()
+        return None if btime is None else btime + ticks / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError):
+        return None
+
+
+def proc_age(pid: int) -> float | None:
+    started = proc_started_at(pid)
+    return None if started is None else max(0.0, time.time() - started)
+
+
+def record_alive(pid, start: str | None = None, since: float | None = None) -> bool:
+    """A record's process is alive and is the one that wrote it: by its start time in clock
+    ticks (`start`, as proc_start gives it) when the record has one, else by its start being no
+    later than the record's own time (`since`, epoch seconds): a pid reused after the writer died
+    belongs to a process that started after the record was written."""
+    if not alive(pid, start):
+        return False
+    if start is None and since is not None:
+        started = proc_started_at(pid)
+        if started is not None and started > since + 2.0:      # btime is whole seconds
+            return False
+    return True
 
 
 def cmdline(pid: int) -> str | None:
@@ -177,19 +214,26 @@ def cmdline(pid: int) -> str | None:
     return shlex.join(parts) if parts else None
 
 
-def flock_holders(lock: Path) -> set[int]:
-    """The pids /proc/locks names as holding a flock on `lock` (a hand-run flock(1) included)."""
+def flock_holders(lock: Path, locks: str | None = None) -> set[int]:
+    """The pids /proc/locks (or the text `locks`) names as holding a flock on `lock` (a hand-run
+    flock(1) included), matched by device and inode: an inode number alone repeats across
+    filesystems."""
     try:
-        ino = lock.stat().st_ino
-        text = Path("/proc/locks").read_text()
+        st = lock.stat()
+        text = Path("/proc/locks").read_text() if locks is None else locks
     except OSError:
         return set()
+    want = (os.major(st.st_dev), os.minor(st.st_dev), st.st_ino)
     holders = set()
     for line in text.splitlines():
         parts = line.split()
         if len(parts) > 5 and parts[1] == "FLOCK" and "->" not in parts:
-            if parts[5].rsplit(":", 1)[-1] == str(ino):
-                holders.add(int(parts[4]))
+            try:                       # MAJOR:MINOR:INODE, the device numbers in hex
+                major, minor, ino = parts[5].split(":")
+                if (int(major, 16), int(minor, 16), int(ino)) == want:
+                    holders.add(int(parts[4]))
+            except ValueError:
+                continue
     return holders
 
 
@@ -218,6 +262,30 @@ def exit_code(rc: int) -> int:
     return 128 - rc if rc < 0 else rc
 
 
+# prctl(2): PR_SET_PDEATHSIG, the signal a child gets when the thread that forked it dies
+PR_SET_PDEATHSIG = 1
+
+
+def die_with_parent(sig: int = signal.SIGTERM):
+    """A preexec_fn for a job's command: on Linux the kernel sends it `sig` when the worker
+    dies, killed or not, so a slot freed by a dead worker does not leave its command running.
+    None where prctl is not to be had (the reap in the next worker stops the group there)."""
+    if not sys.platform.startswith("linux"):
+        return None
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        prctl = libc.prctl
+    except (OSError, AttributeError):
+        return None
+    parent = os.getpid()
+
+    def preexec() -> None:
+        prctl(PR_SET_PDEATHSIG, int(sig), 0, 0, 0)
+        if os.getppid() != parent:     # the worker died before prctl took: no signal will come
+            os.kill(os.getpid(), sig)
+    return preexec
+
+
 def kill_group(pid, start, sig=signal.SIGTERM) -> bool:
     """Signal a job's process group (its leader started it in a session of its own)."""
     if not pid or not alive(pid, start):
@@ -241,11 +309,19 @@ ENV_PREFIXES = ("LC_", "XDG_", "SLIDEV_", "OUTREACH_", "TALK_", "VISUALS_", "MES
 BASE_NAMES = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TMPDIR")
 
 
+# Never written to a job file: a name containing one of SECRET_PARTS anywhere, or one of
+# SECRET_WORDS as a whole word between underscores (PAT, not the PAT in PATH), or ANTHROPIC_*.
+SECRET_PARTS = ("SECRET", "PASSWORD", "PASSWD", "APIKEY", "API_KEY", "CREDENTIAL", "COOKIE")
+SECRET_WORDS = frozenset(("TOKEN", "KEY", "PASS", "PAT", "AUTH", "OAUTH"))
+SECRET_RULE = ("GH_TOKEN, *TOKEN*, *KEY*, *PASS*, *PAT*, *AUTH* (as words), *SECRET*, *PASSWORD*, "
+               "*PASSWD*, *APIKEY*, *API_KEY*, *CREDENTIAL*, *COOKIE*, ANTHROPIC_*")
+
+
 def secret_name(name: str) -> bool:
-    """A variable that is never written to a job file: GH_TOKEN, *_TOKEN, *_KEY, *SECRET*, ANTHROPIC_*."""
+    """A variable that is never written to a job file (SECRET_RULE)."""
     n = name.upper()
-    return (n in ("GH_TOKEN", "GITHUB_TOKEN") or n.endswith("_TOKEN") or n.endswith("_KEY")
-            or "SECRET" in n or n.startswith("ANTHROPIC_"))
+    return (n.startswith("ANTHROPIC_") or any(p in n for p in SECRET_PARTS)
+            or any(w in SECRET_WORDS for w in re.split(r"_+", n)))
 
 
 def allowed_name(name: str) -> bool:
@@ -262,7 +338,7 @@ def job_env(base: dict, extra: dict | None = None) -> dict:
     bad = sorted(k for k in (extra or {}) if secret_name(k))
     if bad:
         raise SecretEnv(f"{', '.join(bad)}: a token, key or secret is never written to a job file "
-                        f"(names matching GH_TOKEN, *_TOKEN, *_KEY, *SECRET*, ANTHROPIC_*)")
+                        f"(names matching {SECRET_RULE})")
     return {**{k: v for k, v in base.items() if allowed_name(k)}, **(extra or {})}
 
 
@@ -439,7 +515,8 @@ class Queue:
         bare flock's pid from /proc/locks; None when free."""
         holders = flock_holders(self.lock)
         rec = read_json(self.who)
-        if rec and alive(rec.get("pid")) and (not holders or int(rec["pid"]) in holders):
+        if rec and record_alive(rec.get("pid"), rec.get("pid_start"), _num(rec.get("started_ts"))) \
+                and (not holders or int(rec["pid"]) in holders):
             started = rec.get("started_ts")
             return {**rec, "age": time.time() - started if isinstance(started, (int, float)) else None,
                     "queue": bool(rec.get("queue_job"))}
@@ -463,13 +540,38 @@ class Queue:
                        "priority": int(prio), "pid": int(pid), "since_ns": int(ns)}
             except ValueError:
                 continue
-            if not alive(rec["pid"]):
+            # a talk CLI ticket is named for the time its own process wrote it; a worker's for its
+            # job's submit, which can be before the worker started, so a worker's ticket without
+            # pid_start (an older worker's) is checked by its pid alone
+            since = None if rec.get("queue_job") else rec["since_ns"] / 1e9
+            if not record_alive(rec["pid"], rec.get("pid_start"), since):
                 (self.tickets_dir / n).unlink(missing_ok=True)
                 continue
             out.append(rec)
         return out
 
     # ---- upkeep
+    def expire(self, now: float | None = None, boot: float | None = None) -> list[dict]:
+        """Under the state lock: queued jobs submitted more than EXPIRE_HOURS ago, or before the
+        machine booted (`boot`, default /proc/stat's btime), are set `expired`: whoever asked for
+        them has long stopped waiting, and a render after a reboot is run against what has since
+        changed. -> the jobs expired."""
+        now = time.time() if now is None else now
+        boot = boot_time() if boot is None else boot
+        out = []
+        for rec in self.queued():
+            submitted = (rec.get("submitted_ns") or 0) / 1e9
+            if boot is not None and submitted < boot:
+                why = "submitted before the machine booted"
+            elif now - submitted > EXPIRE_HOURS * 3600:
+                why = f"queued for {ago(now - submitted)}, over {EXPIRE_HOURS} h"
+            else:
+                continue
+            rec.update(state="expired", error=f"expired: {why}", end_ts=now, end=now_iso(now))
+            self.put(rec)
+            out.append(rec)
+        return out
+
     def rotate(self, keep_days: float = KEEP_DAYS) -> int:
         """Drop finished jobs (record and log) that ended more than `keep_days` ago, and logs and
         temporaries with no record of that age. -> files removed."""
@@ -510,8 +612,9 @@ class Queue:
 # ---------------------------------------------------------------- the worker
 
 def spawn_worker(q: Queue) -> None:
-    """A detached worker: double fork, a session of its own, stdio on worker.log. It runs this
-    very package (PYTHONPATH), whichever checkout the caller imported it from."""
+    """A detached worker: double fork, a session of its own, stdio on worker.log, and no other
+    descriptor of its caller's. It runs this very package (PYTHONPATH), whichever checkout the
+    caller imported it from."""
     q.mkdirs()
     log = open(q.root / "worker.log", "ab")
     pkg_parent = str(Path(__file__).resolve().parent.parent)
@@ -530,12 +633,29 @@ def spawn_worker(q: Queue) -> None:
             os.dup2(devnull, 0)
             os.dup2(log.fileno(), 1)
             os.dup2(log.fileno(), 2)
+            # Close everything else the caller had open. Under `flock <lock> slidev-videos queue
+            # submit …` fd 3 is flock(1)'s descriptor on the render lock, opened without
+            # close-on-exec: a worker that kept it would hold the lock after flock exits, then
+            # block on its own flock of the same file, and the queue and every bare flock with it.
+            os.closerange(3, _max_fd())
             os.chdir("/")
             os.execve(sys.executable, argv, env)
         finally:
             os._exit(127)
     log.close()
     os.waitpid(pid, 0)
+
+
+def _num(x) -> float | None:
+    return float(x) if isinstance(x, (int, float)) else None
+
+
+def _max_fd() -> int:
+    try:
+        n = os.sysconf("SC_OPEN_MAX")
+    except (OSError, ValueError):
+        n = -1
+    return n if n > 0 else 65536
 
 
 class _Stop(Exception):
@@ -552,6 +672,25 @@ class Worker:
         self.pid = os.getpid()
         self.start = proc_start(self.pid)
         self.ticket: Path | None = None
+        self.current: str | None = None        # the id of the job being taken or run
+
+    def fail_current(self, e: BaseException) -> bool:
+        """Mark the job self.current failed with the error `e`, if it is still queued or running;
+        stop what is left of its command. -> whether a job was marked."""
+        jid = self.current
+        with self.q.state_lock():
+            rec = self.q.get(jid)
+            if not rec or rec.get("state") not in ("queued", "running"):
+                return False
+            if rec.get("state") == "running":
+                kill_group(rec.get("child_pid"), rec.get("child_start"), signal.SIGKILL)
+            rec.update(state="failed", error=f"worker error: {type(e).__name__}: {e}"[:500],
+                       end_ts=time.time(), end=now_iso())
+            if not isinstance(rec.get("exit"), int):
+                rec["exit"] = EXIT_LOST
+            self.q.put(rec)
+        self.say(f"{jid}: failed, {rec['error']}")
+        return True
 
     def say(self, msg: str) -> None:
         print(f"{now_iso()} worker {self.pid}: {msg}", flush=True)
@@ -576,9 +715,13 @@ class Worker:
         signal.signal(signal.SIGTERM, _raise_stop)
         signal.signal(signal.SIGINT, _raise_stop)
         try:
+            with q.state_lock():
+                for rec in q.expire():
+                    self.say(f"{rec['id']}: {rec['error']}")
             q.rotate()
             rotated = time.monotonic()
             idle_since = time.monotonic()
+            unblamed = 0
             while True:
                 with q.state_lock():
                     for jid in q.reap():
@@ -595,7 +738,22 @@ class Worker:
                 if not waiting:
                     time.sleep(poll_s())
                     continue
-                self.run_next()
+                self.current = None
+                try:
+                    self.run_next()
+                    unblamed = 0
+                except _Stop:
+                    raise
+                except Exception as e:
+                    # one job's error must not take the worker down: the next worker would
+                    # pick the same job and die on it too
+                    self.say(f"error: {e!r}\n{traceback.format_exc().rstrip()}")
+                    if self.current is None or not self.fail_current(e):
+                        unblamed += 1          # no job to blame: retry a few times, then give up
+                        if unblamed >= 5:
+                            self.say("five errors in a row that no job explains; exiting")
+                            return 1
+                        time.sleep(1.0)
                 idle_since = time.monotonic()
                 if time.monotonic() - rotated > 3600:
                     q.rotate()
@@ -622,7 +780,8 @@ class Worker:
         self.drop_ticket()
         self.q.tickets_dir.mkdir(parents=True, exist_ok=True)
         self.ticket = self.q.tickets_dir / name
-        write_json(self.ticket, {"pid": self.pid, "worktree": job["cwd"], "talk": None, "verb": job["name"],
+        write_json(self.ticket, {"pid": self.pid, "pid_start": self.start, "worktree": job["cwd"], "talk": None,
+                                 "verb": job["name"],
                                  "priority": job["priority"], "queue_job": job["id"],
                                  "started_ts": time.time(), "started": now_iso()})
 
@@ -638,6 +797,7 @@ class Worker:
                 if not waiting:
                     return None
                 best = waiting[0]
+                self.current = best.get("id")
                 got = False
                 if self.ticket is None and not q.tickets():
                     got = _try_flock(f)
@@ -670,7 +830,8 @@ class Worker:
             self.drop_ticket()
 
     def write_who(self, job: dict) -> None:
-        write_json(self.q.who, {"pid": self.pid, "worktree": job["cwd"], "talk": None, "verb": job["name"],
+        write_json(self.q.who, {"pid": self.pid, "pid_start": self.start, "worktree": job["cwd"], "talk": None,
+                                "verb": job["name"],
                                 "priority": job["priority"], "queue_job": job["id"], "cmd": shlex.join(job["cmd"]),
                                 "started_ts": time.time(), "started": now_iso()})
 
@@ -707,7 +868,8 @@ class Worker:
             log.flush()
             try:
                 p = subprocess.Popen(job["cmd"], cwd=job["cwd"], env=env, stdin=subprocess.DEVNULL,
-                                     stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                                     stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+                                     preexec_fn=die_with_parent())
             except OSError as e:
                 rc, error = 127, f"could not start: {e}"
                 log.write(f"# queue: {error}\n".encode())
@@ -717,9 +879,7 @@ class Worker:
                         rec = q.get(jid) or job
                         rec.update(child_pid=p.pid, child_start=proc_start(p.pid))
                         q.put(rec)
-                        if rec.get("cancel_requested"):
-                            kill_group(p.pid, None)
-                    rc = exit_code(p.wait())
+                    rc = exit_code(self.watch(p, jid))
             except _Stop:
                 if p is None:
                     raise
@@ -736,6 +896,11 @@ class Worker:
                     q.put(rec)
                 log.write(f"# queue: worker stopped; job failed\n".encode())
                 raise
+            except Exception:
+                if p is not None and p.poll() is None:     # the worker goes on; the command must not
+                    kill_group(p.pid, None, signal.SIGKILL)
+                    p.wait()
+                raise
             with q.state_lock():
                 rec = q.get(jid) or job
                 state = "cancelled" if rec.get("cancel_requested") else "done" if rc == 0 else "failed"
@@ -743,6 +908,29 @@ class Worker:
                 q.put(rec)
             log.write(f"# queue {jid}: {state}, exit {rc} after {ago(rec['end_ts'] - rec['start_ts'])}\n".encode())
         self.say(f"{jid}: {state}, exit {rc}")
+
+
+    def watch(self, p: subprocess.Popen, jid: str) -> int:
+        """Wait for the job's command. A cancel (its record's cancel_requested) sends SIGTERM to
+        its group, then SIGKILL when the group is still there kill_after_s() later. -> Popen's code."""
+        termed, killed = None, False
+        while True:
+            try:
+                return p.wait(timeout=max(poll_s(), 0.05) * 2)
+            except subprocess.TimeoutExpired:
+                pass
+            if killed:
+                continue
+            rec = self.q.get(jid) or {}
+            if not rec.get("cancel_requested"):
+                continue
+            if termed is None:
+                termed = _num(rec.get("cancel_ts")) or time.time()
+                kill_group(p.pid, None)
+            elif time.time() - termed >= kill_after_s():
+                self.say(f"{jid}: still running {kill_after_s():g} s after SIGTERM; SIGKILL")
+                kill_group(p.pid, None, signal.SIGKILL)
+                killed = True
 
 
 def _try_flock(f) -> bool:
@@ -756,7 +944,8 @@ def _try_flock(f) -> bool:
 # ---------------------------------------------------------------- status
 
 def snapshot(q: Queue) -> dict:
-    """The holder, the worker, the jobs in order with ETAs, other waiters, the last 10 finished."""
+    """The holder, the worker, the jobs in order with ETAs, other waiters, the last 10 finished,
+    the ids of the expired jobs still kept."""
     with q.state_lock():
         q.reap()
     jobs = q.all_jobs()
@@ -792,6 +981,7 @@ def snapshot(q: Queue) -> dict:
         "holder": holder, "worker": q.worker(),
         "foreign_holder_first": bool(holder and not holder.get("queue")),
         "jobs": line, "waiters": others,
+        "expired": [j["id"] for j in done if j.get("state") == "expired"],
         "recent": [{**_public(j), "duration_s": round(j["end_ts"] - j["start_ts"], 1)
                     if j.get("start_ts") and j.get("end_ts") else None} for j in done[:10]],
     }
@@ -834,11 +1024,14 @@ def print_status(s: dict) -> None:
         print("other waiters (outside the queue):")
         for x in s["waiters"]:
             print(f"  pid {x['pid']}  p{x['priority']}  {x.get('verb') or ''}  {x.get('worktree') or ''}")
+    if s["expired"]:
+        print(f"expired: {len(s['expired'])} job(s) a worker dropped on its start, queued over "
+              f"{EXPIRE_HOURS} h or from before the machine booted: {', '.join(s['expired'])}")
     if s["recent"]:
         print("last finished:")
         for j in s["recent"]:
             extra = f"  ({j['error']})" if j.get("error") else ""
-            print(f"  {j['id']}  {j['state']:<9} exit {str(j['exit']):<4} {ago(j['duration_s']):>7}  "
+            print(f"  {j['id']}  {j['state']:<9} exit {str(j.get('exit')):<4} {ago(j['duration_s']):>7}  "
                   f"{j['name']}  ended {j['end']}{extra}")
 
 
@@ -849,7 +1042,7 @@ def finished_code(rec: dict) -> int:
         return 0
     if isinstance(rec.get("exit"), int):
         return rec["exit"] or 1
-    return EXIT_CANCELLED if rec["state"] == "cancelled" else EXIT_LOST
+    return EXIT_CANCELLED if rec["state"] in ("cancelled", "expired") else EXIT_LOST
 
 
 def wait(q: Queue, jid: str, timeout: float | None = None, *, from_start: bool = False,
@@ -953,12 +1146,25 @@ def cancel(q: Queue, jid: str) -> int:
             q.put(rec)
             print(f"queue: {jid} cancelled (it had not started)", file=sys.stderr)
             return 0
-        rec["cancel_requested"] = True
+        rec.update(cancel_requested=True, cancel_ts=time.time())
         q.put(rec)
         sent = kill_group(rec.get("child_pid"), rec.get("child_start"))
     print(f"queue: {jid} running; " + ("sent SIGTERM to its process group" if sent
-                                       else "it stops as soon as its command starts"), file=sys.stderr)
+                                       else "it stops as soon as its command starts")
+          + f" (SIGKILL after {kill_after_s():g} s)", file=sys.stderr)
     return 0
+
+
+def wait_slot_free(q: Queue, jid: str, limit: float) -> bool:
+    """After a cancel: wait until the job has finished and the worker no longer holds the render
+    lock for it, at most `limit` seconds. -> whether it did."""
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < limit:
+        rec = q.get(jid) or {}
+        if rec.get("state") in FINISHED and (read_json(q.who) or {}).get("queue_job") != jid:
+            return True
+        time.sleep(poll_s())
+    return False
 
 
 def _parse_env(pairs: list[str]) -> dict:
@@ -999,7 +1205,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--timeout", type=float, help="give up waiting after S seconds (exit 75); the job goes on")
     p = sub.add_parser("status", help="the lock's holder, the queue with ETAs, the last 10 finished")
     p.add_argument("--json", action="store_true")
-    p = sub.add_parser("cancel", help="cancel a queued job, or stop a running one (SIGTERM to its group)")
+    p = sub.add_parser("cancel", help="cancel a queued job, or stop a running one (SIGTERM to its group, "
+                                      "SIGKILL 10 s later)")
     p.add_argument("id")
     return ap
 
@@ -1082,6 +1289,15 @@ def _run_wait(q: Queue, jid: str, wait_max: float | None = None) -> int:
     except (_Stop, KeyboardInterrupt) as e:
         cancel(q, jid)
         signum = e.args[0] if isinstance(e, _Stop) else signal.SIGINT
+        # like flock(1): return only once the command has stopped and the slot is free; the worker
+        # sends SIGKILL kill_after_s() after the SIGTERM, so this ends; a second signal gives up
+        limit = kill_after_s() + 10.0
+        try:
+            if not wait_slot_free(q, jid, limit):
+                print(f"queue: {jid} still holds the render lock {limit:g} s after the cancel; "
+                      f"`slidev-videos queue status` shows it", file=sys.stderr)
+        except (_Stop, KeyboardInterrupt):
+            pass
         return 128 + int(signum)
     finally:
         for s, h in old.items():
