@@ -24,6 +24,9 @@ branch, never build or commit in it. Work in a worktree under
 - Heavy renders (builds for shots, `record`, Playwright suites, ffmpeg
   encodes) share one CPU-rendered machine: run each as
   `flock /tmp/slidev-stage-shots.lock <cmd>`, one at a time.
+- Prefer `slidev-videos queue run -- …` to a bare flock (README, "Render
+  queue"): same lock, but a queue with priorities, `queue status` and ETAs;
+  `queue submit` + `queue wait ID` keep a session's turn free.
 
 ## Install and test
 

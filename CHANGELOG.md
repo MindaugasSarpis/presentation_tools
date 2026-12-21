@@ -8,6 +8,23 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
 
 ## Unreleased (for rc.10)
 
+- **`slidev-videos queue`, the render slot as a queue** (`feat/render-queue`).
+  Four sessions on one machine waited 10–15 min on
+  `flock /tmp/slidev-stage-shots.lock`, blocked and blind. `queue submit`
+  prints a job id at once; one detached worker runs the jobs by priority
+  (the talk CLI's: deploy/ready, record, shots/review, the rest), then
+  submit time, under the same flock, so hand-run flocks still exclude it.
+  `queue wait ID [--timeout S]` follows the log and exits with the job's
+  code (75 on timeout); `queue status [--json]` names the holder (the
+  queue's job, the talk CLI's `<lock>.who`, or a bare flock's pid and
+  command), the queue with ETAs from the median of done jobs of the same
+  name, and the last 10 finished; `queue cancel ID`; `queue run [--wait-max S]
+  -- CMD` is submit + wait, the one-line replacement for `flock <lock> CMD`.
+  A worker that dies leaves its job `failed` ("worker lost"); racing
+  submits start one worker; jobs are kept 7 days. A job file stores an
+  allowlist of the submitter's environment plus `--env`/`--env-from-shell`;
+  tokens, keys and secrets are never written. Stdlib only.
+
 Three stage bugs that LPPM's audio and finale sessions found (16-17 Dec 2026, `talks/2026_12_21_LPPM/CLAUDE.md` and
 `scripts/starfire_lhcb.py` in the talks repo).
 
