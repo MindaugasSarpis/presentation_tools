@@ -39,7 +39,7 @@ import meta from './visual.json'
 import { withDefaults } from '../lib/defaults.js'
 import { pinEvents } from '../lib/pins.js'
 import flow from './input/flow.json'
-import { layout, labels, placeAt, toObject, stateAt, trunk, away, bez, span, fields } from './layout.js'
+import { layout, labels, placeAt, toObject, stateAt, trunk, away, bez, span, fields, wordAnchors } from './layout.js'
 import fieldTable from '../pentaquark-channels/input/channels.json'
 import fieldMeta from '../pentaquark-channels/visual.json'
 import { layout as fieldLayout, TIMING as FIELD_TIMING, STAGES as FIELD_STAGES, HEIGHTS as FIELD_HEIGHTS } from '../pentaquark-channels/layout.js'
@@ -385,7 +385,8 @@ function build(o, ctx) {
   rig.add(form); g.add(pour)
   g.userData.grains = formN + pourN
 
-  const pins = Object.entries(L.anchors).map(([id, p]) => [id, new Vector3(...p)])
+  // the words' anchors, and each part's name where it hangs at the 18 px floor (`w-<part id>`: wordAnchors)
+  const pins = [...Object.entries(L.anchors), ...Object.entries(wordAnchors(L)).map(([id, p]) => [`w-${id}`, p])].map(([id, p]) => [id, new Vector3(...p)])
   const s = stepper(name)
   // now: the world's time. t1: when the form began to come up. gone: how much of the way back's time has passed
   // (0 at work, 1 behind the field), moving from g0 since tA toward `want`; cameUp: when it last came up from hidden
@@ -420,7 +421,9 @@ function build(o, ctx) {
     if (target) { u.uT2.value = now; u.uHide2.value = 1e9 } else if (u.uT2.value < 1e8 && u.uHide2.value > 1e8) u.uHide2.value = now
   }
   const moving = () => gone !== want
-  pinEvents(form, rig, name, pins, () => shown && u.uShow.value > 0.02, () => ({ levels: { show: u.uShow.value, aside: away(gone) } }))
+  // with each frame's pins: how far the form has come up and drawn back, each part's light (`lit`: the tools 0-3, the
+  // agent's parts 4-7, the gates 8-11) and the output's flash, so a part's name can light with its part
+  pinEvents(form, rig, name, pins, () => shown && u.uShow.value > 0.02, () => ({ levels: { show: u.uShow.value, aside: away(gone) }, lit: Array.from(u.uLit.value.slice(0, 12)), flash: u.uFlash.value }))
   const P0 = placeAt(0, o)
   const SLOT = { call: 0, answer: 1, result: 2 }
   return {

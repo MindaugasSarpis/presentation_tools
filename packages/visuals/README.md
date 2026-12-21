@@ -24,7 +24,7 @@ The design, the inventory and the decisions are in
 | `pentaquark-interiors` | 2.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium, told apart at a glance: two bodies circling and exchanging, five in one tight skin, a c c̄ core in a wide cloud (Tokyo's forms in the cover's vocabulary; LPPM's results slide) |
 | `lhc-fcc-rings` | 1.0.1 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`); a scene spec (`scene.yaml`) |
 | `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
-| `augustas-flow` | 1.0.0 | `augustas-flow` | AUGUSTAS, the architecture of the owner's ERC proposal, at work: physics tools, the agent's loop, the physicists' four gates, the provenance log; on a click its output pours into `pentaquark-channels`' field (LPPM's slide 10) |
+| `augustas-flow` | 1.1.0 | `augustas-flow` | AUGUSTAS, the architecture of the owner's ERC proposal, at work: physics tools, the agent's loop, the physicists' four gates, the provenance log; on a click its output pours into `pentaquark-channels`' field (LPPM's slide 10) |
 | `hex-board` | 1.0.1 | `hex-board`, `photo-panel` | a group of people as a honeycomb of photo tiles, year by year and by what they work on, and photographs standing in the world; drawn after the stage's post-processing, so a face keeps its photograph's colours (LPPM's slides 7 and 8) |
 
 **Scienced explainers** (kind `scienced`): built from source in the unit for [Scienced](https://scienced.org), the build's bytes pinned in `build.outputs`, where each is published in `scienced`. They register no builder; `visuals check ID` rebuilds them (with a Scienced checkout at the pinned commit in `$SLIDEV_VISUALS_SCIENCED`, default `~/.cache/slidev-visuals/scienced-prod`), `visuals shot ID` photographs their steps in Scienced's own runtime on the GPU.
@@ -202,8 +202,13 @@ same `pos`, and the slide's camera is the field's own pose from its first frame 
   that moves the form (`work`, `aside`: `{ pos, lean, yaw, scale }`, the object's frame) sets `from` to match and
   hands the same `:object` to `<AugustasLabels>`.
 - `<AugustasLabels>` carries the title (the name and its spelt-out form, top left; on the click it goes out there
-  and the name alone comes in at the form's left, without crossing the field) and every part's name; `:title="false"` leaves the title to the deck. `pose` is the slide's settled
-  camera relative to the object, for where no frame is drawn; `aside` says there that the click is done.
+  and the name alone comes in at the form's left, without crossing the field) and every part's name at the 18 px
+  floor: a gate's and an agent part's under its terrace's front edge, a tool's in front of it, the long ones on two
+  lines (`:lines` overrides them), each at 0.8 and lit white with its part as the story runs (the builder's pin
+  event carries `lit` and `flash`); a terrace's words come up with it. `:title="false"` leaves the title to the deck,
+  `:small="true"` adds the output's "observed" and "predicted". `pose` is the slide's settled camera relative to
+  the object, for where no frame is drawn (projected with the running stage's `fov`, or `:fov`); `aside` says
+  there that the click is done.
 - The words and the structure are `augustas-flow/input/flow.json`; the story's timing is `layout.js` (`TIMING`,
   the object's `timing`).
 

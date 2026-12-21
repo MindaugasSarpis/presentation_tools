@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { ROOT, loadVisuals } from '../lib/manifest.mjs';
 import { previewDeck } from '../bin/visuals.mjs';
-import { layout, labels, placeAt, toObject, stateAt, round, trunk, fields, TIMING, PLACES, GEO } from '../augustas-flow/layout.js';
+import { layout, labels, placeAt, toObject, stateAt, round, trunk, fields, TIMING, PLACES, GEO, wordAnchors, PART_LINES } from '../augustas-flow/layout.js';
+import { project, stageFov } from '../lib/engine/labels.js';
 import { layout as fieldLayout } from '../pentaquark-channels/layout.js';
 
 const v = loadVisuals(ROOT).find((x) => x.id === 'augustas-flow');
@@ -137,4 +138,37 @@ test('augustas-flow: made against pentaquark-channels 1.0.1 and its table as pin
   const why = 'pentaquark-channels moved under augustas-flow: check augustas-flow\'s stream to the field (builder.js, its companion\'s `from`), then pin the pair here';
   assert.equal(fv, '1.0.1', why);
   assert.equal(sha, 'f4a325f213988875f1f2666d01c41c5f6ae55236f30ebe8484b759c9aa14f7c1', why);
+});
+
+test('augustas-flow: each part\'s name hangs where the 18 px floor has room (a gate\'s and an agent part\'s under its terrace\'s front edge, a tool\'s in front of it), off the terrace anchors', () => {
+  const flow = JSON.parse(readFileSync(join(ROOT, 'augustas-flow/input/flow.json'), 'utf8'));
+  const L = layout(flow), W = wordAnchors(L), [T, A, P] = L.levels;
+  const ids = flow.layers.flatMap((l) => l.nodes.map((n) => n.id));
+  assert.deepEqual(Object.keys(W).sort(), [...ids].sort(), 'one name place per part');
+  for (const n of L.gates) assert.deepEqual(W[n.id], [n.p[0], P.y, P.z + GEO.depth / 2]);
+  for (const n of L.nodes) assert.deepEqual(W[n.id], [n.p[0], A.y, A.z + GEO.depth / 2]);
+  for (const n of L.tools) assert.deepEqual(W[n.id], [n.p[0], T.y, T.z + GEO.node + 0.72]);
+  for (const id of ids) assert.notDeepEqual(W[id], L.anchors[id], `${id}: not on the terrace anchor`);
+  for (const id of Object.keys(PART_LINES)) assert.ok(ids.includes(id), `PART_LINES names a part: ${id}`);
+});
+
+test('augustas-flow: the builder pins each part\'s name and sends the parts\' lights and the flash; <AugustasLabels> reads them and projects with the shared camera', () => {
+  const b = readFileSync(join(ROOT, 'augustas-flow/builder.js'), 'utf8');
+  assert.match(b, /wordAnchors\(L\)\)\.map\(\(\[id, p\]\) => \[`w-\$\{id\}`, p\]\)/);
+  assert.match(b, /lit: Array\.from\(u\.uLit\.value\.slice\(0, 12\)\), flash: u\.uFlash\.value/);
+  const c = readFileSync(join(ROOT, 'components/AugustasLabels.vue'), 'utf8');
+  assert.ok(!/function project\(/.test(c), 'no projector of its own');
+  assert.match(c, /import \{ project, stageFov \} from '\.\.\/lib\/engine\/labels\.js'/);
+  assert.match(c, /d\.lit/); assert.match(c, /'w-' \+ p\.id/);
+});
+
+test('stageFov: the running stage\'s camera, else 50; project() follows it', () => {
+  const doc = (fov) => ({ querySelectorAll: () => [{}, { __space: { options: { fov } } }] });
+  assert.equal(stageFov(doc(40)), 40);
+  assert.equal(stageFov(doc(undefined)), 50);
+  assert.equal(stageFov({ querySelectorAll: () => [] }), 50);
+  assert.equal(stageFov(undefined), 50);
+  const pose = { at: [0, 0, 0], dist: 10, yaw: 0, pitch: 0 }, p = [1, 1, 0];
+  const a = project(p, pose, { fov: 40 }), b = project(p, pose, { fov: 60 });
+  assert.ok(Math.abs(a[0] - 0.5) > Math.abs(b[0] - 0.5), 'a narrower camera puts the point further from the middle');
 });

@@ -133,6 +133,13 @@ export function project(p, P, { aspect = 16 / 9, fov = 50 } = {}) {
   return [0.5 + (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / (z * t * aspect) / 2, 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (z * t) / 2]
 }
 
+// The stage camera's vertical field of view in degrees, as the running stage resolved it (its canvas' `__space.options`),
+// else 50, the stage's default: a deck with `stage.options.fov` gets its fallback words placed for its own camera.
+export function stageFov(doc = globalThis.document) {
+  for (const c of doc?.querySelectorAll?.('canvas') || []) { const f = Number(c.__space?.options?.fov); if (f > 0 && f < 180) return f }
+  return 50
+}
+
 // The label boxes of one shot, for golden/labels.json (the gate's lint, checks/lint.mjs busy-behind-label): the
 // shot's measured text boxes (slidev-stage-shots textBoxes: x, y the top left, w, h, in the frame's pixels) matched
 // with the labels by their words, in order; a box's centre and size. The legend's entries are `legend:<class>`, its
