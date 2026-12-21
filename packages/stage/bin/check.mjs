@@ -76,6 +76,10 @@
 //                       aspectRatio) plus 5° and the form's radius as seen. Once per form and slide that set it,
 //                       naming the later slides it stays on through
 //   addon-types         (warning) an addon's `slidev-stage` declaration the check could not read
+//   unused-type         (warning) a type the deck's setup/ registers (registerBuilder) that no station's object
+//                       uses and no slide or page names as a type (`type: <t>`, `type="<t>"`): dead code
+//                       installed on every load (LPPM's kgrains.js and pentaquark.js, harvest D1). Not for an
+//                       addon's types, which a deck takes whole
 //
 // Exit 1 on any error; warnings do not fail. --json prints
 // { ok, problems: [{ slide?, line?, station?, code, level, msg }], stats } to stdout.
@@ -432,7 +436,7 @@ const POSE = { dist: 9, yaw: -20, pitch: 6 };   // space.js DEFAULTS.pose
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const COLOUR_KEYS = Object.keys(DEFAULT_PALETTE);
 
-export function checkStage({ space, records = null, deck = '', pages = [], plugins = null, extraTypes = [], deckOwn = {}, deckEnterable = [], deckClocks: clocks = [], palettes = [], publicDir = null, components = null, tier = null, fileBytes = null } = {}) {
+export function checkStage({ space, records = null, deck = '', pages = [], plugins = null, extraTypes = [], deckOwn = {}, deckRegistered = [], deckEnterable = [], deckClocks: clocks = [], palettes = [], publicDir = null, components = null, tier = null, fileBytes = null } = {}) {
   const issues = [];
   const add = (code, msg, where = {}, level = 'error') => issues.push({ ...where, code, level, msg });
   const types = { ...CORE_TYPES };
@@ -499,6 +503,12 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
     }
   }
   const used = new Set(space.stations.flatMap((st) => (st.objects || []).map((o) => o.type)));
+  // a type the deck's setup/ registers and nothing uses (deckRegistered: its own registrations, not an addon's)
+  const named = [deck, ...pages].join('\n');
+  for (const t of new Set(deckRegistered)) {
+    if (used.has(t) || new RegExp(`\\btype\\s*[:=]\\s*['"]?${t.replace(/[-$]/g, '\\$&')}(?![\\w-])`).test(named)) continue;
+    add('unused-type', `the deck's setup/ registers type ${t} and no station's object or slide uses it: drop the registration and its builder, or use it`, {}, 'warning');
+  }
   for (const c of clocks) {
     if (used.has(c.type)) add('unsaid-clock', `builder ${c.type} moves on its own clock and never says so (${c.why}): shots, stills and the cover's title take it as standing mid-fill. Give its api a busy (a value or a function), true while it moves`, {}, 'warning');
   }
@@ -857,7 +867,7 @@ export function main(argv = process.argv.slice(2)) {
   const addons = addonTypes(dir, deckSlides(deck)[0]?.fm?.addons);
   // the pages the deck pulls in: their StagePhoto places are pose targets too
   const pages = deckPages(deck).map((p) => { try { return readFileSync(resolve(dir, p), 'utf8'); } catch { return ''; } });
-  const r = checkStage({ space, records, deck, pages, plugins, extraTypes: args.types, deckOwn: { ...addons.types, ...own.types }, deckEnterable: [...addons.enterable, ...own.enterable], deckClocks: deckClocks(setup), palettes: own.palettes, publicDir, components: deckComponents(setup, dir), tier: args.tier,
+  const r = checkStage({ space, records, deck, pages, plugins, extraTypes: args.types, deckOwn: { ...addons.types, ...own.types }, deckRegistered: Object.keys(own.types), deckEnterable: [...addons.enterable, ...own.enterable], deckClocks: deckClocks(setup), palettes: own.palettes, publicDir, components: deckComponents(setup, dir), tier: args.tier,
     fileBytes: (p) => { try { return statSync(join(publicDir, String(p).replace(/^\//, ''))).size; } catch { return null; } } });
   for (const why of addons.unread) { const p = { code: 'addon-types', level: 'warning', msg: `an addon's builder types could not be read: ${why}` }; r.issues.push(p); r.warnings.push(p.msg); }
   const stats = { stations: r.stations, objects: r.objects, places: r.places, poses: r.poses, stops: r.stops, slides: r.slides, grains: r.grains, tier: r.tier, uncounted: r.uncounted, deckTypes: Object.keys(own.types), addonTypes: addons.from };
