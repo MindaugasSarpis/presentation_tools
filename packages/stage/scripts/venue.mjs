@@ -1826,8 +1826,11 @@ scenario('clips-heard-once', {}, async () => {
     const clip = (page) => page.evaluate(() => { const v = [...document.querySelectorAll('video')].find((e) => /clip_venue\.webm/.test(e.currentSrc || '') && !e.paused && e.currentTime > 0); return v ? { muted: v.muted, t: v.currentTime } : null })
     need(await until(async () => (await line())?.state === 'unarmed', 8000), `on the cover with no press in the audience window the presenter's line is ${JSON.stringify(await line())}, not unarmed`)
     need(await until(hint, 8000), 'no hint in the audience window while the presenter\'s is open and no press came there')
-    await presenter.keyboard.press('ArrowDown'); await presenter.keyboard.press('ArrowDown')
-    need(await until(async () => (await slideNo(audience)) === 3, 8000), `the audience window is on slide ${await slideNo(audience)}, not 3`)
+    // one slide a press, each waited for (WebKit, CI run 50887283782: two presses at once moved the audience window one slide)
+    for (const to of [2, 3]) {
+      await presenter.keyboard.press('ArrowDown')
+      need(await until(async () => (await slideNo(audience)) === to, 8000), `the audience window is on slide ${await slideNo(audience)}, not ${to}`)
+    }
     const before = await until(() => clip(presenter), 15000)
     need(before, 'the presenter window\'s clip does not play')
     need(before.muted === false, 'with no press in the audience window the presenter\'s clip was muted: the room would hear nothing')
