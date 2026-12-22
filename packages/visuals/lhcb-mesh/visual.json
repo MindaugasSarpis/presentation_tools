@@ -110,6 +110,13 @@
         "visual": "1.0.0",
         "model_sha256": "fbf53fd256f267bf1814fb5bf7463c408208a1bf2be9210ce195f98fbc587910",
         "note": "the same model; labels on the sub-detectors, more text in side-approach, sources down to 3 with the one-line credit"
+      },
+      {
+        "version": 5,
+        "date": "2026-12-22",
+        "visual": "1.1.0",
+        "model_sha256": "0b5cec88fd7ec437f226b45c85463a3562cb844e6a6fcbf0ecca4988cc71c64a",
+        "note": "the model's own black backdrop (a top-level node, stage_look); the meshes' buffer, the labels and the text are version 4's. Published by the library's session"
       }
     ],
     "publisher": "the Scienced session, through the owner's agent token"
@@ -131,16 +138,16 @@
     "scifi"
   ],
   "budget": {
-    "nodes": 31,
+    "nodes": 32,
     "triangles": 144355,
-    "bytes": 1284332,
+    "bytes": 1284408,
     "notes": "after gltfpack; KHR_mesh_quantization and EXT_meshopt_compression required (Scienced allows both)"
   },
   "usedBy": [
     {
       "talk": "scienced.org",
-      "how": "published explainer, v3-v4, public",
-      "pin": "visual 1.0.0"
+      "how": "published explainer, v5, public (v3-v4 were visual 1.0.0)",
+      "pin": "visual 1.1.0"
     },
     {
       "talk": "2026_10_23_Innoday",

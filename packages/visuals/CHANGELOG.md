@@ -1,5 +1,17 @@
 # slidev-addon-visuals
 
+## Unreleased (visuals-v0.13.0)
+
+Scienced explainers in dark mode, as isolated objects (the owner, 22 Dec 2026: isolated graphics, schematic, no full environment, dark mode; figures of people and hands modelled, not made of primitives).
+
+- `scienced.stage { background, fog, toneMapping, exposure }` in a scene spec: the Scienced target writes it as the extras of a top-level node, `stage_look`, which Scienced's viewer reads (`stageBackground`, `fog`, since Scienced da3c6b3), so a model is drawn on its own backdrop on the light page and the dark one. For a whole draft (`scienced.compile: draft`) and the bare layout; the merged route refuses it. A viewer without that reader draws the page's colour (`docs/visuals/scienced-export.md`).
+- `touch-screen` 1.0.0, new (kind `scienced`): how a capacitive touch screen finds a finger, 15 steps, from CERN's touch screen of 1973 (CERN 73-6) to a phone panel of rows and columns; a pointing hand from Blender Studio's Human Base Meshes (CC0); `facts.md` with the source of each claim. Scienced: [@mindaugas/explainers/touch-screen](https://scienced.org/@mindaugas/explainers/touch-screen) v1.
+- `pet-scanner` 1.1.0: black backdrop, no floor; the patient is a body mesh from the same CC0 base meshes (solid, as glass, cut at the ring's plane) in place of 15 capsules, the 1977 mouse a lofted body. Scienced v2.
+- `bubble-chamber` 1.1.0: black backdrop, no floor, no pedestal, a 2 m scale bar in place of the capsule-and-ball figure. Scienced v2 (as manifest and model).
+- `timepix-chip` 1.1.0: black backdrop, no floor, no stand or plinth. Scienced: [@mindaugas/explainers/timepix-chip](https://scienced.org/@mindaugas/explainers/timepix-chip) v1, its first publication.
+- `lhcb-mesh` 1.1.0: the black backdrop (`build_mesh.py` adds `stage_look`); the geometry is 1.0.0's.
+- Each of the five: two builds give the pinned bytes, the gate passes, Scienced's `check.sh` passes, new goldens, a phone-size proxy bench (SwiftShader, 390×844) in its CHANGELOG. `test/scienced-bare.test.mjs` and `test/scienced-draft.test.mjs` compare the 1.1.0 drafts with 1.0.0's value for value but for the parts each took out or changed.
+
 ## 0.12.0 (2026-12-21)
 
 Shots as specs and `visuals render` (design §13, `docs/superpowers/specs/2026-12-16-visual-engine-spec-design.md`; README "Shots and render"). A recorded clip is `shots/<id>/shot.yaml`: library units at stations, events in world time, a time warp, camera keys bound to events, LOD per segment, sound cues bound to events. The engine records it on the current pin and mixes its sound. The units, their types, fields, steps and presets are as in 0.11.0.

@@ -5,6 +5,8 @@
 - Dark mode (the owner, 22 Dec 2026): `build_mesh.py` adds a top-level node `stage_look` whose extras (`stageBackground: #050507`, `fog: false`) Scienced's viewer reads, so the detector is drawn on black on the light page and the dark one. A viewer without that reader draws the page's colour, as before. gltfpack keeps the node and its extras (`-kn -ke`).
 - The geometry, the materials, the cameras, the labels and the text are 1.0.0's: the decimated mesh (4281faee…) and explainer.json (5dac4c09…) are the same files; the model is 0b5cec88… (1 284 408 B, 76 B more).
 - Reproducible: `visuals check lhcb-mesh` rebuilds it from the pinned inputs twice to the pinned bytes.
+- Scienced's `check.sh` passes; three new goldens. Phone proxy (SwiftShader, 390×844, dark): 117–175 ms a frame, a software rasteriser's cost for 144 355 triangles; the binary buffer is version 4's byte for byte, so a phone draws it as it drew version 4.
+- Published on scienced.org as version 5 (public, 22 Dec 2026): https://scienced.org/@mindaugas/explainers/lhcb-detector. The served model is the pinned one (sha256 0b5cec88…).
 
 ## 1.0.0 (15 Dec 2026)
 

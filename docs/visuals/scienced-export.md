@@ -271,7 +271,7 @@ not depend on the spec's text, its pins or its sha256, so pinning or rewording a
 ### A whole draft (`scienced.compile: draft`)
 
 A spec can be one Scienced draft and nothing else: Scienced's compiler writes explainer.json and scene.glb, and the
-target adds nothing to either. bubble-chamber 1.0.1 is built this way.
+target adds nothing to either. bubble-chamber is built this way (since 1.0.1; 1.1.0 adds `scienced.stage`).
 
 | spec | in the draft |
 |---|---|
@@ -316,7 +316,7 @@ integer-valued floats and 7 last digits in one motion's path, where V8's `sin`/`
 ### The bare layout (`scienced.layout: bare`) and its escape (`form: gltf-builder`)
 
 The merged route laid out as a unit's own build.mjs laid its model, so a unit moved from one keeps its bytes.
-pet-scanner 1.0.1 and timepix-chip 1.0.1 are built this way. In this order:
+pet-scanner, timepix-chip (since 1.0.1) and touch-screen are built this way. In this order:
 
 1. **The draft**: the solid parts (their keys as the spec writes them, in its order: Scienced's compiler shares a
    mesh between parts whose fields but their places are the same JSON), the spec's `motions`, and

@@ -90,10 +90,11 @@ test('the words: Scienced\'s rules, every step sourced, no credits step', () => 
   assert.match(SUMMARY, /the charge a particle leaves or the time it arrived/);
 });
 
-test('the unit is built and not published', () => {
+test('the unit is built, and published as version 1 from 1.1.0 (22 Dec 2026)', () => {
   assert.equal(unit.kind, 'scienced');
-  assert.deepEqual(unit.scienced.published, []);
-  assert.match(unit.scienced.status, /not published/);
+  assert.deepEqual(unit.scienced.published.map((x) => [x.version, x.visual]), [[1, '1.1.0']]);
+  assert.equal(unit.scienced.url, 'https://scienced.org/@mindaugas/explainers/timepix-chip');
+  assert.equal(unit.scienced.status, undefined, 'no "not published" left behind');
   for (const s of unit.goldens) assert.ok(unit.presets[s], s);
   const glb = unit.build.outputs[`timepix-chip-${unit.version}.glb`];
   assert.ok(glb.size <= 1.5e6, `the model is ${glb.size} B (the explainers' own limit: 1.5 MB)`);
