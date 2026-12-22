@@ -1,0 +1,9 @@
+version: 1
+project:
+  title: Fixture site
+  numbering: { equation: true }
+  math:
+    '\hyp': 'c'
+    '\radius': 'R'
+  toc: [{ file: index.md }, { file: G1/triangles.md }, { file: G2/circles.md }, { file: G3/spheres.md }]
+site: { template: book-theme, options: { folders: true } }

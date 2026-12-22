@@ -1,0 +1,46 @@
+/* Generated from tokens.json by "presentation-style build": change the value there. */
+:root {
+  /* ground, text, secondary text; --dim is for labels and captions only */
+  --bg: #050507;
+  --fg: #f2f5f9;
+  --fg-2: #c3ccd8;
+  --dim: #8b97a6;
+  --accent: #7dd3fc;
+  --hair: rgba(139, 151, 166, 0.18);
+  --hair-strong: rgba(139, 151, 166, 0.34);
+  --panel: rgba(255, 255, 255, 0.018);
+  /* the two colours that carry a meaning: a failure, a check that passed */
+  --warn: #fbbf24;
+  --ok: #2dd4bf;
+  /* series colours of figures and interactive parts */
+  --c1: #7dd3fc;
+  --c2: #fb9584;
+  --c3: #8ff2b0;
+  --c4: #8a8cfe;
+  --c5: #62b4e4;
+  --c6: #c79412;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --font-sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* type sizes of a slide with one statement (slidev/equation-slides.css) and of its equations */
+  --type-lead: 1.6rem;
+  --type-big: 2rem;
+  --type-value: 2.2rem;
+  --type-table: 1.65rem;
+  --type-label: 1.35rem;
+  --type-note: 1.3rem;
+  --eq-xl: 2.6rem;
+  --eq-lg: 2.05rem;
+  --eq-key: 1.82rem;
+  --eq-md: 1.7rem;
+  --eq-sm: 1.55rem;
+  --eq-number: 1.3rem;
+
+  --backdrop:
+    radial-gradient(1100px 700px at 78% -8%, rgba(125, 211, 252, 0.07), transparent 62%),
+    radial-gradient(900px 600px at -12% 108%, rgba(125, 211, 252, 0.05), transparent 60%),
+    var(--bg);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}

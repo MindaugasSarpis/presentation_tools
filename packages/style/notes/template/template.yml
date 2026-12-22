@@ -1,0 +1,23 @@
+jtex: v1
+title: Lecture notes
+version: '0.1.0'
+license: MIT
+doc:
+  - id: title
+    required: true
+options:
+  - id: topic
+    type: string
+    description: Topic code used in the numbers, e.g. P2; without it equations are (1), (2)
+  - id: topic_title
+    type: string
+    description: Title of the topic; without it the title of the page
+  - id: section
+    type: string
+    description: Number of the section in the topic, e.g. 2.2
+  - id: status
+    type: string
+    description: A line under the title, e.g. Draft, not yet reviewed
+files:
+  - template.tex
+  - pstyle.sty

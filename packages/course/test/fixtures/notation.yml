@@ -1,0 +1,4 @@
+symbols:
+  - { id: hypotenuse, macro: '\hyp', tex: 'c', read: "c", meaning: "the longest side of a right triangle", unit: m, topic: G1 }
+  - { id: radius, macro: '\radius', tex: 'R', read: "R", meaning: "the radius of a circle or a sphere", unit: m, topic: G2, bare: ['r_0'] }
+  - { id: distance, macro: '\dist', args: 2, tex: 'd(#1,#2)', read: "d of A and B", meaning: "the distance of two points", unit: m, topic: G2 }
