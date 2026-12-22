@@ -631,7 +631,7 @@ function stuckRig(opts = {}) {
   const r = rig({ stuckMs: 60, waitMs: 300, watchMs: 10, report: (x) => reports.push({ ...x }), ...opts });
   const t = playing(r.m, 'a.ogg', 0.5);
   const e = t.e;
-  e.ranges = [];
+  e.ranges = []; e.readyState = 4; e.networkState = 1;
   e.buffered = { get length() { return e.ranges.length; }, start: (i) => e.ranges[i][0], end: (i) => e.ranges[i][1] };
   e.load = () => { e.loads++; e.paused = true; e.currentTime = 0; };
   e.loads = 0;   // the track's own load when it was made
@@ -643,6 +643,19 @@ test('bufferedAhead (rc.11): the seconds buffered past a second, 0 outside every
   assert.equal(bufferedAhead(e, 20), 0);
   assert.equal(bufferedAhead({}, 1), 0);
   assert.ok(STUCK_MS <= 2000 && WAIT_MS > STUCK_MS && RELOADS >= 1);
+});
+test('the watch (rc.11): WebKit buffering a stream (readyState 2, fetching) with 13 s buffered is not stalled before waitMs: a reload would start its wait again', async () => {
+  const { e, said } = stuckRig();
+  e.currentTime = 0; e.ranges = [[0, 13.2]]; e.readyState = 2; e.networkState = 2;
+  await sleep(150);
+  assert.equal(said('stalled').length, 0);
+  assert.equal(e.loads, 0);
+  e.readyState = 4; e.networkState = 1;   // its fetch stops with 14 s, and still it does not play: stuckMs from now
+  await sleep(30);
+  assert.equal(e.loads, 0, 'not at once');
+  await sleep(80);
+  assert.equal(e.loads, 1);
+  assert.equal(said('stalled')[0].data, true);
 });
 test('the watch (rc.11): playing, its clock still with its data there: stalled said after stuckMs, reloaded at its second, played on; playing once it moves', async () => {
   const { m, e, said } = stuckRig();

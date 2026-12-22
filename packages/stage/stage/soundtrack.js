@@ -133,10 +133,13 @@ export const SPARES = 12;
 // (rc.11) The current track's watch. WebKit's media player (seen on Linux, its GStreamer backend, CI 22 Dec 2026) can
 // say it plays (`playing`, not paused, play() resolved) and then wait for good with a minute of the file buffered, its
 // clock at 0.003 s: LPPM (21 Dec 2026, a Mac over HDMI) heard the clips and not the music, and nothing said so. A track
-// whose clock stands still while it should play is reloaded at its second and played again: at once when its data is
-// there (STUCK_MS: a stall of the player's), after WAIT_MS when it is not (a stalled fetch; a slow start also waits for
-// data, so it is given longer). The presenter's line says `stalled` meanwhile. RELOADS at most while the clock stands;
-// then the next press in the audience's window tries again. A play the browser refuses waits for the next press too.
+// whose clock stands still while it should play is reloaded at its second and played again: STUCK_MS after the player
+// has what it needs and still does not play (readyState HAVE_FUTURE_DATA or more, or its fetch idle, with a second or
+// more buffered past its second: WebKit stood so with 14 s buffered), WAIT_MS after its clock stopped otherwise (a
+// stalled fetch; a start that waits for data). WebKit on Linux starts a stream only once it has buffered some 14 s, and
+// a reload before then starts that wait again: CI 22 Dec, a first watch that reloaded on data alone after 1.5 s turned
+// 1.2-1.9 s starts into 5-10 s ones. The presenter's line says `stalled` meanwhile. RELOADS at most while the clock
+// stands; then the next press in the audience's window tries again. A play the browser refuses waits for the next press.
 export const STUCK_MS = 1500;
 export const WAIT_MS = 6000;
 export const WATCH_MS = 250;
@@ -369,8 +372,10 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       w = { t, at, since: now(), from: w?.t === t ? w.from : at };
       return;
     }
-    const still = now() - w.since, data = bufferedAhead(e, at) >= 1;
-    if (still < (data ? stuckMs : waitMs)) return;
+    // has what it needs: enough data, or a fetch that has stopped, and a second buffered past its clock
+    const data = bufferedAhead(e, at) >= 1, ready = data && ((e.readyState ?? 0) >= 3 || e.networkState === 1);
+    if (!ready) w.ready = 0; else if (!w.ready) w.ready = now();
+    if (!(ready && now() - w.ready >= stuckMs) && now() - w.since < waitMs) return;
     t.stalled = true;
     say({ music: 'stalled', track: t.src, stalledAt: at, data });
     if ((t.reloads || 0) >= reloads) {
