@@ -5,6 +5,8 @@
 - Dark mode, and nothing standing under the diagrams (the owner, 22 Dec 2026: isolated graphics, schematic, no full environment; dark mode). No floor (`scienced.ground: none`) and the model's own backdrop (`scienced.stage`: the talks' black, no fog), so the scene is drawn on black on Scienced's light page and its dark one.
 - The stand under the capsule (`cap_stand`) is gone, and the plinth under the chip family (`fam_plinth`) is an empty group now: the place of its label. The module, the cut, the pixel, the tracks, the diagrams, the clips, the cameras and the text are 1.0.1's.
 - 62 solid parts (63), 54 014 triangles, 652 756 B (659 308); explainer.json is the same file (16d1e9d2…). `test/scienced-bare.test.mjs` compares the draft with 1.0.0's value for value but for these parts.
+- Phone proxy (SwiftShader, 390×844, dark): 5–32 ms a frame by step.
+- Published on scienced.org as version 1 (public, 22 Dec 2026, on the owner's word of that day): https://scienced.org/@mindaugas/explainers/timepix-chip. The served model is the pinned one (sha256 eb5cc811…, 652 756 B).
 
 ## 1.0.1 (16 Dec 2026)
 

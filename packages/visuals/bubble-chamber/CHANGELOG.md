@@ -7,6 +7,8 @@
 - A scale bar beside Gargamelle and BEBC, labelled "2 metres", in place of the figure made of a capsule and a ball (the owner, 22 Dec 2026: no figures made of primitives). The bar is 1.5 long: the scale both machines are drawn at is 0.75 to the metre (Gargamelle's 4.8 m is 3.61 long, BEBC's 3.7 m is 2.78 across). The figure was 1.74 tall, 2.3 m at that scale.
 - The other parts, the tracks, the motions, the cameras and the text are 1.0.1's.
 - 160 solid parts, 79 204 triangles (80 972), 1 125 380 B (1 164 072). `test/scienced-draft.test.mjs` compares the draft with 1.0.0's value for value but for the floor, the pedestal and the bar.
+- Phone proxy (SwiftShader, 390×844, dark): 9–32 ms a frame by step.
+- Published on scienced.org as version 2 (public, 22 Dec 2026): https://scienced.org/@mindaugas/explainers/bubble-chamber, as manifest and model (the server's own compile of the draft would have no stage node). The served model is the pinned one (sha256 fe335946…, 1 125 380 B).
 
 ## 1.0.1 (16 Dec 2026)
 

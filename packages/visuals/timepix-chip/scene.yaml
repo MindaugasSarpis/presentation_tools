@@ -477,8 +477,8 @@ budget:
   instances: 237
   textures: 5
   trianglesPerStep: [1956, 42524]
-  phoneProxyMs: { swiftshaderLight: [16.8, 44.5], swiftshaderDark: [15.6, 48.4], d3d12: [1.6, 3.5] }
-  notes: "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench, 15 Dec 2026): SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
+  phoneProxyMs: { swiftshaderDark: [4.6, 31.8] }
+  notes: "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench): 1.1.0, dark, 22 Dec 2026: SwiftShader 4.6–31.8 ms; 1.0.0, 15 Dec 2026: SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
 
 visual:
   kind: scienced
@@ -497,9 +497,11 @@ visual:
       timepix-chip-1.1.0.stats.json: { sha256: "ab18c24d80bb23e12a5699635b49e24728e6df38088cbbcb6fb4975e7682fc2e", size: 1552 }
   scienced:
     slug: timepix-chip
-    published: []
-    status: "ready to publish; not published. Publishing waits for the owner's word (on 14 Dec 2026 the owner chose PET, LHCb and the bubble chamber)."
+    url: https://scienced.org/@mindaugas/explainers/timepix-chip
+    published:
+      - { version: 1, date: "2026-12-22", visual: "1.1.0", route: "manifest + model (authored)", model_sha256: "eb5cc81151cff38b2a1e248b20072dd8a704fb5106be339d538b676324adb812", visibility: public, publisher: "the library's session, through the owner's agent token", note: "the owner's word of 22 Dec 2026; 1.0.0 and 1.0.1 were never published" }
   goldens: [overview, pixels, a-particle-crosses, one-pixel, tracks, a-frame]
 
 usedBy:
+  - { talk: scienced.org, how: "published explainer, v1, public", pin: "visual 1.1.0" }
   - { talk: "2026_12_10_SmartTechCERN", how: "the lecture's own timepix.js (<TimepixScene>) is this explainer's chip and its particles", pin: "talk/smarttech f20af9e" }

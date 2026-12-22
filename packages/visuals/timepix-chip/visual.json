@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "fdf9abdf089ae2fd5de78eefb472031280971fa498a722335c5a6db4f1944815",
+  "source": "1a6b0c8ad24d409a58b2b04d566014bfd3278fac5783dcb309c31d3d1ce5405c",
   "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry.",
   "credit": "None needed: an original model, its text from the sources listed",
@@ -46,8 +46,19 @@
   },
   "scienced": {
     "slug": "timepix-chip",
-    "published": [],
-    "status": "ready to publish; not published. Publishing waits for the owner's word (on 14 Dec 2026 the owner chose PET, LHCb and the bubble chamber)."
+    "url": "https://scienced.org/@mindaugas/explainers/timepix-chip",
+    "published": [
+      {
+        "version": 1,
+        "date": "2026-12-22",
+        "visual": "1.1.0",
+        "route": "manifest + model (authored)",
+        "model_sha256": "eb5cc81151cff38b2a1e248b20072dd8a704fb5106be339d538b676324adb812",
+        "visibility": "public",
+        "publisher": "the library's session, through the owner's agent token",
+        "note": "the owner's word of 22 Dec 2026; 1.0.0 and 1.0.1 were never published"
+      }
+    ]
   },
   "presets": {
     "overview": {
@@ -840,22 +851,19 @@
       42524
     ],
     "phoneProxyMs": {
-      "swiftshaderLight": [
-        16.8,
-        44.5
-      ],
       "swiftshaderDark": [
-        15.6,
-        48.4
-      ],
-      "d3d12": [
-        1.6,
-        3.5
+        4.6,
+        31.8
       ]
     },
-    "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench, 15 Dec 2026): SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
+    "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench): 1.1.0, dark, 22 Dec 2026: SwiftShader 4.6–31.8 ms; 1.0.0, 15 Dec 2026: SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
   },
   "usedBy": [
+    {
+      "talk": "scienced.org",
+      "how": "published explainer, v1, public",
+      "pin": "visual 1.1.0"
+    },
     {
       "talk": "2026_12_10_SmartTechCERN",
       "how": "the lecture's own timepix.js (<TimepixScene>) is this explainer's chip and its particles",

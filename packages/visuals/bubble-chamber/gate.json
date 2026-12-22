@@ -1,7 +1,7 @@
 {
   "unit": "bubble-chamber",
-  "version": "1.0.1",
-  "at": "2026-12-16T09:10:30.076Z",
+  "version": "1.1.0",
+  "at": "2026-12-22T01:05:01.247Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,22 +24,22 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 160 parts (budget 160), 14 motions (budget 14), 80972 triangles (budget 80972), 1164072 bytes (budget 1164072), 14 steps, 24 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 160 parts (budget 160), 14 motions (budget 14), 79204 triangles (budget 79204), 1125380 bytes (budget 1125380), 14 steps, 24 toggles; the build is the pinned bytes",
       "details": {
         "route": "draft",
         "used": {
           "parts": 160,
           "motions": 14,
-          "triangles": 80972,
-          "bytes": 1164072,
+          "triangles": 79204,
+          "bytes": 1125380,
           "steps": 14,
           "toggles": 24
         },
         "budget": {
           "parts": 160,
           "motions": 14,
-          "triangles": 80972,
-          "bytes": 1164072,
+          "triangles": 79204,
+          "bytes": 1125380,
           "notes": "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark."
         },
         "pins": "same",
@@ -57,14 +57,14 @@
         "lines": [
           "bubble-chamber/an-event.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "bubble-chamber/legacy.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "bubble-chamber/magnetic-field.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "bubble-chamber/magnetic-field.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
           "bubble-chamber/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
     },
     "lint": {
       "status": "pass",
-      "summary": "0 error(s), 0 warning(s), 4 allowed, not run: busy-behind-label",
+      "summary": "0 error(s), 0 warning(s), 1 allowed, not run: busy-behind-label",
       "details": {
         "findings": [
           {
@@ -78,30 +78,6 @@
             "rule": "context-bright",
             "level": "info",
             "message": "160 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "legacy",
-            "message": "golden legacy: 42.5 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "magnetic-field",
-            "message": "golden magnetic-field: 16.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "overview",
-            "message": "golden overview: 37.9 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
           },
           {
             "rule": "busy-behind-label",
@@ -122,7 +98,7 @@
     ]
   },
   "git": {
-    "head": "5a2b96d1454c4928fd5bc3d5d6499f984541646d",
+    "head": "f94022d03ac5e2a5f885d805247ee00327c0a28e",
     "base": null
   },
   "render": true,

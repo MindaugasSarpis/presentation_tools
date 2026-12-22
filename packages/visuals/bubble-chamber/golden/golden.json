@@ -1,29 +1,29 @@
 {
   "id": "bubble-chamber",
-  "version": "1.0.0",
-  "when": "2026-12-15T00:29:36.597Z",
+  "version": "1.1.0",
+  "when": "2026-12-22T01:05:01.056Z",
   "gl": "d3d12",
   "frames": {
     "an-event.png": {
-      "sha256": "96a80fa5a4f78c8d998176e28428fffdb3e6fe58108629e133e4dfa62083fc28",
+      "sha256": "7caead00fc78c44a1963de6f13bc1c7c907516073748f7a710cc2662f2ec4661",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "scienced": "da3c6b3"
     },
     "legacy.png": {
-      "sha256": "3970c75dc2b705da5c5e81a7d1557bb56c26dc563765158edd51049cd0369b69",
+      "sha256": "082db9ed5e31658c145db801b5b59be73f6739b475c3a444c0153e32e0706687",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "scienced": "da3c6b3"
     },
     "magnetic-field.png": {
-      "sha256": "d5b56e3e36d75f1393dfb41cd9d022a171bfe0d1b04bfc16f4826a7b7e30fc77",
+      "sha256": "29a5d8c3a7102c071814040d5dd781073f05d4c470d3b61103aebff215a0a233",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "scienced": "da3c6b3"
     },
     "overview.png": {
-      "sha256": "87ff98f5db973c64eb81cd1a54d07a6e047b4e3782cff9004e628d4fdf38aef0",
+      "sha256": "896cde4b85eafe47b190df44eced48b4eb9119f16fd7d8ef86a8b0cd8f317247",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "scienced": "da3c6b3"

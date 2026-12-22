@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "c2e9789a4a325f81b88348c7aee4cb0cc3b25c421a08c5f83aa8241a9d2ee190",
+  "source": "3ece52c7e2367bd299c120a1f5d2a3587cf5f6c589e029b154a84869dde1361f",
   "id": "bubble-chamber",
   "version": "1.1.0",
   "title": "How a bubble chamber photographs particles: a Scienced explainer (14 steps, native meshes)",
@@ -2679,7 +2679,7 @@
     "motions": 14,
     "triangles": 79204,
     "bytes": 1125380,
-    "notes": "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark."
+    "notes": "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×; 1.1.0, dark, 22 Dec 2026): 9–32 ms a frame by step."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },

@@ -573,7 +573,7 @@ lint:
   allow:
     - { rule: part-count, why: "A Scienced draft of the whole machine: 160 solid parts at Scienced's limit, most of them anchors, tracks and bubbles; a step shows a few of its toggles at a time" }
 
-budget: { parts: 160, motions: 14, triangles: 79204, bytes: 1125380, notes: "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark." }
+budget: { parts: 160, motions: 14, triangles: 79204, bytes: 1125380, notes: "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×; 1.1.0, dark, 22 Dec 2026): 9–32 ms a frame by step." }
 
 visual:
   kind: scienced
@@ -592,7 +592,8 @@ visual:
     url: https://scienced.org/@mindaugas/explainers/bubble-chamber
     published:
       - { version: 1, date: "2026-12-14", visual: 1.0.0, route: "draft (the server compiles it)", model_sha256: "f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db", visibility: public, publisher: "the Scienced session, through the owner's agent token" }
+      - { version: 2, date: "2026-12-22", visual: 1.1.0, route: "manifest + model (this build: the server's compile has no stage node)", model_sha256: "fe33594604977116223489294ab364ace8a5c5773eae0fc10b282d0fbc7bc221", visibility: public, publisher: "the library's session, through the owner's agent token", note: "dark backdrop, no floor, no pedestal, a 2 m scale bar for the figure" }
   goldens: [overview, magnetic-field, an-event, legacy]
 
 usedBy:
-  - { talk: scienced.org, how: "published explainer, v1, public", pin: visual 1.0.0 }
+  - { talk: scienced.org, how: "published explainer, v2, public (v1 was visual 1.0.0)", pin: visual 1.1.0 }

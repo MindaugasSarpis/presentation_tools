@@ -1,7 +1,7 @@
 {
   "unit": "timepix-chip",
-  "version": "1.0.1",
-  "at": "2026-12-16T09:17:16.693Z",
+  "version": "1.1.0",
+  "at": "2026-12-22T01:09:32.906Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,33 +24,33 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 63 parts (budget 63), 5 motions (budget 5), 54218 triangles (budget 54218), 659308 bytes (budget 659308), 250 nodes (budget 250), 147 meshNodes (budget 147), 237 instances (budget 237), 5 textures (budget 5), 15 steps, 18 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 62 parts (budget 62), 5 motions (budget 5), 54014 triangles (budget 54014), 652756 bytes (budget 652756), 249 nodes (budget 249), 144 meshNodes (budget 144), 237 instances (budget 237), 5 textures (budget 5), 15 steps, 18 toggles; the build is the pinned bytes",
       "details": {
         "route": "bare",
         "used": {
-          "parts": 63,
+          "parts": 62,
           "motions": 5,
-          "triangles": 54218,
-          "bytes": 659308,
-          "nodes": 250,
-          "meshNodes": 147,
+          "triangles": 54014,
+          "bytes": 652756,
+          "nodes": 249,
+          "meshNodes": 144,
           "instances": 237,
           "textures": 5,
           "steps": 15,
           "toggles": 18
         },
         "budget": {
-          "parts": 63,
+          "parts": 62,
           "motions": 5,
-          "triangles": 54218,
-          "bytes": 659308,
-          "nodes": 250,
-          "meshNodes": 147,
+          "triangles": 54014,
+          "bytes": 652756,
+          "nodes": 249,
+          "meshNodes": 144,
           "instances": 237,
           "textures": 5,
           "trianglesPerStep": [
-            2020,
-            42588
+            1956,
+            42524
           ],
           "phoneProxyMs": {
             "swiftshaderLight": [
@@ -92,49 +92,25 @@
     },
     "lint": {
       "status": "pass",
-      "summary": "0 error(s), 0 warning(s), 4 allowed",
+      "summary": "0 error(s), 0 warning(s), 1 allowed",
       "details": {
         "findings": [
           {
             "rule": "part-count",
             "level": "warning",
-            "message": "64 parts, over 12: a schematic shows few things",
+            "message": "63 parts, over 12: a schematic shows few things",
             "allowed": true,
-            "why": "64 parts: the draft's 63 solid parts (the diagrams: the pulse graph, the chip family, the capsule, LHCb's modules, most of them pieces of those) and the module as one gltf-builder part; a step shows a few of its 18 toggles at a time"
+            "why": "63 parts: the draft's 62 solid parts (the diagrams: the pulse graph, the chip family, the capsule, LHCb's modules, most of them pieces of those) and the module as one gltf-builder part; a step shows a few of its 18 toggles at a time"
           },
           {
             "rule": "context-bright",
             "level": "info",
-            "message": "63 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+            "message": "62 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
           },
           {
             "rule": "context-bright",
             "level": "info",
             "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "a-particle-crosses",
-            "message": "golden a-particle-crosses: 26.2 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "one-pixel",
-            "message": "golden one-pixel: 24.9 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "overview",
-            "message": "golden overview: 29.3 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
           }
         ]
       }
@@ -149,7 +125,7 @@
     ]
   },
   "git": {
-    "head": "5a2b96d1454c4928fd5bc3d5d6499f984541646d",
+    "head": "f94022d03ac5e2a5f885d805247ee00327c0a28e",
     "base": null
   },
   "render": true,

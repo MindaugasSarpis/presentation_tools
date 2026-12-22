@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "fdf9abdf089ae2fd5de78eefb472031280971fa498a722335c5a6db4f1944815",
+  "source": "1a6b0c8ad24d409a58b2b04d566014bfd3278fac5783dcb309c31d3d1ce5405c",
   "id": "timepix-chip",
   "version": "1.1.0",
   "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
@@ -1531,8 +1531,8 @@
     "instances": 237,
     "textures": 5,
     "trianglesPerStep": [1956, 42524],
-    "phoneProxyMs": { "swiftshaderLight": [16.8, 44.5], "swiftshaderDark": [15.6, 48.4], "d3d12": [1.6, 3.5] },
-    "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench, 15 Dec 2026): SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
+    "phoneProxyMs": { "swiftshaderDark": [4.6, 31.8] },
+    "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench): 1.1.0, dark, 22 Dec 2026: SwiftShader 4.6–31.8 ms; 1.0.0, 15 Dec 2026: SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },
