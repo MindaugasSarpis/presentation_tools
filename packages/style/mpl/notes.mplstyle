@@ -63,7 +63,7 @@ ytick.major.size: 5
 ytick.minor.size: 2.5
 axes.linewidth: 0.8
 lines.linewidth: 1.5
-axes.prop_cycle: cycler('color', ['0b5c8a', 'a8442a', '2f7048', '6963ec', '1b179c', '5a3700'])
+axes.prop_cycle: cycler('color', ['0b5c8a', 'a8442a', '2f7048', '6963ec', '4e0060', '5a3700'])
 savefig.transparent: True
 svg.fonttype: path
 svg.hashsalt: presentation-style

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- `c5` on a light ground is `#4e0060`, a dark plum. The first value, `#1b179c`, looked like `c1`. Distance from `c1` (OKLab, times 100): 22 instead of 17
+  in normal vision, 19, 14 and 22 for a reader without the red, green or blue cones, instead of 13, 12 and 12. In greyscale `c5` is much
+  darker than `c1` (lightness 18 and 37).
+- New tokens for the notes on the web: `--notes-dim` (secondary text) and `--notes-on` (the ground of a chosen entry).
+
 ## 0.1.0
 
 First version. `tokens.json` with the values of the data analysis course's slides and figures (branch `ff2027`,

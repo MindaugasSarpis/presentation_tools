@@ -29,7 +29,7 @@ export const LIGHT = {
   c2: '#a8442a',
   c3: '#2f7048',
   c4: '#6963ec',
-  c5: '#1b179c',
+  c5: '#4e0060',
   c6: '#5a3700',
 }
 export const SERIES = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']

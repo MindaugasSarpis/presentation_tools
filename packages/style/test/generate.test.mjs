@@ -56,3 +56,17 @@ test('every Matplotlib style sets the same keys', () => {
   assert.ok(keys('lecture').length > 60)
   assert.deepEqual(keys('notes'), keys('lecture')); assert.deepEqual(keys('slide'), keys('lecture'))
 })
+
+test('series colours on a light ground: c4 to c6 stand apart from the others, also without red or green cones', () => {
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), rgb = (h) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255))
+  const SEE = { normal: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], // Machado et al. 2009, complete loss of one kind of cone
+    protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]] }
+  const mul = (m, v) => m.map((r) => Math.max(0, Math.min(1, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])))
+  const oklab = (v) => { const [l, m, s] = [[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]].map((r) => Math.cbrt(r[0] * v[0] + r[1] * v[1] + r[2] * v[2]))
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s] }
+  const apart = (a, b, see) => { const [x, y] = [a, b].map((h) => oklab(mul(SEE[see], rgb(h)))); return 100 * Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) }
+  const L = tokens.light
+  for (const [a, b] of ['c4', 'c5', 'c6'].flatMap((a) => ['c1', 'c2', 'c3', 'c4', 'c5'].filter((b) => b < a).map((b) => [a, b])))
+    for (const see of Object.keys(SEE)) { const d = apart(L[a], L[b], see); assert.ok(d >= (see === 'normal' ? 16 : 10), `${a} and ${b}, ${see}: ${d.toFixed(1)}`) }
+  assert.ok(apart(L.c1, L.c5, 'normal') >= 20, 'c5 does not look like c1')
+})
