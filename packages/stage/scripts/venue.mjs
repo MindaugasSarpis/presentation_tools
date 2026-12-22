@@ -1663,16 +1663,20 @@ window.run = async () => {
     await new Promise((r) => setTimeout(r, 1500))
   }
   a.preload = 'auto'; a.src = 'audio/venue_cue2.ogg'; a.load()
+  // as the engine: prime (load) on arrival, begin ~600 ms after the metadata: a seek to 0 there is a real one
+  if (q.get('meta')) { await new Promise((r) => a.addEventListener('loadedmetadata', r, { once: true })); await new Promise((r) => setTimeout(r, 600)) }
   if (q.get('seek')) a.currentTime = 0
-  a.volume = 0.5
+  a.volume = 0
   window.__t0 = performance.now(); L('play()')
   a.play().then(() => L('play resolved'), (e) => L('play rejected ' + e.name))
+  const t0 = performance.now(), ramp = () => { const k = Math.min(1, (performance.now() - t0) / 2000); a.volume = 0.5 * Math.sin(k * Math.PI / 2); if (k < 1) setTimeout(ramp, 50) }
+  ramp()
 }
 </script>`
   await writeFile(join(served, 'diag-cue.html'), html)
   const out = []
   try {
-    for (let rep = 0; rep < 3; rep++) for (const v of ['plain', 'seek=1', 'unlock=1', 'unlock=1&seek=1']) {
+    for (let rep = 0; rep < 8; rep++) for (const v of ['meta=1&seek=1', 'meta=1', 'unlock=1&meta=1&seek=1', 'unlock=1&meta=1']) {
       shape({ re: /venue_cue2\.ogg$/, bps: 48 * 1024 })
       const ctx = await context(), page = await ctx.newPage()
       try {
@@ -1681,11 +1685,11 @@ window.run = async () => {
         await page.waitForFunction(() => window.__t0, null, { timeout: 10000 })
         await sleep(4000)
         const t4 = await page.evaluate(() => document.querySelector('audio').currentTime)
-        await sleep(8000)
+        await sleep(4000)
         const t12 = await page.evaluate(() => document.querySelector('audio').currentTime)
-        const line = `${v}: t at 4 s ${t4.toFixed(3)}, at 12 s ${t12.toFixed(3)}${t4 < 0.05 ? ' STUCK' : ''}; sent ${sentOf('venue_cue2.ogg')} B`
+        const line = `${v}: t at 4 s ${t4.toFixed(3)}, at 8 s ${t12.toFixed(3)}${t4 < 0.05 ? ' STUCK' : ''}; sent ${sentOf('venue_cue2.ogg')} B`
         out.push(line); console.log(`     DIAG-MIN ${line}`)
-        if (t4 < 0.05 || rep === 0) for (const l of await page.evaluate(() => window.__log)) console.log(`     DIAG-MIN   ${l}`)
+        if (t4 < 0.05) for (const l of await page.evaluate(() => window.__log)) console.log(`     DIAG-MIN   ${l}`)
       } finally { await ctx.close() }
     }
   } finally { unshape(); root = was }
