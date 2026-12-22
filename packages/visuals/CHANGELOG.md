@@ -1,6 +1,6 @@
 # slidev-addon-visuals
 
-## Unreleased (visuals-v0.13.0)
+## 0.13.0 (2026-12-22)
 
 Scienced explainers in dark mode, as isolated objects (the owner, 22 Dec 2026: isolated graphics, schematic, no full environment, dark mode; figures of people and hands modelled, not made of primitives).
 
