@@ -76,7 +76,8 @@ const props = defineProps({
   total: { type: Number, default: 0 },
   dir: { type: String, default: 'videos' },
   base: { type: String, default: '/' },
-  remote: { type: String, default: '' },
+  // one base, or the bases in order (fallback.js plateRemotes: the CDN, then the release)
+  remote: { type: [String, Array], default: '' },
   localFirst: { type: Boolean, default: false },
   covered: { type: Boolean, default: false },
   from: { type: Number, default: null },

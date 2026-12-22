@@ -72,6 +72,7 @@ import { useIsSlideActive, useNav, useSlideContext, configs } from '@slidev/clie
 import { getOverlay, announce, cutCovers, warmStrip, stripFrame, liveFrame, fitPicture, meanColor, isLit, firstLitFrame, loadFrameIndex } from './video-dust/bus.js'
 import { advanceGate } from './video-dust/advance.js'
 import { armTapToPlay } from './video-dust/tap.js'
+import { cdnBase, githubOn, clipChain, remoteBases, isCdnUrl } from './video-dust/sources.js'
 
 // Config resolution (headmatter beats env beats built-ins):
 //   videos:                       VITE_VIDEO_REPO
@@ -86,6 +87,9 @@ import { armTapToPlay } from './video-dust/tap.js'
 //     dustFrom: lit               (lit | start — a clip that opens on black arrives as its first lit frame and plays from there)
 //     dustStyle: frame            (frame | flight — grains fill the frame and condense in place, or gather into a card that flies in)
 //     advanceOnEnd: false         (true — when a clip ends, the deck goes on to the next slide)
+//     cdn: https://media.example.org  VITE_VIDEO_CDN: tried before the release (<cdn>/<repo>/<tag>/<file>);
+//                                 false turns it off for this deck (video-dust/sources.js)
+//     github: false               VITE_VIDEO_GITHUB=0: drop the release step (the repo went private)
 //   per player: exit="push" exit-at="0.44,0.40" (the camera pushes on into that point
 //   of the frame and the screen ends in black; exit-ms, exit-hold, exit-lift)
 const CFG = (configs && configs.videos) || {}
@@ -109,9 +113,11 @@ if (SHARED === undefined) {
     SHARED = { repo: 'MindaugasSarpis/slidev-videos', tag: 'videos-shared' }
   }
 }
-const dl = (repo, tag) => repo ? `https://github.com/${repo}/releases/download/${tag}` : ''
-const REMOTE_BASE        = dl(REPO, RELEASE)
-const SHARED_REMOTE_BASE = SHARED ? dl(SHARED.repo, SHARED.tag) : ''
+const CDN    = cdnBase(CFG, ENV)
+const GITHUB = githubOn(CFG, ENV)
+const OWN    = REPO ? { repo: REPO, tag: RELEASE } : null
+const REMOTE_BASE        = OWN ? remoteBases(OWN.repo, OWN.tag, { cdn: CDN, github: GITHUB })[0] || '' : ''
+const SHARED_REMOTE_BASE = SHARED ? remoteBases(SHARED.repo, SHARED.tag, { cdn: CDN, github: GITHUB })[0] || '' : ''
 if (!REMOTE_BASE && !SHARED_REMOTE_BASE && typeof console !== 'undefined') {
   console.warn('[slidev-addon-videos] no repo configured (videos.repo headmatter or VITE_VIDEO_REPO) — only local files will play')
 }
@@ -202,20 +208,22 @@ const effVolume = computed(() => {
 const base = computed(() => import.meta.env.BASE_URL || '/')
 const hqLocalSrc = computed(() => `${base.value}videos-hq/${props.src}`)
 const webLocalSrc = computed(() => `${base.value}videos/${props.src}`)
-const webRemoteSrc = computed(() => props.fallback || (REMOTE_BASE ? `${REMOTE_BASE}/${props.src}` : ''))
-const sharedRemoteSrc = computed(() => SHARED_REMOTE_BASE ? `${SHARED_REMOTE_BASE}/${props.src}` : '')
+// (Cloudflare) the order: the CDN, the release while the repo is public, the same for the shared
+// library, the local copies (first in dev and offline builds) — video-dust/sources.js
 const LOCAL_FIRST = import.meta.env.DEV || ENV.VITE_VIDEOS_LOCAL_FIRST === '1'
-const fallbackChain = computed(() => {
-  const locals = effHq.value ? [hqLocalSrc.value, webLocalSrc.value] : [webLocalSrc.value]
-  const remotes = [webRemoteSrc.value, sharedRemoteSrc.value]
-  const chain = (LOCAL_FIRST ? [...locals, ...remotes] : [...remotes, ...locals]).filter(Boolean)
-  return chain.filter((url, i) => i === 0 || url !== chain[i - 1])
-})
+const fallbackChain = computed(() => clipChain(props.src, {
+  own: OWN, shared: SHARED, cdn: CDN, github: GITHUB, fallback: props.fallback,
+  locals: effHq.value ? [hqLocalSrc.value, webLocalSrc.value] : [webLocalSrc.value],
+  localFirst: LOCAL_FIRST,
+}))
 
 const videoRef = ref(null)
 const sourceRef = ref(null)
 const chainIndex = ref(0)
 const currentSrc = computed(() => fallbackChain.value[chainIndex.value] || '')
+// a CDN source is asked for with CORS, so its frames can be read (dust, stills, 3D); the release sends no
+// CORS header and would fail with it
+const corsMode = computed(() => isCdnUrl(currentSrc.value, CDN) ? 'anonymous' : undefined)
 const status = ref('idle')
 const isActive = useIsSlideActive()
 // (rc.8) the clip has its buffer (video-dust/buffer.js): AHEAD_S s ahead of the playhead, or the
@@ -868,6 +876,7 @@ watch(cutCovering, (covered) => {
     </div>
     <video
       ref="videoRef"
+      :crossorigin="corsMode"
       :loop="loop"
       :controls="showControls"
       muted

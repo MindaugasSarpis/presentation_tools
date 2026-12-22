@@ -14,7 +14,7 @@ import { scrimDim } from '../stage/scrim.js'
 import { probeGL, stageDebugOn, debugLines, deviceInfo, pickTier, MAX_TIER, stageOverrides } from '../stage/diagnose.js'
 import { createStallGuard, isBlank, STALL } from '../stage/stall.js'
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
-import { fallbackLayer, platesDir, plateRelease, plateLocalFirst, plateUrls, slideWorld } from '../stage/fallback.js'
+import { fallbackLayer, platesDir, plateRemotes, plateLocalFirst, plateUrls, slideWorld } from '../stage/fallback.js'
 import { musicClock, installMusicPress } from '../stage/soundtrack.js'
 import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo, syncOrigin } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
@@ -135,7 +135,7 @@ const withVideos = CFG.videos !== false
 const OVERRIDES = typeof location !== 'undefined' ? stageOverrides(location) : {}
 const MOTION = OVERRIDES.motion || (CFG.motion === 'floor' ? 'floor' : 'respect')
 const PLATES = OVERRIDES.plates === false ? '' : platesDir(CFG.plates)
-const PLATE_REMOTE = plateRelease(CFG.platesRelease, configs && configs.videos, import.meta.env)
+const PLATE_REMOTE = plateRemotes(CFG.platesRelease, configs && configs.videos, import.meta.env)
 const PLATE_LOCAL_FIRST = plateLocalFirst(import.meta.env)
 const LAYER_OPTS = { motion: MOTION, plates: PLATES || false }
 

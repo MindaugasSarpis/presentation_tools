@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cdnUrl, cdnFromRelease, cdnBase, githubOn, clipChain, isCdnUrl, releaseUrl } from '../components/video-dust/sources.js';
+
+const own = { repo: 'MindaugasSarpis/cern_outreach_talks', tag: 'videos-2026-11-18-tokyo' };
+const shared = { repo: 'MindaugasSarpis/slidev-videos', tag: 'videos-shared' };
+const CDN = 'https://media.example.org';
+
+test('the key mirrors the release: <cdn>/<repo name>/<tag>', () => {
+  assert.equal(cdnUrl(CDN + '/', own.repo, own.tag), `${CDN}/cern_outreach_talks/videos-2026-11-18-tokyo`);
+  assert.equal(cdnUrl('', own.repo, own.tag), '');
+  assert.equal(cdnFromRelease(`${releaseUrl(own.repo, own.tag)}/globe.mp4`, CDN), `${CDN}/cern_outreach_talks/videos-2026-11-18-tokyo/globe.mp4`);
+  assert.equal(cdnFromRelease('https://example.org/x.mp4', CDN), '');
+});
+
+test('the base: headmatter beats env, false turns it off, junk is ignored', () => {
+  assert.equal(cdnBase({}, { VITE_VIDEO_CDN: CDN + '/' }), CDN);
+  assert.equal(cdnBase({ cdn: 'https://h.example.org' }, { VITE_VIDEO_CDN: CDN }), 'https://h.example.org');
+  assert.equal(cdnBase({ cdn: false }, { VITE_VIDEO_CDN: CDN }), '');
+  assert.equal(cdnBase({}, { VITE_VIDEO_CDN: 'media.example.org' }), '');
+  assert.equal(cdnBase(undefined, undefined), '');
+  assert.equal(githubOn({}, {}), true);
+  assert.equal(githubOn({ github: false }, {}), false);
+  assert.equal(githubOn({}, { VITE_VIDEO_GITHUB: '0' }), false);
+});
+
+test('without a CDN the chain is what it was: release, shared release, locals', () => {
+  assert.deepEqual(clipChain('a.mp4', { own, shared, locals: ['/videos/a.mp4'] }), [
+    `${releaseUrl(own.repo, own.tag)}/a.mp4`, `${releaseUrl(shared.repo, shared.tag)}/a.mp4`, '/videos/a.mp4']);
+});
+
+test('with a CDN: CDN, release, shared CDN, shared release, locals; offline builds local first', () => {
+  const c = clipChain('a.mp4', { own, shared, cdn: CDN, locals: ['/videos/a.mp4'] });
+  assert.deepEqual(c, [
+    `${CDN}/cern_outreach_talks/videos-2026-11-18-tokyo/a.mp4`, `${releaseUrl(own.repo, own.tag)}/a.mp4`,
+    `${CDN}/slidev-videos/videos-shared/a.mp4`, `${releaseUrl(shared.repo, shared.tag)}/a.mp4`, '/videos/a.mp4']);
+  assert.equal(clipChain('a.mp4', { own, cdn: CDN, locals: ['/videos/a.mp4'], localFirst: true })[0], '/videos/a.mp4');
+  assert.deepEqual(clipChain('a.mp4', { own, cdn: CDN, github: false, locals: ['/v/a.mp4'] }), [`${CDN}/cern_outreach_talks/videos-2026-11-18-tokyo/a.mp4`, '/v/a.mp4']);
+  assert.deepEqual(clipChain('a.mp4', { own, cdn: CDN, fallback: 'https://x.example.org/a.mp4' }), ['https://x.example.org/a.mp4']);
+});
+
+test('CORS only for the CDN', () => {
+  assert.equal(isCdnUrl(`${CDN}/r/t/a.mp4`, CDN), true);
+  assert.equal(isCdnUrl(`${releaseUrl(own.repo, own.tag)}/a.mp4`, CDN), false);
+  assert.equal(isCdnUrl(`${CDN}/a.mp4`, ''), false);
+});

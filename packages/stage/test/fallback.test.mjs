@@ -240,13 +240,13 @@ test('StageDepthGrains reads the layer and the plate off <html> where the world 
 test('StagePlate plays the slide\'s plate muted, holds its last frame, says on <html> what it has, and keeps a slide each side', () => {
   const src = read('../components/StagePlate.vue');
   const propsBlock = /defineProps\(\{([\s\S]*?)\n\}\)/.exec(src)[1];
-  const props = Object.fromEntries([...propsBlock.matchAll(/^\s+(\w+): \{ type: (\w+)(?:, default: ([^}]+?))? \},?$/gm)].map((m) => [m[1], { type: m[2], def: m[3]?.trim() }]));
+  const props = Object.fromEntries([...propsBlock.matchAll(/^\s+(\w+): \{ type: (\w+|\[[\w, ]+\])(?:, default: ([^}]+?))? \},?$/gm)].map((m) => [m[1], { type: m[2], def: m[3]?.trim() }]));
   assert.deepEqual(props, {
     slide: { type: 'Number', def: '1' },
     total: { type: 'Number', def: '0' },
     dir: { type: 'String', def: "'videos'" },
     base: { type: 'String', def: "'/'" },
-    remote: { type: 'String', def: "''" },
+    remote: { type: '[String, Array]', def: "''" },
     localFirst: { type: 'Boolean', def: 'false' },
     covered: { type: 'Boolean', def: 'false' },
     from: { type: 'Number', def: 'null' },                               // v0.11: over a running world, from that second
@@ -345,7 +345,7 @@ test('Stage.vue wires the layers: the still, the living still, the plate, then t
   assert.equal((src.match(/delete html\.dataset\.stageLayer/g) || []).length >= 1, true);
   // the new keys, read where the validator can see them
   for (const k of ['motion', 'plates', 'platesRelease']) assert.match(src, new RegExp(`CFG\\.${k}\\b`), k);
-  assert.match(src, /plateRelease\(CFG\.platesRelease, configs(?:\s*&&\s*configs|\?\.)?\.videos, import\.meta\.env\)/);
+  assert.match(src, /plateRemotes\(CFG\.platesRelease, configs(?:\s*&&\s*configs|\?\.)?\.videos, import\.meta\.env\)/);
   // reduced motion with motion: floor runs the world (at its floor once T1 lands) rather than stopping it
   assert.match(src, /world-floor/);
   // covered became a ref (the living still and the plate take it as a prop)
@@ -688,4 +688,19 @@ test('NoWorld renders only when the layer is plate, living or still', async () =
   assert.match(sfc, /import \{ useStageLayer, noWorld \} from '\.\.\/stage\/stage-layer\.js'/);
   assert.match(sfc, /<template><slot v-if="noWorld\(layer\)" \/><\/template>/);
   assert.match(read('../index.js'), /import \{ useStageLayer, NoWorld, noWorld, WORLD_LAYERS, NO_WORLD_LAYERS \} from '\.\/stage\/stage-layer\.js'/);
+});
+
+test('(Cloudflare) plateRemotes: the CDN copy of the release first, then the release; github off drops it', async () => {
+  const { plateRemotes } = await import('../stage/fallback.js');
+  const videos = { repo: 'o/talks', release: 'videos-x' };
+  const gh = 'https://github.com/o/talks/releases/download/videos-x';
+  assert.deepEqual(plateRemotes(undefined, videos, {}), [gh]);
+  assert.deepEqual(plateRemotes(undefined, videos, { VITE_VIDEO_CDN: 'https://m.example.org/' }), ['https://m.example.org/talks/videos-x', gh]);
+  assert.deepEqual(plateRemotes(undefined, { ...videos, cdn: 'https://h.example.org' }, { VITE_VIDEO_CDN: 'https://m.example.org' }), ['https://h.example.org/talks/videos-x', gh]);
+  assert.deepEqual(plateRemotes(undefined, { ...videos, cdn: false }, { VITE_VIDEO_CDN: 'https://m.example.org' }), [gh]);
+  assert.deepEqual(plateRemotes(undefined, videos, { VITE_VIDEO_CDN: 'https://m.example.org', VITE_VIDEO_GITHUB: '0' }), ['https://m.example.org/talks/videos-x']);
+  assert.deepEqual(plateRemotes('https://cdn.example.org/plates/', videos, { VITE_VIDEO_CDN: 'https://m.example.org' }), ['https://cdn.example.org/plates']);
+  assert.deepEqual(plateRemotes(false, videos, {}), []);
+  assert.deepEqual(plateUrls('videos', 3, { remote: ['https://a/x', 'https://b/y/'] }), ['https://a/x/03-plate.mp4', 'https://b/y/03-plate.mp4', '/videos/03-plate.mp4']);
+  assert.deepEqual(plateUrls('videos', 3, { remote: ['https://a/x'], localFirst: true }), ['/videos/03-plate.mp4', 'https://a/x/03-plate.mp4']);
 });

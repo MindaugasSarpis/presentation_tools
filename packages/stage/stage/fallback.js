@@ -282,8 +282,10 @@ export function plateUrls(dir, no, { base = '/', remote = '', localFirst = false
   if (!name || !d) return [];
   const b = String(base || '/').replace(/\/?$/, '/');
   const local = `${b}${d}/${name}`;
-  const rem = typeof remote === 'string' && remote ? `${remote.replace(/\/+$/, '')}/${name}` : '';
-  const chain = localFirst ? [local, rem] : [rem, local];
+  // remote: one base, or the bases in order (plateRemotes: the CDN, then the release)
+  const rems = (Array.isArray(remote) ? remote : [remote])
+    .filter((r) => typeof r === 'string' && r).map((r) => `${r.replace(/\/+$/, '')}/${name}`);
+  const chain = localFirst ? [local, ...rems] : [...rems, local];
   return chain.filter(Boolean);
 }
 
@@ -306,6 +308,24 @@ export function plateRelease(cfg, videos, env) {
   const repo = v.repo || e.VITE_VIDEO_REPO || '';
   const release = v.release || e.VITE_VIDEO_RELEASE || 'videos';
   return dl(repo, release);
+}
+
+// (Cloudflare) the bases the plates are tried from, in order: the CDN copy of the release
+// (headmatter videos.cdn, else VITE_VIDEO_CDN: <cdn>/<repo>/<tag>), then the release unless
+// videos.github is false or VITE_VIDEO_GITHUB=0 (the repo went private). An explicit
+// stage.platesRelease URL stands alone; false: none. Same rule as the player's
+// (components/video-dust/sources.js), kept here so the stage has no import from the root addon.
+export function plateRemotes(cfg, videos, env) {
+  const gh = plateRelease(cfg, videos, env);
+  if (!gh) return [];
+  const m = /^https:\/\/github\.com\/[^/]+\/([^/]+)\/releases\/download\/(.+)$/.exec(gh);
+  if (!m) return [gh];
+  const v = videos && typeof videos === 'object' ? videos : {};
+  const e = env && typeof env === 'object' ? env : {};
+  const raw = v.cdn === false || v.cdn === '' ? '' : (typeof v.cdn === 'string' ? v.cdn : (e.VITE_VIDEO_CDN || ''));
+  const cdn = String(raw).trim().replace(/\/+$/, '');
+  const github = v.github !== false && e.VITE_VIDEO_GITHUB !== '0' && e.VITE_VIDEO_GITHUB !== 'false';
+  return [/^https?:\/\//.test(cdn) ? `${cdn}/${m[1]}/${m[2]}` : '', github ? gh : ''].filter(Boolean);
 }
 
 // the player's rule: local copies first in dev, or in a build that keeps its videos
