@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { statusText, followMedia, installSoundStatus, reportMusic, soundReport, refreshSoundStatus, STALE_MS, SOUND_CHANNEL } from '../stage/sound-status.js';
 import { createMusic } from '../stage/soundtrack.js';
 import { autoplayArgs, COMMON } from '../bin/lib/chromium.mjs';
+import { readFileSync } from 'node:fs';
 
 test('the presenter\'s line says what the music does, the effects held and the output', () => {
   const now = 1e6;
@@ -298,4 +299,14 @@ test('armed: the audience window reports it, shows the hint while a presenter wi
   assert.equal(hint().style.display, 'none', 'armed: the presenter\'s asks bring no hint back');
   pch.close(); off();
   reportMusic({ music: 'none' });
+});
+
+test('the presenter\'s line says a stalled music (rc.11): where it stopped, the track, whether data came; red', () => {
+  const now = 1e6;
+  const a = statusText({ music: 'stalled', track: 'audio/venue_cue2.ogg', stalledAt: 65.4, data: true, at: now }, {}, now);
+  assert.equal(a.state, 'stalled');
+  assert.equal(a.text, 'Music stopped at 1:05 (venue_cue2.ogg): loading it again');
+  assert.match(statusText({ music: 'stalled', track: 'a.ogg', stalledAt: 0.003, data: false, at: now }, {}, now).text, /stopped at 0:00 \(a\.ogg\), no data/);
+  assert.match(statusText({ music: 'stalled', track: 'a.ogg', stalledAt: 3, at: now }, {}, now, 'lt').text, /^Muzika sustojo ties 0:03/);
+  assert.match(readFileSync(new URL('../stage/sound-status.js', import.meta.url), 'utf8'), /state === 'unarmed' \|\| state === 'stalled' \? 'rgba\(150,20,20/);
 });

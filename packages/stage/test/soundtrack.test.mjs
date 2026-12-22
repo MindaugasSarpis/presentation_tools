@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createMusic, equalPower, anchorOf, needsReanchor, trackClock, outputDelay, arrivalOf, applyArrival, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES, installMusicPress, soundtrackState } from '../stage/soundtrack.js';
+import { createMusic, equalPower, anchorOf, needsReanchor, trackClock, outputDelay, arrivalOf, applyArrival, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES, installMusicPress, soundtrackState, bufferedAhead, STUCK_MS, WAIT_MS, RELOADS } from '../stage/soundtrack.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -621,4 +621,97 @@ test('music.voiceAt (rc.10): the context time at which a voice sounds on a secon
   // the music is heard at 1.5 s now (context 100): its 2.0 s in 0.5 s, so the voice starts 0.1 s before that
   assert.ok(Math.abs(m.voiceAt('audio/a.m4a', 2) - 100.4) < 1e-9);
   assert.ok(Math.abs(m.musicLatency() - 0.1) < 1e-9);
+});
+
+// (rc.11) The watch. CI 22 Dec 2026, WebKit on Linux: slide 14's track said `playing`, play() resolved, and its clock
+// stood at 0.003 s for good with 0-65 s of the file buffered (readyState back to 2, `waiting`); LPPM's music was not
+// heard on a Mac and nothing said so. An element as a real one is around a load(): paused, its time back to 0.
+function stuckRig(opts = {}) {
+  const reports = [];
+  const r = rig({ stuckMs: 60, waitMs: 300, watchMs: 10, report: (x) => reports.push({ ...x }), ...opts });
+  const t = playing(r.m, 'a.ogg', 0.5);
+  const e = t.e;
+  e.ranges = [];
+  e.buffered = { get length() { return e.ranges.length; }, start: (i) => e.ranges[i][0], end: (i) => e.ranges[i][1] };
+  e.load = () => { e.loads++; e.paused = true; e.currentTime = 0; };
+  e.loads = 0;   // the track's own load when it was made
+  return { ...r, t, e, reports, said: (k) => reports.filter((x) => x.music === k) };
+}
+test('bufferedAhead (rc.11): the seconds buffered past a second, 0 outside every range', () => {
+  const e = { buffered: { length: 2, start: (i) => [0, 239][i], end: (i) => [13.7, 240][i] } };
+  assert.equal(bufferedAhead(e, 0.003).toFixed(3), '13.697');
+  assert.equal(bufferedAhead(e, 20), 0);
+  assert.equal(bufferedAhead({}, 1), 0);
+  assert.ok(STUCK_MS <= 2000 && WAIT_MS > STUCK_MS && RELOADS >= 1);
+});
+test('the watch (rc.11): playing, its clock still with its data there: stalled said after stuckMs, reloaded at its second, played on; playing once it moves', async () => {
+  const { m, e, said } = stuckRig();
+  e.currentTime = 5.2; e.ranges = [[0, 18]];
+  await sleep(30);
+  assert.equal(said('stalled').length, 0, 'not before stuckMs');
+  await sleep(80);
+  assert.equal(said('stalled').length, 1);
+  assert.deepEqual({ ...said('stalled')[0] }, { music: 'stalled', track: 'a.ogg', stalledAt: 5.2, data: true });
+  assert.equal(e.loads, 1, 'reloaded');
+  const plays = e.plays;
+  e.fire('loadedmetadata');
+  assert.equal(e.currentTime, 5.2, 'at the second it stood at');
+  assert.equal(e.plays, plays + 1, 'played again');
+  e.fire('playing');
+  assert.equal(m.current.stalled, true);
+  e.currentTime = 5.9;
+  await sleep(40);
+  assert.equal(m.current.stalled, false);
+  assert.equal(said('playing').at(-1)?.track, 'a.ogg', 'the line says playing again');
+});
+test('the watch (rc.11): no data past its second (a slow start, a stalled fetch): nothing before waitMs, then the same reload', async () => {
+  const { e, said } = stuckRig();
+  e.currentTime = 0; e.ranges = [];
+  await sleep(150);
+  assert.equal(said('stalled').length, 0, 'a slow start is no stall');
+  assert.equal(e.loads, 0);
+  await sleep(250);
+  assert.equal(said('stalled').length, 1);
+  assert.equal(said('stalled')[0].data, false);
+  assert.equal(e.loads, 1);
+});
+test('the watch (rc.11): a track paused, held, ended or going out is not watched', async () => {
+  for (const how of ['paused', 'held', 'ended', 'out']) {
+    const { m, e, said } = stuckRig();
+    e.currentTime = 3; e.ranges = [[0, 20]];
+    if (how === 'paused') e.paused = true;
+    if (how === 'held') m.hold();
+    if (how === 'ended') e.ended = true;
+    if (how === 'out') m.set(m.current, 0);
+    await sleep(120);
+    assert.equal(said('stalled').length, 0, how);
+    assert.equal(e.loads, 0, how);
+  }
+});
+test('the watch (rc.11): RELOADS at most while the clock stands; then the next press tries again', async () => {
+  const { m, e, said } = stuckRig({ reloads: 2 });
+  e.currentTime = 4; e.ranges = [[0, 30]];
+  for (let k = 1; k <= 2; k++) {
+    for (let i = 0; i < 40 && e.loads < k; i++) await sleep(10);
+    assert.equal(e.loads, k);
+    e.fire('loadedmetadata'); e.fire('playing');   // plays, and stands again at 4
+    e.ranges = [[0, 30]];
+  }
+  await sleep(200);
+  assert.equal(e.loads, 2, 'no third reload while it stands');
+  assert.ok(said('stalled').length >= 3);
+  assert.equal(typeof m.pending, 'function');
+  m.pending(); m.pending = null;
+  assert.equal(e.loads, 3, 'the press reloads it');
+});
+test('the watch (rc.11): a reload whose play is refused says so and waits for the next press', async () => {
+  const { m, e, said } = stuckRig();
+  e.currentTime = 2; e.ranges = [[0, 9]];
+  await sleep(110);
+  assert.equal(e.loads, 1);
+  e.play = () => Promise.reject(Object.assign(new Error('no gesture'), { name: 'NotAllowedError' }));
+  e.fire('loadedmetadata');
+  await sleep(5);
+  assert.equal(said('refused').length, 1);
+  assert.equal(typeof m.pending, 'function');
 });

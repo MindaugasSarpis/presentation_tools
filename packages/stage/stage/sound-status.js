@@ -4,7 +4,8 @@
 // line, the music waiting for the next press in the audience's window. A press in the presenter's window never counts.
 //
 // - The audience's window reports the music: playing (the track, its level), refused (waiting for a press there),
-//   held (the presenter paused the clip), paused, or none; the effects' context's state; the output the sound goes to
+//   held (the presenter paused the clip), paused, stalled (rc.11: it should play and its clock stands still; the
+//   music loads it again, stage/soundtrack.js createMusic's watch), or none; the effects' context's state; the output the sound goes to
 //   (stage/sound.js watchOutputs). Over the BroadcastChannel `slidev-stage:sound`, on every change and every 2 s.
 // - The presenter's window shows it as one line, bottom left above the mode's corner label (`.stage-sound-status`,
 //   data-state the music's), and says when no audience window has reported for 5 s.
@@ -40,6 +41,8 @@ export const STATUS_LABELS = {
   musicRefused: 'Music refused by the browser: click once in the audience window',
   musicHeld: 'Music: held with the clip',
   musicPaused: 'Music: paused',
+  musicStalled: 'Music stopped at {time} ({track}): loading it again',
+  musicStalledWait: 'Music stopped at {time} ({track}), no data: loading it again',
   musicNone: 'Music: none',
   unarmed: 'No press in the audience window yet: click once there',
   effectsHeld: 'effects held until a press in the audience window',
@@ -53,6 +56,8 @@ export const STATUS_LABELS_LT = {
   musicRefused: 'Naršyklė neleido muzikos: spustelėkite kartą projektoriaus lange',
   musicHeld: 'Muzika: sustabdyta kartu su klipu',
   musicPaused: 'Muzika: sustabdyta',
+  musicStalled: 'Muzika sustojo ties {time} ({track}): įkeliama iš naujo',
+  musicStalledWait: 'Muzika sustojo ties {time} ({track}), negauna duomenų: įkeliama iš naujo',
   musicNone: 'Muzikos nėra',
   unarmed: 'Projektoriaus lange dar nespustelėta: spustelėkite jame kartą',
   effectsHeld: 'efektai laukia paspaudimo projektoriaus lange',
@@ -62,6 +67,7 @@ export const STATUS_LABELS_LT = {
 const labelsOf = (labels, lang) => ({ ...STATUS_LABELS, ...(lang === 'lt' ? STATUS_LABELS_LT : {}), ...(labels && typeof labels === 'object' ? labels : {}) });
 const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''));
 const fileOf = (src) => String(src || '').split(/[?#]/)[0].split('/').pop();
+const clockOf = (s) => { const n = Math.max(0, Math.floor(Number(s) || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
 
 // The presenter's line for a report (pure). report: { music, track, level, effects, output, armed, at }, null when no
 // audience window has reported; now: Date.now(). → { text, state }: state the music's, 'absent' when no audience window
@@ -72,7 +78,8 @@ export function statusText(report, labels = {}, now = Date.now(), lang) {
   let state = report.music || 'none';
   if (report.armed === false && (state === 'none' || state === 'paused')) state = 'unarmed';
   const head = state === 'unarmed' ? L.unarmed : state === 'playing' ? fill(L.musicPlaying, { track: fileOf(report.track), level: Math.round((report.level ?? 1) * 100) })
-    : state === 'refused' ? L.musicRefused : state === 'held' ? L.musicHeld : state === 'paused' ? L.musicPaused : L.musicNone;
+    : state === 'refused' ? L.musicRefused : state === 'held' ? L.musicHeld : state === 'paused' ? L.musicPaused
+    : state === 'stalled' ? fill(report.data === false ? L.musicStalledWait : L.musicStalled, { time: clockOf(report.stalledAt), track: fileOf(report.track) }) : L.musicNone;
   const parts = [head];
   if (report.effects && report.effects !== 'running' && report.effects !== 'none') parts.push(L.effectsHeld);
   if (report.output) parts.push(fill(L.outputIs, { name: report.output }));
@@ -186,7 +193,7 @@ export function installSoundStatus({ labels = {}, lang, isPresenter = () => fals
     line.textContent = text;
     line.dataset.state = state;
     // red for what needs the presenter: the music refused, or no audience window; a deck or a part without music is not
-    line.style.background = state === 'refused' || state === 'absent' || state === 'unarmed' ? 'rgba(150,20,20,0.85)' : 'rgba(0,0,0,0.72)';
+    line.style.background = state === 'refused' || state === 'absent' || state === 'unarmed' || state === 'stalled' ? 'rgba(150,20,20,0.85)' : 'rgba(0,0,0,0.72)';
     line.style.display = '';
   };
 
