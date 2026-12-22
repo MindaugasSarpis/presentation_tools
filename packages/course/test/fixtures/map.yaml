@@ -1,0 +1,12 @@
+# Six topics of elementary geometry, to test the tools.
+tracks: { N: "Numbers", G: "Geometry" }
+topics:
+  - { id: N1, title: "Whole numbers", level: BSc, hours: 2, kind: core, needs: [] }
+  - { id: N2, title: "Roots", level: BSc, hours: 2, kind: core, needs: [N1] }
+  - { id: G1, title: "Triangles", level: BSc, hours: 3, kind: core, needs: [N2] }
+  - { id: G2, title: "Circles", level: BSc, hours: 3, kind: core, needs: [G1] }
+  - { id: G3, title: "Spheres", level: MSc, hours: 4, kind: core, needs: [G2] }
+  - { id: G4, title: "Tilings", level: MSc, hours: 1, kind: side, needs: [G1, N1] }
+routes:
+  spheres: { topics: "G1-3", assumes: "N1-2" }
+  gap: { topics: "G2 G3", assumes: "N1-2" }

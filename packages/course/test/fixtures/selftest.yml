@@ -1,0 +1,15 @@
+topic: G1
+title: Triangles
+questions:
+  - id: q-sides
+    section: eq-G1-pythagoras
+    ask: "The legs are $a = 3$ and $b = 4$. How long is the hypotenuse?"
+    options:
+      - { text: "$5$", right: true }
+      - { text: "$7$", why: "$7$ is $a + b$. The squares add, not the sides." }
+      - { text: "$25$", why: "$25$ is $a^2 + b^2$; the root is missing." }
+  - id: q-area
+    section: eq-G1-area
+    ask: "The legs are 3 m and 4 m. What is the area?"
+    answer: { value: 6, tolerance: 0.01, unit: "m²" }
+    why: "Half of $3 \\times 4$."

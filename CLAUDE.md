@@ -45,6 +45,7 @@ branch, never build or commit in it. Work in a worktree under
 | venue suite, WebKit | `pnpm stage:venue --browser webkit --only …` (the list in `.github/workflows/ci.yml`) |
 | takeover fidelity | `pnpm stage:build:fidelity && pnpm stage:fidelity` |
 | explain3d | `pnpm explain3d:test && pnpm explain3d:build && pnpm explain3d:smoke` |
+| course (lecture-note tools; own version and tag) | `pnpm course:test && pnpm course:smoke` |
 | everything but Python and WebKit | `pnpm test:all` |
 | no model names (tracked files, the range's commit messages) | `node scripts/check-model-names.mjs` |
 

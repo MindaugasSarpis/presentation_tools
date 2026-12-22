@@ -8,6 +8,8 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
 
 ## Unreleased (for rc.11)
 
+- **New package `presentation-course`** (`packages/course`, its own version and tag): tools for lecture notes in MyST with slides. See its README and CHANGELOG.
+
 - **Main's `stage` job, red on three checks in turn on the same engine, and two more seen on this branch** (tests only; no engine change). Each reproduced locally on llvmpipe with the browser held to fewer cores (`taskset`), before and after:
   - `clips-heard-once` "the presenter's clip was muted" (CI run 50958842655/2): the player starts a clip muted and gives it its sound when `play()` resolves; the scenario looked at the clip in the first millisecond of its playing. Now a clip counts once its latest `play()` has settled (`PLAY_SETTLED`). 1 of 20 failed with the clip polled every 1 ms on two cores; 0 of 20 after. A player that mutes the presenter's clip without a press still fails it (checked by making `audienceOwns` ignore `armed`).
   - `clips-heard-once` "the presenter's line is … not unarmed" (CI run 50892945984/1): the presenter's window draws a world of its own, and on llvmpipe its first frames link the shaders in one long task (20 s on one core), during which the window answers nothing. Now both windows' worlds are drawn before the 8 s for the line start. 6 of 16 failed on one core; 0 of 10 after.

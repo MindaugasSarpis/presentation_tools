@@ -1,0 +1,3 @@
+terms:
+  - { term: hypotenuse, meaning: "The side opposite the right angle.", topic: G1, other_names: [longest side] }
+  - { term: great circle, meaning: "A circle on a sphere with the centre of the sphere.", topic: G3 }

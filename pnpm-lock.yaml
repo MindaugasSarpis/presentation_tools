@@ -18,6 +18,19 @@ importers:
         specifier: ~1.59.1
         version: 1.59.1
 
+  packages/course:
+    dependencies:
+      katex:
+        specifier: 0.16.22
+        version: 0.16.22
+      yaml:
+        specifier: 2.9.0
+        version: 2.9.0
+    devDependencies:
+      playwright-chromium:
+        specifier: ~1.59.1
+        version: 1.59.1
+
   packages/explain3d:
     devDependencies:
       '@slidev/cli':
@@ -1948,6 +1961,10 @@ packages:
 
   jszip@3.10.1:
     resolution: {integrity: sha512-xXDvecyTpGLrqFrvkrUSoxxfJI5AH7U8zxxtVclpsUtMCq4JQ290LY8AW5c7Ggnr/Y/oK+bQMbqK2qmtk3pN4g==}
+
+  katex@0.16.22:
+    resolution: {integrity: sha512-XCHRdUw4lf3SKBaJe4EvgqIuWwkPSo9XoeO8GjQW94Bp7TWv9hNhzZjZ+OH9yf1UmLygb7DIT5GSFQiyt16zYg==}
+    hasBin: true
 
   katex@0.16.47:
     resolution: {integrity: sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg==}
@@ -5225,6 +5242,10 @@ snapshots:
       pako: 1.0.11
       readable-stream: 2.3.8
       setimmediate: 1.0.5
+
+  katex@0.16.22:
+    dependencies:
+      commander: 8.3.0
 
   katex@0.16.47:
     dependencies:
