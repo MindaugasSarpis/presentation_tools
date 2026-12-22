@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "5c8271a4e148997fd3508165d8b3cb9b3ac2505fc35f53c467af5bb79f4bf6c4",
+  "source": "e1fd196bf1dca2d41264cd2960cd3b06a47c2e65da88b0d757317817e09cc086",
   "id": "pet-scanner",
   "version": "1.1.0",
   "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
@@ -1212,7 +1212,7 @@
     "instances": 238,
     "textures": 2,
     "trianglesPerStep": [36504, 68308],
-    "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 18–45 ms light and dark, d3d12 1.6–3.6 ms."
+    "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame; 1.1.0, dark, 22 Dec 2026): SwiftShader 7–37 ms a frame by step (p95 up to 44)."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },

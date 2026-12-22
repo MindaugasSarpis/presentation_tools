@@ -8,6 +8,8 @@
 - The couch is wider (pallets 0.56 → 0.66, the bed's top 0.62 → 0.72), for a body with its arms at its sides. The labels that were on the torso capsule are on the group `body_solid`.
 - Size: positions are snapped to 1/8192 m and normals to 1/256 before the writer packs them, and the glass body shares the solid one's buffers. 57 solid parts (76), 102 408 triangles (54 810), 1 255 344 B (881 956). The ring, the clips, the text and the other cameras are 1.0.1's.
 - `test/scienced-bare.test.mjs` compares the draft with 1.0.0's value for value but for the parts named above.
+- Phone proxy (SwiftShader, 390×844, dark): 7–37 ms a frame by step. `bake/body.py` gives the committed meshes byte for byte (the cut's triangles are written in one order whatever order Blender returns them in).
+- Published on scienced.org as version 2 (public, 22 Dec 2026): https://scienced.org/@mindaugas/explainers/pet-scanner. The served model is the pinned one (sha256 3562e3cf…, 1 255 344 B).
 
 ## 1.0.1 (16 Dec 2026)
 

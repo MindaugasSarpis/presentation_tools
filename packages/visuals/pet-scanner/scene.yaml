@@ -486,7 +486,7 @@ budget:
   instances: 238
   textures: 2
   trianglesPerStep: [36504, 68308]
-  notes: "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 18–45 ms light and dark, d3d12 1.6–3.6 ms."
+  notes: "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame; 1.1.0, dark, 22 Dec 2026): SwiftShader 7–37 ms a frame by step (p95 up to 44)."
 
 visual:
   kind: scienced
@@ -510,8 +510,9 @@ visual:
     url: https://scienced.org/@mindaugas/explainers/pet-scanner
     published:
       - { version: 1, date: "2026-12-15", visual: "1.0.0", route: "manifest + model (authored)", model_sha256: "3576adf3b965c180415d27f9562520ea40b93e65157dad888740d674c4ab49df", visibility: public, publisher: "the Scienced session, through the owner's agent token" }
+      - { version: 2, date: "2026-12-22", visual: "1.1.0", route: "manifest + model (authored)", model_sha256: "3562e3cf86265e08d0882b2cd1312120938667bdbef26a6ee780d5c14d460a72", visibility: public, publisher: "the library's session, through the owner's agent token", note: "dark backdrop, no floor, a modelled patient and mouse" }
   goldens: [overview, a-module, photodetector, many-lines, reconstruction, pet-ct]
 
 usedBy:
-  - { talk: scienced.org, how: "published explainer, v1, public", pin: "visual 1.0.0" }
+  - { talk: scienced.org, how: "published explainer, v2, public (v1 was visual 1.0.0)", pin: "visual 1.1.0" }
   - { talk: "2026_12_10_SmartTechCERN", how: "the lecture's own pet-ring.js (<PetScene>) is this explainer's ring", pin: "talk/smarttech f20af9e" }

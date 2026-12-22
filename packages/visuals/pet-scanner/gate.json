@@ -1,7 +1,7 @@
 {
   "unit": "pet-scanner",
   "version": "1.1.0",
-  "at": "2026-12-21T22:19:42.947Z",
+  "at": "2026-12-22T00:54:42.487Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,33 +24,33 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 76 parts (budget 76), 5 motions (budget 5), 54746 triangles (budget 54810), 879920 bytes (budget 879920), 306 nodes (budget 306), 209 meshNodes (budget 209), 238 instances (budget 238), 2 textures (budget 2), 15 steps, 21 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 57 parts (budget 57), 5 motions (budget 5), 102408 triangles (budget 102408), 1255344 bytes (budget 1255344), 291 nodes (budget 291), 193 meshNodes (budget 193), 238 instances (budget 238), 2 textures (budget 2), 15 steps, 21 toggles; the build is the pinned bytes",
       "details": {
         "route": "bare",
         "used": {
-          "parts": 76,
+          "parts": 57,
           "motions": 5,
-          "triangles": 54746,
-          "bytes": 879920,
-          "nodes": 306,
-          "meshNodes": 209,
+          "triangles": 102408,
+          "bytes": 1255344,
+          "nodes": 291,
+          "meshNodes": 193,
           "instances": 238,
           "textures": 2,
           "steps": 15,
           "toggles": 21
         },
         "budget": {
-          "parts": 76,
+          "parts": 57,
           "motions": 5,
-          "triangles": 54810,
-          "bytes": 879920,
-          "nodes": 306,
-          "meshNodes": 209,
+          "triangles": 102408,
+          "bytes": 1255344,
+          "nodes": 291,
+          "meshNodes": 193,
           "instances": 238,
           "textures": 2,
           "trianglesPerStep": [
-            36568,
-            51148
+            36504,
+            68308
           ],
           "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 18–45 ms light and dark, d3d12 1.6–3.6 ms."
         },
@@ -67,11 +67,11 @@
       "summary": "6 frame(s) within the tolerances",
       "details": {
         "lines": [
-          "pet-scanner/a-module.png: mean |Δluma| 0.07, 0.07 % of pixels off by > 24   ok",
-          "pet-scanner/many-lines.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
+          "pet-scanner/a-module.png: mean |Δluma| 0.10, 0.13 % of pixels off by > 24   ok",
+          "pet-scanner/many-lines.png: mean |Δluma| 0.01, 0.01 % of pixels off by > 24   ok",
           "pet-scanner/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "pet-scanner/pet-ct.png: mean |Δluma| 1.35, 1.11 % of pixels off by > 24   ok",
-          "pet-scanner/photodetector.png: mean |Δluma| 0.16, 0.21 % of pixels off by > 24   ok",
+          "pet-scanner/pet-ct.png: mean |Δluma| 0.89, 0.74 % of pixels off by > 24   ok",
+          "pet-scanner/photodetector.png: mean |Δluma| 0.19, 0.31 % of pixels off by > 24   ok",
           "pet-scanner/reconstruction.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
@@ -84,14 +84,14 @@
           {
             "rule": "part-count",
             "level": "warning",
-            "message": "77 parts, over 12: a schematic shows few things",
+            "message": "58 parts, over 12: a schematic shows few things",
             "allowed": true,
-            "why": "77 parts: the body draft's 76 solid parts (the scanner, the bed, the patient twice, the syringe, the panel, the CT ring and two insets, most of them pieces of those) and the ring as one gltf-builder part; a step shows a few of its 21 toggles at a time"
+            "why": "58 parts: the body draft's 57 solid parts (the scanner, the bed, the syringe, the panel, the CT ring and two insets, most of them pieces of those) and world.mjs as one gltf-builder part; a step shows a few of its 21 toggles at a time"
           },
           {
             "rule": "context-bright",
             "level": "info",
-            "message": "76 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+            "message": "57 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
           },
           {
             "rule": "context-bright",
@@ -107,20 +107,12 @@
   "review": {
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/lib/engine/targets/scienced.mjs, packages/visuals/pet-scanner/scene.json, packages/visuals/pet-scanner/scene.lock.json, packages/visuals/pet-scanner/scene.yaml, packages/visuals/pet-scanner/visual.json): this run judged them, not dce13047e465"
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
     ]
   },
   "git": {
-    "head": "dce13047e465f2cd0ae0e1df55ad8c9ab408f3c8",
-    "base": null,
-    "dirty": [
-      "packages/visuals/lib/engine/targets/scienced.mjs",
-      "packages/visuals/pet-scanner/scene.json",
-      "packages/visuals/pet-scanner/scene.lock.json",
-      "packages/visuals/pet-scanner/scene.yaml",
-      "packages/visuals/pet-scanner/visual.json"
-    ]
+    "head": "a93c72e1777114279efe3cec5b4e943fa4354d66",
+    "base": null
   },
   "render": true,
   "file": "gate.json"
