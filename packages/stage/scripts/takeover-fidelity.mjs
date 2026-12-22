@@ -180,7 +180,17 @@ const PAGE_STATE = (n) => {
     camera: cam ? { pos: cam.position.toArray().map((v) => r(v)), quat: cam.quaternion.toArray().map((v) => r(v, 6)), fov: cam.fov } : null,
     twinkle: globalThis[Symbol.for('slidev-addon-stage/twinkle')]?.value ?? null,
     overlay: set(h.overlay?.getObjectByName(n)), scene: set(h.scene.getObjectByName(n)), world: set(h.scene.getObjectByName(n + ':world')),
+    // every takeover set in the scene and the overlay (a rebuild's or a second hand-over's left behind would be a second)
+    sets: [h.scene, h.overlay].filter(Boolean).flatMap((root) => { const out = []; root.traverse((o) => { if (/^takeover:/.test(o.name || '')) out.push(`${root === h.overlay ? 'overlay' : 'scene'} ${o.name} ${o.visible ? 'shown' : 'hidden'} ${o.geometry?.getAttribute('position')?.count ?? '?'}`) }); return out }),
+    // the stage's own events on this page so far (a rebuild, the guard, the watchdog, a stall, a fallback), at page ms
+    events: window.__fidelityEvents || [],
   }
+}
+// collects the stage's events for PAGE_STATE
+const FIDELITY_EVENTS = () => {
+  window.__fidelityEvents = []
+  for (const t of ['rebuilt', 'slow', 'stall', 'fallback', 'heat']) addEventListener(`slidev-stage:${t}`, (e) => window.__fidelityEvents.push(`${Math.round(performance.now())} ${t} ${JSON.stringify(e.detail ?? null).slice(0, 80)}`))
+  addEventListener('slidev-stage:event', (e) => { if (/guard|tier|rebuild/.test(e.detail?.name || '')) window.__fidelityEvents.push(`${Math.round(performance.now())} event ${e.detail.name} ${JSON.stringify(e.detail.detail ?? null).slice(0, 80)}`) })
 }
 
 // ---- the run ---------------------------------------------------------------------------------
@@ -213,6 +223,7 @@ if (MAIN) {
   // step the frame guard down), its page errors and the takeover's console warnings kept
   async function open(no, query = '') {
     const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: opt.dpr })
+    await ctx.addInitScript(FIDELITY_EVENTS)
     const page = await ctx.newPage()
     page.errors = []; page.warnings = []
     page.on('pageerror', (e) => { if (!/Wake Lock/i.test(e.message)) page.errors.push(e.message.slice(0, 200)) })
