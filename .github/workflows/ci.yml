@@ -98,6 +98,18 @@ jobs:
       - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
       - run: pnpm course:test    # the tools for lecture notes, on a small built site; no network
       - run: pnpm course:smoke   # the self-test in a browser
+  style:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: .github/ci/apt-sources.sh
+      - run: pnpm install --frozen-lockfile
+      - run: pip install --user --break-system-packages matplotlib
+      - run: pnpm style:test   # the generated files against tokens.json and the course's sources; the style check
   webkit:
     # Safari's engine (a Mac opened in Safari by accident): the keys, the modes and the check, without WebGL
     runs-on: ubuntu-24.04

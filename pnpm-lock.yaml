@@ -10,7 +10,7 @@ importers:
     devDependencies:
       '@slidev/cli':
         specifier: ^52.1.0
-        version: 52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
+        version: 52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
       '@slidev/theme-default':
         specifier: 0.25.0
         version: 0.25.0
@@ -35,7 +35,7 @@ importers:
     devDependencies:
       '@slidev/cli':
         specifier: ^52.1.0
-        version: 52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
+        version: 52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
       '@slidev/theme-default':
         specifier: 0.25.0
         version: 0.25.0
@@ -57,7 +57,7 @@ importers:
     devDependencies:
       '@slidev/cli':
         specifier: ^52.1.0
-        version: 52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
+        version: 52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
       '@slidev/theme-default':
         specifier: 0.25.0
         version: 0.25.0
@@ -66,6 +66,30 @@ importers:
         version: 1.59.1
       vue:
         specifier: 3.5.42
+        version: 3.5.42(typescript@6.0.3)
+
+  packages/style:
+    dependencies:
+      '@fontsource/space-grotesk':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/space-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@slidev/client':
+        specifier: '>=52'
+        version: 52.19.1(@modelcontextprotocol/server@2.0.0)(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(lightningcss@1.33.0)(oxc-parser@0.131.0)(rolldown@1.2.6)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0))
+      codemirror-theme-vars:
+        specifier: ^0.1.2
+        version: 0.1.2
+      katex:
+        specifier: ^0.19.1
+        version: 0.19.1
+      prism-theme-vars:
+        specifier: ^0.2.5
+        version: 0.2.5
+      vue:
+        specifier: ^3.5.0
         version: 3.5.42(typescript@6.0.3)
 
   packages/visuals:
@@ -82,7 +106,7 @@ importers:
     devDependencies:
       '@slidev/cli':
         specifier: ^52.1.0
-        version: 52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
+        version: 52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
       '@slidev/theme-default':
         specifier: 0.25.0
         version: 0.25.0
@@ -287,6 +311,12 @@ packages:
 
   '@fontsource/space-grotesk@5.3.0':
     resolution: {integrity: sha512-ksnGizDPXIDuvqcTYTSrmZ+evx9sDlS8rp7+42BQ7wU+spt3twEoXfbJz672C+5CLg6VeUQwRy5RXshWb67LcQ==}
+
+  '@fontsource/space-grotesk@5.3.1':
+    resolution: {integrity: sha512-z5zh+8Ik923J2wJy51NxiDVcGEV5PAkYCXKJ4PMle6m6A6p4nIYKdTcN+MWxxRvsQG25/8Cg3FzY7gn0V9Xsnw==}
+
+  '@fontsource/space-mono@5.3.1':
+    resolution: {integrity: sha512-9GvOsaKXmry6gyltiNRn9fziPrYSHnAL6icqdl5KSujwjFFLaaaBjjSpZHg93LLYeoO9CQTTGpq+BH/bTmifDw==}
 
   '@hono/node-server@1.19.17':
     resolution: {integrity: sha512-dSneS5qhiauZWGDCeK4o695Xd9nUNjviSZCMQrj10eetr8Uln1ucn6bbphOM6UynAMMtNIzZNSpL9vnASJwrPQ==}
@@ -1974,6 +2004,10 @@ packages:
     resolution: {integrity: sha512-1FU5H3RjGJVj6GT9fMjf2uMIXmPQp232aXS3UEeQzf0dxefHg/CKMvNB3DuOC46LFG/E5PNxrE8dOwB782FDGg==}
     hasBin: true
 
+  katex@0.19.1:
+    resolution: {integrity: sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA==}
+    hasBin: true
+
   khroma@2.1.0:
     resolution: {integrity: sha512-Ls993zuzfayK269Svk9hzpeGUKob/sIgZzyHYdjQoAdQetRKpOLj+k/QQQ/6Qi0Yz65mlROrfd+Ev+1+7dz9Kw==}
 
@@ -3277,6 +3311,10 @@ snapshots:
 
   '@fontsource/space-grotesk@5.3.0': {}
 
+  '@fontsource/space-grotesk@5.3.1': {}
+
+  '@fontsource/space-mono@5.3.1': {}
+
   '@hono/node-server@1.19.17(hono@4.13.5)':
     dependencies:
       hono: 4.13.5
@@ -3630,7 +3668,7 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.0.2': {}
 
-  '@slidev/cli@52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)':
+  '@slidev/cli@52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)':
     dependencies:
       '@antfu/ni': 30.5.0
       '@antfu/utils': 9.3.0
@@ -5252,6 +5290,10 @@ snapshots:
       commander: 8.3.0
 
   katex@0.18.5:
+    dependencies:
+      commander: 15.0.0
+
+  katex@0.19.1:
     dependencies:
       commander: 15.0.0
 

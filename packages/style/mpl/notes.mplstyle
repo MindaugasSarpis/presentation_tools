@@ -1,0 +1,26 @@
+# Generated from tokens.json by "presentation-style build": change the value there.
+text.usetex: True
+font.family: serif
+font.size: 11
+mathtext.fontset: stix
+text.color: 1a1a1a
+axes.edgecolor: 1a1a1a
+axes.labelcolor: 1a1a1a
+xtick.color: 1a1a1a
+ytick.color: 1a1a1a
+xtick.direction: in
+xtick.top: True
+xtick.minor.visible: True
+xtick.major.size: 5
+xtick.minor.size: 2.5
+ytick.direction: in
+ytick.right: True
+ytick.minor.visible: True
+ytick.major.size: 5
+ytick.minor.size: 2.5
+axes.linewidth: 0.8
+lines.linewidth: 1.5
+axes.prop_cycle: cycler('color', ['0b5c8a', 'a8442a', '2f7048', '6963ec', '1b179c', '5a3700'])
+savefig.transparent: True
+svg.fonttype: path
+svg.hashsalt: presentation-style
