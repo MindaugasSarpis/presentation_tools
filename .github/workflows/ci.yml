@@ -13,6 +13,7 @@ concurrency:
 # more; each retry is a report line in $STAGE_FLAKY_REPORT, which the last step of the job puts in its summary.
 jobs:
   python:
+    if: false   # DIAG branch: only the WebKit job
     runs-on: ubuntu-24.04   # pinned: lift when Playwright supports ubuntu 26.04
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +24,7 @@ jobs:
       - run: pip install -e . pytest
       - run: python -m pytest tests -q
   addon:
+    if: false   # DIAG branch: only the WebKit job
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +43,7 @@ jobs:
       - run: pnpm build:example
       - run: pnpm smoke
   stage:
+    if: false   # DIAG branch: only the WebKit job
     runs-on: ubuntu-24.04
     env:
       STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
@@ -72,6 +75,7 @@ jobs:
         if: always()
         run: node packages/stage/scripts/flaky.mjs summary --annotate "$STAGE_FLAKY_REPORT"
   explain3d:
+    if: false   # DIAG branch: only the WebKit job
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -101,8 +105,22 @@ jobs:
       - run: .github/ci/retry.sh pnpm exec playwright install --with-deps webkit
       - run: .github/ci/apt-install.sh ffmpeg   # the suite makes its clips
       - run: pnpm stage:build:venue
-      - run: pnpm stage:venue --browser webkit --only master-keys-every-slide --only check-opens-on-key --only recorded-key --only music-clip-at-on-arrival --only music-cues-unlocked-on-first-press --only music-after-one-early-press --only music-press-before-any-soundtrack --only music-refused-shown --only clips-heard-once
-        continue-on-error: false
+      - name: DIAG the runner
+        run: |
+          grep -m1 'model name' /proc/cpuinfo; nproc; free -m | head -2; uptime
+          gst-inspect-1.0 --version 2>/dev/null || true
+          ls ~/.cache/ms-playwright
+      - name: DIAG the WebKit job's list, four times over, traced
+        run: pnpm stage:venue --browser webkit --repeat 4 --only master-keys-every-slide --only check-opens-on-key --only recorded-key --only music-clip-at-on-arrival --only music-cues-unlocked-on-first-press --only music-after-one-early-press --only music-press-before-any-soundtrack --only music-refused-shown --only clips-heard-once
+        env: { VENUE_MEDIA_TRACE: '1', VENUE_SHAPE_LOG: '1' }
+        continue-on-error: true
+      - name: DIAG the cue alone, without the engine
+        run: pnpm stage:venue --browser webkit --only diag-cue-minimal
+        continue-on-error: true
+      - name: DIAG the cue scenario alone, eight times
+        run: pnpm stage:venue --browser webkit --repeat 8 --only music-cues-unlocked-on-first-press
+        env: { VENUE_MEDIA_TRACE: '1', VENUE_SHAPE_LOG: '1' }
+        continue-on-error: true
       - name: flaky retries
         if: always()
         run: node packages/stage/scripts/flaky.mjs summary --annotate "$STAGE_FLAKY_REPORT"

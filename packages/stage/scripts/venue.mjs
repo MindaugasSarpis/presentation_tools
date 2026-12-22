@@ -1547,6 +1547,39 @@ const LOUD = () => {
 // the music's cue tracks (slides 13 and 14), as its player holds them
 const CUES = () => (globalThis[Symbol.for('slidev-addon-stage/music')]?.m?.tracks() || []).filter((t) => /venue_cue2?\.ogg$/.test(t.src)).map(({ src, e, unlocked, loaded }) =>
   ({ cue: src.split('/').pop(), paused: e.paused, volume: e.__nativeVolume ?? e.volume, loaded, src: (e.getAttribute('src') || '').slice(0, 30), unlocked: unlocked && window.__isUnlocked(e) }))
+// DIAG (branch diag/webkit-music-trace, not for main): every audio element's calls and events, with its state
+const MEDIA_TRACE = () => {
+  const T0 = performance.now(), ms = () => Math.round(performance.now() - T0)
+  let n = 0; const ids = new WeakMap(); window.__mt = []
+  const buf = (e) => { const o = []; try { const b = e.buffered; for (let i = 0; i < b.length; i++) o.push(`${b.start(i).toFixed(2)}-${b.end(i).toFixed(2)}`) } catch {} return o.join(',') }
+  const st = (e) => `rs${e.readyState} ns${e.networkState} t${(+e.currentTime).toFixed(4)} ${e.paused ? 'P' : 'p'}${e.ended ? 'E' : ''} v${(+(e.__nativeVolume ?? e.volume)).toFixed(2)} d${(+e.duration).toFixed(1)} b[${buf(e)}] ${(e.getAttribute('src') || '-').slice(-16)}`
+  const EV = ['loadstart', 'suspend', 'abort', 'error', 'emptied', 'stalled', 'loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'playing', 'waiting', 'seeking', 'seeked', 'ended', 'durationchange', 'play', 'pause']
+  const log = (e, what) => {
+    if (!(e instanceof HTMLAudioElement)) return
+    let i = ids.get(e)
+    if (i == null) {
+      i = ++n; ids.set(e, i)
+      for (const k of EV) e.addEventListener(k, () => log(e, k + (k === 'error' ? `:${e.error?.code} ${e.error?.message}` : '')))
+      let tu = 0, pr = 0
+      e.addEventListener('timeupdate', () => { if (++tu <= 3 || tu % 25 === 0) log(e, 'timeupdate#' + tu) })
+      e.addEventListener('progress', () => { if (++pr <= 3 || pr % 10 === 0) log(e, 'progress#' + pr) })
+    }
+    window.__mt.push(`${ms()} #${i} ${what} | ${st(e)}`)
+    if (window.__mt.length > 6000) window.__mt.splice(0, 2000)
+  }
+  const P = HTMLMediaElement.prototype
+  for (const k of ['play', 'pause', 'load']) {
+    const f = P[k]
+    P[k] = function (...a) { log(this, k + '()'); const r = f.apply(this, a); if (k === 'play' && r?.then) r.then(() => log(this, 'play() resolved'), (err) => log(this, 'play() rejected ' + err?.name)); return r }
+  }
+  for (const k of ['src', 'currentTime', 'preload']) {
+    const d = Object.getOwnPropertyDescriptor(P, k)
+    Object.defineProperty(P, k, { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { log(this, `${k}=${String(v).slice(-20)}`); d.set.call(this, v) } })
+  }
+  const ra = Element.prototype.removeAttribute
+  Element.prototype.removeAttribute = function (a) { if (a === 'src' && this instanceof HTMLMediaElement) log(this, 'removeAttribute(src)'); return ra.call(this, a) }
+  window.__mtOf = (re) => { const rx = new RegExp(re), want = new Set(window.__mt.filter((l) => rx.test(l)).map((l) => l.split(' ')[1])); return window.__mt.filter((l) => want.has(l.split(' ')[1])) }
+}
 scenario('music-cues-unlocked-on-first-press', {}, async () => {
   const was = root
   root = SHAPED
@@ -1554,6 +1587,7 @@ scenario('music-cues-unlocked-on-first-press', {}, async () => {
   const ctx = await context()
   await ctx.addInitScript(GESTURE_RULE)
   await ctx.addInitScript(LOUD)
+  if (process.env.VENUE_MEDIA_TRACE) await ctx.addInitScript(MEDIA_TRACE)
   try {
     const audience = await open(ctx, '/2'), presenter = await open(ctx, '/presenter/2')
     await sleep(4000)   // every slide mounted (Slidev mounts the rest after 3 s)
@@ -1586,11 +1620,75 @@ scenario('music-cues-unlocked-on-first-press', {}, async () => {
     await presenter.keyboard.press('ArrowRight')
     need(await until(async () => (await slideNo(audience)) === 14, 5000), `the presenter's → did not bring the audience to 14 (on ${await slideNo(audience)})`)
     const at14 = await until(async () => { const c = await CUE('venue_cue2.ogg'); return c && !c.paused && c.t > 0.05 && c.volume > 0 ? c : null }, 4000)
+    if (process.env.VENUE_MEDIA_TRACE) {
+      const samples = []
+      for (let k = 0; k < 48; k++) { const c = await CUE('venue_cue2.ogg'); samples.push(c ? c.t.toFixed(3) : '-'); await sleep(250) }
+      console.log(`     DIAG ${at14 ? 'ok' : 'STUCK'} at14; t every 250 ms for 12 s after: ${samples.join(' ')}`)
+      console.log(`     DIAG sent of venue_cue2.ogg: ${sentOf('venue_cue2.ogg')} B`)
+      for (const l of await audience.evaluate(() => window.__mtOf('venue_cue2'))) console.log(`     DIAG ${l}`)
+    }
     need(at14, `slide 14's music is not playing, brought from the presenter's window: ${JSON.stringify(await CUE('venue_cue2.ogg'))}`)
     need(await audience.evaluate(() => window.__presses) === presses, 'a press reached the audience\'s window')
     console.log(`     music-cues-unlocked-on-first-press: from the presenter's window, slide 13's music at ${at13.t.toFixed(2)} s, slide 14's at ${at14.t.toFixed(2)} s`)
     need(!audience.errors.length, `page errors: ${audience.errors.join('; ')}`)
   } finally { await ctx.close(); unshape(); root = was }
+})
+
+// DIAG: the same throttled file in a page without the engine. Variants: plain; `seek` (currentTime = 0 before any
+// data, as music.begin does); `unlock` (the element first plays the SILENCE WAV, is paused and emptied, as unlockAll
+// does); both. Each from a fresh page, its clock looked at 4 s and 12 s after play().
+scenario('diag-cue-minimal', { ms: 900000 }, async () => {
+  const was = root
+  root = SHAPED
+  const html = `<!doctype html><meta charset="utf-8"><body><script>
+${'function silenceWav(n = 400, rate = 8000) {'}
+  const b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+  const tag = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  tag(0, 'RIFF'); v.setUint32(4, 36 + n, true); tag(8, 'WAVE'); tag(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); tag(36, 'data'); v.setUint32(40, n, true);
+  b.fill(128, 44); let str = ''; for (const x of b) str += String.fromCharCode(x);
+  return 'data:audio/wav;base64,' + btoa(str);
+}
+const q = new URLSearchParams(location.search), T0 = performance.now()
+window.__log = []
+const a = new Audio(); document.body.append(a)
+const L = (w) => window.__log.push(Math.round(performance.now() - T0) + ' ' + w + ' | rs' + a.readyState + ' ns' + a.networkState + ' t' + a.currentTime.toFixed(4) + (a.paused ? ' P' : ' p'))
+for (const k of ['loadstart','suspend','abort','error','emptied','stalled','loadedmetadata','loadeddata','canplay','canplaythrough','playing','waiting','seeking','seeked','ended','play','pause']) a.addEventListener(k, () => L(k))
+window.run = async () => {
+  if (q.get('unlock')) {
+    a.preload = 'auto'; a.volume = 0; a.src = silenceWav(); L('unlock play()')
+    await a.play().then(() => L('unlock resolved'), (e) => L('unlock rejected ' + e.name))
+    a.pause(); a.removeAttribute('src'); a.load(); a.preload = 'metadata'
+    await new Promise((r) => setTimeout(r, 1500))
+  }
+  a.preload = 'auto'; a.src = 'audio/venue_cue2.ogg'; a.load()
+  if (q.get('seek')) a.currentTime = 0
+  a.volume = 0.5
+  window.__t0 = performance.now(); L('play()')
+  a.play().then(() => L('play resolved'), (e) => L('play rejected ' + e.name))
+}
+</script>`
+  await writeFile(join(served, 'diag-cue.html'), html)
+  const out = []
+  try {
+    for (let rep = 0; rep < 3; rep++) for (const v of ['plain', 'seek=1', 'unlock=1', 'unlock=1&seek=1']) {
+      shape({ re: /venue_cue2\.ogg$/, bps: 48 * 1024 })
+      const ctx = await context(), page = await ctx.newPage()
+      try {
+        await page.goto(`${SHAPED}diag-cue.html?${v}`, { waitUntil: 'load' })
+        await page.evaluate(() => window.run())
+        await page.waitForFunction(() => window.__t0, null, { timeout: 10000 })
+        await sleep(4000)
+        const t4 = await page.evaluate(() => document.querySelector('audio').currentTime)
+        await sleep(8000)
+        const t12 = await page.evaluate(() => document.querySelector('audio').currentTime)
+        const line = `${v}: t at 4 s ${t4.toFixed(3)}, at 12 s ${t12.toFixed(3)}${t4 < 0.05 ? ' STUCK' : ''}; sent ${sentOf('venue_cue2.ogg')} B`
+        out.push(line); console.log(`     DIAG-MIN ${line}`)
+        if (t4 < 0.05 || rep === 0) for (const l of await page.evaluate(() => window.__log)) console.log(`     DIAG-MIN   ${l}`)
+      } finally { await ctx.close() }
+    }
+  } finally { unshape(); root = was }
 })
 
 // rc.8's review (MEDIUM): a slide's drop and click files waited for the clip, but every slide's at once (all slides
