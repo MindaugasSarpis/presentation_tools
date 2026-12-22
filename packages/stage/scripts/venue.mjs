@@ -1695,6 +1695,34 @@ window.run = async () => {
   } finally { unshape(); root = was }
 })
 
+// rc.11: the music's watch (stage/soundtrack.js createMusic). WebKit on Linux, CI 22 Dec 2026: slide 14's track said
+// `playing` and its clock stood at 0.003 s for good with a minute of the file buffered; LPPM's music was not heard and
+// nothing said so. A track that should play and whose clock stands still is loaded again at its second and played on.
+// Here the first response for slide 14's track is held after 48 KB (about 5 s of it): the clock stops, the music
+// reports `stalled`, and the reload (answered in full: the rule is lifted once the track plays) goes on past where it
+// stood, the report back to `playing`. Without the watch the clock stands for good. Run in the WebKit job too.
+const SOUND_REPORT = () => globalThis[Symbol.for('slidev-addon-stage/sound-status')]?.report?.music ?? null
+scenario('music-stall-reloads', {}, async () => {
+  const was = root
+  root = SHAPED
+  shape({ re: /venue_cue2\.ogg$/, bps: 64 * 1024, cutAt: 48 * 1024 })
+  const ctx = await context()
+  try {
+    const page = await open(ctx, '/14')
+    const cue = () => page.evaluate(() => { const e = [...window.__media].find((m) => (m.currentSrc || m.src || '').includes('venue_cue2')); return e ? { t: e.currentTime, paused: e.paused, rs: e.readyState } : null })
+    need(await until(async () => { const c = await cue(); return c && !c.paused && c.t > 0.3 }, 15000), `slide 14's music did not start: ${JSON.stringify(await cue())}`)
+    shaping.rules = []   // a later request comes whole; the first stays held
+    const stalled = await until(async () => (await page.evaluate(SOUND_REPORT)) === 'stalled' ? await cue() : null, 20000)
+    need(stalled, `the music did not say stalled: ${await page.evaluate(SOUND_REPORT)}, ${JSON.stringify(await cue())}`)
+    const stood = stalled.t
+    const on = await until(async () => { const c = await cue(); return c && !c.paused && c.t > stood + 1 ? c : null }, 15000)
+    need(on, `the music stood at ${stood.toFixed(2)} s after its reload: ${JSON.stringify(await cue())}`)
+    need(await until(async () => (await page.evaluate(SOUND_REPORT)) === 'playing', 3000), `the report after the reload: ${await page.evaluate(SOUND_REPORT)}`)
+    console.log(`     music-stall-reloads: stood at ${stood.toFixed(2)} s; ${on.t.toFixed(2)} s after its reload`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close(); unshape(); root = was }
+})
+
 // rc.8's review (MEDIUM): a slide's drop and click files waited for the clip, but every slide's at once (all slides
 // mount within ~3 s), and the next slide's clipAt track loaded on arrival only when the press found the clip still
 // buffering. Now a slide's files load while it is the current slide or the next, once no clip is buffering: on slide 2,

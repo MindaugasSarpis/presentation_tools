@@ -1476,6 +1476,14 @@ installed in every window by the addon's `setup/main.ts`:
 - once an armed audience window reports, the presenter's window plays its clips muted (the player's
   `components/video-dust/sound-owner.js`), so each clip is heard once, from the window the room sees. With no report
   (no audience window, a browser that does not say, no press there yet) the presenter's clips keep their sound.
+- (rc.11) a music track that should play and whose clock stands still is loaded again at its second and played on
+  (`createMusic`'s watch): after 1.5 s when a second or more of its file is buffered past that second (the player
+  stalled: WebKit on Linux said `playing` and stood at 0.003 s for good with a minute buffered, CI 22 Dec 2026), after
+  6 s when none is (a stalled fetch; a slow start waits for data too). Meanwhile the presenter's line reads `Music
+  stopped at 0:05 (venue_cue2.ogg): loading it again` (red, `data-state="stalled"`; `…, no data: …` when nothing was
+  buffered), and `Music: …` again once the clock has moved half a second. Three reloads at most while it stands; then
+  the next press in the audience's window tries again, as it does for a reload whose play is refused. Venue scenario
+  `music-stall-reloads` (also in the WebKit job) holds the file's response mid-play.
 
 Neither shows under the recorder or in print (a `@media print` rule, and a redraw on each route change).
 `stage.sound.labels` words them (`enable`, `musicPlaying`, `musicRefused`, `musicHeld`, `musicPaused`, `musicNone`,
