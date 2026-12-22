@@ -4,7 +4,7 @@
   "counts": {
     "unit:stage": 9,
     "unit:core": 10,
-    "unit:scienced": 4,
+    "unit:scienced": 5,
     "shot": 2,
     "sound": 10,
     "clip": 108
@@ -14,7 +14,7 @@
       "id": "augustas-flow",
       "type": "unit",
       "kind": "stage",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "title": "AUGUSTAS, the architecture of the owner's ERC proposal, as a world at work: deterministic physics tools, the agent's loop, the physicists' four gates, the provenance log; its output pours into the field of pentaquark search channels",
       "budget": {
         "grains": 88000,
@@ -82,7 +82,7 @@
       "id": "bubble-chamber",
       "type": "unit",
       "kind": "scienced",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "title": "How a bubble chamber photographs particles: a Scienced explainer (14 steps, native meshes)",
       "budget": {},
       "usedBy": [
@@ -94,7 +94,7 @@
         "scienced",
         "scienced"
       ],
-      "notes": "published explainer, v1, public",
+      "notes": "published explainer, v2, public (v1 was visual 1.0.0)",
       "goldens": [
         "an-event.png",
         "legacy.png",
@@ -298,7 +298,7 @@
       "id": "lhcb-mesh",
       "type": "unit",
       "kind": "scienced",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "title": "The LHCb detector as plain meshes: a Scienced explainer that every shipped Scienced viewer draws (3 steps)",
       "budget": {},
       "usedBy": [
@@ -311,7 +311,7 @@
         "scienced",
         "scienced"
       ],
-      "notes": "published explainer, v3-v4, public · the decimated mesh (its lhcb-mesh.glb) in its close",
+      "notes": "published explainer, v5, public (v3-v4 were visual 1.0.0) · the decimated mesh (its lhcb-mesh.glb) in its close",
       "goldens": [
         "scifi.png",
         "side-approach.png",
@@ -323,7 +323,7 @@
       "id": "lhcb-shaded",
       "type": "unit",
       "kind": "stage",
-      "version": "1.1.0",
+      "version": "1.1.2",
       "title": "LHCb's Run 3 detector as shaded grains (face normals, bright edges) with a person for scale: Innoday's",
       "budget": {
         "grains": 471120,
@@ -365,7 +365,7 @@
       "id": "lis-module",
       "type": "unit",
       "kind": "stage",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "title": "The end of a LHCb SciFi module: fibre mats, cold box and the light injection system, as grains",
       "budget": {
         "grains": 296000,
@@ -439,7 +439,7 @@
       "id": "pentaquark",
       "type": "unit",
       "kind": "stage",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "title": "A pentaquark in grains: five quarks in colour, gluon strings, the sea and the skin; it gathers out of a cloud (the cover form)",
       "budget": {
         "grains": 97600,
@@ -517,7 +517,7 @@
       "id": "pentaquark-interiors",
       "type": "unit",
       "kind": "stage",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "title": "Three pictures of a pentaquark's inside, told apart at a glance: molecule, compact, hadroquarkonium",
       "budget": {
         "grains": 49480,
@@ -590,7 +590,7 @@
       "id": "pet-scanner",
       "type": "unit",
       "kind": "scienced",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
       "budget": {
         "instances": 238
@@ -599,13 +599,13 @@
         "scienced.org",
         "2026_12_10_SmartTechCERN"
       ],
-      "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). No third-party geometry.",
-      "credit": "None needed: an original model, its text from the sources listed",
+      "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). The patient is from Blender Studio's Human Base Meshes v1.4.1 (CC0): the realistic male body, laid down, its arms turned in, decimated and cut by bake/body.py.",
+      "credit": "None needed: an original model, its text from the sources listed; the patient's base mesh is CC0",
       "tags": [
         "scienced",
         "scienced"
       ],
-      "notes": "published explainer, v1, public · the lecture's own pet-ring.js (<PetScene>) is this explainer's ring",
+      "notes": "published explainer, v2, public (v1 was visual 1.0.0) · the lecture's own pet-ring.js (<PetScene>) is this explainer's ring",
       "goldens": [
         "a-module.png",
         "many-lines.png",
@@ -681,12 +681,13 @@
       "id": "timepix-chip",
       "type": "unit",
       "kind": "scienced",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
       "budget": {
         "instances": 237
       },
       "usedBy": [
+        "scienced.org",
         "2026_12_10_SmartTechCERN"
       ],
       "licence": "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry.",
@@ -695,7 +696,7 @@
         "scienced",
         "scienced"
       ],
-      "notes": "ready to publish; not published. Publishing waits for the owner's word (on 14 Dec 2026 the owner chose PET, LHCb and the bubble chamber). · the lecture's own timepix.js (<TimepixScene>) is this explainer's chip and its particles",
+      "notes": "published explainer, v1, public · the lecture's own timepix.js (<TimepixScene>) is this explainer's chip and its particles",
       "goldens": [
         "a-frame.png",
         "a-particle-crosses.png",
@@ -736,6 +737,35 @@
         "two-fingers.png"
       ],
       "thumb": "thumbs/touch.jpg"
+    },
+    {
+      "id": "touch-screen",
+      "type": "unit",
+      "kind": "scienced",
+      "version": "1.0.0",
+      "title": "How a capacitive touch screen finds a finger: a Scienced explainer (15 steps), CERN's touch screen of 1973 with its lines drawn one by one, a cut through them, the detection, the 1977 x-y proposal and a modern panel, in one glb",
+      "budget": {
+        "instances": 283
+      },
+      "usedBy": [
+        "scienced.org"
+      ],
+      "licence": "Original model, code and text (MIT, as this repository). The hand is from Blender Studio's Human Base Meshes v1.4.1 (CC0): the realistic male body's arm, posed, mirrored and decimated by bake/hand.py. The button's pattern follows Fig. 1a of CERN 73-6; the facts are from the pages in the manifest's sources (facts.md quotes them).",
+      "credit": "None needed: an original model; the hand's base mesh is CC0",
+      "tags": [
+        "scienced",
+        "scienced"
+      ],
+      "notes": "published explainer, v1, public",
+      "goldens": [
+        "a-capacitor.png",
+        "a-finger.png",
+        "detection.png",
+        "finger-takes-field.png",
+        "overview.png",
+        "x-y-1977.png"
+      ],
+      "thumb": "thumbs/touch-screen.jpg"
     },
     {
       "id": "trigger",
