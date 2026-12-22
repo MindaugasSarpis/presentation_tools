@@ -19,6 +19,6 @@ test('a number is right within its tolerance, with comma or point', () => {
 })
 test('the entry check of a topic: questions of the topics it needs, in turn, the same each time', () => {
   const t = { N2: { topic: 'N2', questions: [1, 2, 3].map((i) => ({ id: `n${i}` })) }, G1: { topic: 'G1', questions: [1, 2, 3].map((i) => ({ id: `g${i}` })) } }, map = loadMap(fix('map.yaml')); map.topics.get('G2').needs = ['G1', 'N2', 'N1']
-  const e = entryCheck(map, 'G2', t, 4); assert.deepEqual(e.questions.map((q) => q.id), ['g1', 'n1', 'g2', 'n2']); assert.deepEqual(e.without, ['N1']); assert.equal(e.questions[0].topic, 'G1')
+  const e = entryCheck(map, 'G2', t, 4); assert.deepEqual(e.questions.map((q) => q.id), ['G1:g1', 'N2:n1', 'G1:g2', 'N2:n2']); assert.deepEqual(e.without, ['N1']); assert.equal(e.questions[0].topic, 'G1')
 })
 test('command line', () => { assert.equal(cli('selftest', 'check', fix('selftest.yml'), '--site', fix('site')).code, 0); assert.equal(cli('selftest', 'check', variant('selftest.yml', ['right: true', 'right: false'])).code, 1); assert.match(cli('selftest', 'build', fix('selftest.yml'), '--site', fix('site')).out, /"questions"/) })

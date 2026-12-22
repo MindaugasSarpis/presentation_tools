@@ -1,7 +1,6 @@
 // The MyST plugin. In the project: plugin.mjs with
 //   import { coursePlugin } from 'presentation-course/myst'; export default coursePlugin({ pdg: 'data/mass_width_2026.txt' })
-import { readFileSync } from 'node:fs'
-import { parse } from 'yaml'
+import { readJson, readYaml } from '../lib/read.mjs'
 import { loadPdg, lookup } from '../lib/pdg.mjs'
 import { compile } from '../lib/selftest.mjs'
 
@@ -22,7 +21,7 @@ export function coursePlugin(opt = {}) {
       const r = lookup((table ??= loadPdg(opt.pdg)), m[1], m[2]), unit = m[2] === 'mass' ? 'MeV/c²' : r.unit
       const plain = (s) => s.replace(/e(-?)(\d+)$/, (_, sign, d) => ` × 10${sign ? '⁻' : ''}${[...d].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('')}`)
       const power = /e-?\d+$/.exec(r.text)?.[0]
-      const value = !m[3] || !r.errText ? plain(r.text) : power ? plain(`(${r.text.replace(power, '')} ± ${r.errText.replace(power, '')})${power}`) : `${r.text} ± ${r.errText}`
+      const value = !m[3] || r.full === r.text ? plain(r.text) : power ? plain(`(${r.full.replaceAll(power, '')})${power}`) : r.errText ? r.full : `(${r.full})`
       return [{ type: 'text', value: `${value}\u00a0${unit}` }]
     },
   }
@@ -38,8 +37,8 @@ export function coursePlugin(opt = {}) {
   const selftest = {
     name: 'selftest', doc: 'The self-test of a topic, from <selftests>/<topic>.yml.', arg: { type: String, required: true },
     run(data) {
-      const labels = opt.labels ? JSON.parse(readFileSync(opt.labels, 'utf8')) : {}
-      const test = compile(parse(readFileSync(`${opt.selftests ?? 'selftests'}/${data.arg.trim()}.yml`, 'utf8')), { labels, macros: opt.macros })
+      const labels = opt.labels ? readJson(opt.labels) : {}
+      const test = compile(readYaml(`${opt.selftests ?? 'selftests'}/${data.arg.trim()}.yml`), { labels, macros: opt.macros })
       return figure(data, [{ type: 'anywidget', esm: opt.element ?? '../interactive/self-test.mjs', model: { test, base: opt.base ?? '' } }], 'self-test')
     },
   }

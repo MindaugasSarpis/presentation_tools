@@ -6,7 +6,7 @@
 export function grade(q, typed) {
   const s = String(typed).trim().replace(/[\s\u00a0\u202f]+/g, '').replace(/\u2212/g, '-').replace(',', '.')
   if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return null
-  const slack = 1e-9 * Math.max(1, Math.abs(q.answer.value)) // 6.01 is within 0.01 of 6, also in binary
+  const slack = 1e-12 * Math.abs(q.answer.value) // 6.01 is within 0.01 of 6, also in binary
   return Math.abs(Number(s) - q.answer.value) <= q.answer.tolerance + slack
 }
 
@@ -30,8 +30,10 @@ export function draw(root, test, { base = '', store = globalThis.localStorage } 
   let kept = {}
   try { kept = JSON.parse(store.getItem(key)) ?? {} } catch { /* no storage: the test works, it is just not remembered */ }
   const keep = () => { try { store.setItem(key, JSON.stringify(kept)) } catch { /* same */ } }
+  // graded anew each time: a stored answer follows a correction of the key
+  const isRight = (q) => { const v = kept[q.id]?.value; return v === undefined ? false : q.options ? q.options.some((o) => o.right && o.text === v) : grade(q, v) === true }
   const total = el('span', { role: 'status' }), blocks = []
-  const count = () => { const n = test.questions.filter((q) => kept[q.id]?.right).length; total.textContent = `${n} of ${test.questions.length} right` }
+  const count = () => { const n = test.questions.filter(isRight).length; total.textContent = `${n} of ${test.questions.length} right` }
 
   test.questions.forEach((q, i) => {
     const say = el('p', { className: 'say' }), name = `q${i}`
@@ -42,13 +44,13 @@ export function draw(root, test, { base = '', store = globalThis.localStorage } 
       if (why) say.append(el('span', { innerHTML: why + ' ' }))
       if (!right && q.see) say.append('Read again: ', el('a', { href: base + q.see.url, textContent: q.see.text }), '.')
     }
-    const set = (value, right, why) => { kept[q.id] = { value, right }; keep(); answer(right, why); count() }
+    const set = (value, right, why) => { kept[q.id] = { value }; keep(); answer(right, why); count() }
     const box = el('fieldset', {}, el('legend', { innerHTML: `${i + 1}. ${q.ask}` })), old = kept[q.id]
     if (q.options) q.options.forEach((o, k) => {
-      const input = el('input', { type: 'radio', name, value: String(k), checked: old?.value === k })
-      input.addEventListener('change', () => set(k, !!o.right, o.why ?? q.why))
+      const input = el('input', { type: 'radio', name, value: String(k), checked: old?.value === o.text })
+      input.addEventListener('change', () => set(o.text, !!o.right, o.why ?? q.why))
       box.append(el('label', {}, input, el('span', { innerHTML: o.text })))
-      if (old?.value === k) answer(!!o.right, o.why ?? q.why)
+      if (old?.value === o.text) answer(!!o.right, o.why ?? q.why)
     })
     else {
       const input = el('input', { type: 'text', inputMode: 'text', autocomplete: 'off', value: old?.value ?? '' }), check = el('button', { type: 'button', textContent: 'Check' })
@@ -60,7 +62,7 @@ export function draw(root, test, { base = '', store = globalThis.localStorage } 
       check.addEventListener('click', run)
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run() })
       box.append(el('div', { className: 'row' }, input, ...(q.answer.unit ? [el('span', { textContent: q.answer.unit })] : []), check))
-      if (old) answer(old.right, old.right ? q.why : '')
+      if (old) answer(isRight(q), isRight(q) ? q.why : '')
     }
     box.append(say)
     blocks.push(box)

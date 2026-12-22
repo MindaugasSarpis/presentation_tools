@@ -1,12 +1,11 @@
 // The notation registry (one macro for each symbol) and the terms registry (one definition for each word).
-import { readFileSync } from 'node:fs'
-import { parse } from 'yaml'
+import { Unreadable, readYaml } from './read.mjs'
 import { visit } from './site.mjs'
-import { has, texError, tokens } from './tex.mjs'
+import { atoms, isTexCommand, printed, texError, typed } from './tex.mjs'
 
 const list = (file, key) => {
-  const data = parse(readFileSync(file, 'utf8'))
-  if (!Array.isArray(data?.[key])) throw new Error(`${file}: no list "${key}"`)
+  const data = readYaml(file)
+  if (!Array.isArray(data?.[key])) throw new Unreadable(`${file}: no list "${key}"`)
   return data[key]
 }
 export const loadNotation = (file) => list(file, 'symbols')
@@ -27,13 +26,13 @@ export function checkNotation(symbols, map) {
     if (map && s.topic && !map.topics.has(s.topic)) errors.push(`${s.id}: topic ${s.topic} is not in the map`)
     if (!s.macro) continue
     if (!isMacro(s.macro)) { errors.push(`${s.id}: "${s.macro}" is not a macro name (a backslash and letters)`); continue }
-    if (texError(s.macro)?.undefined !== s.macro) { errors.push(`${s.id}: ${s.macro} is a TeX command already`); continue }
+    if (isTexCommand(s.macro)) { errors.push(`${s.id}: ${s.macro} is a TeX command already`); continue }
     const e = s.tex && texError(s.macro + '{x}'.repeat(s.args ?? 0), own)
     if (e) errors.push(`${s.id}: ${s.macro} does not compile: ${e.undefined ? `${e.undefined} is not known` : e.message}`)
   }
   for (const [m, g] of groups(symbols, (s) => s.macro)) errors.push(`${m} stands for ${g.map((s) => s.id).join(' and ')}`)
   for (const [i, g] of groups(symbols, (s) => s.id)) errors.push(`${i} is there ${g.length} times`)
-  for (const [, g] of groups(symbols, (s) => s.tex && tokens(s.tex).join(' '))) errors.push(`${g.map((s) => s.id).join(' and ')} are both printed as ${g[0].tex}`)
+  for (const [, g] of groups(symbols, (s) => (s.tex && isMacro(s.macro) ? printed(s.macro + '{x}'.repeat(s.args ?? 0), own) : undefined))) errors.push(`${g.map((s) => s.id).join(' and ')} are both printed as ${g[0].tex}`)
   return errors
 }
 
@@ -53,12 +52,12 @@ export function checkTerms(terms, map) {
 
 /** On the pages: a formula that does not compile, a macro that is not registered, a registered symbol typed out. */
 export function checkPages(site, symbols) {
-  const errors = [], own = katexMacros(symbols), bare = symbols.flatMap((s) => (s.bare ?? []).map((b) => ({ b, t: tokens(b), macro: s.macro })))
-  for (const p of site) visit(p, (n, line) => {
+  const errors = [], own = katexMacros(symbols), bare = symbols.flatMap((s) => (s.bare ?? []).map((b) => ({ b, part: atoms(b), macro: s.macro })))
+  for (const p of site) visit(p, (n, where) => {
     if (n.type !== 'math' && n.type !== 'inlineMath') return
-    const at = `${p.location}:${line}:`, t = tokens(n.value), e = texError(n.value, own)
+    const at = `${where}:`, all = atoms(n.value), e = texError(n.value, own)
     if (e) errors.push(`${at} ${e.undefined ? `${e.undefined} is not in the registry` : `formula does not compile: ${e.message}`}`)
-    for (const x of bare) if (has(t, x.t)) errors.push(`${at} "${x.b}" typed bare; write ${x.macro}`)
+    for (const x of bare) if (typed(all, x.part)) errors.push(`${at} "${x.b}" typed bare; write ${x.macro}`)
   })
   return errors
 }

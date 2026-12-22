@@ -31,8 +31,8 @@ export function entries(bib = '') {
 }
 
 function setField(entry, field, value) {
-  const line = `    ${field} = "${value}"`, at = new RegExp(`^\\s*${field}\\s*=\\s*`, 'mi').exec(entry)
-  if (!at) return entry.replace(/,?\s*\}\s*$/, `,\n${line}\n}`)
+  const line = `    ${field} = {${value}}`, at = new RegExp(`^\\s*${field}\\s*=\\s*`, 'mi').exec(entry)
+  if (!at) return entry.replace(/,?\s*\}\s*$/, () => `,\n${line}\n}`)
   // the old value: up to the comma or closing brace outside braces and quotes
   let k = at.index + at[0].length, depth = 0, quoted = false
   for (; k < entry.length; k++) {
@@ -82,7 +82,13 @@ export async function sync(refs, { get = fetchText, bib = '', stamps = {}, wait 
     let e = [...entries(await get(hit.links?.bibtex ?? `${API}/${hit.id}?format=bibtex`)).values()][0]
     if (!e) throw new Error(`${key}: INSPIRE sent no BibTeX entry`)
     e = e.replace(/(@\w+\s*\{\s*)[^,\s]+/, (_, a) => a + key)
-    for (const [f, v] of Object.entries(r.set)) e = setField(e, f, v)
+    for (const [f, v] of Object.entries(r.set)) {
+      if (v === null || v === '') throw new Error(`${key}: "${f}" is empty`)
+      let depth = 0
+      for (const c of String(v).replace(/\\[{}]/g, '')) if ((depth += c === '{' ? 1 : c === '}' ? -1 : 0) < 0) break
+      if (depth) throw new Error(`${key}: the braces of "${f}" do not match`)
+      e = setField(e, f, String(v))
+    }
     out.set(key, e)
     if (old.get(key) !== e) changed.push(key)
   }

@@ -1,13 +1,12 @@
 // The topic map: which topics there are, what each one needs, and routes through them.
-import { readFileSync } from 'node:fs'
-import { parse } from 'yaml'
+import { Unreadable, readYaml } from './read.mjs'
 
 const FIELDS = ['title', 'level', 'hours', 'kind']
 
 /** Read a map file. `topics` is a Map in the order of the file; `twice` lists ids that occur again. */
 export function loadMap(file) {
-  const data = parse(readFileSync(file, 'utf8')) ?? {}
-  if (!Array.isArray(data.topics)) throw new Error(`${file}: no list "topics"`)
+  const data = readYaml(file) ?? {}
+  if (!Array.isArray(data.topics)) throw new Unreadable(`${file}: no list "topics"`)
   const topics = new Map(), twice = []
   for (const t of data.topics) {
     if (topics.has(t.id)) twice.push(t.id)
@@ -67,6 +66,7 @@ export function checkMap(map, { sources } = {}) {
   const errors = map.twice.map((id) => `${id} is there twice`), warnings = []
   for (const [id, t] of map.topics) {
     for (const f of FIELDS) if (t[f] === undefined || t[f] === null || t[f] === '') errors.push(`${id}: no ${f}`)
+    if (t.hours !== undefined && t.hours !== null && !(typeof t.hours === 'number' && t.hours >= 0)) errors.push(`${id}: hours is "${t.hours}", not a number`)
     const track = String(id).replace(/\d+$/, '')
     if (!(track in map.tracks)) errors.push(`${id}: no track "${track}"`)
     for (const n of t.needs) if (!map.topics.has(n)) errors.push(`${id} needs ${n}, which is not in the map`)
@@ -78,13 +78,13 @@ export function checkMap(map, { sources } = {}) {
       for (const n of t.needs) if (closure(map, t.needs.filter((m) => m !== n)).has(n)) warnings.push(`${id} needs ${n}, which its other needs already bring`)
   if (sources) {
     const has = new Set()
-    for (const f of sources) for (const [id, list] of Object.entries(parse(readFileSync(f, 'utf8'))?.resources ?? {})) if (list?.length) has.add(id)
+    for (const f of sources) for (const [id, list] of Object.entries(readYaml(f)?.resources ?? {})) if (list?.length) has.add(id)
     for (const id of map.topics.keys()) if (!has.has(id)) errors.push(`${id} has no source`)
     // other keys ("across-G") are lists for a whole track
     for (const id of has) if (/^[A-Z]+\d+$/.test(id) && !map.topics.has(id)) errors.push(`${id} has sources but is not in the map`)
   }
   const all = [...map.topics.values()]
-  const totals = { topics: all.length, needs: all.reduce((s, t) => s + t.needs.length, 0), hours: all.reduce((s, t) => s + (t.hours || 0), 0), chain: loops.length ? null : longestChain(map) }
+  const totals = { topics: all.length, needs: all.reduce((s, t) => s + t.needs.length, 0), hours: all.reduce((s, t) => s + (Number(t.hours) || 0), 0), chain: loops.length ? null : longestChain(map) }
   return { errors, warnings, totals }
 }
 
@@ -107,8 +107,8 @@ export function route(map, spec) {
     spec = map.routes[spec]
   }
   const topics = expand(map, spec.topics), base = expand(map, spec.assumes), assumed = new Set([...base, ...closure(map, base)])
-  const order = [...map.topics.keys()], missing = new Set(topics.flatMap((id) => map.topics.get(id).needs).filter((n) => !assumed.has(n) && !topics.includes(n)))
-  return { topics, hours: topics.reduce((s, id) => s + (map.topics.get(id).hours || 0), 0), missing: order.filter((id) => missing.has(id)), already: topics.filter((id) => assumed.has(id)) }
+  const order = [...map.topics.keys()], missing = new Set([...closure(map, topics)].filter((n) => !assumed.has(n) && !topics.includes(n)))
+  return { topics, hours: topics.reduce((s, id) => s + (Number(map.topics.get(id).hours) || 0), 0), missing: [...order.filter((id) => missing.has(id)), ...[...missing].filter((id) => !map.topics.has(id))], already: topics.filter((id) => assumed.has(id)) }
 }
 
 export function graph(map, form = 'mermaid') {

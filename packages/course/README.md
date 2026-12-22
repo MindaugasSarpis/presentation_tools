@@ -7,7 +7,8 @@ lookup and the INSPIRE sync. Tools only: no look and no content. Node 22 or late
     pnpm add -D "github:MindaugasSarpis/presentation_tools#<tag>&path:/packages/course"
     pnpm exec course help
 
-Exit codes: 0 in order, 1 the check found something, 2 wrong use or an unreadable file.
+Exit codes: 0 in order, 1 the check found something, 2 wrong use (also an unknown option or one without its value) or a
+file that cannot be read.
 
 ## What it expects
 
@@ -39,12 +40,12 @@ Build first (`myst build --site`); `<site>` is the project folder or its `_build
 
 | Command | Finds |
 |--|--|
-| `course deps map.yaml <site> --notation notation.yml --terms terms.yml` | an equation, figure, section, term or symbol of a topic that the page's topic does not need, directly or through others; warns of a need that no page uses. A link to a whole page is not counted: it may point ahead |
-| `course notation check notation.yml --terms terms.yml --map map.yaml --site <site>` | two symbols with one macro or printed alike, a macro that TeX has already, a term defined twice; on the pages a formula that does not compile, a macro that is not registered, a registered symbol typed out (its `bare` forms) |
+| `course deps map.yaml <site> --notation notation.yml --terms terms.yml` | an equation, figure, section, term or symbol of a topic that the page's topic does not need, directly or through others; warns of a need that no page uses, and of a page outside a topic folder, which is not checked. Things shown with `![](#…)` and the abstract count. A link to a whole page does not: it may point ahead |
+| `course notation check notation.yml --terms terms.yml --map map.yaml --site <site>` | two symbols with one macro or printed alike, a macro that TeX has already, a term defined twice; on the pages a formula that does not compile, a macro that is not registered, a registered symbol typed out (its `bare` forms, also with a power or a prime; not inside `\text` and `\mathrm`) |
 | `course labels <site> --out labels.json` | (writes the number, address and TeX of each label) |
 | `course equations web --labels labels.json` | a number that does not start with its topic, or is given twice |
 | `course equations pdf exports/g1 --labels labels.json --topic G1` | numbers in LaTeX's `.aux` that differ from the web, labels missing on one side |
-| `course equations slides slides.md --labels labels.json` | `<NoteEq id>` and `<NoteFig id>` that the notes do not have, and typed numbers such as (G1.8) |
+| `course equations slides slides.md --labels labels.json` | `<NoteEq id>` and `<NoteFig id>` that the notes do not have or whose id is computed, and typed numbers such as (G1.8), Eq. G1.8 or Figure G1.2 |
 | `course equations freeze exports/g1 --labels labels.json --site https://…` | (in the `.tex` files, replaces references to other topics, which would print "??", by the number with a link) |
 
 ```yaml
@@ -79,7 +80,7 @@ questions:
     why: "Half of $3 \\times 4$."
 ```
 
-`course selftest check|build g1.yml --labels labels.json` checks and compiles it; `course selftest entry map.yaml G2 selftests/`
+Write `\$` for a dollar sign. `course selftest check|build g1.yml --labels labels.json` checks and compiles it; `course selftest entry map.yaml G2 selftests/`
 takes questions of the topics that G2 needs. On a page: `{selftest}` below, or
 
 ```html
@@ -106,7 +107,8 @@ export default coursePlugin({ pdg: 'data/mass_width_2026.txt', selftests: 'selft
 ## PDG and INSPIRE
 
 `course pdg B0 mass --file mass_width_2026.txt` reads the PDG's table from <https://pdg.lbl.gov/2026/mcdata/>. Values are
-kept as decimal text, so no digit is lost or added; a lifetime is ħ/Γ. `course pdg diff <old> <new>` lists what an
+kept as decimal text, so no digit is lost or added; errors that differ are printed as they are (`3.0 +1.5 −0.7`). A
+lifetime is ħ/Γ from the width in the table, so its last digit can differ from the lifetime the PDG prints. `course pdg diff <old> <new>` lists what an
 edition changed.
 
 `course inspire sync refs.yml --out refs.bib` asks INSPIRE for each record and writes the BibTeX. It runs on request, not
