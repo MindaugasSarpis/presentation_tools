@@ -179,6 +179,10 @@ const PAGE_STATE = (n) => {
     canvas: c ? `${c.width}×${c.height} (${c.clientWidth}×${c.clientHeight} css)` : null, dpr: st.dpr, guard: st.guard, tier: window.__stage.tier,
     camera: cam ? { pos: cam.position.toArray().map((v) => r(v)), quat: cam.quaternion.toArray().map((v) => r(v, 6)), fov: cam.fov } : null,
     twinkle: globalThis[Symbol.for('slidev-addon-stage/twinkle')]?.value ?? null,
+    // the ambient world (the ground's glows, the nebula, the dust, the film grain), which a slide's `ambient: 0` ramps
+    // out over its rateEase in the world's real time, and the finish's grain as it stands
+    ambient: (() => { const a = document.querySelector('.stage')?.__space?.ambient; return typeof a === 'number' ? r(a) : null })(),
+    grain: h.finish?.uniforms?.uGrain ? r(h.finish.uniforms.uGrain.value, 5) : null,
     overlay: set(h.overlay?.getObjectByName(n)), scene: set(h.scene.getObjectByName(n)), world: set(h.scene.getObjectByName(n + ':world')),
     // every takeover set in the scene and the overlay (a rebuild's or a second hand-over's left behind would be a second)
     sets: [h.scene, h.overlay].filter(Boolean).flatMap((root) => { const out = []; root.traverse((o) => { if (/^takeover:/.test(o.name || '')) out.push(`${root === h.overlay ? 'overlay' : 'scene'} ${o.name} ${o.visible ? 'shown' : 'hidden'} ${o.geometry?.getAttribute('position')?.count ?? '?'}`) }); return out }),
