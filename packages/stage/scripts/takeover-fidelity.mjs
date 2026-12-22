@@ -209,8 +209,8 @@ if (MAIN) {
   const { server, port } = await serve(served)
   const { browser, renderer, backend, version } = await launch({ tool: 'the takeover fidelity gate' })
   console.log(`     renderer: ${renderer} (${backend}, Chromium ${version}); page ${VIEWPORT.width}×${VIEWPORT.height} at ${opt.dpr}×`)
-  // the CPU llvmpipe compiles for (issue #4: 'seamless' against 'world' past the cross-fade measures 0.91-1.00 from one CI
-  // run to the next, the three comparisons moving together, and the same on a retry within a run)
+  // the CPU llvmpipe compiles for: a comparison that differs between runners differs between machines (issue #4 looked
+  // like that until the state below showed a page taken before it had settled)
   console.log(`     cpu: ${await cpuLine()}`)
   if (opt.out) await mkdir(opt.out, { recursive: true })
   const keep = (name, png) => opt.out ? writeFile(join(opt.out, name), png) : null
@@ -238,10 +238,15 @@ if (MAIN) {
     await page.evaluate(() => window.__stage.holdQuality())
     return { ctx, page, no, name: 'takeover:' + no }
   }
-  // the 'world' slide, its grains revealed and the still gone, 500 ms on
+  // the 'world' slide, its grains revealed and the still gone, 500 ms on, and the ambient world gone as the slide asks
+  // (`ambient: 0`). The engine ramps the ambient out over 1 s of the world's real time, which a slow runner's frames step
+  // at most 1/12 s at a time: CI run 50990280230 took this page with its world clock at 1.32 s, and its picture past the
+  // cross-fade had the ground's glow, the nebula and the film grain at about 8 % (SSIM 0.9878 against 'seamless'; a local
+  // page held at ambient 0.08 adds the same light, r 0.998 over 16-px boxes). Issue #4's 0.91-0.99 were this.
   async function openWorld() {
     const W = await open(SLIDE.world)
     await W.page.waitForFunction(([n, no]) => { const h = window.__stage?.probe, p = h?.scene?.getObjectByName(n); return p && p.visible && p.material.uniforms.uReveal.value >= 1 && !document.querySelector(`.slidev-page-${no} .stage-takeover .st-still`) }, [W.name, W.no], { timeout: 90000, polling: 100 })
+    await W.page.waitForFunction(() => document.querySelector('.stage')?.__space?.ambient === 0, null, { timeout: 90000, polling: 100 })
     await W.page.waitForTimeout(500)
     return W
   }
@@ -441,9 +446,9 @@ if (MAIN) {
         out.push(`${label} (frame ${k}, ${poses[k].yaw.toFixed(2)}°) SSIM ${s.toFixed(4)}`)
         gate(s >= opt.minWorld, `seamless vs world ${label}: SSIM ${s.toFixed(4)}`, k === dropAt ? GATE.past : null)
       }
-      // the retry of the comparison past the cross-fade (on the flaky list: runs 0.914 and 0.921 on code that measured
-      // 0.996 and 0.9998 on a re-run): a fresh 'seamless' page turned frame by frame to where the overlay set dropped,
-      // a fresh 'world' page at that pose, the same threshold
+      // the retry of the comparison past the cross-fade, when the flaky list names it (it did from 16 Dec 2026 until
+      // issue #4's fix, openWorld's wait for the ambient): a fresh 'seamless' page turned frame by frame to where the
+      // overlay set dropped, a fresh 'world' page at that pose, the same threshold
       remeasure[GATE.past] = async () => {
         const S = await open(SLIDE.seamless)
         let a, gone, sa, sb
