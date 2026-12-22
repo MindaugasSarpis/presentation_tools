@@ -1,5 +1,11 @@
 # lhcb-mesh
 
+## 1.1.0 (22 Dec 2026)
+
+- Dark mode (the owner, 22 Dec 2026): `build_mesh.py` adds a top-level node `stage_look` whose extras (`stageBackground: #050507`, `fog: false`) Scienced's viewer reads, so the detector is drawn on black on the light page and the dark one. A viewer without that reader draws the page's colour, as before. gltfpack keeps the node and its extras (`-kn -ke`).
+- The geometry, the materials, the cameras, the labels and the text are 1.0.0's: the decimated mesh (4281faee…) and explainer.json (5dac4c09…) are the same files; the model is 0b5cec88… (1 284 408 B, 76 B more).
+- Reproducible: `visuals check lhcb-mesh` rebuilds it from the pinned inputs twice to the pinned bytes.
+
 ## 1.0.0 (15 Dec 2026)
 
 - Into the library: the LHCb detector as plain meshes, the model of the Scienced explainer @mindaugas/explainers/lhcb-detector (v3 and v4). The Scienced session's recipe (build_mesh.py, anchors.json, the v4 manifest; Scienced branch explainers/sync-published f4936ec) over Innoday's decimated surfaces (export_mesh.py, cern_outreach_talks 404f3a7).

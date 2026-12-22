@@ -1,5 +1,5 @@
 """The LHCb detector explainer's model: plain meshes that every shipped Scienced
-viewer draws (published as v3-v4 of @mindaugas/explainers/lhcb-detector).
+viewer draws (published as v3-v5 of @mindaugas/explainers/lhcb-detector).
 
   python3 build_mesh.py <lhcb-mesh.glb> anchors.json raw.glb
   npx -y gltfpack@0.25.0 -i raw.glb -o scene.glb -cc -kn -ke -km -vpf -vn 12
@@ -59,6 +59,9 @@ g['nodes'].append({'name': 'scifi_focus', 'mesh': len(g['meshes']) - 1}); part_n
 root = {'name': 'lhcb', 'matrix': [0, 0, 0.001, 0, 0, 0.001, 0, 0, 0.001, 0, 0, 0, 0, 0, 0, 1],
         'children': part_nodes, 'extras': {'castShadow': False}}
 g['nodes'].append(root); scene_nodes = [len(g['nodes']) - 1]
+# the model's own backdrop (1.1.0): Scienced's viewer reads these extras from a top-level node, and then draws the
+# detector on black on the light page and the dark one (a viewer without that reader draws the page's colour)
+g['nodes'].append({'name': 'stage_look', 'extras': {'stageBackground': '#050507', 'fog': False}}); scene_nodes.append(len(g['nodes']) - 1)
 
 # cameras and label anchors from the export, in world metres
 pts = json.load(open(ANCHORS))

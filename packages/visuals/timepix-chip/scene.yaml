@@ -1,8 +1,8 @@
 # timepix-chip: how a Timepix chip sees single particles, a Scienced explainer: World of Particles' timepix chip at 125
 # times life size, cut open, and the draft's diagrams, in one glb. The engine's Scienced target lays the model out bare
-# (scienced.layout: bare), as timepix-chip 1.0.0's build.mjs did, so its bytes are 1.0.0's:
+# (scienced.layout: bare), as timepix-chip 1.0.0's build.mjs did:
 #   1. the draft: the solid parts below (the pulse graph, the time-of-arrival mark and packet, the chip family, the
-#      capsule, LHCb's modules) and their five motions, every number the one draft/make_draft.py 1.0.0 wrote, with
+#      capsule, LHCb's modules) and their five motions, the numbers draft/make_draft.py 1.0.0 wrote, with
 #      scienced.draft.steps (make_draft.py's five steps: Scienced's compiler places a label_<part> for each part they
 #      label), compiled by Scienced at the pinned checkout (da3c6b3) and merged first;
 #   2. the part world (form gltf-builder, world.mjs): the module, the cut, the magnified pixel, the tracks and the frame,
@@ -10,12 +10,15 @@
 #   3. world.mjs's clips, then a step a preset: its camera's empties (cam_<id>/look_<id>, hyphens as underscores), its
 #      text, show and play lists, labels on the draft's parts (label_<part>) or on world.mjs's anchors (label_<anchor>).
 #   visuals compile timepix-chip · visuals check timepix-chip · visuals export scienced timepix-chip --check
+# 1.1.0 is 1.0.1 in dark mode and with nothing standing under the diagrams: no floor (scienced.ground: none), the
+# model's own backdrop (scienced.stage), no stand under the capsule (cap_stand is gone) and no plinth under the chip
+# family (fam_plinth is an empty group now: the place of its label). The rest is 1.0.1's.
 # Places are world metres. The magnified pixel stands at [-6.6, 0, 0.4] (world.mjs PXC); the module at [0, 0, -0.1]
 # (world.mjs TPX), its carrier board 3.0 x 3.4 round [0, 0, 0.35]. The draft's pulse and clock share one loop of
 # 4 seconds (let loop), which world.mjs's counter reads too (its params.info).
 spec: 1
 id: timepix-chip
-version: 1.0.1
+version: 1.1.0
 title: "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb"
 licence: "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry."
 credit: "None needed: an original model, its text from the sources listed"
@@ -31,7 +34,9 @@ scienced:
   cameraIds: underscore
   words: [40, 110]
   slug: timepix-chip
-  ground: floor
+  ground: none
+  # the model's own backdrop: black, on the light page and the dark one
+  stage: { background: "#050507", fog: false }
   title: "How a Timepix chip sees single particles"
   summary: "A Timepix detector is a camera for single particles: a silicon sensor bump-bonded to a readout chip whose 65,536 pixels each measure the charge a particle leaves or the time it arrived. Chips of this family, developed at CERN, measure radiation in space, sort X-ray colours and read out LHCb's vertex detector."
   sources:
@@ -98,7 +103,7 @@ parts:
   - { id: toa_mark, role: principle, form: solid, shape: tube, parent: toa, straight: true, radius: 0.013, color: amber, finish: satin, path: [[-0.9843, 2.06, -1.25], [-0.9843, 0.74, -1.25]] }
   - { id: packet, role: principle, form: solid, shape: box, parent: toa, size: [0.2, 0.1, 0.16], at: [1.95, 0.275, 0], color: amber, finish: satin }
   - { id: family, role: principle, form: solid, shape: group, at: [0, 0, 3.7] }
-  - { id: fam_plinth, role: principle, form: solid, shape: box, parent: family, size: [5.7, 0.16, 2], at: [0, 0.08, 0], color: graphite, finish: satin }
+  - { id: fam_plinth, role: principle, form: solid, shape: group, parent: family, at: [0, 0.08, 0] }
   - { id: fam_medipix1, role: principle, form: solid, shape: box, parent: family, size: [0.56, 0.05, 0.66], at: [-2.27, 0.185, 0.42], color: steel, finish: metal }
   - { id: fam_medipix2, role: principle, form: solid, shape: box, parent: family, size: [0.7, 0.05, 0.8], at: [-1.34, 0.185, 0.35], color: steel, finish: metal }
   - { id: fam_timepix, role: principle, form: solid, shape: box, parent: family, size: [0.7, 0.05, 0.8], at: [-0.34, 0.185, 0.35], color: steel, finish: metal }
@@ -117,7 +122,6 @@ parts:
   - { id: cap_wing_2, role: principle, form: solid, shape: box, parent: capsule, size: [0.34, 1.2, 0.025], at: [-0.66, -0.7778, -0.7778], turn: [225, 0, 0], color: graphite, finish: gloss }
   - { id: cap_wing_3, role: principle, form: solid, shape: box, parent: capsule, size: [0.34, 1.2, 0.025], at: [-0.66, 0.7778, -0.7778], turn: [315, 0, 0], color: graphite, finish: gloss }
   - { id: cap_det, role: principle, form: solid, shape: box, parent: capsule, size: [0.16, 0.05, 0.16], at: [0.3, -0.08, 0], color: steel, finish: metal }
-  - { id: cap_stand, role: principle, form: solid, shape: cylinder, parent: space, radius: 0.3, radiusTop: 0.05, height: 1.3, at: [3.6, 0.65, -3.5], color: graphite, finish: satin }
   - { id: ray_a, role: principle, form: solid, shape: arrow, parent: capsule, at: [0.385, 0.175, -0.085], turn: [-17.3909, 0, -14.7286], from: [0, 1.4356, 0], to: [0, -1.4356, 0], radius: 0.02, color: vermilion, finish: satin }
   - { id: ray_b, role: principle, form: solid, shape: arrow, parent: capsule, from: [-1.6, 1.2, 1], to: [0.6, -0.9, -0.6], radius: 0.02, color: vermilion, finish: satin }
   - { id: velo, role: principle, form: solid, shape: group, at: [-4.9, 0, -3.7], turn: [0, -6, 0] }
@@ -461,19 +465,18 @@ presets:
 
 lint:
   allow:
-    - { rule: part-count, why: "64 parts: the draft's 63 solid parts (the diagrams: the pulse graph, the chip family, the capsule, LHCb's modules, most of them pieces of those) and the module as one gltf-builder part; a step shows a few of its 18 toggles at a time" }
-    - { rule: glare, why: "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow" }
+    - { rule: part-count, why: "63 parts: the draft's 62 solid parts (the diagrams: the pulse graph, the chip family, the capsule, LHCb's modules, most of them pieces of those) and the module as one gltf-builder part; a step shows a few of its 18 toggles at a time" }
 
 budget:
-  parts: 63
+  parts: 62
   motions: 5
-  triangles: 54218
-  bytes: 659308
-  nodes: 250
-  meshNodes: 147
+  triangles: 54014
+  bytes: 652756
+  nodes: 249
+  meshNodes: 144
   instances: 237
   textures: 5
-  trianglesPerStep: [2020, 42588]
+  trianglesPerStep: [1956, 42524]
   phoneProxyMs: { swiftshaderLight: [16.8, 44.5], swiftshaderDark: [15.6, 48.4], d3d12: [1.6, 3.5] }
   notes: "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench, 15 Dec 2026): SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
 
@@ -486,12 +489,12 @@ visual:
       node: "24, with zlib 1.3.2 (process.versions.zlib): world.mjs deflates the five PNG textures (lib/png.mjs) and refuses another zlib; V8 13.6: the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)"
       scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
       meshoptimizer: "0.25.0 (packages/visuals)"
-    note: "The engine's Scienced target lays out scene.yaml bare: the draft (the diagrams), compiled by Scienced, then world.mjs (the module, the cut, the magnified pixel, the tracks and the frame from lib/timepix.mjs, timepix.js's sizes and particles), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic (seeded); two builds give the same bytes, 1.0.0's (CHANGELOG.md)."
+    note: "The engine's Scienced target lays out scene.yaml bare: the draft (the diagrams), compiled by Scienced, then world.mjs (the module, the cut, the magnified pixel, the tracks and the frame from lib/timepix.mjs, timepix.js's sizes and particles), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic (seeded); two builds give the same bytes."
   build:
     outputs:
-      timepix-chip-1.0.1.explainer.json: { sha256: "16d1e9d22188f163c58a4c28348b239f08d5ca3b03a5c9f7682b8e0307232063", size: 22020 }
-      timepix-chip-1.0.1.glb: { sha256: "5294d5685a4903414e9f79a9f6190aa22f6c653effc78e29bc230c5ba6505492", size: 659308 }
-      timepix-chip-1.0.1.stats.json: { sha256: "ee4ed690fbeb5027c64438eda12287149274b2ff772228b244f775551e2537de", size: 1552 }
+      timepix-chip-1.1.0.explainer.json: { sha256: "16d1e9d22188f163c58a4c28348b239f08d5ca3b03a5c9f7682b8e0307232063", size: 22020 }
+      timepix-chip-1.1.0.glb: { sha256: "eb5cc81151cff38b2a1e248b20072dd8a704fb5106be339d538b676324adb812", size: 652756 }
+      timepix-chip-1.1.0.stats.json: { sha256: "ab18c24d80bb23e12a5699635b49e24728e6df38088cbbcb6fb4975e7682fc2e", size: 1552 }
   scienced:
     slug: timepix-chip
     published: []

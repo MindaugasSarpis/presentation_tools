@@ -1,0 +1,126 @@
+{
+  "unit": "touch-screen",
+  "version": "1.0.0",
+  "at": "2026-12-22T00:24:28.791Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 127560 triangles (budget 149880), 600436 bytes (budget 600436), 267 nodes (budget 267), 155 meshNodes (budget 155), 283 instances (budget 283), 0 textures (budget 0), 15 steps, 17 toggles; the build is the pinned bytes",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 127560,
+          "bytes": 600436,
+          "nodes": 267,
+          "meshNodes": 155,
+          "instances": 283,
+          "textures": 0,
+          "steps": 15,
+          "toggles": 17
+        },
+        "budget": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 149880,
+          "bytes": 600436,
+          "nodes": 267,
+          "meshNodes": 155,
+          "instances": 283,
+          "textures": 0,
+          "trianglesPerStep": [
+            360,
+            38359
+          ],
+          "notes": "One button's 100 lines, its leads and the earthed lines round it are drawn one by one; the other fifteen buttons are tinted pads. The field arcs of the modern panel are instances of two meshes (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 4–42 ms a frame on the dark theme."
+        },
+        "pins": "same",
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "6 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "touch-screen/a-capacitor.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "touch-screen/a-finger.png: mean |Δluma| 0.35, 0.15 % of pixels off by > 24   ok",
+          "touch-screen/detection.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "touch-screen/finger-takes-field.png: mean |Δluma| 0.12, 0.17 % of pixels off by > 24   ok",
+          "touch-screen/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "touch-screen/x-y-1977.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s)",
+      "details": {
+        "findings": [
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/lib/engine/targets/scienced.mjs, packages/visuals/touch-screen/CHANGELOG.md, packages/visuals/touch-screen/bake/hand.py, packages/visuals/touch-screen/facts.md, packages/visuals/touch-screen/lib/font5x7.mjs, packages/visuals/touch-screen/lib/hand.mesh, packages/visuals/touch-screen/scene.json, packages/visuals/touch-screen/scene.lock.json, packages/visuals/touch-screen/scene.yaml, packages/visuals/touch-screen/visual.json, packages/visuals/touch-screen/world.mjs): this run judged them, not dce13047e465"
+    ]
+  },
+  "git": {
+    "head": "dce13047e465f2cd0ae0e1df55ad8c9ab408f3c8",
+    "base": null,
+    "dirty": [
+      "packages/visuals/lib/engine/targets/scienced.mjs",
+      "packages/visuals/touch-screen/CHANGELOG.md",
+      "packages/visuals/touch-screen/bake/hand.py",
+      "packages/visuals/touch-screen/facts.md",
+      "packages/visuals/touch-screen/lib/font5x7.mjs",
+      "packages/visuals/touch-screen/lib/hand.mesh",
+      "packages/visuals/touch-screen/scene.json",
+      "packages/visuals/touch-screen/scene.lock.json",
+      "packages/visuals/touch-screen/scene.yaml",
+      "packages/visuals/touch-screen/visual.json",
+      "packages/visuals/touch-screen/world.mjs"
+    ]
+  },
+  "render": true,
+  "file": "gate.json"
+}

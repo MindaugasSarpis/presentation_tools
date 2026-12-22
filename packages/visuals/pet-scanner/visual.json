@@ -1,12 +1,12 @@
 {
   "id": "pet-scanner",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "526e9d4515e0a9a005655f92c2acfcc8a38bc7a74d87d60573ee2cfd835bdd6e",
+  "source": "5c8271a4e148997fd3508165d8b3cb9b3ac2505fc35f53c467af5bb79f4bf6c4",
   "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
-  "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). No third-party geometry.",
-  "credit": "None needed: an original model, its text from the sources listed",
+  "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). The patient is from Blender Studio's Human Base Meshes v1.4.1 (CC0): the realistic male body, laid down, its arms turned in, decimated and cut by bake/body.py.",
+  "credit": "None needed: an original model, its text from the sources listed; the patient's base mesh is CC0",
   "inputs": [],
   "bake": {
     "cmd": [
@@ -24,24 +24,25 @@
       "node": "24 (V8 13.6): the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)",
       "python": "3 (the outreach_talks env): lib/bake.py with numpy 2.5.0, Pillow 12.2.0, libwebp 1.6.0 (world.mjs checks them: the pinned bytes need them)",
       "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the body draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)",
-      "meshoptimizer": "0.25.0 (packages/visuals)"
+      "meshoptimizer": "0.25.0 (packages/visuals)",
+      "blender": "4.5.14, for bake/body.py only: lib/body.mesh (sha256 e94121e772861f525c042f235b2a5c36db345f97b6ff12a95873fa6249a52469) and lib/body-cut.mesh (sha256 5e60a1433fa09ee1c0bee9ffe9982160d50cb8931e6a5c6eadd763ebbe8bb087) are committed, so a build does not need Blender"
     },
-    "note": "The engine's Scienced target lays out scene.yaml bare: the body draft, compiled by Scienced, then world.mjs (the ring from lib/pet-ring.mjs, pet-ring.js's numbers and events, and lib/bake.py's line sum and reconstruction, WebP), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic (seeded); two builds give the same bytes, 1.0.0's: the published model (CHANGELOG.md)."
+    "note": "The engine's Scienced target lays out scene.yaml bare: the body draft, compiled by Scienced, then world.mjs (the patient from lib/body.mesh and lib/body-cut.mesh, the mouse, the ring from lib/pet-ring.mjs, pet-ring.js's numbers and events, and lib/bake.py's line sum and reconstruction, WebP), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic (seeded); two builds give the same bytes. The body meshes are bake/body.py's output from Blender Studio's Human Base Meshes v1.4.1 (CC0; human_base_meshes_bundle.blend, sha256 3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137, https://www.blender.org/download/demo-files/)."
   },
   "data": {},
   "build": {
     "outputs": {
-      "pet-scanner-1.0.1.explainer.json": {
-        "sha256": "b091568adc19f016b54bdb37694ccbe0fb4d8d6538a072a093acfdd69a9f93bd",
-        "size": 24761
+      "pet-scanner-1.1.0.explainer.json": {
+        "sha256": "b6b16a300fdcc756a11e237e31d769895566062594e2cf1b60ea1ec87645b8df",
+        "size": 24759
       },
-      "pet-scanner-1.0.1.glb": {
-        "sha256": "3576adf3b965c180415d27f9562520ea40b93e65157dad888740d674c4ab49df",
-        "size": 881956
+      "pet-scanner-1.1.0.glb": {
+        "sha256": "3562e3cf86265e08d0882b2cd1312120938667bdbef26a6ee780d5c14d460a72",
+        "size": 1255344
       },
-      "pet-scanner-1.0.1.stats.json": {
-        "sha256": "66acc0fdc104ae2ec938e862da8e03bcc26710b6ded73761a9865186b1b8ecb5",
-        "size": 1626
+      "pet-scanner-1.1.0.stats.json": {
+        "sha256": "29e1449f911777157db424e2222bd8f6b03ec29e1b4bdb49e797410b36e7fb3c",
+        "size": 1628
       }
     }
   },
@@ -81,7 +82,7 @@
             "text": "Gantry"
           },
           {
-            "part": "solid_torso",
+            "part": "body_solid",
             "text": "Patient"
           },
           {
@@ -843,7 +844,7 @@
             "text": "PET/CT scanner"
           },
           {
-            "part": "solid_torso",
+            "part": "body_solid",
             "text": "Patient"
           }
         ]
@@ -859,17 +860,17 @@
     "pet-ct"
   ],
   "budget": {
-    "parts": 76,
+    "parts": 57,
     "motions": 5,
-    "triangles": 54810,
-    "bytes": 881956,
-    "nodes": 306,
-    "meshNodes": 210,
+    "triangles": 102408,
+    "bytes": 1255344,
+    "nodes": 291,
+    "meshNodes": 193,
     "instances": 238,
     "textures": 2,
     "trianglesPerStep": [
-      36568,
-      51148
+      36504,
+      68308
     ],
     "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 18–45 ms light and dark, d3d12 1.6–3.6 ms."
   },

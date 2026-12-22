@@ -55,6 +55,34 @@ const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
 // (visual.json bake.tools); SLIDEV_VISUALS_ANY_TOOLS=1 builds anyway, and the bytes will then differ from the pins
 export const PINNED = 'numpy 2.5.0, Pillow 12.2.0, libwebp 1.6.0';
 
+// lib/body.mesh, lib/body-cut.mesh (bake/body.py): 'MESH', uint32 header length, JSON header, float32 positions, uint16
+// indices, a byte of occlusion a vertex
+function readMesh(file) {
+  const b = readFileSync(file);
+  if (b.subarray(0, 4).toString() !== 'MESH') throw new Error(`${file}: not a mesh`);
+  const hl = b.readUInt32LE(4), head = JSON.parse(b.subarray(8, 8 + hl).toString());
+  const P = new Float32Array(head.vertices * 3), I = new Uint16Array(head.triangles * 3);
+  let o = 8 + hl;
+  for (let i = 0; i < P.length; i++, o += 4) P[i] = Math.round(b.readFloatLE(o) * 8192) / 8192;   // on a binary grid (1/8192 m): such floats pack well
+  for (let i = 0; i < I.length; i++, o += 2) I[i] = b.readUInt16LE(o);
+  const AO = new Uint8Array(b.subarray(o, o + head.vertices));
+  if (AO.length !== head.vertices) throw new Error(`${file}: no occlusion bytes`);
+  return { head, P, I, AO };
+}
+// smooth normals, weighted by the triangles' areas, on a binary grid (1/256) so they pack well
+function normalsOf(P, I) {
+  const N = new Float64Array(P.length);
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
+    const u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], w = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    const n = v3.cross(u, w);
+    for (const k of [a, b, c]) { N[k] += n[0]; N[k + 1] += n[1]; N[k + 2] += n[2]; }
+  }
+  const out = new Float32Array(P.length);
+  for (let i = 0; i < N.length; i += 3) { const n = v3.norm([N[i], N[i + 1], N[i + 2]]); for (let k = 0; k < 3; k++) out[i + k] = Math.round(n[k] * 256) / 256; }
+  return out;
+}
+
 export async function build(g, ctx) {
 const BAKE = ctx.work;
 const anchors = [];
@@ -92,6 +120,86 @@ const M = {
   lineHalo: unlit('line_halo', [...linRgb(0.30, 0.62, 0.97), 0.16], BLEND),
   origin: unlit('likely_origin', [...PALE, 1]),
 };
+
+// ---------------------------------------------------------------- the patient
+// A person's shape, not a figure of capsules: Blender Studio's Human Base Meshes (CC0), laid on its back by
+// bake/body.py. Life size in the mesh; the body scene is S times life size, as the ring is. Three of it, under the
+// draft's groups, which the steps toggle: whole and solid (body_solid), whole and clear with the tumour inside
+// (body_glass), and in the scanner what lies beyond the ring's plane toward the feet, the cut closed (couch_in).
+// One even tone, shaded by the mesh's occlusion: the model shows a body's shape, and no skin or clothes.
+{ const BODY = readMesh(join(HERE, 'lib/body.mesh')), CUT = readMesh(join(HERE, 'lib/body-cut.mesh'));
+  const TONE = linRgb(0.80, 0.77, 0.73), DEEP = linRgb(0.36, 0.33, 0.33), SECTION = linRgb(0.62, 0.50, 0.47);
+  const toneOf = (m) => { const c = new Uint8Array(m.head.vertices * 4);
+    for (let v = 0; v < m.head.vertices; v++) { const k = Math.min(1, m.AO[v] / 255 / 0.66) ** 1.3, rgb = v3.mul(v3.lerp(DEEP, TONE, k), 0.45 + 0.55 * k);
+      c.set([Math.round(rgb[0] * 255), Math.round(rgb[1] * 255), Math.round(rgb[2] * 255), 255], v * 4); }
+    return c; };
+  const mSolid = pbr('patient', [1, 1, 1], 0, 0.72), mClear = g.material({ name: 'patient_clear', pbrMetallicRoughness: { baseColorFactor: [...linRgb(0.50, 0.74, 1.0), 0.3], metallicFactor: 0, roughnessFactor: 0.25 }, alphaMode: 'BLEND' });
+  const mSection = pbr('patient_section', SECTION, 0, 0.9);
+  const N = normalsOf(BODY.P, BODY.I);
+  const at = { t: [0, -0.1402 - S * BODY.head.bbox[0][1], 0], s: S };       // its back on the pallet's top
+  const whole = g.mesh('patient', [{ geo: { position: BODY.P, normal: N, color: toneOf(BODY), index: BODY.I }, material: mSolid }]);
+  g.node({ name: 'patient_solid', parent: 'body_solid', ...at, mesh: whole });
+  // the clear one is the same primitive (its accessors shared) with the clear material: the tone shows through the tint
+  g.json.meshes.push({ name: 'patient_clear', primitives: [{ ...g.json.meshes[whole].primitives[0], material: mClear }] });
+  g.node({ name: 'patient_glass', parent: 'body_glass', ...at, mesh: g.json.meshes.length - 1, extras: NOSHADOW });
+  // the cut body: the skin, and the cut's flat face with vertices of its own (cap.vertex0, cap.index0)
+  const { vertex0, index0 } = CUT.head.cap, colC = toneOf(CUT);
+  const skinP = CUT.P.subarray(0, vertex0 * 3), skinI = CUT.I.subarray(0, index0);
+  const capP = CUT.P.subarray(vertex0 * 3), capI = Uint16Array.from(CUT.I.subarray(index0), (i) => i - vertex0);
+  const capN = new Float32Array(capP.length); for (let i = 2; i < capN.length; i += 3) capN[i] = -1;
+  g.node({ name: 'patient_scan', parent: 'couch_in', ...at, mesh: g.mesh('patient_cut', [
+    { geo: { position: skinP, normal: normalsOf(skinP, skinI), color: colC.subarray(0, vertex0 * 4), index: skinI }, material: mSolid },
+    { geo: { position: capP, normal: capN, index: capI }, material: mSection },
+  ]) });
+
+  // ---- the mouse of the 1977 image (the draft's group `mouse`, on the bench): a body lofted through its sections,
+  // ears, eyes, feet and a tail, in the patient's tone. Head toward +z; the bench's top is FLOOR below the group.
+  const SEG = 20, MP = [], MI = [], dark = [], FLOOR = -0.1425;
+  const ringOf = (c, ax, ay, rx, ry) => Array.from({ length: SEG }, (_, k) => { const a = (k / SEG) * TAU; const p = v3.add(c, v3.add(v3.mul(ax, rx * Math.cos(a)), v3.mul(ay, ry * Math.sin(a)))); return [p[0], Math.max(p[1], FLOOR + 0.002), p[2]]; });
+  // rings in the order they follow one another (ax x ay points that way), closed by a point at either end
+  const loft = (rings, tipA, tipB, isDark = false) => {
+    const i0 = MP.length / 3;
+    for (const r of rings) for (const q of r) { MP.push(...q); dark.push(isDark); }
+    for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < SEG; k++) { const a = i0 + r * SEG + k, b = i0 + r * SEG + ((k + 1) % SEG); MI.push(a, b, a + SEG, b, b + SEG, a + SEG); }
+    const ia = MP.length / 3; MP.push(...tipA); dark.push(isDark); const ib = ia + 1; MP.push(...tipB); dark.push(isDark);
+    const last = i0 + (rings.length - 1) * SEG;
+    for (let k = 0; k < SEG; k++) { MI.push(ia, i0 + ((k + 1) % SEG), i0 + k); MI.push(ib, last + k, last + ((k + 1) % SEG)); }
+  };
+  const ellipsoid = (c, n, r, rx, ry, isDark = false) => {
+    const ax = v3.norm(v3.cross(Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], n)), ay = v3.cross(n, ax), rings = [];
+    for (let j = 1; j < 8; j++) { const th = (j / 8) * Math.PI; rings.push(ringOf(v3.add(c, v3.mul(n, -r * Math.cos(th))), ax, ay, rx * Math.sin(th), ry * Math.sin(th))); }
+    loft(rings, v3.add(c, v3.mul(n, -r)), v3.add(c, v3.mul(n, r)), isDark);
+  };
+  // the body's sections, tail end to nose: [z, centre's height, half width, half height]
+  const ST = [[-0.292, -0.050, 0.050, 0.046], [-0.24, -0.026, 0.108, 0.100], [-0.14, -0.004, 0.142, 0.134], [-0.02, 0, 0.150, 0.140], [0.09, -0.010, 0.136, 0.126],
+    [0.17, -0.026, 0.106, 0.102], [0.23, -0.034, 0.086, 0.088], [0.29, -0.038, 0.078, 0.078], [0.35, -0.050, 0.058, 0.058], [0.41, -0.070, 0.034, 0.034], [0.452, -0.086, 0.014, 0.014]];
+  const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  const body = [];
+  for (let i = 0; i < ST.length - 1; i++) for (let j = 0; j < (i === ST.length - 2 ? 5 : 4); j++) {
+    const t = j / 4, q = [0, 1, 2, 3].map((k) => cr(ST[Math.max(0, i - 1)][k], ST[i][k], ST[i + 1][k], ST[Math.min(ST.length - 1, i + 2)][k], t));
+    body.push(ringOf([0, q[1], q[0]], [1, 0, 0], [0, 1, 0], q[2], q[3]));
+  }
+  loft(body, [0, -0.056, -0.302], [0, -0.09, 0.462]);
+  for (const sx of [-1, 1]) {
+    ellipsoid([sx * 0.064, 0.050, 0.236], v3.norm([sx * 0.78, 0.10, 0.62]), 0.009, 0.044, 0.050);         // an ear
+    ellipsoid([sx * 0.037, -0.010, 0.362], v3.norm([sx * 0.7, 0.5, 0.5]), 0.005, 0.008, 0.008, true);      // an eye
+    ellipsoid([sx * 0.088, FLOOR + 0.012, 0.19], [0, 0, 1], 0.05, 0.026, 0.012);                           // a forefoot
+    ellipsoid([sx * 0.105, FLOOR + 0.012, -0.15], [0, 0, 1], 0.065, 0.030, 0.012);                         // a hind foot
+  }
+  { const A = [0, -0.085, -0.285], B = [-0.14, FLOOR + 0.016, -0.52], C = [0.14, FLOOR + 0.012, -0.80], rings = [], N = 26;   // the tail, lying on the bench
+    const at = (t) => v3.add(v3.add(v3.mul(A, (1 - t) * (1 - t)), v3.mul(B, 2 * t * (1 - t))), v3.mul(C, t * t));
+    for (let j = 0; j <= N; j++) { const t = j / N, tan = v3.norm(v3.sub(at(Math.min(1, t + 0.01)), at(Math.max(0, t - 0.01)))), ax = v3.norm(v3.cross([0, 1, 0], tan)), ay = v3.cross(tan, ax), r = 0.022 - 0.017 * t;
+      rings.push(ringOf(at(t), ax, ay, r, r)); }
+    loft(rings, A, v3.add(C, [0.004, 0, -0.008])); }
+  const mP = Float32Array.from(MP, (x) => Math.round(x * 8192) / 8192), mI = Uint16Array.from(MI), mN = normalsOf(mP, mI), mC = new Uint8Array((mP.length / 3) * 4);
+  for (let v = 0; v < mP.length / 3; v++) {
+    // no baked occlusion here: lighter where it faces up, darker toward the bench
+    const k = dark[v] ? 0 : Math.min(1, (0.56 + 0.44 * (mN[v * 3 + 1] * 0.5 + 0.5)) * (0.72 + 0.28 * Math.min(1, (mP[v * 3 + 1] - FLOOR) / 0.07)));
+    const rgb = dark[v] ? [0.012, 0.012, 0.014] : v3.mul(v3.lerp(DEEP, TONE, k), 0.45 + 0.55 * k);
+    mC.set([Math.round(rgb[0] * 255), Math.round(rgb[1] * 255), Math.round(rgb[2] * 255), 255], v * 4);
+  }
+  g.node({ name: 'mouse_body', parent: 'mouse', mesh: g.mesh('mouse', [{ geo: { position: mP, normal: mN, color: mC, index: mI }, material: mSolid }]) });
+}
 
 // ---------------------------------------------------------------- shared meshes
 const mesh = (name, geo, material, unlitGeo = false, flat = false) => g.mesh(name, [{ geo: geo.out({ unlit: unlitGeo, flat }), material }]);

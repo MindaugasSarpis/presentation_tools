@@ -1,6 +1,6 @@
 {
   "id": "lhcb-mesh",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "scienced",
   "title": "The LHCb detector as plain meshes: a Scienced explainer that every shipped Scienced viewer draws (3 steps)",
   "licence": "GPL-3.0 (the model: derived from LHCb's DD4hep geometry, (c) CERN for the benefit of the LHCb Collaboration, through HSF Phoenix's glTF, Apache-2.0; the person: Blender Human Base Meshes, CC0); see input/NOTICE.txt. The model is not committed or hosted here: Scienced stores the published one. Code: MIT.",
@@ -64,22 +64,22 @@
       "python": "3 (stdlib)",
       "gltfpack": "0.25.0 (npx)"
     },
-    "note": "Blender's decimation of Phoenix's geometry gives Innoday's lhcb-mesh.glb (talks/2026_10_23_Innoday, cern_outreach_talks 404f3a7) byte for byte; build_mesh.py and gltfpack give the published model byte for byte."
+    "note": "Blender's decimation of Phoenix's geometry gives Innoday's lhcb-mesh.glb (talks/2026_10_23_Innoday, cern_outreach_talks 404f3a7) byte for byte; build_mesh.py and gltfpack give the published model byte for byte (1.0.0: versions 3 and 4; 1.1.0, with the model's own black backdrop: version 5)."
   },
   "data": {},
   "build": {
     "outputs": {
-      "lhcb-mesh-1.0.0.decimated.glb": {
+      "lhcb-mesh-1.1.0.explainer.json": {
+        "sha256": "5dac4c096e01314ca084394a5ae64c46180767671203dfcb3722c15665222208",
+        "size": 5014
+      },
+      "lhcb-mesh-1.1.0.decimated.glb": {
         "sha256": "4281faee127f02014f7ab7cb02cb8753a6751e93923716fadb37162c1f455a77",
         "size": 5878932
       },
-      "lhcb-mesh-1.0.0.glb": {
-        "sha256": "fbf53fd256f267bf1814fb5bf7463c408208a1bf2be9210ce195f98fbc587910",
-        "size": 1284332
-      },
-      "lhcb-mesh-1.0.0.explainer.json": {
-        "sha256": "5dac4c096e01314ca084394a5ae64c46180767671203dfcb3722c15665222208",
-        "size": 5014
+      "lhcb-mesh-1.1.0.glb": {
+        "sha256": "0b5cec88fd7ec437f226b45c85463a3562cb844e6a6fcbf0ecca4988cc71c64a",
+        "size": 1284408
       }
     }
   },

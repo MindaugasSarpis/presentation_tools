@@ -28,7 +28,8 @@
 // scienced.compile: draft (docs/visual-engine/scienced-migration.md, "What the target needs" 1): the spec is one whole
 // Scienced draft. Its parts (all solid) in spec order, its `motions` as they stand, and a step a preset: the preset's
 // camera (placed or framed), its text's title, body, facts, labels on parts, show and play. Scienced's compiler at the
-// pinned checkout writes explainer.json and scene.glb, and the target adds nothing to either:
+// pinned checkout writes explainer.json and scene.glb, and the target adds nothing to either (but, with
+// scienced.stage, the empty `stage_look` that carries the model's own backdrop, at the root of scene.glb):
 //   wholeDraft(R, scene) → the draft · draftText(draft) → its JSON (indent 1, −0 kept as −0.0)
 //   buildDraft(unitDir) → { draft, text, glb, explainer, … } · writeDraftBuild(unitDir, outDir): draft.json,
 //   explainer.json and scene.glb (a kind-scienced unit's bake: `node lib/engine/targets/scienced.mjs <unit> <out>`)
@@ -131,6 +132,30 @@ function grainsMade(parts, unit, U) {
     o += st.count
   }
   return { S: 1 / unit, pos, groups }
+}
+
+// ---- the model's own backdrop (scienced.stage) -----------------------------------------------------------
+
+// scienced.stage → the extras Scienced's viewer reads from a top-level node (packages/explainer-scene readStageLook,
+// in the viewer since da3c6b3): stageBackground, and fog, toneMapping and exposure when the spec gives them. A whole
+// draft and the bare layout carry them on an empty of their own, STAGE_NODE; the merged route's root has its own.
+export const STAGE_NODE = 'stage_look'
+export function stageExtras(st) {
+  if (!st) return null
+  const e = { stageBackground: st.background.toLowerCase() }
+  if (st.fog === false) e.fog = false
+  if (st.toneMapping) { e.toneMapping = st.toneMapping; e.exposure = st.exposure ?? 1 }
+  return e
+}
+// a compiled model with that empty added at the scene's root: the JSON chunk grows, the binary chunk is as it was
+export function withStage(glb, st) {
+  const extras = stageExtras(st)
+  if (!extras) return glb
+  const { json, bin } = readGlb(glb)
+  if (json.nodes.some((n) => n.name === STAGE_NODE)) throw new Error(`scienced.stage: the model already has a node '${STAGE_NODE}'`)
+  json.nodes.push({ name: STAGE_NODE, extras })
+  json.scenes[json.scene ?? 0].nodes.push(json.nodes.length - 1)
+  return writeGlb(json, bin)
 }
 
 // ---- the solid parts: a draft for Scienced's compiler ----------------------------------------------------
@@ -251,7 +276,8 @@ export function buildDraft(unitDir) {
   const R = resolve(scene)
   const draft = wholeDraft(R, scene)
   const text = draftText(draft)
-  const { glb, explainer } = compileDraft(draft, { text, what: `the draft of ${scene.id}` })
+  const compiled = compileDraft(draft, { text, what: `the draft of ${scene.id}` })
+  const explainer = compiled.explainer, glb = withStage(compiled.glb, sc.stage)
   const manifest = JSON.parse(explainer.toString('utf8'))
   const problems = sciencedLimits({ bytes: glb.length, toggles: manifest.scene?.toggle || [], steps: manifest.steps.map((x) => ({ ...x, labels: x.labels || [], facts: x.facts || [], show: x.show || [], play: x.play || [] })) })
   if (problems.length) throw new Error(`${scene.id}: ${problems.join('; ')}`)
@@ -375,6 +401,7 @@ export async function buildSpec(unitDir, { route = 'points', theme = 'dark', max
   const sc = sciencedOf(scene), unit = sc.unit, U = prefix(scene.id), dark = theme !== 'light'
   if (sc.compile === 'draft') return buildDraft(unitDir)
   if (sc.layout === 'bare') return buildBare(unitDir, { res })
+  if (sc.stage) throw new Error(`${scene.id}: scienced.stage is for a whole draft (scienced.compile: draft) or the bare layout; the merged route's root carries the talks' backdrop on the dark theme`)
   const R = resolve(scene)
   const parts = res.grains[0]
   const problems = []
@@ -635,6 +662,8 @@ export async function buildBare(unitDir, { res = compileScene(unitDir), log = ()
     }
   } finally { rmSync(work, { recursive: true, force: true }) }
   if (stats.length > 1) problems.push(`${stats.length} gltf-builders give stats: stats.json is one module's`)
+  // the model's own backdrop (scienced.stage), after the modules' nodes
+  if (sc.stage) { if (g.has(STAGE_NODE)) problems.push(`scienced.stage: a module made a node '${STAGE_NODE}'`); else g.node({ name: STAGE_NODE, extras: stageExtras(sc.stage) }) }
   if (problems.length) throw new Error(`${id}: ${problems.join('; ')}`)
   // 3. their clips, in the order they made them
   for (const [name, channels] of clips) g.clip(name, channels)

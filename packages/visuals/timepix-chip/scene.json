@@ -1,8 +1,8 @@
 {
   "spec": 1,
-  "source": "0a83ab3d8079a96f51364420924445fe9d0709e3047f5a6f0d3219caa586eda6",
+  "source": "fdf9abdf089ae2fd5de78eefb472031280971fa498a722335c5a6db4f1944815",
   "id": "timepix-chip",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry.",
   "credit": "None needed: an original model, its text from the sources listed",
@@ -16,7 +16,8 @@
     "cameraIds": "underscore",
     "words": [40, 110],
     "slug": "timepix-chip",
-    "ground": "floor",
+    "ground": "none",
+    "stage": { "background": "#050507", "fog": false },
     "title": "How a Timepix chip sees single particles",
     "summary": "A Timepix detector is a camera for single particles: a silicon sensor bump-bonded to a readout chip whose 65,536 pixels each measure the charge a particle leaves or the time it arrived. Chips of this family, developed at CERN, measure radiation in space, sort X-ray colours and read out LHCb's vertex detector.",
     "sources": [
@@ -371,12 +372,9 @@
       "id": "fam_plinth",
       "role": "principle",
       "form": "solid",
-      "shape": "box",
+      "shape": "group",
       "parent": "family",
-      "size": [5.7, 0.16, 2],
       "at": [0, 0.08, 0],
-      "color": "graphite",
-      "finish": "satin",
       "look": "grains"
     },
     {
@@ -614,20 +612,6 @@
       "at": [0.3, -0.08, 0],
       "color": "steel",
       "finish": "metal",
-      "look": "grains"
-    },
-    {
-      "id": "cap_stand",
-      "role": "principle",
-      "form": "solid",
-      "shape": "cylinder",
-      "parent": "space",
-      "radius": 0.3,
-      "radiusTop": 0.05,
-      "height": 1.3,
-      "at": [3.6, 0.65, -3.5],
-      "color": "graphite",
-      "finish": "satin",
       "look": "grains"
     },
     {
@@ -1533,24 +1517,20 @@
     "allow": [
       {
         "rule": "part-count",
-        "why": "64 parts: the draft's 63 solid parts (the diagrams: the pulse graph, the chip family, the capsule, LHCb's modules, most of them pieces of those) and the module as one gltf-builder part; a step shows a few of its 18 toggles at a time"
-      },
-      {
-        "rule": "glare",
-        "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+        "why": "63 parts: the draft's 62 solid parts (the diagrams: the pulse graph, the chip family, the capsule, LHCb's modules, most of them pieces of those) and the module as one gltf-builder part; a step shows a few of its 18 toggles at a time"
       }
     ]
   },
   "budget": {
-    "parts": 63,
+    "parts": 62,
     "motions": 5,
-    "triangles": 54218,
-    "bytes": 659308,
-    "nodes": 250,
-    "meshNodes": 147,
+    "triangles": 54014,
+    "bytes": 652756,
+    "nodes": 249,
+    "meshNodes": 144,
     "instances": 237,
     "textures": 5,
-    "trianglesPerStep": [2020, 42588],
+    "trianglesPerStep": [1956, 42524],
     "phoneProxyMs": { "swiftshaderLight": [16.8, 44.5], "swiftshaderDark": [15.6, 48.4], "d3d12": [1.6, 3.5] },
     "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench, 15 Dec 2026): SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
   },

@@ -1,9 +1,9 @@
 {
   "id": "timepix-chip",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "0a83ab3d8079a96f51364420924445fe9d0709e3047f5a6f0d3219caa586eda6",
+  "source": "fdf9abdf089ae2fd5de78eefb472031280971fa498a722335c5a6db4f1944815",
   "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry.",
   "credit": "None needed: an original model, its text from the sources listed",
@@ -25,21 +25,21 @@
       "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)",
       "meshoptimizer": "0.25.0 (packages/visuals)"
     },
-    "note": "The engine's Scienced target lays out scene.yaml bare: the draft (the diagrams), compiled by Scienced, then world.mjs (the module, the cut, the magnified pixel, the tracks and the frame from lib/timepix.mjs, timepix.js's sizes and particles), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic (seeded); two builds give the same bytes, 1.0.0's (CHANGELOG.md)."
+    "note": "The engine's Scienced target lays out scene.yaml bare: the draft (the diagrams), compiled by Scienced, then world.mjs (the module, the cut, the magnified pixel, the tracks and the frame from lib/timepix.mjs, timepix.js's sizes and particles), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic (seeded); two builds give the same bytes."
   },
   "data": {},
   "build": {
     "outputs": {
-      "timepix-chip-1.0.1.explainer.json": {
+      "timepix-chip-1.1.0.explainer.json": {
         "sha256": "16d1e9d22188f163c58a4c28348b239f08d5ca3b03a5c9f7682b8e0307232063",
         "size": 22020
       },
-      "timepix-chip-1.0.1.glb": {
-        "sha256": "5294d5685a4903414e9f79a9f6190aa22f6c653effc78e29bc230c5ba6505492",
-        "size": 659308
+      "timepix-chip-1.1.0.glb": {
+        "sha256": "eb5cc81151cff38b2a1e248b20072dd8a704fb5106be339d538b676324adb812",
+        "size": 652756
       },
-      "timepix-chip-1.0.1.stats.json": {
-        "sha256": "ee4ed690fbeb5027c64438eda12287149274b2ff772228b244f775551e2537de",
+      "timepix-chip-1.1.0.stats.json": {
+        "sha256": "ab18c24d80bb23e12a5699635b49e24728e6df38088cbbcb6fb4975e7682fc2e",
         "size": 1552
       }
     }
@@ -827,17 +827,17 @@
     "a-frame"
   ],
   "budget": {
-    "parts": 63,
+    "parts": 62,
     "motions": 5,
-    "triangles": 54218,
-    "bytes": 659308,
-    "nodes": 250,
-    "meshNodes": 147,
+    "triangles": 54014,
+    "bytes": 652756,
+    "nodes": 249,
+    "meshNodes": 144,
     "instances": 237,
     "textures": 5,
     "trianglesPerStep": [
-      2020,
-      42588
+      1956,
+      42524
     ],
     "phoneProxyMs": {
       "swiftshaderLight": [

@@ -1,6 +1,9 @@
 # bubble-chamber: how a bubble chamber photographs particles, a Scienced explainer as one Scienced draft
 # (scienced.compile: draft). The engine's Scienced target writes the draft from this file and Scienced's compiler at the
-# pinned checkout (da3c6b3) writes explainer.json and scene.glb from it: the bytes published as version 1 (1.0.0).
+# pinned checkout (da3c6b3) writes explainer.json and scene.glb from it.
+# 1.1.0 is 1.0.1 in dark mode and with nothing but the machines: no floor (scienced.ground: none), the model's own
+# backdrop (scienced.stage), no pedestal under Glaser's small chamber, which comes down by the pedestal's height, and a
+# 2 m scale bar beside Gargamelle and BEBC where 1.0.1 had a figure made of a capsule and a ball.
 #   visuals compile bubble-chamber · visuals export scienced bubble-chamber [--check] · visuals check bubble-chamber
 # Ported from make_draft.py (1.0.0, in git history): the curves are geometry recipes (lib/engine/recipes/geometry.js)
 # that give its numbers exactly; every other number is the one it wrote. Its comments, in short:
@@ -13,7 +16,7 @@
 #     frame must hold), its numbers as it wrote them; Scienced takes a lens of 15 to 90 degrees.
 spec: 1
 id: bubble-chamber
-version: 1.0.1
+version: 1.1.0
 title: "How a bubble chamber photographs particles: a Scienced explainer (14 steps, native meshes)"
 licence: "Original model, code and text (MIT, as this repository). The facts are from the pages in scienced.sources (facts.md quotes them); no third-party geometry."
 credit: "None needed: an original model, its text from the sources listed"
@@ -26,7 +29,9 @@ scienced:
   compile: draft
   round: 4
   slug: bubble-chamber
-  ground: floor
+  ground: none
+  # the model's own backdrop: black, on the light page and the dark one
+  stage: { background: "#050507", fog: false }
   title: "How a bubble chamber photographs particles"
   summary: "A bubble chamber turns the path of a charged particle into a line of bubbles in a superheated liquid. A piston, a flash, cameras and a magnet together made the photographs from which physicists read each particle's charge and momentum, and in 1973 found the weak neutral current."
   sources:
@@ -230,10 +235,13 @@ parts:
   - { id: wire_bead, role: principle, form: solid, shape: sphere, parent: bebc, radius: 0.04, at: [2.85, 0.62, 0.42], color: cobalt, finish: glow }
   - { id: crate, role: principle, form: solid, shape: box, parent: bebc, size: [0.5, 1, 0.45], at: [3.9, 0.5, -1], color: graphite }
   - { id: cable, role: principle, form: solid, shape: tube, parent: bebc, radius: 0.022, color: ink, finish: matte, path: [[3.9, 1.25, 0.3], [3.9, 1.5, -0.1], [3.9, 1.35, -0.7], [3.9, 1, -0.95]] }
-  - { id: figure, role: context, form: solid, shape: capsule, radius: 0.12, height: 1.07, at: [2.45, 0.535, 0.25], color: bone, finish: matte }
-  - { id: figure_head, role: context, form: solid, shape: sphere, parent: figure, radius: 0.105, at: [0, 0.665, 0], color: bone, finish: matte }
-  - { id: glaser, role: principle, form: solid, shape: group, at: [2.9, 0, -0.75] }
-  - { id: pedestal, role: principle, form: solid, shape: box, parent: glaser, size: [0.7, 0.7, 0.7], at: [0, 0.35, 0], color: bone }
+  # a scale bar where 1.0.1 had a figure of a capsule and a ball: 2 metres at the scale Gargamelle and BEBC are drawn at
+  # (0.75 to the metre: 4.8 m is 3.61 long, 3.7 m is 2.78 across)
+  - { id: scale_bar, role: context, form: solid, shape: box, size: [0.03, 1.5, 0.03], at: [2.45, 0.75, 0.25], color: amber, finish: matte }
+  - { id: scale_bar_foot, role: context, form: solid, shape: box, parent: scale_bar, size: [0.24, 0.03, 0.03], at: [0, -0.735, 0], color: amber, finish: matte }
+  - { id: scale_bar_top, role: context, form: solid, shape: box, parent: scale_bar, size: [0.24, 0.03, 0.03], at: [0, 0.735, 0], color: amber, finish: matte }
+  # the first chamber stands at the machine's foot level, with no pedestal under it (1.1.0)
+  - { id: glaser, role: principle, form: solid, shape: group, at: [2.9, -0.7, -0.75] }
   - { id: vial_base, role: principle, form: solid, shape: cylinder, parent: glaser, radius: 0.3, height: 0.06, at: [0, 0.73, 0], color: graphite }
   - { id: vial, role: principle, form: solid, shape: capsule, parent: glaser, radius: 0.25, height: 1.3, at: [0, 1.41, 0], color: glass, finish: glass }
   - { id: vial_ether, role: principle, form: solid, shape: capsule, parent: glaser, radius: 0.2, height: 0.9, at: [0, 1.26, 0], color: sky, finish: glass }
@@ -498,7 +506,7 @@ presets:
         - { part: at_electron, text: "Knock-on electron" }
         - { part: pair_positron, text: "Electron and positron" }
   gargamelle:
-    note: "Gargamelle beside a person, the neutrino beam and one electron"
+    note: "Gargamelle beside a 2 m scale bar, the neutrino beam and one electron"
     camera: { position: [-3.8462055067070455, 2.4119761593623905, 8.262131126788804], target: [-0.4619533425749349, 0.8190117627241008, -0.11418691330022987], fov: 24 }
     text:
       title: "Gargamelle and the neutral current"
@@ -511,7 +519,7 @@ presets:
         - { label: "Freon", value: "≈ 12 m³" }
         - { label: "Weight", value: "1000 tonnes" }
         - { label: "Neutral currents", value: "July 1973" }
-      show: [gargamelle, figure]
+      show: [gargamelle, scale_bar]
       play: [garg_electron_winds]
       labels:
         - { part: at_freon, text: "Freon" }
@@ -519,8 +527,9 @@ presets:
         - { part: garg_port_2, text: "Camera ports" }
         - { part: neutrino_beam, text: "Neutrinos" }
         - { part: garg_electron, text: "Electron" }
+        - { part: scale_bar_top, text: "2 metres" }
   bebc-and-the-end:
-    note: "BEBC beside a person, and the wire chambers that followed (Scienced frames it)"
+    note: "BEBC beside a 2 m scale bar, and the wire chambers that followed (Scienced frames it)"
     camera: { focus: [], view: three-quarter, orbit: -8, zoom: 1 }
     text:
       title: "BEBC and the end of an era"
@@ -532,13 +541,14 @@ presets:
         - { label: "Photographs", value: "6.3 million" }
         - { label: "Film", value: "3000 km" }
         - { label: "In use", value: "1973–1984" }
-      show: [bebc, figure]
+      show: [bebc, scale_bar]
       play: [wire_chamber_hit]
       labels:
         - { part: bebc_dome, text: "BEBC" }
         - { part: at_bebc_coil, text: "Superconducting coils" }
         - { part: wire_plane_2, text: "Wire chambers" }
         - { part: crate, text: "Electronics" }
+        - { part: scale_bar_top, text: "2 metres" }
   legacy:
     note: "the machine with an event, beside Glaser's first chamber, enlarged"
     camera: { position: [7.304080806859905, 2.681830537767995, 7.225461519425595], target: [0.4872314936452439, 1.1913760266942504, -0.898543139771349], fov: 24 }
@@ -562,9 +572,8 @@ presets:
 lint:
   allow:
     - { rule: part-count, why: "A Scienced draft of the whole machine: 160 solid parts at Scienced's limit, most of them anchors, tracks and bubbles; a step shows a few of its toggles at a time" }
-    - { rule: glare, why: "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow" }
 
-budget: { parts: 160, motions: 14, triangles: 80972, bytes: 1164072, notes: "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark." }
+budget: { parts: 160, motions: 14, triangles: 79204, bytes: 1125380, notes: "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark." }
 
 visual:
   kind: scienced
@@ -572,12 +581,12 @@ visual:
     cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
     outputs: { draft.json: "bubble-chamber-{version}.draft.json", explainer.json: "bubble-chamber-{version}.explainer.json", scene.glb: "bubble-chamber-{version}.glb" }
     tools: { node: "the engine's Scienced target (lib/engine/targets/scienced.mjs, scienced.compile: draft)", scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)" }
-    note: "The engine's Scienced target writes the draft from scene.yaml; Scienced's compiler turns it into explainer.json and scene.glb. Deterministic: the build from source gives the published bytes (explainer.json and scene.glb are 1.0.0's; draft.json is re-pinned in 1.0.1, CHANGELOG.md)."
+    note: "The engine's Scienced target writes the draft from scene.yaml; Scienced's compiler turns it into explainer.json and scene.glb. Deterministic: two builds give the same bytes."
   build:
     outputs:
-      bubble-chamber-1.0.1.draft.json: { sha256: "f088b1585c0b57e454f895d7a4dec39edec6310d0789ebb829ece82419a2fe8c", size: 87106 }
-      bubble-chamber-1.0.1.explainer.json: { sha256: "bbf4434b58a35c8f8252572028b9ea0000dad5d72259110bf1aec6dea5e1efeb", size: 22285 }
-      bubble-chamber-1.0.1.glb: { sha256: "f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db", size: 1164072 }
+      bubble-chamber-1.1.0.draft.json: { sha256: "d3c276b95a335717786d2cbf48d6287ed87d35195a4b4f6bfd2f9dac873c35ea", size: 87332 }
+      bubble-chamber-1.1.0.explainer.json: { sha256: "e437dc15b9a8702be5f0fc9bef393c4ff73f09266e28f442e9a7346af313c4fc", size: 22480 }
+      bubble-chamber-1.1.0.glb: { sha256: "fe33594604977116223489294ab364ace8a5c5773eae0fc10b282d0fbc7bc221", size: 1125380 }
   scienced:
     slug: bubble-chamber
     url: https://scienced.org/@mindaugas/explainers/bubble-chamber

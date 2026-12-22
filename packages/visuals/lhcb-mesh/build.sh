@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# The LHCb detector explainer's model from source (Scienced, @mindaugas/explainers/lhcb-detector v3-v4):
+# The LHCb detector explainer's model from source (Scienced, @mindaugas/explainers/lhcb-detector v3-v5):
 #   1. bake/export_mesh.py in Blender 4.5.14: Phoenix's LHCb geometry decimated per part, a person for scale
 #      → lhcb-mesh.glb (Innoday's talks/2026_10_23_Innoday/public/data/lhcb-mesh.glb, byte for byte)
 #   2. bake/build_mesh.py: materials, the root's frame (mm → m), scifi_focus, the cameras and label anchors
-#      (input/anchors.json) → raw.glb
+#      (input/anchors.json), the stage's look (a black backdrop, from 1.1.0) → raw.glb
 #   3. gltfpack 0.25.0 (quantised, meshopt) → scene.glb, the published model
-#   and input/explainer.json (v4, as uploaded) beside it.
+#   and input/explainer.json (v4's, as uploaded; v5 uses the same) beside it.
 #   build.sh OUTDIR IN_DIR     (visuals bake / check lhcb-mesh run it, in the render slot)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="$(mkdir -p "$1" && cd "$1" && pwd)"; IN="$2"

@@ -1,9 +1,9 @@
 {
   "id": "bubble-chamber",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "f15b66815042d0549d76fa8c8b9b47a90c6cf94af990deb6812f45f1b06f87a3",
+  "source": "c2e9789a4a325f81b88348c7aee4cb0cc3b25c421a08c5f83aa8241a9d2ee190",
   "title": "How a bubble chamber photographs particles: a Scienced explainer (14 steps, native meshes)",
   "licence": "Original model, code and text (MIT, as this repository). The facts are from the pages in scienced.sources (facts.md quotes them); no third-party geometry.",
   "credit": "None needed: an original model, its text from the sources listed",
@@ -24,22 +24,22 @@
       "node": "the engine's Scienced target (lib/engine/targets/scienced.mjs, scienced.compile: draft)",
       "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
     },
-    "note": "The engine's Scienced target writes the draft from scene.yaml; Scienced's compiler turns it into explainer.json and scene.glb. Deterministic: the build from source gives the published bytes (explainer.json and scene.glb are 1.0.0's; draft.json is re-pinned in 1.0.1, CHANGELOG.md)."
+    "note": "The engine's Scienced target writes the draft from scene.yaml; Scienced's compiler turns it into explainer.json and scene.glb. Deterministic: two builds give the same bytes."
   },
   "data": {},
   "build": {
     "outputs": {
-      "bubble-chamber-1.0.1.draft.json": {
-        "sha256": "f088b1585c0b57e454f895d7a4dec39edec6310d0789ebb829ece82419a2fe8c",
-        "size": 87106
+      "bubble-chamber-1.1.0.draft.json": {
+        "sha256": "d3c276b95a335717786d2cbf48d6287ed87d35195a4b4f6bfd2f9dac873c35ea",
+        "size": 87332
       },
-      "bubble-chamber-1.0.1.explainer.json": {
-        "sha256": "bbf4434b58a35c8f8252572028b9ea0000dad5d72259110bf1aec6dea5e1efeb",
-        "size": 22285
+      "bubble-chamber-1.1.0.explainer.json": {
+        "sha256": "e437dc15b9a8702be5f0fc9bef393c4ff73f09266e28f442e9a7346af313c4fc",
+        "size": 22480
       },
-      "bubble-chamber-1.0.1.glb": {
-        "sha256": "f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db",
-        "size": 1164072
+      "bubble-chamber-1.1.0.glb": {
+        "sha256": "fe33594604977116223489294ab364ace8a5c5773eae0fc10b282d0fbc7bc221",
+        "size": 1125380
       }
     }
   },
@@ -630,7 +630,7 @@
       }
     },
     "gargamelle": {
-      "note": "Gargamelle beside a person, the neutrino beam and one electron",
+      "note": "Gargamelle beside a 2 m scale bar, the neutrino beam and one electron",
       "camera": {
         "position": [
           -3.8462055067070455,
@@ -667,7 +667,7 @@
         ],
         "show": [
           "gargamelle",
-          "figure"
+          "scale_bar"
         ],
         "play": [
           "garg_electron_winds"
@@ -692,12 +692,16 @@
           {
             "part": "garg_electron",
             "text": "Electron"
+          },
+          {
+            "part": "scale_bar_top",
+            "text": "2 metres"
           }
         ]
       }
     },
     "bebc-and-the-end": {
-      "note": "BEBC beside a person, and the wire chambers that followed (Scienced frames it)",
+      "note": "BEBC beside a 2 m scale bar, and the wire chambers that followed (Scienced frames it)",
       "camera": {
         "focus": [],
         "view": "three-quarter",
@@ -723,7 +727,7 @@
         ],
         "show": [
           "bebc",
-          "figure"
+          "scale_bar"
         ],
         "play": [
           "wire_chamber_hit"
@@ -744,6 +748,10 @@
           {
             "part": "crate",
             "text": "Electronics"
+          },
+          {
+            "part": "scale_bar_top",
+            "text": "2 metres"
           }
         ]
       }
@@ -825,8 +833,8 @@
   "budget": {
     "parts": 160,
     "motions": 14,
-    "triangles": 80972,
-    "bytes": 1164072,
+    "triangles": 79204,
+    "bytes": 1125380,
     "notes": "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark."
   },
   "usedBy": [

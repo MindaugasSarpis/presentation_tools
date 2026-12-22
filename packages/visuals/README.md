@@ -35,6 +35,7 @@ The design, the inventory and the decisions are in
 | `pet-scanner` | 1.0.1 | [@mindaugas/explainers/pet-scanner](https://scienced.org/@mindaugas/explainers/pet-scanner) v1 | the PET scanner, 15 steps: the body scene and World of Particles' pet-ring in one glb (a scene spec in the bare layout, `scienced.layout: bare`, and one escape, `world.mjs`) |
 | `lhcb-mesh` | 1.0.0 | [@mindaugas/explainers/lhcb-detector](https://scienced.org/@mindaugas/explainers/lhcb-detector) v3–v4 | LHCb's Run 3 geometry as plain meshes, from Phoenix's geometry through Blender, `build_mesh.py` and gltfpack (GPL-3.0) |
 | `timepix-chip` | 1.0.1 | not published (built and checked; it waits for the owner's word) | how a Timepix chip sees single particles, 15 steps: World of Particles' timepix chip at 125 times life size, cut open, and the draft's diagrams in one glb (a scene spec in the bare layout and one escape, `world.mjs`; `PLAN.md`) |
+| `touch-screen` | 1.0.0 | [@mindaugas/explainers/touch-screen](https://scienced.org/@mindaugas/explainers/touch-screen) v1 | how a capacitive touch screen finds a finger, 15 steps: CERN's touch screen of 1973 (one button's lines after CERN 73-6, Fig. 1a), the cut, the detection, the SPS consoles of 1976, the x-y proposal of 1977, and a phone panel of rows and columns; a hand from a CC0 base mesh (a scene spec in the bare layout and one escape, `world.mjs`; `facts.md`) |
 
 **Working on a Scienced explainer.** A unit is a scene spec built by the engine's Scienced target (below, "The Scienced target"). What a spec cannot say yet is a `gltf-builder` part, the escape: a module of the unit's (pet-scanner's and timepix-chip's `world.mjs`) that writes into the model with `lib/scienced/gltf.mjs` (nodes, instances, clips, WebP and PNG textures, another glb merged in, meshopt compression) and `lib/scienced/shapes.mjs` (meshes by hand). The same tools look at any explainer folder (`explainer.json` + `scene.glb`) in Scienced's own runtime, from the pinned checkout:
 
@@ -719,6 +720,11 @@ bash lib/scienced/check.sh export/scienced/points/lhc-fcc-rings   # Scienced's o
   step a preset with a placed camera (`parent` for a module's frame) or
   a draft step's (`camera: { draft }`). `docs/visuals/scienced-export.md`,
   "A whole draft" and "The bare layout".
+- `scienced.stage: { background: "#050507", fog: false }` (a whole draft
+  or the bare layout) gives the explainer its own backdrop on the light
+  page and the dark one: an empty `stage_look` whose extras Scienced's
+  viewer reads. The iOS app up to 1.0.1 has no such reader and draws the
+  page's colour, so check the model on cream as well.
 
 ## Working on a scene core
 

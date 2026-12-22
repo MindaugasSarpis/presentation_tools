@@ -282,6 +282,7 @@ target adds nothing to either. bubble-chamber 1.0.1 is built this way.
 | `text.show`, `text.play` | the step's show (parts) and play (motions); a part in any step's show appears only in the steps that list it |
 | `text.labels: [{ part, text }]` | the step's labels; Scienced places `label_<part>`. A place for a label is an empty `shape: group` part |
 | `scienced.title`, `summary`, `sources`, `ground` | the draft's |
+| `scienced.stage: { background, fog, toneMapping, exposure }` | the model's own backdrop (also in the bare layout): an empty `stage_look` at the root of `scene.glb` with the extras Scienced's viewer reads from a top-level node (`stageBackground`, `fog: false`, `toneMapping`, `exposure`). The explainer is then drawn on that colour on the light page and the dark one. A viewer without that reader (the iOS app up to 1.0.1) draws the page's colour, so the model has to read on cream too. The merged route refuses it: its root carries the talks' backdrop on the dark theme |
 
 Numbers can be written out, computed (`{ add: … }`, a `$let`) or given by a geometry recipe
 (`lib/engine/recipes/geometry.js`), wherever a let, a part or a motion takes a point or a path:

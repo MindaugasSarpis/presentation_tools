@@ -1,0 +1,44 @@
+{
+  "id": "touch-screen",
+  "version": "1.0.0",
+  "when": "2026-12-22T00:14:05.257Z",
+  "gl": "d3d12",
+  "frames": {
+    "a-capacitor.png": {
+      "sha256": "fed06228a1a6f60f02c7dd43795b418fe4eabf2909f2c559fe22b3e7a91709d2",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "a-finger.png": {
+      "sha256": "68a751113990e6a5b0b0ed2303a148cc7ae1ecb175d74c03bd4d4ea9b56cf3d1",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "detection.png": {
+      "sha256": "49447fe9060429068bb1c66e28fd276a610bb5a4dbf8f20476a88fe2d6c03804",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "finger-takes-field.png": {
+      "sha256": "a8790d1a32820a23f415fa465d8da0cbbe40e5d90e5b08f753d9e6bb95f3034b",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "overview.png": {
+      "sha256": "a79a1f93fc3c2249fa8db9ae4822d746dd8a6e502c05c990935d25da05b91a6e",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "x-y-1977.png": {
+      "sha256": "570c73142074dd1c44a5072f6b8da67a62e648b51ca4241221d7e733ddd5af08",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    }
+  }
+}

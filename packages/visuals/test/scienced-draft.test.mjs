@@ -68,12 +68,29 @@ test('dist is math.dist; the recipes give their shapes', () => {
 
 // ---- bubble-chamber -------------------------------------------------------------------------------------------
 
-test('bubble-chamber: its draft is make_draft.py 1.0.0\'s, value for value and key for key', () => {
+test('bubble-chamber: its draft is make_draft.py 1.0.0\'s value for value and key for key, but for what 1.1.0 took out or changed', () => {
   const old = readFileSync(OLD)
   assert.equal(sha(old), OLD_SHA, 'the committed 1.0.0 draft')
   const res = compileScene(UNIT)
   const now = wholeDraft(resolve(res.scene), res.scene)
   const was = JSON.parse(old.toString('utf8'))
+  // 1.1.0: no floor, no pedestal under Glaser's small chamber, which comes down by the pedestal's height, and a 2 m
+  // scale bar (three boxes) where the figure of a capsule and a ball stood, labelled in the two steps that show it
+  assert.deepEqual(was.scene.parts.find((p) => p.id === 'glaser').at, [2.9, 0, -0.75])
+  was.scene.ground = 'none'
+  was.scene.parts = was.scene.parts.filter((p) => p.id !== 'pedestal')
+  was.scene.parts.find((p) => p.id === 'glaser').at = [2.9, -0.7, -0.75]
+  const fig = was.scene.parts.findIndex((p) => p.id === 'figure')
+  assert.equal(was.scene.parts[fig + 1].id, 'figure_head')
+  was.scene.parts.splice(fig, 2,
+    { id: 'scale_bar', shape: 'box', size: [0.03, 1.5, 0.03], at: [2.45, 0.75, 0.25], color: 'amber', finish: 'matte' },
+    { id: 'scale_bar_foot', shape: 'box', parent: 'scale_bar', size: [0.24, 0.03, 0.03], at: [0, -0.735, 0], color: 'amber', finish: 'matte' },
+    { id: 'scale_bar_top', shape: 'box', parent: 'scale_bar', size: [0.24, 0.03, 0.03], at: [0, 0.735, 0], color: 'amber', finish: 'matte' })
+  for (const id of ['gargamelle', 'bebc-and-the-end']) {
+    const st = was.steps.find((x) => x.id === id)
+    st.show = st.show.map((x) => (x === 'figure' ? 'scale_bar' : x))
+    st.labels.push({ part: 'scale_bar_top', text: '2 metres' })
+  }
   const off = []
   const walk = (a, b, at) => {
     if (Array.isArray(a)) { assert.ok(Array.isArray(b) && b.length === a.length, `${at}: a list of ${a.length}`); a.forEach((x, i) => walk(x, b[i], `${at}[${i}]`)); return }
@@ -101,19 +118,18 @@ test('bubble-chamber: the draft text is the pinned draft.json, and visual.json i
   assert.equal(Buffer.byteLength(text), pin.size)
   assert.match(text, /"value": "\\u2248 20 K \(\\u2212253 \\u00b0C\)"/, 'past ASCII as \\uXXXX, as Python wrote it')
   assert.match(text, /^ {5}-0\.0,$/m, '−0 kept')
-  // the published model is 1.0.0's, and 1.0.1 builds the same bytes
-  assert.equal(v.build.outputs[`bubble-chamber-${v.version}.glb`].sha256, v.scienced.published[0].model_sha256)
+  // Scienced's version 1 is 1.0.0's model; a record of this version is of the pinned bytes
+  assert.equal(v.scienced.published[0].model_sha256, 'f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db')
+  for (const r of v.scienced.published) if (r.visual === v.version) assert.equal(r.model_sha256, v.build.outputs[`bubble-chamber-${v.version}.glb`].sha256, `Scienced's version ${r.version}`)
 })
 
-test('bubble-chamber: the spec route gives the published scene.glb and explainer.json, and the pinned draft.json', { skip: !hasScienced && 'no Scienced checkout at the pinned commit' }, () => {
+test('bubble-chamber: the spec route gives the pinned scene.glb, explainer.json and draft.json', { skip: !hasScienced && 'no Scienced checkout at the pinned commit' }, () => {
   const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === 'bubble-chamber')
   const pin = (f) => v.build.outputs[`bubble-chamber-${v.version}.${f}`].sha256
   const b = buildDraft(UNIT)
   assert.equal(sha(b.glb), pin('glb'))
   assert.equal(sha(b.explainer), pin('explainer.json'))
   assert.equal(sha(b.text), pin('draft.json'))
-  assert.equal(sha(b.glb), 'f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db', 'the model published as version 1')
-  assert.equal(sha(b.explainer), 'bbf4434b58a35c8f8252572028b9ea0000dad5d72259110bf1aec6dea5e1efeb', '1.0.0\'s explainer.json')
 })
 
 test('gate: a Scienced-only unit is held to Scienced\'s limits, and its probe is skipped with the reason', async () => {
@@ -126,7 +142,7 @@ test('gate: a Scienced-only unit is held to Scienced\'s limits, and its probe is
   assert.equal(g.checks.schema.status, 'pass')
   assert.equal(g.checks.compile.status, 'pass')
   assert.equal(g.checks.budget.status, hasScienced ? 'pass' : 'skipped', g.checks.budget.summary)
-  if (hasScienced) assert.deepEqual(g.checks.budget.details.used, { parts: 160, motions: 14, triangles: 80972, bytes: 1164072, steps: 14, toggles: 24 })
+  if (hasScienced) assert.deepEqual(g.checks.budget.details.used, { parts: 160, motions: 14, triangles: 79204, bytes: 1125380, steps: 14, toggles: 24 })
   assert.notEqual(g.checks.lint.status, 'fail')
   if (hasScienced) {
     // over its own budget: the check says which number

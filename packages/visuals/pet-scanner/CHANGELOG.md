@@ -1,5 +1,14 @@
 # pet-scanner
 
+## 1.1.0 (22 Dec 2026)
+
+- Dark mode (the owner, 22 Dec 2026: isolated graphics, no full environment; dark mode). No floor (`scienced.ground: none`) and the model's own backdrop (`scienced.stage`: the talks' black, no fog), so the scene is drawn on black on Scienced's light page and its dark one.
+- A modelled patient (the owner, 22 Dec 2026: the figure of capsules looked cartoonish). The 15 capsule parts (the patient solid, as glass, and the slice in the ring) are gone from the draft; `world.mjs` hangs three meshes under the draft's groups `body_solid`, `body_glass` and `couch_in` instead: the body whole, the same body in the glass material, and the body cut at the ring's plane with the cut closed by a flat face. They are `lib/body.mesh` (11 002 vertices, 22 000 triangles) and `lib/body-cut.mesh` (7405 vertices, 14 286 triangles), baked by `bake/body.py` in Blender 4.5.14 from the realistic male body of Blender Studio's Human Base Meshes v1.4.1 (CC0): laid on its back, the arms turned in 16 degrees at the shoulder, decimated, with ambient occlusion per vertex. One neutral tone, no skin colour and no clothes: a figure, not a person. Life size in the ring's frame (the lecture's metres, scale 0.50/0.41).
+- The 1977 mouse is a lofted body with ears, feet and a tail in the same tone, in place of 5 balls; `cern-1977`'s camera is placed where Scienced's compiler framed it in 1.0.1 (the mouse is no longer a draft part it could frame).
+- The couch is wider (pallets 0.56 → 0.66, the bed's top 0.62 → 0.72), for a body with its arms at its sides. The labels that were on the torso capsule are on the group `body_solid`.
+- Size: positions are snapped to 1/8192 m and normals to 1/256 before the writer packs them, and the glass body shares the solid one's buffers. 57 solid parts (76), 102 408 triangles (54 810), 1 255 344 B (881 956). The ring, the clips, the text and the other cameras are 1.0.1's.
+- `test/scienced-bare.test.mjs` compares the draft with 1.0.0's value for value but for the parts named above.
+
 ## 1.0.1 (16 Dec 2026)
 
 - A scene spec, `scene.yaml`, built by the engine's Scienced target in its bare layout (`scienced.layout: bare`), which lays the model out as `build.mjs` did. It replaces `build.mjs`, `text.mjs` and `body/make_draft.py`, which are in git history.

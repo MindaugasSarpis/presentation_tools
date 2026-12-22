@@ -1,7 +1,7 @@
 {
   "unit": "pet-scanner",
-  "version": "1.0.1",
-  "at": "2026-12-16T09:13:05.173Z",
+  "version": "1.1.0",
+  "at": "2026-12-21T22:19:42.947Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,16 +24,16 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 76 parts (budget 76), 5 motions (budget 5), 54810 triangles (budget 54810), 881956 bytes (budget 881956), 306 nodes (budget 306), 210 meshNodes (budget 210), 238 instances (budget 238), 2 textures (budget 2), 15 steps, 21 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 76 parts (budget 76), 5 motions (budget 5), 54746 triangles (budget 54810), 879920 bytes (budget 879920), 306 nodes (budget 306), 209 meshNodes (budget 209), 238 instances (budget 238), 2 textures (budget 2), 15 steps, 21 toggles; the build is the pinned bytes",
       "details": {
         "route": "bare",
         "used": {
           "parts": 76,
           "motions": 5,
-          "triangles": 54810,
-          "bytes": 881956,
+          "triangles": 54746,
+          "bytes": 879920,
           "nodes": 306,
-          "meshNodes": 210,
+          "meshNodes": 209,
           "instances": 238,
           "textures": 2,
           "steps": 15,
@@ -43,9 +43,9 @@
           "parts": 76,
           "motions": 5,
           "triangles": 54810,
-          "bytes": 881956,
+          "bytes": 879920,
           "nodes": 306,
-          "meshNodes": 210,
+          "meshNodes": 209,
           "instances": 238,
           "textures": 2,
           "trianglesPerStep": [
@@ -67,18 +67,18 @@
       "summary": "6 frame(s) within the tolerances",
       "details": {
         "lines": [
-          "pet-scanner/a-module.png: mean |Δluma| 0.15, 0.20 % of pixels off by > 24   ok",
-          "pet-scanner/many-lines.png: mean |Δluma| 0.01, 0.01 % of pixels off by > 24   ok",
+          "pet-scanner/a-module.png: mean |Δluma| 0.07, 0.07 % of pixels off by > 24   ok",
+          "pet-scanner/many-lines.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
           "pet-scanner/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "pet-scanner/pet-ct.png: mean |Δluma| 1.09, 0.94 % of pixels off by > 24   ok",
-          "pet-scanner/photodetector.png: mean |Δluma| 0.16, 0.22 % of pixels off by > 24   ok",
+          "pet-scanner/pet-ct.png: mean |Δluma| 1.35, 1.11 % of pixels off by > 24   ok",
+          "pet-scanner/photodetector.png: mean |Δluma| 0.16, 0.21 % of pixels off by > 24   ok",
           "pet-scanner/reconstruction.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
     },
     "lint": {
       "status": "pass",
-      "summary": "0 error(s), 0 warning(s), 7 allowed",
+      "summary": "0 error(s), 0 warning(s), 1 allowed",
       "details": {
         "findings": [
           {
@@ -97,54 +97,6 @@
             "rule": "context-bright",
             "level": "info",
             "message": "1 gltf-builder part(s) not judged: a module writes their glTF (ring: world.mjs), they have no grains; the goldens show them"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "a-module",
-            "message": "golden a-module: 51.8 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "many-lines",
-            "message": "golden many-lines: 60.6 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "overview",
-            "message": "golden overview: 35.9 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "pet-ct",
-            "message": "golden pet-ct: 43.5 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "photodetector",
-            "message": "golden photodetector: 27.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
-          },
-          {
-            "rule": "glare",
-            "level": "warning",
-            "preset": "reconstruction",
-            "message": "golden reconstruction: 39.6 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-            "allowed": true,
-            "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
           }
         ]
       }
@@ -155,12 +107,20 @@
   "review": {
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/lib/engine/targets/scienced.mjs, packages/visuals/pet-scanner/scene.json, packages/visuals/pet-scanner/scene.lock.json, packages/visuals/pet-scanner/scene.yaml, packages/visuals/pet-scanner/visual.json): this run judged them, not dce13047e465"
     ]
   },
   "git": {
-    "head": "5a2b96d1454c4928fd5bc3d5d6499f984541646d",
-    "base": null
+    "head": "dce13047e465f2cd0ae0e1df55ad8c9ab408f3c8",
+    "base": null,
+    "dirty": [
+      "packages/visuals/lib/engine/targets/scienced.mjs",
+      "packages/visuals/pet-scanner/scene.json",
+      "packages/visuals/pet-scanner/scene.lock.json",
+      "packages/visuals/pet-scanner/scene.yaml",
+      "packages/visuals/pet-scanner/visual.json"
+    ]
   },
   "render": true,
   "file": "gate.json"

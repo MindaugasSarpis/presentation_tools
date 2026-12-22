@@ -1,11 +1,11 @@
 {
   "spec": 1,
-  "source": "526e9d4515e0a9a005655f92c2acfcc8a38bc7a74d87d60573ee2cfd835bdd6e",
+  "source": "5c8271a4e148997fd3508165d8b3cb9b3ac2505fc35f53c467af5bb79f4bf6c4",
   "id": "pet-scanner",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
-  "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). No third-party geometry.",
-  "credit": "None needed: an original model, its text from the sources listed",
+  "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). The patient is from Blender Studio's Human Base Meshes v1.4.1 (CC0): the realistic male body, laid down, its arms turned in, decimated and cut by bake/body.py.",
+  "credit": "None needed: an original model, its text from the sources listed; the patient's base mesh is CC0",
   "type": "pet-scanner",
   "name": "pet",
   "seed": 7,
@@ -15,7 +15,8 @@
     "generator": "outreach talks, scienced/pet-zoom/build.mjs (Scienced Explainer Studio for the body scene)",
     "words": [40, 110],
     "slug": "pet-scanner",
-    "ground": "floor",
+    "ground": "none",
+    "stage": { "background": "#050507", "fog": false },
     "title": "How a PET scanner builds a picture from pairs of photons",
     "summary": "A sugar that carries radioactive fluorine collects where cells use the most glucose. Each decay ends in two photons flying apart. A ring of crystals catches both and draws a line through the place they came from, and from many such lines a computer rebuilds a slice of the body.",
     "sources": [
@@ -72,7 +73,7 @@
           "id": "overview",
           "camera": { "focus": [], "view": "three-quarter", "orbit": 8, "zoom": 1.1 },
           "show": ["housing", "couch_out", "body_solid"],
-          "labels": ["housing", "solid_torso", "bed_top"]
+          "labels": ["housing", "body_solid", "bed_top"]
         },
         {
           "id": "the-tracer",
@@ -97,7 +98,7 @@
         },
         {
           "id": "cern-1977",
-          "camera": { "focus": ["plane_a", "plane_b", "mouse"], "view": "three-quarter", "orbit": -14, "zoom": 0.95 },
+          "camera": { "position": [9.7981, 1.4526, -3.2467], "target": [9.0285, 0.4924, -4.9229] },
           "show": ["cern"],
           "play": ["mouse_photons"],
           "labels": ["plane_a", "plane_b", "mouse", "mouse_lor"]
@@ -107,7 +108,7 @@
           "camera": { "focus": [], "view": "low", "orbit": -12, "zoom": 1 },
           "show": ["housing", "couch_out", "body_solid"],
           "play": ["bed_slides"],
-          "labels": ["housing", "solid_torso"]
+          "labels": ["housing", "body_solid"]
         }
       ]
     }
@@ -196,7 +197,7 @@
       "role": "principle",
       "form": "solid",
       "shape": "box",
-      "size": [0.62, 0.14, 2.2],
+      "size": [0.72, 0.14, 2.2],
       "at": [0, 1.03, 2.2],
       "color": "paper",
       "look": "grains"
@@ -215,7 +216,7 @@
       "form": "solid",
       "shape": "box",
       "parent": "couch_out",
-      "size": [0.56, 0.05, 2.3],
+      "size": [0.66, 0.05, 2.3],
       "at": [0, -0.1652, 0.33],
       "color": "bone",
       "look": "grains"
@@ -229,179 +230,11 @@
       "look": "grains"
     },
     {
-      "id": "solid_torso",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "radius": 0.15,
-      "height": 0.66,
-      "at": [0, 0, -0.13],
-      "turn": [90, 0, 0],
-      "scale": [1.3821, 1, 0.935],
-      "parent": "body_solid",
-      "color": "sky",
-      "finish": "satin",
-      "look": "grains"
-    },
-    {
-      "id": "solid_head",
-      "role": "principle",
-      "form": "solid",
-      "shape": "sphere",
-      "radius": 0.105,
-      "at": [0, -0.015, -0.6],
-      "scale": [0.9, 1, 1.1],
-      "parent": "body_solid",
-      "color": "sky",
-      "finish": "satin",
-      "look": "grains"
-    },
-    {
-      "id": "solid_leg_l",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "at": [0.09, -0.0682, 0.62],
-      "radius": 0.072,
-      "height": 0.94,
-      "turn": [90, 0, 0],
-      "parent": "body_solid",
-      "color": "sky",
-      "finish": "satin",
-      "look": "grains"
-    },
-    {
-      "id": "solid_leg_r",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "at": [-0.09, -0.0682, 0.62],
-      "radius": 0.072,
-      "height": 0.94,
-      "turn": [90, 0, 0],
-      "parent": "body_solid",
-      "color": "sky",
-      "finish": "satin",
-      "look": "grains"
-    },
-    {
-      "id": "solid_arm_l",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "radius": 0.045,
-      "height": 0.6,
-      "at": [0.2623, -0.0952, -0.1],
-      "turn": [90, 0, 0],
-      "parent": "body_solid",
-      "color": "sky",
-      "finish": "satin",
-      "look": "grains"
-    },
-    {
-      "id": "solid_arm_r",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "radius": 0.045,
-      "height": 0.6,
-      "at": [-0.2623, -0.0952, -0.1],
-      "turn": [90, 0, 0],
-      "parent": "body_solid",
-      "color": "sky",
-      "finish": "satin",
-      "look": "grains"
-    },
-    {
       "id": "body_glass",
       "role": "principle",
       "form": "solid",
       "shape": "group",
       "parent": "couch_out",
-      "look": "grains"
-    },
-    {
-      "id": "glass_torso",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "radius": 0.15,
-      "height": 0.66,
-      "at": [0, 0, -0.13],
-      "turn": [90, 0, 0],
-      "scale": [1.3821, 1, 0.935],
-      "parent": "body_glass",
-      "color": "sky",
-      "finish": "glass",
-      "look": "grains"
-    },
-    {
-      "id": "glass_head",
-      "role": "principle",
-      "form": "solid",
-      "shape": "sphere",
-      "radius": 0.105,
-      "at": [0, -0.015, -0.6],
-      "scale": [0.9, 1, 1.1],
-      "parent": "body_glass",
-      "color": "sky",
-      "finish": "glass",
-      "look": "grains"
-    },
-    {
-      "id": "glass_leg_l",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "at": [0.09, -0.0682, 0.62],
-      "radius": 0.072,
-      "height": 0.94,
-      "turn": [90, 0, 0],
-      "parent": "body_glass",
-      "color": "sky",
-      "finish": "glass",
-      "look": "grains"
-    },
-    {
-      "id": "glass_leg_r",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "at": [-0.09, -0.0682, 0.62],
-      "radius": 0.072,
-      "height": 0.94,
-      "turn": [90, 0, 0],
-      "parent": "body_glass",
-      "color": "sky",
-      "finish": "glass",
-      "look": "grains"
-    },
-    {
-      "id": "glass_arm_l",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "radius": 0.045,
-      "height": 0.6,
-      "at": [0.2623, -0.0952, -0.1],
-      "turn": [90, 0, 0],
-      "parent": "body_glass",
-      "color": "sky",
-      "finish": "glass",
-      "look": "grains"
-    },
-    {
-      "id": "glass_arm_r",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "radius": 0.045,
-      "height": 0.6,
-      "at": [-0.2623, -0.0952, -0.1],
-      "turn": [90, 0, 0],
-      "parent": "body_glass",
-      "color": "sky",
-      "finish": "glass",
       "look": "grains"
     },
     {
@@ -430,49 +263,9 @@
       "form": "solid",
       "shape": "box",
       "parent": "couch_in",
-      "size": [0.56, 0.05, 1.45],
+      "size": [0.66, 0.05, 1.45],
       "at": [0, -0.1652, 0.755],
       "color": "bone",
-      "look": "grains"
-    },
-    {
-      "id": "scan_cut",
-      "role": "principle",
-      "form": "solid",
-      "shape": "cylinder",
-      "parent": "couch_in",
-      "radius": 0.15,
-      "height": 0.17,
-      "at": [0, 0, 0.115],
-      "turn": [90, 0, 0],
-      "scale": [1.3821, 1, 0.935],
-      "color": "sky",
-      "look": "grains"
-    },
-    {
-      "id": "scan_leg_l",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "at": [0.09, -0.0682, 0.62],
-      "radius": 0.072,
-      "height": 0.94,
-      "turn": [90, 0, 0],
-      "parent": "couch_in",
-      "color": "sky",
-      "look": "grains"
-    },
-    {
-      "id": "scan_leg_r",
-      "role": "principle",
-      "form": "solid",
-      "shape": "capsule",
-      "at": [-0.09, -0.0682, 0.62],
-      "radius": 0.072,
-      "height": 0.94,
-      "turn": [90, 0, 0],
-      "parent": "couch_in",
-      "color": "sky",
       "look": "grains"
     },
     {
@@ -928,61 +721,9 @@
       "id": "mouse",
       "role": "principle",
       "form": "solid",
-      "shape": "sphere",
+      "shape": "group",
       "parent": "cern",
-      "radius": 0.15,
       "at": [0, 0.3425, 0],
-      "scale": [1, 0.95, 2],
-      "color": "sky",
-      "look": "grains"
-    },
-    {
-      "id": "mouse_head",
-      "role": "principle",
-      "form": "solid",
-      "shape": "sphere",
-      "parent": "cern",
-      "radius": 0.1,
-      "at": [0, 0.3225, 0.35],
-      "scale": [0.9, 0.9, 1.2],
-      "color": "sky",
-      "look": "grains"
-    },
-    {
-      "id": "mouse_ear_l",
-      "role": "principle",
-      "form": "solid",
-      "shape": "sphere",
-      "parent": "cern",
-      "radius": 0.05,
-      "at": [0.08, 0.4225, 0.31],
-      "color": "sky",
-      "look": "grains"
-    },
-    {
-      "id": "mouse_ear_r",
-      "role": "principle",
-      "form": "solid",
-      "shape": "sphere",
-      "parent": "cern",
-      "radius": 0.05,
-      "at": [-0.08, 0.4225, 0.31],
-      "color": "sky",
-      "look": "grains"
-    },
-    {
-      "id": "mouse_tail",
-      "role": "principle",
-      "form": "solid",
-      "shape": "tube",
-      "parent": "cern",
-      "path": [
-        [0, 0.2825, -0.29],
-        [0.08, 0.2325, -0.45],
-        [-0.04, 0.2225, -0.62]
-      ],
-      "radius": 0.014,
-      "color": "sky",
       "look": "grains"
     },
     {
@@ -1128,7 +869,7 @@
         "show": ["housing", "couch_out", "body_solid", "hero_far"],
         "labels": [
           { "part": "housing", "text": "Gantry" },
-          { "part": "solid_torso", "text": "Patient" },
+          { "part": "body_solid", "text": "Patient" },
           { "part": "bed_top", "text": "Bed" }
         ]
       }
@@ -1448,7 +1189,7 @@
         "play": ["bed_slides"],
         "labels": [
           { "part": "housing", "text": "PET/CT scanner" },
-          { "part": "solid_torso", "text": "Patient" }
+          { "part": "body_solid", "text": "Patient" }
         ]
       }
     }
@@ -1457,24 +1198,20 @@
     "allow": [
       {
         "rule": "part-count",
-        "why": "77 parts: the body draft's 76 solid parts (the scanner, the bed, the patient twice, the syringe, the panel, the CT ring and two insets, most of them pieces of those) and the ring as one gltf-builder part; a step shows a few of its 21 toggles at a time"
-      },
-      {
-        "rule": "glare",
-        "why": "Scienced's runtime draws an explainer on its light paper page: the pixels over luma 235 are that background, not a blown-out glow"
+        "why": "58 parts: the body draft's 57 solid parts (the scanner, the bed, the syringe, the panel, the CT ring and two insets, most of them pieces of those) and world.mjs as one gltf-builder part; a step shows a few of its 21 toggles at a time"
       }
     ]
   },
   "budget": {
-    "parts": 76,
+    "parts": 57,
     "motions": 5,
-    "triangles": 54810,
-    "bytes": 881956,
-    "nodes": 306,
-    "meshNodes": 210,
+    "triangles": 102408,
+    "bytes": 1255344,
+    "nodes": 291,
+    "meshNodes": 193,
     "instances": 238,
     "textures": 2,
-    "trianglesPerStep": [36568, 51148],
+    "trianglesPerStep": [36504, 68308],
     "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 18–45 ms light and dark, d3d12 1.6–3.6 ms."
   },
   "rng": "part",

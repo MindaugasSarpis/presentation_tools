@@ -1,5 +1,13 @@
 # bubble-chamber
 
+## 1.1.0 (22 Dec 2026)
+
+- Dark mode, and nothing but the machines (the owner, 22 Dec 2026: isolated graphics, schematic, no full environment; dark mode). No floor (`scienced.ground: none`) and the model's own backdrop (`scienced.stage`: the talks' black, no fog), so the scene is drawn on black on Scienced's light page and its dark one.
+- The pedestal under Glaser's small chamber is gone; the chamber comes down by the pedestal's height (0.7).
+- A scale bar beside Gargamelle and BEBC, labelled "2 metres", in place of the figure made of a capsule and a ball (the owner, 22 Dec 2026: no figures made of primitives). The bar is 1.5 long: the scale both machines are drawn at is 0.75 to the metre (Gargamelle's 4.8 m is 3.61 long, BEBC's 3.7 m is 2.78 across). The figure was 1.74 tall, 2.3 m at that scale.
+- The other parts, the tracks, the motions, the cameras and the text are 1.0.1's.
+- 160 solid parts, 79 204 triangles (80 972), 1 125 380 B (1 164 072). `test/scienced-draft.test.mjs` compares the draft with 1.0.0's value for value but for the floor, the pedestal and the bar.
+
 ## 1.0.1 (16 Dec 2026)
 
 - A scene spec, `scene.yaml`, built by the engine's Scienced target as one Scienced draft (`scienced.compile: draft`). It replaces `make_draft.py`, `text.json` and `build.sh`, which are in git history. The curves (the helical tracks and spirals, the bubbles along a track, Gargamelle's coils) are geometry recipes (`lib/engine/recipes/geometry.js`) ported from make_draft.py. Every other number is the one make_draft.py wrote. The text is the presets' `text` and the `scienced` block.

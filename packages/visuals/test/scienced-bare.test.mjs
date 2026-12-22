@@ -1,10 +1,11 @@
 // The Scienced target's bare layout (scienced.layout: bare, lib/engine/targets/scienced.mjs buildBare) and its escape,
 // the gltf-builder part: a unit moved from its own build.mjs keeps its bytes. A small spec here shows the layout's order
 // (the draft first, the modules' nodes, their clips, then the steps' cameras), its cameras (placed in a module's frame,
-// or a draft step's) and what it refuses. The units moved from their build.mjs (pet-scanner and timepix-chip 1.0.1):
-// their drafts hold make_draft.py 1.0.0's values (the committed 1.0.0 drafts: pet-scanner/body/draft.json, and
-// scienced/timepix-chip/draft.json at the repository's root), and, where the pinned Scienced checkout is, the spec
-// route gives their pinned explainer.json, scene.glb and stats.json.
+// or a draft step's) and what it refuses. The units moved from their build.mjs (pet-scanner and timepix-chip): at
+// 1.0.1 their drafts held make_draft.py 1.0.0's values (the committed 1.0.0 drafts: pet-scanner/body/draft.json, and
+// scienced/timepix-chip/draft.json at the repository's root) and the spec route gave 1.0.0's bytes. 1.1.0 (dark stage,
+// no floor, no stands, modelled figures) takes parts out and changes a few: the lists below say which, the rest is
+// still 1.0.0's value for value, and, where the pinned Scienced checkout is, the spec route gives the pinned files.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -17,8 +18,8 @@ import { compileScene, validateSpec, CompileError } from '../lib/engine/compile.
 import { resolve } from '../lib/engine/scene.js'
 import { evaluate } from '../lib/engine/expr.js'
 import { orbit } from '../lib/engine/recipes/geometry.js'
-import { bareDraft, buildBare, sciencedBudget } from '../lib/engine/targets/scienced.mjs'
-import { readGlb } from '../lib/scienced/gltf.mjs'
+import { bareDraft, buildBare, sciencedBudget, stageExtras, withStage, STAGE_NODE } from '../lib/engine/targets/scienced.mjs'
+import { readGlb, writeGlb } from '../lib/scienced/gltf.mjs'
 import { checkMath, mathProbe, MATH_PROBE } from '../lib/scienced/shapes.mjs'
 import { sciencedCheckout } from '../lib/scienced/checkout.mjs'
 import { unitCode } from '../lib/engine/checks/gate.mjs'
@@ -217,8 +218,19 @@ test('scienced.layout: bare refuses a build whose names are not in the model, or
 // ---- the units ---------------------------------------------------------------------------------------
 
 const UNITS = {
-  'pet-scanner': { old: join(ROOT, 'pet-scanner', 'body', 'draft.json'), oldSha: '9001de76ed7a9b617f551a2d65a2eece72cd675a6b9187b98d688dac55cb91ea', builder: 'ring', published: '3576adf3b965c180415d27f9562520ea40b93e65157dad888740d674c4ab49df' },
-  'timepix-chip': { old: join(ROOT, '..', '..', 'scienced', 'timepix-chip', 'draft.json'), oldSha: '64935685d0d50eb219908e51ef2dd269d6c12725f3de22e1be34c0790507e65b', builder: 'world', published: null },
+  'pet-scanner': {
+    old: join(ROOT, 'pet-scanner', 'body', 'draft.json'), oldSha: '9001de76ed7a9b617f551a2d65a2eece72cd675a6b9187b98d688dac55cb91ea', builder: 'ring',
+    first: '3576adf3b965c180415d27f9562520ea40b93e65157dad888740d674c4ab49df',   // the model published as version 1
+    // the patient and the mouse are world.mjs's meshes now, not capsules and balls
+    removed: ['solid_torso', 'solid_head', 'solid_leg_l', 'solid_leg_r', 'solid_arm_l', 'solid_arm_r', 'glass_torso', 'glass_head', 'glass_leg_l', 'glass_leg_r', 'glass_arm_l', 'glass_arm_r',
+      'scan_cut', 'scan_leg_l', 'scan_leg_r', 'mouse_head', 'mouse_ear_l', 'mouse_ear_r', 'mouse_tail'],
+    changed: ['bed_top', 'pallet_out', 'pallet_in', 'mouse'],   // a wider couch for a body with arms; the mouse a group
+    step: (s) => ({ ...s, labels: s.labels.map((l) => (l === 'solid_torso' ? 'body_solid' : l)), camera: s.id === 'cern-1977' ? { position: [9.7981, 1.4526, -3.2467], target: [9.0285, 0.4924, -4.9229] } : s.camera }),
+  },
+  'timepix-chip': {
+    old: join(ROOT, '..', '..', 'scienced', 'timepix-chip', 'draft.json'), oldSha: '64935685d0d50eb219908e51ef2dd269d6c12725f3de22e1be34c0790507e65b', builder: 'world', first: null,
+    removed: ['cap_stand'], changed: ['fam_plinth'], step: (s) => s,   // no stand under the capsule; the plinth a group (its label's place)
+  },
 }
 // a value walk: the same keys in the same order, the same numbers (Object.is: −0 is −0)
 function sameValues(was, now, at) {
@@ -229,25 +241,30 @@ function sameValues(was, now, at) {
 
 for (const [id, u] of Object.entries(UNITS)) {
   const dir = join(ROOT, id)
-  test(`${id}: its draft is make_draft.py 1.0.0's, value for value and key for key (but the words only the compiler read)`, () => {
+  test(`${id}: its draft is make_draft.py 1.0.0's value for value and key for key, but for what 1.1.0 took out or changed`, () => {
     const old = readFileSync(u.old)
     assert.equal(sha(old), u.oldSha, 'the committed 1.0.0 draft')
     const was = JSON.parse(old.toString('utf8'))
     const res = compileScene(dir)
     const now = bareDraft(resolve(res.scene), res.scene)
-    sameValues(was.scene, now.scene, 'draft.scene')
+    const gone = new Set(u.removed), other = new Set(u.changed), ids = (parts) => parts.map((p) => p.id)
+    assert.deepEqual(ids(now.scene.parts), ids(was.scene.parts).filter((x) => !gone.has(x)), 'no part added, none moved, these gone')
+    for (const x of u.changed) assert.notDeepEqual(now.scene.parts.find((p) => p.id === x), was.scene.parts.find((p) => p.id === x), `${x} changed`)
+    const rest = (parts) => parts.filter((p) => !gone.has(p.id) && !other.has(p.id))
+    assert.equal(now.scene.ground, 'none', 'no floor')
+    sameValues({ ...was.scene, ground: 'none', parts: rest(was.scene.parts) }, { ...now.scene, parts: rest(now.scene.parts) }, 'draft.scene')
     // the steps the compiler frames and labels from: their ids, cameras, show and play lists, the parts they label
     const only = (s) => ({ id: s.id, camera: s.camera, show: s.show, play: s.play, labels: s.labels.map((l) => l.part) })
-    sameValues(was.steps.map(only), now.steps.map(only), 'draft.steps')
+    sameValues(was.steps.map(only).map(u.step), now.steps.map(only), 'draft.steps')
   })
 
   test(`${id}: a kind-scienced unit made from its spec, the old build retired, its escape counted as code`, () => {
     const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === id)
     assert.equal(v.spec, 'scene.yaml')
-    assert.equal(v.version, '1.0.1')
+    assert.equal(v.version, '1.1.0')
     assert.deepEqual(problems(v), [])
     assert.deepEqual(v.bake.cmd, ['node', '{dir}/../lib/engine/targets/scienced.mjs', '{dir}', '{outdir}'])
-    assert.deepEqual(Object.keys(v.build.outputs), ['explainer.json', 'glb', 'stats.json'].map((f) => `${id}-1.0.1.${f}`))
+    assert.deepEqual(Object.keys(v.build.outputs), ['explainer.json', 'glb', 'stats.json'].map((f) => `${id}-1.1.0.${f}`))
     for (const f of ['build.mjs', 'text.mjs', 'draft/make_draft.py', 'body/make_draft.py']) assert.ok(!existsSync(join(dir, f)), `${f} is gone (in git history)`)
     const res = compileScene(dir)
     const escape = res.scene.parts.filter((p) => p.form === 'gltf-builder')
@@ -256,17 +273,18 @@ for (const [id, u] of Object.entries(UNITS)) {
     assert.deepEqual(unitCode(dir), [{ dir, exts: ['js', 'mjs', 'py'], except: ['golden', 'build', 'node_modules'] }])
   })
 
-  test(`${id}: the spec route gives the pinned explainer.json, scene.glb and stats.json, 1.0.0's bytes`, { skip: NO_BUILD }, async () => {
+  test(`${id}: the spec route gives the pinned explainer.json, scene.glb and stats.json, with the stage's look at the root`, { skip: NO_BUILD }, async () => {
     const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === id)
     const pin = (f) => v.build.outputs[`${id}-${v.version}.${f}`].sha256
     const b = await buildBare(dir)
     assert.equal(sha(b.glb), pin('glb'))
     assert.equal(sha(b.explainer), pin('explainer.json'))
     assert.equal(sha(b.stats), pin('stats.json'))
-    if (u.published) {
-      assert.equal(sha(b.glb), u.published, 'the model published as version 1')
-      assert.equal(v.scienced.published[0].model_sha256, u.published)
-    }
+    const look = readGlb(b.glb).json.nodes.find((n) => n.name === STAGE_NODE)
+    assert.deepEqual(look.extras, { stageBackground: '#050507', fog: false }, 'the talks\' black, no fog')
+    // what Scienced holds: version 1 was 1.0.0's model (pet-scanner); a record of this version is of these bytes
+    if (u.first) assert.equal(v.scienced.published[0].model_sha256, u.first)
+    for (const r of v.scienced.published || []) if (r.visual === v.version) assert.equal(r.model_sha256, sha(b.glb), `Scienced's version ${r.version}`)
   })
 }
 
@@ -276,4 +294,43 @@ test('timepix-chip: the counter reads the draft\'s pulse and clock (params.info,
   const R = resolve(res.scene)
   assert.deepEqual(R.parts.find((p) => p.id === 'world').params.params.info, info)
   for (const m of ['pixel_pulse', 'clock_ticks']) assert.equal(R.motions.find((x) => x.id === m).duration, info.loop, `${m} loops with the counter`)
+})
+
+test('scienced.stage: the model\'s own backdrop is the extras of a root node the viewer reads', () => {
+  assert.equal(stageExtras(undefined), null)
+  assert.deepEqual(stageExtras({ background: '#0A0B0C' }), { stageBackground: '#0a0b0c' })
+  assert.deepEqual(stageExtras({ background: '#050507', fog: false }), { stageBackground: '#050507', fog: false })
+  assert.deepEqual(stageExtras({ background: '#050507', toneMapping: 'aces' }), { stageBackground: '#050507', toneMapping: 'aces', exposure: 1 })
+  // a compiled model (a whole draft's): the empty joins the scene's roots, the binary chunk is as it was
+  const bin = Buffer.from([1, 2, 3, 4])
+  const glb = writeGlb({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name: 'box' }], buffers: [{ byteLength: 4 }] }, bin)
+  assert.equal(withStage(glb, undefined), glb)
+  const out = readGlb(withStage(glb, { background: '#050507', fog: false }))
+  assert.deepEqual(out.json.nodes, [{ name: 'box' }, { name: STAGE_NODE, extras: { stageBackground: '#050507', fog: false } }])
+  assert.deepEqual(out.json.scenes[0].nodes, [0, 1])
+  assert.deepEqual([...out.bin.subarray(0, 4)], [1, 2, 3, 4])
+  assert.throws(() => withStage(withStage(glb, { background: '#050507' }), { background: '#050507' }), /already has a node 'stage_look'/)
+  // the spec: a colour as #rrggbb, and nothing else in the block
+  const ok = bareSpec(); ok.scienced.stage = { background: '#050507', fog: false }
+  assert.deepEqual(validateSpec(ok), [])
+  for (const stage of [{}, { background: 'black' }, { background: '#050507', fog: true }, { background: '#050507', glow: 1 }]) {
+    const bad = bareSpec(); bad.scienced.stage = stage
+    assert.ok(validateSpec(bad).length, JSON.stringify(stage))
+  }
+})
+
+test('scienced.layout: bare with scienced.stage: stage_look at the root, after the modules\' nodes; the rest as without', { skip: NO_BUILD }, async () => {
+  const plain = await buildBare(unit(bareSpec()))
+  const spec = bareSpec(); spec.scienced.stage = { background: '#050507', fog: false }
+  const b = await buildBare(unit(spec))
+  const { json } = readGlb(b.glb), before = readGlb(plain.glb).json
+  const names = json.nodes.map((n) => n.name), at = names.indexOf(STAGE_NODE)
+  assert.deepEqual(names.filter((n) => n !== STAGE_NODE), before.nodes.map((n) => n.name))
+  assert.equal(names[at - 1], 'label_lamp')
+  assert.deepEqual(json.nodes[at], { name: STAGE_NODE, extras: { stageBackground: '#050507', fog: false } })
+  assert.ok(json.scenes[0].nodes.includes(at), 'a root of the scene: the viewer looks at top-level nodes')
+  assert.deepEqual(b.manifest, plain.manifest, 'the manifest does not know of it')
+  // a module may not make that node itself
+  const own = MODULE.replace("ctx.log('lamp made')", "g.node({ name: 'stage_look' })")
+  await assert.rejects(buildBare(unit(spec, own)), /scienced\.stage: a module made a node 'stage_look'/)
 })

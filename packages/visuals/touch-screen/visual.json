@@ -1,0 +1,1023 @@
+{
+  "id": "touch-screen",
+  "version": "1.0.0",
+  "kind": "scienced",
+  "spec": "scene.yaml",
+  "source": "34a75edbe901f7d44f868d042d2ac2ce7ae9d0662097174f3e8948fd0cb28a49",
+  "title": "How a capacitive touch screen finds a finger: a Scienced explainer (15 steps), CERN's touch screen of 1973 with its lines drawn one by one, a cut through them, the detection, the 1977 x-y proposal and a modern panel, in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The hand is from Blender Studio's Human Base Meshes v1.4.1 (CC0): the realistic male body's arm, posed, mirrored and decimated by bake/hand.py. The button's pattern follows Fig. 1a of CERN 73-6; the facts are from the pages in the manifest's sources (facts.md quotes them).",
+  "credit": "None needed: an original model; the hand's base mesh is CC0",
+  "inputs": [],
+  "bake": {
+    "cmd": [
+      "node",
+      "{dir}/../lib/engine/targets/scienced.mjs",
+      "{dir}",
+      "{outdir}"
+    ],
+    "outputs": {
+      "explainer.json": "touch-screen-{version}.explainer.json",
+      "scene.glb": "touch-screen-{version}.glb",
+      "stats.json": "touch-screen-{version}.stats.json"
+    },
+    "tools": {
+      "node": "24 (V8 13.6): the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)",
+      "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft's one part), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)",
+      "meshoptimizer": "0.25.0 (packages/visuals)",
+      "blender": "4.5.14, for bake/hand.py only: lib/hand.mesh is committed (sha256 8705e5f24f55a4edff8352543258a574274c11e26366c964de18fa904f96f478), so a build does not need Blender"
+    },
+    "note": "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the controller chip), compiled by Scienced, then world.mjs (CERN's screen, the cut, the detection diagram, the x-y screen, the modern panel, the hand from lib/hand.mesh), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes. lib/hand.mesh is bake/hand.py's output from Blender Studio's Human Base Meshes v1.4.1 (CC0; human_base_meshes_bundle.blend, sha256 3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137, a manual input kept at ~/.cache/slidev-visuals/inputs/); two runs of the bake gave the same bytes."
+  },
+  "data": {},
+  "build": {
+    "outputs": {
+      "touch-screen-1.0.0.explainer.json": {
+        "sha256": "36ac7a03c5c31cb000c38f1884395f69d096b5372d8547000eba6819802fb2ce",
+        "size": 26365
+      },
+      "touch-screen-1.0.0.glb": {
+        "sha256": "9f88870b8e97c974898f72beb05b21459ca1df6db98fda568e90c0a5196375a9",
+        "size": 600436
+      },
+      "touch-screen-1.0.0.stats.json": {
+        "sha256": "ed5ba85dca4d6a86af992da647c365202b3d8584f5fe9ae67960d816eb1d7eff",
+        "size": 1419
+      }
+    }
+  },
+  "scienced": {
+    "slug": "touch-screen",
+    "url": "https://scienced.org/@mindaugas/explainers/touch-screen",
+    "published": [
+      {
+        "version": 1,
+        "date": "2026-12-22",
+        "visual": "1.0.0",
+        "route": "manifest + model (authored)",
+        "model_sha256": "9f88870b8e97c974898f72beb05b21459ca1df6db98fda568e90c0a5196375a9",
+        "visibility": "public",
+        "publisher": "the library's session, through the owner's agent token"
+      }
+    ]
+  },
+  "presets": {
+    "overview": {
+      "note": "CERN's touch screen whole: the glass, the tube behind it, the legends",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            -2,
+            -24
+          ],
+          "az": -30,
+          "el": 14,
+          "d": 430
+        },
+        "target": [
+          0,
+          -2,
+          -24
+        ],
+        "fov": 34,
+        "parent": "cern"
+      },
+      "text": {
+        "title": "A screen of buttons the computer can relabel",
+        "body": "In 1973 Frank Beck and Bent Stumpe of CERN described a new device for controlling an accelerator. The Super Proton Synchrotron was to be run from three desks with only a few knobs and switches, so each button had to do many jobs.\n\nTheir touch screen is a sheet of glass in front of a cathode-ray tube. The tube draws boxes with legends in them, and the glass carries a touch button over each box. The copper lines of the buttons are so fine that the screen is, in the report's words, for all practical purposes transparent.",
+        "facts": [
+          {
+            "label": "Report",
+            "value": "CERN 73-6, 24 May 1973"
+          },
+          {
+            "label": "Authors",
+            "value": "F. Beck and B. Stumpe"
+          },
+          {
+            "label": "Built for",
+            "value": "the SPS control room"
+          }
+        ],
+        "show": [
+          "cern",
+          "far",
+          "legends"
+        ],
+        "labels": [
+          {
+            "anchor": "glass",
+            "text": "Glass with touch buttons"
+          },
+          {
+            "anchor": "tube",
+            "text": "Cathode-ray tube"
+          },
+          {
+            "anchor": "legend",
+            "text": "Legend drawn by the tube"
+          }
+        ]
+      }
+    },
+    "relabelled": {
+      "note": "a finger presses a button and every legend changes",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            -4,
+            4,
+            0
+          ],
+          "az": -34,
+          "el": 16,
+          "d": 330
+        },
+        "target": [
+          -4,
+          4,
+          0
+        ],
+        "fov": 34,
+        "parent": "cern"
+      },
+      "text": {
+        "title": "Sixteen buttons, any number of functions",
+        "body": "Touching a button tells the computer which box was chosen, and the computer can then write new legends in all the boxes. A few buttons can step through a very large table of choices this way, and the operator sees only the ones that apply.\n\nA legend is two rows of eight characters. CERN's pilot screen of 1973 had nine working buttons; the layout was planned for sixteen, four by four, which the report says fits a 16-bit minicomputer word, and the SPS consoles had sixteen. The legends in this model are examples, not copied from an SPS console.",
+        "facts": [
+          {
+            "label": "Buttons",
+            "value": "16 (9 on the 1973 pilot)"
+          },
+          {
+            "label": "Legend",
+            "value": "2 rows of 8 characters"
+          },
+          {
+            "label": "Acknowledgement of a touch",
+            "value": "an audible click"
+          }
+        ],
+        "show": [
+          "cern",
+          "far",
+          "legends",
+          "hand_cern"
+        ],
+        "play": [
+          "press_button"
+        ],
+        "labels": [
+          {
+            "anchor": "hero",
+            "text": "Touched button"
+          },
+          {
+            "anchor": "legend",
+            "text": "Legend"
+          }
+        ]
+      }
+    },
+    "a-capacitor": {
+      "note": "the corner of one button: every copper line",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": "$heroCorner",
+          "az": -16,
+          "el": 20,
+          "d": 21
+        },
+        "target": "$heroCorner",
+        "fov": 34,
+        "parent": "cern"
+      },
+      "text": {
+        "title": "Each button is a capacitor",
+        "body": "From close by, the button is copper lines on the glass, each 80 micrometres wide with 80 micrometres between them. Lines from a bar on the left alternate with lines from a bar on the right, so the two sets lie side by side and never touch. Two conductors this close store electric charge between them: together they are a capacitor.\n\nThe copper was put on the glass by ion sputtering, about 10 micrometres in an hour, then etched as a printed circuit is and thinly plated with gold against corrosion. The two sets are coloured differently here; in the screen they are the same metal.",
+        "facts": [
+          {
+            "label": "Line width",
+            "value": "80 µm"
+          },
+          {
+            "label": "Gap between lines",
+            "value": "80 µm"
+          },
+          {
+            "label": "Copper",
+            "value": "≈ 10 µm thick, gold-plated"
+          }
+        ],
+        "show": [
+          "cern",
+          "near",
+          "legends"
+        ],
+        "labels": [
+          {
+            "anchor": "comb_a",
+            "text": "Lines from the left bar"
+          },
+          {
+            "anchor": "bus",
+            "text": "Bar of three lines"
+          },
+          {
+            "anchor": "float",
+            "text": "Unconnected wires"
+          }
+        ]
+      }
+    },
+    "around-the-button": {
+      "note": "the whole button, its leads, the earthed lines round it",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            -25,
+            18,
+            0
+          ],
+          "az": 16,
+          "el": 12,
+          "d": 62
+        },
+        "target": [
+          -25,
+          18,
+          0
+        ],
+        "fov": 34,
+        "parent": "cern"
+      },
+      "text": {
+        "title": "Leads and earthed lines",
+        "body": "Between the buttons the glass carries an earthed pattern of lines, which keeps one button from disturbing its neighbours. Unconnected wires between a button and the earthed lines reduce the capacitance between the two. Every lead that matters is three lines wide with frequent cross-connections, so that one flaw of manufacture does not break a circuit.\n\nA button with its leads has a capacitance of about 200 picofarads. The button's size is measured from the report's enlarged figure. The routing of the leads is this model's: the report shows one button, not the whole sheet.",
+        "facts": [
+          {
+            "label": "Capacitance, with leads",
+            "value": "≈ 200 pF"
+          },
+          {
+            "label": "Button, from the report's figure",
+            "value": "≈ 15 × 16 mm"
+          },
+          {
+            "label": "Lines in this model's button",
+            "value": "100"
+          }
+        ],
+        "show": [
+          "cern",
+          "near",
+          "legends"
+        ],
+        "labels": [
+          {
+            "anchor": "hero",
+            "text": "Touch button"
+          },
+          {
+            "anchor": "comb_b",
+            "text": "Lines from the right bar"
+          },
+          {
+            "anchor": "earth",
+            "text": "Earthed lines"
+          }
+        ]
+      }
+    },
+    "layers": {
+      "note": "the cut through the lines: glass, copper, plastic, the field between neighbours",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            20,
+            600
+          ],
+          "az": -17,
+          "el": 12,
+          "d": 2350
+        },
+        "target": [
+          0,
+          20,
+          600
+        ],
+        "fov": 34,
+        "parent": "section"
+      },
+      "text": {
+        "title": "A cut through the lines",
+        "body": "Cut across, the lines are flat bars of copper lying on the glass, drawn here 400 times life size. Neighbouring bars belong to the two sides of the capacitor, and the electric field runs from one to the next: through the glass below and in an arc through the space above. The arcs are a sketch of the field, not a calculation.\n\nA thin sheet of plastic covers the copper, so that a finger never touches it; in later screens a coat of lacquer did this. The report gives no thickness for the plastic or the glass. Those are this model's.",
+        "facts": [
+          {
+            "label": "Layers, top to bottom",
+            "value": "plastic, copper, glass"
+          },
+          {
+            "label": "Behind the glass",
+            "value": "the cathode-ray tube"
+          }
+        ],
+        "show": [
+          "section"
+        ],
+        "labels": [
+          {
+            "anchor": "sec_line",
+            "text": "Copper line, 0.08 mm wide"
+          },
+          {
+            "anchor": "sec_line_b",
+            "text": "Line of the other set"
+          },
+          {
+            "anchor": "sec_plastic",
+            "text": "Plastic sheet"
+          },
+          {
+            "anchor": "sec_glass",
+            "text": "Glass"
+          },
+          {
+            "anchor": "sec_field",
+            "text": "Electric field"
+          }
+        ]
+      }
+    },
+    "a-finger": {
+      "note": "a piece of fingertip comes down on the plastic; the field reaches it",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            230,
+            600
+          ],
+          "az": 19,
+          "el": 7,
+          "d": 2900
+        },
+        "target": [
+          0,
+          230,
+          600
+        ],
+        "fov": 34,
+        "parent": "section"
+      },
+      "text": {
+        "title": "A finger adds to the capacitance",
+        "body": "A fingertip is a conductor. When it lies on the plastic, the field above the lines ends on the skin, and the capacitance of the button rises by about 10 per cent. In the report's words, each capacitor is so constructed that the proximity of a flat conductor, such as the surface of a finger, increases its capacity by a fairly large factor.\n\nThe leads have capacitance too, but a finger near them changes it very little. The piece of fingertip is drawn at the scale of the lines, with the ridges of the skin.",
+        "facts": [
+          {
+            "label": "Button, with leads",
+            "value": "≈ 200 pF"
+          },
+          {
+            "label": "With a fingertip on it",
+            "value": "≈ 10% more"
+          }
+        ],
+        "show": [
+          "section",
+          "sec_finger"
+        ],
+        "play": [
+          "finger_down"
+        ],
+        "labels": [
+          {
+            "anchor": "sec_skin",
+            "text": "Fingertip"
+          },
+          {
+            "anchor": "sec_ridge",
+            "text": "Ridge of the skin"
+          },
+          {
+            "anchor": "sec_plastic",
+            "text": "Plastic sheet"
+          },
+          {
+            "anchor": "sec_line",
+            "text": "Copper lines"
+          }
+        ]
+      }
+    },
+    "detection": {
+      "note": "the diagram: two waves, the phase between them, the error voltage, the output, the register's bit",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            -0.62,
+            -0.42,
+            0
+          ],
+          "az": -5,
+          "el": 2,
+          "d": 6.1
+        },
+        "target": [
+          -0.62,
+          -0.42,
+          0
+        ],
+        "fov": 34,
+        "parent": "detect"
+      },
+      "text": {
+        "title": "Detecting the change",
+        "body": "A change of about 10 per cent has to be told from electrical noise. Bridge and resonant circuits were judged too easily upset by voltage spikes and drift. Each button got a phase-locked loop instead, then newly available as a single chip: an oscillator held at the frequency of a shared reference, 120 kHz. A touch changes the button's capacitance and shifts the phase of its oscillator, while the frequency stays locked. The loop's error voltage follows the phase, a comparator checks it against a reference voltage, and the output sets a bit in a register that the computer reads. The waves are drawn far slower than they are.",
+        "facts": [
+          {
+            "label": "Reference oscillator",
+            "value": "120 kHz"
+          },
+          {
+            "label": "Phase-locked loop",
+            "value": "Signetics NE565, one a button"
+          },
+          {
+            "label": "Comparator",
+            "value": "National LM311"
+          },
+          {
+            "label": "Rejection of amplitude transients",
+            "value": "better than 40 dB"
+          }
+        ],
+        "show": [
+          "detect"
+        ],
+        "play": [
+          "touch_detected"
+        ],
+        "labels": [
+          {
+            "anchor": "det_button",
+            "text": "Touch button"
+          },
+          {
+            "anchor": "det_ref",
+            "text": "Reference oscillator"
+          },
+          {
+            "anchor": "det_btn",
+            "text": "The button's oscillator"
+          },
+          {
+            "anchor": "det_phase",
+            "text": "Phase difference"
+          },
+          {
+            "anchor": "det_error",
+            "text": "Error voltage"
+          },
+          {
+            "anchor": "det_threshold",
+            "text": "Reference voltage"
+          },
+          {
+            "anchor": "det_out",
+            "text": "Output"
+          },
+          {
+            "anchor": "det_bit",
+            "text": "This button's bit"
+          }
+        ]
+      }
+    },
+    "sps-1976": {
+      "note": "three screens side by side: the SPS control room had three consoles",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            -4,
+            -30
+          ],
+          "az": 14,
+          "el": 12,
+          "d": 900
+        },
+        "target": [
+          0,
+          -4,
+          -30
+        ],
+        "fov": 34,
+        "parent": "cern"
+      },
+      "text": {
+        "title": "Three consoles, from 1976",
+        "body": "Stumpe proposed the screen in a note of 11 March 1972, at Frank Beck's request. The 1973 report describes a nine-button pilot. The SPS was commissioned from its control room in 1976, and each of its three consoles had a touch screen, a tracker ball, a knob and a keyboard. They stayed in use for more than twenty years.\n\nTouch screens were not new. E. A. Johnson of the Royal Radar Establishment published a touch display in 1965 and patented one that can sense the operator's capacitance, and the 1973 report cites two others. CERN Courier calls the SPS screens apparently the first application of the capacitive touch screen.",
+        "facts": [
+          {
+            "label": "Proposal",
+            "value": "11 March 1972"
+          },
+          {
+            "label": "Report and nine-button pilot",
+            "value": "May 1973"
+          },
+          {
+            "label": "SPS control room",
+            "value": "1976, three consoles"
+          },
+          {
+            "label": "In use",
+            "value": "more than 20 years"
+          }
+        ],
+        "show": [
+          "cern",
+          "far",
+          "legends",
+          "consoles"
+        ],
+        "labels": [
+          {
+            "anchor": "console_l",
+            "text": "Console"
+          },
+          {
+            "anchor": "console_m",
+            "text": "Console"
+          },
+          {
+            "anchor": "console_r",
+            "text": "Console"
+          }
+        ]
+      }
+    },
+    "x-y-1977": {
+      "note": "the 1977 proposal: two planes of lines, the lines a finger activates, the point",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            8,
+            -4,
+            0
+          ],
+          "az": -26,
+          "el": 18,
+          "d": 300
+        },
+        "target": [
+          8,
+          -4,
+          0
+        ],
+        "fov": 34,
+        "parent": "xy"
+      },
+      "text": {
+        "title": "1977: lines in two directions",
+        "body": "Sixteen fixed buttons need sixteen detectors and fit one layout of legends. On 16 March 1977 Stumpe proposed a screen with no fixed buttons: two planes of fine lines on glass, one running each way, insulated from each other. The touch-sensitive lines of a plane lie 1.92 mm apart, and each ends in a small detector of its own on the border.\n\nA finger activates several lines of each plane. A microprocessor reading them could find what the note calls the gravity point of the touch, finer than the spacing of the lines. Any display could lie underneath. It was a proposal; printing trials followed in 1978.",
+        "facts": [
+          {
+            "label": "Proposal",
+            "value": "16 March 1977"
+          },
+          {
+            "label": "Between touch lines",
+            "value": "1.92 mm"
+          },
+          {
+            "label": "Lines in a plane",
+            "value": "up to about 100"
+          },
+          {
+            "label": "Lines in this model",
+            "value": "62 and 50"
+          }
+        ],
+        "show": [
+          "xy"
+        ],
+        "play": [
+          "xy_touches"
+        ],
+        "labels": [
+          {
+            "anchor": "xy_x",
+            "text": "Lines of one plane"
+          },
+          {
+            "anchor": "xy_y",
+            "text": "Lines of the other plane"
+          },
+          {
+            "anchor": "xy_det",
+            "text": "A detector for each line"
+          },
+          {
+            "anchor": "xy_point",
+            "text": "Gravity point"
+          }
+        ]
+      }
+    },
+    "rows-and-columns": {
+      "note": "the modern panel: cover glass, columns, rows",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            -5,
+            0
+          ],
+          "az": -30,
+          "el": 18,
+          "d": 175
+        },
+        "target": [
+          0,
+          -5,
+          0
+        ],
+        "fov": 34,
+        "parent": "modern"
+      },
+      "text": {
+        "title": "A phone panel: rows and columns",
+        "body": "A phone's screen also senses a finger by capacitance, in another layout. Transparent conductors, usually indium tin oxide, are laid as rows in one layer and columns in another, under a sheet of glass. Each place where a column crosses a row is a small capacitor.\n\nThis panel has the layout that Barrett and Omote give for the first iPhone: ten columns 1 mm wide and 5 mm apart, over fifteen rows 5 mm high. Unconnected strips fill the space between the columns so that the pattern looks even. The thicknesses of the layers are this model's, and the conductors are drawn easier to see than they are.",
+        "facts": [
+          {
+            "label": "Columns and rows",
+            "value": "10 and 15"
+          },
+          {
+            "label": "Crossings",
+            "value": "150"
+          },
+          {
+            "label": "Conductor",
+            "value": "indium tin oxide (ITO)"
+          }
+        ],
+        "show": [
+          "modern",
+          "controller"
+        ],
+        "labels": [
+          {
+            "anchor": "m_cover",
+            "text": "Glass"
+          },
+          {
+            "anchor": "m_controller",
+            "text": "Controller"
+          },
+          {
+            "anchor": "m_column",
+            "text": "Column, 1 mm wide"
+          },
+          {
+            "anchor": "m_row",
+            "text": "Row, 5 mm high"
+          },
+          {
+            "anchor": "m_float",
+            "text": "Unconnected strip"
+          }
+        ]
+      }
+    },
+    "the-scan": {
+      "note": "one row driven at a time, the field at its ten crossings, the columns read",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            -3,
+            0
+          ],
+          "az": 32,
+          "el": 34,
+          "d": 150
+        },
+        "target": [
+          0,
+          -3,
+          0
+        ],
+        "fov": 34,
+        "parent": "modern"
+      },
+      "text": {
+        "title": "Reading every crossing",
+        "body": "The controller puts a signal on one line and measures how much of it arrives on each line that crosses it. Here a row is driven and the ten columns are read; then the next row is driven. How much arrives depends on the capacitance at that crossing, called the mutual capacitance. Part of the field that carries it leaves the glass on its way from row to column.\n\nIn 2010 controllers scanned a whole panel about 20 to 200 times a second; the scan is drawn far slower here. The changes to be sensed are as small as a few femtofarads.",
+        "facts": [
+          {
+            "label": "Scans a second (2010)",
+            "value": "about 20–200"
+          },
+          {
+            "label": "Smallest change sensed",
+            "value": "a few femtofarads"
+          },
+          {
+            "label": "One crossing, a patent's example",
+            "value": "0.75 pF"
+          }
+        ],
+        "show": [
+          "modern",
+          "controller",
+          "scan"
+        ],
+        "play": [
+          "scan_rows"
+        ],
+        "labels": [
+          {
+            "anchor": "scan_row",
+            "text": "Driven row"
+          },
+          {
+            "anchor": "scan_field",
+            "text": "Field at a crossing"
+          },
+          {
+            "anchor": "scan_read",
+            "text": "Columns read"
+          }
+        ]
+      }
+    },
+    "finger-takes-field": {
+      "note": "a finger comes down: the field under it shrinks",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": "$touch",
+          "az": -46,
+          "el": 27,
+          "d": 56
+        },
+        "target": "$touch",
+        "fov": 34,
+        "parent": "modern"
+      },
+      "text": {
+        "title": "A finger takes some of the field",
+        "body": "A finger on the glass is a conductor coupled, through the body, to ground. Field lines that left the glass on their way from row to column end on the finger instead, and less signal arrives at the column: the mutual capacitance of the crossings under the finger falls.\n\nThis is the reverse of the 1973 button, whose capacitance rose when a finger came near. In both, the electronics look for a change in a capacitance through an insulating sheet, and no part has to move.",
+        "facts": [
+          {
+            "label": "1973 button, finger on it",
+            "value": "capacitance rises ≈ 10%"
+          },
+          {
+            "label": "Crossing of a phone panel, finger on it",
+            "value": "mutual capacitance falls"
+          }
+        ],
+        "show": [
+          "modern",
+          "controller",
+          "field",
+          "m_hand"
+        ],
+        "play": [
+          "finger_takes_field"
+        ],
+        "labels": [
+          {
+            "anchor": "m_field",
+            "text": "Field at a crossing"
+          },
+          {
+            "anchor": "m_weak",
+            "text": "Less field here"
+          }
+        ]
+      }
+    },
+    "the-point": {
+      "note": "the change at each crossing as squares; the finger slides and the worked-out point follows",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            2,
+            -6,
+            0
+          ],
+          "az": -22,
+          "el": 24,
+          "d": 185
+        },
+        "target": [
+          2,
+          -6,
+          0
+        ],
+        "fov": 34,
+        "parent": "modern"
+      },
+      "text": {
+        "title": "From crossings to a point",
+        "body": "The crossings are 5 mm apart, and a finger changes several neighbouring ones at once. The squares show the size of the change at each crossing in this model. From these values the controller interpolates the place of the touch; in 2010 the resolution was usually at least 1024 steps each way across the screen.\n\nStumpe's note of 1977 asked the same of a microprocessor: to find the gravity point of the lines a finger activates.",
+        "facts": [
+          {
+            "label": "Between crossings",
+            "value": "5 mm"
+          },
+          {
+            "label": "Resolution",
+            "value": "usually at least 1024 × 1024 (2010)"
+          }
+        ],
+        "show": [
+          "modern",
+          "controller",
+          "m_hand",
+          "heat"
+        ],
+        "play": [
+          "finger_slides"
+        ],
+        "labels": [
+          {
+            "anchor": "signal",
+            "text": "Change at a crossing"
+          },
+          {
+            "anchor": "point",
+            "text": "Worked-out position"
+          }
+        ]
+      }
+    },
+    "two-fingers": {
+      "note": "two hands, two patches of signal, two points, and the two ghost points",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            6,
+            0
+          ],
+          "az": 0,
+          "el": 22,
+          "d": 300
+        },
+        "target": [
+          0,
+          6,
+          0
+        ],
+        "fov": 26,
+        "parent": "modern"
+      },
+      "text": {
+        "title": "Two fingers",
+        "body": "Because each crossing is measured on its own, two fingers give two separate patches of signal and the controller reports two points. Barrett and Omote write that this kind of screen allows an unlimited number of unambiguous touches.\n\nA two-layer screen that measures whole rows and whole columns, not crossings, learns only which two columns and which two rows were touched. Those cross at four places, and it cannot tell the two real touches from the other two. The rings mark those two other places.",
+        "facts": [
+          {
+            "label": "Measured",
+            "value": "each crossing on its own"
+          },
+          {
+            "label": "Rows and columns only",
+            "value": "2 touches, 4 candidates"
+          }
+        ],
+        "show": [
+          "modern",
+          "controller",
+          "two"
+        ],
+        "labels": [
+          {
+            "anchor": "two_a",
+            "text": "Touch"
+          },
+          {
+            "anchor": "two_b",
+            "text": "Touch"
+          },
+          {
+            "anchor": "ghost_a",
+            "text": "No finger here"
+          },
+          {
+            "anchor": "ghost_b",
+            "text": "No finger here"
+          }
+        ]
+      }
+    },
+    "then-and-now": {
+      "note": "CERN's screen and the phone-size panel side by side, at the same scale",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            112,
+            -4,
+            -10
+          ],
+          "az": -18,
+          "el": 14,
+          "d": 570
+        },
+        "target": [
+          112,
+          -4,
+          -10
+        ],
+        "fov": 34,
+        "parent": "cern"
+      },
+      "text": {
+        "title": "CERN's screen and a phone panel, at the same scale",
+        "body": "Both screens are drawn at the same scale. The CERN screen has sixteen fixed capacitors of copper lines, each with a detector of its own. The phone-size panel has 150 crossings of transparent conductors, read one after another by a single controller. In both, a finger is found by the change it makes in a capacitance, with no moving parts.\n\nBy 1977, CERN Courier writes, the screen was on sale; the Danish firms Ferroperm (the glass screens) and NESELCO (the electronic modules) took part in making it. Stumpe's note of that year also suggested a pocket-size terminal with a display, a touch screen and a microprocessor in one unit.",
+        "facts": [
+          {
+            "label": "CERN screen",
+            "value": "16 buttons, 16 detectors"
+          },
+          {
+            "label": "Phone-size panel",
+            "value": "150 crossings, 1 controller"
+          },
+          {
+            "label": "CERN screen on sale",
+            "value": "by 1977"
+          }
+        ],
+        "show": [
+          "cern",
+          "far",
+          "legends",
+          "modern",
+          "controller",
+          "field"
+        ],
+        "labels": [
+          {
+            "anchor": "glass",
+            "text": "CERN screen, 16 buttons"
+          },
+          {
+            "anchor": "m_panel",
+            "text": "Phone-size panel"
+          }
+        ]
+      }
+    }
+  },
+  "goldens": [
+    "overview",
+    "a-capacitor",
+    "a-finger",
+    "detection",
+    "x-y-1977",
+    "finger-takes-field"
+  ],
+  "budget": {
+    "parts": 1,
+    "motions": 0,
+    "triangles": 149880,
+    "bytes": 600436,
+    "nodes": 267,
+    "meshNodes": 155,
+    "instances": 283,
+    "textures": 0,
+    "trianglesPerStep": [
+      360,
+      38359
+    ],
+    "notes": "One button's 100 lines, its leads and the earthed lines round it are drawn one by one; the other fifteen buttons are tinted pads. The field arcs of the modern panel are instances of two meshes (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 4–42 ms a frame on the dark theme."
+  },
+  "usedBy": [
+    {
+      "talk": "scienced.org",
+      "how": "published explainer, v1, public",
+      "pin": "visual 1.0.0"
+    }
+  ]
+}
