@@ -7,6 +7,8 @@ dist/
 dist-file/
 node_modules/
 __pycache__/
+# a worktree's own virtualenv (pip install -e '.[r2,test]')
+.venv/
 *.egg-info/
 # agent worktrees are checkouts of this repo, not part of it
 .claude/worktrees/

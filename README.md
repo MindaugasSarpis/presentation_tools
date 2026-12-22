@@ -414,7 +414,7 @@ release asset's version, so a re-run reads only what changed. A track that
 measures `-inf` LUFS is reported as silent (use the `silent-loop` profile),
 not as a loudness miss.
 
-`check`, `preflight`, `frames`, `doctor` and `pptx` take `--json`: one JSON object on
+`check`, `preflight`, `frames`, `doctor`, `pptx` and `r2-check` take `--json`: one JSON object on
 stdout, the usual text on stderr. Exit codes: 0 when all is well, 1 when
 problems were found, 2 for usage and setup errors (a bad flag, no
 `videos.toml`, a missing tool). `slidev-videos --version` prints the installed
@@ -439,6 +439,39 @@ nothing (a dry run does not create a missing release either):
     slidev-videos publish --prune --dry-run
     slidev-videos publish --prune --yes
     pnpm videos:publish -- --prune --yes   # through a talk's pnpm script
+
+## R2 target
+
+A second home for the published files: a Cloudflare R2 bucket, over the S3
+API (`src/slidev_videos/r2.py`). Needs boto3: `pip install 'slidev-videos[r2]'`.
+
+    slidev-videos r2-publish                   # dry run: key, size and content type of each upload
+    slidev-videos r2-publish --yes             # upload the local web files (public/videos/)
+    slidev-videos r2-publish --from-release    # take the bytes from the talk's GitHub release (dry run; add --yes)
+    slidev-videos r2-publish --yes --only a.mp4
+    slidev-videos r2-check                     # per name: same / different / missing on R2, and objects the manifest does not list
+
+The object key is `<repo name>/<release tag>/<file name>`, the release
+download URL without the owner: `https://github.com/<owner>/<repo>/releases/download/<tag>/<name>`
+becomes `<cdn base>/<repo>/<tag>/<name>`. Objects are uploaded with
+`Cache-Control: public, max-age=31536000, immutable`, a content type from the
+extension and the file's SHA-256 in the metadata `sha256`. A name never
+changes content: a file whose name is already on R2 with other bytes is
+refused (encode it under a new name, e.g. `clip2.mp4`); an unchanged one is
+skipped. Nothing overwrites, nothing deletes. `r2-check` exits 1 when a file
+is missing or differs.
+
+Configuration, in `[defaults]` of the videos.toml chain (the environment wins):
+
+    r2_bucket   = "..."    # or R2_BUCKET
+    r2_endpoint = "https://<account id>.r2.cloudflarestorage.com"   # or R2_ENDPOINT
+    cdn_base    = "https://..."   # the public URL in front of the bucket; read by the players, not by the CLI
+
+Credentials never go in a repository. They come from the environment
+(`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) or a `KEY=VALUE` file:
+`R2_CREDENTIALS_FILE`, by default `~/.config/slidev-videos/r2.env`, mode 600.
+A file others can read, or one inside the project's git work tree, is
+refused. The commands print which source they used, never the values.
 
 ## Render queue
 

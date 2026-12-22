@@ -35,8 +35,10 @@ Subcommands:
     venue          one-shot offline bundle: pull -> preflight -> build:portable -> zip
     doctor         CLI install, the ffmpeg in use, gh, rclone, the deck's addon versions
     contact-sheet  one PNG of a clip's frames, to judge candidate footage
+    r2-publish     upload web files to Cloudflare R2 (dry run unless --yes; r2.py)
+    r2-check       compare the manifest's files with R2: same/different/missing
 
-check, preflight, frames and doctor take --json (one object on stdout).
+check, preflight, frames, doctor and r2-check take --json (one object on stdout).
 Exit codes: 0 ok, 1 problems found, 2 usage or setup error.
 """
 from __future__ import annotations
@@ -846,7 +848,8 @@ def _remote_assets(tag: str, repo: str | None = None) -> dict[str, dict] | None:
         return {
             a["name"]: {"size": a.get("size", -1), "url": a.get("url", ""),
                         "version": f"{a.get('id', '')}@{a.get('updatedAt', '')}",
-                        "updated": a.get("updatedAt", "")}
+                        "updated": a.get("updatedAt", ""),
+                        "digest": a.get("digest") or ""}
             for a in json.loads(listing.stdout).get("assets", [])
         }
     except (ValueError, KeyError):
@@ -3262,7 +3265,7 @@ def cmd_build(args: argparse.Namespace) -> int:
 
 
 # Commands that answer `--json` with one object on stdout (text goes to stderr).
-JSON_COMMANDS = ("check", "preflight", "frames", "doctor", "pptx")
+JSON_COMMANDS = ("check", "preflight", "frames", "doctor", "pptx", "r2-check")
 # Commands that run without a videos.toml.
 PROJECTLESS = ("doctor", "contact-sheet", "pptx")
 
@@ -3445,6 +3448,9 @@ def main(argv: list[str] | None = None) -> int:
 
     from . import pptx as _pptx
     _pptx.add_parser(sub, parents=[common])
+
+    from . import r2 as _r2
+    _r2.add_parsers(sub, parents=[common])
 
     p_clean = add("clean", help="delete local video files that are verified recoverable (dry-run by default)")
     p_clean.add_argument("--yes", action="store_true", help="actually delete (default is a dry run)")

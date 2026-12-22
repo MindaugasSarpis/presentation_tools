@@ -20,7 +20,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: .github/ci/apt-sources.sh
       - run: .github/ci/apt-install.sh ffmpeg   # the frames tests cut real strips
-      - run: pip install -e . pytest
+      - run: pip install -e '.[r2,test]'   # boto3 + moto: tests/test_r2.py runs against a local S3 server
       - run: python -m pytest tests -q
   addon:
     runs-on: ubuntu-24.04
