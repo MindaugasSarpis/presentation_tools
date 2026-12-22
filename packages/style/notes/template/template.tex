@@ -27,7 +27,7 @@
 \allowdisplaybreaks[1]
 \renewcommand{\topfraction}{.9}\renewcommand{\bottomfraction}{.7}\renewcommand{\textfraction}{.08}\renewcommand{\floatpagefraction}{.85}
 \bibliographystyle{unsrtnat}
-\providecommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\providecommand{\doi}[1]{\href{https://doi.org/#1}{doi:\detokenize{#1}}}
 % The same space around every equation, also after a short line of text.
 \AtBeginDocument{\setlength{\abovedisplayskip}{.75em plus .2em minus .25em}\setlength{\belowdisplayskip}{\abovedisplayskip}%
   \setlength{\abovedisplayshortskip}{\abovedisplayskip}\setlength{\belowdisplayshortskip}{\belowdisplayskip}}
