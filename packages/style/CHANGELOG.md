@@ -6,6 +6,7 @@
   in normal vision, 19, 14 and 22 for a reader without the red, green or blue cones, instead of 13, 12 and 12. In greyscale `c5` is much
   darker than `c1` (lightness 18 and 37).
 - New tokens for the notes on the web: `--notes-dim` (secondary text) and `--notes-on` (the ground of a chosen entry).
+- Slides: text stays as typed. "(C)" no longer becomes a copyright sign, nor "(R)", "(TM)", "+-" and "--" other signs; type a dash as –.
 
 ## 0.1.0
 

@@ -32,3 +32,9 @@ layout: cover
 <NoteEq id="eq-none" />
 
 <NoteFig id="fig-a" />
+
+---
+
+## Problem 2 (C)
+
+Parts (c), (r), (R), (tm) and (p), 3 +- 1, 2 -- 4, "quoted".
