@@ -10,7 +10,7 @@ importers:
     devDependencies:
       '@slidev/cli':
         specifier: ^52.1.0
-        version: 52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
+        version: 52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
       '@slidev/theme-default':
         specifier: 0.25.0
         version: 0.25.0
@@ -35,7 +35,7 @@ importers:
     devDependencies:
       '@slidev/cli':
         specifier: ^52.1.0
-        version: 52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
+        version: 52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
       '@slidev/theme-default':
         specifier: 0.25.0
         version: 0.25.0
@@ -57,7 +57,7 @@ importers:
     devDependencies:
       '@slidev/cli':
         specifier: ^52.1.0
-        version: 52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
+        version: 52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
       '@slidev/theme-default':
         specifier: 0.25.0
         version: 0.25.0
@@ -76,9 +76,6 @@ importers:
       '@fontsource/space-mono':
         specifier: ^5.3.1
         version: 5.3.1
-      '@slidev/client':
-        specifier: '>=52'
-        version: 52.19.1(@modelcontextprotocol/server@2.0.0)(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(lightningcss@1.33.0)(oxc-parser@0.131.0)(rolldown@1.2.6)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0))
       codemirror-theme-vars:
         specifier: ^0.1.2
         version: 0.1.2
@@ -106,7 +103,7 @@ importers:
     devDependencies:
       '@slidev/cli':
         specifier: ^52.1.0
-        version: 52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
+        version: 52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)
       '@slidev/theme-default':
         specifier: 0.25.0
         version: 0.25.0
@@ -3668,7 +3665,7 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.0.2': {}
 
-  '@slidev/cli@52.19.1(@nuxt/kit@3.21.11)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)':
+  '@slidev/cli@52.19.1(@nuxt/kit@3.21.11)(@oxc-project/types@0.147.0)(@types/markdown-it@14.2.0)(@types/node@22.20.1)(@vitejs/devtools-kit@0.4.12(@modelcontextprotocol/server@2.0.0)(cac@7.0.0)(srvx@0.12.7)(vite@8.2.2(@types/node@22.20.1)(jiti@2.7.0)(yaml@2.9.0)))(@vue/compiler-sfc@3.5.42)(cac@7.0.0)(hono@4.13.5)(lightningcss@1.33.0)(markdown-it@14.3.1)(oxc-parser@0.131.0)(playwright-chromium@1.59.1)(postcss@8.5.26)(rolldown@1.2.6)(srvx@0.12.7)':
     dependencies:
       '@antfu/ni': 30.5.0
       '@antfu/utils': 9.3.0

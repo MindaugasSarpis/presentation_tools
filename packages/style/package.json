@@ -9,7 +9,13 @@
     "directory": "packages/style"
   },
   "license": "MIT",
-  "keywords": ["design-tokens", "slidev-theme", "myst", "latex", "matplotlib"],
+  "keywords": [
+    "design-tokens",
+    "slidev-theme",
+    "myst",
+    "latex",
+    "matplotlib"
+  ],
   "exports": {
     "./tokens.json": "./tokens.json",
     "./palette": "./palette/palette.js",
@@ -19,8 +25,22 @@
     "./mpl/*": "./mpl/*",
     "./package.json": "./package.json"
   },
-  "bin": { "presentation-style": "bin/style.mjs" },
-  "files": ["bin", "gen", "lint", "docs", "mpl", "notes", "palette", "slidev", "tokens.json", "README.md", "CHANGELOG.md"],
+  "bin": {
+    "presentation-style": "bin/style.mjs"
+  },
+  "files": [
+    "bin",
+    "gen",
+    "lint",
+    "docs",
+    "mpl",
+    "notes",
+    "palette",
+    "slidev",
+    "tokens.json",
+    "README.md",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "build": "node bin/style.mjs build",
     "test": "node --test \"test/*.test.mjs\""
@@ -32,6 +52,12 @@
     "katex": "^0.19.1",
     "prism-theme-vars": "^0.2.5"
   },
-  "peerDependencies": { "@slidev/client": ">=52", "vue": "^3.5.0" },
-  "peerDependenciesMeta": { "@slidev/client": { "optional": true }, "vue": { "optional": true } }
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  }
 }
