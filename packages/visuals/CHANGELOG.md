@@ -11,6 +11,8 @@ Scienced explainers in dark mode, as isolated objects (the owner, 22 Dec 2026: i
 - `timepix-chip` 1.1.0: black backdrop, no floor, no stand or plinth. Scienced: [@mindaugas/explainers/timepix-chip](https://scienced.org/@mindaugas/explainers/timepix-chip) v1, its first publication.
 - `lhcb-mesh` 1.1.0: the black backdrop (`build_mesh.py` adds `stage_look`); the geometry is 1.0.0's.
 - Each of the five: two builds give the pinned bytes, the gate passes, Scienced's `check.sh` passes, new goldens, a phone-size proxy bench (SwiftShader, 390×844) in its CHANGELOG. `test/scienced-bare.test.mjs` and `test/scienced-draft.test.mjs` compare the 1.1.0 drafts with 1.0.0's value for value but for the parts each took out or changed.
+- (review before the tag) `touch-screen/facts.md` corrected: the CERN sheet's drawn size and button spacing are the model's own; Barrett & Omote do use "ghost points" and give cover-lens thicknesses; the Bulletin's 1973 to 2008 beside the Courier's 2006. `timepix-chip/PLAN.md` says it is published. `test/scienced-bare.test.mjs` builds `touch-screen` from its spec and compares the pins. No built byte changed.
+- Known, for the next version: `scienced.stage.exposure` without `toneMapping` is dropped without a message; `scienced.stage` on a spec of the merged route is refused only at `export`, not at `compile`; `touch-screen`'s own list is in its CHANGELOG.
 
 ## 0.12.0 (2026-12-21)
 

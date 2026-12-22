@@ -55,6 +55,7 @@ Sources, short names used below:
    - The thicknesses of the layers of the modern panel, and how visible its conductors are drawn.
    - The 4 × 4 layout of the CERN screen, with one button's pattern drawn in full and the routing of the leads between buttons. The button's pattern follows the drawing of one button in CERN 73-6, Fig. 1a ("Area around one touch-button (enlargement about six times)"); the report does not show the whole sheet.
    - The button's size (about 15 × 16 mm) and the number of lines in it, measured on Fig. 1a. The enlargement is given only as "about six times".
+   - The size of the CERN sheet of glass as drawn (230 × 180 mm) and the spacing of its buttons (50 mm across, 38 mm down). No source read gives the sheet's size or the buttons' spacing; they are chosen so that sixteen buttons of the measured size, with their legends, fill a sheet of that shape. So in then-and-now, "at the same scale" holds for the button and the phone panel's rows and columns, which have sourced sizes; the CERN sheet's outline beside the phone panel is the model's.
    - The fingertip's skin ridges, the hand, the field lines in the cut (a sketch, not a calculation), and the speed of the waves and of the scan, drawn far slower than they are.
    - The number of lines drawn in the x-y screen (62 and 50).
    - The size and place of the modern panel's controller chip.
@@ -185,10 +186,11 @@ Sources, short names used below:
     quote: "In 1975 the control system was assembled from its component parts into a working whole. In 1976 it was used to commission the accelerator"
     quote: "each of its three control consoles is only a peripheral of a computer" / "Each console has only a few standard devices such as the touch panel, knob, track-ball, keyboard, and colour display."
 
-33. The screens stayed in use for more than 20 years. (Secondary sources, which disagree on the end date; the Courier gives 2006 and "a lifetime of 30 years" for some screens.)
+33. The screens stayed in use for more than 20 years. (Secondary sources, which disagree on the end date: the Courier gives 2006 and "a lifetime of 30 years" for some screens, the Bulletin 2008.)
     source: CERN Bulletin 2010, quoting Stumpe, https://repository.cern/records/xrg56-9ha60
     quote: "The ones we developed remained in operation for more than 20 years!"
     also: CERN Courier 2010: "Some of these screens continued to operate until the new CERN Control Centre took over operations in 2006 – a lifetime of 30 years."
+    also: CERN Bulletin 2010: "The SPS touch-screens originally developed by Bent Stumpe were in operation from 1973 until the new LHC Control Room was installed in 2008."
 
 34. Johnson's 1965 touch display and capacitive patent, the two earlier screens cited in CERN 73-6, and the Courier's "apparently the first application": see 1-3.
 
@@ -318,5 +320,9 @@ Sources, short names used below:
 
 - How a finger raises the 1973 button's capacitance beyond the field ending on the skin: CERN 73-6 says only that "the proximity of a flat conductor, such as the surface of a finger, increases its capacity by a fairly large factor". The cut's field arcs are a sketch (the text says so).
 - The width of a fingertip against the 5 mm between crossings, and how the change is spread over the crossings under it: the squares are the model's.
-- The term "ghost points" for the two places that are not touches: Barrett & Omote's quoted text says "four reported touch points".
-- "Cover glass" for the phone panel's top layer: the sources say "a sheet of glass" and "a top layer of glass". The model draws two sheets; the text says "a sheet of glass".
+- The size of the CERN sheet and the spacing of its buttons (item 6): the text does not say they are the model's. A sentence for the text's next version, in then-and-now: "The size of the CERN sheet and the spacing of its buttons are this model's; the report gives the pattern of one button."
+
+## Wording the text chose, though a source has the term
+
+- "Ghost points" for the two places that are not touches. Barrett & Omote use the term: the caption of Fig. 2 (p. 17), "a pair of "ghost points" are created because the controller only knows that two columns and two rows have been touched", and Table 1 (p. 18), the row "Ghost points". Their running text says "four reported touch points" (item 57). The explainer's labels say "No finger here".
+- "Cover lens" for the phone panel's top layer. Barrett & Omote, p. 19: "Mobile-phone touch screens typically use a plastic or glass "cover lens" that is laminated to the touch screen" and "A glass cover lens is typically 0.55, 0.75, or 1.1 mm thick for mobile devices". The model draws two sheets and its thicknesses are its own (item 6); the text says "a sheet of glass".

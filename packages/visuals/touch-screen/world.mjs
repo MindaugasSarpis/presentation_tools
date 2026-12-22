@@ -18,10 +18,11 @@
 //
 // The panels stand upright and are looked at from a little above.
 //
-// What is drawn as it is: sizes of the glass sheets, the buttons, the lines (width, spacing, count), the hand, the
-// modern panel's rows and columns. What is this model's own, and said to be in the text: the legends (examples), the
-// routing of the leads, the thickness of the glass and of the plastic sheet, every field line (a symbol: a few arcs
-// where the field is), the waves' shapes and the time everything takes.
+// What is drawn from a source: the button and its lines (width, spacing, count: measured on CERN 73-6, Fig. 1a), the
+// hand, the modern panel's rows and columns. What is this model's own (facts.md, item 6): the size of the CERN sheet
+// of glass and the spacing of its buttons, the legends (examples), the routing of the leads, the thickness of the
+// glass and of the plastic sheet, every field line (a symbol: a few arcs where the field is), the waves' shapes and
+// the time everything takes. The text says so of the legends, the field lines and the speeds.
 //
 // Light. Scienced's stage has no bloom and no additive blending, so everything that glows is unlit, some of it alpha
 // blended. Nothing casts a shadow (`castShadow: false`): the stage's shadow map is too coarse for lines 0.8 mm wide.

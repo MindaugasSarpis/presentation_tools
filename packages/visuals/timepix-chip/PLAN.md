@@ -6,8 +6,9 @@
 
 The owner, 14 Dec 2026: "I want pet scan, timepix, bubble chamber (extended and with text) pushed to scienced
 as v1"; on PET: "I like that schematic very high fidelity pet scan explainer. Should definitely live in
-scienced as a 'zoom in'". Timepix follows PET's pattern (`../pet-scanner/PLAN.md`). It is built and checked
-here and **not published**: publishing waits for the owner's word.
+scienced as a 'zoom in'". Timepix follows PET's pattern (`../pet-scanner/PLAN.md`). It was built and checked
+here and held back until the owner's word; on 22 Dec 2026 it was published as version 1, from 1.1.0
+(https://scienced.org/@mindaugas/explainers/timepix-chip).
 
 ## One world, two models
 

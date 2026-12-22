@@ -288,6 +288,28 @@ for (const [id, u] of Object.entries(UNITS)) {
   })
 }
 
+// touch-screen (1.0.0, new on 22 Dec 2026): no earlier draft to compare with; its build is the pinned bytes, and the
+// model published as version 1
+test('touch-screen: a kind-scienced unit from its spec (one draft part, one escape); the spec route gives the pinned files, the model published as version 1', { skip: NO_BUILD }, async () => {
+  const dir = join(ROOT, 'touch-screen')
+  const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === 'touch-screen')
+  assert.equal(v.spec, 'scene.yaml')
+  assert.deepEqual(problems(v), [])
+  assert.deepEqual(v.bake.cmd, ['node', '{dir}/../lib/engine/targets/scienced.mjs', '{dir}', '{outdir}'])
+  assert.deepEqual(Object.keys(v.build.outputs), ['explainer.json', 'glb', 'stats.json'].map((f) => `touch-screen-${v.version}.${f}`))
+  const res = compileScene(dir)
+  assert.deepEqual(res.scene.parts.filter((p) => p.form === 'gltf-builder').map((p) => [p.id, p.module]), [['world', 'world.mjs']], 'one escape: world.mjs')
+  const pin = (f) => v.build.outputs[`touch-screen-${v.version}.${f}`].sha256
+  const b = await buildBare(dir)
+  assert.equal(sha(b.glb), pin('glb'))
+  assert.equal(sha(b.explainer), pin('explainer.json'))
+  assert.equal(sha(b.stats), pin('stats.json'))
+  assert.deepEqual(readGlb(b.glb).json.nodes.find((n) => n.name === STAGE_NODE).extras, { stageBackground: '#050507', fog: false })
+  // the hand's mesh is the committed bake's (bake/hand.py; the spec's bake.tools names its sha256)
+  assert.match(v.bake.tools.blender, new RegExp(sha(readFileSync(join(dir, 'lib', 'hand.mesh')))))
+  assert.deepEqual(v.scienced.published.map((x) => [x.version, x.visual, x.model_sha256]), [[1, '1.0.0', sha(b.glb)]])
+})
+
 test('timepix-chip: the counter reads the draft\'s pulse and clock (params.info, 1.0.0\'s draft.info.json)', () => {
   const info = JSON.parse(readFileSync(join(ROOT, '..', '..', 'scienced', 'timepix-chip', 'draft.info.json'), 'utf8'))
   const res = compileScene(join(ROOT, 'timepix-chip'))
