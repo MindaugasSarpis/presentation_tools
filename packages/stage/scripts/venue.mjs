@@ -2,7 +2,10 @@
 // headless against the built venue deck (example/venue.md, `pnpm stage:build:venue`)
 // on the browser and WebGL backend the tools get (bin/lib/chromium.mjs).
 //
-//   node scripts/venue.mjs [--only NAME]... [--browser chromium|webkit]     (--only is repeatable)
+//   node scripts/venue.mjs [--only NAME]... [--browser chromium|webkit] [--repeat N]     (--only is repeatable)
+//
+// --repeat N runs each chosen scenario N times over, for a failure rate (a flaky scenario's, before and after its
+// fix); a slow runner is near enough with the browser held to fewer cores (`taskset -c 0-1 node scripts/venue.mjs …`).
 //
 // --browser webkit runs the same scenarios in Playwright's WebKit (Safari's engine, what a Mac
 // opens when Safari is opened by accident): it has no WebGL backend to choose, so use it for the
@@ -43,14 +46,18 @@ const SCENARIO_MS = 180000
 // ---- arguments ---------------------------------------------------------------------------
 const only = []
 let browserName = 'chromium'
+let repeat = 1
 const argv = process.argv.slice(2)
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--only' && argv[i + 1]) only.push(argv[++i])
   else if (argv[i].startsWith('--only=')) only.push(argv[i].slice(7))
   else if (argv[i] === '--browser' && argv[i + 1]) browserName = argv[++i]
   else if (argv[i].startsWith('--browser=')) browserName = argv[i].slice(10)
-  else { console.error(`unknown argument ${argv[i]}\nusage: node scripts/venue.mjs [--only NAME]... [--browser chromium|webkit]`); process.exit(2) }
+  else if (argv[i] === '--repeat' && argv[i + 1]) repeat = Number(argv[++i])
+  else if (argv[i].startsWith('--repeat=')) repeat = Number(argv[i].slice(9))
+  else { console.error(`unknown argument ${argv[i]}\nusage: node scripts/venue.mjs [--only NAME]... [--browser chromium|webkit] [--repeat N]`); process.exit(2) }
 }
+if (!Number.isInteger(repeat) || repeat < 1) { console.error('--repeat is a whole number, 1 or more'); process.exit(2) }
 if (!['chromium', 'webkit'].includes(browserName)) { console.error(`--browser is chromium or webkit, not ${browserName}`); process.exit(2) }
 const WEBKIT = browserName === 'webkit'
 
@@ -219,6 +226,13 @@ async function open(ctx, hash, query = '') {
 const slideNo = (page) => page.evaluate(() => Number((location.hash.match(/(\d+)(?:\?.*)?$/) || [])[1] || 0))
 const layer = (page) => page.evaluate(() => document.documentElement.dataset.stageLayer ?? null)
 const waitLayer = (page, want, ms) => until(async () => (await layer(page)) === want, ms)
+// the world up and two frames of it drawn (the first frames link the shaders: on llvmpipe one long task), within ms
+const worldDrawn = async (page, ms = 60000) => {
+  const t0 = Date.now()
+  if (!(await waitLayer(page, 'world', ms))) return false
+  const left = Math.max(1000, ms - (Date.now() - t0))
+  return page.evaluate((left) => new Promise((done) => { setTimeout(() => done(false), left); requestAnimationFrame(() => requestAnimationFrame(() => done(true))) }), left)
+}
 // what the venue hears: the clip (a video with sound), the music (an <audio>), as the page set them
 const media = (page) => page.evaluate(() => {
   const all = [...(window.__media ?? [])].filter((e) => e.isConnected || e.tagName === 'AUDIO')
@@ -977,6 +991,13 @@ const TAKEOVER_GRAINS = (no = 9) => {
   const p = h?.overlay?.getObjectByName('takeover:' + no) || h?.scene?.getObjectByName('takeover:' + no)
   return p && p.visible ? { n: p.geometry.getAttribute('position').count, reveal: p.material.uniforms.uReveal.value, tier: window.__stage?.tier ?? 0, overlay: p.parent === h.overlay, scene: p.parent === h.scene } : null
 }
+// the takeover's grains revealed and its still gone: the hand-over done. The grains first: before the slide's component
+// has mounted there is no still to be gone either (up to rc.10 takeover-shots-and-plate's check left the still's
+// promise unawaited, so it held whenever the grains did)
+const grainsNoStill = async (page, no) => {
+  const g = await page.evaluate(TAKEOVER_GRAINS, no)
+  return !!g && g.reveal >= 1 && await page.evaluate((q) => !document.querySelector(q), STILL(no))
+}
 const LOOK_AT = { 9: 'overlay', 11: 'world', 12: 'seamless' }
 const PREFIX = { 9: 'takeover', 11: 'takeover-world', 12: 'takeover-seamless' }
 // 'seamless': its world set, in the scene: placed (its count) and whether any of it is drawn (rc.7: in the scene from its
@@ -1301,7 +1322,10 @@ async function takeoverRebuild(no) {
     need(await waitLayer(page, 'world', 30000), `slide ${no - 1}: layer ${await layer(page)}, not world`)
     await page.keyboard.press('ArrowRight')
     need(await until(async () => (await slideNo(page)) === no, 5000), `→ from slide ${no - 1} went to ${await slideNo(page)}`)
-    need(await until(() => page.evaluate((q) => !document.querySelector(q), STILL(no)), 40000), 'the still did not let go of the grains')
+    // the grains revealed, then the still gone: before the slide's component has mounted (its chunk late on a slow
+    // runner) there is no still to be gone, and 'settled' was taken of the still (CI run 50943850260/1: 149.7, where
+    // the 'world' look settles at 42.7; locally with slide 11's chunk held to the arrival: 148.9, the still at 0.996)
+    need(await until(() => grainsNoStill(page, no), 40000), 'the still did not let go of the grains')
     await sleep(500)
     const settled = await meanLuma(page)
     // from here on: no frame without the picture, and the still never dissolves again
@@ -1815,15 +1839,38 @@ const ACTIVATION_RULE = () => {
   const ua = { get hasBeenActive() { return active }, get isActive() { return active } }
   try { Object.defineProperty(Navigator.prototype, 'userActivation', { configurable: true, get: () => ua }) } catch { /* a browser without it */ }
 }
+// Whether each media element's latest play() has settled (`__playSettled`). The player starts a clip muted and gives it
+// its sound once play() resolves (components/VideoPlayer.vue), and starts it again on `loadeddata`: a clip looked at
+// between the two is muted in any window. CI run 50958842655 attempt 2 failed clips-heard-once on such a look (local
+// repeat, sampled every 1 ms: muted at 0.001 s with play() pending, its sound on 4 ms later). This then() is attached
+// ahead of the player's, and both run in one microtask checkpoint, so a page.evaluate that sees it settled sees the
+// player's too.
+const PLAY_SETTLED = () => {
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function (...a) {
+    const p = play.apply(this, a)
+    this.__playSettled = false
+    const done = () => { this.__playSettled = true }
+    p.then(done, done)
+    return p
+  }
+}
 scenario('clips-heard-once', {}, async () => {
   const ctx = await context()
   await ctx.addInitScript(GESTURE_RULE)
   await ctx.addInitScript(ACTIVATION_RULE)
+  await ctx.addInitScript(PLAY_SETTLED)
   try {
     const audience = await open(ctx, '/1'), presenter = await open(ctx, '/presenter/1')
     const line = () => presenter.evaluate(() => { const l = document.querySelector('.stage-sound-status'); return l ? { state: l.dataset.state, text: l.textContent } : null })
     const hint = () => audience.evaluate(() => { const h = document.querySelector('.stage-sound-hint'); return h && h.style.display !== 'none' ? h.textContent : null })
-    const clip = (page) => page.evaluate(() => { const v = [...document.querySelectorAll('video')].find((e) => /clip_venue\.webm/.test(e.currentSrc || '') && !e.paused && e.currentTime > 0); return v ? { muted: v.muted, t: v.currentTime } : null })
+    // a clip playing, as the player set it: its latest play() settled (PLAY_SETTLED)
+    const clip = (page) => page.evaluate(() => { const v = [...document.querySelectorAll('video')].find((e) => /clip_venue\.webm/.test(e.currentSrc || '') && !e.paused && e.currentTime > 0 && e.__playSettled); return v ? { muted: v.muted, t: v.currentTime } : null })
+    // both windows' worlds up and drawn first (the presenter's window draws one of its own). Its first frames link the
+    // shaders, on llvmpipe in one long task: that window answers nothing meanwhile, the reports wait, and the line is
+    // drawn late (CI run 50892945984/1; locally on one core the presenter's window was busy from 6.6 s to 26.8 s, its
+    // layer 'world' already set, and every report of the audience's came at once after it)
+    for (const [who, page] of [['audience', audience], ['presenter', presenter]]) need(await worldDrawn(page), `the ${who} window's world was not drawn in 60 s: layer ${await layer(page)}`)
     need(await until(async () => (await line())?.state === 'unarmed', 8000), `on the cover with no press in the audience window the presenter's line is ${JSON.stringify(await line())}, not unarmed`)
     need(await until(hint, 8000), 'no hint in the audience window while the presenter\'s is open and no press came there')
     // one slide a press, each waited for (WebKit, CI run 50887283782: two presses at once moved the audience window one slide)
@@ -1865,7 +1912,7 @@ scenario('takeover-shots-and-plate', { ms: 900000 }, async () => {
     try {
       const page = await open(ctx, `/${no}`)
       // (the grains revealed first: before the slide's component has mounted there is no still to be gone)
-      need(await until(async () => { const g = await page.evaluate(TAKEOVER_GRAINS, no); return g && g.reveal >= 1 && page.evaluate((q) => !document.querySelector(q), STILL(no)) }, 40000), `slide ${no}: the still did not let go of the grains (live)`)
+      need(await until(() => grainsNoStill(page, no), 40000), `slide ${no}: the still did not let go of the grains (live)`)
       if (turned) await page.evaluate((p) => document.querySelector('.stage').__space.setPose({ ...p, dim: 0, path: [[0, p]] }, { immediate: true, key: 'turned' }), turned)
       await sleep(1500)
       return await page.screenshot({ type: 'png' })
@@ -2002,7 +2049,8 @@ const runOnce = async (s) => {
   await Promise.all(opened.map((c) => c.close().catch(() => {})))
   return err
 }
-for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) {
+const chosen = scenarios.filter((x) => !only.length || only.includes(x.name))
+for (const s of Array.from({ length: repeat }, () => chosen).flat()) {
   const t0 = Date.now()
   let t1 = t0
   const entry = flaky.active.get(s.name)

@@ -8,6 +8,11 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
 
 ## Unreleased (for rc.11)
 
+- **Main's `stage` job, red on three checks in turn on the same engine** (tests only; no engine change). Each reproduced locally on llvmpipe with the browser held to fewer cores (`taskset`), before and after:
+  - `clips-heard-once` "the presenter's clip was muted" (CI run 50958842655/2): the player starts a clip muted and gives it its sound when `play()` resolves; the scenario looked at the clip in the first millisecond of its playing. Now a clip counts once its latest `play()` has settled (`PLAY_SETTLED`). 1 of 20 failed with the clip polled every 1 ms on two cores; 0 of 20 after. A player that mutes the presenter's clip without a press still fails it (checked by making `audienceOwns` ignore `armed`).
+  - `clips-heard-once` "the presenter's line is … not unarmed" (CI run 50892945984/1): the presenter's window draws a world of its own, and on llvmpipe its first frames link the shaders in one long task (20 s on one core), during which the window answers nothing. Now both windows' worlds are drawn before the 8 s for the line start. 6 of 16 failed on one core; 0 of 10 after.
+  - `takeover-world-rebuild-keeps-still-gone` "the hand-back went dark" (CI run 50943850260/1): the luma it calls settled was taken of the still (149.7; the 'world' look settles at 42.7), since "the still is gone" also held before the slide's component had mounted. Now the grains revealed and the still gone are both waited for (`grainsNoStill`); `takeover-shots-and-plate`'s same check never awaited its still half. With slide 11's chunk held to the arrival, settled read 148.9 before and 42.9 after.
+- **`node scripts/venue.mjs --repeat N`**: each chosen scenario N times over, for a failure rate.
 - **`slidev-videos venue` crashed on rc.10** (`AttributeError: 'Namespace' object has no attribute 'no_plates'`): it calls `pull` with arguments of its own, which lacked rc.10's `--no-plates`, so every `pnpm venue` and the `venue` step of `pnpm talk ready` failed (MasterTalk's ready on 21 Dec). Its `pull` and `preflight` arguments now carry every option, and a test holds them to the commands' parsers.
 
 ## 1.0.0-rc.10 — 2026-12-21
