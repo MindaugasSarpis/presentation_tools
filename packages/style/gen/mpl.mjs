@@ -7,6 +7,26 @@ const over = (rgba, bg) => {
   return '#' + [r, g, b].map((c, i) => Math.round(a * c + (1 - a) * parseInt(bg.slice(1 + 2 * i, 3 + 2 * i), 16)).toString(16).padStart(2, '0')).join('')
 }
 
+// What "notes" and "slide" leave as Matplotlib has it, written out: every style sets the same keys, so that nothing of
+// a style used before stays.
+const DEFAULTS = {
+  'text.usetex': false,
+  'font.serif': ['DejaVu Serif', 'Bitstream Vera Serif', 'Computer Modern Roman', 'New Century Schoolbook', 'Century Schoolbook L', 'Utopia',
+    'ITC Bookman', 'Bookman', 'Nimbus Roman No9 L', 'Times New Roman', 'Times', 'Palatino', 'Charter', 'serif'],
+  'font.monospace': ['DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New',
+    'Courier', 'Fixed', 'Terminal', 'monospace'],
+  'figure.facecolor': 'white', 'axes.facecolor': 'white', 'savefig.facecolor': 'auto', 'axes.unicode_minus': true, 'axes.titlecolor': 'auto',
+  'axes.titlesize': 'large', 'axes.titleweight': 'normal', 'axes.titlepad': 6, 'figure.titlesize': 'large', 'figure.titleweight': 'normal',
+  'axes.labelsize': 'medium', 'axes.labelpad': 4, 'xtick.labelsize': 'medium', 'ytick.labelsize': 'medium',
+  'legend.fontsize': 'medium', 'legend.title_fontsize': 'None', 'axes.spines.top': true, 'axes.spines.right': true,
+  'xtick.major.width': 0.8, 'ytick.major.width': 0.8, 'xtick.minor.width': 0.6, 'ytick.minor.width': 0.6,
+  'xtick.major.pad': 3.5, 'ytick.major.pad': 3.5, 'xtick.minor.pad': 3.4, 'ytick.minor.pad': 3.4,
+  'axes.grid': false, 'grid.color': '#b0b0b0', 'grid.linewidth': 0.8, 'axes.axisbelow': 'line',
+  'lines.markersize': 6, 'lines.markeredgewidth': 1, 'lines.solid_capstyle': 'projecting', 'errorbar.capsize': 0,
+  'patch.linewidth': 1, 'hatch.linewidth': 1, 'boxplot.flierprops.markersize': 6,
+  'legend.frameon': true, 'legend.handlelength': 2, 'legend.borderaxespad': 0.5, 'figure.constrained_layout.use': false,
+}
+
 // lecture: the data analysis course's figures (dark, STIX, an inch is 90 px of the slide).
 // notes: figures of the typeset notes (light, TeX sets the text). slide: the same figure on a slide of the notes'
 // deck (dark, STIX, larger text; drawn 8.6 in wide for 860 px).
@@ -20,9 +40,10 @@ export function rc({ dark, light, font, figure: f }, name) {
     'mathtext.fontset': 'stix', ...colour, ...ticks, 'axes.linewidth': f.frame, 'lines.linewidth': f.line,
     'axes.prop_cycle': SERIES.map((k) => c[k]), 'savefig.transparent': true, 'svg.fonttype': 'path', 'svg.hashsalt': 'presentation-style',
   }
-  if (name === 'notes') return { 'text.usetex': true, 'font.family': 'serif', 'font.size': f.text, ...base }
-  if (name === 'slide') return { 'font.family': 'serif', 'font.serif': font.figureMatplotlib, 'font.size': f.slideText, ...base }
+  if (name === 'notes') return { ...DEFAULTS, 'text.usetex': true, 'font.family': 'serif', 'font.size': f.text, ...base }
+  if (name === 'slide') return { ...DEFAULTS, 'font.family': 'serif', 'font.serif': font.figureMatplotlib, 'font.size': f.slideText, ...base }
   return {
+    'text.usetex': false, 'font.serif': DEFAULTS['font.serif'],
     'font.family': font.figureMatplotlib, 'font.monospace': ['Space Mono', 'DejaVu Sans Mono'], 'font.size': f.text, ...base,
     'figure.facecolor': 'none', 'axes.facecolor': 'none', 'savefig.facecolor': 'none',
     'axes.unicode_minus': true, 'axes.titlecolor': c.fg,
@@ -51,7 +72,7 @@ export function pstylePy(t) {
 
     import pstyle
     with plt.rc_context(pstyle.rc("notes")):  ...            # or "slide", "lecture"
-    pstyle.use("lecture")                                    # for the whole program
+    pstyle.use("lecture")                                    # for the whole program, whatever style was used before
     pstyle.rc("slide", size=20)                              # every text size scaled to a base of 20 pt
     pstyle.LIGHT["c1"], pstyle.DARK["warn"]                  # colours by their token
 
@@ -80,7 +101,7 @@ def rc(name, size=None):
     p = dict(rc_params_from_file(Path(__file__).with_name(f"{name}.mplstyle"), use_default_template=False))
     if size is not None:
         k = size / p["font.size"]
-        p.update({t: p[t] * k for t in _TEXT if t in p})
+        p.update({t: p[t] * k for t in _TEXT if isinstance(p[t], (int, float))})  # "medium" follows font.size
     return p
 
 

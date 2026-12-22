@@ -1,4 +1,6 @@
 # Generated from tokens.json by "presentation-style build": change the value there.
+text.usetex: False
+font.serif: DejaVu Serif, Bitstream Vera Serif, Computer Modern Roman, New Century Schoolbook, Century Schoolbook L, Utopia, ITC Bookman, Bookman, Nimbus Roman No9 L, Times New Roman, Times, Palatino, Charter, serif
 font.family: STIXGeneral
 font.monospace: Space Mono, DejaVu Sans Mono
 font.size: 11

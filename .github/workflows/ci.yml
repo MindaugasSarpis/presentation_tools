@@ -108,8 +108,9 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: .github/ci/apt-sources.sh
       - run: pnpm install --frozen-lockfile
+      - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
       - run: pip install --user --break-system-packages matplotlib
-      - run: pnpm style:test   # the generated files against tokens.json and the course's sources; the style check
+      - run: pnpm style:test   # the generated files, the style check, a built deck in Chromium, the template's text (LaTeX is not installed here)
   webkit:
     # Safari's engine (a Mac opened in Safari by accident): the keys, the modes and the check, without WebGL
     runs-on: ubuntu-24.04

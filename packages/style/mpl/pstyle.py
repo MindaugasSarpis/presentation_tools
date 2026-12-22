@@ -2,7 +2,7 @@
 
     import pstyle
     with plt.rc_context(pstyle.rc("notes")):  ...            # or "slide", "lecture"
-    pstyle.use("lecture")                                    # for the whole program
+    pstyle.use("lecture")                                    # for the whole program, whatever style was used before
     pstyle.rc("slide", size=20)                              # every text size scaled to a base of 20 pt
     pstyle.LIGHT["c1"], pstyle.DARK["warn"]                  # colours by their token
 
@@ -31,7 +31,7 @@ def rc(name, size=None):
     p = dict(rc_params_from_file(Path(__file__).with_name(f"{name}.mplstyle"), use_default_template=False))
     if size is not None:
         k = size / p["font.size"]
-        p.update({t: p[t] * k for t in _TEXT if t in p})
+        p.update({t: p[t] * k for t in _TEXT if isinstance(p[t], (int, float))})  # "medium" follows font.size
     return p
 
 

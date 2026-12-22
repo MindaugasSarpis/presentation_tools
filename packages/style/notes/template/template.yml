@@ -8,10 +8,10 @@ doc:
 options:
   - id: topic
     type: string
-    description: Topic code used in the numbers, e.g. P2
+    description: Topic code used in the numbers, e.g. P2; without it equations are (1), (2)
   - id: topic_title
     type: string
-    description: Title of the topic
+    description: Title of the topic; without it the title of the page
   - id: section
     type: string
     description: Number of the section in the topic, e.g. 2.2

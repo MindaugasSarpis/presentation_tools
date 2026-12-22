@@ -59,5 +59,8 @@
     "vue": {
       "optional": true
     }
+  },
+  "devDependencies": {
+    "nunjucks": "^3.2.4"
   }
 }

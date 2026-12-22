@@ -15,7 +15,7 @@ if (cmd === 'build') {
   let out = ROOT, check = false
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--check') check = true
-    else if (args[i] === '--out' && args[i + 1]) out = args[++i]
+    else if (args[i] === '--out' && args[i + 1] && !args[i + 1].startsWith('--')) out = args[++i]
     else fail(`unknown option ${args[i]}\n${HELP}`)
   }
   const old = []
@@ -32,6 +32,7 @@ if (cmd === 'build') {
   let n = 0
   for (const f of args) {
     if (!fs.existsSync(f)) fail(`no file ${f}`)
+    if (fs.statSync(f).isDirectory()) fail(`${f} is a folder: name the files`)
     for (const x of lint(fs.readFileSync(f, 'utf8'), f)) { n++; console.log(`${f}:${x.line} ${x.rule} ${x.message}`) }
   }
   if (n) process.exit(1)

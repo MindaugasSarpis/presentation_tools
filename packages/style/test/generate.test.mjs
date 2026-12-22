@@ -27,8 +27,12 @@ test('no output holds an undefined value', () => {
 })
 
 test('a missing token stops the build and is named', () => {
-  const t = structuredClone(tokens); delete t.dark.warn
-  assert.throws(() => files(t), /dark\.warn/)
+  const leaves = (o, at = []) => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? leaves(v, [...at, k]) : [[...at, k]]))
+  const all = leaves(tokens); assert.ok(all.length > 80)
+  for (const at of all) {
+    const t = structuredClone(tokens); delete at.slice(0, -1).reduce((o, k) => o[k], t)[at.at(-1)]
+    assert.throws(() => files(t), (e) => e.message.includes(at.join('.')), at.join('.'))
+  }
 })
 
 test('text colours have a contrast of at least 4.5 on their ground', () => {
@@ -38,4 +42,17 @@ test('text colours have a contrast of at least 4.5 on their ground', () => {
   for (const mode of ['dark', 'light']) for (const [k, v] of Object.entries(tokens[mode]))
     if (v.startsWith('#') && k !== 'bg') assert.ok(ratio(v, tokens[mode].bg) >= 4.5, `${mode}.${k} ${v}: ${ratio(v, tokens[mode].bg).toFixed(2)}`)
   assert.ok(ratio(tokens.notes.print.link, '#ffffff') >= 4.5)
+})
+
+test('a colour the generators cannot cut apart, and a token nobody uses, stop the build', () => {
+  for (const [at, v] of [['dark.c1', '#fff'], ['light.warn', '#b85e1380'], ['dark.accent', 'red'], ['dark.hair', '#8b97a6'], ['figure.text', null], ['dark.c7', '#123456']]) {
+    const t = structuredClone(tokens), [a, b] = at.split('.'); t[a][b] = v
+    assert.throws(() => files(t), (e) => e.message.includes(at), `${at} ${v}`)
+  }
+})
+
+test('every Matplotlib style sets the same keys', () => {
+  const out = files(tokens), keys = (n) => out[`mpl/${n}.mplstyle`].split('\n').filter((l) => /^[\w.]+:/.test(l)).map((l) => l.split(':')[0]).sort()
+  assert.ok(keys('lecture').length > 60)
+  assert.deepEqual(keys('notes'), keys('lecture')); assert.deepEqual(keys('slide'), keys('lecture'))
 })

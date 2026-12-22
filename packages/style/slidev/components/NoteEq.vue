@@ -1,21 +1,26 @@
 <script setup lang="ts">
 // An equation of the notes with its number: <NoteEq id="eq-pstar" />. TeX and number come from provideNotes
-// (../notes.mjs), so a slide cannot differ from the notes. An unknown id shows in the warning colour.
+// (../notes.mjs), so a slide cannot differ from the notes. An unknown id, or TeX that KaTeX cannot read, shows in
+// the warning colour. A full stop or comma that ends the equation in the notes is left out.
 // size: xl the result of the slide, key the framed one (room for the frame), lg (default), md a step before it,
 // sm a long step. wide: the equation in the middle of the space left of its number.
 import { computed, inject } from 'vue'
 import katex from 'katex'
 import 'katex/dist/katex.min.css' // Slidev loads it only for a deck with $...$ in its text
-import { NOTES } from '../notes.mjs'
+import { NOTES, withoutStop } from '../notes.mjs'
 const props = withDefaults(defineProps<{ id: string; size?: 'xl' | 'key' | 'lg' | 'md' | 'sm'; wide?: boolean }>(), { size: 'lg' })
 const notes = inject<any>(NOTES, null)
 const eq = computed(() => notes?.labels[props.id])
-const html = computed(() => eq.value?.tex
-  ? katex.renderToString(eq.value.tex.replace(/\s*[.,]\s*$/, ''), { displayMode: true, throwOnError: true, macros: { ...notes.macros } }) : '')
+const drawn = computed(() => {
+  if (!notes) return { error: 'No notes: call provideNotes in setup/main.ts' }
+  if (!eq.value?.tex) return { error: `No equation "${props.id}" in the notes` }
+  try { return { html: katex.renderToString(withoutStop(eq.value.tex), { displayMode: true, throwOnError: true, macros: { ...notes.macros } }) } }
+  catch (e: any) { return { error: `Equation "${props.id}": ${e.message}` } }
+})
 </script>
 <template>
-  <div v-if="eq?.tex" class="note-eq" :class="[size, { wide }]"><div v-html="html" /><span class="num"><template v-if="eq.number">({{ eq.number }})</template></span></div>
-  <div v-else class="missing">{{ notes ? `No equation "${id}" in the notes` : 'No notes: call provideNotes in setup/main.ts' }}</div>
+  <div v-if="drawn.html" class="note-eq" :class="[size, { wide }]"><div v-html="drawn.html" /><span class="num"><template v-if="eq.number">({{ eq.number }})</template></span></div>
+  <div v-else class="missing">{{ drawn.error }}</div>
 </template>
 <style scoped>
 /* the number stands at the right edge and does not push the equation off the middle */

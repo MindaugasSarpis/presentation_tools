@@ -2,18 +2,19 @@
 import { computed, ref, onMounted } from 'vue'
 import { useSlideContext } from '@slidev/client'
 
-// The cover, drawn from the deck's headmatter:
+// The cover, on the deck's first slide drawn from the headmatter:
 //   title         the large line
-//   presenter     first small line, in the accent
+//   speaker       first small line, in the accent (`presenter` is a setting of Slidev itself: the presenter view)
 //   course        second small line; courseHome (an address) makes it a link
 //   aims          a list, written as words under the title
 //   status        top right; sectionLabel: bottom right
-// Without `presenter` and `course` the slide's own markdown is shown (# presenter, # course, ## title, ##### aims).
-const { $slidev } = useSlideContext()
+// Without `speaker` and `course`, and on every later slide with this layout, the slide's own markdown is shown
+// (# speaker, # course, ## title, ##### aims).
+const { $slidev, $page } = useSlideContext()
 const c = computed(() => ($slidev?.configs ?? {}) as Record<string, any>)
 const text = (k: string) => computed(() => String(c.value[k] ?? '').trim())
-const presenter = text('presenter'), course = text('course'), home = text('courseHome'), status = text('status'), sectionLabel = text('sectionLabel')
-const drawn = computed(() => Boolean(presenter.value || course.value))
+const speaker = text('speaker'), course = text('course'), home = text('courseHome'), status = text('status'), sectionLabel = text('sectionLabel')
+const drawn = computed(() => $page.value === 1 && Boolean(speaker.value || course.value))
 const aims = computed(() => (Array.isArray(c.value.aims) ? c.value.aims : String(c.value.aims ?? '').split(',')).map((a: any) => String(a).trim()).filter(Boolean))
 const heroWords = computed(() => String(c.value.title ?? '').trim().split(/\s+/).filter(Boolean))
 const coverRoot = ref<HTMLElement | null>(null)
@@ -50,12 +51,12 @@ onMounted(() => {
 
 <template>
   <div class="slidev-layout cover cover-root" :class="{ 'is-mounted': mounted }" ref="coverRoot">
-    <div v-if="status" class="corner corner-tr">{{ status }}</div>
-    <div v-if="sectionLabel" class="corner corner-br">{{ sectionLabel }}</div>
+    <div v-if="drawn && status" class="corner corner-tr">{{ status }}</div>
+    <div v-if="drawn && sectionLabel" class="corner corner-br">{{ sectionLabel }}</div>
 
     <div class="cover-content">
       <template v-if="drawn">
-        <h1 v-if="presenter">{{ presenter }}</h1>
+        <h1 v-if="speaker">{{ speaker }}</h1>
         <h1 v-if="course"><a v-if="home" class="cover-home-link" :href="home">{{ course }}</a><template v-else>{{ course }}</template></h1>
         <h2 data-split="1"><template v-for="(w, i) in heroWords" :key="i"><span class="w-wrap"><span class="w" :style="{ '--i': i }">{{ w }}</span></span>{{ i < heroWords.length - 1 ? ' ' : '' }}</template></h2>
         <p v-if="aims.length" class="cover-aims">{{ aims.join(' · ') }}</p>
@@ -102,7 +103,7 @@ onMounted(() => {
   max-width: 88%;
 }
 
-/* presenter */
+/* speaker */
 .cover-root :deep(.cover-content h1:first-child) {
   order: 1;
   font-size: 1rem;
