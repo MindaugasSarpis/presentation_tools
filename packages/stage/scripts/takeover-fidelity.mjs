@@ -34,7 +34,7 @@
 // seamless-38.png, world-20.png, world-38.png, and luma.csv: the turn's frames). --dpr is the page's
 // deviceScaleFactor (the gate's is 1). The tier is pinned (?stage-tier): the deck's grain count at tier 0 is what a
 // venue's GPU gets. Run it under the render lock.
-import { mkdtemp, mkdir, rm, cp, access, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, cp, access, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
@@ -153,6 +153,36 @@ export function turnPoses({ deg = TURN.deg, seconds = TURN.seconds, fps = TURN.f
   return out
 }
 
+// The machine's CPU, as /proc/cpuinfo has it: its model, how many, and the vector extensions llvmpipe may compile for
+async function cpuLine() {
+  try {
+    const t = await readFile('/proc/cpuinfo', 'utf8')
+    const model = (/^model name\s*:\s*(.+)$/m.exec(t) || [])[1] || 'unknown'
+    const n = (t.match(/^processor\s*:/gm) || []).length
+    const flags = new Set(((/^flags\s*:\s*(.+)$/m.exec(t) || [])[1] || '').split(/\s+/))
+    return `${model.trim()} ×${n}; ${['avx2', 'fma', 'avx512f', 'avx512vl', 'f16c'].map((f) => `${f} ${flags.has(f) ? 'yes' : 'no'}`).join(', ')}`
+  } catch { return 'unknown (no /proc/cpuinfo)' }
+}
+
+// A page's state at a comparison: the canvas, the pixel ratio and the guard, the camera, the world's time, the takeover's
+// sets (each its uniforms that shape the picture). For the comparisons of two pages that should agree.
+const PAGE_STATE = (n) => {
+  const st = window.__stage.state(), h = window.__stage.probe, c = document.querySelector('.stage canvas'), cam = h.composer?.passes?.[0]?.camera
+  const r = (v, k = 4) => Math.round(v * 10 ** k) / 10 ** k
+  const set = (o) => {
+    if (!o) return null
+    const u = o.material.uniforms, out = { visible: o.visible, n: o.geometry.getAttribute('position').count }
+    for (const k of ['uTime', 'uReveal', 'uGain', 'uSize', 'uFade', 'uGrow', 'uMix', 'uKeep', 'uDepart', 'uPx', 'uTwinkle']) if (u[k] && typeof u[k].value === 'number') out[k] = r(u[k].value)
+    return out
+  }
+  return {
+    canvas: c ? `${c.width}×${c.height} (${c.clientWidth}×${c.clientHeight} css)` : null, dpr: st.dpr, guard: st.guard, tier: window.__stage.tier,
+    camera: cam ? { pos: cam.position.toArray().map((v) => r(v)), quat: cam.quaternion.toArray().map((v) => r(v, 6)), fov: cam.fov } : null,
+    twinkle: globalThis[Symbol.for('slidev-addon-stage/twinkle')]?.value ?? null,
+    overlay: set(h.overlay?.getObjectByName(n)), scene: set(h.scene.getObjectByName(n)), world: set(h.scene.getObjectByName(n + ':world')),
+  }
+}
+
 // ---- the run ---------------------------------------------------------------------------------
 if (MAIN) {
   try { await access(join(DIST, 'index.html')) } catch {
@@ -165,6 +195,9 @@ if (MAIN) {
   const { server, port } = await serve(served)
   const { browser, renderer, backend, version } = await launch({ tool: 'the takeover fidelity gate' })
   console.log(`     renderer: ${renderer} (${backend}, Chromium ${version}); page ${VIEWPORT.width}×${VIEWPORT.height} at ${opt.dpr}×`)
+  // the CPU llvmpipe compiles for (issue #4: 'seamless' against 'world' past the cross-fade measures 0.91-1.00 from one CI
+  // run to the next, the three comparisons moving together, and the same on a retry within a run)
+  console.log(`     cpu: ${await cpuLine()}`)
   if (opt.out) await mkdir(opt.out, { recursive: true })
   const keep = (name, png) => opt.out ? writeFile(join(opt.out, name), png) : null
   const fails = []
@@ -307,7 +340,7 @@ if (MAIN) {
         rows.push({ ...p, ...st, luma: lumaOf(png) })
         const c = st.ov && st.wv ? 1 - st.mix : 0
         if (st.ov && c > 0 && (!mid || Math.abs(c - 0.5) < Math.abs(mid.c - 0.5))) { mid = { k: p.k, c }; want.mid = png }
-        if (dropAt == null && !st.ov) { dropAt = p.k; want.drop = png }
+        if (dropAt == null && !st.ov) { dropAt = p.k; want.drop = png; want.dropState = await S.page.evaluate(PAGE_STATE, S.name) }
         if (at20 == null && p.yaw >= 20) { at20 = p.k; want[20] = png }
         if (p.k === 0) want[0] = png
         if (p.k === poses.length - 1) want[38] = png
@@ -317,7 +350,7 @@ if (MAIN) {
       for (const side of SIDES) e38[side] = await edge(S.page, S.name + ':world', want[38], side)
       seam = { rows, warnings: S.page.warnings, errors: S.page.errors }
       await S.ctx.close()
-      for (const [k, f] of [[0, 'seamless-0.png'], ['mid', 'seamless-mid.png'], [20, 'seamless-20.png'], [38, 'seamless-38.png']]) if (want[k]) await keep(f, want[k])
+      for (const [k, f] of [[0, 'seamless-0.png'], ['mid', 'seamless-mid.png'], ['drop', 'seamless-drop.png'], [20, 'seamless-20.png'], [38, 'seamless-38.png']]) if (want[k]) await keep(f, want[k])
       if (opt.out) await writeFile(join(opt.out, 'luma.csv'), 'k,t,yaw,depart,overlay_mix,overlay_keep,world_grow,overlay_drawn,world_drawn,grains_drawn,luma\n' + rows.map((r) => [r.k, r.t.toFixed(2), r.yaw.toFixed(3), r.depart?.toFixed(4), r.mix?.toFixed(4), r.keep?.toFixed(4), r.grow?.toFixed(4), r.ov ? 1 : 0, r.wv ? 1 : 0, r.drawn, r.luma.toFixed(3)].join(',')).join('\n') + '\n')
       let step = 0, at = 0
       for (let i = 1; i < rows.length; i++) { if (rows[i].k !== rows[i - 1].k + 1) continue; const d = Math.abs(rows[i].luma - rows[i - 1].luma); if (d > step) { step = d; at = rows[i].k } }
@@ -383,6 +416,10 @@ if (MAIN) {
       for (const [label, k] of [['past the cross-fade', dropAt], ['20°', at20], ['38°', poses.length - 1]]) {
         await pose(W.page, poses[k])
         const png = await shot(W.page)
+        if (label === 'past the cross-fade') {
+          await keep('world-drop.png', png)
+          console.log(`     the pages past the cross-fade: 'seamless' ${JSON.stringify(want.dropState)}; 'world' ${JSON.stringify(await W.page.evaluate(PAGE_STATE, W.name))}`)
+        }
         if (label === '20°') await keep('world-20.png', png)
         if (label === '38°') await keep('world-38.png', png)
         const s = sim(want[k === dropAt ? 'drop' : k === at20 ? 20 : 38], png)
@@ -394,16 +431,18 @@ if (MAIN) {
       // a fresh 'world' page at that pose, the same threshold
       remeasure[GATE.past] = async () => {
         const S = await open(SLIDE.seamless)
-        let a, gone
+        let a, gone, sa, sb
         try {
           await handOver(S)
           for (const p of poses.slice(0, dropAt + 1)) await pose(S.page, p)
           a = await shot(S.page)
           gone = await S.page.evaluate((n) => !window.__stage.probe.overlay.getObjectByName(n)?.visible, S.name)
+          sa = await S.page.evaluate(PAGE_STATE, S.name)
         } finally { await S.ctx.close() }
         const R = await openWorld()
         let b
-        try { await pose(R.page, poses[dropAt]); b = await shot(R.page) } finally { await R.ctx.close() }
+        try { await pose(R.page, poses[dropAt]); b = await shot(R.page); sb = await R.page.evaluate(PAGE_STATE, R.name) } finally { await R.ctx.close() }
+        console.log(`     retry, the pages: 'seamless' ${JSON.stringify(sa)}; 'world' ${JSON.stringify(sb)}`)
         await keep('retry-seamless-drop.png', a); await keep('retry-world-drop.png', b)
         const s = sim(a, b)
         console.log(`     retry: 'seamless' against 'world' past the cross-fade (frame ${dropAt}, ${poses[dropAt].yaw.toFixed(2)}°, the overlay set ${gone ? 'dropped' : 'still drawn'}) SSIM ${s.toFixed(4)} (gate ≥ ${opt.minWorld})`)
