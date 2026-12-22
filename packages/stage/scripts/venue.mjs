@@ -1812,6 +1812,11 @@ scenario('music-refused-shown', {}, async () => {
   await ctx.addInitScript(PLAYING_SEEN)
   try {
     const audience = await open(ctx, '/2'), presenter = await open(ctx, '/presenter/2')
+    // The presenter's line follows the audience's reports, which the presenter's window takes only between its own tasks;
+    // its world's first frames are one long task on llvmpipe (10-13 s on two cores). CI run 51054398465/1 failed the 8 s
+    // wait below with the line reading 'refused' a moment later; traced locally, the line stayed 'absent' through a 10 s
+    // task and one wait took 12.6 s. Both worlds drawn first: 8 waits of 0-21 ms.
+    for (const [who, page] of [['audience', audience], ['presenter', presenter]]) need(await worldDrawn(page), `the ${who} window's world was not drawn in 60 s (layer ${await layer(page)})`)
     const hint = () => audience.evaluate(() => { const h = document.querySelector('.stage-sound-hint'); return h && h.style.display !== 'none' ? h.textContent : null })
     const line = () => presenter.evaluate(() => { const l = document.querySelector('.stage-sound-status'); return l ? { state: l.dataset.state, text: l.textContent } : null })
     need(await until(hint, 15000), `no hint in the audience window 15 s after its music was refused (${await audience.evaluate(MUSIC_STATE)})`)
