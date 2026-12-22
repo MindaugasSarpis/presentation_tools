@@ -654,6 +654,10 @@ scenario('recorded-key-presenter-to-audience', {}, async () => {
   const ctx = await context()
   try {
     const audience = await open(ctx, '/4'), presenter = await open(ctx, '/presenter/4')
+    // R waits for the plate probe (a HEAD request) before it sets the mode. On llvmpipe each window's first frames link
+    // the world's shaders in one long task (11.3 s on two cores): an R handled just before it began reached the
+    // audience 12 s later (CI run 51007872282/1; locally 1 of 4 runs with the pages' long tasks traced). Both worlds drawn first.
+    for (const [who, page] of [['audience', audience], ['presenter', presenter]]) need(await worldDrawn(page), `the ${who} window's world was not drawn in 60 s (layer ${await layer(page)})`)
     need(await until(async () => (await presenter.evaluate(() => document.querySelector('.stage-mode-label')?.textContent?.trim())) === 'Live', 3000), 'the presenter window shows no corner label Live')
     await presenter.keyboard.press('r')
     need(await until(async () => (await modeOf(audience)) === 'recorded', 3000), 'the audience window did not read recorded from R in the presenter window')
