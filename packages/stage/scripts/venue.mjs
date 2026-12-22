@@ -108,14 +108,15 @@ if (!made.every((c) => c === 0)) {
   await rm(served, { recursive: true, force: true }); process.exit(2)
 }
 const { server, port } = await serve(served)
-// A second server in front of the first, whose files a scenario slows or holds (`shaping.rules`: { re, bps, cutAt }
-// against the path: bps bytes a second; past byte `cutAt` of the file no more comes, the response held open for good;
+// A second server in front of the first, whose files a scenario slows or holds (`shaping.rules`: { re, bps, cutAt,
+// unlessCookie } against the path; a request that carries the cookie `unlessCookie` comes whole: bps bytes a second; past byte `cutAt` of the file no more comes, the response held open for good;
 // a request for the file's last 256 KB, a demuxer's look at its cues, comes whole). It counts the bytes it sent of each shaped file (`shaping.sent`), so a scenario can
 // tell a file asked for in full from one asked for its first bytes. A scenario's pages open on it with `root = SHAPED`.
 const shaping = { rules: [], sent: new Map(), open: new Set() }
 const shapedServer = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
-  const rule = shaping.rules.find((r) => r.re.test(path))
+  let rule = shaping.rules.find((r) => r.re.test(path))
+  if (rule?.unlessCookie && (req.headers.cookie || '').split(/;\s*/).includes(rule.unlessCookie)) rule = null
   if (rule && process.env.VENUE_SHAPE_LOG) console.log(`     shaped: ${path} ${req.headers.range || '(whole)'}`)
   const up = httpRequest({ host: '127.0.0.1', port, path: req.url, method: req.method, headers: req.headers }, (u) => {
     if (!rule) { res.writeHead(u.statusCode, u.headers); u.pipe(res); return }
@@ -1544,6 +1545,8 @@ const LOUD = () => {
     return play.apply(this, a)
   }
 }
+// what the music says of itself (stage/sound-status.js's report: playing, refused, stalled …)
+const SOUND_REPORT = () => globalThis[Symbol.for('slidev-addon-stage/sound-status')]?.report?.music ?? null
 // the music's cue tracks (slides 13 and 14), as its player holds them
 const CUES = () => (globalThis[Symbol.for('slidev-addon-stage/music')]?.m?.tracks() || []).filter((t) => /venue_cue2?\.ogg$/.test(t.src)).map(({ src, e, unlocked, loaded }) =>
   ({ cue: src.split('/').pop(), paused: e.paused, volume: e.__nativeVolume ?? e.volume, loaded, src: (e.getAttribute('src') || '').slice(0, 30), unlocked: unlocked && window.__isUnlocked(e) }))
@@ -1619,106 +1622,67 @@ scenario('music-cues-unlocked-on-first-press', {}, async () => {
     await sleep(1000)
     await presenter.keyboard.press('ArrowRight')
     need(await until(async () => (await slideNo(audience)) === 14, 5000), `the presenter's → did not bring the audience to 14 (on ${await slideNo(audience)})`)
-    const at14 = await until(async () => { const c = await CUE('venue_cue2.ogg'); return c && !c.paused && c.t > 0.05 && c.volume > 0 ? c : null }, 4000)
+    const sounds14 = async () => { const c = await CUE('venue_cue2.ogg'); return c && !c.paused && c.t > 0.05 && c.volume > 0 ? c : null }
+    let at14 = await until(sounds14, 4000)
+    // (rc.11) WebKit's player can stand with its data loaded and never play (CI 22 Dec: 2 in 30 on an EPYC 7763
+    // runner, 1 in 26 on others): the music's watch says `stalled` and reloads it, and WebKit buffers some 14 s again
+    // before it starts. Only then is it given longer, and the line says so; a late start the watch did not see fails.
+    if (!at14) {
+      let saw = false
+      at14 = await until(async () => { if ((await audience.evaluate(SOUND_REPORT)) === 'stalled') saw = true; return saw ? sounds14() : null }, 14000, 100)
+      if (at14) console.log(`     music-cues-unlocked-on-first-press: slide 14's music stalled; the watch reloaded it (playing at ${at14.t.toFixed(2)} s)`)
+    }
     if (process.env.VENUE_MEDIA_TRACE) {
       const samples = []
       for (let k = 0; k < 48; k++) { const c = await CUE('venue_cue2.ogg'); samples.push(c ? c.t.toFixed(3) : '-'); await sleep(250) }
       console.log(`     DIAG ${at14 ? 'ok' : 'STUCK'} at14; t every 250 ms for 12 s after: ${samples.join(' ')}`)
-      console.log(`     DIAG sent of venue_cue2.ogg: ${sentOf('venue_cue2.ogg')} B`)
       for (const l of await audience.evaluate(() => window.__mtOf('venue_cue2'))) console.log(`     DIAG ${l}`)
     }
-    need(at14, `slide 14's music is not playing, brought from the presenter's window: ${JSON.stringify(await CUE('venue_cue2.ogg'))}`)
+    need(at14, `slide 14's music is not playing, brought from the presenter's window: ${JSON.stringify(await CUE('venue_cue2.ogg'))}, the music says ${await audience.evaluate(SOUND_REPORT)}`)
     need(await audience.evaluate(() => window.__presses) === presses, 'a press reached the audience\'s window')
     console.log(`     music-cues-unlocked-on-first-press: from the presenter's window, slide 13's music at ${at13.t.toFixed(2)} s, slide 14's at ${at14.t.toFixed(2)} s`)
     need(!audience.errors.length, `page errors: ${audience.errors.join('; ')}`)
   } finally { await ctx.close(); unshape(); root = was }
 })
 
-// DIAG: the same throttled file in a page without the engine. Variants: plain; `seek` (currentTime = 0 before any
-// data, as music.begin does); `unlock` (the element first plays the SILENCE WAV, is paused and emptied, as unlockAll
-// does); both. Each from a fresh page, its clock looked at 4 s and 12 s after play().
-scenario('diag-cue-minimal', { ms: 900000 }, async () => {
-  const was = root
-  root = SHAPED
-  const html = `<!doctype html><meta charset="utf-8"><body><script>
-${'function silenceWav(n = 400, rate = 8000) {'}
-  const b = new Uint8Array(44 + n), v = new DataView(b.buffer);
-  const tag = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
-  tag(0, 'RIFF'); v.setUint32(4, 36 + n, true); tag(8, 'WAVE'); tag(12, 'fmt '); v.setUint32(16, 16, true);
-  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true);
-  v.setUint16(32, 1, true); v.setUint16(34, 8, true); tag(36, 'data'); v.setUint32(40, n, true);
-  b.fill(128, 44); let str = ''; for (const x of b) str += String.fromCharCode(x);
-  return 'data:audio/wav;base64,' + btoa(str);
-}
-const q = new URLSearchParams(location.search), T0 = performance.now()
-window.__log = []
-const a = new Audio(); document.body.append(a)
-const L = (w) => window.__log.push(Math.round(performance.now() - T0) + ' ' + w + ' | rs' + a.readyState + ' ns' + a.networkState + ' t' + a.currentTime.toFixed(4) + (a.paused ? ' P' : ' p'))
-for (const k of ['loadstart','suspend','abort','error','emptied','stalled','loadedmetadata','loadeddata','canplay','canplaythrough','playing','waiting','seeking','seeked','ended','play','pause']) a.addEventListener(k, () => L(k))
-window.run = async () => {
-  if (q.get('unlock')) {
-    a.preload = 'auto'; a.volume = 0; a.src = silenceWav(); L('unlock play()')
-    await a.play().then(() => L('unlock resolved'), (e) => L('unlock rejected ' + e.name))
-    a.pause(); a.removeAttribute('src'); a.load(); a.preload = 'metadata'
-    await new Promise((r) => setTimeout(r, 1500))
-  }
-  a.preload = 'auto'; a.src = 'audio/venue_cue2.ogg'; a.load()
-  // as the engine: prime (load) on arrival, begin ~600 ms after the metadata: a seek to 0 there is a real one
-  if (q.get('meta')) { await new Promise((r) => a.addEventListener('loadedmetadata', r, { once: true })); await new Promise((r) => setTimeout(r, 600)) }
-  if (q.get('seek')) a.currentTime = 0
-  a.volume = 0
-  window.__t0 = performance.now(); L('play()')
-  a.play().then(() => L('play resolved'), (e) => L('play rejected ' + e.name))
-  const t0 = performance.now(), ramp = () => { const k = Math.min(1, (performance.now() - t0) / 2000); a.volume = 0.5 * Math.sin(k * Math.PI / 2); if (k < 1) setTimeout(ramp, 50) }
-  ramp()
-}
-</script>`
-  await writeFile(join(served, 'diag-cue.html'), html)
-  const out = []
-  try {
-    for (let rep = 0; rep < 8; rep++) for (const v of ['meta=1&seek=1', 'meta=1', 'unlock=1&meta=1&seek=1', 'unlock=1&meta=1']) {
-      shape({ re: /venue_cue2\.ogg$/, bps: 48 * 1024 })
-      const ctx = await context(), page = await ctx.newPage()
-      try {
-        await page.goto(`${SHAPED}diag-cue.html?${v}`, { waitUntil: 'load' })
-        await page.evaluate(() => window.run())
-        await page.waitForFunction(() => window.__t0, null, { timeout: 10000 })
-        await sleep(4000)
-        const t4 = await page.evaluate(() => document.querySelector('audio').currentTime)
-        await sleep(4000)
-        const t12 = await page.evaluate(() => document.querySelector('audio').currentTime)
-        const line = `${v}: t at 4 s ${t4.toFixed(3)}, at 8 s ${t12.toFixed(3)}${t4 < 0.05 ? ' STUCK' : ''}; sent ${sentOf('venue_cue2.ogg')} B`
-        out.push(line); console.log(`     DIAG-MIN ${line}`)
-        if (t4 < 0.05) for (const l of await page.evaluate(() => window.__log)) console.log(`     DIAG-MIN   ${l}`)
-      } finally { await ctx.close() }
-    }
-  } finally { unshape(); root = was }
-})
-
 // rc.11: the music's watch (stage/soundtrack.js createMusic). WebKit on Linux, CI 22 Dec 2026: slide 14's track said
 // `playing` and its clock stood at 0.003 s for good with a minute of the file buffered; LPPM's music was not heard and
 // nothing said so. A track that should play and whose clock stands still is loaded again at its second and played on.
-// Here the first response for slide 14's track is held after 48 KB (about 5 s of it): the clock stops, the music
-// reports `stalled`, and the reload (answered in full: the rule is lifted once the track plays) goes on past where it
-// stood, the report back to `playing`. Without the watch the clock stands for good. Run in the WebKit job too.
-const SOUND_REPORT = () => globalThis[Symbol.for('slidev-addon-stage/sound-status')]?.report?.music ?? null
+// Here every response for slide 14's track is held after 48 KB (about 6 s of it) but the reload's: a load() on its
+// element while it plays (the watch's; the engine's own first load is of a paused element) sets a cookie, and a request
+// with it comes whole. Chromium plays those seconds and stands; WebKit (which starts a stream once it has some 14 s)
+// never starts. The music reports `stalled`, and the reload goes on past where it stood, from that second, the report
+// back to `playing`. Without the watch the clock stands for good. Run in the WebKit job too.
+const RELOAD_COOKIE = () => {
+  const load = HTMLMediaElement.prototype.load
+  HTMLMediaElement.prototype.load = function (...a) {
+    if (!this.paused && /venue_cue2/.test(this.currentSrc || this.getAttribute('src') || '')) document.cookie = 'venue_reload=1; path=/'
+    return load.apply(this, a)
+  }
+}
 scenario('music-stall-reloads', {}, async () => {
   const was = root
   root = SHAPED
-  shape({ re: /venue_cue2\.ogg$/, bps: 64 * 1024, cutAt: 48 * 1024 })
+  shape({ re: /venue_cue2\.ogg$/, bps: 64 * 1024, cutAt: 48 * 1024, unlessCookie: 'venue_reload=1' })
   const ctx = await context()
+  await ctx.addInitScript(RELOAD_COOKIE)
   try {
     const page = await open(ctx, '/14')
-    const cue = () => page.evaluate(() => { const e = [...window.__media].find((m) => (m.currentSrc || m.src || '').includes('venue_cue2')); return e ? { t: e.currentTime, paused: e.paused, rs: e.readyState } : null })
-    need(await until(async () => { const c = await cue(); return c && !c.paused && c.t > 0.3 }, 15000), `slide 14's music did not start: ${JSON.stringify(await cue())}`)
-    shaping.rules = []   // a later request comes whole; the first stays held
-    const stalled = await until(async () => (await page.evaluate(SOUND_REPORT)) === 'stalled' ? await cue() : null, 20000)
+    const cue = () => page.evaluate(() => { const e = [...window.__media].find((m) => (m.currentSrc || m.src || '').includes('venue_cue2')); return e ? { t: e.currentTime, paused: e.paused, rs: e.readyState, ns: e.networkState } : null })
+    let stood = 0
+    const stalled = await until(async () => { const c = await cue(); if (c) stood = Math.max(stood, c.t); return (await page.evaluate(SOUND_REPORT)) === 'stalled' }, 30000, 100)
     need(stalled, `the music did not say stalled: ${await page.evaluate(SOUND_REPORT)}, ${JSON.stringify(await cue())}`)
-    const stood = stalled.t
-    const on = await until(async () => { const c = await cue(); return c && !c.paused && c.t > stood + 1 ? c : null }, 15000)
+    // played on from its second: the first reading past 0.05 s after the reload's reset is not back at the top
+    let reset = false, first = null
+    const on = await until(async () => {
+      const c = await cue(); if (!c) return null
+      if (c.t < 0.05) reset = true; else if (reset && first == null) first = c.t
+      return !c.paused && c.t > stood + 1 ? c : null
+    }, 20000, 100)
     need(on, `the music stood at ${stood.toFixed(2)} s after its reload: ${JSON.stringify(await cue())}`)
+    if (stood > 1 && first != null) need(first >= stood - 0.5, `the reload played from ${first.toFixed(2)} s, not from ${stood.toFixed(2)} s`)
     need(await until(async () => (await page.evaluate(SOUND_REPORT)) === 'playing', 3000), `the report after the reload: ${await page.evaluate(SOUND_REPORT)}`)
-    console.log(`     music-stall-reloads: stood at ${stood.toFixed(2)} s; ${on.t.toFixed(2)} s after its reload`)
+    console.log(`     music-stall-reloads: stood at ${stood.toFixed(2)} s; ${on.t.toFixed(2)} s after its reload${first != null ? ` (first reading ${first.toFixed(2)} s)` : ''}`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
   } finally { await ctx.close(); unshape(); root = was }
 })
