@@ -20,12 +20,12 @@ renderer under a clip that covers the slide. Either works alone.
 
 ## Install (per consumer repo)
 
-    pip install "slidev-videos @ git+https://github.com/MindaugasSarpis/slidev-videos@v1.0.0-rc.10"
-    pnpm add -D github:MindaugasSarpis/slidev-videos#v1.0.0-rc.10
-    pnpm add -D "github:MindaugasSarpis/slidev-videos#v1.0.0-rc.10&path:/packages/stage"   # the stage, if wanted
-    pnpm add -D "github:MindaugasSarpis/slidev-videos#v1.0.0-rc.10&path:/packages/explain3d"   # the 3D explainers, if wanted
-    pip install "slidev-videos[depth] @ git+https://github.com/MindaugasSarpis/slidev-videos@v1.0.0-rc.10"   # + depth maps for photo places
-    pip install "slidev-videos[pptx] @ git+https://github.com/MindaugasSarpis/slidev-videos@v1.0.0-rc.10"    # + the PPTX of a recorded talk
+    pip install "slidev-videos @ git+https://github.com/MindaugasSarpis/slidev-videos@v1.0.0-rc.11"
+    pnpm add -D github:MindaugasSarpis/slidev-videos#v1.0.0-rc.11
+    pnpm add -D "github:MindaugasSarpis/slidev-videos#v1.0.0-rc.11&path:/packages/stage"   # the stage, if wanted
+    pnpm add -D "github:MindaugasSarpis/slidev-videos#v1.0.0-rc.11&path:/packages/explain3d"   # the 3D explainers, if wanted
+    pip install "slidev-videos[depth] @ git+https://github.com/MindaugasSarpis/slidev-videos@v1.0.0-rc.11"   # + depth maps for photo places
+    pip install "slidev-videos[pptx] @ git+https://github.com/MindaugasSarpis/slidev-videos@v1.0.0-rc.11"    # + the PPTX of a recorded talk
 
 What changed between releases: [CHANGELOG.md](CHANGELOG.md).
 
