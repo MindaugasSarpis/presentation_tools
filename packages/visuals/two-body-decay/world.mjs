@@ -38,7 +38,7 @@ const rad = (d) => (d * Math.PI) / 180;
 
 // ---------------------------------------------------------------- drawing choices of `det`
 /** `det`: 0.1 m of scene a millimetre (mmPerScene millimetres a metre), the planes' places along the beam (mm), their half size, the prompt tracks and their seed. */
-export const DET = Object.freeze({ mmPerScene: 10, planes: [20, 35, 50, 65, 80], half: 26, prompt: 7, seed: 31 });
+export const DET = Object.freeze({ mmPerScene: 10, planes: [15, 25, 35, 45], half: 10, prompt: 7, seed: 31 });
 
 export async function build(g) {
 const anchors = [];
@@ -86,8 +86,8 @@ const dashed = (geo, a, b, r, col, dash, gap) => {
 };
 /** A particle: a bright core and a soft glow round it. */
 const ball = (core, glow, c, r, col) => { core.sphere(c, r, 18, 12, rgba(v3.lerp(col, [1, 1, 1], 0.18))); glow.glow(c, r * 2.3, col, { shells: 4, seg: 16, rings: 8, core: 0.55, edge: 0.05, white: 0.2 }); };
-/** The radius of a particle's sphere, m: it grows with the cube root of the mass (not to scale; massless ones get the smallest). */
-const radiusOf = (m, k = 1) => k * Math.max(0.055, 0.085 * Math.cbrt(Math.max(m, 1) / MASS['pi+']));
+/** The radius of a particle's sphere, m: it grows with the cube root of the mass up to 0.4 m (not to scale; massless ones get the smallest). */
+const radiusOf = (m, k = 1) => k * Math.min(0.4, Math.max(0.055, 0.085 * Math.cbrt(Math.max(m, 1) / MASS['pi+'])));
 /** A wavy line (a photon) from a to b, in the plane spanned by the line and `side`. */
 const wave = (geo, a, b, amp, waves, r, col, side = [0, 1, 0]) => {
   const d = v3.sub(b, a), u = v3.norm(d), n = v3.norm(v3.sub(side, v3.mul(u, v3.dot(side, u))));
@@ -96,6 +96,8 @@ const wave = (geo, a, b, amp, waves, r, col, side = [0, 1, 0]) => {
   for (let k = 0; k < N; k++) line(geo, pts[k], pts[k + 1], r, col, 5);
   return geo;
 };
+/** Where a scale bar's label sits: to the right of the bar, level with it (a chip grows to the right of its anchor). */
+const barLabel = (at, len) => v3.add(at, [len + 0.12, 0, 0]);
 /** A scale bar of `len` metres along +x from `at`, with end ticks. */
 const scaleBar = (geo, at, len, col, r = 0.012) => {
   line(geo, at, v3.add(at, [len, 0, 0]), r, col);
@@ -128,7 +130,7 @@ const onOff = (clip, node, intervals, end) => {
  * The piece `name`: the parent sits, vanishes in a flash, the daughters fly out back to back at their speeds (β = p/E;
  * the faster reaches `reach` m) drawing trails, and go; the clip `clip` lasts T s and repeats.
  */
-function decayAtRest(name, { M: Mp, m1, m2, cP, c1, c2, dir, clip, reach = 2.9, T = 4.4, photon = false }) {
+function decayAtRest(name, { M: Mp, m1, m2, cP, c1, c2, dir, clip, reach = 2.9, T = 4.4, photon = false, labels = {} }) {
   const node = g.node({ name });
   const p = pstar(Mp, m1, m2), E1 = (Mp * Mp + m1 * m1 - m2 * m2) / (2 * Mp), b1 = p / E1, b2 = p / (Mp - E1), bmax = Math.max(b1, b2);
   const u = v3.norm(dir);
@@ -153,9 +155,12 @@ function decayAtRest(name, { M: Mp, m1, m2, cP, c1, c2, dir, clip, reach = 2.9, 
     g.node({ name: `${name}_${k}_trail`, parent: node, r: quat.fromX(v3.mul(u, sgn)), s: [len, 1, 1], mesh: mesh(`${name}_${k}_trail`, tr), extras: NOSHADOW });
     track(clip, `${name}_${k}_trail`, 'scale', [[0, 0, 0, 0], [t0, 0.001, 0, 0], [t0 + 0.001, 0.001, 1, 1], [t1, len, 1, 1], [t2, len, 1, 1], [t2 + 0.001, 0, 0, 0], [T, 0, 0, 0]]);
   }
-  empty(`label_${name}_parent`, node, [0, radiusOf(Mp) + 0.25, 0]);
-  empty(`label_${name}_a`, node, v3.add(v3.mul(u, reach * b1 / bmax * 0.8), [0, 0.32, 0]));
-  empty(`label_${name}_b`, node, v3.add(v3.mul(u, -reach * b2 / bmax * 0.8), [0, 0.32, 0]));
+  // labels: a chip grows to the right of its anchor, so the right-hand daughter's sits near the middle of its flight and
+  // the left-hand one's near its far end; `parent` is [x, y] from the centre, `a` and `b` are [share of the flight, lift]
+  const { parent = [-0.45, radiusOf(Mp) + 0.25], a: la = [0.55, 0.5], b: lb = [0.85, 0.5] } = labels;
+  empty(`label_${name}_parent`, node, [parent[0], parent[1], 0]);
+  empty(`label_${name}_a`, node, v3.add(v3.mul(u, reach * b1 / bmax * la[0]), [0, la[1], 0]));
+  empty(`label_${name}_b`, node, v3.add(v3.mul(u, -reach * b2 / bmax * lb[0]), [0, lb[1], 0]));
   return { node, p };
 }
 /** The pair's momenta as arrows from the origin, to scale (S metres a MeV/c), the daughters' spheres at the tips. */
@@ -177,7 +182,7 @@ function arrowsAtRest(name, parentNode, { M: Mp, m1, m2, c1, c2, dir, S, r = 0.0
 {
   const node = g.node({ name: 'carts' });
   const { mA, mB, vA, vB } = CARTS;
-  const W = 0.24, Hc = 0.07, D = 0.12, wr = 0.022, y0 = wr * 2;        // a cart: its body, its wheels
+  const W = 0.36, Hc = 0.095, D = 0.15, wr = 0.028, y0 = wr * 2;        // a cart: its body, its wheels
   const cart = (key, x, load) => {
     const geo = new Geo();
     geo.box([0, y0 + Hc / 2, 0], [W, Hc, D], (p) => shade(C.steel, p[1] > y0 + Hc * 0.99 ? 1 : 0.62));
@@ -189,24 +194,26 @@ function arrowsAtRest(name, parentNode, { M: Mp, m1, m2, c1, c2, dir, S, r = 0.0
     put(`cart_${key}_body`, `cart_${key}`, geo);
   };
   const xA = -(W / 2 + 0.05), xB = W / 2 + 0.05;
+  const RAIL = [-1.78, 1.5];                                            // scene.yaml's bench lies under it
   cart('a', xA, false); cart('b', xB, true);
-  { const r = new Geo(); for (const z of [-0.035, 0.035]) line(r, [-2.1, -0.004, z], [1.5, -0.004, z], 0.004, C.dim); put('rail', node, r); }
+  { const r = new Geo(); for (const z of [-0.045, 0.045]) line(r, [RAIL[0], -0.004, z], [RAIL[1], -0.004, z], 0.005, C.dim); put('rail', node, r); }
   // the spring on cart a's right side: held at 0.1 m between the carts, then at its own length, 0.18 m
-  { const s = new Geo(), turns = 7, N = turns * 24, Rs = 0.022, pts = [];
+  { const s = new Geo(), turns = 7, N = turns * 24, Rs = 0.03, pts = [];
     for (let k = 0; k <= N; k++) { const a = (k / N) * turns * TAU; pts.push([k / N, Rs * Math.cos(a), Rs * Math.sin(a)]); }
-    for (let k = 0; k < N; k++) line(s, pts[k], pts[k + 1], 0.0035, C.spring, 5);
+    for (let k = 0; k < N; k++) line(s, pts[k], pts[k + 1], 0.005, C.spring, 5);
     g.node({ name: 'spring', parent: 'cart_a', t: [W / 2, y0 + Hc / 2, 0], s: [0.1, 1, 1], mesh: mesh('spring', s), extras: NOSHADOW }); }
   // the momentum arrows, 1 m of scene a kg m/s, shown once the carts move
   { const a = new Geo(), b = new Geo(), yA = y0 + Hc + 0.08, yB = y0 + Hc + 0.14;
-    arrow(a, [0, yA, 0], [-mA * vA, yA, 0], 0.011, C.pi); arrow(b, [0, yB, 0], [mB * vB, yB, 0], 0.011, C.K);
+    arrow(a, [0, yA, 0], [-mA * vA, yA, 0], 0.014, C.pi); arrow(b, [0, yB, 0], [mB * vB, yB, 0], 0.014, C.K);
     g.node({ name: 'cart_a_p', parent: 'cart_a', s: 0, mesh: mesh('cart_a_p', a), extras: NOSHADOW });
     g.node({ name: 'cart_b_p', parent: 'cart_b', s: 0, mesh: mesh('cart_b_p', b), extras: NOSHADOW });
-    empty('label_cart_a_p', 'cart_a', [-mA * vA * 0.6, yA + 0.07, 0]);
-    empty('label_cart_b_p', 'cart_b', [mB * vB * 0.6, yB + 0.07, 0]); }
-  empty('label_cart_a', 'cart_a', [0, -0.05, 0]);
-  empty('label_cart_b', 'cart_b', [0, -0.05, 0]);
-  // the clip: held together 1.2 s, released, rolling apart 2.6 s at constant speeds, held, back
-  const T = 5.0, t0 = 1.2, t1 = 3.8;
+    // labels above the arrows: the left one from its tip, the right one from its start (a chip grows to the right)
+    empty('label_cart_a_p', 'cart_a', [-mA * vA - 0.02, yA + 0.24, 0]);
+    empty('label_cart_b_p', 'cart_b', [-0.2, yB + 0.24, 0]); }
+  empty('label_cart_a', 'cart_a', [-W / 2 - 0.05, -0.17, 0]);
+  empty('label_cart_b', 'cart_b', [0, -0.17, 0]);
+  // the clip: held together 1.2 s, released, rolling apart 1.4 s at constant speeds (0.84 m and 0.42 m), held, back
+  const T = 5.0, t0 = 1.2, t1 = 2.6;
   track('carts_push', 'cart_a', 'translation', [[0, xA, 0, 0], [t0, xA, 0, 0], [t1, xA - vA * (t1 - t0), 0, 0], [T, xA - vA * (t1 - t0), 0, 0]]);
   track('carts_push', 'cart_b', 'translation', [[0, xB, 0, 0], [t0, xB, 0, 0], [t1, xB + vB * (t1 - t0), 0, 0], [T, xB + vB * (t1 - t0), 0, 0]]);
   track('carts_push', 'spring', 'scale', [[0, 0.1, 1, 1], [t0, 0.1, 1, 1], [t0 + 0.25, 0.18, 1, 1], [T, 0.18, 1, 1]]);
@@ -216,59 +223,66 @@ function arrowsAtRest(name, parentNode, { M: Mp, m1, m2, c1, c2, dir, S, r = 0.0
 // ================================================================ fly, rest, energy: B0 → K+ π− at rest
 const DIR = [1, 0, 0];
 const S_REST = 1 / GeV;                                                 // 1 m of scene a GeV/c (and a GeV)
-decayAtRest('fly', { M: MASS.B0, m1: MASS['K+'], m2: MASS['pi+'], cP: C.B0, c1: C.K, c2: C.pi, dir: DIR, clip: 'b_decays' });
+decayAtRest('fly', { M: MASS.B0, m1: MASS['K+'], m2: MASS['pi+'], cP: C.B0, c1: C.K, c2: C.pi, dir: DIR, clip: 'b_decays', labels: { parent: [-0.9, radiusOf(MASS.B0) + 0.25] } });
 {
   const node = g.node({ name: 'rest' });
   const { a, b } = arrowsAtRest('rest_pair', node, { M: MASS.B0, m1: MASS['K+'], m2: MASS['pi+'], c1: C.K, c2: C.pi, dir: DIR, S: S_REST, cP: C.B0 });
-  const bar = new Geo(); scaleBar(bar, [-0.5, -0.75, 0], 1, C.grey); put('rest_scale', node, bar);
-  empty('label_rest_k', node, v3.add(v3.mul(a, 0.55), [0, 0.2, 0]));
-  empty('label_rest_pi', node, v3.add(v3.mul(b, 0.55), [0, 0.2, 0]));
-  empty('label_rest_scale', node, [0, -0.88, 0]);
-  empty('label_rest_b0', node, [0, -0.3, 0]);
+  const at = [-1.0, -1.05, 0];
+  const bar = new Geo(); scaleBar(bar, at, 1, C.grey); put('rest_scale', node, bar);
+  // above the arrows: the kaon's label from near the centre, the pion's from near its tip (both chips grow to the right)
+  empty('label_rest_k', node, v3.add(v3.mul(a, 0.05), [0, 0.5, 0]));
+  empty('label_rest_pi', node, v3.add(v3.mul(b, 1.07), [0, 0.5, 0]));
+  empty('label_rest_scale', node, barLabel(at, 1));
+  empty('label_rest_b0', node, [-0.25, -0.42, 0]);
 }
 {
   const node = g.node({ name: 'energy' });
   const p = pstar(MASS.B0, MASS['K+'], MASS['pi+']), EK = estar(MASS.B0, MASS['K+'], MASS['pi+']), Epi = MASS.B0 - EK;
   const S = S_REST, geo = new Geo(), legs = new Geo();
-  // the triangles: pc along the arrow, mc² up from its tip, E from the origin to the top of mc²
-  for (const [sgn, m, col] of [[1, MASS['K+'], C.K], [-1, MASS['pi+'], C.pi]]) {
-    const tip = [sgn * p * S, 0, 0], top = [sgn * p * S, m * S, 0];
-    arrow(geo, [0, 0, 0], tip, 0.03, col);
+  // the triangles, one above the other from one left edge so that their equal pc sides line up (a diagram of sizes,
+  // not of directions): pc along the arrow, mc² up from its tip, E from the arrow's start to the top of mc²
+  const x0 = -MASS.B0 * S / 2, yK = 0.66, yPi = 0, xT = x0 + p * S;
+  for (const [y, m, col] of [[yK, MASS['K+'], C.K], [yPi, MASS['pi+'], C.pi]]) {
+    const o = [x0, y, 0], tip = [xT, y, 0], top = [xT, y + m * S, 0];
+    arrow(geo, o, tip, 0.03, col);
     line(legs, tip, top, 0.016, C.grey);
-    line(geo, [0, 0, 0], top, 0.018, v3.lerp(col, [1, 1, 1], 0.45));
+    line(geo, o, top, 0.018, v3.lerp(col, [1, 1, 1], 0.45));
   }
-  // the bars: Mc² above, E_K and E_π end to end below it, to the same scale
-  const yM = -0.75, yE = -1.0, h = 0.12, x0 = -MASS.B0 * S / 2;
+  // the bars: Mc² above, E_K and E_π end to end below it, to the same scale and from the same left edge
+  const yM = -0.72, yE = -0.96, h = 0.14;
   const bars = new Geo();
   bars.box([0, yM, 0], [MASS.B0 * S, h, 0.04], rgba(C.B0));
   bars.box([x0 + EK * S / 2, yE, 0], [EK * S - 0.012, h, 0.04], rgba(C.K));
   bars.box([x0 + EK * S + Epi * S / 2, yE, 0], [Epi * S - 0.012, h, 0.04], rgba(C.pi));
   put('energy_lines', node, geo); put('energy_legs', node, legs); put('energy_bars', node, bars);
-  empty('label_energy_EK', node, [p * S * 0.45, MASS['K+'] * S * 0.45 + 0.14, 0]);
-  empty('label_energy_mK', node, [p * S + 0.1, MASS['K+'] * S * 0.55, 0]);
-  empty('label_energy_Epi', node, [-p * S * 0.45, MASS['pi+'] * S * 0.45 + 0.14, 0]);
-  empty('label_energy_M', node, [0, yM + 0.08, 0]);
-  empty('label_energy_sumK', node, [x0 + EK * S / 2, yE - 0.08, 0]);
-  empty('label_energy_sumpi', node, [x0 + EK * S + Epi * S / 2, yE - 0.08, 0]);
+  // labels to the right of each triangle's upright side, where the frame is empty: E by its top, mc² by its foot
+  empty('label_energy_EK', node, [xT + 0.12, yK + MASS['K+'] * S + 0.13, 0]);
+  empty('label_energy_mK', node, [xT + 0.12, yK + 0.1, 0]);
+  empty('label_energy_Epi', node, [xT + 0.12, yPi + MASS['pi+'] * S + 0.07, 0]);
+  empty('label_energy_M', node, [x0, yM + 0.46, 0]);
+  empty('label_energy_sumK', node, [x0, yE - 0.3, 0]);
+  empty('label_energy_sumpi', node, [x0 + EK * S + 0.03, yE - 0.3, 0]);
 }
 
 // ================================================================ compare: three decays, one scale
 {
   const node = g.node({ name: 'compare' });
   const rows = [
-    ['cmp_bkpi', MASS.B0, MASS['K+'], MASS['pi+'], C.B0, C.K, C.pi, 1.5],
+    ['cmp_bkpi', MASS.B0, MASS['K+'], MASS['pi+'], C.B0, C.K, C.pi, 0.85],
     ['cmp_bjk', MASS.B0, MASS['J/psi'], MASS.K0, C.B0, C.jpsi, C.K0, 0],
-    ['cmp_dstar', MASS['D*+'], MASS.D0, MASS['pi+'], C.Dstar, C.D0, C.pi, -1.5],
+    ['cmp_dstar', MASS['D*+'], MASS.D0, MASS['pi+'], C.Dstar, C.D0, C.pi, -0.85],
   ];
   for (const [name, Mp, m1, m2, cP, c1, c2, y] of rows) {
     const row = g.node({ name, parent: node, t: [0, y, 0] });
     const p = pstar(Mp, m1, m2), big = p * S_REST > 0.6;
     arrowsAtRest(`${name}_pair`, row, { M: Mp, m1, m2, c1, c2, dir: DIR, S: S_REST, cP, balls: big, r: 0.03 });
     if (!big) { const core = new Geo(), glow = new Geo(); ball(core, glow, [0.09, 0, 0], radiusOf(m1, 0.55), c1); ball(core, glow, [-0.07, 0, 0], radiusOf(m2, 0.55), c2); put(`${name}_core`, row, core); put(`${name}_glow`, row, glow, { material: M.glow }); }
-    empty(`label_${name}`, row, [0, 0.42, 0]);
+    // each row's label above its left end (a chip grows to the right)
+    empty(`label_${name}`, row, [Math.min(-0.85, -p * S_REST - 0.1), 0.52, 0]);
   }
-  const bar = new Geo(); scaleBar(bar, [-0.5, -2.25, 0], 1, C.grey); put('compare_scale', node, bar);
-  empty('label_compare_scale', node, [0, -2.38, 0]);
+  const at = [-1.0, -1.22, 0];
+  const bar = new Geo(); scaleBar(bar, at, 1, C.grey); put('compare_scale', node, bar);
+  empty('label_compare_scale', node, barLabel(at, 1));
 }
 
 // ================================================================ iso: many decays at rest, all directions
@@ -279,8 +293,8 @@ decayAtRest('fly', { M: MASS.B0, m1: MASS['K+'], m2: MASS['pi+'], cP: C.B0, c1: 
   const groups = Array.from({ length: ISO.groups }, () => ({ lines: new Geo(), tips: new Geo() }));
   isoDirections().forEach((u, i) => {
     const gr = groups[i % ISO.groups];
-    line(gr.lines, [0, 0, 0], v3.mul(u, p), 0.006, v3.mul(C.K, 0.7), 4); line(gr.lines, [0, 0, 0], v3.mul(u, -p), 0.006, v3.mul(C.pi, 0.7), 4);
-    gr.tips.sphere(v3.mul(u, p), 0.035, 8, 5, rgba(C.K)); gr.tips.sphere(v3.mul(u, -p), 0.03, 8, 5, rgba(C.pi));
+    line(gr.lines, [0, 0, 0], v3.mul(u, p), 0.008, v3.mul(C.K, 0.7), 4); line(gr.lines, [0, 0, 0], v3.mul(u, -p), 0.008, v3.mul(C.pi, 0.7), 4);
+    gr.tips.sphere(v3.mul(u, p), 0.042, 8, 5, rgba(C.K)); gr.tips.sphere(v3.mul(u, -p), 0.036, 8, 5, rgba(C.pi));
   });
   const T = 40, dt = 0.45;
   groups.forEach((gr, k) => {
@@ -290,8 +304,9 @@ decayAtRest('fly', { M: MASS.B0, m1: MASS['K+'], m2: MASS['pi+'], cP: C.B0, c1: 
   });
   { const core = new Geo(), glow = new Geo(); ball(core, glow, [0, 0, 0], radiusOf(MASS.B0, 0.5), C.B0); put('iso_core', node, core); put('iso_glow', node, glow, { material: M.glow }); }
   track('iso_turn', 'iso_spin', 'rotation', Array.from({ length: 9 }, (_, k) => [k * T / 8, ...quat.axis([0, 1, 0], (k / 8) * TAU)]));
-  empty('label_iso_k', node, [p * 0.66, p * 0.7, 0]);
-  empty('label_iso_pi', node, [-p * 0.66, -p * 0.7, 0]);
+  // both labels over the upper part of the sphere (the lower part is where a page puts its text)
+  empty('label_iso_k', node, [-p * 1.08, p * 0.8, 0]);
+  empty('label_iso_pi', node, [p * 0.3, p * 0.8, 0]);
 }
 
 // ================================================================ lab: a moving B0 and its daughters, to scale
@@ -302,18 +317,21 @@ const S_LAB = 0.05 / GeV;                                               // 0.05 
   const [k, pi] = LD.lab, P = [LAB.P * S_LAB, 0, 0];
   const pk = [k[1] * S_LAB, k[2] * S_LAB, 0], ppi = [pi[1] * S_LAB, pi[2] * S_LAB, 0];
   const geo = new Geo(), faint = new Geo();
-  arrow(geo, [0, 0, 0.02], v3.add(P, [0, 0, 0.02]), 0.03, C.B0);
-  arrow(geo, [0, 0, 0], pk, 0.024, C.K);
-  arrow(geo, [0, 0, 0], ppi, 0.024, C.pi);
+  // thin shafts: the three arrows open by a few degrees only, and thick ones would cover each other
+  arrow(geo, [0, 0, -0.03], v3.add(P, [0, 0, -0.03]), 0.022, C.B0);
+  arrow(geo, [0, 0, 0], pk, 0.018, C.K);
+  arrow(geo, [0, 0, 0], ppi, 0.018, C.pi);
   // the pion's arrow again from the kaon's tip: the two add up to the B0's
-  arrow(faint, pk, v3.add(pk, ppi), 0.013, v3.mul(C.pi, 0.55));
+  arrow(faint, pk, v3.add(pk, ppi), 0.01, v3.mul(C.pi, 0.6));
   put('lab_arrows', node, geo); put('lab_sum', node, faint);
-  { const core = new Geo(), glow = new Geo(); ball(core, glow, [0, 0, 0], radiusOf(MASS.B0, 0.5), C.B0); put('lab_core', node, core); put('lab_glow', node, glow, { material: M.glow }); }
-  const bar = new Geo(); scaleBar(bar, [0, -0.55, 0], 10 * GeV * S_LAB, C.grey); put('lab_scale', node, bar);
-  empty('label_lab_b0', node, [P[0] * 0.8, -0.16, 0]);
-  empty('label_lab_k', node, v3.add(v3.mul(pk, 0.45), [0, 0.22, 0]));
-  empty('label_lab_pi', node, v3.add(ppi, [0.1, -0.2, 0]));
-  empty('label_lab_scale', node, [0.25, -0.68, 0]);
+  { const core = new Geo(), glow = new Geo(); ball(core, glow, [0, 0, 0], radiusOf(MASS.B0, 0.32), C.B0); put('lab_core', node, core); put('lab_glow', node, glow, { material: M.glow }); }
+  const at = [0, -0.9, 0];
+  const bar = new Geo(); scaleBar(bar, at, 10 * GeV * S_LAB, C.grey); put('lab_scale', node, bar);
+  // the kaon's label above its arrow, the B0's and the pion's below theirs, each with room to its right
+  empty('label_lab_b0', node, [P[0] * 0.54, -0.3, 0]);
+  empty('label_lab_k', node, v3.add(v3.mul(pk, 0.3), [0, 0.42, 0]));
+  empty('label_lab_pi', node, [0.25, -0.47, 0]);
+  empty('label_lab_scale', node, barLabel(at, 10 * GeV * S_LAB));
 }
 
 // ================================================================ det: the decay in a detector, schematic
@@ -324,51 +342,57 @@ const S_LAB = 0.05 / GeV;                                               // 0.05 
   const beam = rad(LAB.beamDeg), rot = (v) => [v[0] * Math.cos(beam) - v[1] * Math.sin(beam), v[0] * Math.sin(beam) + v[1] * Math.cos(beam), v[2]];
   const sv = rot([L * S, 0, 0]);
   const [k, pi] = LD.lab, uk = v3.norm(rot([k[1], k[2], 0])), upi = v3.norm(rot([pi[1], pi[2], 0]));
-  const zEnd = DET.planes[DET.planes.length - 1] + 6;
+  const zEnd = DET.planes[DET.planes.length - 1] + 5;
   const toPlane = (o, u, x) => v3.add(o, v3.mul(u, (x * S - o[0]) / u[0]));
-  { const b = new Geo(); line(b, [-1.5, 0, 0], [zEnd * S + 0.4, 0, 0], 0.006, C.dim); put('det_beam', node, b);
+  { const b = new Geo(); line(b, [-0.5, 0, 0], [zEnd * S + 0.3, 0, 0], 0.007, C.dim); put('det_beam', node, b);
     const core = new Geo(), glow = new Geo(); ball(core, glow, [0, 0, 0], 0.05, C.grey); put('det_pv_core', node, core); put('det_pv_glow', node, glow, { material: M.glow }); }
   // the planes: squares across the beam (their places are this model's)
   { const pl = new Geo(), edge = new Geo(), h = DET.half * S;
     for (const x of DET.planes) {
       pl.poly([[x * S, -h, -h], [x * S, h, -h], [x * S, h, h], [x * S, -h, h]], rgba(C.steel, 0.07), [1, 0, 0]);
-      for (const [a, b] of [[[-h, -h], [h, -h]], [[h, -h], [h, h]], [[h, h], [-h, h]], [[-h, h], [-h, -h]]]) line(edge, [x * S, a[0], a[1]], [x * S, b[0], b[1]], 0.006, C.dim, 4);
+      for (const [a, b] of [[[-h, -h], [h, -h]], [[h, -h], [h, h]], [[h, h], [-h, h]], [[-h, h], [-h, -h]]]) line(edge, [x * S, a[0], a[1]], [x * S, b[0], b[1]], 0.009, C.dim, 4);
     }
     put('det_planes', node, pl, { material: M.glow }); put('det_plane_edges', node, edge); }
   // the B0's flight, dashed: it is neutral and leaves no track
-  { const f = new Geo(); dashed(f, [0, 0, 0], sv, 0.009, C.B0, 0.05, 0.04); put('det_flight', node, f);
-    const core = new Geo(), glow = new Geo(); ball(core, glow, sv, 0.03, C.B0); put('det_sv_core', node, core); put('det_sv_glow', node, glow, { material: M.glow }); }
+  { const f = new Geo(); dashed(f, [0, 0, 0], sv, 0.013, C.B0, 0.055, 0.04); put('det_flight', node, f);
+    const core = new Geo(), glow = new Geo(); ball(core, glow, sv, 0.04, C.B0); put('det_sv_core', node, core); put('det_sv_glow', node, glow, { material: M.glow }); }
   // tracks: lines from their origin to the last plane, grown by scaling a node along the track; hits where they cross a plane
   const trackNode = (name, o, u, col, r) => {
     const end = toPlane(o, u, zEnd), len = v3.len(v3.sub(end, o));
     const geo = new Geo(); line(geo, [0, 0, 0], [len, 0, 0], r, col, 6);
     g.node({ name, parent: node, t: o, r: quat.fromX(u), mesh: mesh(name, geo), extras: NOSHADOW });
     const hits = new Geo();
-    for (const x of DET.planes) hits.box(toPlane(o, u, x), [0.012, 0.06, 0.06], rgba(v3.lerp(col, [1, 1, 1], 0.3)));
+    // a hit where the track crosses a plane, inside the plane's square only
+    for (const x of DET.planes) { const h = toPlane(o, u, x), half = DET.half * S; if (Math.abs(h[1]) <= half && Math.abs(h[2]) <= half) hits.box(h, [0.014, 0.075, 0.075], rgba(v3.lerp(col, [1, 1, 1], 0.3))); }
     put(`${name}_hits`, node, hits);
     return { end, len };
   };
-  const tk = trackNode('det_k', sv, uk, C.K, 0.012), tp = trackNode('det_pi', sv, upi, C.pi, 0.012);
+  const tk = trackNode('det_k', sv, uk, C.K, 0.018), tp = trackNode('det_pi', sv, upi, C.pi, 0.018);
   const rnd = mulberry32(DET.seed);
   for (let i = 0; i < DET.prompt; i++) {
-    const a = rad(-24 + 48 * rnd()), b = rad(-20 + 40 * rnd());
-    trackNode(`det_prompt${i}`, [0, 0, 0], v3.norm([Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)]), C.grey, 0.006);
+    const a = rad(-16 + 32 * rnd()), b = rad(-14 + 28 * rnd());   // within the planes' squares
+    trackNode(`det_prompt${i}`, [0, 0, 0], v3.norm([Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)]), C.grey, 0.008);
   }
   // the clip: tracks from the collision grow, the B0 flies (a mark), the daughters' tracks grow, all hold, repeat
   const T = 6, tA = 0.3, tB = 1.3, tC = 1.9, tD = 2.9;
   for (let i = 0; i < DET.prompt; i++) track('det_event', `det_prompt${i}`, 'scale', [[0, 0, 1, 1], [tA, 0.001, 1, 1], [tA + 0.6, 1, 1, 1], [T, 1, 1, 1]]);
   for (const n of ['det_k', 'det_pi']) track('det_event', n, 'scale', [[0, 0, 1, 1], [tC, 0.001, 1, 1], [tD, 1, 1, 1], [T, 1, 1, 1]]);
-  { const m = new Geo(); m.sphere([0, 0, 0], 0.035, 12, 8, rgba(C.B0)); g.node({ name: 'det_b0_mark', parent: node, s: 0, mesh: mesh('det_b0_mark', m), extras: NOSHADOW });
+  { const m = new Geo(); m.sphere([0, 0, 0], 0.045, 12, 8, rgba(C.B0)); g.node({ name: 'det_b0_mark', parent: node, s: 0, mesh: mesh('det_b0_mark', m), extras: NOSHADOW });
     track('det_event', 'det_b0_mark', 'translation', [[0, 0, 0, 0], [tA + 0.3, 0, 0, 0], [tB + 0.5, ...sv], [T, ...sv]]);
     onOff('det_event', 'det_b0_mark', [[tA + 0.3, tB + 0.55]], T); }
   for (const n of ['det_k_hits', 'det_pi_hits']) onOff('det_event', n, [[tD, T]], T);
   for (let i = 0; i < DET.prompt; i++) onOff('det_event', `det_prompt${i}_hits`, [[tA + 0.6, T]], T);
-  empty('label_det_pv', node, [-0.2, -0.16, 0]);
-  empty('label_det_flight', node, v3.add(v3.mul(sv, 0.5), [-0.05, 0.14, 0]));
-  empty('label_det_sv', node, v3.add(sv, [0.12, -0.12, 0]));
-  empty('label_det_k', node, v3.add(sv, v3.mul(uk, tk.len * 0.85)));
-  empty('label_det_pi', node, v3.add(sv, v3.mul(upi, tp.len * 0.85)));
-  empty('label_det_planes', node, [DET.planes[1] * S, DET.half * S + 0.15, 0]);
+  // labels: the decay point's above it, the flight's and the collision point's below the beam, one under the other;
+  // the daughters' beside their tracks, the planes' above them, starting left of the first (each chip grows to the right)
+  empty('label_det_pv', node, [-0.32, -0.34, 0]);
+  empty('label_det_flight', node, v3.add(v3.mul(sv, 0.5), [-0.04, -0.2, 0]));
+  { // the decay point's label stands clear of the two tracks, a thin leader from it down to the point
+    const a = v3.add(sv, [-0.14, 0.5, 0]), lead = new Geo();
+    line(lead, v3.add(a, [0, -0.07, 0]), v3.add(sv, [-0.02, 0.08, 0]), 0.005, C.grey, 4); put('det_sv_lead', node, lead);
+    empty('label_det_sv', node, a); }
+  empty('label_det_k', node, v3.add(v3.add(sv, v3.mul(uk, tk.len * 0.45)), [0, 0.42, 0]));
+  empty('label_det_pi', node, v3.add(v3.add(sv, v3.mul(upi, tp.len * 0.74)), [0, -0.2, 0]));
+  empty('label_det_planes', node, [0.55, DET.half * S + 0.42, 0]);
 }
 
 // ================================================================ minv: four decays, one mass
@@ -376,46 +400,50 @@ const MD = minvDecays();
 const S_MINV = 0.04 / GeV;                                              // 0.04 m of scene a GeV/c
 {
   const node = g.node({ name: 'minv' });
-  const origins = [[-3.2, 1.95, 0], [-3.2, 0.75, 0], [-3.2, -0.35, 0], [-3.2, -1.45, 0]];
+  const origins = [[-3.4, 1.65, 0], [-3.4, 0.9, 0], [-3.4, 0.28, 0], [-3.4, -0.34, 0]];
+  const xLabel = -1.2;                                                   // the labels' column, to the right of the three short decays
   MD.forEach((d, i) => {
     const row = `minv_${i}`;
     g.node({ name: row, parent: node, t: origins[i] });
     const geo = new Geo(), core = new Geo(), glow = new Geo();
     const S = i === 0 ? S_MINV * 6 : S_MINV;                            // the decay at rest is drawn 6 times larger (its arrows are 2.6 GeV/c)
-    const off = i === 0 ? [0.8, 0, 0] : [0, 0, 0];
+    const off = i === 0 ? [0.9, 0, 0] : [0, 0, 0];
     const pk = v3.add(off, d.lab[0].slice(1).map((x) => x * S)), ppi = v3.add(off, d.lab[1].slice(1).map((x) => x * S));
     arrow(geo, off, pk, 0.022, C.K); arrow(geo, off, ppi, 0.022, C.pi);
     ball(core, glow, off, 0.045, C.B0);
     put(`${row}_arrows`, row, geo); put(`${row}_core`, row, core); put(`${row}_glow`, row, glow, { material: M.glow });
-    empty(`label_minv_${i}`, row, v3.add(off, [i === 0 ? 1.6 : 2.6, 0.32, 0]));
+    empty(`label_minv_${i}`, row, [xLabel - origins[i][0], 0.05, 0]);
   });
-  const bar = new Geo(); scaleBar(bar, [1.6, -2.15, 0], 10 * GeV * S_MINV, C.grey); put('minv_scale', node, bar);
-  empty('label_minv_scale', node, [1.8, -2.3, 0]);
+  const at = [-3.4, -1.52, 0];
+  const bar = new Geo(); scaleBar(bar, at, 10 * GeV * S_MINV, C.grey); put('minv_scale', node, bar);
+  empty('label_minv_scale', node, barLabel(at, 10 * GeV * S_MINV));
 }
 
 // ================================================================ jpsi, ee, higgs: decays at rest
-const DJ = [1, 0.18, 0], DE = [1, -0.25, 0.3], DH = [1, 0.3, -0.2];
-decayAtRest('jpsi_fly', { M: MASS['J/psi'], m1: MASS.mu, m2: MASS.mu, cP: C.jpsi, c1: C.mu, c2: C.mu, dir: DJ, clip: 'jpsi_decays', reach: 2.2 });
+const DJ = [1, 0.18, 0], DE = [1, -0.25, 0.3], DH = [1, 0.1, -0.2];
+decayAtRest('jpsi_fly', { M: MASS['J/psi'], m1: MASS.mu, m2: MASS.mu, cP: C.jpsi, c1: C.mu, c2: C.mu, dir: DJ, clip: 'jpsi_decays', reach: 2.2, labels: { a: [0.6, 0.5], b: [0.85, 0.5] } });
 { const n = g.node({ name: 'jpsi' });
   arrowsAtRest('jpsi_pair', n, { M: MASS['J/psi'], m1: MASS.mu, m2: MASS.mu, c1: C.mu, c2: C.mu, dir: DJ, S: S_REST, balls: false, r: 0.026 });
-  const bar = new Geo(); scaleBar(bar, [-0.5, -0.75, 0], 1, C.grey); put('jpsi_scale', n, bar);
-  empty('label_jpsi_scale', n, [0, -0.88, 0]); }
-decayAtRest('ee_fly', { M: MASS['J/psi'], m1: MASS.e, m2: MASS.e, cP: C.jpsi, c1: C.e, c2: C.e, dir: DE, clip: 'ee_decays', reach: 2.2 });
+  const at = [-1.0, -0.8, 0];
+  const bar = new Geo(); scaleBar(bar, at, 1, C.grey); put('jpsi_scale', n, bar);
+  empty('label_jpsi_scale', n, barLabel(at, 1)); }
+decayAtRest('ee_fly', { M: MASS['J/psi'], m1: MASS.e, m2: MASS.e, cP: C.jpsi, c1: C.e, c2: C.e, dir: DE, clip: 'ee_decays', reach: 2.2, labels: { parent: [-0.3, radiusOf(MASS['J/psi']) + 0.3], a: [0.55, 0.5], b: [0.9, 0.5] } });
 { const n = g.node({ name: 'ee' });
   arrowsAtRest('ee_pair', n, { M: MASS['J/psi'], m1: MASS.e, m2: MASS.e, c1: C.e, c2: C.e, dir: DE, S: S_REST, balls: false, r: 0.026 }); }
 const S_H = 0.04 / GeV;                                                 // 0.04 m of scene a GeV/c
-decayAtRest('h_fly', { M: MASS.H, m1: 0, m2: 0, cP: C.H, c1: C.gamma, c2: C.gamma, dir: DH, clip: 'h_decays', reach: 2.4, photon: true });
+decayAtRest('h_fly', { M: MASS.H, m1: 0, m2: 0, cP: C.H, c1: C.gamma, c2: C.gamma, dir: DH, clip: 'h_decays', reach: 2.4, photon: true, labels: { parent: [-0.75, radiusOf(MASS.H) + 0.72], a: [0.16, 0.6], b: [0.97, 0.6] } });
 { const n = g.node({ name: 'higgs' });
   arrowsAtRest('h_pair', n, { M: MASS.H, m1: 0, m2: 0, c1: C.gamma, c2: C.gamma, dir: DH, S: S_H, balls: false, r: 0.03, photon: true });
-  const bar = new Geo(); scaleBar(bar, [-1.0, -1.0, 0], 50 * GeV * S_H, C.grey); put('h_scale', n, bar);
-  empty('label_h_scale', n, [0, -1.13, 0]); }
+  const at = [-1.9, -0.8, 0];
+  const bar = new Geo(); scaleBar(bar, at, 50 * GeV * S_H, C.grey); put('h_scale', n, bar);
+  empty('label_h_scale', n, barLabel(at, 50 * GeV * S_H)); }
 
 // ================================================================ peak: the invariant mass of muon pairs
 const PS = peakSample();
 {
   const node = g.node({ name: 'peak' });
   g.node({ name: 'peak_bars', parent: node });
-  const wx = 0.01, maxH = 1.6, top = Math.max(...PS.hs.map((s, i) => s + PS.hr[i]));
+  const wx = 0.01, maxH = 1.2, top = Math.max(...PS.hs.map((s, i) => s + PS.hr[i]));
   const X = (m) => (m - 3100) * wx, Hh = (n) => (n / top) * maxH, bw = PEAK.bin * wx;
   const sig = new Geo(), bg = new Geo();
   for (let i = 0; i < PS.nb; i++) {
@@ -427,14 +455,15 @@ const PS = peakSample();
   const ax = new Geo(), x0 = X(PEAK.lo), x1 = X(PEAK.hi);
   line(ax, [x0, -0.015, 0], [x1, -0.015, 0], 0.008, C.grey);
   for (const m of [3000, 3100, 3200]) line(ax, [X(m), -0.015, 0], [X(m), -0.08, 0], 0.006, C.grey);
-  dashed(ax, [X(MASS['J/psi']), 0, -0.04], [X(MASS['J/psi']), maxH + 0.15, -0.04], 0.004, C.grey, 0.04, 0.03);
+  dashed(ax, [X(MASS['J/psi']), 0, -0.04], [X(MASS['J/psi']), maxH + 0.15, -0.04], 0.005, C.grey, 0.04, 0.03);
   put('peak_axis', node, ax);
-  for (const m of [3000, 3100, 3200]) empty(`label_peak_${m}`, node, [X(m), -0.17, 0]);
-  empty('label_peak_mass', node, [X(MASS['J/psi']), maxH + 0.22, 0]);
+  // labels: each a little to the left of what it names, since a chip grows to the right of its anchor
+  for (const m of [3000, 3100, 3200]) empty(`label_peak_${m}`, node, [X(m) - 0.1, -0.2, 0]);
+  empty('label_peak_mass', node, [X(MASS['J/psi']) - 0.1, maxH + 0.24, 0]);
   const iPk = PS.hs.indexOf(Math.max(...PS.hs));
-  empty('label_peak_signal', node, [X(PEAK.lo + (iPk + 0.5) * PEAK.bin) + 0.3, Hh(PS.hs[iPk]) * 0.55, 0]);
-  const iR = Math.round((3215 - PEAK.lo) / PEAK.bin);
-  empty('label_peak_random', node, [X(3215), Hh(PS.hr[iR]) + 0.15, 0]);
+  empty('label_peak_signal', node, [X(PEAK.lo + (iPk + 0.5) * PEAK.bin) + 0.13, Hh(PS.hs[iPk]) * 0.72, 0]);
+  const iR = Math.round((3150 - PEAK.lo) / PEAK.bin);
+  empty('label_peak_random', node, [X(3150), Hh(PS.hr[iR]) + 0.22, 0]);
   track('peak_fill', 'peak_bars', 'scale', [[0, 1, 0.001, 1], [0.3, 1, 0.001, 1], [3.3, 1, 1, 1], [30, 1, 1, 1]]);
 }
 

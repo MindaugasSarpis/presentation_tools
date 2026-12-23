@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "c3f6b821b3c3687909ea3e8b4f3857e428c9a57ce65e7628bbc83ccb3b54b32e",
+  "source": "9abb1537199ea55f8ca767d8fe7976f09e601e0970325d4a41700ce382bc6aa5",
   "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The masses are the Particle Data Group's (2026); the facts are from the pages in the manifest's sources (facts.md quotes them).",
   "credit": "None needed: an original model",
@@ -35,12 +35,12 @@
         "size": 23406
       },
       "two-body-decay-1.0.0.glb": {
-        "sha256": "ee7389075b7ee57cf9a23214d6e80f21535aedb7180b8ff78638a5fd34baafa5",
-        "size": 976896
+        "sha256": "bbb620760bb21e65eacba8ed913cdf66e5d6723b106dcb863c7c398df8b95014",
+        "size": 978144
       },
       "two-body-decay-1.0.0.stats.json": {
-        "sha256": "89e45f9856b8f5ff2af356f9d4221ba5f364cc68790d6dec72854e382bd5de0b",
-        "size": 1182
+        "sha256": "6d5b759441ad742bce5cc41ded02f3dd24a6a241596544d7e58399f4870e0b41",
+        "size": 1180
       }
     }
   },
@@ -56,17 +56,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            -0.4,
-            0.15,
+            -0.03,
+            -0.2,
             0
           ],
           "az": 0,
-          "el": 14,
-          "d": 4.9
+          "el": 12,
+          "d": 3.86
         },
         "target": [
-          -0.4,
-          0.15,
+          -0.03,
+          -0.2,
           0
         ],
         "fov": 34,
@@ -123,16 +123,16 @@
           "recipe": "orbit",
           "target": [
             0,
-            0,
+            -0.38,
             0
           ],
           "az": 0,
-          "el": 10,
-          "d": 7.6
+          "el": 8,
+          "d": 6.75
         },
         "target": [
           0,
-          0,
+          -0.38,
           0
         ],
         "fov": 34,
@@ -188,16 +188,16 @@
           "recipe": "orbit",
           "target": [
             0,
-            -0.15,
+            -0.82,
             0
           ],
           "az": 0,
           "el": 8,
-          "d": 7.2
+          "d": 6.13
         },
         "target": [
           0,
-          -0.15,
+          -0.82,
           0
         ],
         "fov": 34,
@@ -254,16 +254,16 @@
           "recipe": "orbit",
           "target": [
             0,
-            -0.25,
+            -0.22,
             0
           ],
           "az": 0,
-          "el": 6,
-          "d": 7.2
+          "el": 5,
+          "d": 6.34
         },
         "target": [
           0,
-          -0.25,
+          -0.22,
           0
         ],
         "fov": 34,
@@ -328,16 +328,16 @@
           "recipe": "orbit",
           "target": [
             0,
-            -0.35,
+            -0.22,
             0
           ],
           "az": 0,
           "el": 6,
-          "d": 8.6
+          "d": 6.54
         },
         "target": [
           0,
-          -0.35,
+          -0.22,
           0
         ],
         "fov": 34,
@@ -394,16 +394,16 @@
           "recipe": "orbit",
           "target": [
             0,
-            0,
+            -0.12,
             0
           ],
           "az": 20,
           "el": 18,
-          "d": 8.2
+          "d": 10.3
         },
         "target": [
           0,
-          0,
+          -0.12,
           0
         ],
         "fov": 34,
@@ -451,17 +451,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            2.5,
-            -0.1,
+            2.35,
+            -0.76,
             0
           ],
           "az": 0,
           "el": 8,
-          "d": 7
+          "d": 5.93
         },
         "target": [
-          2.5,
-          -0.1,
+          2.35,
+          -0.76,
           0
         ],
         "fov": 34,
@@ -517,17 +517,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            4.4,
-            0.4,
+            2.5,
+            -0.25,
             0
           ],
-          "az": -24,
-          "el": 12,
-          "d": 11
+          "az": -18,
+          "el": 10,
+          "d": 6.4
         },
         "target": [
-          4.4,
-          0.4,
+          2.5,
+          -0.25,
           0
         ],
         "fov": 34,
@@ -594,17 +594,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            -0.6,
             0.2,
+            -0.25,
             0
           ],
           "az": 0,
           "el": 6,
-          "d": 9.6
+          "d": 7.9
         },
         "target": [
-          -0.6,
           0.2,
+          -0.25,
           0
         ],
         "fov": 34,
@@ -661,16 +661,16 @@
           "recipe": "orbit",
           "target": [
             0,
-            -0.1,
+            -0.43,
             0
           ],
           "az": 0,
-          "el": 10,
-          "d": 6.4
+          "el": 8,
+          "d": 5.11
         },
         "target": [
           0,
-          -0.1,
+          -0.43,
           0
         ],
         "fov": 34,
@@ -730,17 +730,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            0,
-            0.72,
+            0.35,
+            0.41,
             0
           ],
           "az": 0,
           "el": 6,
-          "d": 4.7
+          "d": 4.29
         },
         "target": [
-          0,
-          0.72,
+          0.35,
+          0.41,
           0
         ],
         "fov": 34,
@@ -808,16 +808,16 @@
           "recipe": "orbit",
           "target": [
             0,
-            0,
+            -0.3,
             0
           ],
           "az": 0,
-          "el": 10,
-          "d": 6.4
+          "el": 8,
+          "d": 5.11
         },
         "target": [
           0,
-          0,
+          -0.3,
           0
         ],
         "fov": 34,
@@ -874,16 +874,16 @@
           "recipe": "orbit",
           "target": [
             0,
-            -0.1,
+            -0.22,
             0
           ],
           "az": 0,
-          "el": 10,
-          "d": 7.4
+          "el": 8,
+          "d": 5.73
         },
         "target": [
           0,
-          -0.1,
+          -0.22,
           0
         ],
         "fov": 34,
@@ -955,7 +955,7 @@
     "meshNodes": 250,
     "instances": 0,
     "textures": 0,
-    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. Plain meshes and alpha-blended glows, all unlit."
+    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. After the visual pass: 978 144 B, 91 912 triangles, 272 nodes. Plain meshes and alpha-blended glows, all unlit."
   },
   "usedBy": []
 }

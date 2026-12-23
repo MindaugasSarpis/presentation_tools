@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "c3f6b821b3c3687909ea3e8b4f3857e428c9a57ce65e7628bbc83ccb3b54b32e",
+  "source": "9abb1537199ea55f8ca767d8fe7976f09e601e0970325d4a41700ce382bc6aa5",
   "id": "two-body-decay",
   "version": "1.0.0",
   "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
@@ -80,8 +80,8 @@
       "role": "context",
       "form": "solid",
       "shape": "box",
-      "size": [3.7, 0.012, 0.13],
-      "at": [-0.3, -0.014, 0],
+      "size": [3.36, 0.012, 0.18],
+      "at": [-0.14, -0.014, 0],
       "color": "graphite",
       "finish": "satin",
       "look": "grains"
@@ -99,8 +99,8 @@
     "carts": {
       "note": "two carts on a rail, a spring between them, released",
       "camera": {
-        "position": { "recipe": "orbit", "target": [-0.4, 0.15, 0], "az": 0, "el": 14, "d": 4.9 },
-        "target": [-0.4, 0.15, 0],
+        "position": { "recipe": "orbit", "target": [-0.03, -0.2, 0], "az": 0, "el": 12, "d": 3.86 },
+        "target": [-0.03, -0.2, 0],
         "fov": 34,
         "parent": "carts"
       },
@@ -125,8 +125,8 @@
     "b-decay": {
       "note": "a B0 at rest falls into a kaon and a pion",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, 0, 0], "az": 0, "el": 10, "d": 7.6 },
-        "target": [0, 0, 0],
+        "position": { "recipe": "orbit", "target": [0, -0.38, 0], "az": 0, "el": 8, "d": 6.75 },
+        "target": [0, -0.38, 0],
         "fov": 34,
         "parent": "fly"
       },
@@ -151,8 +151,8 @@
     "same-momentum": {
       "note": "the two momenta as arrows, to scale",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, -0.15, 0], "az": 0, "el": 8, "d": 7.2 },
-        "target": [0, -0.15, 0],
+        "position": { "recipe": "orbit", "target": [0, -0.82, 0], "az": 0, "el": 8, "d": 6.13 },
+        "target": [0, -0.82, 0],
         "fov": 34,
         "parent": "rest"
       },
@@ -177,8 +177,8 @@
     "energy": {
       "note": "each daughter's energy: E² = (pc)² + (mc²)², and the two energies sharing Mc²",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, -0.25, 0], "az": 0, "el": 6, "d": 7.2 },
-        "target": [0, -0.25, 0],
+        "position": { "recipe": "orbit", "target": [0, -0.22, 0], "az": 0, "el": 5, "d": 6.34 },
+        "target": [0, -0.22, 0],
         "fov": 34,
         "parent": "energy"
       },
@@ -205,8 +205,8 @@
     "masses-fix": {
       "note": "three decays, their momenta to one scale",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, -0.35, 0], "az": 0, "el": 6, "d": 8.6 },
-        "target": [0, -0.35, 0],
+        "position": { "recipe": "orbit", "target": [0, -0.22, 0], "az": 0, "el": 6, "d": 6.54 },
+        "target": [0, -0.22, 0],
         "fov": 34,
         "parent": "compare"
       },
@@ -231,8 +231,8 @@
     "any-direction": {
       "note": "240 computed decays at rest: the arrows fill a sphere",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, 0, 0], "az": 20, "el": 18, "d": 8.2 },
-        "target": [0, 0, 0],
+        "position": { "recipe": "orbit", "target": [0, -0.12, 0], "az": 20, "el": 18, "d": 10.3 },
+        "target": [0, -0.12, 0],
         "fov": 34,
         "parent": "iso"
       },
@@ -255,8 +255,8 @@
     "moving-parent": {
       "note": "a B0 of 100 GeV/c: both daughters forward, unequal momenta, a small opening angle",
       "camera": {
-        "position": { "recipe": "orbit", "target": [2.5, -0.1, 0], "az": 0, "el": 8, "d": 7 },
-        "target": [2.5, -0.1, 0],
+        "position": { "recipe": "orbit", "target": [2.35, -0.76, 0], "az": 0, "el": 8, "d": 5.93 },
+        "target": [2.35, -0.76, 0],
         "fov": 34,
         "parent": "lab"
       },
@@ -281,8 +281,8 @@
     "detector": {
       "note": "the same decay in a detector: the collision point, the unseen flight, the displaced decay point, two tracks",
       "camera": {
-        "position": { "recipe": "orbit", "target": [4.4, 0.4, 0], "az": -24, "el": 12, "d": 11 },
-        "target": [4.4, 0.4, 0],
+        "position": { "recipe": "orbit", "target": [2.5, -0.25, 0], "az": -18, "el": 10, "d": 6.4 },
+        "target": [2.5, -0.25, 0],
         "fov": 34,
         "parent": "det"
       },
@@ -310,8 +310,8 @@
     "invariant-mass": {
       "note": "four computed decays, four momenta and directions, one mass",
       "camera": {
-        "position": { "recipe": "orbit", "target": [-0.6, 0.2, 0], "az": 0, "el": 6, "d": 9.6 },
-        "target": [-0.6, 0.2, 0],
+        "position": { "recipe": "orbit", "target": [0.2, -0.25, 0], "az": 0, "el": 6, "d": 7.9 },
+        "target": [0.2, -0.25, 0],
         "fov": 34,
         "parent": "minv"
       },
@@ -336,8 +336,8 @@
     "jpsi": {
       "note": "a J/psi at rest falls into two muons",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, -0.1, 0], "az": 0, "el": 10, "d": 6.4 },
-        "target": [0, -0.1, 0],
+        "position": { "recipe": "orbit", "target": [0, -0.43, 0], "az": 0, "el": 8, "d": 5.11 },
+        "target": [0, -0.43, 0],
         "fov": 34,
         "parent": "jpsi"
       },
@@ -363,8 +363,8 @@
     "peak": {
       "note": "the invariant mass of many muon pairs: a peak on random pairs (this model's computed sample)",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, 0.72, 0], "az": 0, "el": 6, "d": 4.7 },
-        "target": [0, 0.72, 0],
+        "position": { "recipe": "orbit", "target": [0.35, 0.41, 0], "az": 0, "el": 6, "d": 4.29 },
+        "target": [0.35, 0.41, 0],
         "fov": 34,
         "parent": "peak"
       },
@@ -392,8 +392,8 @@
     "discovery-1974": {
       "note": "a J/psi at rest falls into an electron and a positron",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, 0, 0], "az": 0, "el": 10, "d": 6.4 },
-        "target": [0, 0, 0],
+        "position": { "recipe": "orbit", "target": [0, -0.3, 0], "az": 0, "el": 8, "d": 5.11 },
+        "target": [0, -0.3, 0],
         "fov": 34,
         "parent": "ee"
       },
@@ -418,8 +418,8 @@
     "what-for": {
       "note": "a Higgs boson at rest falls into two photons",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, -0.1, 0], "az": 0, "el": 10, "d": 7.4 },
-        "target": [0, -0.1, 0],
+        "position": { "recipe": "orbit", "target": [0, -0.22, 0], "az": 0, "el": 8, "d": 5.73 },
+        "target": [0, -0.22, 0],
         "fov": 34,
         "parent": "higgs"
       },
@@ -452,7 +452,7 @@
     "meshNodes": 250,
     "instances": 0,
     "textures": 0,
-    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. Plain meshes and alpha-blended glows, all unlit."
+    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. After the visual pass: 978 144 B, 91 912 triangles, 272 nodes. Plain meshes and alpha-blended glows, all unlit."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },
