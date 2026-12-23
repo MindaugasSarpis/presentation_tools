@@ -404,7 +404,7 @@ EN.forEach((e, i) => { g.json.nodes[g.id(`e_band${i}`)].scale = [0, 0, 0]; onOff
 const EROW = [LANE + 3.0, LANE + 0.6, -LANE + 2.7];
 { const geo = new Geo(), col = rgba(PALE, 0.5), y0 = -LANE - 1.5;
   EN.forEach((e, i) => {
-    const y1 = i < 3 ? EROW[i] - 0.35 : -LANE + 1.5;
+    const y1 = i < 3 ? Math.min(HY - 0.12, EROW[i] - 0.35) : -LANE + 1.5;
     geo.box([e.R, (y0 + y1) / 2, 0], [0.07, y1 - y0, 0.07], col);
     if (i === 3) { geo.box([e.R, y0 - 0.3, 0], [0.07, 0.6, 0.07], col); geo.box([(e.R + 16.5) / 2, y0 - 0.6, 0], [e.R - 16.5, 0.07, 0.07], col); }
   });
@@ -644,7 +644,7 @@ const SCAN = g.node({ name: 'scan', t: [4, 1.0, -3], s: 0.01 });
   }
   // The camera looks from the far side (−z), so the block is on its left and the magnets on its right: a label hangs
   // to the right of its anchor, and the long ones are the tumour's. Each anchor is its chip's top left corner.
-  empty('label_scan_magnets', SCAN, [-1.5, 5.8, 0]);
+  empty('label_scan_magnets', SCAN, [-2.9, 5.8, 0]);
   empty('label_scan_tumour', SCAN, [TC[0] - 1.6, -TR - 0.8, 0]);
   // the beam before the magnets: a straight pencil
   const P0 = [MAG[1], 0, 0];
@@ -682,7 +682,9 @@ const SCAN = g.node({ name: 'scan', t: [4, 1.0, -3], s: 0.01 });
       g.node({ name: `scan_layer${li}`, parent: SCAN, s: [0, 0, 0], mesh: mesh(`scan_layer${li}`, now, M.glow), extras: NOSHADOW });
       onOff('scan_paint', `scan_layer${li}`, [span[li]], END);
     });
-    all.box([layers[2], (radii[2] + 8.5) / 2, 0], [0.07, 8.5 - radii[2], 0.07], rgba(PALE, 0.45));      // a lead from the middle layer up to its label, over the block
+    const lead = rgba(PALE, 0.45), line = (a, b) => { const d = v3.sub(b, a), l = v3.len(d), t = new Geo(); t.box([l / 2, 0, 0], [l, 0.07, 0.07], lead); t.rotate(quat.fromX(v3.norm(d))); t.translate(a); all.merge(t); };
+    // leads to the labels that stand away from their things: the middle layer's (over the block), the magnets', the beam's
+    line([layers[2], radii[2], 0], [layers[2], 8.5, 0]); line([-2.7, 4.95, 0], [-9.6, 3.15, 0]); line([-3.25, -4.0, 0], [-3.25, -0.3, 0]);
     g.node({ name: 'scan_layers', parent: SCAN, mesh: mesh('scan_layers', all, M.glow), extras: NOSHADOW });
   }
   // the beam from the second magnet to the spot: a node at P0 turned toward the spot and as long as the way to it
