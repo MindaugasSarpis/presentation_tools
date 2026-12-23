@@ -811,7 +811,7 @@ test('blocker 3 (rc.11 review): after RELOADS it goes on trying every slowMs wit
     e.fire('loadedmetadata'); e.fire('playing');
   }
   assert.ok(await until(() => said('stalled').at(-1)?.press === true), 'the line says to press');
-  assert.equal(said('stalled').at(-1).stalledAt, 4);
+  assert.ok([0, 4].includes(said('stalled').at(-1).stalledAt), 'where it stood (its top, once a reload to 4 stood at 4)');
   assert.ok(await until(() => e.loads === 3, 1500), 'tried again without a press');
   e.fire('error');
   assert.ok(await until(() => e.loads === 4, 1500), 'and again');
@@ -1078,4 +1078,21 @@ test('(rc.11, second review) `progress` is data arriving: a refill Chromium does
   for (let k = 0; k < 30; k++) { e.fire('progress'); await sleep(10); }   // 300 ms of bytes, nothing buffered to see
   assert.equal(e.loads, 0, 'reloaded while bytes came');
   assert.ok(await until(() => e.loads === 1), 'once they stop');
+});
+test('(rc.11, second review) a reload whose play stands at the very second it was sent to: the next one from the top', async () => {
+  const { m, e } = stuckRig({ answerMs: 5000 });
+  e.currentTime = 8; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  e.fire('loadedmetadata'); assert.equal(e.currentTime, 8);
+  e.fire('playing');   // and it stands at 8 (Chromium, no byte ranges)
+  assert.ok(await until(() => e.loads === 2));
+  e.fire('loadedmetadata');
+  assert.equal(e.currentTime, 0, 'from the top this time');
+  assert.equal(m.current.stallAt, 8, 'the line still says where it stopped');
+  // one that moved after its seek and stood later is sent back to its new second
+  e.fire('playing');
+  for (let s = 0; s <= 1.2; s += 0.2) { e.currentTime = s; await sleep(15); }
+  assert.ok(await until(() => e.loads === 3));
+  e.fire('loadedmetadata');
+  assert.ok(e.currentTime > 1, `back to its second: ${e.currentTime}`);
 });

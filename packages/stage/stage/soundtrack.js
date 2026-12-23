@@ -148,7 +148,8 @@ export const SPARES = 12;
 // refills the file from its top, and Chromium says nothing in `buffered` meanwhile) is no stall, and a track not heard yet since it began waits FIRST_WAIT_MS for data, not WAIT_MS;
 // neither once PLENTY_S or more is buffered past its clock (WebKit stood with 65 s there while its fetch went on: a
 // stall, whatever arrives), WAIT_MS then counting from the first look that saw it. The stall ends once the clock has
-// moved half a second from where the reload's play took up (a seek that could not reach the second is no stall). A gap
+// moved half a second from where the reload's play took up (a seek that could not reach the second is no stall); a
+// reload whose play stood at the very second it was sent to is followed by one from the top. A gap
 // of more than SLEEP_MS between two looks counts as two WATCH_MS (a laptop's sleep, a clock jump; a throttled window's
 // 1 s timers count in full). A leave, a level change, a hold or a begin during a reload is kept (`music.live()`); the
 // watch stops while nothing should play, and nothing runs under the recorder or in print.
@@ -399,7 +400,8 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       off();
       // (rc.11, second review) a server without byte ranges: the element cannot get to `at` (Chromium stood there through
       // every reload, CI 51223178168); it plays from its top instead
-      if (at > 0.05 && reachable(e, at)) { try { e.currentTime = at; } catch { /* not seekable: from its top */ } }
+      t.seekedTo = null;
+      if (at > 0.05 && reachable(e, at)) { try { e.currentTime = at; t.seekedTo = at; } catch { /* not seekable: from its top */ } }
       if (m.current !== t || t.level <= 0 || m.held === t) {
         // gone meanwhile: it stays stopped where it was, no longer stalled (a hold's unhold plays it from there)
         calm(t);
@@ -440,7 +442,7 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   // a track's stall is over: begun again, let go, or played on
   function calm(t) {
     t.reloading?.off();
-    t.stalled = false; t.reloads = 0; t.lastTry = undefined; t.stallAt = 0;
+    t.stalled = false; t.reloads = 0; t.lastTry = undefined; t.stallAt = 0; t.seekedTo = null;
     if (w?.t === t) w = null;
   }
   const press = (t) => (t.reloads || 0) >= reloads;
@@ -494,6 +496,7 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       if (w?.t === t && w.from != null) {
         // heard: a quarter second played (not WebKit's 3 ms crawl, nor a reload's reset to 0)
         if (at - w.from >= 0.25) t.heard = true;
+        if (Math.abs(at - w.from) > 0.05) t.seekedTo = null;   // the reload's play went on: its seek did no harm
         if (t.stalled && at - w.from >= 0.5) calmSaid(t);
         if (at - w.from >= 1) t.reloads = 0;
       }
@@ -516,7 +519,11 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     if (press(t) && wt - (t.lastTry ?? -Infinity) < slowMs) { stallSay(t, at, data); return; }
     stallSay(t, at, data);
     if (!press(t)) t.reloads = (t.reloads || 0) + 1;
-    reloadAt(t, at);
+    // the last reload's play stood at the very second it was sent to (Chromium after a seek into a file from a server
+    // without byte ranges, CI 51228445409): this one from the top, the music back from there rather than none
+    const again = t.seekedTo != null && Math.abs(at - t.seekedTo) < 0.05;
+    t.seekedTo = null;
+    reloadAt(t, again ? 0 : at);
   }
   // played on: the stall is over, and the line says so
   function calmSaid(t) {
