@@ -76,10 +76,11 @@ Exact or to scale (a restyle must keep them):
 - Every plot's axes: 1 m = 1 GeV² in both directions (the same scale on x and y, so a 45° line is a line of constant
   m13²); ticks and numbers at their true values.
 - Every edge (240 points a branch, crowded at the ends) from 49.23; the six dashed lines at the true range ends; the
-  six rings at the true touching points.
+  six rings at the true touching points. The shade inside an edge and the faint wide line under it are drawn from the
+  same points (the wide line from every fourth).
 - Every dot is a computed decay at its computed (x, y). The φ band's width in x (2mφΓφ = 0.0087 GeV²) is to scale.
 - The spin-2 red marks lie on cos θ = ±1/√3 (computed, across m(π+π−) = 800 ± 100 MeV); the profile curves beside
-  s0, s1, s2 are |P_J(cos θ)|² against y on the plot's own y scale (their width, 0.55 m for 1, is chosen).
+  s0, s1, s2 are |P_J(cos θ)|² against y on the plot's own y scale (their width, 0.5 m for 1, is chosen; the area under each curve is shaded).
 - Arrows: 1.6 m for 1 GeV/c, directions computed (`inPlane`), the two-body arrows 711.56 MeV/c each. On the edge the
   three arrows lie on one line (the along-edge clip keeps the point on the computed edge).
 - The LHCb figures: the published pixels, unchanged except crop and resize; the label anchors on them are placed
@@ -87,11 +88,20 @@ Exact or to scale (a restyle must keep them):
 
 Free choices (chosen; a restyle may change them):
 
-- Colours, line widths, dot size and shape (hexagons), cards behind the plots, the font (5×7 cells), the positions of
-  the pieces in the scene, the cameras.
+- Colours, line widths, dot size and shape (hexagons), cards behind the plots (the stage's own black), the numerals
+  (single strokes, `lib/strokefont.mjs`), the cameras (straight on to every plot and figure).
+- The places of the pieces (`world.mjs`, `PLACE`): pieces of different steps stand in the same place, since a step
+  shows only its own. A plot is on the left of its frame; the triangle and the labels' chips are on its right.
+- The places of the labels. On `the-limits` each of the four labels stands beside the ring where its own line touches
+  the edge. On the LHCb figures a label's height is the band's (through the figure's ticks); its place along the band
+  is chosen (the left end, so that the chip fits a narrow screen).
 - The arrow scale (1.6 m per GeV/c), the plot scale (1 m per GeV²), the figures' width (3.8 m).
 - Sample sizes and seeds: flat 3000/11, φ 1500/12, bands 3 × 1000/21–23, spin 3 × 1500/30–32, crossings 2 × 2500/40–41,
   eight decays for the arrows (the first eight of the flat sample, turned in space by seed 50, Shoemake's method).
+- How many of a sample's decays a step draws: all of them, except on the last step (`uses`), which shows three plots at
+  once (bands, spin 1, the crossing in phase) with the first half of each sample (3 × 500, 750, 1250 decays), for the
+  frame time on a phone. The first half of a seeded sample is the same sample made half as long (checked: the same
+  points).
 - The invented particles: 800 MeV, 50 MeV (the A1 notes' toy, in π+π−) and 1000 MeV, 50 MeV (in π−K0S, this model's),
   spin 0 except in the spin plots; the crossing's strengths c = mRΓ (equal peaks) and phases 0 and π.
 - Paths and times of the clips: 1.6 s a decay; the point of step 3 on a loop 0.62 of the way from the centroid to the
@@ -143,8 +153,9 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
 5.2 The K+π+ lines are diagonal because z = sum − x − y (3.2).
 5.3 The edge touches each of the six lines once: tested (one run of edge points within 0.2 % of the range of each line).
 5.4 At x = (m1 + m2)² the kaons have no relative motion (q = 0); at x = (M − m3)² the pion is at rest (E3 = m3, from
-    E3 = (M² + m3² − x)/2M). Labels: "K− at rest" sits on z = (M − m2)² (E2 = m2), "K− and pion move together" on
-    y = (m2 + m3)².
+    E3 = (M² + m3² − x)/2M). Labels, each beside the ring where its line touches the edge: "Kaons move together" on
+    x = (m1 + m2)², "Pion at rest" on x = (M − m3)², "K− at rest" on z = (M − m2)² (E2 = m2), "K− and pion move
+    together" on y = (m2 + m3)².
 
 ## flat
 
