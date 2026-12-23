@@ -25,9 +25,9 @@ import PIL
 
 PINNED = f'numpy {np.__version__}, Pillow {PIL.__version__}'
 SEED = 1973
-N0 = 40000                     # photons above 20 keV a pixel of the open beam (this model's)
+N0 = 100000                    # photons above 20 keV a pixel of the open beam (this model's)
 PX = 1.0                       # mm a pixel of the pictures (this model's; Medipix3's pixels are 0.055 or 0.11 mm)
-X0, X1, Z0, Z1 = -70.0, 210.0, -70.0, 70.0      # the pictured area, mm (the hand's frame: bake/hand.py)
+X0, X1, Z0, Z1 = -75.0, 185.0, -114.0, 64.0     # the pictured area, mm (the hand's frame: bake/hand.py)
 KV, AL_MM = 120.0, 2.5
 THR = [20.0, 33.0, 50.0, 70.0, KV]
 IODINE_MG_ML = 10.0
@@ -63,7 +63,9 @@ def read_mesh(path):
         parts[p['name']] = (P, I)
     return head, parts
 
-GX = np.arange(X0 + PX / 2, X1, PX); GZ = np.arange(Z0 + PX / 2, Z1, PX)
+# the rays pass a few micrometres off the pixel centres, so that none meets a mesh edge or vertex exactly (positions are
+# on a 1/100 mm grid); a ray through an edge would count both faces and leave a one-pixel dot
+GX = np.arange(X0 + PX / 2, X1, PX) + 0.00317; GZ = np.arange(Z0 + PX / 2, Z1, PX) + 0.00529
 NX, NZ = len(GX), len(GZ)
 
 def thickness(P, I):
@@ -74,8 +76,8 @@ def thickness(P, I):
     for t in range(len(I)):
         a, b, c = A[t], B[t], Cc[t]
         if ny[t] == 0: continue
-        i0 = max(0, int(np.ceil((min(a[0], b[0], c[0]) - X0) / PX - 0.5))); i1 = min(NX - 1, int(np.floor((max(a[0], b[0], c[0]) - X0) / PX - 0.5)))
-        k0 = max(0, int(np.ceil((min(a[2], b[2], c[2]) - Z0) / PX - 0.5))); k1 = min(NZ - 1, int(np.floor((max(a[2], b[2], c[2]) - Z0) / PX - 0.5)))
+        i0 = max(0, int(np.ceil((min(a[0], b[0], c[0]) - X0) / PX - 0.5)) - 1); i1 = min(NX - 1, int(np.floor((max(a[0], b[0], c[0]) - X0) / PX - 0.5)) + 1)
+        k0 = max(0, int(np.ceil((min(a[2], b[2], c[2]) - Z0) / PX - 0.5)) - 1); k1 = min(NZ - 1, int(np.floor((max(a[2], b[2], c[2]) - Z0) / PX - 0.5)) + 1)
         if i1 < i0 or k1 < k0: continue
         xs, zs = np.meshgrid(GX[i0:i1 + 1], GZ[k0:k1 + 1])
         d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
@@ -112,7 +114,7 @@ def vessels(lm, lo, hi):
     """The arteries drawn in this model: an approximation of the radial and ulnar arteries, the superficial palmar arch
     and the digital arteries, routed from the landmarks of lib/hand.json and kept inside the hand (a third of the way
     up from the palm). Diameters approximate (this model's): 2.4 mm at the wrist, 1.8 the arch, 1.4 the common digital,
-    1.0 the proper digital arteries."""
+    1.2 the proper digital arteries."""
     def at(x, z, frac=0.3):
         i = int(np.clip(round((x - X0) / PX - 0.5), 0, NX - 1)); k = int(np.clip(round((z - Z0) / PX - 0.5), 0, NZ - 1))
         a, b = lo[k, i], hi[k, i]
@@ -128,12 +130,13 @@ def vessels(lm, lo, hi):
         v = at(*xz[-1], frac)
         if v: out.append(v)
         return out
-    F = lm['fingers']
-    wrist = np.array(lm['wrist'], float)[[0, 2]]
+    F = lm['digits']
+    xz = lambda v: np.array(v, float)[[0, 2]]
+    wrist = xz(lm['wrist']['centre'])
     th = 1 if lm['thumb'] == '+z' else -1
-    mid = lambda f, k: np.array(F[f]['centre'][k], float)[[0, 2]]
-    base = {f: mid(f, 0) for f in F}
-    x_arch = 0.5 * (base['middle'][0] + np.array(F['middle']['centre'][1])[0]) if len(F['middle']['centre']) > 1 else base['middle'][0] + 20
+    base = {f: xz(F[f]['centreline'][0]) for f in F}
+    mcp = {f: xz(F[f]['joints']['mcp']) for f in F}
+    x_arch = 0.5 * (base['middle'][0] + mcp['middle'][0])            # the superficial arch: about mid-palm
     paths = []
     # ulnar artery (little finger's side) up the forearm into the superficial arch; radial artery (thumb's side)
     xa = wrist[0] - 60
@@ -141,21 +144,20 @@ def vessels(lm, lo, hi):
     arch = [[xa, zu], [wrist[0], zu], [x_arch - 14, zu + th * 4]]
     across = [[x_arch, base['little'][1] * 0.6 + base['ring'][1] * 0.4], [x_arch + 4, base['ring'][1] * 0.5 + base['middle'][1] * 0.5],
               [x_arch + 3, base['middle'][1] * 0.5 + base['index'][1] * 0.5], [x_arch - 4, base['index'][1] + th * 6]]
-    paths.append((route(arch + across), 1.2 if True else 0))
-    paths.append((route([[xa, zr], [wrist[0], zr], [wrist[0] + 18, zr - th * 2], [np.array(F['thumb']['centre'][1])[0], np.array(F['thumb']['centre'][1])[2] - th * 5]]), 1.2))
+    paths.append((route(arch + across), 1.2))
+    paths.append((route([[xa, zr], [wrist[0], zr], [wrist[0] + 18, zr - th * 2], [mcp['thumb'][0], mcp['thumb'][1] - th * 5]]), 1.2))
     # common digital arteries from the arch to the webs, proper digital arteries along both sides of each finger
     order = ['index', 'middle', 'ring', 'little']
     for f0, f1 in zip(order[:-1], order[1:]):
-        web = (np.array(F[f0]['centre'][1])[[0, 2]] + np.array(F[f1]['centre'][1])[[0, 2]]) / 2
+        web = (mcp[f0] + mcp[f1]) / 2
         zc = (base[f0][1] + base[f1][1]) / 2
-        paths.append((route([[x_arch + 2, zc], [web[0] - 8, web[1]]]), 0.7))
+        paths.append((route([[x_arch + 2, zc], [web[0] + 6, web[1]]]), 0.7))
     for f in order + ['thumb']:
-        C = np.array(F[f]['centre'], float)[:, [0, 2]]
-        if f != 'thumb': C = C[1:]
+        C = np.array(F[f]['centreline'], float)[2:, [0, 2]]            # from the MCP joint to the tip
         for side in (-1, 1):
             d = np.diff(C, axis=0); d = np.vstack([d, d[-1:]]); n = np.stack([-d[:, 1], d[:, 0]], 1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
             off = C + side * n * 3.2
-            paths.append((route(off.tolist(), 0.25), 0.5))
+            paths.append((route(off.tolist(), 0.25), 0.6))
     return [(p, r) for p, r in paths if len(p) >= 2]
 
 def main():

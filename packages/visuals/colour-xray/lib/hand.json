@@ -1,0 +1,546 @@
+{
+ "units": "mm",
+ "frame": "millimetres; y = 0 is the detector (table) top, the lowest skin point on it, +y up through the back of the hand (palm down); +x along the hand (the middle metacarpal) toward the fingertips, x = 0 at the middle of the line between the tips of the radial and ulnar styloids (about the wrist crease), the forearm to -x; z across, z = 0 there, the thumb on -z; a right hand",
+ "thumb": "-z",
+ "digits": {
+  "index": {
+   "centreline": [
+    [
+     23.27,
+     40.15,
+     -21.79
+    ],
+    [
+     48.04,
+     39.74,
+     -28.69
+    ],
+    [
+     77.38,
+     36.07,
+     -40.33
+    ],
+    [
+     96.51,
+     30.54,
+     -47.8
+    ],
+    [
+     115.29,
+     21.62,
+     -54.78
+    ],
+    [
+     126.13,
+     17.71,
+     -58.2
+    ],
+    [
+     136.32,
+     13.6,
+     -62.79
+    ],
+    [
+     144.27,
+     10.51,
+     -66.17
+    ],
+    [
+     152.83,
+     7.31,
+     -69.08
+    ]
+   ],
+   "centreline_points": [
+    "metacarpal base",
+    "metacarpal",
+    "MCP",
+    "proximal phalanx",
+    "PIP",
+    "middle phalanx",
+    "DIP",
+    "distal phalanx",
+    "tip"
+   ],
+   "joints": {
+    "mcp": [
+     77.38,
+     36.07,
+     -40.33
+    ],
+    "pip": [
+     115.29,
+     21.62,
+     -54.78
+    ],
+    "dip": [
+     136.32,
+     13.6,
+     -62.79
+    ],
+    "tip": [
+     152.83,
+     7.31,
+     -69.08
+    ]
+   },
+   "skin_tip": [
+    157.12,
+    6.62,
+    -70.54
+   ]
+  },
+  "middle": {
+   "centreline": [
+    [
+     25.59,
+     37.25,
+     -8.3
+    ],
+    [
+     50.32,
+     36.98,
+     -12.33
+    ],
+    [
+     78.97,
+     30.57,
+     -18.34
+    ],
+    [
+     100.02,
+     27.11,
+     -25.44
+    ],
+    [
+     121.6,
+     21.44,
+     -30.06
+    ],
+    [
+     135.49,
+     19.24,
+     -33.25
+    ],
+    [
+     149.11,
+     15.55,
+     -37.63
+    ],
+    [
+     160.07,
+     13.19,
+     -40.48
+    ],
+    [
+     170.61,
+     10.95,
+     -43.54
+    ]
+   ],
+   "centreline_points": [
+    "metacarpal base",
+    "metacarpal",
+    "MCP",
+    "proximal phalanx",
+    "PIP",
+    "middle phalanx",
+    "DIP",
+    "distal phalanx",
+    "tip"
+   ],
+   "joints": {
+    "mcp": [
+     78.97,
+     30.57,
+     -18.34
+    ],
+    "pip": [
+     121.6,
+     21.44,
+     -30.06
+    ],
+    "dip": [
+     149.11,
+     15.55,
+     -37.63
+    ],
+    "tip": [
+     170.61,
+     10.95,
+     -43.54
+    ]
+   },
+   "skin_tip": [
+    174.92,
+    9.03,
+    -44.1
+   ]
+  },
+  "ring": {
+   "centreline": [
+    [
+     30.34,
+     32.94,
+     1.41
+    ],
+    [
+     49.91,
+     32.92,
+     1.16
+    ],
+    [
+     74.03,
+     26.08,
+     -0.27
+    ],
+    [
+     95.62,
+     23.97,
+     -2.54
+    ],
+    [
+     116.27,
+     19.08,
+     -5.55
+    ],
+    [
+     130.92,
+     17.63,
+     -6.26
+    ],
+    [
+     145.25,
+     14.27,
+     -9.17
+    ],
+    [
+     156.07,
+     13.02,
+     -10.32
+    ],
+    [
+     166.61,
+     10.73,
+     -11.84
+    ]
+   ],
+   "centreline_points": [
+    "metacarpal base",
+    "metacarpal",
+    "MCP",
+    "proximal phalanx",
+    "PIP",
+    "middle phalanx",
+    "DIP",
+    "distal phalanx",
+    "tip"
+   ],
+   "joints": {
+    "mcp": [
+     74.03,
+     26.08,
+     -0.27
+    ],
+    "pip": [
+     116.27,
+     19.08,
+     -5.55
+    ],
+    "dip": [
+     145.25,
+     14.27,
+     -9.17
+    ],
+    "tip": [
+     166.61,
+     10.73,
+     -11.84
+    ]
+   },
+   "skin_tip": [
+    171.18,
+    10.12,
+    -11.98
+   ]
+  },
+  "little": {
+   "centreline": [
+    [
+     26.85,
+     24.92,
+     8.85
+    ],
+    [
+     45.32,
+     24.38,
+     13.53
+    ],
+    [
+     68.06,
+     20.28,
+     14.26
+    ],
+    [
+     84.96,
+     18.44,
+     18.19
+    ],
+    [
+     101.35,
+     15.62,
+     22.01
+    ],
+    [
+     110.78,
+     14.6,
+     24.58
+    ],
+    [
+     120.51,
+     12.94,
+     26.48
+    ],
+    [
+     130.71,
+     11.74,
+     29.36
+    ],
+    [
+     140.74,
+     10.11,
+     31.19
+    ]
+   ],
+   "centreline_points": [
+    "metacarpal base",
+    "metacarpal",
+    "MCP",
+    "proximal phalanx",
+    "PIP",
+    "middle phalanx",
+    "DIP",
+    "distal phalanx",
+    "tip"
+   ],
+   "joints": {
+    "mcp": [
+     68.06,
+     20.28,
+     14.26
+    ],
+    "pip": [
+     101.35,
+     15.62,
+     22.01
+    ],
+    "dip": [
+     120.51,
+     12.94,
+     26.48
+    ],
+    "tip": [
+     140.74,
+     10.11,
+     31.19
+    ]
+   },
+   "skin_tip": [
+    149.07,
+    10.07,
+    31.81
+   ]
+  },
+  "thumb": {
+   "centreline": [
+    [
+     14.53,
+     27.84,
+     -33.96
+    ],
+    [
+     25.38,
+     27.09,
+     -47.55
+    ],
+    [
+     41.4,
+     22.0,
+     -60.15
+    ],
+    [
+     52.77,
+     20.14,
+     -72.93
+    ],
+    [
+     64.97,
+     15.6,
+     -83.72
+    ],
+    [
+     73.84,
+     11.28,
+     -91.92
+    ],
+    [
+     82.25,
+     10.91,
+     -101.0
+    ]
+   ],
+   "centreline_points": [
+    "metacarpal base",
+    "metacarpal",
+    "MCP",
+    "proximal phalanx",
+    "IP",
+    "distal phalanx",
+    "tip"
+   ],
+   "joints": {
+    "mcp": [
+     41.4,
+     22.0,
+     -60.15
+    ],
+    "ip": [
+     64.97,
+     15.6,
+     -83.72
+    ],
+    "tip": [
+     82.25,
+     10.91,
+     -101.0
+    ]
+   },
+   "skin_tip": [
+    85.77,
+    8.38,
+    -103.3
+   ]
+  }
+ },
+ "wrist": {
+  "centre": [
+   -0.01,
+   31.37,
+   -10.78
+  ],
+  "radial_styloid": [
+   2.01,
+   43.4,
+   -21.19
+  ],
+  "ulnar_styloid": [
+   -2.01,
+   37.15,
+   21.19
+  ],
+  "pivot": [
+   7.46,
+   35.97,
+   -4.79
+  ]
+ },
+ "radius": {
+  "cut": [
+   -87.94,
+   56.35,
+   2.22
+  ],
+  "wrist": [
+   -12.04,
+   41.44,
+   -7.6
+  ]
+ },
+ "ulna": {
+  "cut": [
+   -88.05,
+   50.97,
+   30.11
+  ],
+  "wrist": [
+   -12.03,
+   37.14,
+   16.09
+  ]
+ },
+ "pisiform": [
+  3.9,
+  21.79,
+  11.17
+ ],
+ "hamate": [
+  18.33,
+  28.31,
+  3.59
+ ],
+ "scaphoid": [
+  3.58,
+  38.72,
+  -13.11
+ ],
+ "trapezium": [
+  10.07,
+  29.91,
+  -25.66
+ ],
+ "lunate": [
+  -3.53,
+  35.53,
+  -2.23
+ ],
+ "palm_centre": [
+  48.4,
+  33.51,
+  -6.58
+ ],
+ "skin_thickness": {
+  "min": 2.54,
+  "p1": 2.71,
+  "median": 7.65,
+  "palm_side_min": 3.25,
+  "push_max": 4.96,
+  "fingers_stretched": {
+   "index": 5.65,
+   "middle": 2.77,
+   "ring": 0.82,
+   "little": 0.0,
+   "thumb": 11.08
+  },
+  "per_bone_min": {
+   "capitate": 11.54,
+   "hamate": 3.6,
+   "index distal phalanx": 2.6,
+   "index metacarpal": 2.6,
+   "index middle phalanx": 2.6,
+   "index proximal phalanx": 2.6,
+   "little distal phalanx": 2.6,
+   "little metacarpal": 3.59,
+   "little middle phalanx": 2.59,
+   "little proximal phalanx": 2.61,
+   "middle distal phalanx": 2.6,
+   "middle metacarpal": 4.03,
+   "middle middle phalanx": 2.6,
+   "middle proximal phalanx": 2.74,
+   "pisiform": 3.6,
+   "ring distal phalanx": 2.6,
+   "ring metacarpal": 3.6,
+   "ring middle phalanx": 2.6,
+   "ring proximal phalanx": 2.6,
+   "scaphoid": 7.39,
+   "thumb distal phalanx": 2.6,
+   "thumb metacarpal": 2.54,
+   "thumb proximal phalanx": 2.6,
+   "trapezium": 3.34,
+   "trapezoid": 4.15,
+   "triquetrum": 10.54,
+   "lunate": 8.48,
+   "radius": 2.55,
+   "ulna": 3.74
+  }
+ }
+}

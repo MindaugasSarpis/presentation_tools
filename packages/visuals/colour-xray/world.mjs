@@ -475,7 +475,7 @@ const S10 = 0.01;
   // ================================================================ ct: the tube and a camera turning round the wrist
   // In the xray frame: a ring about the x axis at the wrist; the hand in the colours of the pictures.
   const LM = JSON.parse(readFileSync(join(HERE, 'lib/hand.json'), 'utf8'));
-  const ctAt = [LM.wrist[0] + 10, 0, 0];
+  const ctAt = [LM.wrist.centre[0] + 10, 0, 0];
   const ct = g.node({ name: 'ct', parent: xr, t: [0, 0, -420] });
   const ctHand = g.node({ name: 'ct_hand', parent: ct });
   g.node({ name: 'ct_skin', parent: ctHand, mesh: mGlassRed, extras: NOSHADOW });
@@ -499,9 +499,9 @@ const S10 = 0.01;
   { const END = 24, n = 48; track('ct_spin', 'ct_hand', 'rotation', Array.from({ length: n + 1 }, (_, k) => [END * k / n, ...quat.axis([1, 0, 0], rad(-35 + 70 * (0.5 - 0.5 * Math.cos((TAU * k) / n))))])); }
   empty('label_ct_ring', gantry, [0, RR + 9, 0]);
   empty('label_ct_camera', rot, [0, -RR + 6, 30]);
-  empty('label_ct_bone', ctHand, LM.fingers.middle.centre[1]);
+  empty('label_ct_bone', ctHand, LM.digits.middle.joints.mcp);
   empty('label_ct_vessel', ctHand, VJ[0].points[Math.floor(VJ[0].points.length / 2)]);
-  empty('label_ct_skin', ctHand, [LM.fingers.index.tip[0] - 10, 20, LM.fingers.index.tip[2]]);
+  empty('label_ct_skin', ctHand, [LM.digits.index.skin_tip[0] - 10, 20, LM.digits.index.skin_tip[2]]);
 }
 
 // ================================================================ spectrum: the tube's photons by energy

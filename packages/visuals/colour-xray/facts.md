@@ -288,10 +288,12 @@ more.
   bins from 7, 40, 50, 60 and 70 keV (G2).
 - The contrast: blood with 10 mg of iodine a millilitre in drawn arteries. The arteries (radial and ulnar arteries,
   the superficial palmar arch, the common and proper digital arteries) are routed by bake/xray.py from the bones'
-  landmarks, roughly where they run, with diameters of the model's choosing (2.4 mm at the wrist down to 1.0 mm in
-  the fingers). The text says the arteries are filled "here".
+  landmarks, roughly where they run, with diameters of the model's choosing (2.4 mm at the wrist down to 1.2 mm in
+  the fingers). The text says the arteries are filled "here". In the computed iodine map the finger arteries stay
+  below the shown floor (0.7 mm of iodine blood): at 1 mm pixels and this noise only the wrist arteries, the arch and
+  the thumb's artery show.
 - Bone as one material: half cortical bone (ICRU-44, 1.92 g/cm3) and half soft tissue (the marrow) by volume.
-- Counting: 40000 photons above 20 keV a pixel of the open beam; pixels of 1 mm; a parallel beam straight down. The soft-tissue and bone maps are kept where their sum, averaged over 5 × 5 pixels, exceeds 3 mm (inside the hand); the iodine map is averaged over 3 × 3 pixels and shown from 0.7 mm of iodine blood up.
+- Counting: 100 000 photons above 20 keV a pixel of the open beam; pixels of 1 mm; a parallel beam straight down. The soft-tissue and bone maps are kept where their sum, averaged over 5 × 5 pixels, exceeds 3 mm (inside the hand); the iodine map is averaged over 3 × 3 pixels and shown from 0.7 mm of iodine blood up.
 - The colours: bone white, soft tissue red, iodine yellow, in the pictures and in the 3D hand; the text says they are
   chosen (step chosen-colours). Bone white and soft tissue red are also the colours of the published MARS wrist
   picture (D1a, CERN's caption), which the model does not copy.
@@ -300,6 +302,14 @@ more.
 - The pulses: their shape and the eight photons' energies (26, 44, 71, 38, 58, 23, 90 and 35 keV).
 - Sizes and places: the tube's housing, the detector's board, the pictures laid beside the set-up, the gantry, and
   every speed.
+
+- The hand (bake/hand.py): the skin is Blender Studio's realistic male base mesh (CC0), the right hand mirrored from
+  its left; the bones are NIH 3D 3DPX-016808 (CC BY 4.0), a CT segmentation by "My Segmenter" whose source and patient
+  are not documented. The bones are scaled (0.939) and posed into the skin, the skin pushed out where a bone came
+  closer than 2.5 mm (3.5 mm on the palm side), and four fingers and the thumb lengthened by 0 to 11 mm so that the
+  bones fit. The segmentation has no lunate; the model's lunate is a smooth shape filling its place. The radial and
+  ulnar styloids lie almost level (the CT's pose), where in most wrists the radial one reaches about 1 cm further.
+  A hand of an adult, not of any named person.
 
 ## How the pictures are computed (bake/xray.py)
 

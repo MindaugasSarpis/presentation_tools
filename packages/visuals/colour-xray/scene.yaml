@@ -242,7 +242,7 @@ presets:
       title: "Four pictures from one exposure"
       # facts.md: E1b, E1c, E2; the pictures are computed by bake/xray.py
       body: |-
-        Each energy range gives a picture of its own, from the same photons at the same moment, on one brightness scale. Bone is brightest in the lowest range and fades as the energy rises, because its absorption falls faster than soft tissue's. The arteries, filled here with blood carrying 10 milligrams of iodine a millilitre, behave differently: they show more in the second range, just above iodine's step, than in the first. The pictures are computed from this model's hand with the counting noise of 40000 photons a pixel.
+        Each energy range gives a picture of its own, from the same photons at the same moment, on one brightness scale. Bone is brightest in the lowest range and fades as the energy rises, because its absorption falls faster than soft tissue's. The arteries, filled here with blood carrying 10 milligrams of iodine a millilitre, behave differently: they show more in the second range, just above iodine's step, than in the first. The pictures are computed from this model's hand with the counting noise of 100 000 photons a pixel.
       facts:
         - { label: "Ranges", value: "20–33, 33–50, 50–70, 70–120 keV" }
         - { label: "Iodine in the arteries, this model", value: "10 mg/mL" }
