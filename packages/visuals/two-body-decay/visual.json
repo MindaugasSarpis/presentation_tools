@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "9abb1537199ea55f8ca767d8fe7976f09e601e0970325d4a41700ce382bc6aa5",
+  "source": "1b0d893ca92ffff1d58920aa2acd9a085bbe7585ff40a87df4c08fe231ac6619",
   "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The masses are the Particle Data Group's (2026); the facts are from the pages in the manifest's sources (facts.md quotes them).",
   "credit": "None needed: an original model",
@@ -35,11 +35,11 @@
         "size": 23406
       },
       "two-body-decay-1.0.0.glb": {
-        "sha256": "bbb620760bb21e65eacba8ed913cdf66e5d6723b106dcb863c7c398df8b95014",
-        "size": 978144
+        "sha256": "02c1e47d3414bfec872797f69d7db6193b4736398a3f11ac63a84563277898ea",
+        "size": 978148
       },
       "two-body-decay-1.0.0.stats.json": {
-        "sha256": "6d5b759441ad742bce5cc41ded02f3dd24a6a241596544d7e58399f4870e0b41",
+        "sha256": "05e0f4cbaff8564bc0b9a9f15be4666d2279409d4bc9829540e5a78363e6f8e7",
         "size": 1180
       }
     }
@@ -394,7 +394,7 @@
           "recipe": "orbit",
           "target": [
             0,
-            -0.12,
+            -0.04,
             0
           ],
           "az": 20,
@@ -403,7 +403,7 @@
         },
         "target": [
           0,
-          -0.12,
+          -0.04,
           0
         ],
         "fov": 34,
@@ -523,7 +523,7 @@
           ],
           "az": -18,
           "el": 10,
-          "d": 6.4
+          "d": 6.7
         },
         "target": [
           2.5,
@@ -594,16 +594,16 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            0.2,
+            0.35,
             -0.25,
             0
           ],
           "az": 0,
           "el": 6,
-          "d": 7.9
+          "d": 8.2
         },
         "target": [
-          0.2,
+          0.35,
           -0.25,
           0
         ],
@@ -955,7 +955,7 @@
     "meshNodes": 250,
     "instances": 0,
     "textures": 0,
-    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. After the visual pass: 978 144 B, 91 912 triangles, 272 nodes. Plain meshes and alpha-blended glows, all unlit."
+    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. After the visual pass: 978 148 B, 91 912 triangles, 272 nodes. Plain meshes and alpha-blended glows, all unlit."
   },
   "usedBy": []
 }

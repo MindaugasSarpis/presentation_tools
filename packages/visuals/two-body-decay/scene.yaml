@@ -160,7 +160,7 @@ presets:
         - { anchor: compare_scale, text: "1 GeV/c" }
   any-direction:
     note: "240 computed decays at rest: the arrows fill a sphere"
-    camera: { position: { recipe: orbit, target: [0, -0.12, 0], az: 20, el: 18, d: 10.3 }, target: [0, -0.12, 0], fov: 34, parent: iso }
+    camera: { position: { recipe: orbit, target: [0, -0.04, 0], az: 20, el: 18, d: 10.3 }, target: [0, -0.04, 0], fov: 34, parent: iso }
     text:
       title: "Any direction"
       body: |-
@@ -198,7 +198,7 @@ presets:
         - { anchor: lab_scale, text: "10 GeV/c" }
   detector:
     note: "the same decay in a detector: the collision point, the unseen flight, the displaced decay point, two tracks"
-    camera: { position: { recipe: orbit, target: [2.5, -0.25, 0], az: -18, el: 10, d: 6.4 }, target: [2.5, -0.25, 0], fov: 34, parent: det }
+    camera: { position: { recipe: orbit, target: [2.5, -0.25, 0], az: -18, el: 10, d: 6.7 }, target: [2.5, -0.25, 0], fov: 34, parent: det }
     text:
       title: "What a detector sees"
       body: |-
@@ -221,7 +221,7 @@ presets:
         - { anchor: det_planes, text: "Tracking planes (schematic)" }
   invariant-mass:
     note: "four computed decays, four momenta and directions, one mass"
-    camera: { position: { recipe: orbit, target: [0.2, -0.25, 0], az: 0, el: 6, d: 7.9 }, target: [0.2, -0.25, 0], fov: 34, parent: minv }
+    camera: { position: { recipe: orbit, target: [0.35, -0.25, 0], az: 0, el: 6, d: 8.2 }, target: [0.35, -0.25, 0], fov: 34, parent: minv }
     text:
       title: "The mass from two tracks"
       body: |-
@@ -335,7 +335,7 @@ budget:
   meshNodes: 250
   instances: 0
   textures: 0
-  notes: "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. After the visual pass: 978 144 B, 91 912 triangles, 272 nodes. Plain meshes and alpha-blended glows, all unlit."
+  notes: "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. After the visual pass: 978 148 B, 91 912 triangles, 272 nodes. Plain meshes and alpha-blended glows, all unlit."
 
 visual:
   kind: scienced
@@ -350,8 +350,8 @@ visual:
   build:
     outputs:
       two-body-decay-1.0.0.explainer.json: { sha256: "e2ee59a1f28e742e8fa3643a4dc8aafe226ff9e88b4cfc1cb0b9166dbb5ee0a3", size: 23406 }
-      two-body-decay-1.0.0.glb: { sha256: "bbb620760bb21e65eacba8ed913cdf66e5d6723b106dcb863c7c398df8b95014", size: 978144 }
-      two-body-decay-1.0.0.stats.json: { sha256: "6d5b759441ad742bce5cc41ded02f3dd24a6a241596544d7e58399f4870e0b41", size: 1180 }
+      two-body-decay-1.0.0.glb: { sha256: "02c1e47d3414bfec872797f69d7db6193b4736398a3f11ac63a84563277898ea", size: 978148 }
+      two-body-decay-1.0.0.stats.json: { sha256: "05e0f4cbaff8564bc0b9a9f15be4666d2279409d4bc9829540e5a78363e6f8e7", size: 1180 }
   scienced:
     slug: two-body-decay
     status: "built, not published"

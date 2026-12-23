@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "9abb1537199ea55f8ca767d8fe7976f09e601e0970325d4a41700ce382bc6aa5",
+  "source": "1b0d893ca92ffff1d58920aa2acd9a085bbe7585ff40a87df4c08fe231ac6619",
   "id": "two-body-decay",
   "version": "1.0.0",
   "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
@@ -231,8 +231,8 @@
     "any-direction": {
       "note": "240 computed decays at rest: the arrows fill a sphere",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0, -0.12, 0], "az": 20, "el": 18, "d": 10.3 },
-        "target": [0, -0.12, 0],
+        "position": { "recipe": "orbit", "target": [0, -0.04, 0], "az": 20, "el": 18, "d": 10.3 },
+        "target": [0, -0.04, 0],
         "fov": 34,
         "parent": "iso"
       },
@@ -281,7 +281,7 @@
     "detector": {
       "note": "the same decay in a detector: the collision point, the unseen flight, the displaced decay point, two tracks",
       "camera": {
-        "position": { "recipe": "orbit", "target": [2.5, -0.25, 0], "az": -18, "el": 10, "d": 6.4 },
+        "position": { "recipe": "orbit", "target": [2.5, -0.25, 0], "az": -18, "el": 10, "d": 6.7 },
         "target": [2.5, -0.25, 0],
         "fov": 34,
         "parent": "det"
@@ -310,8 +310,8 @@
     "invariant-mass": {
       "note": "four computed decays, four momenta and directions, one mass",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0.2, -0.25, 0], "az": 0, "el": 6, "d": 7.9 },
-        "target": [0.2, -0.25, 0],
+        "position": { "recipe": "orbit", "target": [0.35, -0.25, 0], "az": 0, "el": 6, "d": 8.2 },
+        "target": [0.35, -0.25, 0],
         "fov": 34,
         "parent": "minv"
       },
@@ -452,7 +452,7 @@
     "meshNodes": 250,
     "instances": 0,
     "textures": 0,
-    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. After the visual pass: 978 144 B, 91 912 triangles, 272 nodes. Plain meshes and alpha-blended glows, all unlit."
+    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. After the visual pass: 978 148 B, 91 912 triangles, 272 nodes. Plain meshes and alpha-blended glows, all unlit."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },
