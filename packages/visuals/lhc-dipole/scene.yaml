@@ -366,17 +366,29 @@ presets:
 budget:
   parts: 1
   motions: 0
-  notes: "first draft"
+  triangles: 145508
+  bytes: 780360
+  nodes: 178
+  meshNodes: 62
+  instances: 10260
+  textures: 0
+  trianglesPerStep: [3156, 63396]
+  notes: "The cut is drawn to scale from the dipole unit's dimensions (two apertures 194 mm apart, the coils' blocks, collars, yoke, shell, shield, vessel). The strand's 8958 filaments and the arc's dipoles are instances (EXT_mesh_gpu_instancing, used, not required). The heaviest step is the cable and strand (63k triangles). Phone frame time: to be measured (390×844, SwiftShader, run alone)."
 
 visual:
   kind: scienced
   bake:
     cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
     outputs: { explainer.json: "lhc-dipole-{version}.explainer.json", scene.glb: "lhc-dipole-{version}.glb", stats.json: "lhc-dipole-{version}.stats.json" }
+    tools:
+      node: "24 (V8 13.6): the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)"
+      scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft's one part), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
+    note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the power converter), compiled by Scienced, then world.mjs (the ring, the push on a proton, the arc, the cut magnet and its field, the coils' current and forces, the cable and strand, the quench, the circuit), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      lhc-dipole-1.0.0.explainer.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      lhc-dipole-1.0.0.glb: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      lhc-dipole-1.0.0.stats.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      lhc-dipole-1.0.0.explainer.json: { sha256: "99acf7fc1cf009639f65199e7ebe867e9feeaff5b74c396c1569215ff4ad651a", size: 26442 }
+      lhc-dipole-1.0.0.glb: { sha256: "38d42b76ed1887e6aa3edba8df3a530d5717b9536e6d0634219ae0bae8ac2b67", size: 780360 }
+      lhc-dipole-1.0.0.stats.json: { sha256: "f02e8ca8328b42e5d2dc5c0e9fa2b1b71b24a38a578097d0b03358e3ce44c8c3", size: 1152 }
   scienced:
     slug: lhc-dipole
+  goldens: [a-ring, the-cut, opposite-fields, the-forces, the-cable, protection]

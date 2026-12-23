@@ -130,10 +130,12 @@ other holes, the beam screen's cooling tubes, the correctors at the magnet ends.
 Also the model's: the field lines (item 16); the cos θ bars (the shape of the ideal, not a calculation); the force
 arrows' lengths (their direction follows the two components, 1.8 and 0.81); the quench's start and speed; the
 cryostats' lengths and the joins between them in the arc (the half cell is the source's); the ring drawn as a rounded
-octagon with 154 dipoles spread evenly on each arc and drawn ten times thicker than they are; the FCC ring as a circle
+octagon with 154 dipoles spread evenly on each arc and drawn about a hundred times wider than they are (57 m
+against 0.57 m), on a darker band for the rest of the arc's cryostat; the FCC ring as a circle
 beside the LHC (its real shape and place differ); the cable's twist length (about 110 mm) and the strand's filaments
 spread evenly (the real strand groups them); the proton's circle in the-push; the circuit diagram (six magnets, one
-resistor); the speeds of everything that moves. The text says so where it matters to the reader.
+resistor); the speeds of everything that moves; the look of the cut (its faces unlit, each part a fixed grey, the yoke
+darkest, with a pool of light on the cold mass drawn in). The text says so where it matters to the reader.
 
 ## Not claimed
 

@@ -1,0 +1,501 @@
+{
+  "spec": 1,
+  "source": "77d5ca90267acf161f996c9850ed91f33f8ed50288a75794ee21c07e3d456a41",
+  "id": "lhc-dipole",
+  "version": "1.0.0",
+  "title": "The LHC's main dipole magnet: a Scienced explainer, from the force on a moving charge to the cut through a two-in-one magnet, its coils, cable and cooling, a quench, and what limits the energy",
+  "licence": "Original model, code and text (MIT, as this repository). The cut's geometry and field are the dipole core's (the owner's World of Particles scene dipole.js); the facts are from the pages in the manifest's sources (facts.md quotes them).",
+  "credit": "None needed: an original model, its text from the sources listed",
+  "type": "lhc-dipole",
+  "name": "lhcdipole",
+  "seed": 7,
+  "targets": ["scienced"],
+  "scienced": {
+    "layout": "bare",
+    "words": [40, 110],
+    "slug": "lhc-dipole",
+    "ground": "none",
+    "stage": { "background": "#050507", "fog": false },
+    "title": "The LHC's bending magnets",
+    "summary": "The Large Hadron Collider keeps its two proton beams on a ring 26.7 km round with 1232 superconducting dipole magnets. Each is a two-in-one magnet: two beam pipes with opposite fields in one iron yoke, wound with niobium-titanium cable and cooled to 1.9 K. At the design energy of 7 TeV their field is 8.33 T; in a tunnel of fixed size, that field sets the machine's energy.",
+    "sources": [
+      {
+        "title": "L. Evans and P. Bryant (eds.): LHC Machine, JINST 3 S08001 (2008)",
+        "url": "https://jinst.sissa.it/LHC/LHCmachine/2008_JINST_3_S08001.pdf"
+      },
+      {
+        "title": "O. Brüning et al. (eds.): LHC Design Report, Vol. 1, CERN-2004-003-V-1, ch. 2 (2004)",
+        "url": "https://indico.cern.ch/event/1001431/contributions/4205544/attachments/2183624/3689221/Vol_1_Chapter_2.pdf"
+      },
+      {
+        "title": "CERN: The Large Hadron Collider, facts and figures",
+        "url": "https://home.cern/science/accelerators/large-hadron-collider/"
+      },
+      {
+        "title": "CERN: Pulling together, superconducting electromagnets",
+        "url": "https://home.cern/science/engineering/pulling-together-superconducting-electromagnets"
+      },
+      {
+        "title": "V. Kain: Beam dynamics and beam losses, circular machines, CERN Accelerator School, arXiv:1608.02449",
+        "url": "https://arxiv.org/abs/1608.02449"
+      },
+      {
+        "title": "O. Brüning and M. Zerlauth: LHC operation and the High-Luminosity LHC upgrade project, CAS (2024), arXiv:2505.03535",
+        "url": "https://arxiv.org/abs/2505.03535"
+      },
+      {
+        "title": "A. Apollonio et al.: Summary of the post-Long Shutdown 2 LHC hardware commissioning campaign, IPAC2022, MOPOPT040",
+        "url": "https://epaper.kek.jp/ipac2022/papers/mopopt040.pdf"
+      },
+      {
+        "title": "A. Verweij et al.: Performance of the main dipole magnet circuits of the LHC during commissioning, EPAC08, WEPD029",
+        "url": "https://accelconf.web.cern.ch/e08/papers/wepd029.pdf"
+      },
+      {
+        "title": "L. Rossi: Superconducting magnets for the LHC main lattice, PAC09, TU1RAI03",
+        "url": "https://accelconf.web.cern.ch/PAC2009/papers/tu1rai03.pdf"
+      },
+      {
+        "title": "Ph. Lebrun: Industrial technology for unprecedented energy and luminosity: the LHC, EPAC 2004",
+        "url": "https://accelconf.web.cern.ch/e04/PAPERS/MOXBCH01.PDF"
+      },
+      {
+        "title": "P. Védrine: Large superconducting magnet systems, CAS, arXiv:1501.07169",
+        "url": "https://arxiv.org/abs/1501.07169"
+      },
+      {
+        "title": "S. Sanfilippo: Superconducting accelerator magnets, CAS (2024), arXiv:2602.19830",
+        "url": "https://arxiv.org/abs/2602.19830"
+      },
+      {
+        "title": "FCC Collaboration: HE-LHC, The High-Energy Large Hadron Collider, Eur. Phys. J. ST 228, 1109 (2019)",
+        "url": "https://doi.org/10.1140/epjst/e2019-900088-6"
+      },
+      {
+        "title": "FCC Feasibility Study Report, Vol. 2 (2025), arXiv:2505.00274",
+        "url": "https://arxiv.org/abs/2505.00274"
+      },
+      {
+        "title": "CERN Accelerator Report, 6 July 2026: the LHC enters Long Shutdown 3",
+        "url": "https://home.cern/accelerator-report-pushing-the-lhc-towards-hilumi-lhc-conditions-and-cut/"
+      },
+      {
+        "title": "CERN: New schedule for CERN's accelerators (2024)",
+        "url": "https://home.cern/new-schedule-cerns-accelerators/"
+      }
+    ],
+    "toggle": ["ring", "fcc", "push", "arc", "magnet", "lid", "beams", "field", "current", "costheta", "forces", "quench", "cable", "strand", "circuit", "converter"]
+  },
+  "parts": [
+    {
+      "id": "converter",
+      "role": "context",
+      "form": "solid",
+      "shape": "box",
+      "size": [0.9, 0.5, 0.4],
+      "at": [0, 6.8, 0],
+      "color": "ink",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "world",
+      "role": "principle",
+      "form": "gltf-builder",
+      "module": "world.mjs",
+      "toggles": ["ring", "fcc", "push", "arc", "magnet", "lid", "beams", "field", "current", "costheta", "forces", "quench", "cable", "strand", "circuit"],
+      "look": "grains"
+    }
+  ],
+  "presets": {
+    "a-ring": {
+      "note": "the LHC at 1:100 from above: eight arcs of dipoles, eight straight sections, a bunch going round",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [-150, 0, 500], "az": -20, "el": 44, "d": 10500 },
+        "target": [-150, 0, 500],
+        "fov": 40,
+        "parent": "ring"
+      },
+      "text": {
+        "title": "A ring of magnets",
+        "body": "A moving particle keeps going in a straight line unless something pushes it sideways. The Large Hadron Collider at CERN keeps two beams of protons going round a ring 26.7 km long, in a tunnel dug between 1984 and 1989 for an earlier collider, LEP.\n\nThe ring is eight curved arcs joined by eight straight sections. In and beside the arcs lie 1232 main dipole magnets, each about 15 m long, which bend the beams round. The ring is drawn at 1:100, the magnets ten times thicker than they are.",
+        "facts": [
+          { "label": "Circumference", "value": "26.7 km" },
+          { "label": "Main dipole magnets", "value": "1232" },
+          { "label": "Arcs and straight sections", "value": "8 and 8" }
+        ],
+        "show": ["ring"],
+        "play": ["bunch_goes_round"],
+        "labels": [
+          { "anchor": "ring_arc_near", "text": "Arc of dipoles" },
+          { "anchor": "ring_straight_near", "text": "Straight section" }
+        ]
+      }
+    },
+    "the-push": {
+      "note": "a proton crosses a field that points up and is bent on a circle",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.5, 0, 0.42], "az": -24, "el": 44, "d": 4.9 },
+        "target": [0.5, 0, 0.42],
+        "fov": 40,
+        "parent": "push"
+      },
+      "text": {
+        "title": "The push on a moving charge",
+        "body": "A magnetic field pushes on an electric charge only while the charge moves, and the push is at right angles both to the motion and to the field. This is the magnetic part of the Lorentz force, F = qv × B.\n\nHere a field points up and a proton crosses it. The push turns the proton without speeding it up or slowing it down, so inside the field it moves on a circle. Out of the field it goes straight again. The grey line is where it would have gone with no field.",
+        "facts": [
+          { "label": "Force", "value": "F = q v × B" },
+          { "label": "Direction", "value": "at right angles to v and to B" }
+        ],
+        "show": ["push"],
+        "play": ["proton_bends"],
+        "labels": [
+          { "anchor": "push_b", "text": "Magnetic field" },
+          { "anchor": "push_v", "text": "Velocity" },
+          { "anchor": "push_f", "text": "Force" },
+          { "anchor": "push_proton", "text": "Proton" },
+          { "anchor": "push_straight", "text": "No field: straight on" }
+        ]
+      }
+    },
+    "field-and-radius": {
+      "note": "the cut magnet and the arc behind it, from above and outside the ring",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [8.432, -5.512, -50.719], "az": -9.6, "el": 7, "d": 60 },
+        "target": [8.432, -5.512, -50.719],
+        "fov": 20,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "Field times radius",
+        "body": "The stronger the field, or the larger the circle, the more momentum a ring can hold. For a proton, momentum in GeV/c equals 0.2998 × field in tesla × bending radius in metres. Inside the LHC's dipoles the beams bend on a radius of 2803.95 m, so protons of 7 TeV, the design energy, need 8.33 T. The ring's average radius is larger: about a third of its length has no dipoles.\n\nEach dipole has a magnetic length of 14.3 m and bends the beams by 5.1 thousandths of a radian; 1232 of them make a full circle.",
+        "facts": [
+          { "label": "Rule", "value": "p = 0.2998 · B · ρ" },
+          { "label": "Bending radius", "value": "2803.95 m" },
+          { "label": "Field for the design energy", "value": "8.33 T, for 7 TeV" },
+          { "label": "One dipole", "value": "≈ 15 m, ≈ 35 t" }
+        ],
+        "show": ["magnet", "lid", "arc"],
+        "labels": [
+          { "anchor": "hero", "text": "Main dipole" },
+          { "anchor": "neighbour", "text": "Main dipole" },
+          { "anchor": "sss", "text": "Short straight section" }
+        ]
+      }
+    },
+    "the-cut": {
+      "note": "the cut face, nearly square on",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.058, 0.012, 0], "az": -8, "el": 5, "d": 1 },
+        "target": [0.058, 0.012, 0],
+        "fov": 40,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "Cut across",
+        "body": "Cut across, a dipole shows its layers. Outside is the vacuum vessel, a steel tube 914 mm across; the vacuum inside it keeps heat out. Within it an aluminium thermal shield, held at 55–75 K, intercepts most of the heat that the warm wall radiates.\n\nInside the shield is the cold mass, 570 mm across: a steel shell round an iron yoke. At its centre are two coils, each round its own beam pipe, clamped by steel collars. The vessel, cold mass, coils and beam pipes are drawn to scale, the yoke and shield close to it; bus-bars and smaller fittings are left out.",
+        "facts": [
+          { "label": "Vacuum vessel", "value": "914 mm across" },
+          { "label": "Cold mass", "value": "570 mm across, ≈ 27.5 t" },
+          { "label": "Between the beam pipes' centres", "value": "194 mm" }
+        ],
+        "show": ["magnet", "lid"],
+        "labels": [
+          { "anchor": "cut_vessel", "text": "Vacuum vessel" },
+          { "anchor": "cut_shield", "text": "Thermal shield" },
+          { "anchor": "cut_shell", "text": "Cold mass shell" },
+          { "anchor": "cut_yoke", "text": "Iron yoke" },
+          { "anchor": "cut_collar", "text": "Collars" },
+          { "anchor": "cut_coil", "text": "Coil" },
+          { "anchor": "cut_pipe", "text": "Beam pipe" },
+          { "anchor": "cut_hx", "text": "Heat exchanger" }
+        ]
+      }
+    },
+    "two-beams": {
+      "note": "the magnet opened along its length: bunches running opposite ways in the two pipes",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.02, -0.08, -1.15], "az": -40, "el": 33, "d": 3.5 },
+        "target": [0.02, -0.08, -1.15],
+        "fov": 40,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "Two beams, opposite ways",
+        "body": "The LHC collides protons with protons. Both beams carry the same charge and go round in opposite directions, so a field that bends one beam toward the centre of the ring would bend the other outward. Each beam therefore has its own pipe with its own field, pointing the other way.\n\nThe magnet is opened here along its length. Bunches of protons, 25 ns apart, run toward the cut in one pipe and away from it in the other. They are drawn slowed down and far wider than they are.",
+        "facts": [
+          { "label": "Beams", "value": "2, in opposite directions" },
+          { "label": "Bunch spacing", "value": "25 ns, 7.5 m" }
+        ],
+        "show": ["magnet", "beams"],
+        "play": ["bunches_run"],
+        "labels": [
+          { "anchor": "beam_r", "text": "Beam, toward you" },
+          { "anchor": "beam_l", "text": "Beam, going away" },
+          { "anchor": "open_pipe", "text": "Beam pipe" }
+        ]
+      }
+    },
+    "opposite-fields": {
+      "note": "the field lines traced from the coils: up in the right aperture, down in the left, closing through the iron",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0, 0, 0], "az": -5, "el": 3, "d": 0.84 },
+        "target": [0, 0, 0],
+        "fov": 40,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "Two fields in one yoke",
+        "body": "The field lines are traced from the currents in the coils. In the right aperture the field points up, in the left one down, and the lines close round through the iron yoke. Blue marks the field that points up and the beam it bends; orange the field that points down and the other beam.\n\nBoth apertures share one yoke and one cryostat. The sources give two reasons for this two-in-one design: the limited room in the tunnel, and cost.",
+        "facts": [
+          { "label": "Field at the design energy", "value": "8.33 T, for 7 TeV" },
+          { "label": "Design name", "value": "two-in-one" }
+        ],
+        "show": ["magnet", "lid", "field"],
+        "labels": [
+          { "anchor": "field_up", "text": "Field up" },
+          { "anchor": "field_down", "text": "Field down" },
+          { "anchor": "field_iron", "text": "Through the iron" }
+        ]
+      }
+    },
+    "the-coil": {
+      "note": "one aperture close: the coil's blocks, the current's direction, the ideal cos θ",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.153, 0, 0], "az": -4, "el": 2, "d": 0.3 },
+        "target": [0.153, 0, 0],
+        "fov": 40,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "A coil shaped for an even field",
+        "body": "The current runs along the magnet: toward you on one side of the aperture (dots), away on the other (crosses). An even field across a round hole needs a current density that varies round it as the cosine of the angle: largest at the sides, zero at top and bottom. The white bars show that ideal.\n\nThe real coil comes close with blocks of flat cable in two layers, six blocks to a quarter, with copper wedges between them. The field's shape had to be right, and the same in every magnet, to about one part in 10,000; small magnets at each end correct what remains.",
+        "facts": [
+          { "label": "Layers", "value": "2" },
+          { "label": "Cables in a quarter", "value": "15 inner, 25 outer" },
+          { "label": "Coil inner diameter", "value": "56 mm" },
+          { "label": "Field quality, required", "value": "≈ 1 part in 10,000" }
+        ],
+        "show": ["magnet", "lid", "current", "costheta"],
+        "labels": [
+          { "anchor": "current_toward", "text": "Current toward you" },
+          { "anchor": "current_away", "text": "Current away" },
+          { "anchor": "costheta", "text": "Ideal: cosine of the angle" }
+        ]
+      }
+    },
+    "the-current": {
+      "note": "the cut, the coils' current and the field",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0, 0, 0], "az": 8, "el": 5, "d": 0.9 },
+        "target": [0, 0, 0],
+        "fov": 40,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "11,850 amperes",
+        "body": "To make 8.33 T, the field for the design energy of 7 TeV, the coils carry 11,850 A. From 2022 to 2026 the LHC ran at 6.8 TeV, which takes about 8.1 T and about 11,500 A.\n\nIt stopped short of 7 TeV because the magnets had to be trained up to it: ramped until a coil quenched, then ramped again, a little higher each time. Each quench in a circuit of 154 magnets took 6 to 12 hours to recover from, magnets lost some training when warmed up, and in 2021 two training quenches damaged a coil and a diode. CERN chose 6.8 TeV, which needed fewer quenches.",
+        "facts": [
+          { "label": "Design energy", "value": "7 TeV: 8.33 T, 11,850 A" },
+          { "label": "2022–2026", "value": "6.8 TeV: ≈ 8.1 T, ≈ 11,500 A" },
+          { "label": "Ultimate (design)", "value": "9 T, 12,840 A" }
+        ],
+        "show": ["magnet", "lid", "current", "field"],
+        "labels": [
+          { "anchor": "coil", "text": "Coil" },
+          { "anchor": "coil_left", "text": "Coil" },
+          { "anchor": "field_up", "text": "Field up" },
+          { "anchor": "field_down", "text": "Field down" }
+        ]
+      }
+    },
+    "the-forces": {
+      "note": "arrows on the coils: outward sideways, toward the midplane",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.176, 0, 0], "az": -5, "el": 3, "d": 0.62 },
+        "target": [0.176, 0, 0],
+        "fov": 40,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "Holding the coils",
+        "body": "The coils carry their current through their own field, so they feel the same kind of push as the protons. At full field it pushes each quarter of a coil outward, sideways, with 1.8 MN per metre of magnet, about the weight of 180 tonnes on every metre, and squeezes it toward the midplane with 0.81 MN per metre.\n\nA winding that moves can release enough heat to end its superconductivity. So the coils are clamped by collars of non-magnetic steel, and the iron yoke and the shell round it hold the collars.",
+        "facts": [
+          { "label": "Sideways, a quarter", "value": "1.8 MN per metre" },
+          { "label": "Toward the midplane, a quarter", "value": "0.81 MN per metre" },
+          { "label": "Collars", "value": "austenitic steel" }
+        ],
+        "show": ["magnet", "lid", "forces"],
+        "labels": [
+          { "anchor": "force", "text": "Magnetic force" },
+          { "anchor": "collar", "text": "Collars" },
+          { "anchor": "yoke_right", "text": "Iron yoke" }
+        ]
+      }
+    },
+    "the-cable": {
+      "note": "the inner layer's cable at ten times life size, and one strand cut across at a hundred times",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [-40.03, -0.04, -0.08], "az": -20, "el": 22, "d": 0.47 },
+        "target": [-40.03, -0.04, -0.08],
+        "fov": 40
+      },
+      "text": {
+        "title": "A cable of niobium-titanium",
+        "body": "The coils are wound from Rutherford cable: strands of wire twisted round each other and pressed into a flat, slightly wedge-shaped cable. The inner layer's has 28 strands 1.065 mm across, the outer layer's 36 strands 0.825 mm across; both are 15.1 mm wide.\n\nA strand of the inner cable is copper with about 8,900 filaments of niobium-titanium in it, each 7 micrometres across. The LHC needed about 7,000 km of this cable. The cable is drawn ten times life size and the strand a hundred times; the filaments are spread evenly here, the twist's length is the model's.",
+        "facts": [
+          { "label": "Inner layer's cable", "value": "28 strands, 1.065 mm" },
+          { "label": "Outer layer's cable", "value": "36 strands, 0.825 mm" },
+          { "label": "Filaments, inner strand", "value": "≈ 8,900 of 7 µm" },
+          { "label": "Cable in the LHC", "value": "≈ 7,000 km" }
+        ],
+        "show": ["cable", "strand"],
+        "labels": [
+          { "anchor": "cable", "text": "Cable" },
+          { "anchor": "cable_strand", "text": "Strand" },
+          { "anchor": "strand_filaments", "text": "Niobium-titanium filaments" },
+          { "anchor": "strand_copper", "text": "Copper" }
+        ]
+      }
+    },
+    "cold": {
+      "note": "the cut, with the temperatures of its layers",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.1, 0.01, 0], "az": 3, "el": 6, "d": 0.872 },
+        "target": [0.1, 0.01, 0],
+        "fov": 40,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "At 1.9 kelvin",
+        "body": "Niobium-titanium superconducts only when it is cold, and the colder it is, the more current it can carry in a strong field. The LHC's dipoles work at 1.9 K, −271.3 °C, in a bath of superfluid helium at about 1.3 bar. Earlier superconducting colliders, the Tevatron, HERA and RHIC, ran their magnets just above 4.2 K, at fields of about 5 T or less.\n\nSuperfluid helium seeps into the windings and carries heat away well. Saturated superfluid helium flowing in the heat exchanger tube cools the bath. The LHC holds 150 tonnes of helium, 90 of them at 1.9 K.",
+        "facts": [
+          { "label": "Cold mass", "value": "1.9 K, −271.3 °C" },
+          { "label": "Thermal shield", "value": "55–75 K" },
+          { "label": "Helium in the LHC", "value": "150 t, 90 t at 1.9 K" }
+        ],
+        "show": ["magnet", "lid"],
+        "labels": [
+          { "anchor": "cold_vessel", "text": "Vessel: room temperature" },
+          { "anchor": "shield_left", "text": "Thermal shield, 55 to 75 kelvin" },
+          { "anchor": "coldmass", "text": "Cold mass, 1.9 kelvin" },
+          { "anchor": "hx_left", "text": "Heat exchanger tube" }
+        ]
+      }
+    },
+    "a-quench": {
+      "note": "the magnet opened: a normal zone spreads along one coil",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.509, -0.03, -1.089], "az": -34, "el": 36, "d": 2.8 },
+        "target": [0.509, -0.03, -1.089],
+        "fov": 40,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "A quench",
+        "body": "A quench is the loss of superconductivity in part of a coil. A little energy from beam losses, or a winding that moves, can start one. The current then meets resistance and heats the cable, and the normal zone spreads. At 7 TeV each dipole stores 6.93 MJ in its field.\n\nThe voltages across the two apertures are compared. When the difference passes a threshold, heater strips on the coil are fired and the energy extraction starts. About 25 ms later a large part of the coil has turned normal, so the heat is spread through it and the hottest spot stays cooler.",
+        "facts": [
+          { "label": "Energy in a dipole", "value": "6.93 MJ at 7 TeV" },
+          { "label": "Threshold, design", "value": "100 mV for 10 ms" },
+          { "label": "Threshold, since 2021", "value": "200 mV" }
+        ],
+        "show": ["magnet", "quench"],
+        "play": ["quench_spreads"],
+        "labels": [
+          { "anchor": "quench", "text": "Quench: normal zone" },
+          { "anchor": "open_coil", "text": "Coil" }
+        ]
+      }
+    },
+    "protection": {
+      "note": "the circuit: magnets in series, diodes across them, the current round the quenched one",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0, 7.72, 0], "az": 0, "el": 4, "d": 10.2 },
+        "target": [0, 7.72, 0],
+        "fov": 40
+      },
+      "text": {
+        "title": "The current goes round",
+        "body": "The 154 dipoles of a sector are connected in series and powered as one circuit, which stores about 1.1 GJ at 7 TeV. Across each magnet sits a diode, kept cold, which starts to conduct at about 6 V.\n\nWhen a quench is detected, switches put resistors into the circuit and the power converter is switched off. Once the heated coil's voltage reaches about 6 V, its current turns into the diode, past the magnet. The current of the whole sector dies away with a time constant of about 100 s, its energy turning to heat in the resistors. The diagram is a schematic.",
+        "facts": [
+          { "label": "Dipoles in a circuit", "value": "154" },
+          { "label": "Energy in a circuit", "value": "≈ 1.1 GJ at 7 TeV" },
+          { "label": "Diode conducts from", "value": "≈ 6 V, cold" },
+          { "label": "Time constant", "value": "≈ 100 s" }
+        ],
+        "show": ["circuit", "converter"],
+        "play": ["current_flows"],
+        "labels": [
+          { "anchor": "circuit_quench", "text": "Quenched magnet" },
+          { "anchor": "circuit_diode", "text": "Bypass diode" },
+          { "anchor": "circuit_magnet", "text": "Dipole" },
+          { "anchor": "circuit_resistor", "text": "Extraction resistor" },
+          { "anchor": "circuit_converter", "text": "Power converter" }
+        ]
+      }
+    },
+    "what-limits": {
+      "note": "the ring again, from lower",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [354, 0, 974], "az": 20, "el": 26, "d": 10400 },
+        "target": [354, 0, 974],
+        "fov": 40,
+        "parent": "ring"
+      },
+      "text": {
+        "title": "What limits the energy",
+        "body": "A collider's energy is set by its field and its radius. The LHC's radius is fixed by the tunnel, so its energy is set by how strong a field its dipoles make. Reaching beyond 8 T pushed niobium-titanium to its limits, and needed the cold of 1.9 K. The magnets were designed for 9 T at most, which would hold about 7.5 TeV.\n\nAccording to CERN, with ordinary magnets instead of superconducting ones the LHC would have to be 120 km long to reach the same energy.",
+        "facts": [
+          { "label": "Energy", "value": "∝ field × radius" },
+          { "label": "Ultimate design field", "value": "9 T, for ≈ 7.5 TeV" },
+          { "label": "With ordinary magnets", "value": "a ring of ≈ 120 km" }
+        ],
+        "show": ["ring"],
+        "play": ["bunch_goes_round"],
+        "labels": [
+          { "anchor": "ring", "text": "LHC" },
+          { "anchor": "ring_arc", "text": "Arc of dipoles" }
+        ]
+      }
+    },
+    "stronger-field": {
+      "note": "the LHC and a ring 90.7 km round beside it, at the same scale",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [-15000, 0, 0], "az": 180, "el": 88, "d": 45000 },
+        "target": [-15000, 0, 0],
+        "fov": 40,
+        "parent": "ring"
+      },
+      "text": {
+        "title": "A stronger field",
+        "body": "In the same tunnel, a stronger field means a higher energy. A CERN-led study of 2019, the High-Energy LHC, worked out dipoles of 16 T made of niobium-tin for the LHC's tunnel: 13.5 TeV a beam, collisions near 27 TeV. The FCC feasibility study of 2025 proposes a new ring 90.7 km round, drawn beside the LHC, first for an electron-positron collider and later for protons, with 14 T niobium-tin dipoles and collisions at 85 TeV. It is not yet approved.\n\nThe LHC itself stopped on 29 June 2026 for its high-luminosity upgrade. It is planned to start again in 2030; its design energy is 7 TeV a beam.",
+        "facts": [
+          { "label": "HE-LHC study (2019)", "value": "16 T, 13.5 TeV a beam" },
+          { "label": "FCC, proton stage (2025)", "value": "14 T, 90.7 km, 85 TeV" },
+          { "label": "HL-LHC from 2030", "value": "7 TeV a beam (design)" }
+        ],
+        "show": ["ring", "fcc"],
+        "labels": [
+          { "anchor": "ring_side", "text": "LHC" },
+          { "anchor": "fcc", "text": "Proposed FCC ring" }
+        ]
+      }
+    }
+  },
+  "budget": {
+    "parts": 1,
+    "motions": 0,
+    "triangles": 145508,
+    "bytes": 780360,
+    "nodes": 178,
+    "meshNodes": 62,
+    "instances": 10260,
+    "textures": 0,
+    "trianglesPerStep": [3156, 63396],
+    "notes": "The cut is drawn to scale from the dipole unit's dimensions (two apertures 194 mm apart, the coils' blocks, collars, yoke, shell, shield, vessel). The strand's 8958 filaments and the arc's dipoles are instances (EXT_mesh_gpu_instancing, used, not required). The heaviest step is the cable and strand (63k triangles). Phone frame time: to be measured (390×844, SwiftShader, run alone)."
+  },
+  "rng": "part",
+  "thin": { "ref": 300000, "power": 1 },
+  "defaultStep": 1,
+  "inputs": {}
+}
