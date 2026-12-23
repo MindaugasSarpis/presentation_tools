@@ -1,0 +1,44 @@
+{
+  "id": "proton-therapy",
+  "version": "1.0.0",
+  "when": "2026-12-23T04:21:50.440Z",
+  "gl": "d3d12",
+  "frames": {
+    "carbon-ions.png": {
+      "sha256": "07bc4ee6b8f9ab81ce092987a357bdc7c8d36f14456394a81bbc44969216ee57",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "pencil-beam-scanning.png": {
+      "sha256": "7e71d5c4b98d9fc85902c5990c6927154a3eb26cf69d91ee8fde3552d206b48a",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "spread-out-peak.png": {
+      "sha256": "59f29b4a82d5af33576c6ccad5a610e3eaaf546ea4b2c8bfb07fa032a60fcd9e",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "the-bragg-peak.png": {
+      "sha256": "e6e7acfcc5711162e821b15c26a0690523969649a3543a491c45ccbb60bea48e",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "the-patient.png": {
+      "sha256": "c5cda063430005824ca2a43bc99517244388232d7a1a6835ec48980aa697bcf9",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "two-plans.png": {
+      "sha256": "0e2a2b8837a8bd9a83ce33f5a7feba3c6c1f4cdc2f70129bd5c01b5c218bd278",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    }
+  }
+}
