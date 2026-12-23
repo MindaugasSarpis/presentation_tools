@@ -1,0 +1,101 @@
+# lhc-dipole: the LHC's main dipole magnet, a Scienced explainer. Isolated objects on black: no tunnel, no floor (the
+# owner, 22 Dec 2026: "isolated graphics, schematic. No full environment"; dark mode). Made from the core unit `dipole`
+# (its geometry, its coil blocks and its field), which stays as it is for the talks. The engine's Scienced target lays
+# the model out bare (scienced.layout: bare):
+#   1. the draft: one solid part (the bypass diode of the circuit diagram), compiled by Scienced at the pinned checkout;
+#   2. the part world (form gltf-builder, world.mjs): the magnet cut across, its overlays, the neighbours along the
+#      arc, the force on a moving charge, the ring at 1:100, the cable, a strand, the circuit; and the clips;
+#   3. a step a preset: its camera (in the frame of the piece it looks at), its text, show and play lists, labels on
+#      world.mjs's anchors.
+#   visuals compile lhc-dipole · visuals check lhc-dipole · visuals export scienced lhc-dipole --check
+# Frames: magnet and arc are metres at life size (the cut at z = 0, the magnet behind it, x away from the ring's
+# centre); push is metres; ring is 1:100; cable is ten times life size; strand a hundred times. facts.md has every
+# figure's source.
+spec: 1
+id: lhc-dipole
+version: 1.0.0
+title: "The LHC's main dipole magnet: a Scienced explainer, from the force on a moving charge to the cut through a two-in-one magnet, its coils, cable and cooling, a quench, and what limits the energy"
+licence: "Original model, code and text (MIT, as this repository). The cut's geometry and field are the dipole core's (the owner's World of Particles scene dipole.js); the facts are from the pages in the manifest's sources (facts.md quotes them)."
+credit: "None needed: an original model, its text from the sources listed"
+type: lhc-dipole
+name: lhcdipole
+seed: 7
+targets: [scienced]
+
+scienced:
+  layout: bare
+  words: [40, 110]
+  slug: lhc-dipole
+  ground: none
+  stage: { background: "#050507", fog: false }
+  title: "The LHC's bending magnet"
+  summary: "The Large Hadron Collider keeps its two proton beams on a ring 27 km round with 1232 superconducting dipole magnets. Each is a two-in-one magnet: two beam pipes with opposite fields in one iron yoke, wound with niobium-titanium cable and cooled to 1.9 K."
+  sources:
+    - { title: "O. Brüning et al. (eds.): LHC Design Report, Vol. 1, CERN-2004-003-V-1 (2004)", url: "https://cds.cern.ch/record/782076" }
+  toggle: [magnet, lid, field, beams, arc]
+
+parts:
+  - { id: diode, role: context, form: solid, shape: box, size: [0.2, 0.2, 0.2], at: [0, 5, 0], color: ink, finish: satin }
+  - id: world
+    role: principle
+    form: gltf-builder
+    module: world.mjs
+    toggles: [magnet, lid, field, beams, arc]
+
+presets:
+  the-cut:
+    note: "the cut face, square on"
+    camera: { position: { recipe: orbit, target: [0, 0, 0], az: -8, el: 6, d: 1.45 }, target: [0, 0, 0], fov: 40, parent: magnet }
+    text:
+      title: "Cut across"
+      body: |-
+        Cut across, one magnet shows its parts. On the outside is the vacuum vessel, 914 mm across. Inside it a thermal shield, and inside that the cold mass: a steel shell round an iron yoke. In the middle, two holes 194 mm apart, each with a coil round a beam pipe. Drawn to scale from the design report's figures.
+      show: [magnet, lid]
+      labels:
+        - { anchor: vessel, text: "Vacuum vessel" }
+        - { anchor: shield, text: "Thermal shield" }
+        - { anchor: yoke, text: "Iron yoke" }
+        - { anchor: collar, text: "Collars" }
+        - { anchor: coil, text: "Coil" }
+        - { anchor: hx, text: "Heat exchanger" }
+  opposite-fields:
+    note: "the field lines"
+    camera: { position: { recipe: orbit, target: [0, 0, 0], az: -4, el: 3, d: 0.9 }, target: [0, 0, 0], fov: 40, parent: magnet }
+    text:
+      title: "Opposite fields"
+      body: |-
+        The field lines are traced from the currents in the coils. In one aperture the field points up, in the other down, and the iron yoke closes the loop round both. Blue marks the field that points up and the beam it bends; orange the field that points down and the other beam. That is how one magnet bends two beams.
+      show: [magnet, lid, field]
+      labels:
+        - { anchor: field_up, text: "Field up" }
+        - { anchor: field_down, text: "Field down" }
+  two-beams:
+    note: "the lid off: bunches running opposite ways"
+    camera: { position: { recipe: orbit, target: [0, -0.02, -1.4], az: -38, el: 34, d: 2.2 }, target: [0, -0.02, -1.4], fov: 40, parent: magnet }
+    text:
+      title: "Two beams"
+      body: |-
+        The two beams run in opposite directions, so they need fields in opposite directions. The magnet is opened here along its length: bunches run toward the cut in one pipe and away from it in the other. Drawn far slower than they go, and far wider than a real beam, which is a fraction of a millimetre across.
+      show: [magnet, beams, arc]
+      play: [bunches_run]
+      labels:
+        - { anchor: beam_r, text: "Beam 1" }
+        - { anchor: beam_l, text: "Beam 2" }
+
+budget:
+  parts: 1
+  motions: 0
+  notes: "first draft"
+
+visual:
+  kind: scienced
+  bake:
+    cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
+    outputs: { explainer.json: "lhc-dipole-{version}.explainer.json", scene.glb: "lhc-dipole-{version}.glb", stats.json: "lhc-dipole-{version}.stats.json" }
+  build:
+    outputs:
+      lhc-dipole-1.0.0.explainer.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      lhc-dipole-1.0.0.glb: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      lhc-dipole-1.0.0.stats.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+  scienced:
+    slug: lhc-dipole
