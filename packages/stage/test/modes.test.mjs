@@ -265,3 +265,13 @@ test('a mode taken from another window is kept for this tab too', async () => {
   assert.match(tabB.m.get('slidev-stage:mode') || '', /^recorded\|/);
   a.close(); b.close();
 });
+
+test('(Cloudflare review 5) plates probe: an empty list of remotes is no remote, as an empty string was', async () => {
+  const asked = [];
+  const no = async (u) => { asked.push(u); return { ok: false, headers: { get: () => 'video/mp4' } }; };
+  // plateRemotes() gives [] for a deck with no release or platesRelease: false
+  assert.equal(await probePlates({ dir: 'videos', total: 2, base: '/', remote: [], fetch: no }), false);
+  assert.equal(asked.length, 2, 'the local files were asked, not taken as there');
+  assert.equal(await probePlates({ dir: 'videos', total: 2, base: '/', remote: ['', ''], fetch: no }), false);
+  assert.equal(await probePlates({ dir: 'videos', total: 2, base: '/', remote: ['https://m.example.org/t/v'], fetch: no }), true);
+});

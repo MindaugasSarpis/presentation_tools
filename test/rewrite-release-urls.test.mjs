@@ -26,3 +26,58 @@ test('--repos: listed repos go to the CDN, others keep GitHub; a second run chan
   assert.equal(fn(out)('o/slidev-videos', 'videos-shared'), 'https://github.com/o/slidev-videos/releases/download/videos-shared');
   assert.equal(rewrite(out, { cdn: 'https://media.example.org' }).n, 0);
 });
+
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { rewriteDir } from '../docs/cloudflare/rewrite-release-urls.mjs';
+
+const site = (files) => {
+  const d = mkdtempSync(join(tmpdir(), 'rw-'));
+  mkdirSync(join(d, 'assets'));
+  for (const [n, s] of Object.entries(files)) writeFileSync(join(d, 'assets', n), s);
+  return d;
+};
+const CDN = 'https://media.example.org';
+
+test('(review 1) without --drop-github nothing is rewritten: an old engine has one remote tier per release, and GitHub stays it', () => {
+  const d = site({ 'a.js': `export const ye=${player};` });
+  const r = rewriteDir(d, { cdn: CDN });
+  assert.equal(r.exit, 0);
+  assert.equal(r.rewritten, 0);
+  assert.equal(r.found, 1);
+  assert.match(r.lines.join('\n'), /--drop-github/);
+  assert.equal(readFileSync(join(d, 'assets', 'a.js'), 'utf8'), `export const ye=${player};`);
+});
+
+test('(review 1) a CDN-aware build (sources.js, plateRemotes) is never rewritten: it is set at build time', () => {
+  const aware = `const e=${player};function g(c,o){return o.VITE_VIDEO_GITHUB!=="0"}export{e,g};`;
+  const d = site({ 'new.js': aware, 'old.js': `export const i=${stage};` });
+  const r = rewriteDir(d, { cdn: CDN, dropGithub: true });
+  assert.equal(readFileSync(join(d, 'assets', 'new.js'), 'utf8'), aware);
+  assert.notEqual(readFileSync(join(d, 'assets', 'old.js'), 'utf8'), `export const i=${stage};`);
+  assert.equal(r.rewritten, 1);
+  assert.match(r.lines.join('\n'), /new\.js.*CDN-aware/);
+  assert.equal(r.exit, 0);
+});
+
+test('(review 8) a second run, or a site with no template, is exit 0 with a note', () => {
+  const d = site({ 'old.js': `export const i=${stage};` });
+  assert.equal(rewriteDir(d, { cdn: CDN, dropGithub: true }).exit, 0);
+  const again = rewriteDir(d, { cdn: CDN, dropGithub: true });
+  assert.equal(again.exit, 0);
+  assert.equal(again.rewritten, 0);
+  assert.equal(rewriteDir(site({ 'x.js': 'export const a=1;' }), { cdn: CDN, dropGithub: true }).exit, 0);
+});
+
+test('(review 9) a rewrite that would not parse is refused and nothing is written', () => {
+  const good = `export const i=${stage};`;
+  const bad = 'export const t="see https://github.com/${o}/releases/download/${t} for the files";';
+  const d = site({ 'good.js': good, 'bad.js': bad });
+  const r = rewriteDir(d, { cdn: CDN, dropGithub: true });
+  assert.equal(r.exit, 1);
+  assert.equal(r.rewritten, 0);
+  assert.match(r.lines.join('\n'), /bad\.js/);
+  assert.equal(readFileSync(join(d, 'assets', 'good.js'), 'utf8'), good, 'all or nothing');
+  assert.equal(readFileSync(join(d, 'assets', 'bad.js'), 'utf8'), bad);
+});

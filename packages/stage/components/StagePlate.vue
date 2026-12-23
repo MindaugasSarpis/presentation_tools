@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, reactive, watch, watchEffect, nextTick, onMounted, onUnmounted } from 'vue'
 import { useNav } from '@slidev/client'
-import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow, fromEntry, indexSlots, indexStale, slideWorld, pagesMoved } from '../stage/fallback.js'
+import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow, fromEntry, indexSlots, indexStale, slideWorld, pagesMoved, plateHung } from '../stage/fallback.js'
 
 // The recorded plate (stage/fallback.js): where the world cannot run and the
 // deck has its plates (slidev-stage-record --plate: NN-plate.mp4 beside the
@@ -79,6 +79,8 @@ const props = defineProps({
   // one base, or the bases in order (fallback.js plateRemotes: the CDN, then the release)
   remote: { type: [String, Array], default: '' },
   localFirst: { type: Boolean, default: false },
+  // (Cloudflare) the CDN base (fallback.js plateCdn): a plate from it that hangs moves on to the next URL
+  cdn: { type: String, default: '' },
   covered: { type: Boolean, default: false },
   from: { type: Number, default: null },
 })
@@ -204,6 +206,26 @@ function sync() {
   publish()
 }
 
+// (Cloudflare review 2) the watchdog: a plate from the CDN that hangs (no error, no metadata, nothing
+// received for HANG_MS) is passed on as an error would be (fallback.js plateHung)
+const heard = new Map()        // plate key → [its URL, when it last moved]
+const touch = (s) => heard.set(s.key, [srcOf(s), Date.now()])
+let watchTimer = 0
+function watchdog() {
+  const now = Date.now()
+  for (const s of slots.value) {
+    const el = els.get(s.key), url = srcOf(s)
+    if (!el || !url) continue
+    const seen = heard.get(s.key)
+    if (!seen || seen[0] !== url) { heard.set(s.key, [url, now]); continue }
+    const last = (tries[s.key] || 0) >= urlsOf(s).length - 1
+    if (plateHung({ url, watch: props.cdn, last, readyState: el.readyState, networkState: el.networkState, quietMs: now - seen[1] })) {
+      heard.delete(s.key)
+      onError(s)
+    }
+  }
+}
+
 // a URL that errors: the next in the chain (the src changes, the element loads it); none left: given up
 // (a slide's own plate said, `exhausted`; a click's leaves the plate below it standing)
 function onError(s) {
@@ -266,6 +288,7 @@ function mountEntry() {
   nextTick(sync)
 }
 onMounted(() => {
+  if (props.cdn) watchTimer = setInterval(watchdog, 1000)
   startLate()
   pageObserver?.observe(document.body, { childList: true, subtree: true })
   document.addEventListener('visibilitychange', sync)
@@ -273,7 +296,7 @@ onMounted(() => {
   else { const off = watch(index, (ix) => { if (ix !== undefined) { off(); mountEntry() } }) }
 })
 onUnmounted(() => {
-  pageObserver?.disconnect(); cancelAnimationFrame(pagesRaf); clearTimeout(lateTimer)
+  pageObserver?.disconnect(); cancelAnimationFrame(pagesRaf); clearTimeout(lateTimer); clearInterval(watchTimer)
   document.removeEventListener('visibilitychange', sync)
   for (const el of els.values()) { try { el.pause() } catch { /* gone */ } }
   const html = document.documentElement
@@ -289,7 +312,7 @@ onUnmounted(() => {
     <video v-for="s in slots" :key="s.key" :ref="(el) => bind(s.key, el)" :data-slide="s.no" :data-click="s.k" :data-current="s.key === currentKey ? '' : null"
       :class="{ next: s.no === slide + 1, ahead: s.no === slide && currentK != null && s.k > currentK, away: from != null && s.key !== currentKey }"
       :src="srcOf(s)" muted playsinline preload="auto" disablepictureinpicture
-      @error="onError(s)" @loadedmetadata="sync" @canplay="sync" @playing="sync" @pause="sync" @waiting="sync" @seeked="sync" @emptied="sync" @ended="sync"></video>
+      @error="onError(s)" @progress="touch(s)" @loadedmetadata="sync" @canplay="sync" @playing="sync" @pause="sync" @waiting="sync" @seeked="sync" @emptied="sync" @ended="sync"></video>
   </div>
 </template>
 

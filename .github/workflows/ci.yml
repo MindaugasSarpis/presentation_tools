@@ -41,6 +41,8 @@ jobs:
       - run: pnpm make:clip
       - run: pnpm build:example
       - run: pnpm smoke
+      - run: pnpm build:example:cdn   # the CDN tier: works, 404, no CORS, hangs (scripts/smoke-cdn.mjs)
+      - run: pnpm smoke:cdn
   stage:
     runs-on: ubuntu-24.04
     timeout-minutes: 90   # a hung test fails the job instead of holding it for GitHub's 6 h

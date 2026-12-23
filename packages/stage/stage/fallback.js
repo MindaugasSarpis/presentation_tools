@@ -328,6 +328,24 @@ export function plateRemotes(cfg, videos, env) {
   return [/^https?:\/\//.test(cdn) ? `${cdn}/${m[1]}/${m[2]}` : '', github ? gh : ''].filter(Boolean);
 }
 
+// (Cloudflare) the CDN base the plates are tried from first ('' when none): the watchdog watches it alone
+export function plateCdn(cfg, videos, env) {
+  const gh = plateRelease(cfg, videos, env);
+  const all = plateRemotes(cfg, videos, env);
+  return all.length && all[0] !== gh ? all[0] : '';
+}
+
+// (Cloudflare review 2) A CDN that accepts the connection and never answers gives no error: the
+// element stays at readyState 0 for as long as the OS keeps the socket. A plate from the CDN that
+// is not the last of its chain, which the browser is fetching (NETWORK_LOADING) with no metadata
+// and nothing received for HANG_MS, has hung: the next URL is tried. Only the CDN is watched, so a
+// slow release waits as it did before.
+export const HANG_MS = 6000;
+export function plateHung({ url, watch, last, readyState, networkState, quietMs, hangMs = HANG_MS } = {}) {
+  if (!watch || last || typeof url !== 'string' || !url.startsWith(`${String(watch).replace(/\/+$/, '')}/`)) return false;
+  return readyState === 0 && networkState === 2 && quietMs >= hangMs;
+}
+
 // the player's rule: local copies first in dev, or in a build that keeps its videos
 export function plateLocalFirst(env) {
   const e = env && typeof env === 'object' ? env : {};

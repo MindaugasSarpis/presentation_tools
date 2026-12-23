@@ -14,7 +14,7 @@ import { scrimDim } from '../stage/scrim.js'
 import { probeGL, stageDebugOn, debugLines, deviceInfo, pickTier, MAX_TIER, stageOverrides } from '../stage/diagnose.js'
 import { createStallGuard, isBlank, STALL } from '../stage/stall.js'
 import { stillsDir, stillUrl, inPrint } from '../stage/stills.js'
-import { fallbackLayer, platesDir, plateRemotes, plateLocalFirst, plateUrls, slideWorld } from '../stage/fallback.js'
+import { fallbackLayer, platesDir, plateRemotes, plateCdn, plateLocalFirst, plateUrls, slideWorld } from '../stage/fallback.js'
 import { musicClock, installMusicPress } from '../stage/soundtrack.js'
 import { recordedOf, layerNow, slaveRate, plateStart, syncedVideo, syncOrigin } from '../stage/recorded.js'
 import { modeStore, probePlates } from '../stage/modes.js'
@@ -136,6 +136,7 @@ const OVERRIDES = typeof location !== 'undefined' ? stageOverrides(location) : {
 const MOTION = OVERRIDES.motion || (CFG.motion === 'floor' ? 'floor' : 'respect')
 const PLATES = OVERRIDES.plates === false ? '' : platesDir(CFG.plates)
 const PLATE_REMOTE = plateRemotes(CFG.platesRelease, configs && configs.videos, import.meta.env)
+const PLATE_CDN = plateCdn(CFG.platesRelease, configs && configs.videos, import.meta.env)
 const PLATE_LOCAL_FIRST = plateLocalFirst(import.meta.env)
 const LAYER_OPTS = { motion: MOTION, plates: PLATES || false }
 
@@ -1200,7 +1201,7 @@ onUnmounted(() => {
     <img v-if="stillShown && !livingOn" class="still" :src="stillSrc" alt="" aria-hidden="true" decoding="async" @error="onStillError" />
     <!-- where the world cannot run: the still breathing, and over it the slide's recorded plate (stage/fallback.js); the scrim and the text over both, as over the world -->
     <StageLiving v-if="livingOn" :src="stillShown ? stillSrc : ''" :seed="nav.currentSlideNo.value" :covered="livingRest" :motion="MOTION" @error="onStillError" />
-    <StagePlate v-if="!printing && (layerBase === 'plate' || layer === 'plate')" :from="worldBase ? plateFrom : null" :slide="nav.currentSlideNo.value" :total="nav.total.value" :dir="PLATES" :base="base()" :remote="PLATE_REMOTE" :local-first="PLATE_LOCAL_FIRST" :covered="covered" @state="onPlateState" @exhausted="onPlateExhausted" />
+    <StagePlate v-if="!printing && (layerBase === 'plate' || layer === 'plate')" :from="worldBase ? plateFrom : null" :slide="nav.currentSlideNo.value" :total="nav.total.value" :dir="PLATES" :base="base()" :remote="PLATE_REMOTE" :cdn="PLATE_CDN" :local-first="PLATE_LOCAL_FIRST" :covered="covered" @state="onPlateState" @exhausted="onPlateExhausted" />
     <div class="scrim" aria-hidden="true" :style="{ opacity: dim }"></div>
     <!-- not in print: an SVG noise filter prints as a page-sized raster on every page -->
     <div v-if="!printing" class="grain" :class="{ 'picture-on': pictureGrain === 'on', 'picture-off': pictureGrain === 'off' }" aria-hidden="true"></div>

@@ -72,7 +72,7 @@ import { useIsSlideActive, useNav, useSlideContext, configs } from '@slidev/clie
 import { getOverlay, announce, cutCovers, warmStrip, stripFrame, liveFrame, fitPicture, meanColor, isLit, firstLitFrame, loadFrameIndex } from './video-dust/bus.js'
 import { advanceGate } from './video-dust/advance.js'
 import { armTapToPlay } from './video-dust/tap.js'
-import { cdnBase, githubOn, clipChain, remoteBases, isCdnUrl } from './video-dust/sources.js'
+import { cdnBase, githubOn, sharedGithubOn, clipChain, remoteBases, isCdnUrl, sourceHung } from './video-dust/sources.js'
 
 // Config resolution (headmatter beats env beats built-ins):
 //   videos:                       VITE_VIDEO_REPO
@@ -89,7 +89,8 @@ import { cdnBase, githubOn, clipChain, remoteBases, isCdnUrl } from './video-dus
 //     advanceOnEnd: false         (true — when a clip ends, the deck goes on to the next slide)
 //     cdn: https://media.example.org  VITE_VIDEO_CDN: tried before the release (<cdn>/<repo>/<tag>/<file>);
 //                                 false turns it off for this deck (video-dust/sources.js)
-//     github: false               VITE_VIDEO_GITHUB=0: drop the release step (the repo went private)
+//     github: false               VITE_VIDEO_GITHUB=0: drop the deck's own release step (its repo went private)
+//     sharedGithub: false         VITE_VIDEO_SHARED_GITHUB=0: the same for the shared library's release
 //   per player: exit="push" exit-at="0.44,0.40" (the camera pushes on into that point
 //   of the frame and the screen ends in black; exit-ms, exit-hold, exit-lift)
 const CFG = (configs && configs.videos) || {}
@@ -115,9 +116,10 @@ if (SHARED === undefined) {
 }
 const CDN    = cdnBase(CFG, ENV)
 const GITHUB = githubOn(CFG, ENV)
+const SHARED_GITHUB = sharedGithubOn(CFG, ENV)
 const OWN    = REPO ? { repo: REPO, tag: RELEASE } : null
 const REMOTE_BASE        = OWN ? remoteBases(OWN.repo, OWN.tag, { cdn: CDN, github: GITHUB })[0] || '' : ''
-const SHARED_REMOTE_BASE = SHARED ? remoteBases(SHARED.repo, SHARED.tag, { cdn: CDN, github: GITHUB })[0] || '' : ''
+const SHARED_REMOTE_BASE = SHARED ? remoteBases(SHARED.repo, SHARED.tag, { cdn: CDN, github: SHARED_GITHUB })[0] || '' : ''
 if (!REMOTE_BASE && !SHARED_REMOTE_BASE && typeof console !== 'undefined') {
   console.warn('[slidev-addon-videos] no repo configured (videos.repo headmatter or VITE_VIDEO_REPO) — only local files will play')
 }
@@ -212,7 +214,7 @@ const webLocalSrc = computed(() => `${base.value}videos/${props.src}`)
 // library, the local copies (first in dev and offline builds) — video-dust/sources.js
 const LOCAL_FIRST = import.meta.env.DEV || ENV.VITE_VIDEOS_LOCAL_FIRST === '1'
 const fallbackChain = computed(() => clipChain(props.src, {
-  own: OWN, shared: SHARED, cdn: CDN, github: GITHUB, fallback: props.fallback,
+  own: OWN, shared: SHARED, cdn: CDN, github: GITHUB, sharedGithub: SHARED_GITHUB, fallback: props.fallback,
   locals: effHq.value ? [hqLocalSrc.value, webLocalSrc.value] : [webLocalSrc.value],
   localFirst: LOCAL_FIRST,
 }))
@@ -237,7 +239,7 @@ function checkBuffer() {
 // a suspend counts once the element has stayed idle SUSPEND_HOLD_MS with no data since (video-dust/buffer.js)
 let suspendTimer = 0
 function onSuspend() { clearTimeout(suspendTimer); suspended = false; suspendTimer = setTimeout(() => { suspended = true; checkBuffer() }, SUSPEND_HOLD_MS) }
-function onProgress() { clearTimeout(suspendTimer); suspended = false; checkBuffer() }
+function onProgress() { touchSource(); clearTimeout(suspendTimer); suspended = false; checkBuffer() }
 // (rc.8 review) or it never will: it broke off after its first frame (an `error` with a MediaError,
 // an `abort`), or SETTLE_CAP_MS passed since its slide became the current one (video-dust/buffer.js)
 const broke = ref(false)
@@ -266,6 +268,9 @@ function onError() {
   // element): the clip stays, but it will get no further buffer, so it settles (rc.8 review)
   if (video?.error) onBroke()
   if (video && video.networkState !== HTMLMediaElement.NETWORK_NO_SOURCE) return
+  nextSource()
+}
+function nextSource() {
   if (chainIndex.value < fallbackChain.value.length - 1) {
     switching = true
     status.value = 'loading'
@@ -277,6 +282,28 @@ function onError() {
   } else {
     status.value = 'error'
   }
+}
+// (Cloudflare review 2) the watchdog: a CDN source that hangs (no error, no metadata, nothing received
+// for HANG_MS) is passed on as an error would be (video-dust/sources.js sourceHung). Runs only while the
+// source being tried is the CDN's.
+let heardAt = 0
+let hangTimer = 0
+function touchSource() { heardAt = Date.now() }
+function watchSource() {
+  clearInterval(hangTimer); hangTimer = 0
+  heardAt = Date.now()
+  if (!CDN || !attached.value || !isCdnUrl(currentSrc.value, CDN)) return
+  hangTimer = setInterval(() => {
+    const v = videoRef.value
+    if (!v || switching) return
+    if (v.readyState > 0 || !isCdnUrl(currentSrc.value, CDN)) { clearInterval(hangTimer); hangTimer = 0; return }
+    if (sourceHung({ url: currentSrc.value, cdn: CDN, last: chainIndex.value >= fallbackChain.value.length - 1,
+      readyState: v.readyState, networkState: v.networkState, quietMs: Date.now() - heardAt })) {
+      clearInterval(hangTimer); hangTimer = 0
+      if (typeof console !== 'undefined') console.warn(`[slidev-addon-videos] ${currentSrc.value}: no answer, trying the next source`)
+      nextSource()
+    }
+  }, 1000)
 }
 
 // ---- fade / dust ------------------------------------------------------------
@@ -688,7 +715,7 @@ onUnmounted(() => {
   unregisterClip?.()
   untap()
   setCounted(clipPages, false); setCounted(loadedPages, false)
-  clearTimeout(capTimer); clearTimeout(suspendTimer)
+  clearTimeout(capTimer); clearTimeout(suspendTimer); clearInterval(hangTimer)
   // (rc.8 review) the flag is set and cleared by the live players' watchers: the last player on the
   // current slide (a v-if player, a `preload: false` slide) clears it as it goes, or no one would
   if (isLive.value && typeof document !== 'undefined' && pageSettled(clipPages, loadedPages, currentPage?.value)) delete document.documentElement.dataset[BUFFERING_ATTR]
@@ -808,6 +835,8 @@ const distance = computed(() => {
 const isUpcoming = computed(() => distance.value !== null && distance.value > 0 && distance.value <= PRELOAD_AHEAD)
 const isJustPassed = computed(() => distance.value !== null && distance.value < 0 && -distance.value <= KEEP_BEHIND)
 const attached = computed(() => isLive.value && (isActive.value || isUpcoming.value || isJustPassed.value))
+// (Cloudflare review 2) the watchdog follows the source being tried (watchSource, above)
+watch([currentSrc, attached], () => nextTick(watchSource), { immediate: true })
 
 // This player's own entries in the two counts, kept in step with `isLive` and the clip settling.
 const counted = { clipPages: null, loadedPages: null }

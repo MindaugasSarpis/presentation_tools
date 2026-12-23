@@ -248,6 +248,7 @@ test('StagePlate plays the slide\'s plate muted, holds its last frame, says on <
     base: { type: 'String', def: "'/'" },
     remote: { type: '[String, Array]', def: "''" },
     localFirst: { type: 'Boolean', def: 'false' },
+    cdn: { type: 'String', def: "''" },                                  // (Cloudflare) the base the watchdog watches
     covered: { type: 'Boolean', def: 'false' },
     from: { type: 'Number', def: 'null' },                               // v0.11: over a running world, from that second
   });
@@ -703,4 +704,31 @@ test('(Cloudflare) plateRemotes: the CDN copy of the release first, then the rel
   assert.deepEqual(plateRemotes(false, videos, {}), []);
   assert.deepEqual(plateUrls('videos', 3, { remote: ['https://a/x', 'https://b/y/'] }), ['https://a/x/03-plate.mp4', 'https://b/y/03-plate.mp4', '/videos/03-plate.mp4']);
   assert.deepEqual(plateUrls('videos', 3, { remote: ['https://a/x'], localFirst: true }), ['/videos/03-plate.mp4', 'https://a/x/03-plate.mp4']);
+});
+
+test('(Cloudflare review 2) a plate on the CDN that hangs moves on: only a CDN source, not the last, fetching, no metadata, quiet', async () => {
+  const { plateHung, plateCdn, HANG_MS } = await import('../stage/fallback.js');
+  const cdn = 'https://m.example.org';
+  const hung = { url: `${cdn}/talks/v/03-plate.mp4`, watch: cdn, last: false, readyState: 0, networkState: 2, quietMs: HANG_MS };
+  assert.equal(plateHung(hung), true);
+  assert.equal(plateHung({ ...hung, quietMs: HANG_MS - 1 }), false, 'not yet');
+  assert.equal(plateHung({ ...hung, readyState: 1 }), false, 'it has its metadata');
+  assert.equal(plateHung({ ...hung, networkState: 1 }), false, 'the browser is not fetching it (idle, e.g. preload none)');
+  assert.equal(plateHung({ ...hung, last: true }), false, 'nothing to move on to');
+  assert.equal(plateHung({ ...hung, url: 'https://github.com/o/talks/releases/download/v/03-plate.mp4' }), false, 'a slow release waits, as before');
+  assert.equal(plateHung({ ...hung, watch: '' }), false, 'no CDN: nothing is watched');
+  assert.ok(HANG_MS >= 4000 && HANG_MS <= 8000);
+  const videos = { repo: 'o/talks', release: 'v' };
+  assert.equal(plateCdn(undefined, videos, { VITE_VIDEO_CDN: cdn + '/' }), `${cdn}/talks/v`);
+  assert.equal(plateCdn(undefined, { ...videos, cdn: false }, { VITE_VIDEO_CDN: cdn }), '');
+  assert.equal(plateCdn(undefined, videos, {}), '');
+  assert.equal(plateCdn('https://x.example.org/p', videos, { VITE_VIDEO_CDN: cdn }), '');
+});
+
+test('(Cloudflare review 2) StagePlate runs the watchdog on its plates and passes on a hung one', async () => {
+  const src = readFileSync(new URL('../components/StagePlate.vue', import.meta.url), 'utf8');
+  assert.match(src, /plateHung\(/);
+  assert.match(src, /@progress="touch\(s\)"/);
+  const stage = readFileSync(new URL('../components/Stage.vue', import.meta.url), 'utf8');
+  assert.match(stage, /:cdn="PLATE_CDN"/);
 });

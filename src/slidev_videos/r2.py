@@ -18,16 +18,22 @@ Commands (see `add_parsers`):
 
     r2-publish   upload the manifest's web files (dry run unless --yes;
                  --from-release takes the bytes from the GitHub release)
-    r2-check     per name: same / different / missing on R2, plus objects
-                 under the talk's prefix that the manifest does not list
+    r2-check     per name: same / different / unknown / missing on R2, plus
+                 objects under the talk's prefix that the manifest does not
+                 list; --public also asks the public address (cdn_base) for
+                 each file: 206 to a range request, its type, no
+                 Content-Encoding, CORS
 
-Configuration: ``[defaults]`` keys ``r2_bucket`` and ``r2_endpoint`` (the
-videos.toml chain), overridden by the env ``R2_BUCKET`` / ``R2_ENDPOINT``.
-``cdn_base`` (the public URL in front of the bucket) is read by the players,
-not here. Credentials come only from the environment
-(``R2_ACCESS_KEY_ID``, ``R2_SECRET_ACCESS_KEY``) or a KEY=VALUE file outside
-the project: ``R2_CREDENTIALS_FILE`` or ``~/.config/slidev-videos/r2.env``,
-readable by its owner only.
+Configuration, first found wins: the environment, then the owner's file
+(``R2_CREDENTIALS_FILE`` or ``~/.config/slidev-videos/r2.env``: KEY=VALUE
+lines, outside any repository, readable by its owner only), then
+``[defaults]`` in videos.toml. ``R2_ACCESS_KEY_ID`` and
+``R2_SECRET_ACCESS_KEY`` come only from the first two; ``R2_ENDPOINT``
+(it names the Cloudflare account) and ``R2_BUCKET`` belong in the file too,
+while videos.toml's ``r2_endpoint`` / ``r2_bucket`` stay accepted. The
+endpoint is never printed. ``cdn_base`` (videos.toml, or ``VIDEO_CDN``) is
+the public address in front of the bucket; the players get it at build time
+as ``VITE_VIDEO_CDN``.
 """
 from __future__ import annotations
 
@@ -44,6 +50,8 @@ CACHE_CONTROL = "public, max-age=31536000, immutable"
 DEFAULT_CREDENTIALS = "~/.config/slidev-videos/r2.env"
 INSTALL_HINT = "pip install 'slidev-videos[r2]'"
 MB = 1024 * 1024
+RETRIES = 5            # botocore's standard mode, per request
+PROBE_ORIGIN = "https://mindaugassarpis.github.io"   # the decks' site: what --public sends as Origin
 
 CONTENT_TYPES = {
     ".mp4": "video/mp4",
@@ -100,16 +108,30 @@ def file_digests(path: Path) -> tuple[str, str]:
 class Settings:
     bucket: str
     endpoint: str
+    endpoint_from: str = ""   # where the endpoint came from: shown instead of it (it names the account)
 
 
-def settings(defaults: dict) -> Settings:
-    bucket = os.environ.get("R2_BUCKET") or defaults.get("r2_bucket")
-    endpoint = os.environ.get("R2_ENDPOINT") or defaults.get("r2_endpoint")
-    missing = [k for k, v in (("r2_bucket / R2_BUCKET", bucket), ("r2_endpoint / R2_ENDPOINT", endpoint)) if not v]
+def settings(defaults: dict, project_root: Path | None = None) -> Settings:
+    found = owner_file(project_root)
+    values = found[1] if found else {}
+    where = found[0] if found else ""
+
+    def pick(env_key: str, toml_key: str) -> tuple[str | None, str]:
+        if os.environ.get(env_key):
+            return os.environ[env_key], "env"
+        if values.get(env_key):
+            return values[env_key], where
+        if defaults.get(toml_key):
+            return str(defaults[toml_key]), "videos.toml"
+        return None, ""
+
+    bucket, _ = pick("R2_BUCKET", "r2_bucket")
+    endpoint, endpoint_from = pick("R2_ENDPOINT", "r2_endpoint")
+    missing = [k for k, v in (("R2_BUCKET", bucket), ("R2_ENDPOINT", endpoint)) if not v]
     if missing:
-        raise R2Error("R2 is not configured: set " + " and ".join(missing)
-                      + " ([defaults] in videos.toml, or the environment)")
-    return Settings(bucket=str(bucket), endpoint=str(endpoint))
+        raise R2Error("R2 is not configured: put " + " and ".join(missing)
+                      + f" in {DEFAULT_CREDENTIALS} (or the environment)")
+    return Settings(bucket=str(bucket), endpoint=str(endpoint), endpoint_from=endpoint_from)
 
 
 def _git_toplevel(root: Path) -> Path | None:
@@ -148,15 +170,12 @@ def _parse_env_file(path: Path) -> dict[str, str]:
     return values
 
 
-def credentials(project_root: Path | None) -> tuple[str, str, str]:
-    """(access key id, secret, where they came from). Never prints the values."""
-    key, secret = os.environ.get("R2_ACCESS_KEY_ID"), os.environ.get("R2_SECRET_ACCESS_KEY")
-    if key and secret:
-        return key, secret, "env"
+def owner_file(project_root: Path | None) -> tuple[str, dict[str, str]] | None:
+    """(where, values) of the owner's KEY=VALUE file, None when there is none; R2Error when it is
+    inside the project or others can read it. Never prints the values."""
     path = Path(os.path.expanduser(os.environ.get("R2_CREDENTIALS_FILE") or DEFAULT_CREDENTIALS))
     if not path.is_file():
-        raise R2Error("no R2 credentials: set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY, "
-                      f"or write them to {DEFAULT_CREDENTIALS} (or R2_CREDENTIALS_FILE), mode 600")
+        return None
     path = path.resolve()
     roots = []
     if project_root is not None:
@@ -172,11 +191,23 @@ def credentials(project_root: Path | None) -> tuple[str, str, str]:
     if mode & 0o077:
         raise R2Error(f"refusing the credentials file {_shown(path)}: mode {mode & 0o777:o} lets others read it; "
                       f"chmod 600 {_shown(path)}")
-    values = _parse_env_file(path)
+    return _shown(path), _parse_env_file(path)
+
+
+def credentials(project_root: Path | None) -> tuple[str, str, str]:
+    """(access key id, secret, where they came from). Never prints the values."""
+    key, secret = os.environ.get("R2_ACCESS_KEY_ID"), os.environ.get("R2_SECRET_ACCESS_KEY")
+    if key and secret:
+        return key, secret, "env"
+    found = owner_file(project_root)
+    if found is None:
+        raise R2Error("no R2 credentials: set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY, "
+                      f"or write them to {DEFAULT_CREDENTIALS} (or R2_CREDENTIALS_FILE), mode 600")
+    where, values = found
     key, secret = values.get("R2_ACCESS_KEY_ID"), values.get("R2_SECRET_ACCESS_KEY")
     if not (key and secret):
-        raise R2Error(f"{_shown(path)} lacks R2_ACCESS_KEY_ID or R2_SECRET_ACCESS_KEY")
-    return key, secret, _shown(path)
+        raise R2Error(f"{where} lacks R2_ACCESS_KEY_ID or R2_SECRET_ACCESS_KEY")
+    return key, secret, where
 
 
 def client(endpoint: str, key: str, secret: str):
@@ -187,20 +218,37 @@ def client(endpoint: str, key: str, secret: str):
         raise R2Error(f"the R2 commands need boto3: {INSTALL_HINT}") from None
     return boto3.client(
         "s3", endpoint_url=endpoint, aws_access_key_id=key, aws_secret_access_key=secret,
-        region_name="auto", config=Config(retries={"max_attempts": 5, "mode": "standard"}),
+        region_name="auto",
+        config=Config(retries={"max_attempts": RETRIES, "mode": "standard"}, connect_timeout=10, read_timeout=60),
     )
 
 
 def connect(defaults: dict, project_root: Path | None):
     """(boto3 client, Settings, credentials source) or R2Error."""
-    s = settings(defaults)
+    s = settings(defaults, project_root)
     key, secret, source = credentials(project_root)
     return client(s.endpoint, key, secret), s, source
 
 
+def where(s: Settings, source: str) -> str:
+    return f"R2: bucket {s.bucket}, endpoint from {s.endpoint_from}; credentials: {source}"
+
+
+def check_bucket(s3, bucket: str) -> None:
+    """The bucket answers (read-only HeadBucket), or R2Error with what it said."""
+    from botocore.exceptions import ClientError
+    try:
+        s3.head_bucket(Bucket=bucket)
+    except ClientError as e:
+        code = str(e.response.get("Error", {}).get("Code", "")) or "?"
+        what = {"404": "no such bucket", "NoSuchBucket": "no such bucket", "403": "access denied (the key's bucket?)",
+                "AccessDenied": "access denied (the key's bucket?)"}.get(code, code)
+        raise R2Error(f"bucket {bucket!r}: {what}") from None
+
+
 def _transfer_config():
     from boto3.s3.transfer import TransferConfig
-    # files up to ~620 MB: 64 MB parts, a few at a time
+    # files over 64 MB go up in 64 MB parts, four at a time
     return TransferConfig(multipart_threshold=64 * MB, multipart_chunksize=64 * MB, max_concurrency=4)
 
 
@@ -224,20 +272,23 @@ def remote_sha256(h: dict) -> str | None:
 
 
 def compare(h: dict | None, sha: str, size: int, md5: str | None = None) -> str:
-    """'missing', 'same' or 'different': an object against bytes we hold.
+    """'missing', 'same', 'different' or 'unknown': an object against bytes we hold.
 
-    The object's sha256 metadata decides; an object without it (not uploaded
-    by this tool) is the same only when its size matches and its ETag is a
-    single-part MD5 equal to ours."""
+    The object's sha256 metadata decides. An object without it (not uploaded
+    by this tool) of another size is different; of the same size, a
+    single-part ETag decides against our MD5; a multipart ETag (or no MD5 of
+    ours) leaves it unknown."""
     if h is None:
         return "missing"
     theirs = remote_sha256(h)
     if theirs:
         return "same" if theirs == sha else "different"
+    if h.get("ContentLength") != size:
+        return "different"
     etag = str(h.get("ETag", "")).strip('"')
-    if md5 and "-" not in etag and h.get("ContentLength") == size and etag == md5:
-        return "same"
-    return "different"
+    if md5 and etag and "-" not in etag:
+        return "same" if etag == md5 else "different"
+    return "unknown"
 
 
 def list_prefix(s3, bucket: str, prefix: str) -> dict[str, int]:
@@ -276,6 +327,26 @@ def _talk(P) -> tuple[dict, list, str, str] | int:
     return defaults, videos, repo, defaults["release_tag"]
 
 
+UNKNOWN_HINT = "on R2 without a sha256 (not uploaded by this tool), same size: left as it is; compare it by hand"
+
+
+def _local_against_release(name: str, sha: str, size: int, release: dict | None, tag: str) -> str | None:
+    """Why a local file may not go up under its release name (None: it may). R2 serves it under the
+    release's name for a year (immutable), so its bytes must be the release's."""
+    if release is None:
+        return None   # a dry run without the listing; --yes refuses earlier
+    asset = release.get(name)
+    if asset is None:
+        return f"not on release {tag}: publish it there first (videos:publish), or it is not this name's bytes"
+    digest = _release_digest(asset)
+    if digest:
+        return None if digest == sha else (f"the local file differs from the release's {name} (a new encode?): "
+                                           f"publish it under a new name, e.g. {_next_name(name)}, or use --from-release")
+    if asset.get("size", -1) != size:
+        return f"the local file's size differs from the release's {name} (the release has no digest)"
+    return None
+
+
 def cmd_r2_publish(args: argparse.Namespace) -> int:
     from . import pipeline as P
     talk = _talk(P)
@@ -288,27 +359,30 @@ def cmd_r2_publish(args: argparse.Namespace) -> int:
     really = args.yes
     try:
         s3, s, source = connect(defaults, P.TALK)
-        print(f"R2: bucket {s.bucket} at {s.endpoint}; credentials: {source}")
     except R2Error as e:
         if really:
-            print(f"error: {e}", file=sys.stderr)
-            return 2
+            raise
         s3, s = None, None
         print(f"R2 not consulted ({e}); listing every file.")
+    if s3 is not None:
+        print(where(s, source))
+        check_bucket(s3, s.bucket)
 
-    release = None
-    if args.from_release:
-        release = P._remote_assets(tag, repo)
-        if release is None:
-            print(f"error: cannot list release {tag!r} of {repo} (gh missing, not logged in, or no such release)",
+    release = P._remote_assets(tag, repo)
+    if release is None:
+        if args.from_release or really:
+            print(f"error: cannot list release {tag!r} of {repo} (gh missing, not logged in, or no such release)"
+                  + ("" if args.from_release else ": the local files are checked against it before they go up"),
                   file=sys.stderr)
             return 2
+        print(f"(release {tag} not listed: the local files are not checked against it in this dry run)")
 
     mode = "Uploading" if really else "Dry run (nothing is uploaded; --yes uploads)"
     print(f"{mode}: {repo} release {tag} -> {object_key(repo, tag, 'NAME')}"
           + (" (bytes from the GitHub release)" if args.from_release else ""))
 
     refused: list[str] = []
+    unknown: list[str] = []
     planned = uploaded = 0
     with tempfile.TemporaryDirectory(prefix="r2-") as tmp:
         for v in chosen:
@@ -326,6 +400,9 @@ def cmd_r2_publish(args: argparse.Namespace) -> int:
                     state = compare(h, digest, size)
                     if state == "same":
                         print(f"  = {key}: unchanged, skipping")
+                    elif state == "unknown":
+                        print(f"  ? {key}: {UNKNOWN_HINT}")
+                        unknown.append(name)
                     else:
                         print(f"  ! {key}: refused, R2 holds other bytes than the release under this name. "
                               f"A name never changes content: encode it under a new name, e.g. {_next_name(name)}")
@@ -338,7 +415,7 @@ def cmd_r2_publish(args: argparse.Namespace) -> int:
                     continue
                 d = Path(tmp)
                 rc = subprocess.call(["gh", "release", "download", tag, "--repo", repo,
-                                      "--pattern", name, "--dir", str(d), "--clobber"])
+                                      "--pattern", _glob_literal(name), "--dir", str(d), "--clobber"])
                 path = d / name
                 if rc != 0 or not path.is_file():
                     print(f"error: gh release download {tag} --pattern {name} failed", file=sys.stderr)
@@ -356,9 +433,18 @@ def cmd_r2_publish(args: argparse.Namespace) -> int:
                 if digest and digest != sha:
                     print(f"error: {name}: the download's sha256 differs from the release's digest", file=sys.stderr)
                     return 1
+            else:
+                why = _local_against_release(name, sha, size, release, tag)
+                if why:
+                    print(f"  ! {key}: refused, {why}")
+                    refused.append(name)
+                    continue
             state = compare(h, sha, size, md5)
             if state == "same":
                 print(f"  = {key}: unchanged, skipping")
+            elif state == "unknown":
+                print(f"  ? {key}: {UNKNOWN_HINT}")
+                unknown.append(name)
             elif state == "different":
                 print(f"  ! {key}: refused, R2 holds other bytes under this name. "
                       f"A name never changes content: encode it under a new name, e.g. {_next_name(name)}")
@@ -373,19 +459,70 @@ def cmd_r2_publish(args: argparse.Namespace) -> int:
             if args.from_release:
                 path.unlink(missing_ok=True)   # the temporary download, not anything remote
 
+    tail = f", {len(unknown)} left as they are (no sha256 on R2)" if unknown else ""
     if really:
-        print(f"{uploaded} uploaded, {len(refused)} refused.")
+        print(f"{uploaded} uploaded, {len(refused)} refused{tail}.")
     else:
-        print(f"{planned} would be uploaded, {len(refused)} refused. Re-run with --yes to upload.")
+        print(f"{planned} would be uploaded, {len(refused)} refused{tail}. Re-run with --yes to upload.")
     if refused:
-        print(f"refused (a name never changes content): {', '.join(refused)}", file=sys.stderr)
+        print(f"refused: {', '.join(refused)}", file=sys.stderr)
         return 1
     return 0
+
+
+def _glob_literal(name: str) -> str:
+    """gh's --pattern is a glob: a name with * ? [ matches itself only once they are bracketed."""
+    return "".join(f"[{c}]" if c in "*?[" else c for c in name)
 
 
 def _next_name(name: str) -> str:
     p = Path(name)
     return f"{p.stem}2{p.suffix}"
+
+
+def cdn_base(defaults: dict) -> str:
+    v = os.environ.get("VIDEO_CDN") or str(defaults.get("cdn_base") or "")
+    v = v.strip().rstrip("/")
+    return v if v.startswith(("https://", "http://")) else ""
+
+
+def _get(url: str, origin: str | None, timeout: float = 15) -> tuple[int, dict[str, str]]:
+    """(status, headers) of a one-byte range GET; (0, {"error": ...}) when nothing answered."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url, headers={"Range": "bytes=0-0", "User-Agent": "slidev-videos r2-check",
+                                               **({"Origin": origin} if origin else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            r.read(16)
+            return r.status, {k.lower(): v for k, v in r.headers.items()}
+    except urllib.error.HTTPError as e:
+        return e.code, {k.lower(): v for k, v in (e.headers or {}).items()}
+    except (urllib.error.URLError, OSError) as e:
+        return 0, {"error": str(getattr(e, "reason", e))}
+
+
+def probe_public(url: str, name: str, origin: str = PROBE_ORIGIN) -> list[str]:
+    """What is wrong with how the public address serves a file ([] when nothing). Asked first without
+    an Origin (a plate, an old deck) and then with one (a CDN clip, crossorigin): a cached answer
+    without CORS must not be what the second gets."""
+    problems: list[str] = []
+    status, hdr = _get(url, None)
+    if status == 0:
+        return [f"no answer ({hdr.get('error', '?')})"]
+    if status != 206:
+        problems.append(f"HTTP {status} to a range request, not 206")
+    if status < 400:
+        ctype = hdr.get("content-type", "").split(";")[0].strip()
+        if ctype != content_type(name):
+            problems.append(f"Content-Type {ctype or 'none'}, expected {content_type(name)}")
+        enc = hdr.get("content-encoding", "").strip().lower()
+        if enc and enc != "identity":
+            problems.append(f"Content-Encoding {enc} (a range request needs the bytes as stored)")
+    status2, hdr2 = _get(url, origin)
+    if status < 400 and status2 and status2 < 400 and "access-control-allow-origin" not in hdr2:
+        problems.append(f"no Access-Control-Allow-Origin for Origin {origin}, after a request without one")
+    return problems
 
 
 def cmd_r2_check(args: argparse.Namespace) -> int:
@@ -395,14 +532,18 @@ def cmd_r2_check(args: argparse.Namespace) -> int:
     if isinstance(talk, int):
         return talk
     defaults, videos, repo, tag = talk
-    try:
-        s3, s, source = connect(defaults, P.TALK)
-    except R2Error as e:
-        print(f"error: {e}", file=sys.stderr)
-        return 2
+    public = cdn_base(defaults) if args.public else ""
+    if args.public and not public:
+        raise R2Error("--public needs the public address: cdn_base in [defaults] of videos.toml, or VIDEO_CDN")
+    s3, s, source = connect(defaults, P.TALK)
     prefix = object_key(repo, tag, "x")[:-1]
-    print(f"R2: bucket {s.bucket} at {s.endpoint}; credentials: {source}; prefix {prefix}")
-    release = P._remote_assets(tag, repo) or {}
+    print(where(s, source) + f"; prefix {prefix}")
+    check_bucket(s3, s.bucket)
+    release = P._remote_assets(tag, repo)
+    if release is None:
+        print(f"error: cannot list release {tag!r} of {repo} (gh missing, not logged in, or no such release): "
+              "it says which files there are to compare", file=sys.stderr)
+        return 2
 
     rows: list[dict] = []
     for v in videos:
@@ -426,23 +567,34 @@ def cmd_r2_check(args: argparse.Namespace) -> int:
             state = compare(h, sha, size, md5)
         else:   # a release asset without a digest: the size is all we have
             state = "same" if h.get("ContentLength") == size else "different"
-        rows.append({"name": name, "key": key, "state": state, "against": against})
+        row = {"name": name, "key": key, "state": state, "against": against}
         label = {"same": "on R2, same sha256", "different": "on R2, DIFFERENT sha256",
-                 "missing": "MISSING on R2"}[state]
+                 "unknown": "on R2, sha256 unknown", "missing": "MISSING on R2"}[state]
         print(f"  {label + ':':<26}{name}  (against the {against} file)")
+        if public and state != "missing":
+            row["public"] = probe_public(f"{public}/{key}", name)
+            print(f"  {'public: ok' if not row['public'] else 'public: PROBLEM':<26}{name}"
+                  + ("" if not row["public"] else "  " + "; ".join(row["public"])))
+        rows.append(row)
 
     listed = {v.name for v in videos}
     extra = sorted(n for n in list_prefix(s3, s.bucket, prefix) if n not in listed)
     for name in extra:
         print(f"  {'not in manifest:':<26}{name}  (report only)")
 
-    missing = [r["name"] for r in rows if r["state"] == "missing"]
-    different = [r["name"] for r in rows if r["state"] == "different"]
-    report.update({"bucket": s.bucket, "prefix": prefix, "files": rows,
-                   "missing": missing, "different": different, "extra": extra})
-    same = len(rows) - len(missing) - len(different)
-    print(f"{same} same, {len(different)} different, {len(missing)} missing, {len(extra)} not in manifest.")
-    return 1 if missing or different else 0
+    by = lambda st: [r["name"] for r in rows if r["state"] == st]  # noqa: E731
+    missing, different, unknown = by("missing"), by("different"), by("unknown")
+    bad_public = [r["name"] for r in rows if r.get("public")]
+    report.update({"bucket": s.bucket, "prefix": prefix, "files": rows, "missing": missing,
+                   "different": different, "unknown": unknown, "extra": extra,
+                   **({"public": public, "public_problems": bad_public} if public else {})})
+    same = len(by("same"))
+    print(f"{same} same, {len(different)} different, {len(unknown)} unknown, {len(missing)} missing, "
+          f"{len(extra)} not in manifest." + (f" Public address: {len(bad_public)} with problems." if public else ""))
+    if not rows:
+        print(f"nothing compared: no manifest file is on release {tag} or in {P.WEB_DIR}", file=sys.stderr)
+        return 1
+    return 1 if missing or different or unknown or bad_public else 0
 
 
 def add_parsers(sub, parents=()) -> None:
@@ -454,17 +606,29 @@ def add_parsers(sub, parents=()) -> None:
                    help="take the bytes from the talk's GitHub release instead of the local web dir")
     p.set_defaults(func=_guarded(cmd_r2_publish))
     c = sub.add_parser("r2-check", parents=list(parents),
-                       help="compare the manifest's published files with R2: same / different / missing / extra")
+                       help="compare the manifest's published files with R2: same / different / unknown / missing / extra")
+    c.add_argument("--public", action="store_true",
+                   help="also ask the public address (cdn_base) for each file on R2: 206, type, encoding, CORS")
     c.set_defaults(func=_guarded(cmd_r2_check))
 
 
 def _guarded(fn):
-    """A setup error raised mid-command (boto3 missing, R2 unreachable) is exit 2 with one line."""
+    """A setup or S3 error (config, boto3 missing, no bucket, R2 unreachable, an upload that failed)
+    is exit 2 with one line, never a traceback."""
     def run(args: argparse.Namespace) -> int:
         try:
             return fn(args)
         except R2Error as e:
-            print(f"error: {e}", file=sys.stderr)
-            return 2
+            return _fail(args, str(e))
+        except Exception as e:   # botocore / boto3 errors, imported lazily: matched by module
+            mod = type(e).__module__ or ""
+            if not mod.startswith(("botocore", "boto3", "s3transfer")):
+                raise
+            return _fail(args, f"R2: {type(e).__name__}: {e}")
     run.__name__ = fn.__name__
     return run
+
+
+def _fail(args: argparse.Namespace, msg: str) -> int:
+    print(f"error: {' '.join(str(msg).split())}", file=sys.stderr)
+    return 2

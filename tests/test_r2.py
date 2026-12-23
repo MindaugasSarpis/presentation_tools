@@ -41,9 +41,18 @@ def s3(endpoint, monkeypatch, tmp_path):
             client.delete_object(Bucket=BUCKET, Key=o["Key"])   # the test's own reset, not the CLI's
     if not _exists(client):
         client.create_bucket(Bucket=BUCKET)
-    # no gh in these tests: the release is whatever a test says
-    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: {})
+    # no gh in these tests: the release is whatever a test says; by default it holds what the talk's
+    # public/videos holds (as after `videos:publish`), read when asked
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: _release_of(pipeline.WEB_DIR))
     return client
+
+
+def _release_of(web):
+    out = {}
+    for f in sorted(web.iterdir()) if web.is_dir() else []:
+        b = f.read_bytes()
+        out[f.name] = {"size": len(b), "digest": "sha256:" + hashlib.sha256(b).hexdigest()}
+    return out
 
 
 def _exists(client):
@@ -54,16 +63,17 @@ def _exists(client):
         return False
 
 
-def make_talk(root, files=None, names=("a.mp4", "b.webm")):
+def make_talk(root, files=None, names=("a.mp4", "b.webm"), bucket_in_toml=True, extra=""):
     (root / "videos").mkdir(parents=True)
     (root / "videos.toml").write_text(
-        f'[defaults]\nrepo = "someone/talks_repo"\nshared = false\nr2_bucket = "{BUCKET}"\n', encoding="utf-8")
+        '[defaults]\nrepo = "someone/talks_repo"\nshared = false\n'
+        + (f'r2_bucket = "{BUCKET}"\n' if bucket_in_toml else "") + extra, encoding="utf-8")
     (root / "videos" / "manifest.toml").write_text(
         f'[defaults]\nrelease_tag = "{TAG}"\n'
         + "".join(f'[[videos]]\nname = "{n}"\nprofile = "standard"\n' for n in names), encoding="utf-8")
     web = root / "public" / "videos"
     web.mkdir(parents=True)
-    for name, data in (files or {"a.mp4": b"aaaa", "b.webm": b"bbbbbb"}).items():
+    for name, data in (files if files is not None else {"a.mp4": b"aaaa", "b.webm": b"bbbbbb"}).items():
         (web / name).write_bytes(data)
     (root / "deck.md").write_text("".join(f'<VideoPlayer src="{n}" />\n' for n in names), encoding="utf-8")
     return root
@@ -182,7 +192,7 @@ def test_check_uses_the_release_digest_when_there_is_no_local_file(tmp_path, s3,
     assert run(root, "r2-check") == 1
     out = capsys.readouterr().out
     assert "on R2, same sha256:" in out and "MISSING on R2:" in out
-    assert "1 same, 0 different, 1 missing" in out
+    assert "1 same, 0 different, 0 unknown, 1 missing" in out
 
 
 def test_all_present_is_exit_0(tmp_path, s3):
@@ -325,3 +335,225 @@ def test_missing_boto3_is_a_clear_error(tmp_path, s3, monkeypatch, capsys):
     root = make_talk(tmp_path / "talk")
     assert run(root, "r2-check") == 2
     assert "pip install 'slidev-videos[r2]'" in capsys.readouterr().err
+
+
+# --- r2.env alone (what-you-do.md step 6) ----------------------------------------------
+
+def _owner_file(path, endpoint, bucket=BUCKET, mode=0o600):
+    """The four lines of what-you-do.md step 6."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"R2_ACCESS_KEY_ID=testing\nR2_SECRET_ACCESS_KEY=testing\nR2_ENDPOINT={endpoint}\n"
+                    f"R2_BUCKET={bucket}\n", encoding="utf-8")
+    path.chmod(mode)
+    return path
+
+
+def test_the_four_lines_of_r2_env_alone_configure_everything(tmp_path, s3, endpoint, monkeypatch, capsys):
+    _no_env_creds(monkeypatch)
+    monkeypatch.delenv("R2_ENDPOINT", raising=False)
+    monkeypatch.delenv("R2_BUCKET", raising=False)
+    _owner_file(tmp_path / "home" / ".config" / "slidev-videos" / "r2.env", endpoint)
+    root = make_talk(tmp_path / "talk", bucket_in_toml=False)
+    assert run(root, "r2-publish", "--yes") == 0
+    assert keys(s3) == ["talks_repo/videos-t/a.mp4", "talks_repo/videos-t/b.webm"]
+    assert run(root, "r2-check") == 0
+    out = capsys.readouterr().out
+    assert f"bucket {BUCKET}" in out and "testing" not in out
+    assert endpoint not in out   # the endpoint carries the account id: shown as the file it came from
+
+
+def test_the_environment_beats_r2_env_and_r2_env_beats_videos_toml(tmp_path, s3, endpoint, monkeypatch):
+    _no_env_creds(monkeypatch)
+    monkeypatch.delenv("R2_ENDPOINT", raising=False)
+    monkeypatch.delenv("R2_BUCKET", raising=False)
+    f = _owner_file(tmp_path / "home" / ".config" / "slidev-videos" / "r2.env", endpoint, bucket="from-file")
+    s = r2.settings({"r2_bucket": "from-toml", "r2_endpoint": "https://toml.example.org"})
+    assert (s.bucket, s.endpoint) == ("from-file", endpoint)
+    monkeypatch.setenv("R2_BUCKET", "from-env")
+    assert r2.settings({"r2_bucket": "from-toml"}).bucket == "from-env"
+    f.chmod(0o644)   # a file others can read is refused for the endpoint too
+    monkeypatch.delenv("R2_BUCKET")
+    with pytest.raises(r2.R2Error, match="mode 644"):
+        r2.settings({})
+
+
+# --- r2-check that compared nothing ---------------------------------------------------
+
+def test_check_is_exit_2_when_the_release_cannot_be_listed(tmp_path, s3, monkeypatch, capsys):
+    root = make_talk(tmp_path / "talk", files={})
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: None)
+    assert run(root, "r2-check", "--json") == 2
+    cap = capsys.readouterr()
+    assert json.loads(cap.out)["exit"] == 2 and "cannot list release" in cap.err
+
+
+def test_check_is_exit_1_when_no_file_was_compared(tmp_path, s3, monkeypatch, capsys):
+    root = make_talk(tmp_path / "talk", files={})
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: {})
+    assert run(root, "r2-check", "--json") == 1
+    cap = capsys.readouterr()
+    data = json.loads(cap.out)
+    assert data["files"] == [] and data["exit"] == 1 and "nothing compared" in cap.err
+
+
+# --- local bytes the release does not have --------------------------------------------
+
+def test_a_local_file_that_differs_from_the_release_is_not_uploaded(tmp_path, s3, monkeypatch, capsys):
+    root = make_talk(tmp_path / "talk")
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: {
+        "a.mp4": {"size": 4, "digest": "sha256:" + hashlib.sha256(b"AAAA").hexdigest()},   # an older encode
+        "b.webm": {"size": 6, "digest": "sha256:" + hashlib.sha256(b"bbbbbb").hexdigest()}})
+    assert run(root, "r2-publish", "--yes") == 1
+    cap = capsys.readouterr()
+    assert "a.mp4" in cap.out and "differs from the release" in cap.out
+    assert keys(s3) == ["talks_repo/videos-t/b.webm"]
+
+
+def test_a_local_file_not_on_the_release_is_not_uploaded(tmp_path, s3, monkeypatch, capsys):
+    root = make_talk(tmp_path / "talk")
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: {
+        "b.webm": {"size": 6, "digest": "sha256:" + hashlib.sha256(b"bbbbbb").hexdigest()}})
+    assert run(root, "r2-publish", "--yes") == 1
+    assert "not on release" in capsys.readouterr().out
+    assert keys(s3) == ["talks_repo/videos-t/b.webm"]
+
+
+def test_local_upload_needs_the_release_listing(tmp_path, s3, monkeypatch, capsys):
+    root = make_talk(tmp_path / "talk")
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: None)
+    assert run(root, "r2-publish", "--yes") == 2
+    assert "cannot list release" in capsys.readouterr().err
+    assert keys(s3) == []
+
+
+# --- S3 errors: one line, exit 2 ------------------------------------------------------
+
+@pytest.mark.parametrize("argv", [("r2-check",), ("r2-publish",), ("r2-publish", "--yes")])
+def test_a_wrong_bucket_is_one_line_and_exit_2(tmp_path, s3, monkeypatch, capsys, argv):
+    monkeypatch.setenv("R2_BUCKET", "no-such-bucket")
+    root = make_talk(tmp_path / "talk")
+    assert run(root, *argv) == 2
+    err = capsys.readouterr().err
+    assert "Traceback" not in err and "no-such-bucket" in err
+    assert keys(s3) == []
+
+
+def test_an_unreachable_endpoint_is_one_line_and_exit_2(tmp_path, s3, monkeypatch, capsys):
+    import socket
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()   # nothing listens there
+    monkeypatch.setenv("R2_ENDPOINT", f"http://127.0.0.1:{port}")
+    monkeypatch.setattr(r2, "RETRIES", 1)
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-check") == 2
+    err = capsys.readouterr().err
+    assert "Traceback" not in err and err.count("\n") == 1
+
+
+def test_an_upload_that_fails_is_one_line_and_exit_2(tmp_path, s3, monkeypatch, capsys):
+    from boto3.exceptions import S3UploadFailedError
+
+    def fail(*a, **kw):
+        raise S3UploadFailedError("Failed to upload x: An error occurred (InternalError)")
+
+    monkeypatch.setattr(r2, "upload", fail)
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-publish", "--yes") == 2
+    err = capsys.readouterr().err
+    assert "Traceback" not in err and "InternalError" in err
+
+
+# --- bytes uploaded by another tool ---------------------------------------------------
+
+def test_an_object_without_sha_and_with_a_multipart_etag_is_unknown_not_different(tmp_path, s3, capsys):
+    data = b"x" * (5 * 1024 * 1024 + 1)
+    root = make_talk(tmp_path / "talk", files={"a.mp4": data}, names=("a.mp4",))
+    key = "talks_repo/videos-t/a.mp4"
+    mp = s3.create_multipart_upload(Bucket=BUCKET, Key=key)
+    parts = []
+    for n, chunk in enumerate((data[:5 * 1024 * 1024], data[5 * 1024 * 1024:]), 1):
+        parts.append({"PartNumber": n, "ETag": s3.upload_part(Bucket=BUCKET, Key=key, UploadId=mp["UploadId"],
+                                                              PartNumber=n, Body=chunk)["ETag"]})
+    s3.complete_multipart_upload(Bucket=BUCKET, Key=key, UploadId=mp["UploadId"], MultipartUpload={"Parts": parts})
+    assert r2.compare(s3.head_object(Bucket=BUCKET, Key=key), hashlib.sha256(data).hexdigest(), len(data)) == "unknown"
+    assert run(root, "r2-publish", "--yes") == 0   # left as it is, not refused for good
+    out = capsys.readouterr().out
+    assert "no sha256" in out and "refused" not in out.split("uploaded,")[0]
+    assert run(root, "r2-check", "--json") == 1
+    assert json.loads(capsys.readouterr().out)["unknown"] == ["a.mp4"]
+    # a size that differs is still different
+    assert r2.compare({"ContentLength": 3, "ETag": '"abc-2"'}, "00", len(data)) == "different"
+
+
+# --- the public address (r2-check --public) -------------------------------------------
+
+class _Cdn:
+    """A stand-in for the public address in front of the bucket; `mode` picks what it gets wrong."""
+
+    def __init__(self, mode="good"):
+        import http.server
+        import threading
+        cdn = self
+        self.mode, self.seen = mode, []
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                origin = self.headers.get("Origin")
+                cdn.seen.append((self.path, origin, self.headers.get("Range")))
+                m = cdn.mode
+                if m == "404":
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                body = b"x"
+                self.send_response(200 if m == "no-range" else 206)
+                self.send_header("Content-Type", "text/html" if m == "html" else "video/mp4")
+                if m != "no-range":
+                    self.send_header("Content-Range", "bytes 0-0/4")
+                if m == "gzip":
+                    self.send_header("Content-Encoding", "gzip")
+                if origin and m != "no-cors":
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}/media"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+
+
+@pytest.mark.parametrize("mode,exit_,says", [
+    ("good", 0, "public: ok"), ("404", 1, "404"), ("no-cors", 1, "Access-Control-Allow-Origin"),
+    ("no-range", 1, "206"), ("html", 1, "text/html"), ("gzip", 1, "Content-Encoding"),
+])
+def test_check_public_probes_the_cdn_address(tmp_path, s3, capsys, mode, exit_, says):
+    cdn = _Cdn(mode)
+    try:
+        root = make_talk(tmp_path / "talk", names=("a.mp4",), files={"a.mp4": b"aaaa"},
+                         extra=f'cdn_base = "{cdn.url}"\n')
+        assert run(root, "r2-publish", "--yes") == 0
+        capsys.readouterr()
+        assert run(root, "r2-check", "--public") == exit_
+        assert says in capsys.readouterr().out
+        paths = {p for p, _, _ in cdn.seen}
+        assert paths == {"/media/talks_repo/videos-t/a.mp4"}
+        # asked once without an Origin and then with one (a cached answer without CORS must not stick)
+        assert [o for _, o, _ in cdn.seen][:2] == [None, "https://mindaugassarpis.github.io"] or mode == "404"
+        assert all(r == "bytes=0-0" for _, _, r in cdn.seen)
+    finally:
+        cdn.close()
+
+
+def test_check_public_without_a_cdn_base_is_exit_2(tmp_path, s3, capsys):
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-check", "--public") == 2
+    assert "cdn_base" in capsys.readouterr().err

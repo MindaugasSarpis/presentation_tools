@@ -5,6 +5,7 @@ public/videos/
 public/videos-hq
 dist/
 dist-file/
+dist-cdn/
 node_modules/
 __pycache__/
 # a worktree's own virtualenv (pip install -e '.[r2,test]')

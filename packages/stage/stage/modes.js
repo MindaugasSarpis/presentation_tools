@@ -137,7 +137,8 @@ export async function pressMode(k, { store, hasPlates }) {
 // From file:// (the venue zip) fetch refuses every file: a plate answers by loading as a <video>.
 export async function probePlates({ dir, total = 0, base = '/', remote = '', fetch = globalThis.fetch, limit = 40, fromFile = globalThis.location?.protocol === 'file:', loads = videoLoads } = {}) {
   if (!dir) return false;
-  if (remote) return true;
+  // one base or the bases in order (fallback.js plateRemotes); [] is none, as '' was (Cloudflare review 5)
+  if (Array.isArray(remote) ? remote.some((r) => typeof r === 'string' && r) : remote) return true;
   const last = Math.min(total > 0 ? total : limit, limit);
   for (let n = 1; n <= last; n++) {
     const url = plateUrls(dir, n, { base })[0];

@@ -6,8 +6,10 @@
 //      https://github.com/<owner>/<repo>/releases/download/<tag>/<file>
 //      becomes <cdn>/<repo>/<tag>/<file> (cdnFromRelease).
 //   2. the GitHub release, as long as the repository is public; `videos.github: false`
-//      or VITE_VIDEO_GITHUB=0 drops it (a private repo's release answers with a login).
-//   then the same two for the shared clip library, and the local copies last
+//      or VITE_VIDEO_GITHUB=0 drops it for the deck's own repo (a private repo's release
+//      answers with a login);
+//   then the same two for the shared clip library (its repo stays public: its release is
+//   dropped only by `videos.sharedGithub: false` or VITE_VIDEO_SHARED_GITHUB=0), and the local copies last
 //   (first in dev or with VITE_VIDEOS_LOCAL_FIRST=1: a talk played offline from the laptop).
 
 export const releaseUrl = (repo, tag) => (repo && tag ? `https://github.com/${repo}/releases/download/${tag}` : '');
@@ -35,11 +37,20 @@ export function cdnBase(cfg, env) {
   return /^https?:\/\//.test(s) ? s : '';
 }
 
+const off = (v) => v === false || ['0', 'false', 'no', 'off'].includes(String(v ?? '').trim().toLowerCase());
+
+// the deck's own release: on unless `videos.github: false` or VITE_VIDEO_GITHUB=0
 export function githubOn(cfg, env) {
   const c = cfg && typeof cfg === 'object' ? cfg : {};
   const e = env && typeof env === 'object' ? env : {};
-  if (c.github === false) return false;
-  return e.VITE_VIDEO_GITHUB !== '0' && e.VITE_VIDEO_GITHUB !== 'false';
+  return !off(c.github) && !off(e.VITE_VIDEO_GITHUB);
+}
+
+// the shared library's release: on unless `videos.sharedGithub: false` or VITE_VIDEO_SHARED_GITHUB=0
+export function sharedGithubOn(cfg, env) {
+  const c = cfg && typeof cfg === 'object' ? cfg : {};
+  const e = env && typeof env === 'object' ? env : {};
+  return !off(c.sharedGithub) && !off(e.VITE_VIDEO_SHARED_GITHUB);
 }
 
 // The remote bases for one release, in the order they are tried.
@@ -49,9 +60,9 @@ export function remoteBases(repo, tag, { cdn = '', github = true } = {}) {
 
 // The whole chain for one clip. `own`/`shared`: { repo, tag } (shared may be null);
 // `fallback`: the player's explicit URL for the own-release step (it replaces both of its tiers).
-export function clipChain(src, { own, shared, cdn = '', github = true, fallback = '', locals = [], localFirst = false } = {}) {
+export function clipChain(src, { own, shared, cdn = '', github = true, sharedGithub = true, fallback = '', locals = [], localFirst = false } = {}) {
   const ownBases = own ? remoteBases(own.repo, own.tag, { cdn, github }) : [];
-  const sharedBases = shared ? remoteBases(shared.repo, shared.tag, { cdn, github }) : [];
+  const sharedBases = shared ? remoteBases(shared.repo, shared.tag, { cdn, github: sharedGithub }) : [];
   const remotes = [
     ...(fallback ? [fallback] : ownBases.map((b) => `${b}/${src}`)),
     ...sharedBases.map((b) => `${b}/${src}`),
@@ -63,3 +74,14 @@ export function clipChain(src, { own, shared, cdn = '', github = true, fallback 
 // A source on the CDN is fetched with CORS (crossorigin="anonymous"), so the 3D scenes and the
 // dust can read its frames; GitHub's release sends no CORS header, so it is fetched without.
 export const isCdnUrl = (url, cdn) => !!cdn && typeof url === 'string' && url.startsWith(`${cdn}/`);
+
+// (review 2) A CDN that accepts the connection and never answers gives no error: the element stays
+// at readyState 0 for as long as the OS keeps the socket. A CDN source that is not the last of its
+// chain, which the browser is fetching (NETWORK_LOADING) with no metadata and nothing received for
+// HANG_MS, has hung: the player moves on to the next one. Only the CDN is watched, so a slow release
+// waits as it did before.
+export const HANG_MS = 6000;
+export function sourceHung({ url, cdn, last, readyState, networkState, quietMs, hangMs = HANG_MS } = {}) {
+  if (last || !isCdnUrl(url, cdn)) return false;
+  return readyState === 0 && networkState === 2 && quietMs >= hangMs;
+}
