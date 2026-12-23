@@ -3,7 +3,7 @@
   "version": "1.1.1",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "28de038a4377e0af1b006ce9a50c5755b3faa5322911e6927fe7228b1f060844",
+  "source": "250441897fa89d4109e2e3b9701d91d414bcbf856e8c144b3c0bcf6aa36996fa",
   "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The two LHCb figures in figures/ are from the arXiv versions of PRL 115 (2015) 072001 and PRL 122 (2019) 222001, © CERN on behalf of the LHCb collaboration, CC BY 4.0; credited in their steps and in the sources.",
   "credit": "LHCb collaboration, Phys. Rev. Lett. 115 (2015) 072001, Fig. 5, and 122 (2019) 222001, Fig. 2 (CC BY 4.0)",
@@ -32,8 +32,8 @@
   "build": {
     "outputs": {
       "dalitz-plot-1.1.1.explainer.json": {
-        "sha256": "1cf2e298746555a725135f4c9bf0077e74d8aa829d461c6fc95f4fa9ae98aa73",
-        "size": 25540
+        "sha256": "bfe4e7a74833d26169e726653a096d4638516e28a31d19fb212d1d5cd9821461",
+        "size": 25535
       },
       "dalitz-plot-1.1.1.glb": {
         "sha256": "1f78f816f95c968925b692bc6bb024f4a0a0312ded0f0805e527b9a6c5cbec76",
@@ -391,7 +391,7 @@
           },
           {
             "anchor": "ds_ylo",
-            "text": "K− and pion together"
+            "text": "K−, pion as one"
           },
           {
             "anchor": "ds_diag",

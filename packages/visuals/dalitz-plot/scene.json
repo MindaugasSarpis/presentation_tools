@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "28de038a4377e0af1b006ce9a50c5755b3faa5322911e6927fe7228b1f060844",
+  "source": "250441897fa89d4109e2e3b9701d91d414bcbf856e8c144b3c0bcf6aa36996fa",
   "id": "dalitz-plot",
   "version": "1.1.1",
   "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
@@ -213,7 +213,7 @@
         "labels": [
           { "anchor": "ds_xlo", "text": "Kaons move together" },
           { "anchor": "ds_xhi", "text": "Pion at rest" },
-          { "anchor": "ds_ylo", "text": "K− and pion together" },
+          { "anchor": "ds_ylo", "text": "K−, pion as one" },
           { "anchor": "ds_diag", "text": "K− at rest" },
           { "anchor": "ds_x", "text": "K+ K− mass squared" },
           { "anchor": "ds_y", "text": "K− and pion, mass squared" }

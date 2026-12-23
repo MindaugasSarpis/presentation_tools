@@ -5,7 +5,7 @@
 The text pass after a second reader (no wrong numbers or physics found): wording of bodies, facts and labels only, no geometry or styling. `facts.md` gives the source line of each change (items marked 1.1.1).
 
 - Labels and fact labels read correctly in capitals (all viewers uppercase them): no Greek letters or case-sensitive symbols; the decay or symbol moves into the fact's value ("Parent mass" → "Ds+: 1968.35 MeV/c²", "Spin (PDG 2026)", "Fit fraction of the phi (BaBar 2011)", "New narrow state", "Two peaks rather than one"). Scene labels "Pentaquark 4312", "Pentaquarks 4440 and 4457".
-- Shorter labels for 390 px: "Two-body", "Three-body"; "K− and pion together"; the D0 axes "Two pions", "K0S and negative pion". `phi` shows the x-axis label too.
+- Shorter labels for 390 px: "Two-body", "Three-body"; "K−, pion as one"; the D0 axes "Two pions", "K0S and negative pion". `phi` shows the x-axis label too.
 - one-point: squared masses written with c = 1, as on LHCb's axes; a pair's mass is that of a particle decaying into the two "moving as they move".
 - flat: the condition "a parent without spin, or its spin averaged over"; "once the detector's effects are corrected".
 - a-band: the spread is about the width in mass, about 2mΓ (0.08 GeV²) in mass squared.

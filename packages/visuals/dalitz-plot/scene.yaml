@@ -161,7 +161,7 @@ presets:
       labels:
         - { anchor: ds_xlo, text: "Kaons move together" }
         - { anchor: ds_xhi, text: "Pion at rest" }
-        - { anchor: ds_ylo, text: "K− and pion together" }
+        - { anchor: ds_ylo, text: "K−, pion as one" }
         - { anchor: ds_diag, text: "K− at rest" }
         - { anchor: ds_x, text: "K+ K− mass squared" }
         - { anchor: ds_y, text: "K− and pion, mass squared" }
@@ -373,7 +373,7 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the parent of the two-body decay, a sphere), compiled by Scienced, then world.mjs (the momenta, the plot of Ds+ → K+ K− π+, the plots of D0 → K0S π+ π−, LHCb's two figures), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Every number from lib/kin.mjs and lib/samples.mjs on the PDG 2026 masses of lib/pdg2026.mjs; the samples are seeded. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      dalitz-plot-1.1.1.explainer.json: { sha256: "1cf2e298746555a725135f4c9bf0077e74d8aa829d461c6fc95f4fa9ae98aa73", size: 25540 }
+      dalitz-plot-1.1.1.explainer.json: { sha256: "bfe4e7a74833d26169e726653a096d4638516e28a31d19fb212d1d5cd9821461", size: 25535 }
       dalitz-plot-1.1.1.glb: { sha256: "1f78f816f95c968925b692bc6bb024f4a0a0312ded0f0805e527b9a6c5cbec76", size: 745728 }
       dalitz-plot-1.1.1.stats.json: { sha256: "5bd0057b7ec57c81a34f6087765444a8223ef4e2407e7fa91e3fc88b1d9a3c60", size: 1802 }
   scienced:

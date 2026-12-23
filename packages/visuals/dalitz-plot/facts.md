@@ -164,7 +164,7 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
 5.4 At x = (m1 + m2)² the kaons have no relative motion (q = 0); at x = (M − m3)² the pion is at rest (E3 = m3, from
     E3 = (M² + m3² − x)/2M). Labels, each beside the ring where its line touches the edge: "Kaons move together" on
     x = (m1 + m2)², "Pion at rest" on x = (M − m3)², "K− at rest" on z = (M − m2)² (E2 = m2), "K− and pion move
-    together" on y = (m2 + m3)².
+    together" on y = (m2 + m3)². In 1.1.1 that label reads "K−, pion as one" (it must fit 390 px from its ring).
 
 ## flat
 

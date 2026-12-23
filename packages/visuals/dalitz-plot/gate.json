@@ -1,7 +1,7 @@
 {
   "unit": "dalitz-plot",
-  "version": "1.1.0",
-  "at": "2026-12-23T03:38:28.317Z",
+  "version": "1.1.1",
+  "at": "2026-12-23T03:54:13.683Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -68,9 +68,9 @@
       "details": {
         "lines": [
           "dalitz-plot/flat.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "dalitz-plot/lhcb-2019.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "dalitz-plot/one-point.png: mean |Δluma| 0.05, 0.09 % of pixels off by > 24   ok",
-          "dalitz-plot/phi.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "dalitz-plot/lhcb-2019.png: mean |Δluma| 0.52, 0.36 % of pixels off by > 24   ok",
+          "dalitz-plot/one-point.png: mean |Δluma| 0.17, 0.21 % of pixels off by > 24   ok",
+          "dalitz-plot/phi.png: mean |Δluma| 0.77, 0.36 % of pixels off by > 24   ok",
           "dalitz-plot/spin.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
@@ -107,14 +107,19 @@
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
       "lint glare: golden lhcb-2019: 34.5 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
       "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/dalitz-plot/CHANGELOG.md): this run judged them, not d1447929a624"
+      "the tree has changes not committed (packages/visuals/dalitz-plot/CHANGELOG.md, packages/visuals/dalitz-plot/facts.md, packages/visuals/dalitz-plot/scene.json, packages/visuals/dalitz-plot/scene.lock.json, packages/visuals/dalitz-plot/scene.yaml, packages/visuals/dalitz-plot/visual.json): this run judged them, not 5d75de7715d4"
     ]
   },
   "git": {
-    "head": "d1447929a6242703d82470493c23d6e69595a906",
+    "head": "5d75de7715d42f8173426f056ea757f1b9becfa2",
     "base": null,
     "dirty": [
-      "packages/visuals/dalitz-plot/CHANGELOG.md"
+      "packages/visuals/dalitz-plot/CHANGELOG.md",
+      "packages/visuals/dalitz-plot/facts.md",
+      "packages/visuals/dalitz-plot/scene.json",
+      "packages/visuals/dalitz-plot/scene.lock.json",
+      "packages/visuals/dalitz-plot/scene.yaml",
+      "packages/visuals/dalitz-plot/visual.json"
     ]
   },
   "render": true,
