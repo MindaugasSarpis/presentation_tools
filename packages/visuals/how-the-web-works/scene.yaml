@@ -52,7 +52,7 @@ scienced:
     - { title: "HTTP Archive: Web Almanac 2025, Page Weight", url: "https://almanac.httparchive.org/en/2025/page-weight" }
     - { title: "I. N. Bozkurt et al.: Why Is the Internet so Slow?!, PAM 2017", url: "https://doi.org/10.1007/978-3-319-54328-4_13" }
     - { title: "RIPE NCC: RIPE Database, 192.65.184.0/24 (CERN)", url: "https://apps.db.ripe.net/db-web-ui/query?searchtext=192.65.184.0" }
-  toggle: [laptop, screen_a, screen_b, pointer, link_lit, url, dns, packet, ladder, lad_tcp, lad_http, lad_times, route, cable, fibre, server, files, tls, layers, lay_web, next, next_case, freed]
+  toggle: [laptop, screen_a, screen_b, screen_c, pointer, link_lit, url, dns, packet, ladder, lad_tcp, lad_http, lad_names, lad_times, route, cable, fibre, server, files, tls, layers, lay_web, next, next_case, freed]
 
 parts:
   # the NeXT computer's case: a black cube 30.5 cm on a side (Computer History Museum: 12 × 12 × 12 in), where
@@ -62,14 +62,14 @@ parts:
     role: principle
     form: gltf-builder
     module: world.mjs
-    toggles: [laptop, screen_a, screen_b, pointer, link_lit, url, dns, packet, ladder, lad_tcp, lad_http, lad_times, route, cable, fibre, server, files, tls, layers, lay_web, next, freed]
+    toggles: [laptop, screen_a, screen_b, screen_c, pointer, link_lit, url, dns, packet, ladder, lad_tcp, lad_http, lad_names, lad_times, route, cable, fibre, server, files, tls, layers, lay_web, next, freed]
 
 # The steps' words. Every figure is from facts.md (the ids above each body are its items), or is a property of this
 # model and said to be. Scienced's writing rules: scienced/GUIDE.md, "Writing".
 presets:
   a-link:
     note: "a laptop, a page with a link, the pointer clicks it"
-    camera: { position: { recipe: orbit, target: [0, 0.11, 0.03], az: -16, el: 12, d: 0.62 }, target: [0, 0.11, 0.03], fov: 34, parent: laptop }
+    camera: { position: { recipe: orbit, target: [0, 0.006, 0], az: -9, el: -5, d: 0.46 }, target: [0, 0.006, 0], fov: 34, parent: lap_screen }
     text:
       title: "A click on a link"
       # facts.md: 1, 2
@@ -80,14 +80,14 @@ presets:
       facts:
         - { label: "Address", value: "http://info.cern.ch/hypertext/WWW/TheProject.html" }
         - { label: "Served by", value: "CERN, Geneva" }
-      show: [laptop, screen_a, pointer, link_lit]
+      show: [laptop, screen_a, screen_c, pointer, link_lit]
       play: [click]
       labels:
         - { anchor: link, text: "Link" }
         - { anchor: address, text: "Address of this page" }
   the-address:
     note: "the address taken apart into scheme, host and path"
-    camera: { position: { recipe: orbit, target: [0, 0.2, 0.04], az: -6, el: 6, d: 0.72 }, target: [0, 0.2, 0.04], fov: 34, parent: laptop }
+    camera: { position: { recipe: orbit, target: [0, 0.017, 0.03], az: -5, el: -3, d: 0.39 }, target: [0, 0.017, 0.03], fov: 34, parent: lap_screen }
     text:
       title: "An address in three parts"
       # facts.md: 3, 4
@@ -100,7 +100,7 @@ presets:
         - { label: "Host", value: "info.cern.ch" }
         - { label: "Path", value: "/hypertext/WWW/TheProject.html" }
         - { label: "Standard", value: "RFC 3986 (2005)" }
-      show: [laptop, screen_a, url]
+      show: [laptop, screen_c, url]
       play: [url_split]
       labels:
         - { anchor: url_scheme, text: "Scheme" }
@@ -108,7 +108,7 @@ presets:
         - { anchor: url_path, text: "Path" }
   the-name:
     note: "the resolver asks the root, ch and cern.ch; the address comes back"
-    camera: { position: { recipe: orbit, target: [-0.2, 0.02, 0], az: -8, el: 14, d: 3.1 }, target: [-0.2, 0.02, 0], fov: 34, parent: dns }
+    camera: { position: { recipe: orbit, target: [0, -0.075, 0], az: -6, el: 8, d: 1.66 }, target: [0, -0.075, 0], fov: 34, parent: dns }
     text:
       title: "The name becomes a number"
       # facts.md: 5, 6, 7, 8
@@ -131,7 +131,7 @@ presets:
         - { anchor: dns_answer, text: "The address" }
   packets:
     note: "the request packet taken apart; the two packets of the answer"
-    camera: { position: { recipe: orbit, target: [0, -0.05, -0.05], az: -14, el: 10, d: 2.3 }, target: [0, -0.05, -0.05], fov: 34, parent: packet }
+    camera: { position: { recipe: orbit, target: [-0.01, -0.105, 0], az: -4, el: 5, d: 1.32 }, target: [-0.01, -0.105, 0], fov: 34, parent: packet }
     text:
       title: "The request in a packet"
       # facts.md: 9, 10, 11, 12
@@ -152,7 +152,7 @@ presets:
         - { anchor: pkt_answer, text: "The answer, in two packets" }
   a-connection:
     note: "the time diagram: SYN, SYN-ACK, ACK, then the request and the answer"
-    camera: { position: { recipe: orbit, target: [0, 0.2, 0], az: 0, el: 0, d: 3.9 }, target: [0, 0.2, 0], fov: 34, parent: ladder }
+    camera: { position: { recipe: orbit, target: [0.025, 0, 0], az: -4, el: 2, d: 2.45 }, target: [0.025, 0, 0], fov: 34, parent: ladder }
     text:
       title: "A handshake before the request"
       # facts.md: 13, 14, 15
@@ -164,7 +164,7 @@ presets:
         - { label: "Round trip, Vilnius to CERN", value: "41.9 ms (mean of 10 pings)" }
         - { label: "Handshake", value: "3 packets, 1 round trip" }
         - { label: "TCP", value: "RFC 793 (1981), RFC 9293 (2022)" }
-      show: [ladder, lad_tcp, lad_http]
+      show: [ladder, lad_tcp, lad_http, lad_names]
       play: [handshake]
       labels:
         - { anchor: lad_l, text: "Laptop in Vilnius" }
@@ -173,7 +173,7 @@ presets:
         - { anchor: lad_get, text: "Request and answer" }
   routers:
     note: "the routers that answered a trace, in a row, a packet going along them"
-    camera: { position: { recipe: orbit, target: [0, 0.05, 0], az: -8, el: 18, d: 7.6 }, target: [0, 0.05, 0], fov: 34, parent: route }
+    camera: { position: { recipe: orbit, target: [0, 0, 0.08], az: -4, el: 42, d: 2.72 }, target: [0, 0, 0.08], fov: 34, parent: route }
     text:
       title: "From router to router"
       # facts.md: 16, 17, 18
@@ -195,7 +195,7 @@ presets:
         - { anchor: rt_cern, text: "Server at CERN" }
   the-cable:
     note: "a loose-tube fibre cable cut open, 20 times life size"
-    camera: { position: { recipe: orbit, target: [0.15, 0.0, 0.0], az: -38, el: 20, d: 1.75 }, target: [0.15, 0.0, 0.0], fov: 34, parent: cable }
+    camera: { position: { recipe: orbit, target: [0.25, 0.03, 0], az: -32, el: 16, d: 1.55 }, target: [0.25, 0.03, 0], fov: 34, parent: cable }
     text:
       title: "Inside a fibre-optic cable"
       # facts.md: 19, 20, 21
@@ -216,7 +216,7 @@ presets:
         - { anchor: cab_fibres, text: "Fibres" }
   the-fibre:
     note: "one fibre at 1000 times life size, pulses of light in its core"
-    camera: { position: { recipe: orbit, target: [0.05, 0, 0], az: -32, el: 16, d: 1.25 }, target: [0.05, 0, 0], fov: 34, parent: fibre }
+    camera: { position: { recipe: orbit, target: [0.15, 0, 0], az: -30, el: 14, d: 1.3 }, target: [0.15, 0, 0], fov: 34, parent: fibre }
     text:
       title: "Light in glass"
       # facts.md: 22, 23, 24, 25
@@ -238,7 +238,7 @@ presets:
         - { anchor: fib_pulse, text: "Pulse of light" }
   the-server:
     note: "a rack of servers, one answering: the request in, the header and the page out"
-    camera: { position: { recipe: orbit, target: [0.05, 1.0, 0.1], az: -30, el: 6, d: 3.5 }, target: [0.05, 1.0, 0.1], fov: 34, parent: server }
+    camera: { position: { recipe: orbit, target: [0.52, 0.97, 0], az: -16, el: 3, d: 1.9 }, target: [0.52, 0.97, 0], fov: 34, parent: server }
     text:
       title: "The server answers"
       # facts.md: 26, 27, 28
@@ -259,7 +259,7 @@ presets:
         - { anchor: srv_page, text: "The page" }
   the-page:
     note: "the page of 1992, one file; a page of today, many files coming in"
-    camera: { position: { recipe: orbit, target: [0.0, 0.02, 0.05], az: -6, el: 6, d: 1.55 }, target: [0.0, 0.02, 0.05], fov: 34, parent: files }
+    camera: { position: { recipe: orbit, target: [0, 0.205, 0], az: -3, el: 6, d: 1.3 }, target: [0, 0.205, 0], fov: 34, parent: files }
     text:
       title: "A page made of many files"
       # facts.md: 29, 30, 31
@@ -279,7 +279,7 @@ presets:
         - { anchor: files_cards, text: "Files it names" }
   how-long:
     note: "the time diagram with its times, and light in a straight fibre beside it"
-    camera: { position: { recipe: orbit, target: [-0.05, 0.05, 0], az: 0, el: 0, d: 4.2 }, target: [-0.05, 0.05, 0], fov: 34, parent: ladder }
+    camera: { position: { recipe: orbit, target: [0, 0, 0], az: -4, el: 2, d: 2.45 }, target: [0, 0, 0], fov: 34, parent: ladder }
     text:
       title: "How long it took"
       # facts.md: 32, 33, 34, 35
@@ -299,7 +299,7 @@ presets:
         - { anchor: lad_end, text: "Page complete" }
   encryption:
     note: "the same request as plain text and encrypted; the addresses readable in both"
-    camera: { position: { recipe: orbit, target: [0, 0.1, 0], az: -6, el: 6, d: 2.2 }, target: [0, 0.1, 0], fov: 34, parent: tls }
+    camera: { position: { recipe: orbit, target: [-0.045, 0.125, 0], az: -5, el: 5, d: 1.62 }, target: [-0.045, 0.125, 0], fov: 34, parent: tls }
     text:
       title: "https: the same request, encrypted"
       # facts.md: 36, 37, 38
@@ -317,7 +317,7 @@ presets:
         - { anchor: tls_addr, text: "Addresses stay readable" }
   internet-and-web:
     note: "below, routers and cables with packets of all kinds; above, pages joined by links"
-    camera: { position: { recipe: orbit, target: [0, 0.42, 0], az: -18, el: 22, d: 4.2 }, target: [0, 0.42, 0], fov: 34, parent: layers }
+    camera: { position: { recipe: orbit, target: [-0.13, 0.43, 0], az: -14, el: 18, d: 3.0 }, target: [-0.13, 0.43, 0], fov: 34, parent: layers }
     text:
       title: "The internet and the Web"
       # facts.md: 39, 40, 41, 42
@@ -338,7 +338,7 @@ presets:
         - { anchor: lay_link, text: "Link" }
   cern-1989:
     note: "the NeXT computer with its sticker; the proposal of March 1989 with Sendall's note"
-    camera: { position: { recipe: orbit, target: [0.17, 0.14, 0.05], az: -22, el: 18, d: 1.2 }, target: [0.17, 0.14, 0.05], fov: 34, parent: next }
+    camera: { position: { recipe: orbit, target: [-0.17, 0.15, 0], az: -22, el: 12, d: 0.87 }, target: [-0.17, 0.15, 0], fov: 34, parent: next }
     text:
       title: "A proposal at CERN, 1989"
       # facts.md: 43, 44, 45, 46, 47
@@ -358,7 +358,7 @@ presets:
         - { anchor: next_note, text: "Sendall's note" }
   free-to-all:
     note: "CERN's statement of 30 April 1993, many pages joined by links behind it"
-    camera: { position: { recipe: orbit, target: [0, 0.2, -0.4], az: -8, el: 8, d: 3.3 }, target: [0, 0.2, -0.4], fov: 34, parent: freed }
+    camera: { position: { recipe: orbit, target: [0, 0.2, 0.25], az: -5, el: 3, d: 0.572 }, target: [0, 0.2, 0.25], fov: 34, parent: freed }
     text:
       title: "Given to everyone, 1993"
       # facts.md: 48, 49, 50, 51
