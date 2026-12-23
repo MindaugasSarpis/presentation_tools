@@ -41,12 +41,14 @@ const R_COL = 0.0605;                               // the collars' hole round a
 const R_COIL0 = 0.028, R_COIL1 = 0.0434, R_COIL2 = 0.0439, R_COIL3 = 0.0593;   // inner layer, outer layer
 const R_BORE = 0.025, R_TUBE = 0.0265;              // the beam pipe (the cold bore)
 const HX_Y = 0.18, HX_R0 = 0.027, HX_R1 = 0.030;    // the heat exchanger tube
-const LEN = 14.6;                                   // the cut magnet, behind the cut
+const LEN = 15.0;                                   // the cut magnet's vessel, behind the cut (the model's length)
 const LID = 3.6;                                    // the lid: the upper half of the first metres
 // a coil quadrant, degrees from the midplane: [from, to, turns] (15 turns inner, 25 outer)
 const INNER = [[0.4, 18, 5], [21, 38.6, 5], [47, 57.6, 3], [65, 72, 2]];
 const OUTER = [[0.5, 31.5, 16], [35, 52.5, 9]];
-const PITCH = 15;                                   // a dipole's slot along the ring (the core's)
+// the arc's half cell (JINST §2.1): 53.45 m, three dipoles and a short straight section in a 6.63 m cryostat; the
+// slots' split and the vessels' lengths in them are the model's
+const HALF_CELL = 53.45, SSS = 6.63, PITCH = (HALF_CELL - SSS) / 3, GAP = 0.6;
 const R_BEND = 2803.95;                             // the bending radius
 const BUNCH_GAP = 7.5;                              // 25 ns
 
@@ -215,6 +217,11 @@ function cutParts() {
     parts.push(wedge);
     ring(`ins${sx > 0 ? 'R' : 'L'}bore`, T.ins, R_TUBE, R_COIL0, c, 64);
     ring(`pipe${sx > 0 ? 'R' : 'L'}`, T.pipe, R_BORE, R_TUBE, c, 64);
+    // the beam screen inside the cold bore: a tube 46.5 mm across with flats 36.9 mm apart (bare, inside), 1 mm wall
+    // (the wall is the model's)
+    const sOut = (rr, f) => (a) => Math.min(rr, f / Math.max(1e-9, Math.abs(Math.sin(a))));
+    const fb = (rr, f) => { const k = Math.asin(f / rr); return [k, Math.PI - k, Math.PI + k, TAU - k]; };
+    parts.push({ part: `screen${sx > 0 ? 'R' : 'L'}`, tone: T.pipe, cells: [LOWER, UPPER].map(([a0, a1], h) => ({ half: h ? 'upper' : 'lower', cell: { c, a0, a1, rin: sOut(0.02325, 0.01845), rout: sOut(0.02425, 0.01945), n: 48, breaks: [...fb(0.02325, 0.01845), ...fb(0.02425, 0.01945)] } })) });
   }
   return parts;
 }
@@ -385,34 +392,349 @@ const inAperture = (x, y) => Math.hypot(Math.abs(x) - AP, y) < R_COIL0;
   }
 }
 
-// ================================================================ arc: the neighbours along the ring, life size
-// The ring's own coordinates (the core's): x outward, y up, s along the beam; the cut at s = 0, the ring's centre at
-// x = -R_BEND. A magnet's slot is PITCH long; the vessel stops short of its ends and a sleeve covers each join.
+// ================================================================ overlays on the cut: the current, cos θ, the forces
+// The current in the coil runs along the magnet: toward the viewer (a dot) on one side of an aperture and away (a
+// cross) on the other. For the right aperture's field to point up, its coil's current comes toward the viewer on the
+// left side and goes away on the right; the left aperture's is the reverse.
+const ringMark = (geo, [x, y], r0, r1, z, col, n = 28) => { const i0 = geo.count; for (let s = 0; s <= n; s++) { const a = (s / n) * TAU; geo.vert([x + r0 * Math.cos(a), y + r0 * Math.sin(a), z], [0, 0, 1], col); geo.vert([x + r1 * Math.cos(a), y + r1 * Math.sin(a), z], [0, 0, 1], col); } for (let s = 0; s < n; s++) { const a = i0 + s * 2; geo.I.push(a, a + 1, a + 3, a, a + 3, a + 2); } };
+const bar = (geo, p0, p1, w, z, col) => { const d = v3.norm([p1[0] - p0[0], p1[1] - p0[1], 0]), n = [-d[1] * w / 2, d[0] * w / 2]; geo.poly([[p0[0] - n[0], p0[1] - n[1], z], [p1[0] - n[0], p1[1] - n[1], z], [p1[0] + n[0], p1[1] + n[1], z], [p0[0] + n[0], p0[1] + n[1], z]], col, [0, 0, 1]); };
+const arrow2d = (geo, p0, p1, w, head, z, col) => {
+  const d = v3.norm([p1[0] - p0[0], p1[1] - p0[1], 0]), n = [-d[1], d[0]], b = [p1[0] - d[0] * head, p1[1] - d[1] * head];
+  bar(geo, p0, b, w, z, col);
+  geo.poly([[b[0] - n[0] * head * 0.55, b[1] - n[1] * head * 0.55, z], [p1[0], p1[1], z], [b[0] + n[0] * head * 0.55, b[1] + n[1] * head * 0.55, z]], col, [0, 0, 1]);
+};
+{
+  const cur = new Geo(), Z = 0.0008, C = [...WHITE, 1];
+  for (const sx of [1, -1]) {
+    const c = [sx * AP, 0];
+    for (const [r0, r1, blocks] of [[R_COIL0, R_COIL1, INNER], [R_COIL2, R_COIL3, OUTER]]) for (const [b0, b1] of blocks) for (const q of [0, 1, 2, 3]) {
+      const d = rad((b0 + b1) / 2), a = q === 0 ? d : q === 1 ? Math.PI - d : q === 2 ? Math.PI + d : TAU - d;
+      const r = (r0 + r1) / 2, p = [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
+      const rr = Math.min(0.0034, (r1 - r0) * 0.3, r * rad(b1 - b0) * 0.32);
+      ringMark(cur, p, rr * 0.78, rr, Z, C);
+      const toward = (Math.cos(a) < 0) === (sx > 0);            // right aperture: toward the viewer on its left side
+      if (toward) ringMark(cur, p, 0, rr * 0.32, Z, C, 12);
+      else { const k = rr * 0.62; bar(cur, [p[0] - k, p[1] - k], [p[0] + k, p[1] + k], rr * 0.2, Z, C); bar(cur, [p[0] - k, p[1] + k], [p[0] + k, p[1] - k], rr * 0.2, Z, C); }
+    }
+  }
+  g.node({ name: 'current', parent: magnet, mesh: mesh('current', cur, M.solidGlow, true), extras: NOSHADOW });
+  empty('label_current_toward', 'current', [AP - R_COIL2 - 0.006, 0.03, 0]);
+  empty('label_current_away', 'current', [AP + R_COIL2 + 0.006, 0.03, 0]);
+  // the ideal: a current density J0·cos θ round the aperture, as bars outside the coil whose length is |cos θ|
+  const ct = new Geo(), R0 = R_COIL3 + 0.0035, L = 0.024;
+  for (let k = 0; k < 72; k++) {
+    const a = (k + 0.5) / 72 * TAU, cc = Math.cos(a);
+    if (Math.abs(cc) < 0.03) continue;
+    const u = [Math.cos(a), Math.sin(a)], p0 = [AP + u[0] * R0, u[1] * R0], p1 = [AP + u[0] * (R0 + L * Math.abs(cc)), u[1] * (R0 + L * Math.abs(cc))];
+    bar(ct, p0, p1, 0.0016, Z + 0.0004, [...WHITE, 0.9]);
+  }
+  ringMark(ct, [AP, 0], R0 - 0.0004, R0, Z + 0.0004, [...GREY, 0.8], 96);
+  g.node({ name: 'costheta', parent: magnet, mesh: mesh('costheta', ct, M.glow, true), extras: NOSHADOW });
+  empty('label_costheta', 'costheta', [AP + R0 + L + 0.002, 0.0, 0]);
+  // the forces on the coil at full field, per quadrant: 1.8 MN/m outward sideways, 0.81 MN/m toward the midplane
+  const fo = new Geo(), F = [...WHITE, 1];
+  for (const sx of [1, -1]) for (const sxx of [1, -1]) for (const sy of [1, -1]) {
+    const c = [sx * AP + sxx * (R_COIL0 + R_COIL3) / 2 * Math.cos(rad(28)), sy * (R_COIL0 + R_COIL3) / 2 * Math.sin(rad(28))];
+    const dir = v3.norm([sxx * 1.8, -sy * 0.81, 0]), len = 0.045;   // outward sideways, toward the midplane (Fy < 0 above it)
+    arrow2d(fo, [c[0] - dir[0] * 0.004, c[1] - dir[1] * 0.004], [c[0] + dir[0] * len, c[1] + dir[1] * len], 0.0026, 0.009, Z + 0.0006, F);
+  }
+  g.node({ name: 'forces', parent: magnet, mesh: mesh('forces', fo, M.solidGlow, true), extras: NOSHADOW });
+  empty('label_force', 'forces', [AP + 0.075, 0.035, 0]);
+}
+
+// ================================================================ a quench: a normal zone in the right coil, spreading
+// In the opened magnet: the coil's cut along the midplane (y = 0) glows where it has turned resistive. It starts in a
+// short stretch and spreads both ways along the coil; the speeds are the model's.
+{
+  const qn = g.node({ name: 'quench', parent: magnet });
+  const geo = new Geo();
+  for (const [x0, x1] of [[AP - R_COIL3, AP - R_COIL0], [AP + R_COIL0, AP + R_COIL3]]) {
+    const L = 1, y = 0.0006;
+    for (const [w, a] of [[1, 0.9], [1.25, 0.35], [1.6, 0.15]]) {
+      const xm = (x0 + x1) / 2, hw = (x1 - x0) / 2 * w;
+      geo.poly([[xm - hw, y, L / 2], [xm + hw, y, L / 2], [xm + hw, y, -L / 2], [xm - hw, y, -L / 2]], [1, 0.97, 0.9, a], [0, 1, 0]);
+    }
+  }
+  const zone = g.node({ name: 'quench_zone', parent: qn, t: [0, 0, -1.8], s: [1, 1, 0.02] });
+  g.node({ name: 'quench_glow', parent: zone, mesh: mesh('quench_glow', geo, M.glow, true), extras: NOSHADOW });
+  track('quench_spreads', 'quench_zone', 'scale', [[0, 1, 1, 0.02], [0.6, 1, 1, 0.02], [3.2, 1, 1, 3.4], [4.6, 1, 1, 3.4], [4.601, 1, 1, 0.02]]);
+  empty('label_quench', qn, [AP + (R_COIL0 + R_COIL3) / 2, 0.004, -1.8]);
+}
+
+// ================================================================ arc: the neighbouring magnets along the ring, life size
+// The ring's own coordinates (the core's): x outward, y up, the beam along -z behind the cut, the ring's centre at
+// x = -R_BEND. Back from the cut: the half cells' pattern, three dipoles and a short straight section; each vessel
+// stops GAP short of its slot and a sleeve covers each join.
 {
   const arc = g.node({ name: 'arc' });
-  const ringPos = (s, x, y) => { const a = s / R_BEND, h = Math.sin(a / 2); return [x * Math.cos(a) - 2 * R_BEND * h * h, y, (R_BEND + x) * Math.sin(a)]; };
-  // in glTF the beam runs along -z at the cut (the magnet lies behind it): s maps to z = s
-  const tube = new Geo().tubeX(-(PITCH - 0.8) / 2, (PITCH - 0.8) / 2, R_VES, R_VES, 48, [...T.vessel, 1], [...T.vessel, 1], true);
-  const sleeve = new Geo().tubeX(-0.25, 0.25, 0.468, 0.468, 48, [...T.shell, 1], [...T.shell, 1], false);
-  const tr = [], ro = [], st = [], sr = [];
-  for (let k = 1; k <= 24; k++) {
-    const sMid = -PITCH * k + 0.4 - (PITCH - 0.8) / 2 - 0.4 + PITCH / 2;      // the slot's middle
-    const s = -PITCH * (k + 0.5);
-    const p = ringPos(s, 0, 0), a = s / R_BEND;
-    // the tube lies along x in its own frame; turn it to the beam's direction at s (z rotated by the angle a about y)
-    const q = quat.mul(quat.axis([0, 1, 0], -a), quat.axis([0, 1, 0], -Math.PI / 2));
-    tr.push(...p); ro.push(...q);
-    const ps = ringPos(-PITCH * k, 0, 0), as = -PITCH * k / R_BEND;
-    st.push(...ps); sr.push(...quat.mul(quat.axis([0, 1, 0], -as), quat.axis([0, 1, 0], -Math.PI / 2)));
-    void sMid;
+  const ringPos = (s, x, y) => { const a = s / R_BEND, h = Math.sin(a / 2); return [x * Math.cos(a) - 2 * R_BEND * h * h, y, -(R_BEND + x) * Math.sin(a)]; };
+  const turn = (s) => quat.mul(quat.axis([0, 1, 0], s / R_BEND), quat.axis([0, 1, 0], Math.PI / 2));   // +x of the tube along the beam (−z at the cut)
+  const D = { tr: [], ro: [] }, Q = { tr: [], ro: [] }, J = { tr: [], ro: [] };
+  // the slots behind the cut magnet: the cut magnet is the last dipole of its half cell (so a short straight section
+  // follows it), its slot from s = 0 to s = PITCH (s counts back from the cut)
+  let s = PITCH, k = 0;
+  J.tr.push(...ringPos(s, 0, 0)); J.ro.push(...turn(s));
+  while (s < 330) {
+    const isQ = k % 4 === 0, len = isQ ? SSS : PITCH - GAP / 4;
+    const mid = s + len / 2;
+    const into = isQ ? Q : D;
+    into.tr.push(...ringPos(mid, 0, 0)); into.ro.push(...turn(mid));
+    s += len; k++;
+    J.tr.push(...ringPos(s, 0, 0)); J.ro.push(...turn(s));
   }
-  const tubeMesh = g.mesh('arc_vessel', [{ geo: tube.out(), material: M.steel }]);
-  const sleeveMesh = g.mesh('arc_sleeve', [{ geo: sleeve.out(), material: M.steel }]);
-  g.node({ name: 'arc_vessels', parent: arc, mesh: tubeMesh, instances: { translation: Float32Array.from(tr), rotation: Float32Array.from(ro) } });
-  g.node({ name: 'arc_sleeves', parent: arc, mesh: sleeveMesh, instances: { translation: Float32Array.from(st), rotation: Float32Array.from(sr) } });
-  empty('label_neighbour', arc, ringPos(-PITCH * 1.5, 0, R_VES));
-  empty('label_arc', arc, ringPos(-PITCH * 12, 0, R_VES));
+  const tubeD = new Geo().tubeX(-(PITCH - GAP / 4 - GAP) / 2, (PITCH - GAP / 4 - GAP) / 2, R_VES, R_VES, 48, [...T.vessel, 1], [...T.vessel, 1], true);
+  const tubeQ = new Geo().tubeX(-(SSS - GAP) / 2, (SSS - GAP) / 2, R_VES, R_VES, 48, [...T.shell, 1], [...T.shell, 1], true);
+  const sleeve = new Geo().tubeX(-GAP / 2 - 0.05, GAP / 2 + 0.05, 0.40, 0.40, 40, [...T.yoke, 1], [...T.yoke, 1], false);
+  const inst = (o) => ({ translation: Float32Array.from(o.tr), rotation: Float32Array.from(o.ro) });
+  g.node({ name: 'arc_dipoles', parent: arc, mesh: g.mesh('arc_dipole', [{ geo: tubeD.out(), material: M.steel }]), instances: inst(D) });
+  g.node({ name: 'arc_sss', parent: arc, mesh: g.mesh('arc_sss', [{ geo: tubeQ.out(), material: M.steel }]), instances: inst(Q) });
+  g.node({ name: 'arc_joins', parent: arc, mesh: g.mesh('arc_join', [{ geo: sleeve.out(), material: M.steel }]), instances: inst(J) });
+  empty('label_neighbour', arc, ringPos(PITCH + SSS + PITCH * 1.5, 0, R_VES));
+  empty('label_sss', arc, ringPos(PITCH + SSS / 2, 0, R_VES));
+  empty('label_arc', arc, ringPos(200, 0, R_VES));
+  empty('label_hero', magnet, [0, R_VES, -LEN / 2]);
 }
+
+// ================================================================ push: the force on a moving charge
+// Metres. A square region of field pointing up (blue arrows); a proton comes in straight, is bent on a circle while
+// in the field, and leaves straight. The grey line is where it would have gone with no field. The radius is the
+// model's (a symbol: a real proton of 7 TeV in 8.33 T bends on a radius of 2.8 km).
+const PUSH = [40, 0, 0];
+{
+  const push = g.node({ name: 'push', t: PUSH });
+  const H = 1.2, Rc = 1.6, z0 = -0.8;
+  // the region: its outline on the floor of the field, faint
+  const reg = new Geo(), Y = -0.32, edge = [...GREY, 0.7];
+  for (const [p0, p1] of [[[-H, -H], [H, -H]], [[H, -H], [H, H]], [[H, H], [-H, H]], [[-H, H], [-H, -H]]]) {
+    const d = v3.norm([p1[0] - p0[0], 0, p1[1] - p0[1]]), n = [-d[2] * 0.008, 0, d[0] * 0.008];
+    reg.poly([[p0[0] - n[0], Y, p0[1] - n[2]], [p0[0] + n[0], Y, p0[1] + n[2]], [p1[0] + n[0], Y, p1[1] + n[2]], [p1[0] - n[0], Y, p1[1] - n[2]]], edge, [0, 1, 0]);
+  }
+  reg.poly([[-H, Y - 0.001, -H], [-H, Y - 0.001, H], [H, Y - 0.001, H], [H, Y - 0.001, -H]], [...UP, 0.06], [0, 1, 0]);
+  g.node({ name: 'push_region', parent: push, mesh: mesh('push_region', reg, M.glow, true), extras: NOSHADOW });
+  // the field: a grid of arrows pointing up
+  const arr = new Geo();
+  const shaft = new Geo().tubeX(0, 0.48, 0.012, 0.012, 10, [...UP, 1], [...UP, 1]), head = new Geo().tubeX(0.48, 0.62, 0.04, 0, 12, [...UP, 1], [...UP, 1]);
+  const upArrow = new Geo().merge(shaft).merge(head).rotate(quat.axis([0, 0, 1], Math.PI / 2));
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) arr.merge(new Geo().merge(upArrow).translate([-H + (i + 0.5) * 2 * H / 5, Y, -H + (j + 0.5) * 2 * H / 5]));
+  g.node({ name: 'push_field', parent: push, mesh: g.mesh('push_field', [{ geo: arr.out({ unlit: true }), material: M.solidGlow }]), extras: NOSHADOW });
+  // the path: straight in, on the circle, straight out
+  const pts = [];
+  for (let x = -2.6; x < -H; x += 0.1) pts.push([x, 0, z0]);
+  const phiEnd = Math.acos((z0 + Rc - H) / Rc);                 // where the circle leaves the region at z = H
+  for (let k = 0; k <= 48; k++) { const f = phiEnd * k / 48; pts.push([-H + Rc * Math.sin(f), 0, z0 + Rc - Rc * Math.cos(f)]); }
+  const dirOut = [Math.cos(phiEnd), 0, Math.sin(phiEnd)], pe = pts[pts.length - 1];
+  for (let k = 1; k <= 10; k++) pts.push(v3.add(pe, v3.mul(dirOut, k * 0.12)));
+  const path = new Geo(), ghost = new Geo();
+  const ribbonY = (geo, P, w, col) => { const i0 = geo.count; P.forEach((p, k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], d = v3.norm(v3.sub(b, a)), n = [-d[2] * w / 2, 0, d[0] * w / 2]; geo.vert(v3.sub(p, n), [0, 1, 0], col); geo.vert(v3.add(p, n), [0, 1, 0], col); }); for (let k = 0; k < P.length - 1; k++) { const a = i0 + k * 2; geo.I.push(a, a + 1, a + 3, a, a + 3, a + 2); } };
+  ribbonY(path, pts, 0.03, [...UP, 0.9]);
+  ribbonY(ghost, [[-H, 0, z0], [2.6, 0, z0]], 0.018, [...GREY, 0.55]);
+  g.node({ name: 'push_path', parent: push, mesh: mesh('push_path', path, M.glow, true), extras: NOSHADOW });
+  g.node({ name: 'push_straight', parent: push, mesh: mesh('push_straight', ghost, M.glow, true), extras: NOSHADOW });
+  // the velocity and the force at one point on the circle
+  const f = phiEnd * 0.45, P = [-H + Rc * Math.sin(f), 0, z0 + Rc - Rc * Math.cos(f)];
+  const vdir = [Math.cos(f), 0, Math.sin(f)], fdir = [-Math.sin(f), 0, Math.cos(f)];
+  const vecs = new Geo();
+  const arrow3 = (from, dir, len, col) => { const a = new Geo().tubeX(0, len - 0.12, 0.014, 0.014, 10, col, col).merge(new Geo().tubeX(len - 0.12, len, 0.045, 0, 12, col, col)); a.rotate(quat.fromX(dir)).translate(from); vecs.merge(a); };
+  arrow3(v3.add(P, [0, 0.02, 0]), vdir, 0.7, [...WHITE, 1]);
+  arrow3(v3.add(P, [0, 0.02, 0]), fdir, 0.55, [...WHITE, 1]);
+  g.node({ name: 'push_vectors', parent: push, mesh: g.mesh('push_vectors', [{ geo: vecs.out({ unlit: true }), material: M.solidGlow }]), extras: NOSHADOW });
+  // the proton
+  const pr = new Geo().glow([0, 0, 0], 0.09, UP, { shells: 4, seg: 14, rings: 8, core: 0.95, edge: 0.1, white: 0.7 });
+  g.node({ name: 'proton', parent: push, t: pts[0] });
+  g.node({ name: 'proton_glow', parent: 'proton', mesh: mesh('proton_glow', pr, M.glow, true), extras: NOSHADOW });
+  let len = 0; const cum = [0]; for (let k = 1; k < pts.length; k++) { len += v3.len(v3.sub(pts[k], pts[k - 1])); cum.push(len); }
+  const RUN = 4.2, keys = pts.map((p, k) => [cum[k] / len * RUN, ...p]);
+  keys.push([RUN + 0.6, ...pts[pts.length - 1]], [RUN + 0.601, ...pts[0]]);
+  track('proton_bends', 'proton', 'translation', keys);
+  empty('label_push_v', push, v3.add(P, v3.mul(vdir, 0.75)));
+  empty('label_push_f', push, v3.add(P, v3.mul(fdir, 0.6)));
+  empty('label_push_b', push, [H - 0.24, Y + 0.62, -H + 0.24]);
+  empty('label_push_straight', push, [2.2, 0, z0]);
+  empty('label_push_proton', push, [-2.2, 0, z0]);
+}
+
+// ================================================================ ring: the LHC at 1:100
+// Eight straight sections of about 528 m and eight arcs between them, 26.7 km round: drawn as a rounded octagon,
+// each arc a circle's eighth with its 154 dipoles spread evenly along it (the real arc has its magnets in cells,
+// with quadrupoles between). The dipoles are drawn ten times thicker than they are, the tunnel as a line.
+const RING_AT = [400, 0, 0], RS = 0.01;
+const C_LHC = 26659, S_LSS = 528, A_ARC = C_LHC / 8 - S_LSS, R_ARC = A_ARC / (Math.PI / 4);
+{
+  const ring = g.node({ name: 'ring', t: RING_AT, s: RS });
+  // walk the outline: straight, arc, eight times, counter-clockwise seen from above (+y)
+  const pts = [], dips = { tr: [], ro: [] };
+  let p = [0, 0, 0], h = 0;                               // heading: the angle from +x toward -z
+  const dirOf = (a) => [Math.cos(a), 0, -Math.sin(a)];
+  for (let o = 0; o < 8; o++) {
+    for (let k = 0; k < 8; k++) { pts.push(p); p = v3.add(p, v3.mul(dirOf(h), S_LSS / 8)); }
+    const c = v3.add(p, v3.mul(dirOf(h + Math.PI / 2), R_ARC));
+    for (let k = 0; k < 40; k++) { pts.push(p); const a = (k + 1) / 40 * Math.PI / 4; p = v3.add(c, v3.mul(dirOf(h + a - Math.PI / 2), R_ARC)); }
+    for (let d = 0; d < 154; d++) {
+      const a = (d + 0.5) / 154 * Math.PI / 4, q = v3.add(c, v3.mul(dirOf(h + a - Math.PI / 2), R_ARC));
+      dips.tr.push(...q); dips.ro.push(...quat.axis([0, 1, 0], h + a));
+    }
+    h += Math.PI / 4;
+  }
+  // centre it
+  const cen = pts.reduce((s, q) => v3.add(s, q), [0, 0, 0]).map((v) => v / pts.length);
+  const P = pts.map((q) => v3.sub(q, cen));
+  for (let i = 0; i < dips.tr.length; i += 3) { dips.tr[i] -= cen[0]; dips.tr[i + 2] -= cen[2]; }
+  const line = new Geo(), W = 14;
+  { const i0 = line.count; [...P, P[0]].forEach((q, k, A) => { const a = A[Math.max(0, k - 1)], b = A[Math.min(A.length - 1, k + 1)], d = v3.norm(v3.sub(b, a)), n = [-d[2] * W / 2, 0, d[0] * W / 2]; line.vert(v3.sub(q, n), [0, 1, 0], [...GREY, 1]); line.vert(v3.add(q, n), [0, 1, 0], [...GREY, 1]); }); for (let k = 0; k < P.length; k++) { const a = i0 + k * 2; line.I.push(a, a + 1, a + 3, a, a + 3, a + 2); } }
+  g.node({ name: 'ring_tunnel', parent: ring, mesh: mesh('ring_tunnel', line, M.solidGlow, true), extras: NOSHADOW });
+  const dip = new Geo().box([0, 0, 0], [14.3, 5.7, 5.7], [...T.collar, 1]);
+  g.node({ name: 'ring_dipoles', parent: ring, mesh: g.mesh('ring_dipole', [{ geo: dip.out(), material: M.steel }]), instances: { translation: Float32Array.from(dips.tr), rotation: Float32Array.from(dips.ro), scale: Float32Array.from(dips.tr.map(() => 1)).map((v, i) => (i % 3 === 0 ? 1 : 10)) } });
+  // one bunch going round (one of the two beams; the other runs the other way, 0.194 m away: one line at this scale)
+  const b = new Geo().glow([0, 0, 0], 90, UP, { shells: 4, seg: 12, rings: 6, core: 0.95, edge: 0.1, white: 0.6 });
+  g.node({ name: 'ring_bunch', parent: ring, t: P[0] });
+  g.node({ name: 'ring_bunch_glow', parent: 'ring_bunch', mesh: mesh('ring_bunch_glow', b, M.glow, true), extras: NOSHADOW });
+  const LOOP = 9, keys = [];
+  for (let k = 0; k <= P.length; k++) keys.push([k / P.length * LOOP, ...P[k % P.length]]);
+  track('bunch_goes_round', 'ring_bunch', 'translation', keys);
+  const far = P.reduce((m, q) => (q[2] > m[2] ? q : m), P[0]);
+  empty('label_ring', ring, [far[0], 0, far[2] + 300]);
+  empty('label_ring_arc', ring, [dips.tr[3 * 77], 0, dips.tr[3 * 77 + 2]]);
+  empty('label_ring_straight', ring, P[4]);
+  // FCC-hh, for scale: a ring 90.7 km round beside it (its shape drawn as a circle; the study's is not one)
+  const fcc = g.node({ name: 'fcc', parent: ring });
+  const RF = 90700 / TAU, fc = new Geo(), off = [-(RF + 4600), 0, 0];
+  { const n = 240, i0 = fc.count; for (let k = 0; k <= n; k++) { const a = k / n * TAU, u = [Math.cos(a), 0, Math.sin(a)]; fc.vert(v3.add(off, v3.mul(u, RF - W)), [0, 1, 0], [...GREY, 0.8]); fc.vert(v3.add(off, v3.mul(u, RF + W)), [0, 1, 0], [...GREY, 0.8]); } for (let k = 0; k < n; k++) { const a = i0 + k * 2; fc.I.push(a, a + 1, a + 3, a, a + 3, a + 2); } }
+  g.node({ name: 'fcc_ring', parent: fcc, mesh: mesh('fcc_ring', fc, M.glow, true), extras: NOSHADOW });
+  empty('label_fcc', fcc, [off[0], 0, off[2] + RF]);
+  empty('label_ring_centre', ring, [0, 0, 0]);
+}
+
+// ================================================================ cable: the inner layer's cable, ten times life size
+// 28 strands of 1.065 mm in two rows, 15.1 mm wide, thicker on one edge (keystoned: 1.736 to 2.064 mm). Each strand
+// runs round the flat cable as it goes along, from the top row to the bottom row and back: every strand takes every
+// place in turn. The lay length is the model's (about 110 mm).
+const CABLE_AT = [-40, 0, 0];
+{
+  const cab = g.node({ name: 'cable', t: CABLE_AT, s: 10 });
+  const N = 28, d = 0.001065, r = d / 2 * 0.96, Wc = 0.0151, t0 = 0.001736, t1 = 0.002064, LP = 0.110, LEN_C = 0.07;
+  const half = (x) => (t0 + (t1 - t0) * (x / Wc + 0.5)) / 2;    // half the thickness at x across the width
+  // the loop a strand's centre follows: along the top row, round an edge, back along the bottom row, round the other
+  const xr = Wc / 2 - d / 2;
+  const loop = (u) => {
+    u = ((u % 1) + 1) % 1;
+    const run = 2 * xr, edge = Math.PI * d / 2 * 0.9, per = 2 * run + 2 * edge, s = u * per;
+    if (s < run) { const x = -xr + s; return [x, half(x) - d / 2, 0]; }
+    if (s < run + edge) { const a = (s - run) / edge * Math.PI; const hh = half(xr) - d / 2; return [xr + Math.sin(a) * d * 0.25, hh * Math.cos(a), 0]; }
+    if (s < 2 * run + edge) { const x = xr - (s - run - edge); return [x, -(half(x) - d / 2), 0]; }
+    const a = (s - 2 * run - edge) / edge * Math.PI, hh = half(-xr) - d / 2;
+    return [-xr - Math.sin(a) * d * 0.25, -hh * Math.cos(a), 0];
+  };
+  const geo = new Geo(), SIDES = 7, STEPS = 70, col = [...T.cable, 1];
+  for (let k = 0; k < N; k++) {
+    const P = [];
+    for (let i = 0; i <= STEPS; i++) { const z = -LEN_C * i / STEPS; const q = loop(k / N - z / LP); P.push([q[0], q[1], z]); }
+    const i0 = geo.count;
+    P.forEach((p, i) => {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], tz = v3.norm(v3.sub(b, a));
+      const ux = v3.norm(v3.cross([0, 1, 0], tz)), uy = v3.cross(tz, ux);
+      for (let s = 0; s < SIDES; s++) { const an = s / SIDES * TAU, n = v3.add(v3.mul(ux, Math.cos(an)), v3.mul(uy, Math.sin(an))); geo.vert(v3.add(p, v3.mul(n, r)), n, col); }
+    });
+    for (let i = 0; i < STEPS; i++) for (let s = 0; s < SIDES; s++) { const a = i0 + i * SIDES + s, b = i0 + i * SIDES + (s + 1) % SIDES; geo.I.push(a, b, b + SIDES, a, b + SIDES, a + SIDES); }
+    // the cut end, toward the viewer
+    const c0 = geo.vert(P[0], [0, 0, 1], [...T.cable.map((v) => v * 1.12), 1]);
+    for (let s = 0; s < SIDES; s++) { const an = s / SIDES * TAU; geo.vert(v3.add(P[0], [Math.cos(an) * r, Math.sin(an) * r, 0.00001]), [0, 0, 1], [...T.cable.map((v) => v * 1.12), 1]); }
+    for (let s = 0; s < SIDES; s++) geo.I.push(c0, c0 + 1 + s, c0 + 1 + (s + 1) % SIDES);
+  }
+  g.node({ name: 'cable_strands', parent: cab, mesh: g.mesh('cable_strands', [{ geo: geo.out(), material: M.cable }]) });
+  empty('label_cable_strand', cab, loop(3 / N).map((v, i) => (i === 2 ? -0.004 : v)));
+  empty('label_cable_width', cab, [0, -half(0), 0]);
+  empty('label_cable', cab, [0, half(0) + 0.002, -0.03]);
+}
+
+// ================================================================ strand: one strand cut across, a hundred times life size
+// 1.065 mm across; about 8900 filaments of niobium-titanium, 7 µm each, in copper (1.65 times as much copper as
+// superconductor by area). Drawn spread evenly in a ring round a copper core, inside a copper skin: the real strand
+// has them in hexagonal groups; their number, size and the copper's share are the source's.
+const STRAND_AT = [-40, 0, 4];
+{
+  const st = g.node({ name: 'strand', t: STRAND_AT, s: 100 });
+  const R = 0.0005325, TH = 0.0002, Rin = 0.000146, Rout = 0.00047, FD = 0.000007, PIT = 0.000009;
+  const cu = new Geo();
+  cell(cu, { a0: 0, a1: TAU, rin: 0, rout: R, n: 128 }, -TH, 0, [...T.cable, 1], { inner: false });
+  g.node({ name: 'strand_copper', parent: st, mesh: g.mesh('strand_copper', [{ geo: cu.out(), material: M.copper }]) });
+  const hex = new Geo(); { const pts = []; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + Math.PI / 6; pts.push([Math.cos(a) * FD / Math.sqrt(3), Math.sin(a) * FD / Math.sqrt(3), 0.000004]); } hex.poly(pts, [...T.yoke.map((v) => v * 1.3), 1], [0, 0, 1]); }
+  const tr = [];
+  const rowH = PIT * Math.sqrt(3) / 2;
+  for (let j = -Math.ceil(Rout / rowH); j <= Math.ceil(Rout / rowH); j++) for (let i = -Math.ceil(Rout / PIT) - 1; i <= Math.ceil(Rout / PIT) + 1; i++) {
+    const x = (i + (j & 1) * 0.5) * PIT, y = j * rowH, rr = Math.hypot(x, y);
+    if (rr > Rin && rr < Rout) tr.push(x, y, 0);
+  }
+  g.node({ name: 'strand_filaments', parent: st, mesh: g.mesh('strand_filament', [{ geo: hex.out(), material: M.filament }]), instances: { translation: Float32Array.from(tr) } });
+  ctx.log?.(`strand: ${tr.length / 3} filaments drawn`);
+  empty('label_strand_copper', st, [R * 0.72, -R * 0.62, 0]);
+  empty('label_strand_filaments', st, [Rout * 0.62, Rout * 0.62, 0]);
+  empty('label_strand_core', st, [0, 0, 0]);
+  empty('label_strand', st, [0, R + 0.00008, 0]);
+}
+
+// ================================================================ circuit: one sector's dipoles in series
+// A schematic (metres, its sizes the model's): magnets in a row, joined in series; across each a diode, which stays
+// shut while the magnet is superconducting; a power converter and an energy-extraction resistor. The third magnet has
+// quenched: the current goes round it through its diode, while the resistor takes the energy out of the circuit.
+const CIRCUIT_AT = [0, 8, 0];
+{
+  const ci = g.node({ name: 'circuit', t: CIRCUIT_AT });
+  const NM = 6, SP = 1.9, MW = 1.3, MH = 0.42, X0 = -(NM - 1) * SP / 2, YT = 0.62, YB = -1.2;
+  const mag = new Geo(), wire = new Geo(), dio = new Geo(), WC = [...GREY, 1], DC = [...WHITE, 1];
+  const wbar = (geo, p0, p1, w, col) => bar(geo, p0, p1, w, 0, col);
+  for (let m = 0; m < NM; m++) {
+    const x = X0 + m * SP;
+    mag.chamferBox([x, 0, 0], [MW, MH, MH], 0.05, [...T.vessel, 1]);
+    // the wires: into the magnet, out of it, and the diode's branch above it
+    wbar(wire, [x - SP / 2, 0], [x - MW / 2, 0], 0.03, WC);
+    wbar(wire, [x - SP / 2, 0], [x - SP / 2, YT], 0.03, WC); wbar(wire, [x - SP / 2, YT], [x - 0.12, YT], 0.03, WC);
+    wbar(wire, [x + 0.12, YT], [x + SP / 2, YT], 0.03, WC); wbar(wire, [x + SP / 2, YT], [x + SP / 2, 0], 0.03, WC);
+    wbar(wire, [x + MW / 2, 0], [x + SP / 2, 0], 0.03, WC);
+    // a diode symbol: a triangle pointing along the current, and a bar
+    dio.poly([[x - 0.12, YT - 0.11, 0.001], [x + 0.08, YT, 0.001], [x - 0.12, YT + 0.11, 0.001]], DC, [0, 0, 1]);
+    bar(dio, [x + 0.1, YT - 0.12], [x + 0.1, YT + 0.12], 0.035, 0.001, DC);
+  }
+  // round the ends: down to the return line, the power converter on it (the draft's part) and the resistor
+  const xl = X0 - SP / 2, xr = X0 + (NM - 1) * SP + SP / 2;
+  wbar(wire, [xl, 0], [xl, YB], 0.03, WC); wbar(wire, [xr, 0], [xr, YB], 0.03, WC);
+  wbar(wire, [xl, YB], [-0.5, YB], 0.03, WC); wbar(wire, [0.5, YB], [2.0, YB], 0.03, WC); wbar(wire, [3.0, YB], [xr, YB], 0.03, WC);
+  // the resistor: a zigzag
+  { const zz = []; for (let k = 0; k <= 8; k++) zz.push([2.0 + k * 0.125, YB + (k === 0 || k === 8 ? 0 : (k % 2 ? 0.14 : -0.14))]); for (let k = 0; k < 8; k++) wbar(dio, zz[k], zz[k + 1], 0.035, DC); }
+  g.node({ name: 'circuit_magnets', parent: ci, mesh: g.mesh('circuit_magnets', [{ geo: mag.out(), material: M.steel }]) });
+  g.node({ name: 'circuit_wires', parent: ci, mesh: mesh('circuit_wires', wire, M.solidGlow, true), extras: NOSHADOW });
+  g.node({ name: 'circuit_symbols', parent: ci, mesh: mesh('circuit_symbols', dio, M.solidGlow, true), extras: NOSHADOW });
+  // the quenched magnet glows
+  const q = new Geo().glow([0, 0, 0], 1, [1, 0.96, 0.88], { shells: 4, seg: 16, rings: 8, core: 0.55, edge: 0.05, white: 0.8 });
+  q.transform((p) => [p[0] * MW * 0.62, p[1] * MH * 1.1, p[2] * MH * 1.1]);
+  g.node({ name: 'circuit_quench', parent: ci, t: [X0 + 2 * SP, 0, 0], mesh: mesh('circuit_quench', q, M.glow, true), extras: NOSHADOW });
+  // the current: dots along the path, round magnet 3 through its diode
+  const path = [[xl, YB], [xl, 0]];
+  for (let m = 0; m < NM; m++) {
+    const x = X0 + m * SP;
+    if (m === 2) path.push([x - SP / 2, YT], [x + SP / 2, YT], [x + SP / 2, 0]);
+    else path.push([x + SP / 2, 0]);
+  }
+  path.push([xr, YB], [xl, YB]);
+  const segs = []; let tot = 0; for (let k = 1; k < path.length; k++) { const l = Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]); segs.push(l); tot += l; }
+  const at = (s) => { s = ((s % tot) + tot) % tot; for (let k = 0; k < segs.length; k++) { if (s <= segs[k]) { const f = s / segs[k]; return [path[k][0] + (path[k + 1][0] - path[k][0]) * f, path[k][1] + (path[k + 1][1] - path[k][1]) * f, 0.06]; } s -= segs[k]; } return [...path[0], 0.06]; };
+  const dot = new Geo().sphere([0, 0, 0], 0.055, 12, 8, [...WHITE, 1]);
+  const dotMesh = g.mesh('current_dot', [{ geo: dot.out({ unlit: true }), material: M.solidGlow }]);
+  const ND = 18, LOOP = 7;
+  for (let k = 0; k < ND; k++) {
+    const nm = `current_dot_${k}`, s0 = k / ND * tot;
+    g.node({ name: nm, parent: ci, t: at(s0), mesh: dotMesh, extras: NOSHADOW });
+    const keys = [];
+    for (let i = 0; i <= 48; i++) keys.push([i / 48 * LOOP, ...at(s0 + i / 48 * tot)]);
+    // every key is on the path; the loop's last key is its first, so the dot does not jump
+    track('current_flows', nm, 'translation', keys);
+  }
+  empty('label_circuit_magnet', ci, [X0, -MH / 2 - 0.1, 0]);
+  empty('label_circuit_quench', ci, [X0 + 2 * SP, -MH / 2 - 0.1, 0]);
+  empty('label_circuit_diode', ci, [X0 + 2 * SP, YT + 0.16, 0]);
+  empty('label_circuit_resistor', ci, [2.5, YB - 0.2, 0]);
+  empty('label_circuit_converter', ci, [0, YB - 0.3, 0]);
+}
+
 
 // ---------------------------------------------------------------- what the model spends and draws (stats.json)
 const statsOf = ({ glb, json, compressed, raw, spend, steps, toggle }) => {
