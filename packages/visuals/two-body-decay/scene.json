@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "366d6815a1835122cb7ea2746777f9ba8e58b71fb01f67590aefc135815299e9",
+  "source": "349e034a30fd94017a310b945032a72a9d1c52b38ccc6ffb527dc111b6af168a",
   "id": "two-body-decay",
   "version": "1.0.0",
   "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
@@ -399,7 +399,7 @@
       },
       "text": {
         "title": "Found as a peak in 1974",
-        "body": "The J/ψ was discovered this way. A group at Brookhaven, led by Samuel Ting, sent protons from a 30 GeV accelerator onto beryllium and measured the mass of electron–positron pairs: a sharp peak at 3.1 GeV, its width consistent with zero.\n\nAt SLAC, Burton Richter's group collided electrons with positrons and saw a very sharp peak in the rate at a collision energy of 3.105 GeV. Both papers appeared on 2 December 1974. At rest, each electron leaves the J/ψ with 1548.4 MeV/c.",
+        "body": "The J/ψ was discovered this way. A group at Brookhaven that included Samuel Ting sent protons from a 30 GeV accelerator onto beryllium and measured the mass of electron–positron pairs: a sharp peak at 3.1 GeV, its width consistent with zero.\n\nAt SLAC, a group that included Burton Richter collided electrons with positrons and saw a very sharp peak in the rate at a collision energy of 3.105 GeV. Both papers appeared on 2 December 1974. At rest, each electron leaves the J/ψ with 1548.4 MeV/c.",
         "facts": [
           { "label": "Brookhaven, Phys. Rev. Lett. 33, 1404", "value": "3.1 GeV" },
           { "label": "SLAC, Phys. Rev. Lett. 33, 1406", "value": "3.105 GeV" },
@@ -425,7 +425,7 @@
       },
       "text": {
         "title": "Finding and weighing particles",
-        "body": "Two measured momenta and their invariant mass are how experiments find particles and weigh them. In 1983 CLEO saw B mesons decay into a D meson and pions and measured the B0 mass as 5274 MeV/c². LHCb counted 28 650 B0 → π+ π− decays in one peak at the B0 mass.\n\nIn 2012 ATLAS and CMS found the Higgs boson, among other decays in two photons. A Higgs boson at rest gives each photon half its mass energy: 62.6 GeV/c.",
+        "body": "Two measured momenta and their invariant mass are how experiments find particles and weigh them. In 1983 CLEO saw B mesons decay into a D meson and pions and measured the B0 mass as 5274 MeV/c². LHCb counted 28 650 B0 → π+ π− decays in one peak at the B0 mass.\n\nIn 2012 ATLAS and CMS found the Higgs boson; one of the decays they used was into two photons. A Higgs boson at rest gives each photon half its mass energy: 62.6 GeV/c.",
         "facts": [
           { "label": "B0 mass, CLEO 1983", "value": "5274.2 MeV/c²" },
           { "label": "B0 → π+ π−, LHCb, 7 and 8 TeV data", "value": "28 650 decays" },

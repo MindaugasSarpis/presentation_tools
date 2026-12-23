@@ -289,9 +289,9 @@ presets:
     text:
       title: "Found as a peak in 1974"
       body: |-
-        The J/ψ was discovered this way. A group at Brookhaven, led by Samuel Ting, sent protons from a 30 GeV accelerator onto beryllium and measured the mass of electron–positron pairs: a sharp peak at 3.1 GeV, its width consistent with zero.
+        The J/ψ was discovered this way. A group at Brookhaven that included Samuel Ting sent protons from a 30 GeV accelerator onto beryllium and measured the mass of electron–positron pairs: a sharp peak at 3.1 GeV, its width consistent with zero.
 
-        At SLAC, Burton Richter's group collided electrons with positrons and saw a very sharp peak in the rate at a collision energy of 3.105 GeV. Both papers appeared on 2 December 1974. At rest, each electron leaves the J/ψ with 1548.4 MeV/c.
+        At SLAC, a group that included Burton Richter collided electrons with positrons and saw a very sharp peak in the rate at a collision energy of 3.105 GeV. Both papers appeared on 2 December 1974. At rest, each electron leaves the J/ψ with 1548.4 MeV/c.
       facts:
         - { label: "Brookhaven, Phys. Rev. Lett. 33, 1404", value: "3.1 GeV" }
         - { label: "SLAC, Phys. Rev. Lett. 33, 1406", value: "3.105 GeV" }
@@ -311,7 +311,7 @@ presets:
       body: |-
         Two measured momenta and their invariant mass are how experiments find particles and weigh them. In 1983 CLEO saw B mesons decay into a D meson and pions and measured the B0 mass as 5274 MeV/c². LHCb counted 28 650 B0 → π+ π− decays in one peak at the B0 mass.
 
-        In 2012 ATLAS and CMS found the Higgs boson, among other decays in two photons. A Higgs boson at rest gives each photon half its mass energy: 62.6 GeV/c.
+        In 2012 ATLAS and CMS found the Higgs boson; one of the decays they used was into two photons. A Higgs boson at rest gives each photon half its mass energy: 62.6 GeV/c.
       facts:
         - { label: "B0 mass, CLEO 1983", value: "5274.2 MeV/c²" }
         - { label: "B0 → π+ π−, LHCb, 7 and 8 TeV data", value: "28 650 decays" }
@@ -341,7 +341,7 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the bench under the carts' rail), compiled by Scienced, then world.mjs (every piece, its clips, from lib/kinematics.mjs), the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      two-body-decay-1.0.0.explainer.json: { sha256: "41b42c4a2d2de2554423bc3dc2bc9328cbf2d3e8d71bb66f5dc9fc9c59f64dd6", size: 23372 }
+      two-body-decay-1.0.0.explainer.json: { sha256: "e2ee59a1f28e742e8fa3643a4dc8aafe226ff9e88b4cfc1cb0b9166dbb5ee0a3", size: 23406 }
       two-body-decay-1.0.0.glb: { sha256: "78070789aedb03e883b08472f039743ef9479b3d0d9c9d241fb3310c46d7c8dc", size: 976900 }
       two-body-decay-1.0.0.stats.json: { sha256: "7e1ee3fb2cad1c3bd35c5638dcc0419956d65d2ad6200570ba82c0dc2d3f2f9e", size: 1182 }
   scienced:
