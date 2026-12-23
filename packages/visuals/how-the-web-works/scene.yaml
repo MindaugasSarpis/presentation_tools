@@ -46,7 +46,7 @@ scienced:
     - { title: "Transmission Control Protocol (TCP), RFC 9293 (2022)", url: "https://www.rfc-editor.org/rfc/rfc9293" }
     - { title: "Uniform Resource Identifier (URI): Generic Syntax, RFC 3986 (2005)", url: "https://www.rfc-editor.org/rfc/rfc3986" }
     - { title: "P. Mockapetris: Domain Names, Concepts and Facilities, RFC 1034 (1987)", url: "https://www.rfc-editor.org/rfc/rfc1034" }
-    - { title: "The Transport Layer Security (TLS) Protocol Version 1.3, RFC 8446 (2018)", url: "https://www.rfc-editor.org/rfc/rfc8446" }
+    - { title: "The Transport Layer Security (TLS) Protocol Version 1.3, RFC 9846 (2026; replaces RFC 8446)", url: "https://www.rfc-editor.org/rfc/rfc9846" }
     - { title: "Corning: SMF-28e+ optical fiber, product information PI1463 (2025)", url: "https://www.corning.com/media/worldwide/coc/documents/Fiber/product-information-sheets/PI-1463-AEN.pdf" }
     - { title: "Corning: Gel-free loose tube optical fiber cables for outdoor applications, generic specification PGS067 (2026)", url: "https://www.corning.com/catalog/coc/documents/generic-specifications/PGS067.pdf" }
     - { title: "HTTP Archive: Web Almanac 2025, Page Weight", url: "https://almanac.httparchive.org/en/2025/page-weight" }
@@ -76,7 +76,7 @@ presets:
       body: |-
         A web page is a file kept on a computer somewhere else. The page on this laptop's screen has a link: blue, underlined text that stands for an address. Clicking it tells the browser to fetch the page at that address and show it in place of this one.
 
-        The address here, info.cern.ch/hypertext/WWW/TheProject.html, is the address of the first web page, which CERN still serves. The next steps follow this one click until that page is on the screen. The page with the link is an example made for this model.
+        The address here, info.cern.ch/hypertext/WWW/TheProject.html, is the address of the first web page. CERN still serves it, as a copy from 1992. The next steps follow this one click until that page is on the screen. The page with the link is an example made for this model.
       facts:
         - { label: "Address", value: "http://info.cern.ch/hypertext/WWW/TheProject.html" }
         - { label: "Served by", value: "CERN, Geneva" }
@@ -115,10 +115,10 @@ presets:
       body: |-
         On the internet, computers are found by number, not by name. The browser hands the name info.cern.ch to a resolver, a program run by the home network or the internet provider. If it has no answer stored, it asks a root server, which points it to the servers for ch. Those point it to the servers for cern.ch, which give the number: 188.184.67.127.
 
-        The answer says how long it may be kept, here 15 minutes, so the next lookup is quick. This system, the Domain Name System, was set out in 1987.
+        The answer says how long it may be kept, here 15 minutes, so the next lookup is quick. This system, the Domain Name System, was first described in 1983; its present rules date from 1987.
       facts:
-        - { label: "info.cern.ch, IPv4", value: "188.184.67.127" }
-        - { label: "info.cern.ch, IPv6", value: "2001:1458:201:a4::100:1a0" }
+        - { label: "IPv4 address", value: "188.184.67.127" }
+        - { label: "IPv6 address", value: "2001:1458:201:a4::100:1a0" }
         - { label: "Answer kept for", value: "900 s" }
       show: [dns]
       play: [dns_lookup]
@@ -149,7 +149,7 @@ presets:
         - { anchor: pkt_ip, text: "IP header" }
         - { anchor: pkt_tcp, text: "TCP header" }
         - { anchor: pkt_body, text: "The request" }
-        - { anchor: pkt_answer, text: "The answer, in two packets" }
+        - { anchor: pkt_answer, text: "Answer: two packets" }
   a-connection:
     note: "the time diagram: SYN, SYN-ACK, ACK, then the request and the answer"
     camera: { position: { recipe: orbit, target: [0.025, 0, 0], az: -4, el: 2, d: 2.45 }, target: [0.025, 0, 0], fov: 34, parent: ladder }
@@ -159,7 +159,7 @@ presets:
       body: |-
         Before the request can go, the laptop and the server open a TCP connection with three packets: SYN from the laptop, SYN-ACK from the server, ACK from the laptop. The request follows right behind the ACK, and the answer comes back.
 
-        Time runs down the diagram. The arrows slope because each packet is on its way for some time: about 21 ms from Vilnius to CERN, as measured on 23 December 2026. The handshake costs one round trip, 42 ms, before the request can leave.
+        Time runs down the diagram. The arrows slope because each packet is on its way for some time: about 21 ms each way between Vilnius and CERN, half the round trip measured on 23 December 2026. The handshake costs one round trip, 42 ms, before the request can leave.
       facts:
         - { label: "Round trip, Vilnius to CERN", value: "41.9 ms (mean of 10 pings)" }
         - { label: "Handshake", value: "3 packets, 1 round trip" }
@@ -226,9 +226,9 @@ presets:
         In this glass a pulse travels at about 204 000 km a second, two thirds of its speed in vacuum: 4.9 microseconds a kilometre. Along the 1645 km straight line from Vilnius to CERN that would be 8.1 ms. The light fades by at most 0.2 dB a kilometre: after 100 km about 1 per cent is left, so long links need amplifiers.
       facts:
         - { label: "Core / cladding / coating", value: "8.2 / 125 / 242 µm" }
-        - { label: "Group index at 1550 nm", value: "1.4679" }
+        - { label: "Group index", value: "1.4679 at 1550 nm" }
         - { label: "Light in the fibre", value: "4.9 µs a km" }
-        - { label: "Loss at 1550 nm", value: "at most 0.20 dB a km" }
+        - { label: "Loss", value: "at most 0.20 dB a km at 1550 nm" }
       show: [fibre]
       play: [fibre_light]
       labels:
@@ -245,7 +245,7 @@ presets:
       body: |-
         At CERN the request reaches the machine behind info.cern.ch. The server program reads the first line, GET /hypertext/WWW/TheProject.html, finds that file and sends back a status line, HTTP/1.1 200 OK, a few lines saying what follows and how long it is, and then the file: 2217 bytes of HTML, the page's text with the addresses of its links.
 
-        The server gives 3 December 1992 as the date the file last changed. The rack and its servers are this model's; the real machine is not drawn from life.
+        The server gives 3 December 1992 as the date the file last changed. The rack and its servers are this model's; CERN's machine is not drawn from life.
       facts:
         - { label: "Status", value: "200 OK" }
         - { label: "The page", value: "2217 bytes of HTML" }
@@ -266,11 +266,11 @@ presets:
       body: |-
         The browser reads the HTML and draws the page. The first page is a single file of text and links. A page of today names many other files in its HTML: style sheets for its look, scripts, images, fonts. The browser fetches each of them, several at a time, and builds the page from them.
 
-        In July 2025 the median page on a phone needed 72 requests, according to the HTTP Archive. The median home page weighed about 2.6 MB, a thousand times the first page. The file names and the mix of kinds here are examples.
+        In July 2025 the median page on a phone needed 72 requests, according to the HTTP Archive. The median home page on a phone weighed about 2.6 MB, more than a thousand times the first page. The file names and the mix of kinds here are examples.
       facts:
         - { label: "First page", value: "1 file, 2217 bytes" }
         - { label: "Median page on a phone, 2025", value: "72 requests" }
-        - { label: "Median home page, 2025", value: "about 2.6 MB" }
+        - { label: "Median home page on a phone", value: "about 2.6 MB (2025)" }
       show: [files]
       play: [fetch]
       labels:
@@ -284,11 +284,11 @@ presets:
       title: "How long it took"
       # facts.md: 32, 33, 34, 35
       body: |-
-        From a home in Vilnius on 23 December 2026, the page took 84 ms from start to last byte. The name took 3 ms, as the resolver already had it. Then came two round trips, one for the handshake and one for the request and the answer.
+        From a home in Vilnius on 23 December 2026, the page took about 85 ms from request to last byte. The name took 3 ms, as the resolver already had it. Then came two round trips of about 41 ms: the handshake, then the request and the answer.
 
-        Light in a straight fibre would make the round trip in 16 ms; the measured one took 42 ms. Cables do not follow the shortest line, and routers, queues and the home's own connection add time. Large studies found the quickest pings about three times slower than light in vacuum along a straight line; ours was 3.8 times.
+        Light in a straight fibre would make the round trip in 16 ms. Cables do not follow the shortest line, and routers, queues and the home's connection add time. A large study found the fastest pings from home connections typically took about four times as long as light in vacuum along the straight line; ours took 3.8 times.
       facts:
-        - { label: "Click to page", value: "84 ms" }
+        - { label: "Request to last byte", value: "84 ms (fastest of 3)" }
         - { label: "Round trip, measured", value: "41.9 ms" }
         - { label: "Round trip, light in straight fibre", value: "16.1 ms" }
       show: [ladder, lad_tcp, lad_http, lad_times]
@@ -304,12 +304,12 @@ presets:
       title: "https: the same request, encrypted"
       # facts.md: 36, 37, 38
       body: |-
-        With http, as on this page, any router on the way could read the request. With https, browser and server first agree on a key: each sends a public share, and from the two shares both compute the same secret, which never crosses the network. The server proves who it is with a certificate signed by an authority the browser trusts. Then the request and the page travel encrypted and protected against changes.
+        With http, as in the steps before, any router on the way could read the request. With https, browser and server first agree on a key: each sends a public share, and from the two shares both compute the same secret, which never crosses the network. The server sends a certificate, signed by an authority the browser trusts, that ties its name to a key, and signs the handshake with that key. Then the request and the page travel encrypted.
 
-        The addresses stay readable, because routers need them. TLS 1.3, the current version, does this in one round trip.
+        Routers still see the addresses, and usually the site's name. TLS 1.3 adds one round trip, so the page comes after about three instead of two.
       facts:
-        - { label: "Protocol", value: "TLS 1.3, RFC 8446 (2018)" }
-        - { label: "Still visible", value: "addresses, sizes, timing" }
+        - { label: "Protocol", value: "TLS 1.3, RFC 9846 (2026)" }
+        - { label: "Still visible", value: "addresses, usually the site's name, sizes, timing" }
       show: [tls]
       labels:
         - { anchor: tls_plain, text: "Readable on the way" }
@@ -327,12 +327,12 @@ presets:
         The Web is one use of the internet: pages on many computers, joined by links. In Berners-Lee's words, "On the Net, the connections are cables between computers; on the Web, connections are hypertext links."
       facts:
         - { label: "ARPANET", value: "1969" }
-        - { label: "TCP/IP everywhere", value: "1 January 1983" }
+        - { label: "ARPANET switches to TCP/IP", value: "1 January 1983" }
         - { label: "First web server", value: "end of 1990" }
       show: [layers, lay_web]
       play: [traffic]
       labels:
-        - { anchor: lay_net, text: "The internet: cables and routers" }
+        - { anchor: lay_net, text: "The internet" }
         - { anchor: lay_traffic, text: "Packets of many kinds" }
         - { anchor: lay_web, text: "The Web: pages" }
         - { anchor: lay_link, text: "Link" }
@@ -343,16 +343,16 @@ presets:
       title: "A proposal at CERN, 1989"
       # facts.md: 43, 44, 45, 46, 47
       body: |-
-        In March 1989 Tim Berners-Lee, working at CERN, wrote "Information Management: A Proposal". It asks how CERN can keep track of information about large projects that keep changing, and proposes linked documents spread over many computers. His group leader, Mike Sendall, wrote on the cover: "Vague but exciting...".
+        In March 1989 Tim Berners-Lee, working at CERN, wrote "Information Management: A Proposal". It asks how CERN can keep track of information about large projects that keep changing, and proposes linked documents spread over many computers. His boss, Mike Sendall, wrote on the cover: "Vague but exciting...".
 
-        By the end of 1990 the first web server and the first browser, which was also an editor, ran on Berners-Lee's NeXT computer, a black cube 30 cm on a side. A label on it read "This machine is a server. DO NOT POWER IT DOWN!!".
+        In November 1990 he and Robert Cailliau put a formal proposal to CERN's management. By the end of 1990 the first web server and the first browser, which was also an editor, ran on Berners-Lee's NeXT computer, a black cube 30 cm on a side. A label on it read "This machine is a server. DO NOT POWER IT DOWN!!".
       facts:
         - { label: "Proposal", value: "March 1989" }
-        - { label: "With Robert Cailliau", value: "November 1990" }
+        - { label: "Formal proposal, with R. Cailliau", value: "November 1990" }
         - { label: "First server and browser", value: "end of 1990" }
       show: [next, next_case]
       labels:
-        - { anchor: next_case, text: "NeXT computer" }
+        - { anchor: next_case, text: "The first web server" }
         - { anchor: next_sticker, text: "The label" }
         - { anchor: next_doc, text: "The proposal" }
         - { anchor: next_note, text: "Sendall's note" }
@@ -363,9 +363,9 @@ presets:
       title: "Given to everyone, 1993"
       # facts.md: 48, 49, 50, 51
       body: |-
-        The first website, info.cern.ch, ran on that NeXT. On 30 April 1993 CERN put the Web's software, a browser, a server and a library of code, into the public domain: "permission is granted for anyone to use, duplicate, modify and redistribute it." From 1994 CERN kept the copyright of new versions and released them under an open licence. That year Berners-Lee moved to MIT and founded the World Wide Web Consortium.
+        The first website, info.cern.ch, ran on that NeXT. On 30 April 1993 CERN put the Web's software into the public domain: "permission is granted for anyone to use, duplicate, modify and redistribute it." From 1994 CERN kept the copyright of new versions and released them under an open licence. That year Berners-Lee moved to MIT and founded the World Wide Web Consortium.
 
-        Since then, any computer on the internet can serve pages, and any page can link to any other by its address.
+        In 1994, CERN counts, the Web had 10 000 servers and 10 million users.
       facts:
         - { label: "Public domain", value: "30 April 1993" }
         - { label: "Signed by", value: "W. Hoogland and H. Weber" }
@@ -378,14 +378,14 @@ presets:
 budget:
   parts: 1
   motions: 0
-  triangles: 1
-  bytes: 1
-  nodes: 1
-  meshNodes: 1
+  triangles: 48734
+  bytes: 798296
+  nodes: 586
+  meshNodes: 403
   instances: 0
-  textures: 1
-  trianglesPerStep: [0, 1]
-  notes: "to be set from the first build"
+  textures: 56
+  trianglesPerStep: [290, 14472]
+  notes: "Plain meshes and 56 PNG textures (the screens, the documents, the cards and plates of text, drawn with lib/font.mjs); no instancing, no grains. The cable's fibres and tubes are the most (14 472 triangles in the-cable)."
 
 visual:
   kind: scienced
@@ -399,7 +399,11 @@ visual:
       zlib: "Node's zlib, for the PNG textures (lib/png.mjs, level 9)"
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the NeXT computer's case), compiled by Scienced, then world.mjs (the laptop, the address, the name lookup, a packet, the time diagram, the routers, the cable, the fibre, the server, the files, encryption, the internet and the Web, the NeXT's ribs, sticker and the proposal, the 1993 statement), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
   build:
-    outputs: {}
+    outputs:
+      how-the-web-works-1.0.0.explainer.json: { sha256: "17fb87d9edf5aa5c7a7c63bbaf579dde9913f61c21666e27025669bad3d274a0", size: 27056 }
+      how-the-web-works-1.0.0.glb: { sha256: "14ee4a8dc4ae0c85f1f47c7b6d7a00ebe012cf45ebd92bf912567d981849a1f8", size: 798296 }
+      how-the-web-works-1.0.0.stats.json: { sha256: "d1b2ef821420a6232a4dee8839a0f6326b5a0d6f792e304d834f82085d13412f", size: 1188 }
   scienced:
     slug: how-the-web-works
+    status: "built, not published. A preview for the owner (23 Dec 2026); publishing is Home's."
   goldens: [a-link, the-name, packets, the-fibre, how-long, cern-1989]

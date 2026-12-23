@@ -1,0 +1,135 @@
+{
+  "unit": "how-the-web-works",
+  "version": "1.0.0",
+  "at": "2026-12-23T03:38:51.907Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 48734 triangles (budget 48734), 798296 bytes (budget 798296), 586 nodes (budget 586), 403 meshNodes (budget 403), 0 instances (budget 0), 56 textures (budget 56), 15 steps, 25 toggles; the build is the pinned bytes",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 48734,
+          "bytes": 798296,
+          "nodes": 586,
+          "meshNodes": 403,
+          "instances": 0,
+          "textures": 56,
+          "steps": 15,
+          "toggles": 25
+        },
+        "budget": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 48734,
+          "bytes": 798296,
+          "nodes": 586,
+          "meshNodes": 403,
+          "instances": 0,
+          "textures": 56,
+          "trianglesPerStep": [
+            290,
+            14472
+          ],
+          "notes": "Plain meshes and 56 PNG textures (the screens, the documents, the cards and plates of text, drawn with lib/font.mjs); no instancing, no grains. The cable's fibres and tubes are the most (14 472 triangles in the-cable)."
+        },
+        "pins": "same",
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "6 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "how-the-web-works/a-link.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "how-the-web-works/cern-1989.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "how-the-web-works/how-long.png: mean |Δluma| 0.04, 0.04 % of pixels off by > 24   ok",
+          "how-the-web-works/packets.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "how-the-web-works/the-fibre.png: mean |Δluma| 0.01, 0.00 % of pixels off by > 24   ok",
+          "how-the-web-works/the-name.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "warn",
+      "summary": "0 error(s), 2 warning(s)",
+      "details": {
+        "findings": [
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "cern-1989",
+            "message": "golden cern-1989: 22.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "packets",
+            "message": "golden packets: 13.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "lint glare: golden cern-1989: 22.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+      "lint glare: golden packets: 13.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/how-the-web-works/CHANGELOG.md, packages/visuals/how-the-web-works/facts.md, packages/visuals/how-the-web-works/scene.json, packages/visuals/how-the-web-works/scene.lock.json, packages/visuals/how-the-web-works/scene.yaml, packages/visuals/how-the-web-works/visual.json): this run judged them, not bd6f6175f866"
+    ]
+  },
+  "git": {
+    "head": "bd6f6175f8660f468d63ce09edb84e42f4605ab5",
+    "base": null,
+    "dirty": [
+      "packages/visuals/how-the-web-works/CHANGELOG.md",
+      "packages/visuals/how-the-web-works/facts.md",
+      "packages/visuals/how-the-web-works/scene.json",
+      "packages/visuals/how-the-web-works/scene.lock.json",
+      "packages/visuals/how-the-web-works/scene.yaml",
+      "packages/visuals/how-the-web-works/visual.json"
+    ]
+  },
+  "render": true,
+  "file": "gate.json"
+}

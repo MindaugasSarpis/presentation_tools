@@ -1,0 +1,1038 @@
+{
+  "id": "how-the-web-works",
+  "version": "1.0.0",
+  "kind": "scienced",
+  "spec": "scene.yaml",
+  "source": "3750bc5a6f21535c56b0106d207e507c372b5abcd2b1c8b87a6573a125b94c28",
+  "title": "How the Web works: a Scienced explainer (15 steps), from a click on a link to the page on the screen (address, name lookup, packets, handshake, routers, cable, fibre, server, files, time, encryption), the internet and the Web, and CERN 1989-1993, in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The first page's text is CERN's (info.cern.ch, as served today); the facts are from the pages in the manifest's sources (facts.md quotes them).",
+  "credit": "None needed: an original model",
+  "inputs": [],
+  "bake": {
+    "cmd": [
+      "node",
+      "{dir}/../lib/engine/targets/scienced.mjs",
+      "{dir}",
+      "{outdir}"
+    ],
+    "outputs": {
+      "explainer.json": "how-the-web-works-{version}.explainer.json",
+      "scene.glb": "how-the-web-works-{version}.glb",
+      "stats.json": "how-the-web-works-{version}.stats.json"
+    },
+    "tools": {
+      "node": "24 (V8 13.6): the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)",
+      "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft's one part), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)",
+      "meshoptimizer": "0.25.0 (packages/visuals)",
+      "zlib": "Node's zlib, for the PNG textures (lib/png.mjs, level 9)"
+    },
+    "note": "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the NeXT computer's case), compiled by Scienced, then world.mjs (the laptop, the address, the name lookup, a packet, the time diagram, the routers, the cable, the fibre, the server, the files, encryption, the internet and the Web, the NeXT's ribs, sticker and the proposal, the 1993 statement), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
+  },
+  "data": {},
+  "build": {
+    "outputs": {
+      "how-the-web-works-1.0.0.explainer.json": {
+        "sha256": "17fb87d9edf5aa5c7a7c63bbaf579dde9913f61c21666e27025669bad3d274a0",
+        "size": 27056
+      },
+      "how-the-web-works-1.0.0.glb": {
+        "sha256": "14ee4a8dc4ae0c85f1f47c7b6d7a00ebe012cf45ebd92bf912567d981849a1f8",
+        "size": 798296
+      },
+      "how-the-web-works-1.0.0.stats.json": {
+        "sha256": "d1b2ef821420a6232a4dee8839a0f6326b5a0d6f792e304d834f82085d13412f",
+        "size": 1188
+      }
+    }
+  },
+  "scienced": {
+    "slug": "how-the-web-works",
+    "status": "built, not published. A preview for the owner (23 Dec 2026); publishing is Home's."
+  },
+  "presets": {
+    "a-link": {
+      "note": "a laptop, a page with a link, the pointer clicks it",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            0.006,
+            0
+          ],
+          "az": -9,
+          "el": -5,
+          "d": 0.46
+        },
+        "target": [
+          0,
+          0.006,
+          0
+        ],
+        "fov": 34,
+        "parent": "lap_screen"
+      },
+      "text": {
+        "title": "A click on a link",
+        "body": "A web page is a file kept on a computer somewhere else. The page on this laptop's screen has a link: blue, underlined text that stands for an address. Clicking it tells the browser to fetch the page at that address and show it in place of this one.\n\nThe address here, info.cern.ch/hypertext/WWW/TheProject.html, is the address of the first web page. CERN still serves it, as a copy from 1992. The next steps follow this one click until that page is on the screen. The page with the link is an example made for this model.",
+        "facts": [
+          {
+            "label": "Address",
+            "value": "http://info.cern.ch/hypertext/WWW/TheProject.html"
+          },
+          {
+            "label": "Served by",
+            "value": "CERN, Geneva"
+          }
+        ],
+        "show": [
+          "laptop",
+          "screen_a",
+          "screen_c",
+          "pointer",
+          "link_lit"
+        ],
+        "play": [
+          "click"
+        ],
+        "labels": [
+          {
+            "anchor": "link",
+            "text": "Link"
+          },
+          {
+            "anchor": "address",
+            "text": "Address of this page"
+          }
+        ]
+      }
+    },
+    "the-address": {
+      "note": "the address taken apart into scheme, host and path",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            0.017,
+            0.03
+          ],
+          "az": -5,
+          "el": -3,
+          "d": 0.39
+        },
+        "target": [
+          0,
+          0.017,
+          0.03
+        ],
+        "fov": 34,
+        "parent": "lap_screen"
+      },
+      "text": {
+        "title": "An address in three parts",
+        "body": "The address, a URL, has three parts. \"http\" is the scheme: the rules the browser will use to ask for the page, here the HyperText Transfer Protocol. \"info.cern.ch\" is the host, the name of the computer that holds the page. \"/hypertext/WWW/TheProject.html\" is the path: which file on that computer.\n\nTim Berners-Lee defined these addresses at CERN by the end of 1990, together with HTML, the language pages are written in, and HTTP. The grammar of a URL is now set out in RFC 3986.",
+        "facts": [
+          {
+            "label": "Scheme",
+            "value": "http"
+          },
+          {
+            "label": "Host",
+            "value": "info.cern.ch"
+          },
+          {
+            "label": "Path",
+            "value": "/hypertext/WWW/TheProject.html"
+          },
+          {
+            "label": "Standard",
+            "value": "RFC 3986 (2005)"
+          }
+        ],
+        "show": [
+          "laptop",
+          "screen_c",
+          "url"
+        ],
+        "play": [
+          "url_split"
+        ],
+        "labels": [
+          {
+            "anchor": "url_scheme",
+            "text": "Scheme"
+          },
+          {
+            "anchor": "url_host",
+            "text": "Host"
+          },
+          {
+            "anchor": "url_path",
+            "text": "Path"
+          }
+        ]
+      }
+    },
+    "the-name": {
+      "note": "the resolver asks the root, ch and cern.ch; the address comes back",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            -0.075,
+            0
+          ],
+          "az": -6,
+          "el": 8,
+          "d": 1.66
+        },
+        "target": [
+          0,
+          -0.075,
+          0
+        ],
+        "fov": 34,
+        "parent": "dns"
+      },
+      "text": {
+        "title": "The name becomes a number",
+        "body": "On the internet, computers are found by number, not by name. The browser hands the name info.cern.ch to a resolver, a program run by the home network or the internet provider. If it has no answer stored, it asks a root server, which points it to the servers for ch. Those point it to the servers for cern.ch, which give the number: 188.184.67.127.\n\nThe answer says how long it may be kept, here 15 minutes, so the next lookup is quick. This system, the Domain Name System, was first described in 1983; its present rules date from 1987.",
+        "facts": [
+          {
+            "label": "IPv4 address",
+            "value": "188.184.67.127"
+          },
+          {
+            "label": "IPv6 address",
+            "value": "2001:1458:201:a4::100:1a0"
+          },
+          {
+            "label": "Answer kept for",
+            "value": "900 s"
+          }
+        ],
+        "show": [
+          "dns"
+        ],
+        "play": [
+          "dns_lookup"
+        ],
+        "labels": [
+          {
+            "anchor": "dns_lap",
+            "text": "Laptop"
+          },
+          {
+            "anchor": "resolver",
+            "text": "Resolver"
+          },
+          {
+            "anchor": "ns_root",
+            "text": "Root server"
+          },
+          {
+            "anchor": "ns_ch",
+            "text": "Server for ch"
+          },
+          {
+            "anchor": "ns_cern",
+            "text": "Server for cern.ch"
+          },
+          {
+            "anchor": "dns_answer",
+            "text": "The address"
+          }
+        ]
+      }
+    },
+    "packets": {
+      "note": "the request packet taken apart; the two packets of the answer",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            -0.01,
+            -0.105,
+            0
+          ],
+          "az": -4,
+          "el": 5,
+          "d": 1.32
+        },
+        "target": [
+          -0.01,
+          -0.105,
+          0
+        ],
+        "fov": 34,
+        "parent": "packet"
+      },
+      "text": {
+        "title": "The request in a packet",
+        "body": "The internet carries data in packets, each with a header at the front. The IP header holds the address the packet comes from, the address it goes to, and a time to live that each router lowers by one, so a packet that cannot be delivered is dropped and does not circle for ever. The TCP header numbers the bytes, so the far end can put them in order and ask for any that went missing.\n\nThe request fits in one packet. The answer, 2450 bytes, needs two: on Ethernet a packet holds at most 1500 bytes. 192.0.2.10 is an address reserved for examples, drawn in place of the laptop's.",
+        "facts": [
+          {
+            "label": "IPv4 address",
+            "value": "32 bits"
+          },
+          {
+            "label": "Time to live",
+            "value": "lowered by 1 at each router"
+          },
+          {
+            "label": "Largest packet on Ethernet",
+            "value": "1500 bytes"
+          }
+        ],
+        "show": [
+          "packet"
+        ],
+        "play": [
+          "packet_open"
+        ],
+        "labels": [
+          {
+            "anchor": "pkt_ip",
+            "text": "IP header"
+          },
+          {
+            "anchor": "pkt_tcp",
+            "text": "TCP header"
+          },
+          {
+            "anchor": "pkt_body",
+            "text": "The request"
+          },
+          {
+            "anchor": "pkt_answer",
+            "text": "Answer: two packets"
+          }
+        ]
+      }
+    },
+    "a-connection": {
+      "note": "the time diagram: SYN, SYN-ACK, ACK, then the request and the answer",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0.025,
+            0,
+            0
+          ],
+          "az": -4,
+          "el": 2,
+          "d": 2.45
+        },
+        "target": [
+          0.025,
+          0,
+          0
+        ],
+        "fov": 34,
+        "parent": "ladder"
+      },
+      "text": {
+        "title": "A handshake before the request",
+        "body": "Before the request can go, the laptop and the server open a TCP connection with three packets: SYN from the laptop, SYN-ACK from the server, ACK from the laptop. The request follows right behind the ACK, and the answer comes back.\n\nTime runs down the diagram. The arrows slope because each packet is on its way for some time: about 21 ms each way between Vilnius and CERN, half the round trip measured on 23 December 2026. The handshake costs one round trip, 42 ms, before the request can leave.",
+        "facts": [
+          {
+            "label": "Round trip, Vilnius to CERN",
+            "value": "41.9 ms (mean of 10 pings)"
+          },
+          {
+            "label": "Handshake",
+            "value": "3 packets, 1 round trip"
+          },
+          {
+            "label": "TCP",
+            "value": "RFC 793 (1981), RFC 9293 (2022)"
+          }
+        ],
+        "show": [
+          "ladder",
+          "lad_tcp",
+          "lad_http",
+          "lad_names"
+        ],
+        "play": [
+          "handshake"
+        ],
+        "labels": [
+          {
+            "anchor": "lad_l",
+            "text": "Laptop in Vilnius"
+          },
+          {
+            "anchor": "lad_r",
+            "text": "Server at CERN"
+          },
+          {
+            "anchor": "lad_syn",
+            "text": "Handshake"
+          },
+          {
+            "anchor": "lad_get",
+            "text": "Request and answer"
+          }
+        ]
+      }
+    },
+    "routers": {
+      "note": "the routers that answered a trace, in a row, a packet going along them",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            0,
+            0.08
+          ],
+          "az": -4,
+          "el": 42,
+          "d": 2.72
+        },
+        "target": [
+          0,
+          0,
+          0.08
+        ],
+        "fov": 34,
+        "parent": "route"
+      },
+      "text": {
+        "title": "From router to router",
+        "body": "No single cable runs from Vilnius to CERN. A packet goes from network to network, and at each junction a router reads the destination address and sends the packet on along the link that leads closer to it.\n\nA trace from a home in Vilnius on 23 December 2026 got answers from 13 routers, the home's own router among them. The last two belong to CERN. Routers inside CERN's network did not answer. They are drawn in a row: the spacing in the picture is not their distance apart.",
+        "facts": [
+          {
+            "label": "Routers that answered",
+            "value": "13"
+          },
+          {
+            "label": "The last two",
+            "value": "CERN's (192.65.184.0/24)"
+          },
+          {
+            "label": "Vilnius to CERN, straight line",
+            "value": "1645 km"
+          }
+        ],
+        "show": [
+          "route"
+        ],
+        "play": [
+          "hops"
+        ],
+        "labels": [
+          {
+            "anchor": "rt_lap",
+            "text": "Laptop"
+          },
+          {
+            "anchor": "rt_home",
+            "text": "Home router"
+          },
+          {
+            "anchor": "rt_mid",
+            "text": "Router"
+          },
+          {
+            "anchor": "rt_last",
+            "text": "CERN's router"
+          },
+          {
+            "anchor": "rt_cern",
+            "text": "Server at CERN"
+          }
+        ]
+      }
+    },
+    "the-cable": {
+      "note": "a loose-tube fibre cable cut open, 20 times life size",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0.25,
+            0.03,
+            0
+          ],
+          "az": -32,
+          "el": 16,
+          "d": 1.55
+        },
+        "target": [
+          0.25,
+          0.03,
+          0
+        ],
+        "fov": 34,
+        "parent": "cable"
+      },
+      "text": {
+        "title": "Inside a fibre-optic cable",
+        "body": "Between cities, the links are mostly optical fibres in cables like this one, cut open here at 20 times life size. Under a black polyethylene jacket, six plastic tubes 2.5 mm across are wound round a rod of glass-reinforced plastic, which takes the pull when the cable is laid. Each tube holds up to twelve fibres lying loose, so the glass is not strained when the cable stretches or bends.\n\nTubes and fibres are coloured in a fixed order, blue, orange, green, brown and so on, so that the ends can be matched. The cable's size is this model's.",
+        "facts": [
+          {
+            "label": "Fibres a tube",
+            "value": "up to 12"
+          },
+          {
+            "label": "Tube",
+            "value": "2.5 mm across"
+          },
+          {
+            "label": "Colours",
+            "value": "TIA-598 order"
+          }
+        ],
+        "show": [
+          "cable"
+        ],
+        "play": [
+          "cable_light"
+        ],
+        "labels": [
+          {
+            "anchor": "cab_jacket",
+            "text": "Polyethylene jacket"
+          },
+          {
+            "anchor": "cab_tube",
+            "text": "Tube"
+          },
+          {
+            "anchor": "cab_member",
+            "text": "Central rod"
+          },
+          {
+            "anchor": "cab_fibres",
+            "text": "Fibres"
+          }
+        ]
+      }
+    },
+    "the-fibre": {
+      "note": "one fibre at 1000 times life size, pulses of light in its core",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0.15,
+            0,
+            0
+          ],
+          "az": -30,
+          "el": 14,
+          "d": 1.3
+        },
+        "target": [
+          0.15,
+          0,
+          0
+        ],
+        "fov": 34,
+        "parent": "fibre"
+      },
+      "text": {
+        "title": "Light in glass",
+        "body": "One fibre, at 1000 times life size. The light travels in a glass core 8.2 micrometres across, inside glass cladding 125 micrometres across, under a plastic coating. The core's glass has a slightly higher refractive index, which keeps the light in and near the core.\n\nIn this glass a pulse travels at about 204 000 km a second, two thirds of its speed in vacuum: 4.9 microseconds a kilometre. Along the 1645 km straight line from Vilnius to CERN that would be 8.1 ms. The light fades by at most 0.2 dB a kilometre: after 100 km about 1 per cent is left, so long links need amplifiers.",
+        "facts": [
+          {
+            "label": "Core / cladding / coating",
+            "value": "8.2 / 125 / 242 µm"
+          },
+          {
+            "label": "Group index",
+            "value": "1.4679 at 1550 nm"
+          },
+          {
+            "label": "Light in the fibre",
+            "value": "4.9 µs a km"
+          },
+          {
+            "label": "Loss",
+            "value": "at most 0.20 dB a km at 1550 nm"
+          }
+        ],
+        "show": [
+          "fibre"
+        ],
+        "play": [
+          "fibre_light"
+        ],
+        "labels": [
+          {
+            "anchor": "fib_core",
+            "text": "Core"
+          },
+          {
+            "anchor": "fib_cladding",
+            "text": "Cladding"
+          },
+          {
+            "anchor": "fib_coating",
+            "text": "Coating"
+          },
+          {
+            "anchor": "fib_pulse",
+            "text": "Pulse of light"
+          }
+        ]
+      }
+    },
+    "the-server": {
+      "note": "a rack of servers, one answering: the request in, the header and the page out",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0.52,
+            0.97,
+            0
+          ],
+          "az": -16,
+          "el": 3,
+          "d": 1.9
+        },
+        "target": [
+          0.52,
+          0.97,
+          0
+        ],
+        "fov": 34,
+        "parent": "server"
+      },
+      "text": {
+        "title": "The server answers",
+        "body": "At CERN the request reaches the machine behind info.cern.ch. The server program reads the first line, GET /hypertext/WWW/TheProject.html, finds that file and sends back a status line, HTTP/1.1 200 OK, a few lines saying what follows and how long it is, and then the file: 2217 bytes of HTML, the page's text with the addresses of its links.\n\nThe server gives 3 December 1992 as the date the file last changed. The rack and its servers are this model's; CERN's machine is not drawn from life.",
+        "facts": [
+          {
+            "label": "Status",
+            "value": "200 OK"
+          },
+          {
+            "label": "The page",
+            "value": "2217 bytes of HTML"
+          },
+          {
+            "label": "Last changed",
+            "value": "3 December 1992"
+          }
+        ],
+        "show": [
+          "server"
+        ],
+        "play": [
+          "serve"
+        ],
+        "labels": [
+          {
+            "anchor": "srv_req",
+            "text": "The request"
+          },
+          {
+            "anchor": "srv_hero",
+            "text": "Server"
+          },
+          {
+            "anchor": "srv_hdr",
+            "text": "Status and headers"
+          },
+          {
+            "anchor": "srv_page",
+            "text": "The page"
+          }
+        ]
+      }
+    },
+    "the-page": {
+      "note": "the page of 1992, one file; a page of today, many files coming in",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            0.205,
+            0
+          ],
+          "az": -3,
+          "el": 6,
+          "d": 1.3
+        },
+        "target": [
+          0,
+          0.205,
+          0
+        ],
+        "fov": 34,
+        "parent": "files"
+      },
+      "text": {
+        "title": "A page made of many files",
+        "body": "The browser reads the HTML and draws the page. The first page is a single file of text and links. A page of today names many other files in its HTML: style sheets for its look, scripts, images, fonts. The browser fetches each of them, several at a time, and builds the page from them.\n\nIn July 2025 the median page on a phone needed 72 requests, according to the HTTP Archive. The median home page on a phone weighed about 2.6 MB, more than a thousand times the first page. The file names and the mix of kinds here are examples.",
+        "facts": [
+          {
+            "label": "First page",
+            "value": "1 file, 2217 bytes"
+          },
+          {
+            "label": "Median page on a phone, 2025",
+            "value": "72 requests"
+          },
+          {
+            "label": "Median home page on a phone",
+            "value": "about 2.6 MB (2025)"
+          }
+        ],
+        "show": [
+          "files"
+        ],
+        "play": [
+          "fetch"
+        ],
+        "labels": [
+          {
+            "anchor": "files_old",
+            "text": "The first page"
+          },
+          {
+            "anchor": "files_new",
+            "text": "A page of today"
+          },
+          {
+            "anchor": "files_cards",
+            "text": "Files it names"
+          }
+        ]
+      }
+    },
+    "how-long": {
+      "note": "the time diagram with its times, and light in a straight fibre beside it",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "az": -4,
+          "el": 2,
+          "d": 2.45
+        },
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34,
+        "parent": "ladder"
+      },
+      "text": {
+        "title": "How long it took",
+        "body": "From a home in Vilnius on 23 December 2026, the page took about 85 ms from request to last byte. The name took 3 ms, as the resolver already had it. Then came two round trips of about 41 ms: the handshake, then the request and the answer.\n\nLight in a straight fibre would make the round trip in 16 ms. Cables do not follow the shortest line, and routers, queues and the home's connection add time. A large study found the fastest pings from home connections typically took about four times as long as light in vacuum along the straight line; ours took 3.8 times.",
+        "facts": [
+          {
+            "label": "Request to last byte",
+            "value": "84 ms (fastest of 3)"
+          },
+          {
+            "label": "Round trip, measured",
+            "value": "41.9 ms"
+          },
+          {
+            "label": "Round trip, light in straight fibre",
+            "value": "16.1 ms"
+          }
+        ],
+        "show": [
+          "ladder",
+          "lad_tcp",
+          "lad_http",
+          "lad_times"
+        ],
+        "play": [
+          "handshake"
+        ],
+        "labels": [
+          {
+            "anchor": "lad_light",
+            "text": "Light, straight fibre"
+          },
+          {
+            "anchor": "lad_rtt",
+            "text": "One round trip"
+          },
+          {
+            "anchor": "lad_end",
+            "text": "Page complete"
+          }
+        ]
+      }
+    },
+    "encryption": {
+      "note": "the same request as plain text and encrypted; the addresses readable in both",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            -0.045,
+            0.125,
+            0
+          ],
+          "az": -5,
+          "el": 5,
+          "d": 1.62
+        },
+        "target": [
+          -0.045,
+          0.125,
+          0
+        ],
+        "fov": 34,
+        "parent": "tls"
+      },
+      "text": {
+        "title": "https: the same request, encrypted",
+        "body": "With http, as in the steps before, any router on the way could read the request. With https, browser and server first agree on a key: each sends a public share, and from the two shares both compute the same secret, which never crosses the network. The server sends a certificate, signed by an authority the browser trusts, that ties its name to a key, and signs the handshake with that key. Then the request and the page travel encrypted.\n\nRouters still see the addresses, and usually the site's name. TLS 1.3 adds one round trip, so the page comes after about three instead of two.",
+        "facts": [
+          {
+            "label": "Protocol",
+            "value": "TLS 1.3, RFC 9846 (2026)"
+          },
+          {
+            "label": "Still visible",
+            "value": "addresses, usually the site's name, sizes, timing"
+          }
+        ],
+        "show": [
+          "tls"
+        ],
+        "labels": [
+          {
+            "anchor": "tls_plain",
+            "text": "Readable on the way"
+          },
+          {
+            "anchor": "tls_body",
+            "text": "Encrypted"
+          },
+          {
+            "anchor": "tls_addr",
+            "text": "Addresses stay readable"
+          }
+        ]
+      }
+    },
+    "internet-and-web": {
+      "note": "below, routers and cables with packets of all kinds; above, pages joined by links",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            -0.13,
+            0.43,
+            0
+          ],
+          "az": -14,
+          "el": 18,
+          "d": 3
+        },
+        "target": [
+          -0.13,
+          0.43,
+          0
+        ],
+        "fov": 34,
+        "parent": "layers"
+      },
+      "text": {
+        "title": "The internet and the Web",
+        "body": "The internet and the Web are not the same thing. The internet is the network of networks: cables, routers and the rules for moving packets between addresses. The ARPANET, begun in 1969, switched to these rules, TCP/IP, on 1 January 1983. E-mail and file transfer ran on it long before the Web.\n\nThe Web is one use of the internet: pages on many computers, joined by links. In Berners-Lee's words, \"On the Net, the connections are cables between computers; on the Web, connections are hypertext links.\"",
+        "facts": [
+          {
+            "label": "ARPANET",
+            "value": "1969"
+          },
+          {
+            "label": "ARPANET switches to TCP/IP",
+            "value": "1 January 1983"
+          },
+          {
+            "label": "First web server",
+            "value": "end of 1990"
+          }
+        ],
+        "show": [
+          "layers",
+          "lay_web"
+        ],
+        "play": [
+          "traffic"
+        ],
+        "labels": [
+          {
+            "anchor": "lay_net",
+            "text": "The internet"
+          },
+          {
+            "anchor": "lay_traffic",
+            "text": "Packets of many kinds"
+          },
+          {
+            "anchor": "lay_web",
+            "text": "The Web: pages"
+          },
+          {
+            "anchor": "lay_link",
+            "text": "Link"
+          }
+        ]
+      }
+    },
+    "cern-1989": {
+      "note": "the NeXT computer with its sticker; the proposal of March 1989 with Sendall's note",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            -0.17,
+            0.15,
+            0
+          ],
+          "az": -22,
+          "el": 12,
+          "d": 0.87
+        },
+        "target": [
+          -0.17,
+          0.15,
+          0
+        ],
+        "fov": 34,
+        "parent": "next"
+      },
+      "text": {
+        "title": "A proposal at CERN, 1989",
+        "body": "In March 1989 Tim Berners-Lee, working at CERN, wrote \"Information Management: A Proposal\". It asks how CERN can keep track of information about large projects that keep changing, and proposes linked documents spread over many computers. His boss, Mike Sendall, wrote on the cover: \"Vague but exciting...\".\n\nIn November 1990 he and Robert Cailliau put a formal proposal to CERN's management. By the end of 1990 the first web server and the first browser, which was also an editor, ran on Berners-Lee's NeXT computer, a black cube 30 cm on a side. A label on it read \"This machine is a server. DO NOT POWER IT DOWN!!\".",
+        "facts": [
+          {
+            "label": "Proposal",
+            "value": "March 1989"
+          },
+          {
+            "label": "Formal proposal, with R. Cailliau",
+            "value": "November 1990"
+          },
+          {
+            "label": "First server and browser",
+            "value": "end of 1990"
+          }
+        ],
+        "show": [
+          "next",
+          "next_case"
+        ],
+        "labels": [
+          {
+            "anchor": "next_case",
+            "text": "The first web server"
+          },
+          {
+            "anchor": "next_sticker",
+            "text": "The label"
+          },
+          {
+            "anchor": "next_doc",
+            "text": "The proposal"
+          },
+          {
+            "anchor": "next_note",
+            "text": "Sendall's note"
+          }
+        ]
+      }
+    },
+    "free-to-all": {
+      "note": "CERN's statement of 30 April 1993, many pages joined by links behind it",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": [
+            0,
+            0.2,
+            0.25
+          ],
+          "az": -5,
+          "el": 3,
+          "d": 0.572
+        },
+        "target": [
+          0,
+          0.2,
+          0.25
+        ],
+        "fov": 34,
+        "parent": "freed"
+      },
+      "text": {
+        "title": "Given to everyone, 1993",
+        "body": "The first website, info.cern.ch, ran on that NeXT. On 30 April 1993 CERN put the Web's software into the public domain: \"permission is granted for anyone to use, duplicate, modify and redistribute it.\" From 1994 CERN kept the copyright of new versions and released them under an open licence. That year Berners-Lee moved to MIT and founded the World Wide Web Consortium.\n\nIn 1994, CERN counts, the Web had 10 000 servers and 10 million users.",
+        "facts": [
+          {
+            "label": "Public domain",
+            "value": "30 April 1993"
+          },
+          {
+            "label": "Signed by",
+            "value": "W. Hoogland and H. Weber"
+          },
+          {
+            "label": "W3C founded",
+            "value": "October 1994, MIT"
+          }
+        ],
+        "show": [
+          "freed"
+        ],
+        "labels": [
+          {
+            "anchor": "freed_doc",
+            "text": "CERN's statement"
+          },
+          {
+            "anchor": "freed_web",
+            "text": "Pages and links"
+          }
+        ]
+      }
+    }
+  },
+  "goldens": [
+    "a-link",
+    "the-name",
+    "packets",
+    "the-fibre",
+    "how-long",
+    "cern-1989"
+  ],
+  "budget": {
+    "parts": 1,
+    "motions": 0,
+    "triangles": 48734,
+    "bytes": 798296,
+    "nodes": 586,
+    "meshNodes": 403,
+    "instances": 0,
+    "textures": 56,
+    "trianglesPerStep": [
+      290,
+      14472
+    ],
+    "notes": "Plain meshes and 56 PNG textures (the screens, the documents, the cards and plates of text, drawn with lib/font.mjs); no instancing, no grains. The cable's fibres and tubes are the most (14 472 triangles in the-cable)."
+  },
+  "usedBy": []
+}
