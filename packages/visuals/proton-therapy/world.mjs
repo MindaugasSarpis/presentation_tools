@@ -397,9 +397,17 @@ g.node({ name: 'p_energies', parent: BLOCK });
 const EN = ENERGIES.map(([E, R], i) => { const f = D.bragg(R); band(`e_band${i}`, 'p_energies', -LANE, f, { range: R, x1: Math.min(BL, R + 1.6), fine: peakFine(f) }); return { E, R, f }; });
 const ECYCLE = 2.6, EEND = ECYCLE * EN.length;
 EN.forEach((e, i) => { g.json.nodes[g.id(`e_band${i}`)].scale = [0, 0, 0]; onOff('energies_cycle', `e_band${i}`, [[i * ECYCLE, (i + 1) * ECYCLE]], EEND); });
-// where each of the four stops: a thin mark across the lane, there all the time
-{ const geo = new Geo();
-  EN.forEach((e, i) => { const up = i % 2 === 0 ? 1 : -1; geo.box([e.R, -LANE + up * 0.2, 0], [0.07, 3.4, 0.07], rgba(PALE, 0.5)); });
+// where each of the four stops: a thin mark across the lane, there all the time, drawn on to where its label stands.
+// The labels step down from left to right, each in a row of its own (on a phone a label is a third of the frame wide,
+// and two side by side would print over each other); the fourth has no room on its right, so its mark turns under
+// the lane and its label stands left of it.
+const EROW = [LANE + 3.0, LANE + 0.6, -LANE + 2.7];
+{ const geo = new Geo(), col = rgba(PALE, 0.5), y0 = -LANE - 1.5;
+  EN.forEach((e, i) => {
+    const y1 = i < 3 ? EROW[i] - 0.35 : -LANE + 1.5;
+    geo.box([e.R, (y0 + y1) / 2, 0], [0.07, y1 - y0, 0.07], col);
+    if (i === 3) { geo.box([e.R, y0 - 0.3, 0], [0.07, 0.6, 0.07], col); geo.box([(e.R + 16.5) / 2, y0 - 0.6, 0], [e.R - 16.5, 0.07, 0.07], col); }
+  });
   g.node({ name: 'e_marks', parent: 'p_energies', mesh: mesh('e_marks', geo, M.glow), extras: NOSHADOW });
 }
 
@@ -437,7 +445,7 @@ empty('label_sobp_top', BLOCK, [7.6, -HY - 0.2, 0]);
 empty('label_sobp_entry', BLOCK, [-3.0, 0.9, 0]);
 empty('label_c_peak', BLOCK, [-3.0, LANE + 3.0, 0]);
 empty('label_c_tail', BLOCK, [12.2, LANE + 3.0, 0]);
-EN.forEach((e, i) => empty(`label_e${i}`, BLOCK, [i === 3 ? 19.2 : e.R + 0.25, i % 2 === 0 ? 1.1 : -HY + 0.3, 0]));
+EN.forEach((e, i) => empty(`label_e${i}`, BLOCK, i < 3 ? [e.R + 0.25, EROW[i], 0] : [16.0, -LANE - 1.4, 0]));
 
 // ---- the graph under the block, on the same depth axis: relative dose, 0 to 100 % of each curve's maximum
 const GH = 6.2, GY0 = -HY - 2.5 - GH, GZ = HZ;
