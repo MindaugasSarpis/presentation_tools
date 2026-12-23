@@ -9,7 +9,7 @@
 # which, step by step, and lists the model's own choices. The plots are 1 m for 1 GeV², the arrows 1.6 m for 1 GeV/c.
 spec: 1
 id: dalitz-plot
-version: 1.1.1
+version: 1.1.2
 title: "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb"
 licence: "Original model, code and text (MIT, as this repository). The two LHCb figures in figures/ are from the arXiv versions of PRL 115 (2015) 072001 and PRL 122 (2019) 222001, © CERN on behalf of the LHCb collaboration, CC BY 4.0; credited in their steps and in the sources."
 credit: "LHCb collaboration, Phys. Rev. Lett. 115 (2015) 072001, Fig. 5, and 122 (2019) 222001, Fig. 2 (CC BY 4.0)"
@@ -352,13 +352,13 @@ budget:
   parts: 1
   motions: 0
   triangles: 93870
-  bytes: 745784
+  bytes: 1187024
   nodes: 238
   meshNodes: 84
-  instances: 17000
+  instances: 0
   textures: 2
   trianglesPerStep: [2, 28206]
-  notes: "The plots are unlit flat colours on a card of the stage's black; the momenta are lit rods with a glow of their own. The 17 000 computed decays are instanced hexagons of four triangles (EXT_mesh_gpu_instancing, used, not required); the last step shows three plots with the first half of each sample (22638 triangles; 85 530 in 1.0.0, six plots whole). The axes' numerals are single strokes. The two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model."
+  notes: "The plots are unlit flat colours on a card of the stage's black; the momenta are lit rods with a glow of their own. The 17 000 computed decays are hexagons of four triangles, merged into one mesh a sample (1.1.2; instanced hexagons before, EXT_mesh_gpu_instancing, cost 37–50 ms a frame on the phone proxy's busiest steps against 9–10 ms merged, for the same pixels); the last step shows three plots with the first half of each sample (22638 triangles; 85 530 in 1.0.0, six plots whole). The axes' numerals are single strokes. The two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model."
 
 visual:
   kind: scienced
@@ -373,9 +373,9 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the parent of the two-body decay, a sphere), compiled by Scienced, then world.mjs (the momenta, the plot of Ds+ → K+ K− π+, the plots of D0 → K0S π+ π−, LHCb's two figures), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Every number from lib/kin.mjs and lib/samples.mjs on the PDG 2026 masses of lib/pdg2026.mjs; the samples are seeded. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      dalitz-plot-1.1.1.explainer.json: { sha256: "bc6b00ec26530e17abecd39b29d22307ad47ab65fd280e66d6ff959c309eec66", size: 25550 }
-      dalitz-plot-1.1.1.glb: { sha256: "93fb4cb795198fa2064e9e028c0a8c82a016779fda8c2af3cee7e61a01ae944a", size: 745784 }
-      dalitz-plot-1.1.1.stats.json: { sha256: "6233bc0c80222251b28c60a51b30e3978853f165abc71db49885ead6751dbdf9", size: 1804 }
+      dalitz-plot-1.1.2.explainer.json: { sha256: "bc6b00ec26530e17abecd39b29d22307ad47ab65fd280e66d6ff959c309eec66", size: 25550 }
+      dalitz-plot-1.1.2.glb: { sha256: "0574ae4879df78614d3a787516019bc7cf56540443518e34ae272cba50c01f13", size: 1187024 }
+      dalitz-plot-1.1.2.stats.json: { sha256: "7d9284d9a5745e65fdfcaf6c9d227e6c09c4f794304d7f75375597f602cd93dc", size: 1764 }
   scienced:
     slug: dalitz-plot
     status: "built, not published (23 Dec 2026): a preview for the owner"

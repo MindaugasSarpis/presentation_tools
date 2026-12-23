@@ -178,22 +178,27 @@ const text = (geo, s, x, y, h, col, z, align = 0) => {
   return geo;
 };
 
-// ---------------------------------------------------------------- dots: one small hexagon (four triangles), instanced
-const DOT = new Geo();
-for (let s = 0; s < 6; s++) DOT.vert([Math.cos(s * TAU / 6 + Math.PI / 6), Math.sin(s * TAU / 6 + Math.PI / 6), 0], UP);
-for (let s = 1; s < 5; s++) DOT.I.push(0, s, s + 1);
-const dotMeshes = new Map();
-const dotMesh = (rgb) => {
+// ---------------------------------------------------------------- dots: one small hexagon (four triangles) a decay, merged
+// One mesh a sample, not instancing: on the phone proxy (SwiftShader) instanced dots cost 37–50 ms a frame on the
+// busiest steps and the merged ones 9–10 ms, for the same pixels (1.1.2). One material a colour, so the renderer
+// draws the colours in the same order as before (where two bands overlap, the same one lies on top).
+const HEX = Array.from({ length: 6 }, (_, s) => [Math.cos(s * TAU / 6 + Math.PI / 6), Math.sin(s * TAU / 6 + Math.PI / 6)]);
+const dotMaterials = new Map();
+const dotMaterial = (rgb) => {
   const key = rgb.join(',');
-  if (!dotMeshes.has(key)) { const k = dotMeshes.size; dotMeshes.set(key, g.mesh(`dot_${k}`, [{ geo: DOT.out({ unlit: true }), material: unlit(`dot_${k}`, [...rgb, 1], BOTH) }])); }
-  return dotMeshes.get(key);
+  if (!dotMaterials.has(key)) dotMaterials.set(key, unlit(`dot_${dotMaterials.size}`, [...rgb, 1], BOTH));
+  return dotMaterials.get(key);
 };
-/** Computed decays as dots `r` across (the plot's units, GeV²): one instanced node under a holder that scales the hexagon. */
+/** Computed decays as dots `r` across (the plot's units, GeV²): one merged mesh under a holder that scales the hexagons. */
 const dots = (name, parent, pts, rgb, r, z = 0.004) => {
-  const t = new Float32Array(pts.length * 3);
-  pts.forEach(([x, y], i) => { t[i * 3] = x / r; t[i * 3 + 1] = y / r; t[i * 3 + 2] = z; });
+  const geo = new Geo();
+  pts.forEach(([x, y], i) => {
+    const cx = Math.fround(x / r), cy = Math.fround(y / r), cz = Math.fround(z); // the instanced build's float32 centres
+    for (const [hx, hy] of HEX) geo.vert([cx + hx, cy + hy, cz], UP);
+    for (let s = 1; s < 5; s++) geo.I.push(i * 6, i * 6 + s, i * 6 + s + 1);
+  });
   node(name, parent, { s: [r, r, 1] });
-  node(`${name}_d`, name, { mesh: dotMesh(rgb), extras: NOSHADOW, instances: { translation: t } });
+  node(`${name}_d`, name, { mesh: g.mesh(`dots_${name}`, [{ geo: geo.out({ unlit: true }), material: dotMaterial(rgb) }]), extras: NOSHADOW });
 };
 /** A sample in two nodes: its first half under `parent`, the rest under the node `more` (shown or hidden on its own:
  *  the last step, three plots at once, shows the first halves only). The first half of a seeded sample is the sample

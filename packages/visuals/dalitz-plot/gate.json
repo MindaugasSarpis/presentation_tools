@@ -1,7 +1,7 @@
 {
   "unit": "dalitz-plot",
-  "version": "1.1.1",
-  "at": "2026-12-23T06:13:57.571Z",
+  "version": "1.1.2",
+  "at": "2026-12-23T10:08:05.240Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,17 +24,17 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 25930 triangles (budget 93870), 745784 bytes (budget 745784), 238 nodes (budget 238), 84 meshNodes (budget 84), 17000 instances (budget 17000), 2 textures (budget 2), 14 steps, 24 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 93870 triangles (budget 93870), 1187024 bytes (budget 1187024), 238 nodes (budget 238), 84 meshNodes (budget 84), 0 instances (budget 0), 2 textures (budget 2), 14 steps, 24 toggles; the build is the pinned bytes",
       "details": {
         "route": "bare",
         "used": {
           "parts": 1,
           "motions": 0,
-          "triangles": 25930,
-          "bytes": 745784,
+          "triangles": 93870,
+          "bytes": 1187024,
           "nodes": 238,
           "meshNodes": 84,
-          "instances": 17000,
+          "instances": 0,
           "textures": 2,
           "steps": 14,
           "toggles": 24
@@ -43,16 +43,16 @@
           "parts": 1,
           "motions": 0,
           "triangles": 93870,
-          "bytes": 745784,
+          "bytes": 1187024,
           "nodes": 238,
           "meshNodes": 84,
-          "instances": 17000,
+          "instances": 0,
           "textures": 2,
           "trianglesPerStep": [
             2,
             28206
           ],
-          "notes": "The plots are unlit flat colours on a card of the stage's black; the momenta are lit rods with a glow of their own. The 17 000 computed decays are instanced hexagons of four triangles (EXT_mesh_gpu_instancing, used, not required); the last step shows three plots with the first half of each sample (22638 triangles; 85 530 in 1.0.0, six plots whole). The axes' numerals are single strokes. The two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model."
+          "notes": "The plots are unlit flat colours on a card of the stage's black; the momenta are lit rods with a glow of their own. The 17 000 computed decays are hexagons of four triangles, merged into one mesh a sample (1.1.2; instanced hexagons before, EXT_mesh_gpu_instancing, cost 37–50 ms a frame on the phone proxy's busiest steps against 9–10 ms merged, for the same pixels); the last step shows three plots with the first half of each sample (22638 triangles; 85 530 in 1.0.0, six plots whole). The axes' numerals are single strokes. The two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model."
         },
         "pins": "same",
         "problems": []
@@ -69,7 +69,7 @@
         "lines": [
           "dalitz-plot/flat.png: mean |Δluma| 1.52, 0.73 % of pixels off by > 24   ok",
           "dalitz-plot/lhcb-2019.png: mean |Δluma| 0.52, 0.36 % of pixels off by > 24   ok",
-          "dalitz-plot/one-point.png: mean |Δluma| 0.25, 0.28 % of pixels off by > 24   ok",
+          "dalitz-plot/one-point.png: mean |Δluma| 0.15, 0.20 % of pixels off by > 24   ok",
           "dalitz-plot/phi.png: mean |Δluma| 0.74, 0.37 % of pixels off by > 24   ok",
           "dalitz-plot/spin.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
@@ -107,15 +107,14 @@
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
       "lint glare: golden lhcb-2019: 34.5 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
       "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/dalitz-plot/CHANGELOG.md, packages/visuals/dalitz-plot/facts.md, packages/visuals/dalitz-plot/scene.json, packages/visuals/dalitz-plot/scene.lock.json, packages/visuals/dalitz-plot/scene.yaml, packages/visuals/dalitz-plot/visual.json, packages/visuals/dalitz-plot/world.mjs): this run judged them, not 6e92dbabfe29"
+      "the tree has changes not committed (packages/visuals/dalitz-plot/CHANGELOG.md, packages/visuals/dalitz-plot/scene.json, packages/visuals/dalitz-plot/scene.lock.json, packages/visuals/dalitz-plot/scene.yaml, packages/visuals/dalitz-plot/visual.json, packages/visuals/dalitz-plot/world.mjs): this run judged them, not 49eae3df82dc"
     ]
   },
   "git": {
-    "head": "6e92dbabfe297b54da8526ecc700d4497748664c",
+    "head": "49eae3df82dc7a517434f5555102789e6ec91ddc",
     "base": null,
     "dirty": [
       "packages/visuals/dalitz-plot/CHANGELOG.md",
-      "packages/visuals/dalitz-plot/facts.md",
       "packages/visuals/dalitz-plot/scene.json",
       "packages/visuals/dalitz-plot/scene.lock.json",
       "packages/visuals/dalitz-plot/scene.yaml",

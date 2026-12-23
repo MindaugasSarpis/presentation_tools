@@ -1,8 +1,8 @@
 {
   "spec": 1,
-  "source": "bdbc5fa14469237f3e05f167b40adc98b4782875a917e304a0dda5cc5a0b6a79",
+  "source": "1b052117c1ea7c8bda2225f24160423784ddcd20146fbc22c403c64b393ba98d",
   "id": "dalitz-plot",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The two LHCb figures in figures/ are from the arXiv versions of PRL 115 (2015) 072001 and PRL 122 (2019) 222001, © CERN on behalf of the LHCb collaboration, CC BY 4.0; credited in their steps and in the sources.",
   "credit": "LHCb collaboration, Phys. Rev. Lett. 115 (2015) 072001, Fig. 5, and 122 (2019) 222001, Fig. 2 (CC BY 4.0)",
@@ -443,13 +443,13 @@
     "parts": 1,
     "motions": 0,
     "triangles": 93870,
-    "bytes": 745784,
+    "bytes": 1187024,
     "nodes": 238,
     "meshNodes": 84,
-    "instances": 17000,
+    "instances": 0,
     "textures": 2,
     "trianglesPerStep": [2, 28206],
-    "notes": "The plots are unlit flat colours on a card of the stage's black; the momenta are lit rods with a glow of their own. The 17 000 computed decays are instanced hexagons of four triangles (EXT_mesh_gpu_instancing, used, not required); the last step shows three plots with the first half of each sample (22638 triangles; 85 530 in 1.0.0, six plots whole). The axes' numerals are single strokes. The two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model."
+    "notes": "The plots are unlit flat colours on a card of the stage's black; the momenta are lit rods with a glow of their own. The 17 000 computed decays are hexagons of four triangles, merged into one mesh a sample (1.1.2; instanced hexagons before, EXT_mesh_gpu_instancing, cost 37–50 ms a frame on the phone proxy's busiest steps against 9–10 ms merged, for the same pixels); the last step shows three plots with the first half of each sample (22638 triangles; 85 530 in 1.0.0, six plots whole). The axes' numerals are single strokes. The two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },

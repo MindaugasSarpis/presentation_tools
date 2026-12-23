@@ -1,5 +1,15 @@
 # dalitz-plot
 
+## 1.1.2 (23 Dec 2026)
+
+The computed decays are drawn as merged meshes instead of instanced ones; nothing a reader sees changes.
+
+- Each sample's hexagons (four triangles each, 17 000 in all) are one mesh, with one material a colour as before, at the same float32 centres. No `EXT_mesh_gpu_instancing` any more.
+- Why: on the phone proxy (SwiftShader, 390×844, measured alone, back to back) the instanced dots cost the frame time, not the triangles: median (p95) `interference` 50.4 (59.9) → 8.7 (14.1) ms, `spin` 47.4 (56.6) → 9.7 (14.5), `uses` 37.1 (43.7) → 8.6 (13.7). The same was found for the LHC dipole's filaments.
+- Same pixels: stills of all 14 steps at 1600×1000 dark, 390×844 dark and 390×844 light are identical to 1.1.1 on every step that shows dots. The three steps with moving arrows only (`two-or-three`, `one-point`, `the-edge`) differ by as much between two runs of 1.1.1 itself (capture timing); they show none of the changed nodes. The model's nodes, transforms, materials and clips are unchanged apart from the 15 dot nodes.
+- Size: 1 187 024 B (1.1.1: 745 784 B), under Scienced's guide of about 1.5 MB; merged vertices compress less well than one translation a dot. explainer.json is byte-identical to 1.1.1.
+- Checks of 23 Dec 2026: `visuals gate dalitz-plot` PASS, needs review (budget at the pinned bytes, 0 instances; the 5 goldens within tolerance, unchanged); `lib/scienced/check.sh` ALL CHECKS PASS; `visuals export scienced dalitz-plot --check`: the pinned bytes; `test/dalitz-plot.test.mjs` 11 of 11; three builds give the same bytes; `scripts/check-model-names.mjs` 0 hits.
+
 ## 1.1.1 (23 Dec 2026)
 
 The text pass after a second reader (no wrong numbers or physics found): wording of bodies, facts and labels only, no geometry or styling. `facts.md` gives the source line of each change (items marked 1.1.1).
