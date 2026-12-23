@@ -13,7 +13,8 @@ const onPath = (cmd) => !!cmd && process.env.PATH.split(delimiter).some((d) => e
 /** The input files of a step for one topic, relative to the project. */
 export function inputs(config, step, vars) {
   const out = new Set(), exclude = [step.exclude ?? []].flat().map((p) => fill(p, vars))
-  for (const p of [step.inputs ?? []].flat())
+  // without the topic's folder a pattern of {dir} would start at the root of the disk
+  for (const p of [step.inputs ?? []].flat().filter((p) => vars.dir || !String(p).includes('{dir}')))
     for (const f of globSync(fill(p, vars), { cwd: config.root, exclude })) if (statSync(join(config.root, f)).isFile()) out.add(f)
   return [...out].sort()
 }
