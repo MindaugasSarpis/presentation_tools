@@ -642,7 +642,7 @@ if (MAIN) {
     }
   } else if (verb === 'explainer') {
     const { explainerVerb } = await import('./explainer.mjs');
-    process.exitCode = await explainerVerb(positional()[0], { UNITS, ROOT, byId, bakeOnce, say, fail, flag, opt, positional, underLock, sciUnits });
+    try { process.exitCode = await explainerVerb(positional()[0], { UNITS, ROOT, byId, bakeOnce, say, fail, flag, opt, positional, underLock, sciUnits }); } catch (e) { fail(String(e.message).split('\n')[0]); }
   } else if (verb === 'catalogue') {
     process.exitCode = (await import('../lib/catalogue-cli.mjs')).main(argv.slice(1), say, fail, OUTSIDE ? { root: UNITS } : {});
   } else if (verb === 'validate') {

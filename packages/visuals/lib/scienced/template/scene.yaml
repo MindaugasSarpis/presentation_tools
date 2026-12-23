@@ -3,7 +3,8 @@
 # Scienced target lays the model out bare (scienced.layout: bare):
 #   1. the draft: one solid part (the stand's foot), compiled by Scienced at the pinned checkout;
 #   2. the part world (form gltf-builder, world.mjs): the pendulum and its clip, on lib/scienced/kit.mjs;
-#   3. a step a preset: its camera's empties, its text, show and play lists, labels on world.mjs's anchors.
+#   3. a step a preset: its camera's empties, its text, show and play lists, labels on world.mjs's anchors (a
+#      label's anchor X is the node label_X that world.mjs makes with empty()).
 # Every number in the text is computed (world.mjs's PENDULUM, the test compares) or quoted in facts.md.
 # The guide: docs/visuals/building-an-explainer.md in presentation_tools.
 spec: 1
@@ -55,8 +56,8 @@ presets:
       show: [pendulum, foot]
       play: [pendulum_swing]
       labels:
-        - { anchor: bob_label, text: "Bob" }
-        - { anchor: string_label, text: "String" }
+        - { anchor: bob, text: "Bob" }
+        - { anchor: string, text: "String" }
   period:
     note: "the period, from the length and g"
     camera: { position: { recipe: orbit, target: [0.2, 0.62, 0], az: 0, el: 6, d: 2.6 }, target: [0.2, 0.62, 0], fov: 34, parent: pendulum }
@@ -72,8 +73,8 @@ presets:
       show: [pendulum, foot, scale]
       play: [pendulum_swing]
       labels:
-        - { anchor: bob_label, text: "Bob" }
-        - { anchor: scale_label, text: "One metre" }
+        - { anchor: bob, text: "Bob" }
+        - { anchor: scale, text: "One metre" }
 
 budget:
   parts: 1

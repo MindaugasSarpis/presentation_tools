@@ -31,13 +31,13 @@ export async function build(g) {
   g.node({ name: 'swing', parent: 'pendulum', t: [0.2, top, 0] });
   put('string', 'swing', new Geo().box([0, -L / 2, 0], [0.006, L, 0.006], rgba(C.string)), { material: solid });
   put('bob', 'swing', new Geo().sphere([0, -L, 0], 0.05, 24, 16, rgba(C.bob)), { material: solid });
-  empty('bob_label', 'swing', [0.07, -L, 0]);
-  empty('string_label', 'swing', [0.02, -L / 2, 0]);
+  empty('label_bob', 'swing', [0.07, -L, 0]);
+  empty('label_string', 'swing', [0.02, -L / 2, 0]);
 
   // the scale: one string length, upright, left of the post
   g.node({ name: 'scale', parent: 'pendulum' });
   put('scale_bar', 'scale', new Geo().box([-0.32, top - L / 2, 0], [0.012, L, 0.012], rgba(C.grey)).box([-0.32, top, 0], [0.06, 0.008, 0.008], rgba(C.grey)).box([-0.32, top - L, 0], [0.06, 0.008, 0.008], rgba(C.grey)), { material: solid });
-  empty('scale_label', 'scale', [-0.3, top - L / 2, 0]);
+  empty('label_scale', 'scale', [-0.3, top - L / 2, 0]);
 
   // one period of the swing, from the far left, as rotation keys about z
   const T = period(), n = 24;
