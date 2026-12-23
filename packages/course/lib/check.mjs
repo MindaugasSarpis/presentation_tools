@@ -54,11 +54,11 @@ export function check(config, id, opt = {}) {
     const r = spawnSync(cmd, { cwd, env, shell: true, encoding: 'utf8', maxBuffer: 1e9 })
     return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` }
   })
-  const out = { lines: [], ran: [], skipped: [], failed: [], warnings: 0 }, log = []
+  const out = { lines: [], ran: [], skipped: [], notHere: [], failed: [], warnings: 0 }, log = []
   for (const step of steps) {
     if (opt.only?.length && !opt.only.includes(step.name)) continue
     if (step.optional && !opt.with?.includes(step.name) && !opt.only?.includes(step.name)) continue
-    if (step.written && !dir) { out.skipped.push(`${step.name} (${id} has no folder here)`); continue } // written: only for a topic with its folder
+    if (step.written && !dir) { out.notHere.push(step.name); continue } // written: only for a topic with its folder
     const files = inputs(config, step, vars), now = fileHashes(config, files), last = state[step.name]
     const changed = files.filter((f) => !last?.files || last.files[f] !== now[f])
     const gone = Object.keys(last?.files ?? {}).some((f) => !(f in now))

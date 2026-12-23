@@ -100,7 +100,7 @@ const COMMANDS = {
   check: [['the topic'], 0, ['all', 'only', 'with', 'log', 'warnings', 'config'], async () => {
     const { check } = await import('../lib/check.mjs'), r = check(config(), args[0], { all: !!opt.all, only: list(opt.only), with: list(opt.with), log: opt.log, warnings: !!opt.warnings })
     for (const l of r.lines) console.log(l)
-    const tail = `${r.ran.length ? `ran ${r.ran.join(', ')}` : 'nothing ran'}${r.skipped.length ? `; unchanged since they passed (UTC): ${r.skipped.join(', ')}` : ''}${r.warnings && !opt.warnings ? `; ${r.warnings} warnings (--warnings)` : ''}`
+    const tail = `${r.ran.length ? `ran ${r.ran.join(', ')}` : 'nothing ran'}${r.skipped.length ? `; unchanged since they passed (UTC): ${r.skipped.join(', ')}` : ''}${r.notHere.length ? `; not run, ${args[0]} has no folder here: ${r.notHere.join(', ')}` : ''}${r.warnings && !opt.warnings ? `; ${r.warnings} warnings (--warnings)` : ''}`
     if (r.failed.length) { console.log(`${args[0]}: ${r.lines.length} ${r.lines.length === 1 ? 'fault' : 'faults'} in ${r.failed.join(', ')} (${tail}; the full output: ${r.log})`); process.exitCode = 1 } else console.log(`${args[0]}: in order, no fault found (${tail}). Nothing more to run`)
   }],
   look: [['pages, deck or site'], 20, ['accept', 'views', 'sheet', 'workers', 'config'], async () => {
