@@ -1,7 +1,7 @@
 {
   "unit": "lhc-dipole",
   "version": "1.0.0",
-  "at": "2026-12-23T05:02:39.367Z",
+  "at": "2026-12-23T06:40:12.579Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,17 +24,17 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 79252 triangles (budget 145508), 780360 bytes (budget 780360), 178 nodes (budget 178), 62 meshNodes (budget 62), 10260 instances (budget 10260), 0 textures (budget 0), 15 steps, 16 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 115080 triangles (budget 145508), 988048 bytes (budget 988048), 178 nodes (budget 178), 62 meshNodes (budget 62), 1302 instances (budget 1302), 0 textures (budget 0), 15 steps, 16 toggles; the build is the pinned bytes",
       "details": {
         "route": "bare",
         "used": {
           "parts": 1,
           "motions": 0,
-          "triangles": 79252,
-          "bytes": 780360,
+          "triangles": 115080,
+          "bytes": 988048,
           "nodes": 178,
           "meshNodes": 62,
-          "instances": 10260,
+          "instances": 1302,
           "textures": 0,
           "steps": 15,
           "toggles": 16
@@ -43,16 +43,16 @@
           "parts": 1,
           "motions": 0,
           "triangles": 145508,
-          "bytes": 780360,
+          "bytes": 988048,
           "nodes": 178,
           "meshNodes": 62,
-          "instances": 10260,
+          "instances": 1302,
           "textures": 0,
           "trianglesPerStep": [
             3156,
             63396
           ],
-          "notes": "The cut is drawn to scale from the dipole unit's dimensions (two apertures 194 mm apart, the coils' blocks, collars, yoke, shell, shield, vessel). The strand's 8958 filaments and the arc's dipoles are instances (EXT_mesh_gpu_instancing, used, not required). The heaviest step is the cable and strand (63k triangles). Phone frame time: to be measured (390×844, SwiftShader, run alone)."
+          "notes": "The cut is drawn to scale from the dipole unit's dimensions (two apertures 194 mm apart, the coils' blocks, collars, yoke, shell, shield, vessel). The arc's dipoles are instances (EXT_mesh_gpu_instancing, used, not required); the strand's 8958 filaments are one merged mesh, since as instances they cost the software-GL proxy about 100 ms a frame. The heaviest step is the cable and strand (63k triangles). Phone proxy (390×844, dark, SwiftShader, run alone, 23 Dec 2026): 2.9–36 ms a frame in all fifteen steps (p95 at most 40 ms); the-cable 32 ms, 108 ms before its filaments were merged."
         },
         "pins": "same",
         "problems": []
@@ -67,9 +67,9 @@
       "summary": "6 frame(s) within the tolerances",
       "details": {
         "lines": [
-          "lhc-dipole/a-ring.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
+          "lhc-dipole/a-ring.png: mean |Δluma| 0.01, 0.01 % of pixels off by > 24   ok",
           "lhc-dipole/opposite-fields.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "lhc-dipole/protection.png: mean |Δluma| 0.52, 0.34 % of pixels off by > 24   ok",
+          "lhc-dipole/protection.png: mean |Δluma| 0.16, 0.13 % of pixels off by > 24   ok",
           "lhc-dipole/the-cable.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "lhc-dipole/the-cut.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "lhc-dipole/the-forces.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
@@ -104,7 +104,7 @@
     ]
   },
   "git": {
-    "head": "b3911c5c2d49edf961fd801dd80dc0f161d1e276",
+    "head": "fe369b0da8d90c3e362e3e0f9d4d1ed8c2c5f937",
     "base": null
   },
   "render": true,
