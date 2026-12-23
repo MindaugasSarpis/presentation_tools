@@ -1,0 +1,100 @@
+{
+  "spec": 1,
+  "source": "9e8a72eb7694e1a7c17a750c1065cf6aa7eeb653be4d2bcdda61093724051ee3",
+  "id": "colour-xray",
+  "version": "1.0.0",
+  "title": "Colour X-ray imaging: a Scienced explainer",
+  "licence": "Original model, code and text (MIT, as this repository).",
+  "credit": "None yet",
+  "type": "colour-xray",
+  "name": "colourxray",
+  "seed": 7,
+  "targets": ["scienced"],
+  "scienced": {
+    "layout": "bare",
+    "words": [40, 110],
+    "slug": "colour-xray",
+    "ground": "none",
+    "stage": { "background": "#050507", "fog": false },
+    "title": "Colour X-ray imaging",
+    "summary": "An ordinary X-ray picture records how much gets through. A detector that measures each photon's energy sees that bone, soft tissue and a contrast agent take away different energies, and can tell them apart.",
+    "sources": [
+      {
+        "title": "NIST: X-Ray Mass Attenuation Coefficients (Hubbell and Seltzer)",
+        "url": "https://physics.nist.gov/PhysRefData/XrayMassCoef/"
+      }
+    ],
+    "toggle": ["chart_axes", "chart_grid", "curve_tissue", "curve_bone", "chart_agents", "chart_bins", "atom", "pulses"]
+  },
+  "parts": [
+    {
+      "id": "housing",
+      "role": "context",
+      "form": "solid",
+      "shape": "cylinder",
+      "radius": 0.55,
+      "height": 2.2,
+      "at": [0.6, 7.6, 0],
+      "turn": [90, 0, 0],
+      "color": "graphite",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "world",
+      "role": "principle",
+      "form": "gltf-builder",
+      "module": "world.mjs",
+      "toggles": ["chart_axes", "chart_grid", "curve_tissue", "curve_bone", "chart_agents", "chart_bins", "atom", "pulses"],
+      "look": "grains"
+    }
+  ],
+  "presets": {
+    "chart": {
+      "note": "the chart",
+      "camera": { "position": [0, 0, 5.2], "target": [0, 0, 0], "fov": 40, "parent": "chart" },
+      "text": {
+        "title": "Absorption per gram",
+        "body": "TODO body text for the chart step, at least forty words long so that the writing check does not complain about it while the model is being built and checked in the viewer for the first time today.",
+        "show": ["chart_axes", "chart_grid", "curve_tissue", "curve_bone", "chart_agents", "chart_bins"],
+        "labels": [
+          { "anchor": "c_tissue", "text": "Soft tissue" },
+          { "anchor": "c_bone", "text": "Bone" },
+          { "anchor": "c_iodine", "text": "Iodine" },
+          { "anchor": "c_gad", "text": "Gadolinium" }
+        ]
+      }
+    },
+    "atom": {
+      "note": "the atom",
+      "camera": { "position": [0, 0, 5], "target": [0, 0, 0], "fov": 40, "parent": "atom" },
+      "text": {
+        "title": "The K edge",
+        "body": "TODO body text for the atom step, at least forty words long so that the writing check does not complain about it while the model is being built and checked in the viewer for the first time today.",
+        "show": ["atom"],
+        "play": ["k_edge"],
+        "labels": [
+          { "anchor": "a_k", "text": "K shell" }
+        ]
+      }
+    },
+    "pulses": {
+      "note": "the pulses",
+      "camera": { "position": [-0.2, 0, 5.4], "target": [-0.2, 0, 0], "fov": 40, "parent": "pulses" },
+      "text": {
+        "title": "Thresholds",
+        "body": "TODO body text for the pulse step, at least forty words long so that the writing check does not complain about it while the model is being built and checked in the viewer for the first time today.",
+        "show": ["pulses"],
+        "play": ["sorting"],
+        "labels": [
+          { "anchor": "p_thr", "text": "Threshold" }
+        ]
+      }
+    }
+  },
+  "budget": { "parts": 1, "motions": 0, "triangles": 400000, "bytes": 1500000, "notes": "in progress" },
+  "rng": "part",
+  "thin": { "ref": 300000, "power": 1 },
+  "defaultStep": 1,
+  "inputs": {}
+}

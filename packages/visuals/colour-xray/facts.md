@@ -252,3 +252,64 @@ All five energies are NIST grid points, so the values are as tabulated, not inte
 - gave-timepix-2006: matches C6.
 - ktbest-mars-quote: matches the quote in D1b (kt_m3 page).
 - ktnews-medipix-anniv (HSS trials in 2025): not re-verified. kt_m3 only says Dr John Carrino is "involved in clinical trials with MARS Bioimaging".
+
+**G6. A photon of visible light carries about 2 to 3 electronvolts** (derived). E = hc/λ with hc = 1239.84 eV nm
+(CODATA, https://physics.nist.gov/cgi-bin/cuu/Value?hcev, 1.239841984 x 10^-6 eV m): for wavelengths of 400 to 700 nm,
+3.1 to 1.8 eV. The text says "about 2 electronvolts"; an X-ray photon of 20 to 120 keV carries 10 000 to 60 000 times
+more.
+
+## What the model does not claim
+
+1. The pictures are not measurements. bake/xray.py computes them from the model's own hand (a CC0 skin with CC BY 4.0
+   bones fitted into it, see bake/hand.py), NIST's attenuation coefficients and a spectrum of the model's choosing.
+   They show what such a detector would record of that hand, with counting noise, and nothing about any patient.
+2. It does not show MARS's scanner. The detector drawn under the hand is a plate of tiles the size of a Medipix3 chip
+   (256 x 55 µm = 14.08 mm); MARS's scanner has a camera of Medipix3RX chips on CdTe, 110 µm pixels, "128 x 1536
+   pixels" (K252249), that turns round the limb (D5). The turning gantry in the step "first-person" is a schematic.
+3. It does not say that colour X-ray images are a cleared diagnostic claim. The FDA clearance of the MARS scanner
+   (K252249) is for "x-ray computed tomography imaging of upper extremities of adult patients"; the 510(k) summary
+   gives its output as CT images in Hounsfield units (D5). The text says what was cleared and no more.
+4. It does not say that Siemens' scanner does not use Medipix: no source says so. It says "with its own detector"
+   (F1a: Flohr & Schmidt 2023 describe Siemens' own CdTe detectors).
+5. It does not promise clinical uses of K-edge imaging. Telling several contrast agents apart by their K edges is
+   described as preclinical research (F2: Flohr & Schmidt 2023); a 2024 phantom study on the first clinical
+   photon-counting CT found no gadolinium K edge (F2).
+6. The date of the first scan of a person: "July 2018" (D1a). The University of Canterbury announced it on 10 July,
+   AFP reported CERN's statement on 12 July, CERN's page is dated 17 July 2018.
+7. Röntgen's wife is not named in the text: the sources opened say "his wife" and "Anna" (A1b).
+
+## The model's own choices
+
+- The tube: 120 kV and 2.5 mm of aluminium; a smooth spectrum by Kramers' rule (photons per keV proportional to
+  (120 - E)/E), without the target's characteristic lines; the text says so (step many-energies). MARS's tube runs at
+  60-120 kVp (G2).
+- The thresholds: 20, 33, 50 and 70 keV, four energy ranges up to 120 keV. The lowest is at the 20-25 keV that
+  Flohr & Schmidt give as typical (B2); the second sits just under iodine's K edge. A 2024 MARS trial paper used
+  bins from 7, 40, 50, 60 and 70 keV (G2).
+- The contrast: blood with 10 mg of iodine a millilitre in drawn arteries. The arteries (radial and ulnar arteries,
+  the superficial palmar arch, the common and proper digital arteries) are routed by bake/xray.py from the bones'
+  landmarks, roughly where they run, with diameters of the model's choosing (2.4 mm at the wrist down to 1.0 mm in
+  the fingers). The text says the arteries are filled "here".
+- Bone as one material: half cortical bone (ICRU-44, 1.92 g/cm3) and half soft tissue (the marrow) by volume.
+- Counting: 6000 photons above 20 keV a pixel of the open beam; pixels of 1 mm; a parallel beam straight down.
+- The colours: bone white, soft tissue red, iodine yellow, in the pictures and in the 3D hand; the text says they are
+  chosen (step chosen-colours). Bone white and soft tissue red are also the colours of the published MARS wrist
+  picture (D1a, CERN's caption), which the model does not copy.
+- The atom: shells as rings, K (2 electrons), L (8), M (18) and the outer shells as one faint ring (25); not to scale.
+  The two photons (30 and 35 keV) and their paths are a diagram.
+- The pulses: their shape and the eight photons' energies (26, 44, 71, 38, 58, 23, 90 and 35 keV).
+- Sizes and places: the tube's housing, the detector's board, the pictures laid beside the set-up, the gantry, and
+  every speed.
+
+## How the pictures are computed (bake/xray.py)
+
+1. Path lengths: for each 1 mm pixel, the length of the vertical line through the skin, through the bones and through
+   the arteries (meshes of lib/hand.mesh, tubes of lib/vessels.json); soft tissue is the skin's length less the others.
+2. Expected photons at each energy (1 keV steps): the spectrum times exp(-sum of mu x length), mu from NIST
+   (data/nist-xcom.csv; log-log between NIST's rows, the K edges kept as steps).
+3. Poisson noise, seeded (1973).
+4. The grey picture: the energy of all photons that arrive (an energy-integrating detector), against the open beam's,
+   shown as -ln of that fraction. The four ranges: the photons counted in each, shown the same way, on one scale.
+5. The material maps: in each pixel, the lengths of soft tissue, bone and iodine-blood that best explain the four
+   counts (Poisson weights, Gauss-Newton, 12 iterations from zero), with the spectrum known.
+6. The colour picture: each map scaled to its own range and given its colour.

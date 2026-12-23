@@ -25,7 +25,7 @@ import PIL
 
 PINNED = f'numpy {np.__version__}, Pillow {PIL.__version__}'
 SEED = 1973
-N0 = 6000                      # photons above 20 keV a pixel of the open beam (this model's)
+N0 = 40000                     # photons above 20 keV a pixel of the open beam (this model's)
 PX = 1.0                       # mm a pixel of the pictures (this model's; Medipix3's pixels are 0.055 or 0.11 mm)
 X0, X1, Z0, Z1 = -70.0, 210.0, -70.0, 70.0      # the pictured area, mm (the hand's frame: bake/hand.py)
 KV, AL_MM = 120.0, 2.5
@@ -129,9 +129,9 @@ def vessels(lm, lo, hi):
         if v: out.append(v)
         return out
     F = lm['fingers']
-    wrist = np.array(lm['wrist'])[[0, 2]]
+    wrist = np.array(lm['wrist'], float)[[0, 2]]
     th = 1 if lm['thumb'] == '+z' else -1
-    mid = lambda f, k: np.array(F[f]['centre'][k])[[0, 2]]
+    mid = lambda f, k: np.array(F[f]['centre'][k], float)[[0, 2]]
     base = {f: mid(f, 0) for f in F}
     x_arch = 0.5 * (base['middle'][0] + np.array(F['middle']['centre'][1])[0]) if len(F['middle']['centre']) > 1 else base['middle'][0] + 20
     paths = []
@@ -150,7 +150,7 @@ def vessels(lm, lo, hi):
         zc = (base[f0][1] + base[f1][1]) / 2
         paths.append((route([[x_arch + 2, zc], [web[0] - 8, web[1]]]), 0.7))
     for f in order + ['thumb']:
-        C = np.array(F[f]['centre'])[:, [0, 2]]
+        C = np.array(F[f]['centre'], float)[:, [0, 2]]
         if f != 'thumb': C = C[1:]
         for side in (-1, 1):
             d = np.diff(C, axis=0); d = np.vstack([d, d[-1:]]); n = np.stack([-d[:, 1], d[:, 0]], 1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
@@ -205,6 +205,15 @@ def main():
         g = (JtW @ r[..., None])[..., 0]
         x = np.clip(x + np.linalg.solve(H, g[..., None])[..., 0], -0.5, None)
     soft_m, bone_m, iod_m = x[..., 0] * 10, x[..., 1] * 10, x[..., 2] * 10      # mm
+    # shown only inside the hand, as the maps themselves give it: where the soft-tissue map, averaged over 5 x 5
+    # pixels, holds more than 3 mm; the iodine map, the noisiest, averaged over 3 x 3 pixels
+    def box(a, r):
+        p = np.pad(a, r, mode='edge'); out = np.zeros_like(a)
+        for dz in range(2 * r + 1):
+            for dx in range(2 * r + 1): out += p[dz:dz + a.shape[0], dx:dx + a.shape[1]]
+        return out / (2 * r + 1) ** 2
+    inside = box(soft_m + bone_m, 2) > 3.0
+    soft_m, bone_m, iod_m = soft_m * inside, bone_m * inside, box(iod_m, 1) * inside
     # pictures (row 0 is the largest z, so that the picture reads as seen from above with +x to the right)
     def png(a, name, lo_v, hi_v, gamma=1.0):
         v = np.clip((a - lo_v) / (hi_v - lo_v), 0, 1) ** gamma
@@ -214,12 +223,12 @@ def main():
     for k in range(4): png(binimg[..., k], f'img-bin{k + 1}', 0, top, 0.8)
     png(soft_m, 'img-soft', 0, np.percentile(Lskin, 99.5))
     png(bone_m, 'img-bone', 0, np.percentile(bone[bone > 0], 99.5))
-    png(iod_m, 'img-iodine', 0.4, 2.6)
+    png(iod_m, 'img-iodine', 0.7, 2.6)
     # the colour picture: each material's amount sets the strength of its colour (colours chosen for this model)
     col = {'soft': np.array([0.93, 0.50, 0.40]), 'bone': np.array([0.96, 0.94, 0.88]), 'iodine': np.array([1.0, 0.78, 0.20])}
     a_s = np.clip(soft_m / np.percentile(Lskin, 99.5), 0, 1) ** 0.9 * 0.55
     a_b = np.clip(bone_m / np.percentile(bone[bone > 0], 99.5), 0, 1) ** 0.8
-    a_i = np.clip((iod_m - 0.4) / 2.0, 0, 1)
+    a_i = np.clip((iod_m - 0.7) / 1.6, 0, 1)
     rgb = a_s[..., None] * col['soft'] * (1 - a_b[..., None]) * (1 - a_i[..., None]) + a_b[..., None] * col['bone'] * (1 - a_i[..., None]) + a_i[..., None] * col['iodine']
     Image.fromarray(np.round(np.clip(rgb[::-1], 0, 1) * 255).astype(np.uint8), 'RGB').save('lib/img-colour.png', optimize=False, compress_level=9)
     json.dump({'vessels': [{'points': [[round(c, 2) for c in p] for p in pts], 'radius': r} for pts, r in vs]}, open('lib/vessels.json', 'w'), separators=(',', ':'))

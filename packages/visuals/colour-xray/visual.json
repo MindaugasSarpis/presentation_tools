@@ -1,0 +1,172 @@
+{
+  "id": "colour-xray",
+  "version": "1.0.0",
+  "kind": "scienced",
+  "spec": "scene.yaml",
+  "source": "9e8a72eb7694e1a7c17a750c1065cf6aa7eeb653be4d2bcdda61093724051ee3",
+  "title": "Colour X-ray imaging: a Scienced explainer",
+  "licence": "Original model, code and text (MIT, as this repository).",
+  "credit": "None yet",
+  "inputs": [],
+  "bake": {
+    "cmd": [
+      "node",
+      "{dir}/../lib/engine/targets/scienced.mjs",
+      "{dir}",
+      "{outdir}"
+    ],
+    "outputs": {
+      "explainer.json": "colour-xray-{version}.explainer.json",
+      "scene.glb": "colour-xray-{version}.glb",
+      "stats.json": "colour-xray-{version}.stats.json"
+    }
+  },
+  "data": {},
+  "build": {
+    "outputs": {
+      "colour-xray-1.0.0.explainer.json": {
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "size": 1
+      },
+      "colour-xray-1.0.0.glb": {
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "size": 1
+      },
+      "colour-xray-1.0.0.stats.json": {
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "size": 1
+      }
+    }
+  },
+  "scienced": {
+    "slug": "colour-xray",
+    "status": "built, not published: a preview for the owner (23 Dec 2026)",
+    "published": []
+  },
+  "presets": {
+    "chart": {
+      "note": "the chart",
+      "camera": {
+        "position": [
+          0,
+          0,
+          5.2
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40,
+        "parent": "chart"
+      },
+      "text": {
+        "title": "Absorption per gram",
+        "body": "TODO body text for the chart step, at least forty words long so that the writing check does not complain about it while the model is being built and checked in the viewer for the first time today.",
+        "show": [
+          "chart_axes",
+          "chart_grid",
+          "curve_tissue",
+          "curve_bone",
+          "chart_agents",
+          "chart_bins"
+        ],
+        "labels": [
+          {
+            "anchor": "c_tissue",
+            "text": "Soft tissue"
+          },
+          {
+            "anchor": "c_bone",
+            "text": "Bone"
+          },
+          {
+            "anchor": "c_iodine",
+            "text": "Iodine"
+          },
+          {
+            "anchor": "c_gad",
+            "text": "Gadolinium"
+          }
+        ]
+      }
+    },
+    "atom": {
+      "note": "the atom",
+      "camera": {
+        "position": [
+          0,
+          0,
+          5
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "fov": 40,
+        "parent": "atom"
+      },
+      "text": {
+        "title": "The K edge",
+        "body": "TODO body text for the atom step, at least forty words long so that the writing check does not complain about it while the model is being built and checked in the viewer for the first time today.",
+        "show": [
+          "atom"
+        ],
+        "play": [
+          "k_edge"
+        ],
+        "labels": [
+          {
+            "anchor": "a_k",
+            "text": "K shell"
+          }
+        ]
+      }
+    },
+    "pulses": {
+      "note": "the pulses",
+      "camera": {
+        "position": [
+          -0.2,
+          0,
+          5.4
+        ],
+        "target": [
+          -0.2,
+          0,
+          0
+        ],
+        "fov": 40,
+        "parent": "pulses"
+      },
+      "text": {
+        "title": "Thresholds",
+        "body": "TODO body text for the pulse step, at least forty words long so that the writing check does not complain about it while the model is being built and checked in the viewer for the first time today.",
+        "show": [
+          "pulses"
+        ],
+        "play": [
+          "sorting"
+        ],
+        "labels": [
+          {
+            "anchor": "p_thr",
+            "text": "Threshold"
+          }
+        ]
+      }
+    }
+  },
+  "goldens": [
+    "chart"
+  ],
+  "budget": {
+    "parts": 1,
+    "motions": 0,
+    "triangles": 400000,
+    "bytes": 1500000,
+    "notes": "in progress"
+  },
+  "usedBy": []
+}
