@@ -1,0 +1,108 @@
+{
+  "unit": "two-body-decay",
+  "version": "1.0.0",
+  "at": "2026-12-23T01:49:53.539Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 92130 triangles (budget 150000), 976896 bytes (budget 1500000), 271 nodes (budget 400), 135 meshNodes (budget 250), 0 instances (budget 0), 0 textures (budget 0), 13 steps, 17 toggles; the build is the pinned bytes",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 92130,
+          "bytes": 976896,
+          "nodes": 271,
+          "meshNodes": 135,
+          "instances": 0,
+          "textures": 0,
+          "steps": 13,
+          "toggles": 17
+        },
+        "budget": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 150000,
+          "bytes": 1500000,
+          "nodes": 400,
+          "meshNodes": 250,
+          "instances": 0,
+          "textures": 0,
+          "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. Plain meshes and alpha-blended glows, all unlit."
+        },
+        "pins": "same",
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "6 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "two-body-decay/carts.png: mean |Δluma| 0.24, 0.24 % of pixels off by > 24   ok",
+          "two-body-decay/detector.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "two-body-decay/energy.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "two-body-decay/moving-parent.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "two-body-decay/peak.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
+          "two-body-decay/same-momentum.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s)",
+      "details": {
+        "findings": [
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+    ]
+  },
+  "git": {
+    "head": "ccf470db0b3e5db79d4ff83bec5270d2e4291a9b",
+    "base": null
+  },
+  "render": true,
+  "file": "gate.json"
+}

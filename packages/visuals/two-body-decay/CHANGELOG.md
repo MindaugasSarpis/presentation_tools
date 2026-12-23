@@ -23,4 +23,10 @@
 - Isolated, schematic, on the model's own black backdrop (`scienced.stage`), with no floor (`ground: none`). Plain meshes only; 0.93 MB.
 - The spec is `scene.yaml`, built by the engine's Scienced target in its bare layout: one draft part (the bench under the carts) and `world.mjs`. Deterministic: two builds give the same bytes.
 - `facts.md` quotes the source for each claim and lists what is computed, what is drawn to scale (it must stay so) and what is a free choice.
+- Checks on 23 Dec:
+  - `visuals gate two-body-decay` passes (6 goldens; the probe is skipped, as for every Scienced-only spec).
+  - `lib/scienced/check.sh` passes.
+  - Two builds give the same bytes.
+  - Phone proxy (SwiftShader, 390×844, dark): median 2.1–11.8 ms a frame by step, 95th centile at most 15.6 ms (`any-direction`).
+  - On the phone the wide steps are drawn small and some labels near the right edge are cut off: the visual pass should look at the cameras for a portrait screen.
 - Next: a visual pass by a separate helper (materials, glow, colour, composition). It may restyle `world.mjs` and must keep the quantities facts.md lists as drawn to scale.

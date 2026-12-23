@@ -4,7 +4,7 @@
   "counts": {
     "unit:stage": 9,
     "unit:core": 10,
-    "unit:scienced": 5,
+    "unit:scienced": 6,
     "shot": 2,
     "sound": 10,
     "clip": 108
@@ -797,6 +797,33 @@
         "tracks.png"
       ],
       "thumb": "thumbs/trigger.jpg"
+    },
+    {
+      "id": "two-body-decay",
+      "type": "unit",
+      "kind": "scienced",
+      "version": "1.0.0",
+      "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
+      "budget": {
+        "instances": 0
+      },
+      "usedBy": [],
+      "licence": "Original model, code and text (MIT, as this repository). The masses are the Particle Data Group's (2026); the facts are from the pages in the manifest's sources (facts.md quotes them).",
+      "credit": "None needed: an original model",
+      "tags": [
+        "scienced",
+        "scienced"
+      ],
+      "notes": "built, not published",
+      "goldens": [
+        "carts.png",
+        "detector.png",
+        "energy.png",
+        "moving-parent.png",
+        "peak.png",
+        "same-momentum.png"
+      ],
+      "thumb": "thumbs/two-body-decay.jpg"
     },
     {
       "id": "web",
