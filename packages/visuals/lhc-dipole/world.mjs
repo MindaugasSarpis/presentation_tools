@@ -826,7 +826,10 @@ const STRAND_AT = v3.add(CABLE_AT, STRAND_IN_CABLE);
     const x = (i + (j & 1) * 0.5) * PIT, y = j * rowH, rr = Math.hypot(x, y);
     if (rr > Rin && rr < Rout) tr.push(x, y, 0);
   }
-  g.node({ name: 'strand_filaments', parent: st, mesh: g.mesh('strand_filament', [{ geo: out(hex, G_CABLE * 64, { unlit: true }), material: M.flat }]), instances: { translation: snapped(tr, G_CABLE * 64) }, extras: NOSHADOW });
+  // one mesh, not 8958 instances of one hexagon: a software renderer (the phone proxy) spends about 100 ms a frame
+  // on the instances and about 30 ms on the merged mesh; the picture is the same
+  const all = new Geo(); for (let i = 0; i < tr.length; i += 3) all.merge(new Geo().merge(hex).translate([tr[i], tr[i + 1], 0]));
+  g.node({ name: 'strand_filaments', parent: st, mesh: g.mesh('strand_filament', [{ geo: out(all, G_CABLE * 64, { unlit: true }), material: M.flat }]), extras: NOSHADOW });
   ctx.log?.(`strand: ${tr.length / 3} filaments drawn`);
   // the two lines from the cable's strand to its enlarged cut (in the cable's piece, at its ten times)
   const lead = new Geo(), from = v3.mul(strandEnd, 10), rs = 0.0053, Rs = R * 100;
