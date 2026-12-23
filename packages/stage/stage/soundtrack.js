@@ -144,8 +144,8 @@ export const SPARES = 12;
 // `stalled` and is tried again RETRY_MS after that failure; once RELOADS tries are spent, one every SLOW_MS for as long
 // as the track is wanted, and the report says `press` (the presenter's line: click once in the audience's window, whose
 // hint shows). A reload with bytes arriving (`progress`) is not given up, and each one given up unanswered gives the
-// next ANSWER_MS more. Data still arriving (what is buffered grows anywhere: a server without byte ranges refills the
-// file from its top) is no stall, and a track not heard yet since it began waits FIRST_WAIT_MS for data, not WAIT_MS;
+// next ANSWER_MS more. Data still arriving (what is buffered grows anywhere, or `progress`: a server without byte ranges
+// refills the file from its top, and Chromium says nothing in `buffered` meanwhile) is no stall, and a track not heard yet since it began waits FIRST_WAIT_MS for data, not WAIT_MS;
 // neither once PLENTY_S or more is buffered past its clock (WebKit stood with 65 s there while its fetch went on: a
 // stall, whatever arrives), WAIT_MS then counting from the first look that saw it. The stall ends once the clock has
 // moved half a second from where the reload's play took up (a seek that could not reach the second is no stall). A gap
@@ -264,6 +264,9 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       e.addEventListener?.('pause', () => { t.started = false; if (!t.priming && t === m.current && !t.reloading) say({ music: m.held === t ? 'held' : 'paused', track: t.src }); });
       // waiting for data (rc.10): its time stands still, the element's own until it plays again
       e.addEventListener?.('waiting', () => { t.started = false; });
+      // bytes arriving (rc.11, second review): Chromium refilling a file from a server without byte ranges says nothing
+      // in `buffered` until it reaches the second; the watch takes this as data coming
+      e.addEventListener?.('progress', () => { t.progressed = true; });
       tracks.set(src, t);
     } else if (load && !t.loaded) {
       t.loaded = true;
@@ -500,7 +503,8 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     // data still coming (past its clock, or anywhere: a refill from the top): a slow line, not a stall, the no-data limit
     // starts again; not once PLENTY_S was there at the last look (then waitMs counts from the first look that had it)
     const wasPlenty = (w.ahead ?? 0) >= PLENTY_S;
-    if (!wasPlenty && (ahead > (w.ahead ?? 0) + 0.05 || total > (w.total ?? 0) + 0.05)) w.since = wt;
+    const progressed = !!t.progressed; t.progressed = false;
+    if (!wasPlenty && (progressed || ahead > (w.ahead ?? 0) + 0.05 || total > (w.total ?? 0) + 0.05)) w.since = wt;
     w.ahead = ahead; w.total = total;
     // has what it needs: enough data, or a fetch that has stopped, and a second buffered past its clock (not seeking)
     const data = ahead >= 1, ready = data && ((e.readyState ?? 0) >= 3 || e.networkState === 1) && !e.seeking;

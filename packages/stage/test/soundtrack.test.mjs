@@ -1072,3 +1072,10 @@ test('(rc.11, second review) a reload from a server without byte ranges plays fr
   b.e.fire('loadedmetadata');
   assert.equal(b.e.currentTime, 8, 'a seekable one goes back to its second');
 });
+test('(rc.11, second review) `progress` is data arriving: a refill Chromium does not show in `buffered` is not a stall', async () => {
+  const { e } = stuckRig({ waitMs: 100, firstWaitMs: 100 });
+  e.currentTime = 8; e.ranges = []; e.readyState = 1; e.networkState = 2;
+  for (let k = 0; k < 30; k++) { e.fire('progress'); await sleep(10); }   // 300 ms of bytes, nothing buffered to see
+  assert.equal(e.loads, 0, 'reloaded while bytes came');
+  assert.ok(await until(() => e.loads === 1), 'once they stop');
+});
