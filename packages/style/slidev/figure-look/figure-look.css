@@ -1,0 +1,50 @@
+/* Generated from tokens.json by "presentation-style build": change the value there.
+   The look of the static figures for plots that interactive parts draw as SVG: put these classes on the SVG elements.
+   "Figure Serif" is STIX General (SIL Open Font License 1.1, OFL.txt beside this file), cut to Latin, Greek,
+   punctuation and mathematical signs. 1 pt of a figure is 1.25 px of the 980 px slide. */
+@font-face {
+  font-family: 'Figure Serif';
+  src: url('./FigureSerif-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Figure Serif';
+  src: url('./FigureSerif-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Figure Serif';
+  src: url('./FigureSerif-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --font-figure: 'Figure Serif', 'STIX Two Text', 'Times New Roman', serif;
+  --fig-tick-label: 13.75px;
+  --fig-axis-label: 15.625px;
+  --fig-tick-major: 6.25px;
+  --fig-tick-minor: 3.125px;
+}
+
+/* on the <svg> */
+.ixf {
+  font-family: var(--font-figure);
+  font-weight: 400;
+  font-variant-numeric: normal;
+  letter-spacing: 0;
+}
+/* the four sides of the plotting area, the tick marks */
+.ixf-frame { fill: none; stroke: var(--fg); stroke-width: 1px; }
+.ixf-ticks { fill: none; stroke: var(--fg); stroke-width: 1px; }
+.ixf-minor { fill: none; stroke: var(--fg); stroke-width: 0.875px; }
+/* tick labels, axis labels, text inside the plot */
+.ixf-tl { fill: var(--fg); font-size: var(--fig-tick-label); }
+.ixf-label { fill: var(--fg); font-size: var(--fig-axis-label); }
+.ixf-text { font-size: var(--fig-tick-label); }
+.ixf-it { font-style: italic; }

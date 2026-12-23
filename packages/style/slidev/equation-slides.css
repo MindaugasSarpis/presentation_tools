@@ -1,0 +1,25 @@
+/* The form of a slide with one statement and its equation in the middle, nothing under 16 px on the 980 px canvas.
+   A deck takes it with one line in its styles/index.css:
+     @import 'presentation-style/slidev/equation-slides.css';
+   Classes of a slide: mid (one body in the middle: wrap it in <div class="body">), scene (a picture over the whole
+   slide with the title on it). */
+.slidev-layout h1 { margin-bottom: 1rem; }
+.slidev-layout sub { font-size: .82em; }
+.slidev-layout.mid { display: grid; grid-template: auto 1fr / minmax(0, 1fr); }
+.slidev-layout.mid > .body { align-self: center; padding-bottom: 1.4rem; }
+.lead, .lead p { font-size: var(--type-lead); line-height: 1.4; color: var(--fg); margin: 0; }
+.lead.dim, .lead.dim p { color: var(--fg-2); }
+.say { text-align: center; margin-top: 1.7rem !important; }
+/* the one frame of a deck: its main result */
+.frame { border: 1.5px solid var(--accent); border-radius: 4px; padding: 1.5rem 1.2rem; }
+/* examples with their numbers in a row under a formula: .case > .v > b + span, or .case > .d */
+.case { display: flex; justify-content: center; align-items: baseline; gap: 3.2rem; margin-top: 3.4rem; font-size: var(--type-lead); }
+.case .v b { font-size: var(--type-value); font-weight: 500; font-variant-numeric: tabular-nums; }
+.case .v > span { display: block; font-size: var(--type-label); color: var(--fg-2); }
+.case .d { font-size: var(--type-big); }
+.big-table table { font-size: var(--type-table); width: 92%; margin: 1.2rem auto 0; font-variant-numeric: tabular-nums; }
+.big-table th { font-size: var(--type-label); color: var(--fg-2); font-weight: 500; }
+.big-table td, .big-table th { padding: .62rem .8rem; }
+/* the theme's corner tags are smaller than 16 px */
+.slidev-layout.demo::after, .slidev-layout.room::after { display: none; }
+.slidev-layout.scene > h1 { position: relative; z-index: 1; } .slidev-layout.scene::before, .slidev-layout.scene::after { z-index: 1; }
