@@ -72,11 +72,11 @@ presets:
     text:
       title: "Which collisions to keep"
       body: |-
-        The LHCb detector explainer shows the instrument: sub-detectors one behind another along the beam, about 20 metres in all. Here it is an outline, with the tracks of one crossing of the beams drawn through it.
+        The LHCb detector explainer shows the instrument: sub-detectors one behind another along the beam, about 21 metres in all. Here it is an outline, with the tracks of one crossing of the beams drawn through it.
 
         The upgraded LHCb reads out the whole detector at every crossing, up to 40 million times a second: about 4 terabytes of data a second, far more than can be stored. Software decides, as the data arrive, which collisions to keep. This explainer follows one of them, a B+ meson that decays to a J/ψ and a kaon.
       facts:
-        - { label: "From the detector", value: "≈ 4 TB/s (average)" }
+        - { label: "From the detector", value: "≈ 4 TB/s (design)" }
         - { label: "To storage", value: "≈ 10 GB/s" }
         - { label: "Crossings", value: "up to 40 million a second" }
       show: [beampipe, det, det_event]
@@ -92,9 +92,9 @@ presets:
     text:
       title: "A crossing every 25 nanoseconds"
       body: |-
-        The LHC's protons travel in bunches. At LHCb's collision point a bunch of one beam can meet a bunch of the other every 25 nanoseconds, 40 million times a second, so the slots for bunches are 7.5 metres apart. Not every slot holds a bunch. An orbit has 3564 slots, and in 2024, 2133 pairs of bunches collided at LHCb.
+        The LHC's protons travel in bunches. At LHCb's collision point a bunch of one beam can meet a bunch of the other every 25 nanoseconds, 40 million times a second, so the slots for bunches are 7.5 metres apart. An orbit has 3564 slots, and not every one holds a bunch: in 2024, 2133 pairs of bunches collided at LHCb.
 
-        The upgrade was designed for an average of about 30 million crossings a second with collisions, and up to 40 million. The pattern of full and empty slots here is this model's, and the bunches are drawn much wider than they are.
+        The upgrade was designed for about 30 million crossings a second with collisions; in 2024 it was at most about 24 million. The pattern of full and empty slots here is this model's, and the bunches are drawn much wider than they are.
       facts:
         - { label: "Between crossings", value: "25 ns (7.5 m)" }
         - { label: "Slots in an orbit", value: "3564" }
@@ -114,11 +114,11 @@ presets:
       body: |-
         When two bunches cross, several pairs of protons can collide. At the luminosity the upgrade was designed for, 2 × 10³³ per square centimetre per second, LHCb's papers give an average of about five to six collisions a crossing, at different places along the beam. Here there are six.
 
-        Charged particles from each collision pass through the planes of the vertex locator, 25 mm apart, which record where each one crossed: the small squares. The planes are drawn plain, and the particles' directions are chosen at random, not taken from data.
+        Charged particles from each collision pass through the 52 planes of the vertex locator, at least 25 mm apart, which record where each one crossed: the small squares. The planes are drawn plain, and the particles' directions are chosen at random, not taken from data.
       facts:
         - { label: "Design luminosity", value: "2 × 10³³ cm⁻² s⁻¹" }
         - { label: "Collisions a crossing", value: "≈ 5–6 (design)" }
-        - { label: "Vertex locator", value: "52 planes, 25 mm apart" }
+        - { label: "Vertex locator", value: "52 planes, 26 a side, ≥ 25 mm apart" }
         - { label: "Nearest pixel to the beam", value: "5.1 mm" }
       show: [vtx, vtx_thick, vtx_thick_ours, vtx_hits, vtx_plates]
       labels:
@@ -138,7 +138,7 @@ presets:
         This one decays after 9 mm into a J/ψ meson and a positive kaon; the J/ψ at once becomes a positive and a negative muon. About one B+ in a thousand decays to J/ψ K+, and about 6 % of J/ψ mesons to two muons.
       facts:
         - { label: "B+ mass", value: "5279.41 MeV/c²" }
-        - { label: "B+ mean life", value: "1.637 ps (cτ = 0.49 mm)" }
+        - { label: "B+ mean life", value: "1.64 ps (cτ = 0.49 mm)" }
         - { label: "B+ → J/ψ K+", value: "1.02 × 10⁻³" }
         - { label: "J/ψ → μ+ μ−", value: "5.96 %" }
       show: [vtx, vtx_mid, vtx_decay]
@@ -156,13 +156,13 @@ presets:
     text:
       title: "Tracks that miss the collision"
       body: |-
-        Traced back, the two muons and the kaon miss the point where the B+ was made by a fraction of a millimetre. A track's shortest distance from a collision point is its impact parameter: the white bars. Particles made in the collision itself point back to it, within what the vertex locator can resolve.
+        Traced back, the two muons and the kaon miss the point where the B+ was made by under a millimetre. A track's shortest distance from a collision is its impact parameter: the white bars. Particles made in the collision itself point back to it, within what the vertex locator can resolve.
 
-        LHCb's trigger papers give about 0.1 mm as typical for particles from beauty and charm decays; this B+ flew 9 mm before it decayed, and its three tracks miss by 0.4 to 0.6 mm. In simulation the vertex locator measures it to about 0.025 mm at 1 GeV/c across the beam, better for faster ones.
+        LHCb's trigger papers give about 0.1 mm as typical for beauty and charm decays; this B+ flew 9 mm, and its tracks miss by 0.4 to 0.6 mm. In simulation the vertex locator measures it to about 0.025 mm in each direction for a particle with 1 GeV/c of momentum across the beam, better for faster ones.
       facts:
         - { label: "Here (μ+, μ−, K+)", value: "0.41, 0.41, 0.61 mm" }
         - { label: "Typical, beauty and charm", value: "≈ 0.1 mm" }
-        - { label: "Resolution (simulation)", value: "12 + 13/pT µm, pT in GeV/c" }
+        - { label: "Resolution (simulation)", value: "12 + 13/pT µm a direction, pT in GeV/c" }
       show: [vtx, vtx_fine, vtx_fine_ours, vtx_ip]
       labels:
         - { anchor: vtx_pv, text: "Collision" }
@@ -175,7 +175,7 @@ presets:
     text:
       title: "Momentum across the beam"
       body: |-
-        Most particles from a proton collision move close to the beam's direction, with little momentum across it. The B+ is heavy, 5.28 GeV/c², and when it decays part of that mass becomes motion in every direction, so its products usually have more momentum across the beam: transverse momentum.
+        Most particles from a proton collision move close to the beam's direction, with little momentum across it. The B+ is heavy, 5.28 GeV/c², and because of that mass the particles it decays to usually have more momentum across the beam: transverse momentum.
 
         The arrows show it, 2 mm for each GeV/c, for the example's three tracks and twelve other tracks of the same collision; the rings mark 1 GeV/c. LHCb's trigger papers give 2 GeV/c and more as typical for particles from beauty and charm decays.
       facts:
@@ -196,7 +196,7 @@ presets:
       body: |-
         In LHCb's first two runs a hardware trigger, looking at the calorimeters and the muon detectors, chose within 4 microseconds about a million crossings a second for the detector to read out. At five times the luminosity such simple choices would throw away too much.
 
-        The upgraded detector sends all its data at every crossing, about 4 terabytes a second, over 190,000 optical fibres about 250 metres long to a data centre on the surface. There about 500 readout boards in 162 servers, the event builders, gather each crossing's pieces into one event, about 100 kilobytes.
+        The upgraded detector sends all its data at every crossing, about 4 terabytes a second, over 190,000 optical fibres about 250 metres long to a data centre on the surface. There nearly 500 readout boards in 162 servers, the event builders, gather each crossing's pieces into one event, about 100 kilobytes.
       facts:
         - { label: "Before (Runs 1 and 2)", value: "≈ 1 MHz read out" }
         - { label: "Now", value: "every crossing, ≈ 4 TB/s (up to 5)" }
@@ -216,12 +216,12 @@ presets:
       body: |-
         The event builders also hold the first software trigger, HLT1, on about 500 graphics cards (NVIDIA RTX A5000), each working on thousands of events at once. HLT1 finds the tracks in the vertex locator and the collision points, follows tracks through the trackers to measure their momentum, and marks muons. It keeps about one event in thirty, roughly a million a second.
 
-        Each card has to handle at least 60,000 events a second; a 2026 paper measured about 90,000. The example passes: two muons, with high transverse momentum, from one displaced point.
+        Each card has to handle at least 60,000 events a second; a 2026 paper measured about 90,000 on simulated collisions. The example passes: two muons, with high transverse momentum, from one displaced point (their mass alone would also pass).
       facts:
-        - { label: "In", value: "≈ 30 million events a second" }
+        - { label: "In", value: "≈ 30 million a second (design)" }
         - { label: "Out", value: "≈ 1 million a second" }
         - { label: "Cards", value: "≈ 500 NVIDIA RTX A5000" }
-        - { label: "One card", value: "≈ 90,000 events a second" }
+        - { label: "One card", value: "≈ 90,000 a second (simulation)" }
       show: [flow, eb, hlt1, stream1, buffer]
       play: [stream]
       labels:
@@ -254,9 +254,9 @@ presets:
     text:
       title: "Alignment and calibration"
       body: |-
-        At the start of every fill, software works out from selected events in the buffer where the detector's parts really are: the two halves of the vertex locator, which close round the beam each fill, the trackers, the RICH detectors' mirrors and the muon stations. It also calibrates the RICH and the calorimeter. Known decays, such as J/ψ and D0 decays, serve as references.
+        At the start of every LHC fill, software uses selected events in the buffer to check where the detector's parts are: the vertex locator's two halves, which close round the beam each fill, the trackers and the RICH mirrors. It also calibrates the RICH and the calorimeter, with J/ψ, D0 and other known decays as references. The results, called constants, change only when a part has moved, and the muon stations are realigned only rarely.
 
-        The constants HLT1 needs are ready within minutes; most of the rest within an hour, the RICH mirrors' within a few hours. HLT2 starts on a fill only when they are ready.
+        The constants HLT1 needs are ready within minutes, most others within an hour, the RICH mirrors' within a few hours. HLT2 processes a fill's events only once its constants are ready.
       facts:
         - { label: "For HLT1", value: "a few minutes" }
         - { label: "For HLT2", value: "mostly within an hour" }
@@ -275,11 +275,11 @@ presets:
       body: |-
         The second software trigger, HLT2, runs on more than 3000 servers of ordinary processors in the same data centre. It reconstructs each event in full with the newest constants: every track, the particle types from the two RICH detectors, the calorimeter and the muon stations, as an analysis would offline.
 
-        Then selections look for particular decays or particles: about a thousand in the design, about 3000 by the end of 2024. An event is kept if any one of them wants it. HLT2 writes about 10 gigabytes a second, around 100,000 events a second.
+        Then selections look for particular decays or particles: about a thousand in the design, about 3000 by the end of 2024. An event is kept if any one of them wants it. HLT2 writes about 10 gigabytes a second.
       facts:
         - { label: "Servers", value: "more than 3000" }
         - { label: "Selections (end of 2024)", value: "≈ 3000" }
-        - { label: "Out", value: "≈ 10 GB/s, ≈ 100,000 events a second" }
+        - { label: "Out", value: "≈ 10 GB/s (design)" }
       show: [flow, buffer, stream2, hlt2, farm, store]
       play: [stream]
       labels:
@@ -294,12 +294,12 @@ presets:
     text:
       title: "The example, found"
       body: |-
-        In the example event HLT2 finds two muons from one point whose combined mass is that of the J/ψ, 3097 MeV/c², and a third track from the same point that the RICH detectors identify as a kaon. Fitted together, the three tracks meet 9 mm from the collision, and their combined mass is 5279 MeV/c², the mass of the B+.
+        In the example event HLT2 finds two muons from one point whose combined mass is that of the J/ψ, 3097 MeV/c², and a third track from the same point that the RICH detectors identify as a kaon. Fitted together, the three tracks meet 9 mm from the collision, and their combined mass is 5279 MeV/c², the mass of the B+. In this model the masses come out exact; measured ones scatter around them.
 
         A selection for B+ → J/ψ K+ decays records it as a candidate: a decay found and measured while the data were still in the buffer, ready for analysis.
       facts:
-        - { label: "μ+ μ− mass", value: "3097 MeV/c²" }
-        - { label: "μ+ μ− K+ mass", value: "5279 MeV/c²" }
+        - { label: "μ+ μ− mass (this model)", value: "3097 MeV/c²" }
+        - { label: "μ+ μ− K+ mass (this model)", value: "5279 MeV/c²" }
         - { label: "Decay point", value: "9 mm from the collision" }
       show: [vtx, vtx_mid, vtx_mid_ours, vtx_candidate]
       labels:
@@ -314,13 +314,13 @@ presets:
     text:
       title: "What is written"
       body: |-
-        Most selections are Turbo selections: they record what they found, the candidate and the collision points, and not the raw detector data. In 2024 a Turbo event was on average 13.4 kilobytes, a Full one 115 kilobytes. Selections that need more use the Full stream, which keeps the whole reconstructed event, and calibration selections the TurCal stream, which keeps raw data from parts of the detector.
+        Most selections are Turbo selections: they record what they found, the candidate and the collision points, and by default not the raw detector data. In 2024 a Turbo event was on average 13.4 kilobytes, a Full one 115 kilobytes. Selections that need more use the Full stream, which keeps the whole reconstructed event, and calibration selections the TurCal stream, which keeps raw data from parts of the detector.
 
-        The design split is 68 % of events Turbo, 26 % Full and 6 % calibration. In this explainer the example is written as Turbo.
+        The design split is 68 % of events Turbo, 26 % Full and 6 % calibration; in 2024 about three events in four were Turbo. In this explainer the example is written as Turbo.
       facts:
-        - { label: "Turbo", value: "68 % of events, 2.5 GB/s" }
-        - { label: "Full", value: "26 %, 5.9 GB/s" }
-        - { label: "Calibration (TurCal)", value: "6 %, 1.6 GB/s" }
+        - { label: "Turbo (design)", value: "68 % of events, 2.5 GB/s" }
+        - { label: "Full (design)", value: "26 %, 5.9 GB/s" }
+        - { label: "TurCal (design)", value: "6 %, 1.6 GB/s" }
         - { label: "Event size, 2024", value: "Turbo 13.4 kB, Full 115 kB" }
       show: [flow, store, strip, stream2]
       play: [to_turbo, stream]
@@ -338,7 +338,7 @@ presets:
       body: |-
         An event that HLT1 or HLT2 rejects is not written anywhere. About 4 terabytes a second come in and about 10 gigabytes go out, a factor of about 400.
 
-        For a Turbo event, the raw detector data and everything outside the recorded objects are gone too: the event cannot be reconstructed again later with better software. Full events can be searched again with new selections, and only TurCal events keep enough raw data to run the reconstruction again. This is why HLT2 must reconstruct as well as an offline analysis, with the final alignment and calibration, the first time.
+        For a Turbo event, the raw detector data (unless a selection asks for some) and everything outside the recorded objects are gone too: the event cannot be reconstructed again later with better software. Full events can be searched again with new selections, and only TurCal events keep enough raw data to run the reconstruction again. This is why HLT2 must reconstruct as well as an offline analysis, with the final alignment and calibration, the first time.
       facts:
         - { label: "In", value: "≈ 4 TB/s" }
         - { label: "Out", value: "≈ 10 GB/s" }
@@ -357,11 +357,11 @@ presets:
       body: |-
         Beauty and charm hadrons are common at the upgrade's luminosity: over 300,000 crossings a second hold a partly reconstructable beauty hadron, almost a million a charm hadron. Simple cuts on transverse momentum or displacement would either let too much through or throw signal away. Reconstructing each event and looking for particular decays lets LHCb keep the ones each analysis needs.
 
-        With it, LHCb records collisions at five times its earlier luminosity, with about twice the trigger efficiency for most decays. The decays it keeps go into its studies of the slight differences between matter and antimatter, made with particles that contain a beauty quark.
+        With it, LHCb records collisions at five times its earlier luminosity, and its trigger was designed to keep about twice as many of most decays. The decays it keeps go into studies of particles that contain a beauty or charm quark, among them the slight differences between matter and antimatter.
       facts:
         - { label: "Crossings with a beauty hadron", value: "> 300,000 a second" }
         - { label: "With a charm hadron", value: "≈ 1 million a second" }
-        - { label: "Trigger efficiency", value: "≈ 2 times Runs 1–2, most decays" }
+        - { label: "Trigger efficiency (design)", value: "≈ 2 times Runs 1–2, most decays" }
       show: [flow, flow_det, fibres, eb, hlt1, stream1, buffer, calib, stream2, hlt2, farm, store]
       play: [stream, readout, calibration]
       labels:

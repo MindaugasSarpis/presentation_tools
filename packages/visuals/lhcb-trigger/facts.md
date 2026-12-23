@@ -41,12 +41,13 @@ Sources, short names used below:
 
 ## the-detector
 
-- Data from the detector, 4 TB/s on average; to storage, about 10 GB/s.
+- Data from the detector, 4 TB/s at the design luminosity ("(design)" in the facts); to storage, about 10 GB/s.
   source: UP1 §11, p. 143. quote: "The objective of the trigger system is to reduce the data volume, which reaches 4 TB/s at the nominal instantaneous luminosity in pp collisions, to around 10 GB/s which can be recorded to permanent offline storage."
 - Read out at every crossing, 40 MHz.
   source: UP1 §1, p. 2. quote: "to collect events at the LHC crossing rate of 40 MHz."
   source: UP1 §10.2, p. 128. quote: "LHCb uses a synchronous readout where for every bunch-crossing all front-end elements participating in the data taking send data".
-- About 20 metres in all: from the published lhcb-mesh explainer, whose facts give 21 m (CERN, https://home.cern/science/experiments/lhcb).
+- About 21 metres in all.
+  source: CERNLHCB. quote: "It is 21 metres long, 10 metres high and 13 metres wide."
 - B+ → J/ψ K+ as the example: PDG (below, a-b-meson).
 
 ## bunch-crossings
@@ -60,6 +61,8 @@ Sources, short names used below:
   source: CPUGPU §1, p. 1. quote: "The LHC provides a non-empty bunch crossing rate of up to 30 MHz".
   source: SMARTHEP §1.3, footnote 1. quote: "The LHCb Event Builder was designed to handle the average bunch crossing of 30 MHz, as well as the maximum crossing rate of 40 MHz."
   caveat: UP1 §11.2.1 footnote 80 ties the 30 MHz to "events with some signal visible inside the LHCb acceptance"; UP1 §3.2.4 also prints 27 MHz. The text says "about 30 million ... with collisions", the design figure.
+- In 2024 at most about 24 million: derived, 2133 colliding pairs × 11.245 kHz = 24.0 MHz.
+  source: LUMI24 §2. quote: "where f = 11.245 kHz is the LHC revolution frequency and Nbb the number of colliding" (bunch pairs); 2133 as above.
 
 ## pile-up
 
@@ -69,9 +72,9 @@ Sources, short names used below:
   source: ALLEN §1, p. 2. quote: "L = 2 × 10^33 cm−2 s−1, corresponding to an average of around 6 proton-proton (pp) collisions per LHC bunch crossing."
   source: CTD23 §1. quote: "an average pile-up of µ = 5".
   caveat: UP1 Fig. 8 uses 7.6 "interactions per crossing" for a VELO rate estimate; the definitions differ. No measured Run 3 average was found.
-- 52 planes, 25 mm apart; nearest pixel 5.1 mm from the beam.
-  source: UP1 §3.2.1, p. 14. quote: "52 modules are necessary"; UP1 §3, Table 1 / §3.2: "the radius of the closest active pixel edge is 5.1 mm from the beam line"; UP1 §3.2.3: module spacing "25 mm".
-  caveat: the 25 mm spacing holds in the region drawn, not along the whole detector (item 4 above).
+- 52 planes (modules), 26 on each side, at least 25 mm apart; nearest pixel 5.1 mm from the beam.
+  source: UP1 §3.2.1, p. 14. quote: "52 modules are necessary"; UP1 §3, Table 1 / §3.2: "the radius of the closest active pixel edge is 5.1 mm from the beam line"; UP1 §3.2, p. 15: "The minimal, nominal spacing between modules is 25 mm and the Side A modules are displaced in z by +12.5 mm relative to the Side C modules".
+  caveat: 25 mm is the smallest spacing; the downstream modules are further apart (item 4 above). 26 a side: derived, 52 in two halves.
 
 ## a-b-meson
 
@@ -93,14 +96,14 @@ Sources, short names used below:
 - The example's impact parameters 0.41, 0.41, 0.61 mm: properties of this model's event (stats.json, example).
 - About 0.1 mm typical for beauty and charm; pT above 2 GeV/c typical.
   source: BWDIV §1.3, p. 3. quote: "tracks originating from pp collisions typically have small IPs, given by the finite resolution of the vertex locator. Conversely, particles originating from heavy-flavour decays will have larger IPs of around 100 µm and typically have pT greater than 2 GeV/c."
-- Resolution σ_IP ≈ 12 + 13/pT µm in simulation (25 µm at 1 GeV/c, derived).
+- Resolution σ_IP ≈ 12 + 13/pT µm in each direction across the beam, in simulation (25 µm at a transverse momentum of 1 GeV/c, derived). The text says "1 GeV/c of momentum across the beam": transverse momentum is the next step.
   source: UP1 Fig. 135, p. 188 (fit labels on the plot, "LHCb simulation"): σ_IPx = 12.34 + 13.27/pT µm, σ_IPy = 12.06 + 13.11/pT µm.
 
 ## transverse-momentum
 
 - The example's transverse momenta 2.4, 1.9 and 3.2 GeV/c: this model's event (stats.json).
 - "2 GeV/c and more as typical": BWDIV §1.3 (above).
-- Heavy hadrons give their products sizable pT, and fly before decaying.
+- Because of the B+'s mass its products usually have more momentum across the beam.
   source: MONO §4, p. 6. quote: "The signatures of a heavy-flavor DV are substantial separation from the pp collision point, due to the relatively long heavy-flavor particle lifetimes, and sizable transverse momenta, pT, of the component particles, due to the large heavy-flavor particle [mass]".
 
 ## read-out-everything
@@ -114,7 +117,7 @@ Sources, short names used below:
   source: UP1 §11 (above); ENERGY (arXiv:2106.07701) abstract: "With a peak data rate of 5 TB/s and an expected average rate of 4 TB/s".
 - 190,000 fibres, about 250 m, to a data centre on the surface.
   source: UP1 §2.4.4, p. 7. quote: "A new modular data centre has been built on the surface of the experimental site ... The two central modules house the event-builder servers, connected to the front-end electronics underground via 190 thousand OM3 multimode optical fibres over a length of ∼250 m".
-- About 500 readout boards in 162 servers.
+- Nearly 500 readout boards in 162 servers (up to three a server, so at most 486).
   source: CPUGPU §1.1. quote: "around 500 custom backend FPGA “TELL40” boards hosted in a farm of EB servers, with three TELL40 boards per server."
   source: UP1 §10.2.4, p. 133. quote: "The PCIe40 cards needed to read out all the LHCb subdetectors are hosted in 162 servers with up to three cards per server".
   caveat: CPUGPU gives "around 173" servers (2020); a 2025 paper "up to 190" GPU-hosting servers.
@@ -135,9 +138,9 @@ Sources, short names used below:
   caveat: the UT was not used in 2022–2023 (CTD23 §2); the text says "the trackers".
 - About one in thirty kept, roughly a million a second.
   source: BWDIV abstract. quote: "reduces the event rate from 30 MHz to approximately 1 MHz"; SEEDING §1: "by a factor of 30".
-- At least 60 kHz a card; about 90 kHz measured (2026, simulated minimum bias).
+- At least 60 kHz a card; about 90 kHz measured (2026, simulated minimum bias: "on simulated collisions" in the text). The 30 MHz in is the design figure ("(design)" in the facts; bunch-crossings above).
   source: SEEDING §6.1. quote: "each card must run above 60 kHz to meet the 30 MHz requirement. The measured 90 kHz per card is well above this value" (Fig. 12: 89.7 ± 0.2 kHz).
-- The example passes. The design's HLT1 includes a displaced dimuon trigger, a high-mass dimuon trigger and displaced one- and two-track triggers on pT and displacement (UP1 §11.3.2, p. 149: "a high-mass dimuon trigger, which does not make any track displacement requirements, but requires that the dimuon invariant mass be above 2900 MeV; this trigger is particularly important for the study of charmonia, whether in prompt production or from the decays of beauty hadrons"). The example's muon pair (3097 MeV/c², from a point 9 mm from its collision, pT 2.4 and 1.9 GeV/c) fits the high-mass and the displaced dimuon triggers' description. No paper opened gives the Run 3 thresholds, so "passes" is the model's statement about its own event, consistent with the published kinds of selection.
+- The example passes. The design's HLT1 includes a displaced dimuon trigger, a high-mass dimuon trigger and displaced one- and two-track triggers on pT and displacement (UP1 §11.3.2, p. 149: "a high-mass dimuon trigger, which does not make any track displacement requirements, but requires that the dimuon invariant mass be above 2900 MeV; this trigger is particularly important for the study of charmonia, whether in prompt production or from the decays of beauty hadrons"). The example's muon pair (3097 MeV/c², from a point 9 mm from its collision, pT 2.4 and 1.9 GeV/c) fits the high-mass and the displaced dimuon triggers' description. No paper opened gives the Run 3 thresholds, so "passes" is the model's statement about its own event, consistent with the published kinds of selection. "Their mass alone would also pass": the high-mass dimuon trigger quoted here, which requires no displacement.
 
 ## disk-buffer
 
@@ -150,11 +153,15 @@ Sources, short names used below:
 
 ## alignment
 
-- At the start of every fill, from events selected into the buffer; VELO, trackers, RICH mirrors, muon; RICH and ECAL calibrated.
+- At the start of every fill, from events selected into the buffer; VELO, trackers, RICH mirrors; RICH and ECAL calibrated.
   source: PoS(ICHEP2024)900 (Z. Xu for LHCb), https://pos.sissa.it/476/900/. quote: "alignment (applied to VELO, RICH mirrors, UT, SciFi, and Muon systems) and calibration (for RICH and ECAL)"; "Both processes are initiated at the start of each LHC fill".
   source: ALIGN25. quote: VELO misalignments from closing "are corrected in real time at the beginning of each LHC fill".
 - The VELO halves close each fill.
   source: UP1 §11.5. quote: alignment "performed at the start of each fill to account for the opening and closing of the VELO".
+- The constants change only when a part has moved; the muon stations are realigned "only rarely": at the start of data taking or after an opening.
+  source: UP1 §11.5.1, p. 155. quote: "The alignment parameters used by the reconstruction are only updated if the observed changes exceed a certain tolerance".
+  source: UP1 §11.5.1, p. 156. quote: "the muon detector alignment should only need to be updated at the beginning of the data taking and in case of an opening of the muon stations due to a hardware intervention."
+  caveat: ALIGN25 §3.1: the VELO modules and sensors "are not updated in real time ... but continuously monitored"; what is aligned each fill is the two halves' position.
 - J/ψ and D0 decays as references.
   source: UP1 §11.5. quote: "signal tracks from the decays of well known resonances (notably D0 and J/ψ)".
 - Minutes for HLT1, within an hour for most of HLT2's, a few hours for RICH mirrors; HLT2 waits.
@@ -172,12 +179,13 @@ Sources, short names used below:
   source: UP1 §11.4.1, p. 150: "charged particle pattern recognition, calorimeter reconstruction, particle identification, and the Kalman fit of reconstructed tracks"; PID from "its two RICH detectors, the ECAL, and the muon system". UP1 §11.4: "to perform an offline-quality reconstruction".
 - About a thousand selections (design), about 3000 at the end of 2024.
   source: UP1 §11.4.2: "about one thousand different selection algorithms". SPRUCE §2.1: HLT2 lines at the end of 2024 FULL 401, TURBO 2502, TURCAL 147 (sum 3050, derived).
-- About 10 GB/s, about 100,000 events a second.
+- About 10 GB/s (design).
   source: SMARTHEP §1.3. quote: "This selection reduces the output bandwidth to 10 GB/s, corresponding to an event rate of ∼100 kHz".
+  caveat: the text gives no event rate. SMARTHEP's ∼100 kHz does not fit the 2024 event sizes: SPRUCE Tables 1 and 2 give 5.19 PB in 1.25 × 10¹¹ events, about 42 kB an event (derived), so 10 GB/s would be about 240 kHz.
 
 ## found
 
-- 3097 and 5279 MeV/c²: the model's event built from the PDG masses (item 5 above). The RICH identifies kaons: UP1 §11.4.1 (above).
+- 3097 and 5279 MeV/c²: the model's event built from the PDG masses (item 5 above); the text and the facts say the masses are this model's and exact. The RICH identifies kaons: UP1 §11.4.1 (above).
 - "while the data were still in the buffer": HLT2 reads from the buffer (disk-buffer, above).
 
 ## what-is-written
@@ -192,6 +200,8 @@ Sources, short names used below:
 - Design: 68 % Turbo, 26 % Full, 6 % calibration events; 2.5, 5.9 and 1.6 GB/s.
   source: UP1 Fig. 108 (p. 146) and Fig. 120: "68% TURBO EVENTS 26% FULL EVENTS ... 6% CALIB EVENTS 2.5 GB/s 5.9 GB/s 1.6 GB/s".
   caveat: UP1 Table 14 and SPRUCE give 73 % for Turbo (of events / of the physics programme).
+- In 2024 about three events in four were Turbo: derived from SPRUCE Tables 1 and 2 (stream size before Sprucing ÷ average event size): Full 3.08 PB / 114.9 kB = 2.7 × 10¹⁰, Turbo 1.25 PB / 13.4 kB = 9.3 × 10¹⁰, TurCal 0.86 PB / 176.9 kB = 4.9 × 10⁹ events; Turbo 75 %, Full 21 %, TurCal 4 %.
+- "By default" not the raw data: CTD23 §3 (above), "though they can be upon request"; the same in lost-for-good ("unless a selection asks for some").
 
 ## lost-for-good
 
@@ -211,9 +221,10 @@ Sources, short names used below:
   source: UP1 §11, p. 143. quote: "Over 300 kHz of bunch crossings contain a partially reconstructed beauty hadron and almost 1 MHz of bunch crossings contain a partially reconstructed charm hadron".
 - Simple cuts either do not reject or throw signal away.
   source: UP1 §1, p. 1. quote: "simple cuts based on displaced vertices or on pT would be either not effective in rejecting background or, once enough purity is reached, would amount to downscaling the signal".
-- About twice the trigger efficiency for most decays.
+- Designed for about twice the trigger efficiency for most decays (a design aim, said so in the text and the facts).
   source: UP1 §1, p. 2. quote: "improving the trigger efficiency for most modes by a factor of two".
-- LHCb studies the slight differences between matter and antimatter, with beauty quarks.
+- Particles with a beauty or charm quark, among them the slight differences between matter and antimatter.
+  source: UP1 §11, p. 143: the trigger's signals include beauty and charm hadrons ("Over 300 kHz ... beauty ... almost 1 MHz ... charm", above).
   source: CERNLHCB (undated page). quote: "specializes in investigating the slight differences between matter and antimatter by studying a type of particle called the “beauty quark”, or “b quark”."
 - The hardware trigger removed; the whole detector read at 40 MHz; about 10 GB a second recorded (a check of the numbers above).
   source: CERN23. quote: "the hardware trigger has been removed and the whole detector is read out at the full LHC bunch-crossing rate of 40 MHz."; "around 10 gigabytes of data are permanently recorded each second".
