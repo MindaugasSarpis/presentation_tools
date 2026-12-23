@@ -36,7 +36,7 @@ const PROSE = [
 
 const blank = (s) => s.replace(/[^\n]/g, ' ')
 const solid = (s) => blank(s).replace(/ $/, '\uE000') // something stood here: "$n$-3" is no minus sign
-const CODE = /^(?:math|code|code-block|code-cell|mermaid|raw|anywidget|iframe|bibliography|toctree|tableofcontents|include|literalinclude)\b/
+const CODE = /^(?:math|numeq|code|code-block|code-cell|mermaid|raw|anywidget|iframe|bibliography|toctree|tableofcontents|include|literalinclude)\b/
 const TITLED = /^(?:note|tip|hint|important|warning|caution|danger|error|attention|seealso|admonition|dropdown|card|tab-item|exercise|solution|proof|prf:[\w-]+|topic|sidebar|margin|aside)$/
 const KEY = /^[\w-]+:(?:\s|$)/
 
@@ -68,6 +68,7 @@ function proseOf(text) {
     .replace(/(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n)[\s\S])*?[^`])\1(?!`)/g, solid)
     .replace(/<(style|script|code|pre)\b[^>]*>[\s\S]*?<\/\1>/gi, solid)
     .replace(/(?<![\\$])\$(?![\s$])(?:\\.|[^$\\\n]|\n(?![ \t]*\n))*?(?<!\s)\$(?![\d$])/g, solid)
+    .replace(/(?<![\w.])@[A-Za-z][\w-]*(?::[\w-]+)+/g, solid) // the key of a citation, [@Author:1955ns]
     .replace(/\]\([^)\n]*\)/g, solid).replace(/https?:\/\/\S+/g, solid)
     .replace(/<\/?[A-Za-z][\w:.-]*(?=[\s/>@])(?:"[^"]*"|'[^']*'|(?!\n[ \t]*\n)[^'"<>])*>/g, blank)
 }

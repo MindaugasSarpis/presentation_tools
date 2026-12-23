@@ -29,6 +29,10 @@ test('a token colour passes in any case, a colour in a stylesheet or a script is
   assert.deepEqual(rules('ax.plot(x, y, color="#ff0000")', 'a.py'), ['colour'])
   assert.deepEqual(rules('.a{fill:rgb(255, 0, 0)}', 'a.css'), ['colour'])
 })
+test('a numeq block is mathematics, and the key of a citation is no number with a unit', () => {
+  assert.deepEqual(lint('```{numeq} g\n:label: eq-a\n10^{-31}\\,\\text{kg} -3 x\n```\n\nSee [@Chamberlain:1955ns; @Aaij:2013fb] and @Aaij:2015mm.\n', 'a.md'), [])
+  assert.deepEqual(lint('A pulse of 1955ns by @someone.\n', 'a.md').map((f) => f.rule), ['unit'])
+})
 test('a line marked style-lint-ignore passes', () => {
   assert.deepEqual(rules('a { color: #ff0000 } /* style-lint-ignore: the lamp is red */', 'a.css'), [])
 })

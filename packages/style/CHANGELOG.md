@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- `lint`: a `numeq` block is mathematics, so `10^{-31}` in it is no hyphen; `[@Author:1955ns]` is the key of a citation, not a number with
+  its unit.
+
 ## 0.1.1
 
 - `c5` on a light ground is `#4e0060`, a dark plum. The first value, `#1b179c`, looked like `c1`. Distance from `c1` (OKLab, times 100): 22 instead of 17
