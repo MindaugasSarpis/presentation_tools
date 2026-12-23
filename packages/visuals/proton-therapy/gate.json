@@ -1,0 +1,120 @@
+{
+  "unit": "proton-therapy",
+  "version": "1.0.0",
+  "at": "2026-12-23T05:11:40.995Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 3 parts (budget 3), 0 motions (budget 0), 129813 triangles (budget 129813), 1085280 bytes (budget 1085280), 330 nodes (budget 330), 224 meshNodes (budget 224), 0 instances (budget 0), 2 textures (budget 2), 14 steps, 27 toggles; the build is the pinned bytes",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 3,
+          "motions": 0,
+          "triangles": 129813,
+          "bytes": 1085280,
+          "nodes": 330,
+          "meshNodes": 224,
+          "instances": 0,
+          "textures": 2,
+          "steps": 14,
+          "toggles": 27
+        },
+        "budget": {
+          "parts": 3,
+          "motions": 0,
+          "triangles": 129813,
+          "bytes": 1085280,
+          "nodes": 330,
+          "meshNodes": 224,
+          "instances": 0,
+          "textures": 2,
+          "trianglesPerStep": [
+            300,
+            26090
+          ],
+          "notes": "Measured on the 1.0.0 build (23 Dec 2026). 129 813 triangles if every node were shown; a step shows 300 (the timeline) to 26 090 (the synchrotron with the patient). Spend: meshes 637 KB, clips 101 KB, the two slice dose maps (PNG) 51 KB, json 270 KB. Phone proxy (SwiftShader, 390×844, dark, vsync off, 90 frames a step, 23 Dec 2026 07:00, alone): median 1.8-20.9 ms a frame by step, p95 up to 40.3 ms (the synchrotron step)."
+        },
+        "pins": "same",
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "6 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "proton-therapy/carbon-ions.png: mean |Δluma| 0.58, 0.85 % of pixels off by > 24   ok",
+          "proton-therapy/pencil-beam-scanning.png: mean |Δluma| 0.13, 0.13 % of pixels off by > 24   ok",
+          "proton-therapy/spread-out-peak.png: mean |Δluma| 0.06, 0.04 % of pixels off by > 24   ok",
+          "proton-therapy/the-bragg-peak.png: mean |Δluma| 0.32, 0.27 % of pixels off by > 24   ok",
+          "proton-therapy/the-patient.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "proton-therapy/two-plans.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s)",
+      "details": {
+        "findings": [
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "3 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/proton-therapy/CHANGELOG.md, packages/visuals/proton-therapy/scene.json, packages/visuals/proton-therapy/scene.lock.json, packages/visuals/proton-therapy/scene.yaml, packages/visuals/proton-therapy/visual.json): this run judged them, not 0d0db9ec7d11"
+    ]
+  },
+  "git": {
+    "head": "0d0db9ec7d111a9149828db76744f4e7ac1cdf35",
+    "base": null,
+    "dirty": [
+      "packages/visuals/proton-therapy/CHANGELOG.md",
+      "packages/visuals/proton-therapy/scene.json",
+      "packages/visuals/proton-therapy/scene.lock.json",
+      "packages/visuals/proton-therapy/scene.yaml",
+      "packages/visuals/proton-therapy/visual.json"
+    ]
+  },
+  "render": true,
+  "file": "gate.json"
+}

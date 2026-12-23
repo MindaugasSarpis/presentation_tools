@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "5bf1b221012cd0f5a8ceb1a8c3a875c394a378b0aeb8b32eacaa8154887f78b8",
+  "source": "9cfb1acb572e1c7e97a163a2ab160333949a745310713c7fedbdf7dde3bf8427",
   "title": "Where X-rays and protons leave their dose: a Scienced explainer (14 steps) made from the bragg-peak core, with the patient of pet-scanner, two sketched plans, pencil-beam scanning, the history and CERN's part, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The block, its curves and the particles' motion are the owner's World of Particles scene bragg-peak (packages/visuals/bragg-peak 1.1.0). The patient is from Blender Studio's Human Base Meshes v1.4.1 (CC0), as pet-scanner 1.1.0's bake/body.py made it. The facts are from the pages in the manifest's sources (facts.md quotes them).",
   "credit": "None needed: an original model; the patient's base mesh is CC0",
@@ -996,7 +996,7 @@
       300,
       26090
     ],
-    "notes": "Measured on the 1.0.0 build (23 Dec 2026). 129 813 triangles if every node were shown; a step shows 300 (the timeline) to 26 090 (the synchrotron with the patient). Spend: meshes 637 KB, clips 101 KB, the two slice dose maps (PNG) 51 KB, json 270 KB. Phone frame times: to be measured."
+    "notes": "Measured on the 1.0.0 build (23 Dec 2026). 129 813 triangles if every node were shown; a step shows 300 (the timeline) to 26 090 (the synchrotron with the patient). Spend: meshes 637 KB, clips 101 KB, the two slice dose maps (PNG) 51 KB, json 270 KB. Phone proxy (SwiftShader, 390×844, dark, vsync off, 90 frames a step, 23 Dec 2026 07:00, alone): median 1.8-20.9 ms a frame by step, p95 up to 40.3 ms (the synchrotron step)."
   },
   "usedBy": [
     {
