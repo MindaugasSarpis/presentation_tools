@@ -22,6 +22,7 @@ import { bareDraft, buildBare, sciencedBudget, stageExtras, withStage, STAGE_NOD
 import { readGlb, writeGlb } from '../lib/scienced/gltf.mjs'
 import { checkMath, mathProbe, MATH_PROBE } from '../lib/scienced/shapes.mjs'
 import { sciencedCheckout } from '../lib/scienced/checkout.mjs'
+import { MeshoptDecoder } from 'meshoptimizer'
 import { unitCode } from '../lib/engine/checks/gate.mjs'
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
@@ -308,6 +309,51 @@ test('touch-screen: a kind-scienced unit from its spec (one draft part, one esca
   // the hand's mesh is the committed bake's (bake/hand.py; the spec's bake.tools names its sha256)
   assert.match(v.bake.tools.blender, new RegExp(sha(readFileSync(join(dir, 'lib', 'hand.mesh')))))
   assert.deepEqual(v.scienced.published.map((x) => [x.version, x.visual, x.model_sha256]), [[1, '1.0.0', sha(b.glb)]])
+})
+
+// lhc-dipole (1.0.0, 23 Dec 2026): made from the dipole core; its build is the pinned bytes, and the physics the text
+// states is the model's: the beam toward the viewer is in the right aperture, the other goes away; the proton of the-push
+// moves along +x and is bent toward +z (v × B with B up)
+test('lhc-dipole: a kind-scienced unit from its spec (one draft part, one escape); the spec route gives the pinned files; the beams and the proton move as the text says', { skip: NO_BUILD }, async () => {
+  const dir = join(ROOT, 'lhc-dipole')
+  const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === 'lhc-dipole')
+  assert.equal(v.spec, 'scene.yaml')
+  assert.deepEqual(problems(v), [])
+  const res = compileScene(dir)
+  assert.deepEqual(res.scene.parts.filter((p) => p.form === 'gltf-builder').map((p) => [p.id, p.module]), [['world', 'world.mjs']], 'one escape: world.mjs')
+  const pin = (f) => v.build.outputs[`lhc-dipole-${v.version}.${f}`].sha256
+  const b = await buildBare(dir)
+  assert.equal(sha(b.glb), pin('glb'))
+  assert.equal(sha(b.explainer), pin('explainer.json'))
+  assert.equal(sha(b.stats), pin('stats.json'))
+  assert.ok(b.glb.length <= 1.5 * 1024 * 1024, `${b.glb.length} B, the brief's 1.5 MB`)
+  const { json, bin } = readGlb(b.glb)
+  assert.deepEqual(json.nodes.find((n) => n.name === STAGE_NODE).extras, { stageBackground: '#050507', fog: false })
+  const ex = JSON.parse(b.explainer)
+  assert.ok(ex.steps.length >= 10 && ex.steps.length <= 15, `${ex.steps.length} steps`)
+  // a buffer view's bytes, decoded when the writer compressed it (EXT_meshopt_compression)
+  await MeshoptDecoder.ready
+  const viewBytes = (k) => {
+    const bv = json.bufferViews[k], m = bv.extensions?.EXT_meshopt_compression
+    if (!m) return bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength)
+    const out = new Uint8Array(m.count * m.byteStride)
+    MeshoptDecoder.decodeGltfBuffer(out, m.count, m.byteStride, bin.subarray(m.byteOffset || 0, (m.byteOffset || 0) + m.byteLength), m.mode, m.filter)
+    return out
+  }
+  // the keys of a clip's translation channel on a node, as [t, x, y, z]
+  const keysOf = (clip, node) => {
+    const a = json.animations.find((c) => c.name === clip)
+    const ch = a.channels.find((c) => json.nodes[c.target.node].name === node && c.target.path === 'translation')
+    const smp = a.samplers[ch.sampler], read = (i) => { const acc = json.accessors[i], n = acc.count * (acc.type === 'SCALAR' ? 1 : 3); const view = viewBytes(acc.bufferView); return new Float32Array(view.buffer.slice(view.byteOffset + (acc.byteOffset || 0), view.byteOffset + (acc.byteOffset || 0) + n * 4)) }
+    const t = read(smp.input), xyz = read(smp.output)
+    return [...t].map((tt, i) => [tt, xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]])
+  }
+  const r = keysOf('bunches_run', 'beam_r'), l = keysOf('bunches_run', 'beam_l')
+  assert.ok(r[0][1] > 0 && r[1][3] > r[0][3], 'the right aperture\'s beam comes toward the viewer (+z)')
+  assert.ok(l[0][1] < 0 && l[1][3] < l[0][3], 'the left aperture\'s beam goes away (-z)')
+  const p = keysOf('proton_bends', 'proton'), mid = p[Math.floor(p.length / 2)]
+  assert.ok(p[1][1] > p[0][1], 'the proton starts along +x')
+  assert.ok(mid[3] > p[0][3] + 0.1, 'and is bent toward +z: v × B with v along +x and B up')
 })
 
 test('timepix-chip: the counter reads the draft\'s pulse and clock (params.info, 1.0.0\'s draft.info.json)', () => {

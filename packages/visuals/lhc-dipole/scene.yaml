@@ -30,7 +30,7 @@ scienced:
   # the model's own backdrop: black, on the light page and the dark one
   stage: { background: "#050507", fog: false }
   title: "The LHC's bending magnets"
-  summary: "The Large Hadron Collider keeps its two proton beams on a ring 26.7 km round with 1232 superconducting dipole magnets. Each is a two-in-one magnet: two beam pipes with opposite fields in one iron yoke, wound with niobium-titanium cable and cooled to 1.9 K. Their field, 8.33 T at the design energy, is what sets the energy of the machine."
+  summary: "The Large Hadron Collider keeps its two proton beams on a ring 26.7 km round with 1232 superconducting dipole magnets. Each is a two-in-one magnet: two beam pipes with opposite fields in one iron yoke, wound with niobium-titanium cable and cooled to 1.9 K. At the design energy of 7 TeV their field is 8.33 T; in a tunnel of fixed size, that field sets the machine's energy."
   sources:
     - { title: "L. Evans and P. Bryant (eds.): LHC Machine, JINST 3 S08001 (2008)", url: "https://jinst.sissa.it/LHC/LHCmachine/2008_JINST_3_S08001.pdf" }
     - { title: "O. Brüning et al. (eds.): LHC Design Report, Vol. 1, CERN-2004-003-V-1, ch. 2 (2004)", url: "https://indico.cern.ch/event/1001431/contributions/4205544/attachments/2183624/3689221/Vol_1_Chapter_2.pdf" }
@@ -64,7 +64,7 @@ parts:
 presets:
   a-ring:
     note: "the LHC at 1:100 from above: eight arcs of dipoles, eight straight sections, a bunch going round"
-    camera: { position: { recipe: orbit, target: [0, 0, 0], az: -20, el: 58, d: 8800 }, target: [0, 0, 0], fov: 40, parent: ring }
+    camera: { position: { recipe: orbit, target: [-150, 0, 500], az: -20, el: 44, d: 10500 }, target: [-150, 0, 500], fov: 40, parent: ring }
     text:
       title: "A ring of magnets"
       # facts.md: 1, 2, 3
@@ -79,11 +79,11 @@ presets:
       show: [ring]
       play: [bunch_goes_round]
       labels:
-        - { anchor: ring_arc, text: "Arc of dipoles" }
-        - { anchor: ring_straight, text: "Straight section" }
+        - { anchor: ring_arc_near, text: "Arc of dipoles" }
+        - { anchor: ring_straight_near, text: "Straight section" }
   the-push:
     note: "a proton crosses a field that points up and is bent on a circle"
-    camera: { position: { recipe: orbit, target: [-0.3, 0, 0.1], az: -24, el: 48, d: 6.4 }, target: [-0.3, 0, 0.1], fov: 40, parent: push }
+    camera: { position: { recipe: orbit, target: [0.5, 0, 0.42], az: -24, el: 44, d: 4.9 }, target: [0.5, 0, 0.42], fov: 40, parent: push }
     text:
       title: "The push on a moving charge"
       # facts.md: 4
@@ -104,18 +104,18 @@ presets:
         - { anchor: push_straight, text: "No field: straight on" }
   field-and-radius:
     note: "the cut magnet and the arc behind it, from above and outside the ring"
-    camera: { position: { recipe: orbit, target: [-0.6, 0, -24], az: 62, el: 24, d: 30 }, target: [-0.6, 0, -24], fov: 40, parent: magnet }
+    camera: { position: { recipe: orbit, target: [8.432, -5.512, -50.719], az: -9.6, el: 7.0, d: 60.0 }, target: [8.432, -5.512, -50.719], fov: 20.0, parent: magnet }
     text:
       title: "Field times radius"
       # facts.md: 5, 6, 7, 8
       body: |-
         The stronger the field, or the larger the circle, the more momentum a ring can hold. For a proton, momentum in GeV/c equals 0.2998 × field in tesla × bending radius in metres. Inside the LHC's dipoles the beams bend on a radius of 2803.95 m, so protons of 7 TeV, the design energy, need 8.33 T. The ring's average radius is larger: about a third of its length has no dipoles.
 
-        Each dipole has a magnetic length of 14.3 m and bends the beams by 5.1 thousandths of a radian; 1232 of them make a full circle. In the arcs, three dipoles and a short straight section with focusing magnets repeat every 53.45 m.
+        Each dipole has a magnetic length of 14.3 m and bends the beams by 5.1 thousandths of a radian; 1232 of them make a full circle.
       facts:
         - { label: "Rule", value: "p = 0.2998 · B · ρ" }
         - { label: "Bending radius", value: "2803.95 m" }
-        - { label: "Field for 7 TeV", value: "8.33 T" }
+        - { label: "Field for the design energy", value: "8.33 T, for 7 TeV" }
         - { label: "One dipole", value: "≈ 15 m, ≈ 35 t" }
       show: [magnet, lid, arc]
       labels:
@@ -124,7 +124,7 @@ presets:
         - { anchor: sss, text: "Short straight section" }
   the-cut:
     note: "the cut face, nearly square on"
-    camera: { position: { recipe: orbit, target: [0, 0.0, 0], az: -10, el: 8, d: 1.5 }, target: [0, 0.0, 0], fov: 40, parent: magnet }
+    camera: { position: { recipe: orbit, target: [0.058, 0.012, 0], az: -8, el: 5, d: 1.0 }, target: [0.058, 0.012, 0], fov: 40, parent: magnet }
     text:
       title: "Cut across"
       # facts.md: 9, 10, 11, 12
@@ -138,17 +138,17 @@ presets:
         - { label: "Between the beam pipes' centres", value: "194 mm" }
       show: [magnet, lid]
       labels:
-        - { anchor: vessel, text: "Vacuum vessel" }
-        - { anchor: shield, text: "Thermal shield" }
-        - { anchor: shell, text: "Cold mass shell" }
-        - { anchor: yoke, text: "Iron yoke" }
-        - { anchor: collar, text: "Collars" }
-        - { anchor: coil, text: "Coil" }
-        - { anchor: pipe_r, text: "Beam pipe" }
-        - { anchor: hx, text: "Heat exchanger" }
+        - { anchor: cut_vessel, text: "Vacuum vessel" }
+        - { anchor: cut_shield, text: "Thermal shield" }
+        - { anchor: cut_shell, text: "Cold mass shell" }
+        - { anchor: cut_yoke, text: "Iron yoke" }
+        - { anchor: cut_collar, text: "Collars" }
+        - { anchor: cut_coil, text: "Coil" }
+        - { anchor: cut_pipe, text: "Beam pipe" }
+        - { anchor: cut_hx, text: "Heat exchanger" }
   two-beams:
     note: "the magnet opened along its length: bunches running opposite ways in the two pipes"
-    camera: { position: { recipe: orbit, target: [0, -0.03, -1.5], az: -34, el: 36, d: 2.5 }, target: [0, -0.03, -1.5], fov: 40, parent: magnet }
+    camera: { position: { recipe: orbit, target: [0.02, -0.08, -1.15], az: -40, el: 33, d: 3.5 }, target: [0.02, -0.08, -1.15], fov: 40, parent: magnet }
     text:
       title: "Two beams, opposite ways"
       # facts.md: 13, 14
@@ -164,10 +164,10 @@ presets:
       labels:
         - { anchor: beam_r, text: "Beam, toward you" }
         - { anchor: beam_l, text: "Beam, going away" }
-        - { anchor: pipe_r, text: "Beam pipe" }
+        - { anchor: open_pipe, text: "Beam pipe" }
   opposite-fields:
     note: "the field lines traced from the coils: up in the right aperture, down in the left, closing through the iron"
-    camera: { position: { recipe: orbit, target: [0, 0.0, 0], az: -6, el: 4, d: 0.88 }, target: [0, 0.0, 0], fov: 40, parent: magnet }
+    camera: { position: { recipe: orbit, target: [0, 0, 0], az: -5, el: 3, d: 0.84 }, target: [0, 0, 0], fov: 40, parent: magnet }
     text:
       title: "Two fields in one yoke"
       # facts.md: 13, 15, 16
@@ -176,7 +176,7 @@ presets:
 
         Both apertures share one yoke and one cryostat. The sources give two reasons for this two-in-one design: the limited room in the tunnel, and cost.
       facts:
-        - { label: "Field, design (7 TeV)", value: "8.33 T" }
+        - { label: "Field at the design energy", value: "8.33 T, for 7 TeV" }
         - { label: "Design name", value: "two-in-one" }
       show: [magnet, lid, field]
       labels:
@@ -185,14 +185,14 @@ presets:
         - { anchor: field_iron, text: "Through the iron" }
   the-coil:
     note: "one aperture close: the coil's blocks, the current's direction, the ideal cos θ"
-    camera: { position: { recipe: orbit, target: [0.097, 0, 0], az: -5, el: 3, d: 0.33 }, target: [0.097, 0, 0], fov: 40, parent: magnet }
+    camera: { position: { recipe: orbit, target: [0.153, 0, 0], az: -4, el: 2, d: 0.3 }, target: [0.153, 0, 0], fov: 40, parent: magnet }
     text:
       title: "A coil shaped for an even field"
       # facts.md: 17, 18, 19
       body: |-
-        The current runs along the magnet: toward you on one side of the aperture (dots), away on the other (crosses). A perfectly even field across a round hole needs a current density that varies round it as the cosine of the angle: largest at the sides, zero at top and bottom. The white bars show that ideal.
+        The current runs along the magnet: toward you on one side of the aperture (dots), away on the other (crosses). An even field across a round hole needs a current density that varies round it as the cosine of the angle: largest at the sides, zero at top and bottom. The white bars show that ideal.
 
-        The real coil comes close with blocks of flat cable in two layers, six blocks to a quarter, with copper wedges between them. A quarter holds 15 cables in the inner layer and 25 in the outer. The field's shape had to be right, and the same in every magnet, to about one part in 10,000; small magnets at each end correct what remains.
+        The real coil comes close with blocks of flat cable in two layers, six blocks to a quarter, with copper wedges between them. The field's shape had to be right, and the same in every magnet, to about one part in 10,000; small magnets at each end correct what remains.
       facts:
         - { label: "Layers", value: "2" }
         - { label: "Cables in a quarter", value: "15 inner, 25 outer" }
@@ -202,10 +202,10 @@ presets:
       labels:
         - { anchor: current_toward, text: "Current toward you" }
         - { anchor: current_away, text: "Current away" }
-        - { anchor: costheta, text: "Ideal: cos θ" }
+        - { anchor: costheta, text: "Ideal: cosine of the angle" }
   the-current:
     note: "the cut, the coils' current and the field"
-    camera: { position: { recipe: orbit, target: [0, 0.0, 0], az: 9, el: 6, d: 0.92 }, target: [0, 0.0, 0], fov: 40, parent: magnet }
+    camera: { position: { recipe: orbit, target: [0, 0, 0], az: 8, el: 5, d: 0.9 }, target: [0, 0, 0], fov: 40, parent: magnet }
     text:
       title: "11,850 amperes"
       # facts.md: 20, 21, 22
@@ -214,8 +214,8 @@ presets:
 
         It stopped short of 7 TeV because the magnets had to be trained up to it: ramped until a coil quenched, then ramped again, a little higher each time. Each quench in a circuit of 154 magnets took 6 to 12 hours to recover from, magnets lost some training when warmed up, and in 2021 two training quenches damaged a coil and a diode. CERN chose 6.8 TeV, which needed fewer quenches.
       facts:
-        - { label: "Design, 7 TeV", value: "8.33 T, 11,850 A" }
-        - { label: "2022–2026, 6.8 TeV", value: "≈ 8.1 T, ≈ 11,500 A" }
+        - { label: "Design energy", value: "7 TeV: 8.33 T, 11,850 A" }
+        - { label: "2022–2026", value: "6.8 TeV: ≈ 8.1 T, ≈ 11,500 A" }
         - { label: "Ultimate (design)", value: "9 T, 12,840 A" }
       show: [magnet, lid, current, field]
       labels:
@@ -225,7 +225,7 @@ presets:
         - { anchor: field_down, text: "Field down" }
   the-forces:
     note: "arrows on the coils: outward sideways, toward the midplane"
-    camera: { position: { recipe: orbit, target: [0, 0.0, 0], az: -7, el: 4, d: 0.74 }, target: [0, 0.0, 0], fov: 40, parent: magnet }
+    camera: { position: { recipe: orbit, target: [0.176, 0, 0], az: -5, el: 3, d: 0.62 }, target: [0.176, 0, 0], fov: 40, parent: magnet }
     text:
       title: "Holding the coils"
       # facts.md: 23, 24, 25
@@ -241,10 +241,10 @@ presets:
       labels:
         - { anchor: force, text: "Magnetic force" }
         - { anchor: collar, text: "Collars" }
-        - { anchor: yoke, text: "Iron yoke" }
+        - { anchor: yoke_right, text: "Iron yoke" }
   the-cable:
     note: "the inner layer's cable at ten times life size, and one strand cut across at a hundred times"
-    camera: { position: { recipe: orbit, target: [-40, 0.03, 1.7], az: -28, el: 22, d: 4.9 }, target: [-40, 0.03, 1.7], fov: 40 }
+    camera: { position: { recipe: orbit, target: [-40.03, -0.04, -0.08], az: -20, el: 22, d: 0.47 }, target: [-40.03, -0.04, -0.08], fov: 40 }
     text:
       title: "A cable of niobium-titanium"
       # facts.md: 26, 27, 28, 29
@@ -259,13 +259,13 @@ presets:
         - { label: "Cable in the LHC", value: "≈ 7,000 km" }
       show: [cable, strand]
       labels:
-        - { anchor: cable, text: "Cable, 15.1 mm wide" }
+        - { anchor: cable, text: "Cable" }
         - { anchor: cable_strand, text: "Strand" }
         - { anchor: strand_filaments, text: "Niobium-titanium filaments" }
         - { anchor: strand_copper, text: "Copper" }
   cold:
     note: "the cut, with the temperatures of its layers"
-    camera: { position: { recipe: orbit, target: [0, 0.03, 0], az: 12, el: 10, d: 1.5 }, target: [0, 0.03, 0], fov: 40, parent: magnet }
+    camera: { position: { recipe: orbit, target: [0.1, 0.01, 0], az: 3, el: 6, d: 0.872 }, target: [0.1, 0.01, 0], fov: 40, parent: magnet }
     text:
       title: "At 1.9 kelvin"
       # facts.md: 30, 31, 32, 33
@@ -279,32 +279,32 @@ presets:
         - { label: "Helium in the LHC", value: "150 t, 90 t at 1.9 K" }
       show: [magnet, lid]
       labels:
-        - { anchor: vessel, text: "Vessel: room temperature" }
-        - { anchor: shield, text: "Shield: 55–75 K" }
-        - { anchor: yoke, text: "Cold mass: 1.9 K" }
-        - { anchor: hx, text: "Heat exchanger tube" }
+        - { anchor: cold_vessel, text: "Vessel: room temperature" }
+        - { anchor: shield_left, text: "Thermal shield, 55 to 75 kelvin" }
+        - { anchor: coldmass, text: "Cold mass, 1.9 kelvin" }
+        - { anchor: hx_left, text: "Heat exchanger tube" }
   a-quench:
     note: "the magnet opened: a normal zone spreads along one coil"
-    camera: { position: { recipe: orbit, target: [0.06, -0.03, -1.8], az: -42, el: 34, d: 2.3 }, target: [0.06, -0.03, -1.8], fov: 40, parent: magnet }
+    camera: { position: { recipe: orbit, target: [0.509, -0.03, -1.089], az: -34, el: 36, d: 2.8 }, target: [0.509, -0.03, -1.089], fov: 40, parent: magnet }
     text:
       title: "A quench"
       # facts.md: 34, 35, 36, 37
       body: |-
-        A quench is the loss of superconductivity in part of a coil. A little energy from beam losses, or a winding that moves, can start one. The current then flows through resistance, heats the cable and the normal zone spreads. At 7 TeV each dipole stores 6.93 MJ in its field.
+        A quench is the loss of superconductivity in part of a coil. A little energy from beam losses, or a winding that moves, can start one. The current then meets resistance and heats the cable, and the normal zone spreads. At 7 TeV each dipole stores 6.93 MJ in its field.
 
-        The voltages across the two apertures are compared. When the difference passes a threshold, heater strips on the coil are fired and the energy extraction starts. About 25 ms later much of the coil turns normal, so the heat is spread over much of the coil and the hottest spot stays cooler.
+        The voltages across the two apertures are compared. When the difference passes a threshold, heater strips on the coil are fired and the energy extraction starts. About 25 ms later a large part of the coil has turned normal, so the heat is spread through it and the hottest spot stays cooler.
       facts:
-        - { label: "Energy in a dipole, 7 TeV", value: "6.93 MJ" }
+        - { label: "Energy in a dipole", value: "6.93 MJ at 7 TeV" }
         - { label: "Threshold, design", value: "100 mV for 10 ms" }
         - { label: "Threshold, since 2021", value: "200 mV" }
       show: [magnet, quench]
       play: [quench_spreads]
       labels:
         - { anchor: quench, text: "Quench: normal zone" }
-        - { anchor: coil, text: "Coil" }
+        - { anchor: open_coil, text: "Coil" }
   protection:
     note: "the circuit: magnets in series, diodes across them, the current round the quenched one"
-    camera: { position: { recipe: orbit, target: [0, 7.7, 0], az: 0, el: 6, d: 9.6 }, target: [0, 7.7, 0], fov: 40 }
+    camera: { position: { recipe: orbit, target: [0, 7.72, 0], az: 0, el: 4, d: 10.2 }, target: [0, 7.72, 0], fov: 40 }
     text:
       title: "The current goes round"
       # facts.md: 38, 39, 40, 41
@@ -314,7 +314,7 @@ presets:
         When a quench is detected, switches put resistors into the circuit and the power converter is switched off. Once the heated coil's voltage reaches about 6 V, its current turns into the diode, past the magnet. The current of the whole sector dies away with a time constant of about 100 s, its energy turning to heat in the resistors. The diagram is a schematic.
       facts:
         - { label: "Dipoles in a circuit", value: "154" }
-        - { label: "Energy in a circuit, 7 TeV", value: "≈ 1.1 GJ" }
+        - { label: "Energy in a circuit", value: "≈ 1.1 GJ at 7 TeV" }
         - { label: "Diode conducts from", value: "≈ 6 V, cold" }
         - { label: "Time constant", value: "≈ 100 s" }
       show: [circuit, converter]
@@ -327,14 +327,14 @@ presets:
         - { anchor: circuit_converter, text: "Power converter" }
   what-limits:
     note: "the ring again, from lower"
-    camera: { position: { recipe: orbit, target: [0, 0, 0], az: 20, el: 30, d: 9800 }, target: [0, 0, 0], fov: 40, parent: ring }
+    camera: { position: { recipe: orbit, target: [354, 0, 974], az: 20, el: 26, d: 10400 }, target: [354, 0, 974], fov: 40, parent: ring }
     text:
       title: "What limits the energy"
       # facts.md: 42, 43, 44
       body: |-
         A collider's energy is set by its field and its radius. The LHC's radius is fixed by the tunnel, so its energy is set by how strong a field its dipoles make. Reaching beyond 8 T pushed niobium-titanium to its limits, and needed the cold of 1.9 K. The magnets were designed for 9 T at most, which would hold about 7.5 TeV.
 
-        CERN puts it another way: with ordinary magnets instead of superconducting ones, the LHC would have to be 120 km long to reach the same energy.
+        According to CERN, with ordinary magnets instead of superconducting ones the LHC would have to be 120 km long to reach the same energy.
       facts:
         - { label: "Energy", value: "∝ field × radius" }
         - { label: "Ultimate design field", value: "9 T, for ≈ 7.5 TeV" }
@@ -342,11 +342,11 @@ presets:
       show: [ring]
       play: [bunch_goes_round]
       labels:
-        - { anchor: ring, text: "LHC, 26.7 km" }
+        - { anchor: ring, text: "LHC" }
         - { anchor: ring_arc, text: "Arc of dipoles" }
   stronger-field:
     note: "the LHC and a ring 90.7 km round beside it, at the same scale"
-    camera: { position: { recipe: orbit, target: [-12000, 0, 0], az: 0, el: 62, d: 30000 }, target: [-12000, 0, 0], fov: 40, parent: ring }
+    camera: { position: { recipe: orbit, target: [-15000, 0, 0], az: 180, el: 88, d: 45000 }, target: [-15000, 0, 0], fov: 40, parent: ring }
     text:
       title: "A stronger field"
       # facts.md: 45, 46, 47, 48
@@ -356,12 +356,12 @@ presets:
         The LHC itself stopped on 29 June 2026 for its high-luminosity upgrade. It is planned to start again in 2030; its design energy is 7 TeV a beam.
       facts:
         - { label: "HE-LHC study (2019)", value: "16 T, 13.5 TeV a beam" }
-        - { label: "FCC-hh (2025)", value: "14 T, 90.7 km, 85 TeV" }
+        - { label: "FCC, proton stage (2025)", value: "14 T, 90.7 km, 85 TeV" }
         - { label: "HL-LHC from 2030", value: "7 TeV a beam (design)" }
       show: [ring, fcc]
       labels:
-        - { anchor: ring_centre, text: "LHC, 26.7 km" }
-        - { anchor: fcc, text: "FCC-hh, 90.7 km" }
+        - { anchor: ring_side, text: "LHC" }
+        - { anchor: fcc, text: "Proposed FCC ring" }
 
 budget:
   parts: 1
