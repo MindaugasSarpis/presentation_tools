@@ -1,5 +1,26 @@
 # dalitz-plot
 
+## 1.1.0 (23 Dec 2026)
+
+The visual pass: the look only. `lib/kin.mjs`, `lib/samples.mjs`, `lib/pdg2026.mjs`, the tests, and every title, body, fact, source and label text are as in 1.0.0.
+
+- Plots: the card behind a plot is the stage's own black, so a plot stands on the stage with no panel; the allowed region is a shade lighter; the edge is one pale line on a faint wider one; the axes are two lines with ticks outward, and the numerals and "GeV²" are single strokes (`lib/strokefont.mjs`, in place of the 5×7 cells of `lib/font5x7.mjs`, removed). Every camera looks straight on at its plot or figure.
+- Colours: K+ orange, K− pink, π+ blue, φ green; computed decays amber; the three bands of `a-band` amber, blue and pink; the φ decays green; the spin-2 zeros red. Momenta are lit rods with slimmer heads; the label of an arrow in a closed triangle sits at the middle of its shaft.
+- Labels (places only). `the-limits`: each of the four labels stands beside the ring where its own line touches the edge (before, three stood where two lines cross). `a-band`: the three band labels stand outside the edge at their bands' ends, and the camera shows them. LHCb figures: a label stands at the left end of its band, at the band's height read through the figure's ticks; the frame round a figure is gone, the picture itself is unchanged.
+- Spin: the profile beside each plot is 0.5 m wide for 1, with the area under it shaded; `spin-two` shows the whole y axis.
+- `uses` draws three plots (bands, spin 1, the crossing in phase) with the first half of each sample, in place of six plots whole: 22 638 triangles for 85 530. The first half of a seeded sample is the same sample made half as long (checked: the same points); `facts.md` lists it under the model's own choices. Dots are hexagons of four triangles (six before).
+- Pieces of different steps stand in the same places (`world.mjs`, `PLACE`), since a step shows only its own.
+- Size: 745 728 B (689 104 B in 1.0.0).
+- Checks of 23 Dec 2026: `visuals gate dalitz-plot` PASS, needs review (schema, compile, budget and golden pass; the probe is skipped for Scienced-only specs; the glare lint flags the white background of LHCb's 2019 figure); `lib/scienced/check.sh` ALL CHECKS PASS; `visuals export scienced dalitz-plot --check`: the pinned bytes; `test/dalitz-plot.test.mjs` 11 of 11; two builds give the same bytes; `scripts/check-model-names.mjs` 0 hits.
+- Phone proxy (SwiftShader, 390×844, vsync off): `uses` 39 ms a frame (p95 52), from 100 (p95 115). The other steps with computed decays came out slower than 1.0.0 in a run of both builds one after the other, though they draw fewer triangles: `flat` 33 ms (1.0.0: 20), `spin` 48 (35), `interference` 53 (40); steps without decays 2–6 ms. The cause is not found yet: the dot's four triangles, the shade under the dots and the cameras straight on are the candidates, not yet measured one by one.
+
+### Known, for the text pass
+
+- Labels are shown in capitals, about 11.5 px a letter. At 390 px wide the frame cannot hold "Kaon and negative pion, mass squared" (36 letters), and "K− and pion move together" runs off the right side from its ring on `the-limits`. "Two daughters" and "Three daughters" do not fit side by side, so the viewer puts the second a line lower.
+- `phi` lists the y title but not the x title ("K+ K− mass squared").
+- A plot is on the left of its frame because the labels' chips open to the right and need the room at 390 px; with shorter labels the plots could be centred.
+- The glare lint flags the white background of LHCb's 2019 figure: a published picture, kept as published.
+
 ## 1.0.0 (23 Dec 2026)
 
 - New unit, kind `scienced`: what a Dalitz plot is, 14 steps. Two and three daughters of D_s+ (arrows to scale), the three momenta head to tail, one decay as one point of the plane (m²(K+K−), m²(K−π+)), the edge from PDG 2026 eq. 49.23, the six lines the edge touches once, flat phase space (eq. 49.22) with 3000 computed decays, bands of an invented particle in each pair of D0 → K0S π+π−, the patterns of spin 0, 1 and 2 along a band (|P_J(cos θ)|², the zeros of spin 2 at ±1/√3), the φ(1020) in D_s+ → K+K−π+, two crossing bands in and out of phase, LHCb's published Dalitz plots of Λb0 → J/ψ p K− (2015, Fig. 5, and 2019, Fig. 2, from the arXiv sources, CC BY 4.0), and what the plot is used for.
