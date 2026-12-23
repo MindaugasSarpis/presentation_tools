@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,7 +12,7 @@ import { parse } from 'yaml'
 import { ROOT, loadVisuals, unitsRoot } from '../lib/manifest.mjs'
 import { publishPlan, describePlan, sendPlan, verifyPublished, readToken, redact, pageOf, publishedEntry } from '../lib/scienced/publish.mjs'
 import { shortGate, printShort, judgeBuilds, judgeScienced, judgeGate, judgeFiles } from '../lib/scienced/gate-short.mjs'
-import { setVisualBlock } from '../lib/scienced/explainer-cli.mjs'
+import { setVisualBlock } from '../bin/explainer.mjs'
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 const BIN = join(ROOT, 'bin', 'visuals.mjs')
@@ -216,4 +216,29 @@ test('describePlan says where the token is read from, not what it is', () => {
   assert.match(text, /token: read from .* when sent \(never printed\)/)
   assert.ok(!text.includes(TOKEN))
   assert.ok(loadVisuals(join(folder, '..'), { kind: 'scienced' }).length === 1)
+})
+
+// ---- the template --------------------------------------------------------------------------------------------
+
+test('explainer new: the template as a unit outside the package, compiled; its words within Scienced\'s limits', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'explainer-kit-new-'))
+  const r = visuals(['--root', root, 'explainer', 'new', 'my-topic', '--title', 'My topic'])
+  assert.equal(r.status, 0, r.stderr)
+  for (const f of ['my-topic/scene.yaml', 'my-topic/world.mjs', 'my-topic/facts.md', 'my-topic/CHANGELOG.md', 'my-topic/scene.json', 'my-topic/visual.json', 'test/my-topic.test.mjs']) assert.ok(existsSync(join(root, f)), f)
+  const text = readFileSync(join(root, 'my-topic', 'scene.yaml'), 'utf8')
+  assert.doesNotMatch(text, /__ID__|__SLUG__|__TITLE__/)
+  const spec = parse(text)
+  assert.equal(spec.id, 'my-topic'); assert.equal(spec.scienced.slug, 'my-topic'); assert.match(spec.title, /^My topic:/)
+  const [lo, hi] = spec.scienced.words
+  for (const [id, p] of Object.entries(spec.presets)) {
+    const n = p.text.body.split(/\s+/).filter(Boolean).length
+    assert.ok(n >= lo && n <= hi, `${id}: ${n} words`)
+    assert.match(p.text.title, /^Template\b/, 'the template\'s titles say so, and publish refuses them')
+  }
+  assert.match(visuals(['--root', root, 'explainer', 'new', 'my-topic']).stderr, /exists/)
+  assert.match(visuals(['--root', root, 'explainer', 'new', 'My_Topic']).stderr, /kebab-case/)
+  assert.match(visuals(['--root', root, 'compile', 'my-topic', '--check']).stdout, /the committed files are a fresh compile/)
+  // the template's world: its period is the text's
+  const { PENDULUM, period } = await import(join(root, 'my-topic', 'world.mjs')).catch(() => import(join(ROOT, 'lib', 'scienced', 'template', 'world.mjs')))
+  assert.equal(period(PENDULUM).toFixed(2), '2.01')
 })
