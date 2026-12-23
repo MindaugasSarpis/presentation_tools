@@ -42,4 +42,4 @@
   - Nothing computed changed: `lib/kinematics.mjs`, `lib/decays.mjs` and the test are as they were, and so is every step's text.
   - On a phone in the web viewer the step's text covers the lower half of the authored frame (in every explainer). What stands below the middle of a picture (the lower half of step 6's sphere, the scale bars, the axis of step 11) is under it there.
   - The stills tool (`lib/scienced/journey.mjs`) draws a label at 16 px in a fallback font, the viewer at 12 px. The labels were placed to fit at both sizes.
-  - 0.93 MB as before (978 144 B, 91 912 triangles, 272 nodes).
+  - 0.93 MB as before (978 144 B, 91 912 triangles, 272 nodes). The phone frame times of this build are to be measured (the figures above are the first build's).
