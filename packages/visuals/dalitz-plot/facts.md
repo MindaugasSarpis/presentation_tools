@@ -119,6 +119,11 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
 1.1 D_s+ mass 1968.35 MeV/c². source: PDG table 2026, line 431 "1.96835E+00".
 1.2 Momentum in D_s+ → φ π+: 711.6 MeV/c. computed: p* = λ^½(M², mφ², mπ²)/2M = 711.56 MeV/c (PDG Kin 2026, 49.17).
 1.3 "every time; only the direction changes": two-body kinematics, PDG Kin 2026 §49.4.2 (p* fixed by the masses).
+1.5 "every time" holds for a φ of its nominal mass. computed: across the φ's width (mφ ± Γφ/2) the momentum
+    changes by ±1.1 MeV/c (710.44 to 712.68 MeV/c). Not in the text (second reader, 23 Dec: optional).
+1.6 Fact labels are shown in capitals by every viewer, so they carry no Greek letters or case-sensitive symbols
+    ("Parent mass", "Momentum, two daughters"); the decay is named in the value. Scene labels "Two-body" and
+    "Three-body" (shorter, for 390 px).
 1.4 The eight three-body decays: computed (the first eight of the flat sample), orientations chosen at random (seed 50).
 
 ## momenta-close
@@ -137,6 +142,10 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
 3.3 "The mass of a pair is the mass a single particle would need to decay into exactly those two": the invariant mass
     m_ij² = (p_i + p_j)², i.e. the mass of an object at rest in the pair's frame with the pair's total energy.
 3.4 The triangle beside the plot follows the moving point: computed at every key of the clip (`inPlane`).
+3.5 "squared masses written with c = 1, as on LHCb's axes": LHCb 2015 Fig. 5 and LHCb 2019 Fig. 2 label their axes
+    "m²_Kp [GeV²]" and "m²_J/ψp [GeV²]" (the figures in this model).
+3.6 "…moving as they move" (1.1.1): the invariant mass is that of the pair with its own momenta, m_ij² = (E_i + E_j)² −
+    |p_i + p_j|² (PDG Kin 2026, §49.4.3, m12² = (p1 + p2)²).
 
 ## the-edge
 
@@ -163,6 +172,11 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
     be uniformly populated with events [see Eq. (49.22)]. A nonuniformity in the plot gives immediate information on
     |M|²."
 6.2 3000 computed decays, chosen number, seed 11; 5176 tries (acceptance 58 %, the plot's share of the rectangle).
+6.3 "If the parent has no spin, or its spin is averaged over" (1.1.1): PDG Kin 2026, before eq. 49.22: "If the
+    decaying particle is a scalar, or we average over its spin states, then integration over the angles in Eq.
+    (49.19) gives" the flat form. "once the detector's effects are corrected": a measured plot also carries the
+    detector's efficiency and background; LHCb 2019, Fig. 2 caption: "The data contain 6.4% of non-Λb0 backgrounds,
+    which are distributed smoothly over the phase-space." General practice, stated without a number.
 
 ## a-band
 
@@ -173,6 +187,10 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
 7.3 Vertical (12), horizontal (23), diagonal (13): x, y or z constant; tested ("the relabelling").
 7.4 Invented particle 800 MeV/c², 50 MeV: chosen (the A1 notes' toy). D0 mass 1864.84 MeV/c²: PDG table 2026, line 421.
 7.5 "lives too briefly to be seen": a width of tens of MeV is a lifetime of order 10⁻²³ s (ħ/Γ); stated qualitatively.
+7.6 "the pair's mass ... spreads by about the width, here 50 MeV/c², and the squared mass by about twice mass times
+    width, 0.08 GeV²" (1.1.1): the Breit–Wigner's full width at half maximum is Γ in m (for Γ ≪ m) and, since
+    d(m²) = 2m dm, about 2mΓ in m²; computed 2 × 0.800 × 0.050 = 0.080 GeV². Axis labels "Two pions" and "K0S and
+    negative pion" (shorter, for 390 px; the step names the squared masses).
 
 ## spin
 
@@ -182,6 +200,11 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
     band (see above).
 8.2 cos θ runs evenly from +1 at the bottom to −1 at the top: y is linear in cos θ at fixed x (formula above); tested.
 8.3 The curves are the formula; the dots are computed (1500 a plot, seeds 30–32).
+8.4 θ (1.1.1): "the angle between the π− and the K0S, seen from the rest frame of the π+ π− pair" is what
+    `kin.mjs` cosTheta12 computes for D0 → π+ π− K0S (daughters 1 = π+, 2 = π−, 3 = K0S: the angle between p2* and
+    p3* in the (12) frame). PDG Dalitz 2012 Table 1 takes "the angle between particles a and c in the rest frame of
+    resonance r", here π+ and K0S, which is π − θ; |P_J|² is even in cos θ, so the pattern is the same. Its +1 sits
+    on the lower edge, −1 on the upper (tested).
 
 ## spin-two
 
@@ -201,6 +224,10 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
 10.4 φπ+ is 41.4 % of D_s+ → K+K−π+. source: BaBar 2011, Table V (p. 15): φ(1020)π+ fit fraction 41.4 ± 0.8 ± 0.5 %.
 10.5 "crowd at both ends ... middle nearly empty": computed (spin 1, cos²θ). BaBar 2011 does not describe this pattern
      in words; the claim rests on the computation, and the text says so ("decays computed through the φ alone").
+10.6 Fact label "Fit fraction of the phi (BaBar 2011)", value "41.4 ± 0.8 ± 0.5 % of Ds+ → K+ K− π+" (1.1.1): BaBar
+     2011, Table V, φ(1020)π+, fit fraction 41.4 ± 0.8 ± 0.5 %. A fit fraction is the share of one amplitude's
+     |A|² integrated over the plot; with interference the fractions need not add to 100 %. The x-axis label
+     "K+ K− mass squared" is shown on this step too (1.1.1).
 
 ## interference
 
@@ -210,6 +237,8 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
 11.3 Four times, and zero: at the crossing each term is c·BW = c/(−i mRΓ) = i (c = mRΓ, chosen), so in phase |i + i|² = 4
      against 1 for one band alone, and in opposite phase |i − i|² = 0. Exact at the crossing point.
 11.4 The two invented particles: chosen (spin 0, equal strengths).
+11.5 The text gives them (1.1.1): 800 MeV/c² in π+ π− and 1000 MeV/c² in π− K0S, each 50 MeV wide (`world.mjs`
+     TOY, TOY2; chosen).
 
 ## lhcb-2015
 
@@ -224,6 +253,10 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
      narrower, with a mass of 4449.8 ± 1.7 ± 2.5 MeV" / "The preferred J^P assignments are of opposite parity, with one
      state having spin 3/2 and the other 5/2." (abstract)
 12.6 "charmonium-pentaquark states" (abstract, title line); significances "9 σ and 12 σ, for the lower and higher mass Pc+ states".
+12.7 Widths and the band (1.1.1): "205 ± 18 ± 86 MeV" and "39 ± 5 ± 19 MeV" (abstract, 12.5). "too broad to show as a
+     band": computed, 2mΓ = 2 × 4.380 × 0.205 = 1.80 GeV² in m²(J/ψ p), against 2 × 4.4498 × 0.039 = 0.35 GeV² for
+     the narrow state, whose m² is 19.80 GeV², "close to the band" LHCb places "near 19.5 GeV²" (12.4). LHCb does not
+     attribute the band to one state in words; the text says "close to", not "is".
 
 ## lhcb-2019
 
@@ -241,10 +274,20 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
      no spin) and on PDG Pc 2026: "I(J^P) = ½(??)" for all three.
 13.6 "The proton and the J/ψ have spin, so the simple pattern of the spinless case does not apply": PDG Dalitz 2012:
      "For final-state particles with non-zero spin (e.g., radiative decays), the helicity formalism is required."
+13.7 Pc(4380)+ (1.1.1): LHCb 2019, arXiv v2, the paragraph before the Pc(4312)+ significance: "The fits with and
+     without the broad Pc+ state both describe the data well. Therefore, these fits can neither confirm nor contradict
+     the existence of the Pc(4380)+ state."
+13.8 Fact labels (1.1.1): "New narrow state" (value "Pc(4312)+: 4311.9 MeV/c², 7.3 σ") and "Two peaks rather than
+     one" (value "5.4 σ (4440 and 4457 MeV/c²)"), from the abstract: "observed to consist of two narrow overlapping
+     peaks, Pc(4440)+ and Pc(4457)+, where the statistical significance of this two-peak interpretation is 5.4σ".
+     Scene labels "Pentaquark 4312" and "Pentaquarks 4440 and 4457": LHCb 2019 calls them "pentaquark" states (title:
+     "Observation of a narrow pentaquark state, Pc(4312)+"); in capitals "Pc" would read "PC".
 
 ## uses
 
 14.1 What the plot shows (bands, spin, phases): steps 7–11; PDG Kin 2026, 6.1 and 7.1 above.
+14.4 "as LHCb did for the pentaquarks in 2015" (1.1.1): LHCb 2015 performed "a full amplitude analysis" (12.4);
+     LHCb 2019 fitted the one-dimensional mJ/ψp distribution (13.5).
 14.2 CP violation across the plot. source: LHCb 2013, abstract: "In addition to the inclusive CP asymmetries, larger
      asymmetries are observed in localised regions of phase space." (B± → K±π+π− and B± → K±K+K−)
 14.3 Dalitz 1953: the paper named above (title, journal and year from Crossref; the publisher's landing page could not
