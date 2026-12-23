@@ -297,14 +297,25 @@ any, go to the same R2 bucket.
 
 ### Done here (local stand-ins, nothing real)
 
-- Player: `test/sources.test.mjs` (5), stage `fallback.test.mjs` (+1, wiring
-  tests updated); `pnpm test` 59 pass, `pnpm stage:test` 566 pass.
+- Player: `test/sources.test.mjs` (5), `test/rewrite-release-urls.test.mjs` (2),
+  stage `fallback.test.mjs` (+1, wiring tests updated); `pnpm test` 61 pass,
+  `pnpm stage:test` 566 pass. CI on the branch (run 51205361353): all five
+  jobs green, WebKit included.
 - CLI: `python -m pytest tests -q`: 288 passed, 7 skipped.
-- Old pinned talk: OpenData rebuilt from `main` of the talks repo on its v0.8.1
-  pin; `rewrite-release-urls.mjs` changed its one template; served with a local
-  range-capable "CDN" holding its release files, Chromium played the clips
-  from the CDN and the shared library clip from GitHub (§ result in the commit
-  that adds it).
+- Old pinned talk, 23 Dec 2026: OpenData rebuilt from `main` of the talks repo
+  on its v0.8.1 pin (`pnpm build`, unchanged), then `rewrite-release-urls.mjs
+  --cdn http://127.0.0.1:8788 --repos MindaugasSarpis/cern_outreach_talks`
+  (1 template, the bundle still parses). Served beside a local range-capable
+  stand-in CDN holding the talk's two release files. In Chromium:
+  - slide 3, the talk's own `cern_footage_2022_013_001_1080p_lhc.mp4`: played
+    from `http://127.0.0.1:8788/cern_outreach_talks/videos-2026-10-00-opendata/…`
+    (readyState 4, 1920 wide; range requests `bytes=0-` and `bytes=9437184-`);
+  - slide 2, the shared library's `cern_overview_short.mp4`: the old player
+    asks the talk's own folder first, got a 404 from the CDN, and played it from
+    GitHub's `videos-shared` release (the old engine's order, unchanged);
+  - `lhcb.mp4` (later slide) was not reached by the test's slide range.
+  So with only the talk's own files on R2, an old deck costs one 404 per shared
+  clip before it plays; uploading the shared library too removes that.
 
 ### Before anything moves (Home, after the owner's steps)
 
