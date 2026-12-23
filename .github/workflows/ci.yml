@@ -22,6 +22,7 @@ jobs:
       - run: .github/ci/apt-install.sh ffmpeg   # the frames tests cut real strips
       - run: pip install -e . pytest
       - run: python -m pytest tests -q
+      - run: python scripts/check_version.py --head   # the files' version is the tag's at HEAD (rc.8 and rc.9 read rc.7)
   addon:
     runs-on: ubuntu-24.04
     steps:
