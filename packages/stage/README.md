@@ -1486,8 +1486,9 @@ installed in every window by the addon's `setup/main.ts`:
   presenter's line reads
   `Music stopped at 0:05 (venue_cue2.ogg): loading it again` (red, `data-state="stalled"`; `…, no data: …` when
   nothing was buffered), and `Music: …` again once the clock has moved half a second from where the reload's play took
-  up (a seek that could not reach the second is no stall); after a reload whose play stood at the very second it was
-  sent to, the next plays from the top.
+  up (a seek that could not reach the second is no stall). From a server without byte ranges (`python -m http.server`)
+  Chromium may stand at the second a reload sends it to, and the line says so; GitHub Pages and a venue copy over
+  `file://` serve ranges.
   - A reload that fails, or has nothing from it in 10 s (the line down; bytes arriving keep it, and each one given up
     gives the next 10 s more), keeps the track `stalled` and is tried again 3 s after the failure. Three quick tries while it stands; after them one every 12 s for as long as the track is wanted, and the
     line says `…: still trying; click once in the audience window` while the audience's window shows
