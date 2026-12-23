@@ -342,25 +342,30 @@ presets:
 budget:
   parts: 3
   motions: 0
-  triangles: 400000
-  bytes: 1500000
-  nodes: 600
-  meshNodes: 400
+  triangles: 129813
+  bytes: 1085280
+  nodes: 330
+  meshNodes: 224
   instances: 0
   textures: 2
-  trianglesPerStep: [0, 200000]
-  notes: "to be measured"
+  trianglesPerStep: [300, 26090]
+  notes: "Measured on the 1.0.0 build (23 Dec 2026). 129 813 triangles if every node were shown; a step shows 300 (the timeline) to 26 090 (the synchrotron with the patient). Spend: meshes 637 KB, clips 101 KB, the two slice dose maps (PNG) 51 KB, json 270 KB. Phone frame times: to be measured."
 
 visual:
   kind: scienced
   bake:
     cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
     outputs: { explainer.json: "proton-therapy-{version}.explainer.json", scene.glb: "proton-therapy-{version}.glb", stats.json: "proton-therapy-{version}.stats.json" }
+    tools:
+      node: "24 (V8 13.6, zlib 1.3.2, the outreach_talks env): the colours of lib/scienced/shapes.mjs are V8's `** 2.4` (checkMath) and the slices' dose maps are PNGs deflated by Node's zlib (world.mjs checks it)"
+      scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the couch draft), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
+      meshoptimizer: "0.25.0 (packages/visuals)"
+      blender: "none here: lib/body.mesh and lib/body-cut.mesh are pet-scanner's, the same bytes (sha256 e94121e772861f525c042f235b2a5c36db345f97b6ff12a95873fa6249a52469 and 5e60a1433fa09ee1c0bee9ffe9982160d50cb8931e6a5c6eadd763ebbe8bb087, baked by pet-scanner/bake/body.py)"
   build:
     outputs:
-      proton-therapy-1.0.0.explainer.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      proton-therapy-1.0.0.glb: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      proton-therapy-1.0.0.stats.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      proton-therapy-1.0.0.explainer.json: { sha256: "d65c8e7b36875d363fcf01c567f7040592f839e6fe3a08d60bc6da25547b4d85", size: 27738 }
+      proton-therapy-1.0.0.glb: { sha256: "a22318f51731a5c09ba40c95bc8f06fe1d49752c2f86495225c9272fde7fc72c", size: 1085280 }
+      proton-therapy-1.0.0.stats.json: { sha256: "e09ce10247f8182f8cbe9dc4f0a9599468bfa39cf7444337d7b7fdb419c8c21b", size: 1526 }
   scienced:
     slug: proton-therapy
     published: []
