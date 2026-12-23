@@ -68,7 +68,7 @@ parts:
 presets:
   overview:
     note: "the chamber whole, tracks appearing and fading"
-    camera: { position: { recipe: orbit, target: [0, 0.03, 0], az: -24, el: 34, d: 1.0 }, target: [0, 0.03, 0], fov: 34, parent: chamber }
+    camera: { position: { recipe: orbit, target: [0.043, 0.04, 0.019], az: -24, el: 30, d: 0.93 }, target: [0.043, 0.04, 0.019], fov: 34, parent: chamber }
     text:
       title: "A cloud along a particle's path"
       # facts.md: 10, 11, 34, 84
@@ -90,7 +90,7 @@ presets:
         - { anchor: lamp, text: "Lamp" }
   vapour:
     note: "the vapour sinks from the felt and is supersaturated in a layer above the cold plate"
-    camera: { position: { recipe: orbit, target: [0, 0.07, 0], az: -14, el: 14, d: 0.78 }, target: [0, 0.07, 0], fov: 34, parent: chamber }
+    camera: { position: { recipe: orbit, target: [0.016, 0.075, 0.004], az: -14, el: 14, d: 0.8 }, target: [0.016, 0.075, 0.004], fov: 34, parent: chamber }
     text:
       title: "Cold vapour, ready to condense"
       # facts.md: 12, 13, 14, 15
@@ -111,7 +111,7 @@ presets:
         - { anchor: ice, text: "Dry ice, −78.5 °C" }
   ionisation:
     note: "magnified: a fast charged particle knocks electrons off molecules, leaving ions"
-    camera: { position: { recipe: orbit, target: [0, 0, 0], az: -18, el: 12, d: 0.5 }, target: [0, 0, 0], fov: 34, parent: micro }
+    camera: { position: { recipe: orbit, target: [0, 0, 0], az: 0, el: 13, d: 0.5 }, target: [0, 0, 0], fov: 34, parent: micro }
     text:
       title: "A charged particle leaves ions behind"
       # facts.md: 25, 26, 27, 28, 30
@@ -132,7 +132,7 @@ presets:
         - { anchor: m_vapour, text: "Alcohol molecule" }
   droplets:
     note: "magnified: alcohol droplets grow on the ions"
-    camera: { position: { recipe: orbit, target: [0, 0, 0], az: 16, el: 16, d: 0.42 }, target: [0, 0, 0], fov: 34, parent: micro }
+    camera: { position: { recipe: orbit, target: [0, 0, 0], az: 0, el: 15, d: 0.42 }, target: [0, 0, 0], fov: 34, parent: micro }
     text:
       title: "Droplets grow on the ions"
       # facts.md: 18, 19, 20, 21, 22, 23, 32
@@ -151,7 +151,7 @@ presets:
         - { anchor: m_vapour, text: "Alcohol molecule" }
   track:
     note: "low over the plate: a line of droplets lit from the side"
-    camera: { position: { recipe: orbit, target: [0.02, 0.006, 0.0], az: -8, el: 10, d: 0.32 }, target: [0.02, 0.006, 0.0], fov: 34, parent: chamber }
+    camera: { position: { recipe: orbit, target: [0, 0.012, -0.012], az: -14, el: 22, d: 0.38 }, target: [0, 0.012, -0.012], fov: 34, parent: chamber }
     text:
       title: "A line of droplets, lit from the side"
       # facts.md: 33, 34, 35, 36
@@ -167,10 +167,10 @@ presets:
       labels:
         - { anchor: muon, text: "Line of droplets" }
         - { anchor: lamp, text: "Lamp" }
-        - { anchor: plate, text: "Black plate" }
+        - { anchor: plate_near, text: "Black plate" }
   alpha:
     note: "thick short tracks: alpha particles"
-    camera: { position: { recipe: orbit, target: [-0.01, 0.006, 0.017], az: -20, el: 48, d: 0.2 }, target: [-0.01, 0.006, 0.017], fov: 34, parent: chamber }
+    camera: { position: { recipe: orbit, target: [-0.005, 0.006, 0.02], az: -20, el: 50, d: 0.27 }, target: [-0.005, 0.006, 0.02], fov: 34, parent: chamber }
     text:
       title: "Thick and short: alpha particles"
       # facts.md: 30, 38, 39, 40, 41
@@ -181,14 +181,14 @@ presets:
       facts:
         - { label: "Range in air, radon-222", value: "4.2 cm (5.49 MeV)" }
         - { label: "Range in air, polonium-214", value: "7.1 cm (7.69 MeV)" }
-        - { label: "Ion pairs per cm, at the start", value: "≈ 25,000" }
+        - { label: "Ion pairs at the start", value: "≈ 25,000 per cm" }
       show: [chamber, lamp, tracks_alpha]
       play: [tracks_alpha]
       labels:
         - { anchor: alpha, text: "Alpha particle" }
   muon:
     note: "thin straight tracks across the chamber: muons"
-    camera: { position: { recipe: orbit, target: [0, 0.006, 0], az: -24, el: 44, d: 0.5 }, target: [0, 0.006, 0], fov: 34, parent: chamber }
+    camera: { position: { recipe: orbit, target: [0, 0.006, 0], az: -24, el: 42, d: 0.54 }, target: [0, 0.006, 0], fov: 34, parent: chamber }
     text:
       title: "Thin and straight: muons from cosmic rays"
       # facts.md: 44, 45, 47, 86
@@ -206,7 +206,7 @@ presets:
         - { anchor: muon, text: "Muon" }
   electron:
     note: "thin wandering tracks: slow electrons"
-    camera: { position: { recipe: orbit, target: [0.02, 0.006, 0.0], az: -24, el: 50, d: 0.26 }, target: [0.02, 0.006, 0.0], fov: 34, parent: chamber }
+    camera: { position: { recipe: orbit, target: [0, 0.006, 0.01], az: -20, el: 50, d: 0.3 }, target: [0, 0.006, 0.01], fov: 34, parent: chamber }
     text:
       title: "Thin and wandering: slow electrons"
       # facts.md: 51, 52, 53
@@ -215,15 +215,15 @@ presets:
 
         An electron is light, so the atoms it passes can turn it, now and then sharply and all the time a little. The slower it goes, the more it is turned and the more densely it ionises, so its track curls more and thickens toward its end. Wilson saw both kinds of turn in his photographs of 1912.
       facts:
-        - { label: "Range in air at 21 keV", value: "about 1 cm" }
-        - { label: "Below about 20 keV", value: "tracks curl in every direction" }
+        - { label: "Range in air, slow electron", value: "about 1 cm at 21 keV" }
+        - { label: "Slowest electrons", value: "below about 20 keV the tracks curl every way" }
       show: [chamber, lamp, tracks_electron]
       play: [tracks_electron]
       labels:
         - { anchor: electron, text: "Slow electron" }
   field:
     note: "the chamber in a coil: tracks bend one way or the other"
-    camera: { position: { recipe: orbit, target: [0, 0.04, 0], az: -20, el: 42, d: 0.85 }, target: [0, 0.04, 0], fov: 34, parent: magnet }
+    camera: { position: { recipe: orbit, target: [0.059, -0.03, 0.022], az: -20, el: 44, d: 0.9 }, target: [0.059, -0.03, 0.022], fov: 34, parent: magnet }
     text:
       title: "A magnet bends the tracks"
       # facts.md: 55; the coil and the radii are this model's
@@ -233,7 +233,7 @@ presets:
         The coil and the radii here are this model's picture. The bubble chamber explainer shows how such curves are read.
       facts:
         - { label: "Momentum", value: "p ≈ 0.3 B r (GeV/c, T, m)" }
-        - { label: "1 GeV electron in 2 T", value: "radius 1.7 m" }
+        - { label: "Example", value: "a 1 GeV electron in 2 T: radius 1.7 m" }
       show: [magnet, tracks_magnet]
       play: [tracks_magnet]
       labels:
@@ -244,7 +244,7 @@ presets:
         - { anchor: mag_coil, text: "Coil" }
   wilson-1911:
     note: "Wilson's expansion chamber of 1912: the floor drops, tracks form for a moment"
-    camera: { position: { recipe: orbit, target: [0, 0.0, 0], az: -18, el: 30, d: 0.42 }, target: [0, 0.0, 0], fov: 34, parent: wilson }
+    camera: { position: { recipe: orbit, target: [0.022, -0.05, 0.007], az: -18, el: 32, d: 0.46 }, target: [0.022, -0.05, 0.007], fov: 34, parent: wilson }
     text:
       title: "Wilson's chambers, 1911 and 1912"
       # facts.md: 8, 9, 57, 58, 60, 62, 80
@@ -265,7 +265,7 @@ presets:
         - { anchor: wil_source, text: "Radioactive source" }
   positron:
     note: "Anderson's photograph of 1932, drawn: a positron crosses a lead plate"
-    camera: { position: { recipe: orbit, target: [0, 0, 0], az: 0, el: 4, d: 0.5 }, target: [0, 0, 0], fov: 34, parent: anderson }
+    camera: { position: { recipe: orbit, target: [0.04, 0, 0.004], az: -6, el: 5, d: 0.36 }, target: [0.04, 0, 0.004], fov: 34, parent: anderson }
     text:
       title: "Anderson's positron, 1932"
       # facts.md: 63, 64, 65, 66, 67, 68
@@ -279,13 +279,13 @@ presets:
       show: [anderson]
       play: [positron]
       labels:
-        - { anchor: and_plate, text: "Lead plate, 6 mm" }
-        - { anchor: and_below, text: "63 MeV" }
-        - { anchor: and_above, text: "23 MeV: bends more" }
+        - { anchor: and_plate, text: "Lead plate, 6 millimetres" }
+        - { anchor: and_below, text: "Before the plate" }
+        - { anchor: and_above, text: "After the plate: bends more" }
         - { anchor: and_field, text: "Field into the picture" }
   muon-1937:
     note: "a platinum plate: a shower stops in it, a single particle crosses it"
-    camera: { position: { recipe: orbit, target: [0, 0, 0], az: 0, el: 4, d: 0.5 }, target: [0, 0, 0], fov: 34, parent: nedd }
+    camera: { position: { recipe: orbit, target: [0.04, 0, 0.004], az: -6, el: 5, d: 0.36 }, target: [0.04, 0, 0.004], fov: 34, parent: nedd }
     text:
       title: "A particle between the electron and the proton, 1937"
       # facts.md: 69, 70, 71, 72, 74
@@ -298,12 +298,12 @@ presets:
       show: [nedd]
       play: [penetrate]
       labels:
-        - { anchor: ned_plate, text: "Platinum plate, 1 cm" }
+        - { anchor: ned_plate, text: "Platinum plate, 1 centimetre" }
         - { anchor: ned_shower, text: "Shower: absorbed" }
         - { anchor: ned_single, text: "Single particle: loses little" }
   bubble-chamber:
     note: "droplets in a gas beside bubbles in a liquid"
-    camera: { position: { recipe: orbit, target: [0, 0, 0], az: -10, el: 14, d: 0.42 }, target: [0, 0, 0], fov: 34, parent: compare }
+    camera: { position: { recipe: orbit, target: [0.039, 0, 0], az: 0, el: 14, d: 0.37 }, target: [0.039, 0, 0], fov: 34, parent: compare }
     text:
       title: "Droplets in a gas, bubbles in a liquid"
       # facts.md: 75, 76, 77, 78, 79, 80, 87
@@ -315,6 +315,7 @@ presets:
         - { label: "Liquid hydrogen against air", value: "≈ 59 times denser" }
         - { label: "Water against air", value: "≈ 830 times denser" }
       show: [compare]
+      play: [compare]
       labels:
         - { anchor: cmp_gas, text: "Cloud chamber: gas" }
         - { anchor: cmp_liquid, text: "Bubble chamber: liquid" }
@@ -322,7 +323,7 @@ presets:
         - { anchor: cmp_bubbles, text: "Bubbles" }
   build-one:
     note: "the tabletop chamber again: S'Cool LAB's instructions and their safety points"
-    camera: { position: { recipe: orbit, target: [0, 0.03, 0], az: 26, el: 30, d: 1.05 }, target: [0, 0.03, 0], fov: 34, parent: chamber }
+    camera: { position: { recipe: orbit, target: [0.091, 0.04, -0.044], az: 26, el: 30, d: 0.96 }, target: [0.091, 0.04, -0.044], fov: 34, parent: chamber }
     text:
       title: "Building one"
       # facts.md: 81, 82, 83
@@ -338,7 +339,7 @@ presets:
       play: [tracks_mix]
       labels:
         - { anchor: ice, text: "Dry ice: leather gloves" }
-        - { anchor: felt, text: "Isopropanol: plastic gloves" }
+        - { anchor: felt_front, text: "Isopropanol: plastic gloves" }
 
 budget:
   parts: 1
