@@ -37,14 +37,13 @@ The design, the inventory and the decisions are in
 | `timepix-chip` | 1.1.0 | [@mindaugas/explainers/timepix-chip](https://scienced.org/@mindaugas/explainers/timepix-chip) v1 | how a Timepix chip sees single particles, 15 steps: World of Particles' timepix chip at 125 times life size, cut open, and the draft's diagrams in one glb (a scene spec in the bare layout and one escape, `world.mjs`; `PLAN.md`) |
 | `touch-screen` | 1.0.0 | [@mindaugas/explainers/touch-screen](https://scienced.org/@mindaugas/explainers/touch-screen) v1 | how a capacitive touch screen finds a finger, 15 steps: CERN's touch screen of 1973 (one button's lines after CERN 73-6, Fig. 1a), the cut, the detection, the SPS consoles of 1976, the x-y proposal of 1977, and a phone panel of rows and columns; a hand from a CC0 base mesh (a scene spec in the bare layout and one escape, `world.mjs`; `facts.md`) |
 
-**Working on a Scienced explainer.** A unit is a scene spec built by the engine's Scienced target (below, "The Scienced target"). What a spec cannot say yet is a `gltf-builder` part, the escape: a module of the unit's (pet-scanner's and timepix-chip's `world.mjs`) that writes into the model with `lib/scienced/gltf.mjs` (nodes, instances, clips, WebP and PNG textures, another glb merged in, meshopt compression) and `lib/scienced/shapes.mjs` (meshes by hand). The same tools look at any explainer folder (`explainer.json` + `scene.glb`) in Scienced's own runtime, from the pinned checkout:
+**Working on a Scienced explainer:** `docs/visuals/building-an-explainer.md` at the repository's root (the order of the steps, the budgets, the phone bench, sourcing, the common faults). A unit is a scene spec built by the engine's Scienced target (below, "The Scienced target"); what a spec cannot say is a `gltf-builder` part, a module of the unit's (`world.mjs`) that writes into the model with `lib/scienced/gltf.mjs`, `lib/scienced/shapes.mjs` and the shared helpers `lib/scienced/kit.mjs`. Units may live outside the package: `--root DIR` (or `$SLIDEV_VISUALS_ROOT`) points every verb at a folder of units, as the explainers repository does with the eight explainers of 23 Dec 2026. The verbs for one explainer:
 
 ```sh
-node bin/visuals.mjs export scienced timepix-chip --out /tmp --check   # the folder, /tmp/timepix-chip, its files against the pins
-bash lib/scienced/check.sh /tmp/timepix-chip /tmp/timepix-chip/timepix-chip.draft.json   # Scienced's publish checks (the draft reader, manifest schema, inspectGlb, references, size)
-flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/timepix-chip --mode stills --theme dark --out /tmp/tpx-stills [--at step=seconds,…] [--size 390x844]
-flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/timepix-chip --mode clip --out /tmp/tpx-clip     # every step entered from the one before, as one mp4
-flock /tmp/slidev-stage-shots.lock node lib/scienced/journey.mjs /tmp/timepix-chip --mode bench --gl swiftshader --size 390x844 --out /tmp/tpx-bench   # the phone proxy
+node bin/visuals.mjs explainer new ID       # from the template (lib/scienced/template/)
+node bin/visuals.mjs explainer pin ID       # build, pin the bytes in scene.yaml
+node bin/visuals.mjs explainer gate ID      # every check, one line a fault
+node bin/visuals.mjs explainer publish ID --visibility private|public   # a dry run; --send on the owner's word
 ```
 
 An explainer of ours stays under 1.5 MB, runs at phone size on the software renderer, reads on the light page and the dark one, has sourced text in every step and no credits step. A unit that is built and not yet published has `scienced.published: []`, no `scienced.url` and a `scienced.status` that says so.

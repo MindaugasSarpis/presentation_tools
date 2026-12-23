@@ -27,11 +27,14 @@
 //   usedBy:  [{ talk, branch, how, slide, narration, sources }]
 //   export.scienced: the parked Scienced port (scripts/scienced-port.mjs): recipe, seed, slug, steps, sources
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve as resolvePath } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+// The folder holding the units the verbs work on: the package's own, or one outside it ($SLIDEV_VISUALS_ROOT, which
+// `visuals --root DIR` sets): an explainers repository whose sub-folders are units built with this package's code.
+export const unitsRoot = (env = process.env) => (env.SLIDEV_VISUALS_ROOT ? resolvePath(env.SLIDEV_VISUALS_ROOT) : ROOT);
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 // The stage visuals (builders); { kind: 'core' } gives the scene cores, { kind: 'scienced' } the Scienced
