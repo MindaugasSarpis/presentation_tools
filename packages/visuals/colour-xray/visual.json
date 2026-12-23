@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "5cf4cb4bb932228d3c4dda543f8d194206563c48c6d48d223a7611e572e4b003",
+  "source": "a90c443a854c6a5082b5f40251fa004b3c5cb6d18c7b97143acbdd5d0e1bfbab",
   "title": "Colour X-ray imaging: a Scienced explainer (13 steps), from an X-ray shadow to pixels that sort photons by energy, the K edge, material maps and the first 3D colour X-ray of a person, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The hand's skin is from Blender Studio's Human Base Meshes v1.4.1 (CC0); its bones are from NIH 3D 3DPX-016808, \"Upper Right Extremity_HUman Skeleton\" by My Segmenter (CC BY 4.0), fitted into the skin by bake/hand.py. Attenuation data: NIST Standard Reference Database 126 (a US Government work).",
   "credit": "Hand bones: \"Upper Right Extremity_HUman Skeleton\" by My Segmenter, NIH 3D 3DPX-016808, https://3d.nih.gov/entries/3DPX-016808, CC BY 4.0 (fitted and decimated)",
@@ -37,12 +37,12 @@
         "size": 25000
       },
       "colour-xray-1.0.0.glb": {
-        "sha256": "f732b5a828c0d0cd14cc96634fbd774835df76c7b11fa721ddb0c88bfc53160a",
-        "size": 1084540
+        "sha256": "fd2bc902f710f369d5e67b57e85e3372882750a5c784391e1c284e7688a2e9e5",
+        "size": 1086156
       },
       "colour-xray-1.0.0.stats.json": {
-        "sha256": "8c8e1075b69632ed9893fa171b595f32567e7f1ba0093f4d305f9e851a96e22b",
-        "size": 1070
+        "sha256": "692e2368dd4fe820db379fb215080c6ff6da7f3f0f6a25ba17db2624e8aa57aa",
+        "size": 1072
       }
     }
   },
@@ -794,8 +794,8 @@
   "budget": {
     "parts": 1,
     "motions": 0,
-    "triangles": 125874,
-    "bytes": 1084540,
+    "triangles": 126012,
+    "bytes": 1086156,
     "nodes": 314,
     "meshNodes": 215,
     "instances": 25,

@@ -1,0 +1,44 @@
+{
+  "id": "colour-xray",
+  "version": "1.0.0",
+  "when": "2026-12-23T05:28:48.001Z",
+  "gl": "d3d12",
+  "frames": {
+    "chosen-colours.png": {
+      "sha256": "5d70e9be92a5c5470774f328f04fefb233fdf02bce9cd8aa1d0f6412252eb2d8",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "first-person.png": {
+      "sha256": "4d51de3d342308d47b15056331cab041048fd49e5872ba527c19b281948ef4a0",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "four-pictures.png": {
+      "sha256": "c05d56de9857e88dabae3b0a9bcc748aa5d595b3d573f67aad9e050e05b0bf3f",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "k-shell.png": {
+      "sha256": "8c98e6edf072a3143e475a6650f4ab26a3a44be4024eaff4c0991c915306fbe6",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "shadow.png": {
+      "sha256": "fd772d3ab2cc633913ee3d23044a848d3b9081b2ac1eeabce15cc85ffe897335",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "the-edge.png": {
+      "sha256": "0cb7d1cf8dbefa5211cd06577566c425222c42b8b2c53ca247948be403dff032",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    }
+  }
+}

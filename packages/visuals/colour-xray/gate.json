@@ -1,7 +1,7 @@
 {
   "unit": "colour-xray",
   "version": "1.0.0",
-  "at": "2026-12-23T04:07:30.848Z",
+  "at": "2026-12-23T05:40:48.948Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -23,15 +23,15 @@
       }
     },
     "budget": {
-      "status": "pass",
-      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 125874 triangles (budget 400000), 1084540 bytes (budget 1500000), 314 nodes, 215 meshNodes, 25 instances, 9 textures, 13 steps, 29 toggles; the build is the pinned bytes",
+      "status": "fail",
+      "summary": "triangles: 126012, over budget.triangles 125874",
       "details": {
         "route": "bare",
         "used": {
           "parts": 1,
           "motions": 0,
-          "triangles": 125874,
-          "bytes": 1084540,
+          "triangles": 126012,
+          "bytes": 1086156,
           "nodes": 314,
           "meshNodes": 215,
           "instances": 25,
@@ -42,12 +42,22 @@
         "budget": {
           "parts": 1,
           "motions": 0,
-          "triangles": 400000,
-          "bytes": 1500000,
-          "notes": "in progress"
+          "triangles": 125874,
+          "bytes": 1086156,
+          "nodes": 314,
+          "meshNodes": 215,
+          "instances": 25,
+          "textures": 9,
+          "trianglesPerStep": [
+            56,
+            52442
+          ],
+          "notes": "The hand is three meshes (skin 13 000 triangles with per-vertex occlusion, 27 bones, the forearm's two), shared by its solid, glass and coloured versions; the nine computed pictures are PNG textures (153 KB). The atom's electrons are instances of one mesh (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, SwiftShader): 2–4 ms a frame on the diagram steps, 35–41 ms (median) on the three steps with the hand as glass over its bones."
         },
         "pins": "same",
-        "problems": []
+        "problems": [
+          "triangles: 126012, over budget.triangles 125874"
+        ]
       }
     },
     "probe": {
@@ -55,12 +65,22 @@
       "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
     },
     "golden": {
-      "status": "skipped",
-      "summary": "no golden (visuals shot colour-xray --gl d3d12, look, visuals golden colour-xray)"
+      "status": "pass",
+      "summary": "6 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "colour-xray/chosen-colours.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "colour-xray/first-person.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "colour-xray/four-pictures.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "colour-xray/k-shell.png: mean |Δluma| 0.04, 0.05 % of pixels off by > 24   ok",
+          "colour-xray/shadow.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "colour-xray/the-edge.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
     },
     "lint": {
       "status": "pass",
-      "summary": "0 error(s), 0 warning(s), not run: glare",
+      "summary": "0 error(s), 0 warning(s)",
       "details": {
         "findings": [
           {
@@ -72,32 +92,29 @@
             "rule": "context-bright",
             "level": "info",
             "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
-          },
-          {
-            "rule": "glare",
-            "level": "skipped",
-            "message": "no golden frames in /home/mindaugas_wsl/claude_sessions/presentation_tools/.claude/worktrees/scienced-colour-xray/packages/visuals/colour-xray/golden: visuals shot and visuals golden first"
           }
         ]
       }
     }
   },
-  "verdict": "pass",
+  "verdict": "fail",
   "needsReview": true,
   "review": {
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
-      "golden skipped: no golden (visuals shot colour-xray --gl d3d12, look, visuals golden colour-xray)",
-      "lint rule glare not run: no golden frames in /home/mindaugas_wsl/claude_sessions/presentation_tools/.claude/worktrees/scienced-colour-xray/packages/visuals/colour-xray/golden: visuals shot and visuals golden first",
       "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/colour-xray/CHANGELOG.md): this run judged them, not 0e5d9cd4a156"
+      "the tree has changes not committed (packages/visuals/colour-xray/scene.json, packages/visuals/colour-xray/scene.lock.json, packages/visuals/colour-xray/scene.yaml, packages/visuals/colour-xray/visual.json, packages/visuals/colour-xray/world.mjs): this run judged them, not bc148268c897"
     ]
   },
   "git": {
-    "head": "0e5d9cd4a15600af4415e741b77d3ba0e7ed68a2",
+    "head": "bc148268c89793b68f1a25d6d3e8c619024942c5",
     "base": null,
     "dirty": [
-      "packages/visuals/colour-xray/CHANGELOG.md"
+      "packages/visuals/colour-xray/scene.json",
+      "packages/visuals/colour-xray/scene.lock.json",
+      "packages/visuals/colour-xray/scene.yaml",
+      "packages/visuals/colour-xray/visual.json",
+      "packages/visuals/colour-xray/world.mjs"
     ]
   },
   "render": true,

@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "5cf4cb4bb932228d3c4dda543f8d194206563c48c6d48d223a7611e572e4b003",
+  "source": "a90c443a854c6a5082b5f40251fa004b3c5cb6d18c7b97143acbdd5d0e1bfbab",
   "id": "colour-xray",
   "version": "1.0.0",
   "title": "Colour X-ray imaging: a Scienced explainer (13 steps), from an X-ray shadow to pixels that sort photons by energy, the K edge, material maps and the first 3D colour X-ray of a person, in one glb",
@@ -439,8 +439,8 @@
   "budget": {
     "parts": 1,
     "motions": 0,
-    "triangles": 125874,
-    "bytes": 1084540,
+    "triangles": 126012,
+    "bytes": 1086156,
     "nodes": 314,
     "meshNodes": 215,
     "instances": 25,

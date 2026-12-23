@@ -325,8 +325,8 @@ presets:
 budget:
   parts: 1
   motions: 0
-  triangles: 125874
-  bytes: 1084540
+  triangles: 126012
+  bytes: 1086156
   nodes: 314
   meshNodes: 215
   instances: 25
@@ -349,8 +349,8 @@ visual:
   build:
     outputs:
       colour-xray-1.0.0.explainer.json: { sha256: "4aef6f8416c58f62c341e3f13d9e0631406e92b50b503fa499ee5531a329b2a9", size: 25000 }
-      colour-xray-1.0.0.glb: { sha256: "f732b5a828c0d0cd14cc96634fbd774835df76c7b11fa721ddb0c88bfc53160a", size: 1084540 }
-      colour-xray-1.0.0.stats.json: { sha256: "8c8e1075b69632ed9893fa171b595f32567e7f1ba0093f4d305f9e851a96e22b", size: 1070 }
+      colour-xray-1.0.0.glb: { sha256: "fd2bc902f710f369d5e67b57e85e3372882750a5c784391e1c284e7688a2e9e5", size: 1086156 }
+      colour-xray-1.0.0.stats.json: { sha256: "692e2368dd4fe820db379fb215080c6ff6da7f3f0f6a25ba17db2624e8aa57aa", size: 1072 }
   scienced:
     slug: colour-xray
     status: "built, not published: a preview for the owner (23 Dec 2026)"

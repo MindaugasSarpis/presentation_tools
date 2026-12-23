@@ -368,6 +368,10 @@ const EDGE_I = 33.1694, EDGE_GD = 50.2391;             // NIST
   lead(marks, [[AC[0] + 5, AC[1] + 3.5], [170, ROWS.nucleus]], COL, ROWS.nucleus);
   lead(marks, [[XIN, YA], [6, YA]], 6, 20);
   lead(marks, [[XIN, YB], [6, YB]], 6, 226);
+  // the photons' lanes and the freed electron's way out, faint and dashed, so that a still shows where they go
+  dash(marks, [XIN, YA], [XOUT, YA], 0.9, [...C.pale.map((c) => c * 0.4), 1], 3, 3);           // a solid material: dimmed by colour
+  dash(marks, [XIN, YB], [k1[0] - 4, YB], 0.9, [...C.iodine.map((c) => c * 0.45), 1], 3, 3);
+  dash(marks, [k1[0] + 3, k1[1] + 3], [OUT[0] - 4, OUT[1]], 0.9, [...C.pale.map((c) => c * 0.4), 1], 2, 2.5);
   g.node({ name: 'atom_marks', parent: 'atom_shells', mesh: mesh('atom_marks', marks, M.solidGlow), extras: NOSHADOW });
   tag('label_a_outer', atom, COL, ROWS.outer); tag('label_a_l', atom, COL, ROWS.l);
   tag('label_a_k', atom, AC[0] + R.K, ROWS.k);                         // its dot on the K shell
