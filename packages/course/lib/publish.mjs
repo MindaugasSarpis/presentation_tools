@@ -8,22 +8,28 @@ import { dirname, join } from 'node:path'
 import { at, fill } from './config.mjs'
 
 // a path of the computer the site was built on; an e-mail address
+// (in: the kinds of file read for it; a library's own scripts carry addresses and words of their authors)
+const PAGES = ['html', 'htm', 'json', 'md', 'txt', 'xml', 'svg', 'webmanifest']
 export const PRIVATE = [
-  ['a path of this computer', String.raw`/home/[a-z_][\w-]*/|/Users/[A-Za-z][\w-]*/|[A-Z]:\\{1,2}Users\\|wsl\.localhost|/mnt/[a-z]/`],
-  ['an e-mail address', String.raw`\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|gov|io|ch|lt|de|uk|fr|eu)\b`],
+  { name: 'a path of this computer', pattern: String.raw`(?<![\w.~-])(?:/home/[a-z_][\w-]*/|/Users/[A-Za-z][\w-]*/|/mnt/[a-z]/)|[A-Z]:\\{1,2}Users\\|wsl\.localhost` }, // not inside an address: …/en/home/tables/
+  { name: 'an e-mail address', pattern: String.raw`\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|gov|io|ch|lt|de|uk|fr|eu)\b`, in: PAGES },
 ]
 const TEXT = /\.(html?|js|mjs|cjs|json|css|svg|xml|txt|md|map|webmanifest|xsl|csv|ya?ml)$/i
 const sh = (cmd, args, cwd, opt = {}) => { const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 1e9, ...opt }); return { ok: r.status === 0, status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error?.message ?? ''}`.trim() } }
 const git = (args, cwd) => sh('git', args, cwd)
 const files = (dir) => globSync('**/*', { cwd: dir, exclude: (f) => f === '.git' || f.startsWith('.git/') }).filter((f) => statSync(join(dir, f)).isFile()).sort()
 
-/** Every file of `dir` against the patterns: ["file: what: …text…"]. allow: patterns of matches that are fine. */
+/**
+ * Every file of `dir` against the patterns: ["file: what: …text…"]. A pattern is { name, pattern, in: [extensions] }
+ * (without `in`: every file). allow: patterns of matches that are fine.
+ */
 export function privacy(dir, { patterns = [], allow = [] } = {}) {
-  const list = [...PRIVATE, ...patterns.map((p) => (Array.isArray(p) ? p : [p.name ?? p.pattern, p.pattern]))].map(([what, p]) => [what, new RegExp(p, 'g')])
+  const list = [...PRIVATE, ...patterns].map((p) => ({ what: p.name ?? p.pattern, re: new RegExp(p.pattern, 'g'), in: p.in ? new Set([p.in].flat().map((e) => String(e).replace(/^\./, '').toLowerCase())) : null }))
   const ok = allow.map((p) => new RegExp(p)), out = []
   for (const f of files(dir)) {
-    const b = readFileSync(join(dir, f)), text = TEXT.test(f) ? b.toString('utf8') : b.toString('latin1')
-    for (const [what, re] of list) {
+    const b = readFileSync(join(dir, f)), text = TEXT.test(f) ? b.toString('utf8') : b.toString('latin1'), ext = f.split('.').pop().toLowerCase()
+    for (const { what, re, in: kinds } of list) {
+      if (kinds && !kinds.has(ext)) continue
       re.lastIndex = 0
       for (let m; (m = re.exec(text)); ) {
         const around = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ')

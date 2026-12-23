@@ -71,31 +71,31 @@ test('faults: file:line in several forms, made relative; a failed step without a
 
 test('check: quiet when in order; a planted fault named by file and line; only what changed runs again', () => {
   const p = project(), c = loadConfig(p), page = join(p, 'topics/G2-circles/circles.md')
-  let r = check(c, 'G2'); assert.deepEqual([r.lines, r.ran, r.failed], [[], ['words', 'pages'], []])
-  r = check(c, 'G2'); assert.deepEqual([r.ran, r.skipped], [[], ['words', 'pages']])
+  let r = check(c, 'G2'); assert.deepEqual([r.lines, r.ran, r.failed], [[], ['words, 2 files', 'pages: the pages of topic.yml'], []])
+  r = check(c, 'G2'); assert.deepEqual(r.ran, []); assert.deepEqual(r.skipped.map((x) => x.replace(/ at \d\d:\d\d$/, '')), ['words', 'pages'])
   appendFileSync(page, '\nThe area is simply larger.\n')
-  r = check(c, 'G2'); assert.deepEqual(r.lines, ['topics/G2-circles/circles.md:14: word a filler word (simply)  [words]']); assert.deepEqual([r.ran, r.failed], [['words'], ['words']])
+  r = check(c, 'G2'); assert.deepEqual(r.lines, ['topics/G2-circles/circles.md:14: word a filler word (simply)  [words]']); assert.deepEqual([r.ran, r.failed], [['words, 1 file'], ['words']])
   assert.match(readFileSync(join(p, r.log), 'utf8'), /=== words .*exit 1.*\n.*circles\.md:14 word/)
   // the step that failed runs again although nothing changed; the other stays quiet
-  r = check(c, 'G2'); assert.deepEqual([r.ran, r.lines.length], [['words'], 1])
+  r = check(c, 'G2'); assert.deepEqual([r.ran, r.lines.length], [['words, 1 file'], 1])
   writeFileSync(page, readFileSync(page, 'utf8').replace(' simply', ''))
-  r = check(c, 'G2'); assert.deepEqual([r.ran, r.lines, r.failed], [['words'], [], []])
+  r = check(c, 'G2'); assert.deepEqual([r.ran, r.lines, r.failed], [['words, 1 file'], [], []])
   // a step that fails and names no place: its last lines
   writeFileSync(join(p, 'topics/G2-circles/topic.yml'), 'id: G2\nstate: draft\npages: [circles.md, tangents.md, gone.md, problems.md]\n')
   r = check(c, 'G2'); assert.deepEqual(r.lines, ['pages not written: gone.md  [pages]'])
   // --all runs everything; --only one; an optional step only when asked
-  assert.deepEqual(check(c, 'G2', { all: true }).ran, ['words', 'pages'])
+  assert.deepEqual(check(c, 'G2', { all: true }).ran, ['words, 2 files', 'pages: the pages of topic.yml'])
   assert.deepEqual(check(c, 'G2', { only: ['words'] }).ran, [])
-  assert.deepEqual(check(c, 'G2', { with: ['slides'] }).ran, ['pages', 'slides'])
+  assert.deepEqual(check(c, 'G2', { with: ['slides'] }).ran, ['pages: the pages of topic.yml', 'slides'])
 })
 
 test('check on the command line: exit 1 and one line per fault, a summary line, the log', () => {
   const p = project(); appendFileSync(join(p, 'topics/G2-circles/tangents.md'), 'It simply touches.\n')
   const r = run(p, 'check', 'G2', '--log', join(p, 'all.log'))
-  assert.equal(r.code, 1); assert.equal(r.out, 'topics/G2-circles/tangents.md:9: word a filler word (simply)  [words]\nG2: 1 fault in words (ran words, pages; the full output: all.log)\n')
+  assert.equal(r.code, 1); assert.equal(r.out, 'topics/G2-circles/tangents.md:9: word a filler word (simply)  [words]\nG2: 1 fault in words (ran words, 2 files, pages: the pages of topic.yml; the full output: all.log)\n')
   assert.ok(existsSync(join(p, 'all.log')))
   writeFileSync(join(p, 'topics/G2-circles/tangents.md'), readFileSync(join(p, 'topics/G2-circles/tangents.md'), 'utf8').replace(' simply', ''))
-  assert.deepEqual(run(p, 'check', 'G2'), { code: 0, out: 'G2: in order (ran words; unchanged since they passed: pages)\n', err: '' })
+  const ok = run(p, 'check', 'G2'); assert.equal(ok.code, 0); assert.match(ok.out, /^G2: in order, no fault found \(ran words, 2 files; unchanged since they passed \(UTC\): pages at \d\d:\d\d\)\. Nothing more to run\n$/)
   assert.equal(run(p, 'check', 'G2', '--all=yes').code, 2)
 })
 
@@ -104,7 +104,8 @@ test('privacy: home paths and e-mail addresses in any file, the project\'s own p
   writeFileSync(join(d, 'index.html'), '<p>Built in /home/someone/site and sent to a.b@example.com</p>')
   writeFileSync(join(d, 'ok.html'), '<p>Questions to the editor; issues: noreply@github.com</p>')
   writeFileSync(join(d, 'x.js'), 'const internal = "for the lecturer only"')
-  const bad = privacy(d, { patterns: [{ name: 'internal text', pattern: 'for the lecturer' }], allow: ['noreply@github\\.com'] })
+  writeFileSync(join(d, 'lib.js'), '// write to dev@library.org; TODO: faster; see https://www.iso.org/en/home/tables/a1.html')
+  const bad = privacy(d, { patterns: [{ name: 'internal text', pattern: 'for the lecturer' }, { name: 'a note', pattern: 'TODO', in: ['html', 'md'] }], allow: ['noreply@github\\.com'] })
   assert.deepEqual(bad.map((b) => b.split(': ').slice(0, 2).join(': ')), ['index.html: a path of this computer', 'index.html: an e-mail address', 'x.js: internal text'])
 })
 

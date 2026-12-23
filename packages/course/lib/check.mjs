@@ -60,7 +60,7 @@ export function check(config, id, opt = {}) {
     const files = inputs(config, step, vars), now = fileHashes(config, files), last = state[step.name]
     const changed = files.filter((f) => !last?.files || last.files[f] !== now[f])
     const gone = Object.keys(last?.files ?? {}).some((f) => !(f in now))
-    if (last?.ok && !changed.length && !gone && last.run === step.run) { out.skipped.push(step.name); continue }
+    if (last?.ok && !changed.length && !gone && last.run === step.run) { out.skipped.push(`${step.name}${last.at ? ` at ${last.at.slice(11, 16)}` : ''}`); continue }
     if (!files.length && step.inputs) { out.skipped.push(step.name); continue }
     // a step that failed with the same files gets all of them again
     const these = changed.length ? changed : files
@@ -68,7 +68,7 @@ export function check(config, id, opt = {}) {
     if (step.heavy && config.slot && onPath(config.slot.split(' ')[0])) cmd = `${config.slot} ${cmd}`
     const t0 = Date.now(), r = run(cmd, config.root), found = faults(config, r.output, r.status !== 0, { pattern: step.faults })
     log.push(`=== ${step.name} (${((Date.now() - t0) / 1000).toFixed(1)} s, exit ${r.status}): ${cmd}\n${r.output}`)
-    out.ran.push(step.name)
+    out.ran.push(`${step.name}${step.about ? `: ${step.about}` : ''}${/\{changed\}/.test(step.run) ? `, ${these.length} ${these.length === 1 ? 'file' : 'files'}` : ''}`)
     const real = found.filter((f) => !/^warning\b/i.test(f.text)), warn = found.length - real.length
     out.warnings += warn
     if (r.status !== 0 || (real.length && step.strict)) {
@@ -78,7 +78,7 @@ export function check(config, id, opt = {}) {
       state[step.name] = { files: last?.files ?? {}, ok: false, run: step.run }
     } else {
       if (opt.warnings) out.lines.push(...found.filter((f) => /^warning\b/i.test(f.text)).map((f) => `${f.file ? `${f.file}:${f.line}: ` : ''}${f.text}  [${step.name}]`))
-      state[step.name] = { files: now, ok: true, run: step.run }
+      state[step.name] = { files: now, ok: true, run: step.run, at: new Date().toISOString() }
     }
   }
   mkdirSync(dirname(stateFile), { recursive: true }); writeFileSync(stateFile, JSON.stringify(state, null, 1))

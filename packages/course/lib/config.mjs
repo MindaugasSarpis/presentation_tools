@@ -15,7 +15,9 @@ export function loadConfig(from = process.cwd(), { file } = {}) {
     if (existsSync(join(d, FILE))) at = join(d, FILE)
     else if (dirname(d) === d) throw new Unreadable(`no ${FILE} here or in a folder above ${from}`)
   }
-  return { ...(readYaml(at) ?? {}), root: dirname(at), file: at }
+  const data = readYaml(at) ?? {}
+  // root: the project, when this file is kept outside it
+  return { ...data, root: data.root ? resolve(dirname(at), fill(data.root)) : dirname(at), file: at }
 }
 
 /** {id} G1, {lower} g1, and any other key of `vars`; ~ is the home folder. */

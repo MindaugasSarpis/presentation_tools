@@ -129,6 +129,7 @@ relative to its folder; `{id}` is the topic (`G2`), `{lower}` the same in small 
 
 ```yaml
 # course.yml
+root: ../project                     # optional: the project, when this file is kept outside it
 map: map/topics.yaml
 sources: map/sources                 # a file or a folder of them
 skeletons: map/skeletons/{id}.md     # the plan of a topic not yet written
@@ -150,6 +151,7 @@ check:
       inputs: ['{dir}/**/*.md']
       exclude: ['{dir}/checks/**']
     - name: build
+      about: the build, then symbols and dependencies   # said in the line printed when all is in order
       run: node scripts/build.mjs {id}
       heavy: true
       inputs: ['{dir}/**/*', map/topics.yaml]
@@ -163,10 +165,13 @@ look:
   topic: ['/{lower}/', '/{lower}/{page}/']   # the pages of a topic; {page} each page of topic.yml
   site: [/, /about/]                 # look site: these, else every index.html
   decks: '_out/{id}/slides-{n}'      # built Slidev decks; or give look deck a folder
+  deckBase: ''                       # the --base a deck was built with, as '/{id}'
   views: [desktop, phone]            # each in light and dark; or desktop-dark, phone-light …
   deckViews: [deck-light]
   theme: { storage: 'site:theme' }   # a localStorage key the site reads for light and dark, besides the system's
   offline: true                      # a request to another server is a fault
+  ignore: ['ResizeObserver loop']    # console errors that are no fault (a headless browser's refused Wake Lock is never one)
+  folder: .course/look               # the pictures, the accepted ones and the sheet
 publish:
   build: node scripts/build.mjs --public {out}
   out: _out/public
@@ -175,7 +180,7 @@ publish:
   branch: main
   url: https://owner.github.io/name
   test: [/, /about/]                 # asked on the live site; each must answer 200
-  private: [{ name: 'notes for the lecturer', pattern: 'Questions for the lecturer' }]
+  private: [{ name: 'notes for the lecturer', pattern: 'Questions for the lecturer', in: [html, json, md] }]   # in: the kinds of file; without it, every file
   allow: ['noreply@github\.com']     # matches that are fine
   check: python scripts/public-check.py {out}   # optional: the project's own checks of the built folder
 ```
@@ -185,7 +190,7 @@ publish:
 | `course brief G2 [--limit n] [--out f]` | one text: the topic's place in the map, what it may assume (with what each needed topic teaches), the symbols and terms it owns and those it may use, the labels of the needed topics it may cite and its own, its sources, its pages and `##` headings with line numbers (or its skeleton), the files of `brief.read`, how to check. The size is printed after it. Over the limit, parts are shortened in this order, first to a short form (names only), then (symbols, terms, labels) to the names of the topics it needs directly with a count of the rest, then to a pointer to the file: own labels, terms available, labels to cite, sources, sections, symbols available, format rules, owned |
 | `course check G2 [--all] [--only a,b] [--with pdf] [--warnings] [--log f]` | runs each step of `check.steps` whose inputs changed since it last passed, or that failed then. Prints one line per fault, `file:line: what  [step]`, and a summary line; a step that fails without naming a place gives its last lines. Exit 1 on a fault. The full output of the last run is in `.course/check/G2.log`; what passed is remembered in `.course/check/G2.json` (`--all` forgets it) |
 | `course look pages G2` · `pages /about/ /` · `deck G2 [n]` · `deck <folder>` · `site` `[--views …] [--accept]` | pictures of each page in each view (decks: each slide, with all clicks shown, in hash or history routing), measured in the page: wider than the screen, a box whose content is cut at its edge and scrolls inside it (a long formula), text outside the slide, text below the WCAG contrast (4.5:1, 3:1 for large text), a picture not loaded, an error in the console, a file that answers 404, a request to another server (`offline`); on the picture: a blank band, an empty slide; and against the accepted picture: what changed and where. Prints one line per page and fault (views that agree are joined) and writes one contact sheet, `.course/look/sheet.png`, of at most 12 tiles cut to the fault. `--accept` takes the pictures as the new reference. Exit 1 on a fault |
-| `course publish [--real] [--delete] [--no-build]` | builds, reads every file of the built folder for a path of this computer, an e-mail address and the patterns of `private`, runs `check`, then lists what a copy into the clone adds, changes and what is gone from the build. With `--real`: copies (deletes nothing unless `--delete`), commits, pushes, waits until GitHub Pages reports a successful deployment of that commit (`gh`, at most 15 minutes, `wait:` in seconds), and asks each `test` address of the live site |
+| `course publish [--real] [--delete] [--no-build]` | builds, reads every file of the built folder for a path of this computer, an e-mail address (in pages and data, not in scripts, which carry their authors' addresses) and the patterns of `private`, runs `check`, then lists what a copy into the clone adds, changes and what is gone from the build. With `--real`: copies (deletes nothing unless `--delete`), commits, pushes, waits until GitHub Pages reports a successful deployment of that commit (`gh`, at most 15 minutes, `wait:` in seconds), and asks each `test` address of the live site |
 
 `look` and `publish` need Playwright (`playwright-chromium` or `playwright-core` in the project) and `gh` for the
 deployment. Keep `.course/` out of git. Planned: `course feedback`, the reports of readers by topic.

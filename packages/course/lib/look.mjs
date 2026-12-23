@@ -144,7 +144,8 @@ export function targets(config, kind, args, opt = {}) {
     const folders = existsSync(join(config.root, id)) && statSync(join(config.root, id)).isDirectory() ? [join(config.root, id)]
       : look.decks ? globSync(fill(look.decks, { ...topicVars(id), n: n ?? '*' }), { cwd: config.root }).map((d) => join(config.root, d)).filter((d) => existsSync(join(d, 'index.html'))) : []
     if (!folders.length) throw new Error(`no built deck for ${id}${n ? ` ${n}` : ''}${look.decks ? ` at ${fill(look.decks, { ...topicVars(id), n: n ?? '*' })}` : ': set look.decks in course.yml'}`)
-    return folders.sort().map((root) => ({ kind, root, base: '', fallback: 'index.html', name: relative(config.root, root), views: all(modes(look.deckViews ?? ['deck-light'])) }))
+    // deckBase: the address a deck was built for, as Slidev's --base ('/{id}/'); its own folder is served there
+    return folders.sort().map((root) => ({ kind, root, base: fill(look.deckBase ?? '', { ...topicVars(id), n: n ?? '' }).replace(/\/$/, ''), fallback: 'index.html', name: relative(config.root, root), views: all(modes(look.deckViews ?? ['deck-light'])) }))
   }
   const root = at(config, look.root ?? '_build/html'), base = (look.base ?? '').replace(/\/$/, '')
   if (!existsSync(root)) throw new Error(`${relative(config.root, root)}: no built site (build first)`)
@@ -168,7 +169,8 @@ export function targets(config, kind, args, opt = {}) {
  * Returns { lines, sheet, counts }.
  */
 export async function look(config, kind, args, opt = {}) {
-  const lc = config.look ?? {}, home = at(config, lc.folder ?? '.course/look'), accepted = join(home, 'accepted'), now = join(home, 'now')
+  // errors a headless browser gives and a reader's does not; look.ignore adds patterns of the project
+  const lc = config.look ?? {}, ignores = [/Wake Lock permission/i, ...[lc.ignore ?? []].flat().map((p) => new RegExp(p))], ignore = (t) => ignores.some((r) => r.test(t)), home = at(config, lc.folder ?? '.course/look'), accepted = join(home, 'accepted'), now = join(home, 'now')
   const sets = targets(config, kind, args, opt), shots = [], faults = []
   const { chromium } = playwright(config.root), browser = await chromium.launch()
   const size = lc.deckSize ? { width: lc.deckSize[0], height: lc.deckSize[1] } : { width: 980, height: 551 }
@@ -180,24 +182,34 @@ export async function look(config, kind, args, opt = {}) {
         // a deck: its slides, in hash or history mode
         let jobs = []
         if (set.kind === 'deck') {
-          const probe = await browser.newPage({ viewport: size }); await probe.goto(`${url}/`, { waitUntil: 'networkidle' }).catch(() => {})
-          const hash = await probe.evaluate(() => location.hash.startsWith('#/')).catch(() => false), total = await probe.evaluate(async () => {
-            for (let i = 0; i < 50 && !document.querySelector('.slidev-page'); i++) await new Promise((r) => setTimeout(r, 100))
-            return window.__slidev__?.nav?.total ?? document.querySelectorAll('.slidev-page').length
-          }).catch(() => 0)
+          const probe = await browser.newPage({ viewport: size }); await probe.goto(`${url}${set.base}/`, { waitUntil: 'networkidle' }).catch(() => {})
+          // the number of slides: step the route, without a reload, until a slide does not appear
+          const hash = await probe.evaluate(() => location.hash.startsWith('#/')).catch(() => false), total = await probe.evaluate(async ({ hash, base }) => {
+            const wait = async (sel, ms) => { for (let t = 0; t < ms; t += 50) { if (document.querySelector(sel)) return true; await new Promise((r) => setTimeout(r, 50)) } return false }
+            if (!(await wait('.slidev-page', 5000))) return 0
+            let n = 0
+            for (let i = 1; i <= 500; i++) {
+              if (hash) location.hash = `#/${i}`; else { history.pushState({}, '', `${base}/${i}`); dispatchEvent(new PopStateEvent('popstate')) }
+              if (!(await wait(`.slidev-page-${i}`, 1500))) break
+              n = i
+            }
+            return n
+          }, { hash, base: set.base }).catch(() => 0)
           await probe.close()
-          for (let i = 1; i <= Math.max(total, 1); i++) for (const [, mode] of set.views) jobs.push({ name: `${set.name}/${i}`, path: hash ? `/#/${i}?clicks=99` : `/${i}?clicks=99`, view: 'deck', mode, viewport: size, slide: i })
+          for (let i = 1; i <= Math.max(total, 1); i++) for (const [, mode] of set.views) jobs.push({ name: `${set.name}/${i}`, path: `${set.base}${hash ? `/#/${i}?clicks=99` : `/${i}?clicks=99`}`, view: 'deck', mode, viewport: size, slide: i })
         } else for (const p of set.paths) for (const [view, mode] of set.views) jobs.push({ name: p, path: `${set.base}${p}`, view, mode, viewport: VIEWS[view] ?? VIEWS.desktop })
         const one = async (j) => {
           const ctx = await browser.newContext({ viewport: j.viewport, deviceScaleFactor: 1, colorScheme: j.mode === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce' })
           if (lc.theme?.storage) await ctx.addInitScript(([k, v]) => { try { localStorage.setItem(k, v) } catch {} }, [lc.theme.storage, lc.theme[j.mode] ?? j.mode])
           const page = await ctx.newPage(), bad = []
-          page.on('console', (m) => m.type() === 'error' && !/^Failed to load resource/.test(m.text()) && bad.push(`console: ${m.text().slice(0, 160)}`))
-          page.on('pageerror', (e) => bad.push(`error: ${e.message.split('\n')[0].slice(0, 160)}`))
+          page.on('console', (m) => m.type() === 'error' && !/^Failed to load resource/.test(m.text()) && !ignore(m.text()) && bad.push(`console: ${m.text().slice(0, 160)}`))
+          page.on('pageerror', (e) => !ignore(e.message) && bad.push(`error: ${e.message.split('\n')[0].slice(0, 160)}`))
           page.on('response', (r) => r.status() >= 400 && bad.push(`missing: ${new URL(r.url()).pathname} (${r.status()})`))
           page.on('requestfailed', (r) => !/ERR_ABORTED/.test(r.failure()?.errorText ?? '') && bad.push(`failed: ${r.url().slice(0, 120)} (${r.failure()?.errorText})`))
           if (lc.offline) page.on('request', (r) => !r.url().startsWith(url) && !/^(data|blob):/.test(r.url()) && bad.push(`outside: ${r.url().slice(0, 120)}`))
-          const r = await page.goto(`${url}${j.path}`, { waitUntil: 'networkidle', timeout: 60000 }).catch((e) => (bad.push(`load: ${e.message.split('\n')[0]}`), null))
+          // a video or a long request keeps the network busy: at most 5 s of waiting for it to go quiet
+          const r = await page.goto(`${url}${j.path}`, { waitUntil: 'load', timeout: 60000 }).catch((e) => (bad.push(`load: ${e.message.split('\n')[0]}`), null))
+          await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
           if (r && r.status() >= 400) bad.push(`missing: ${j.path} (${r.status()})`)
           if (j.slide) await page.waitForSelector(`.slidev-page-${j.slide}`, { timeout: 8000 }).catch(() => bad.push('the slide did not show'))
           await page.evaluate(() => document.fonts?.ready).catch(() => {}); await page.waitForTimeout(lc.wait ?? 400)

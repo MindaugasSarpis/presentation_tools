@@ -17,6 +17,7 @@ check:
       run: node steps/words.mjs {changed}
       inputs: ['{dir}/*.md']
     - name: pages
+      about: the pages of topic.yml
       run: node steps/pages.mjs {id}
       inputs: ['{dir}/topic.yml']
     - name: slides
