@@ -1,7 +1,7 @@
 {
   "unit": "two-body-decay",
   "version": "1.0.0",
-  "at": "2026-12-23T01:49:53.539Z",
+  "at": "2026-12-23T04:24:32.966Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,16 +24,16 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 92130 triangles (budget 150000), 976896 bytes (budget 1500000), 271 nodes (budget 400), 135 meshNodes (budget 250), 0 instances (budget 0), 0 textures (budget 0), 13 steps, 17 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 91912 triangles (budget 150000), 978148 bytes (budget 1500000), 272 nodes (budget 400), 136 meshNodes (budget 250), 0 instances (budget 0), 0 textures (budget 0), 13 steps, 17 toggles; the build is the pinned bytes",
       "details": {
         "route": "bare",
         "used": {
           "parts": 1,
           "motions": 0,
-          "triangles": 92130,
-          "bytes": 976896,
-          "nodes": 271,
-          "meshNodes": 135,
+          "triangles": 91912,
+          "bytes": 978148,
+          "nodes": 272,
+          "meshNodes": 136,
           "instances": 0,
           "textures": 0,
           "steps": 13,
@@ -48,7 +48,7 @@
           "meshNodes": 250,
           "instances": 0,
           "textures": 0,
-          "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. Plain meshes and alpha-blended glows, all unlit."
+          "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. After the visual pass: 978 148 B, 91 912 triangles, 272 nodes. Plain meshes and alpha-blended glows, all unlit."
         },
         "pins": "same",
         "problems": []
@@ -63,11 +63,11 @@
       "summary": "6 frame(s) within the tolerances",
       "details": {
         "lines": [
-          "two-body-decay/carts.png: mean |Δluma| 0.24, 0.24 % of pixels off by > 24   ok",
+          "two-body-decay/carts.png: mean |Δluma| 0.25, 0.29 % of pixels off by > 24   ok",
           "two-body-decay/detector.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "two-body-decay/energy.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "two-body-decay/moving-parent.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "two-body-decay/peak.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
+          "two-body-decay/peak.png: mean |Δluma| 0.01, 0.03 % of pixels off by > 24   ok",
           "two-body-decay/same-momentum.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
@@ -96,12 +96,20 @@
   "review": {
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/two-body-decay/CHANGELOG.md, packages/visuals/two-body-decay/scene.json, packages/visuals/two-body-decay/scene.lock.json, packages/visuals/two-body-decay/scene.yaml, packages/visuals/two-body-decay/visual.json): this run judged them, not 6331a10fb3a6"
     ]
   },
   "git": {
-    "head": "ccf470db0b3e5db79d4ff83bec5270d2e4291a9b",
-    "base": null
+    "head": "6331a10fb3a65eb385ce1feb4d50bd9f05e7b023",
+    "base": null,
+    "dirty": [
+      "packages/visuals/two-body-decay/CHANGELOG.md",
+      "packages/visuals/two-body-decay/scene.json",
+      "packages/visuals/two-body-decay/scene.lock.json",
+      "packages/visuals/two-body-decay/scene.yaml",
+      "packages/visuals/two-body-decay/visual.json"
+    ]
   },
   "render": true,
   "file": "gate.json"
