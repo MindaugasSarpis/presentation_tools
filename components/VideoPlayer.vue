@@ -89,7 +89,7 @@ import { cdnBase, githubOn, sharedGithubOn, clipChain, remoteBases, isCdnUrl, so
 //     advanceOnEnd: false         (true — when a clip ends, the deck goes on to the next slide)
 //     cdn: https://media.example.org  VITE_VIDEO_CDN: tried before the release (<cdn>/<repo>/<tag>/<file>);
 //                                 false turns it off for this deck (video-dust/sources.js)
-//     github: false               VITE_VIDEO_GITHUB=0: drop the deck's own release step (its repo went private)
+//     github: false               VITE_VIDEO_GITHUB=0: drop the deck's own release step (a release that no longer answers)
 //     sharedGithub: false         VITE_VIDEO_SHARED_GITHUB=0: the same for the shared library's release
 //   per player: exit="push" exit-at="0.44,0.40" (the camera pushes on into that point
 //   of the frame and the screen ends in black; exit-ms, exit-hold, exit-lift)

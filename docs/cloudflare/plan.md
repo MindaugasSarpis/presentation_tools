@@ -1,20 +1,19 @@
 # Videos on Cloudflare R2: plan
 
 23 December 2026. Preparation only: no account, nothing uploaded, no live page
-changed. Branch `cloudflare-prep`, for review with rc.11.
+changed. Branch `cloudflare-prep`.
 
-Why: if `cern_outreach_talks` and `CERN_lessons_on_data_analysis` become
-private repositories, their release files need a GitHub login, and the public
-decks that play them stop playing. The GitHub Pages sites can stay public with
-GitHub Pro; the videos move to an R2 bucket behind one base address.
+What: a second home for the decks' video files. An R2 bucket behind one base
+address (the CDN) is tried before the GitHub release; the release stays as
+the fallback, and the local copy stays last.
 
 Files here:
 
 - `plan.md`: this file
 - `inventory-talks.md`, `inventory-course.md`: what the live pages play, what nothing uses
-- `rewrite-release-urls.mjs`: points an already built deck of any engine version at the CDN
+- `rewrite-release-urls.mjs`: points a deck built on an older engine at the CDN (§3, "Old pinned decks")
 - the CLI: `slidev-videos r2-publish`, `r2-check` (README, "R2 target")
-- the players: `components/video-dust/sources.js`, `packages/stage/stage/fallback.js` (`plateRemotes`)
+- the players: `components/video-dust/sources.js`, `packages/stage/stage/fallback.js` (`plateRemotes`, `plateHung`)
 
 ## 1. Facts
 
@@ -49,67 +48,37 @@ R2 is part of the Developer Platform, so video from an R2 bucket (custom domain
 or Worker) is the use the terms point to. The terms say nothing on Pages and
 video; Pages could not hold our clips anyway (25 MiB per file, below).
 
-### Cloudflare Pages
+### Limits elsewhere
 
-[Pages limits](https://developers.cloudflare.com/pages/platform/limits/) (28 Nov 2026):
-"The maximum file size for a single Cloudflare Pages site asset is 25 MiB";
-20,000 files a site on Free; 500 builds a month; one build at a time;
-"Builds time out after 20 minutes"; 100 custom domains a project. Private
-GitHub repositories with the Git integration on Free: **not stated outright**
-(the limits page: "you can manage both public and private repositories");
-direct upload with Wrangler from a GitHub Action does not need the integration.
-"If you deploy using the Git integration, you cannot switch to Direct Upload later."
-
-### GitHub
-
-- Private repository release files: GitHub's docs say "Anyone with read access
-  to a repository can view and compare releases"
-  ([About releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)).
-  A sentence that says in so many words "a private repository's asset needs
-  authentication" was **not found**; read access to a private repository is
-  only given to signed-in users with access, so a browser in the audience gets
-  a 404.
-- Pages from a private repository: the site is public; a private (login) site
-  needs an organization on Enterprise Cloud
-  ([GitHub's plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans):
-  "To publish a GitHub Pages site privately, you need to have an organization
-  account. Additionally, your organization must use GitHub Enterprise Cloud.").
-  That Pro (not Free) is what allows Pages from a private repository is how the
-  plans page is arranged (the note sits under GitHub Pro), but the exact
-  sentence was **not captured**; check it on the plans page before paying. The
-  Pro price is **not on** https://github.com/pricing as read (it lists Free,
-  Team, Enterprise).
-- [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits):
-  1 GB a site, 100 GB a month soft bandwidth, deployments time out after 10 minutes.
-- Releases: "Each file included in a release must be under 2 GiB" and no limit
-  on total size or bandwidth.
+- GitHub releases: "Each file included in a release must be under 2 GiB", no
+  limit on total size or bandwidth. GitHub Pages: 1 GB a site, 100 GB a month
+  soft bandwidth ([Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)).
+- Cloudflare Pages: "The maximum file size for a single Cloudflare Pages site
+  asset is 25 MiB" ([Pages limits](https://developers.cloudflare.com/pages/platform/limits/),
+  28 Nov 2026), so it cannot hold the clips.
 
 ## 2. Inventory
 
 Details: `inventory-talks.md`, `inventory-course.md`.
 
-| What | On releases | Played by live pages | Unused |
+| What | On releases | Played by live pages | Not played |
 |---|--:|--:|--:|
 | Talks (`cern_outreach_talks`, 13 releases, 248 files) | 6.49 GB | 4.86 GB | 1.63 GB (59 files) |
-| Course `videos` (53 files) | 3.34 GB | 1.54 GB in released decks 01–09, + 0.62 GB in draft deck 15 | 1.18 GB (20 files) |
-| Course `ataskaita-2026-10-30` (19 PDFs) | 0.25 GB | 0.25 GB, linked from the unlisted /ataskaita/ page | 0 |
-| Shared library (`slidev-videos`, public, stays) | 1.81 GB | 1.46 GB | 0.35 GB |
+| Course `videos` (53 files) | 3.34 GB | 1.54 GB (released decks 01-09) | 1.80 GB (21 files) |
+| Shared library (`slidev-videos`) | 1.81 GB | 1.46 GB | 0.35 GB |
 
-To move, everything the live pages use: 4.86 + 2.41 + 1.46 = **8.73 GB**,
-inside the 10 GB free. Without the shared library (its repository stays
-public): 7.27 GB. Everything on the releases: 11.9 GB, about 0.04 USD a month
-above the free amount.
+What the live pages play: 4.86 + 1.54 + 1.46 = **7.86 GB**, inside the 10 GB
+free. Everything on those releases: 11.6 GB, about 0.03 USD a month above the
+free amount.
 
-- Largest file a live page plays: the course's `How_Computer_Memory_Works.mp4`,
-  619 MB (591 MiB), in draft deck 15 only; above the 512 MB cache limit, so it
-  is served from R2 uncached (still free). Two excerpts of it exist; deck 15
-  could use them instead. Largest in a released deck: `ff_zoom_master.mp4`, 252 MB.
+- Largest file a live page plays: the course's `ff_zoom_master.mp4`, 252 MB.
+  The only file over the 512 MB cache limit, `How_Computer_Memory_Works.mp4`
+  (619 MB), is not played by a released deck; served from R2 it would be
+  uncached (still free).
 - The talks' plates (`NN-plate.mp4`) are named at run time, so they count as
   used when the talk's manifest lists them (`generated = true`).
 - Built JS carries HTML comments, so a name only in a comment counts as used
-  for the talks: their unused list errs on the side of keeping.
-- Venue ZIPs linked from the talks index (`videos/venue.json`): none committed
-  today; a future one would go to R2 the same way (one ZIP is ~300 MB).
+  for the talks: their list of files not played errs on the side of keeping.
 
 ## 3. Design
 
@@ -123,9 +92,8 @@ One bucket, `media`. The key mirrors the GitHub release address:
 e.g. `cern_outreach_talks/videos-2026-11-18-tokyo/globe.mp4`,
 `CERN_lessons_on_data_analysis/videos/atoms.mp4`,
 `slidev-videos/videos-shared/<file>`. One folder per course or talk, because
-each talk has its own release tag. The rule is mechanical, so an old address
-maps to the new one without a table (§3.6), and `releaseUrl → cdn` is one
-function (`cdnFromRelease`).
+each talk has its own release tag. The rule is mechanical (`cdnFromRelease`),
+so an old address maps to the new one without a table.
 
 A name never changes content. Every object is uploaded with
 `Cache-Control: public, max-age=31536000, immutable`, its `Content-Type` from
@@ -135,86 +103,116 @@ upload other bytes under an existing name: a new encode gets a new name
 
 ### One base address, set in one place
 
-- Build time: `VITE_VIDEO_CDN=https://media.<domain>` (or the Worker's address),
-  set once per repository as a GitHub Actions variable and passed by the deploy
-  workflow to every build. A deck can override it in its headmatter
-  (`videos.cdn`, or `false` for none).
-- Upload time: `r2_bucket` (and `r2_endpoint`) in the repository's root
-  `videos.toml` `[defaults]`, or `R2_BUCKET`/`R2_ENDPOINT`; `cdn_base` in the same
-  file records the public address for people and scripts.
+- Build time: `VITE_VIDEO_CDN=https://media.<domain>`, set once per repository
+  as a GitHub Actions variable (`VIDEO_CDN`) and passed by the deploy workflow
+  to every build. A deck can override it in its headmatter (`videos.cdn`, or
+  `false` for none).
+- Upload time: the owner's `~/.config/slidev-videos/r2.env` holds the key, the
+  secret, `R2_ENDPOINT` (it names the Cloudflare account, so it stays out of
+  the repositories) and `R2_BUCKET`. `cdn_base` in the root `videos.toml`
+  records the public address for `r2-check --public`.
 
 ### The order players try
 
 `components/video-dust/sources.js` (`clipChain`) and the stage's
 `plateRemotes`, the same rule:
 
-1. the CDN copy of the talk's release: `<cdn>/<repo>/<tag>/<file>`
-2. the talk's GitHub release, while the repository is public
-   (`videos.github: false` or `VITE_VIDEO_GITHUB=0` drops it once private, so
-   no request waits on a 404)
-3. the same two for the shared library
+1. the CDN copy of the deck's release: `<cdn>/<repo>/<tag>/<file>`
+2. the deck's GitHub release (`videos.github: false` or `VITE_VIDEO_GITHUB=0`
+   drops it, for a release that no longer answers)
+3. the same two for the shared library (its own switch:
+   `videos.sharedGithub: false` or `VITE_VIDEO_SHARED_GITHUB=0`)
 4. the local copy (`public/videos/`)
 
 In dev, and in a build with `VITE_VIDEOS_LOCAL_FIRST=1`, the local copy comes
 first. Without `VITE_VIDEO_CDN` the chain is what it was. The player walks the
-chain on a `NETWORK_NO_SOURCE` error, as before.
+chain on a `NETWORK_NO_SOURCE` error, as before, and a watchdog moves on from a
+CDN source that hangs: no error, no metadata and nothing received for 6 s
+(`sourceHung`, `plateHung`; a host that accepts the connection and never
+answers, a venue proxy holding a new domain). Only the CDN is watched, so a
+slow release waits as it did before. `scripts/smoke-cdn.mjs` (CI) plays the
+example deck against a local stand-in CDN that works, answers 404, sends no
+CORS header, and hangs.
 
 ### Offline from the laptop
 
 Unchanged: `pnpm venue` / a `--keep-videos` build copies the clips into the
 build and sets `VITE_VIDEOS_LOCAL_FIRST=1`, so the local file is first and no
-network is touched. Getting the files onto the laptop: `videos:pull` (from the
-release while public) or, once private, `aws s3 sync`/`rclone` from the bucket
-with a read-only token. A `r2-pull` command is not built yet (open item).
+network is touched. Getting the files onto the laptop: `videos:pull` from the
+release, or `rclone`/`aws s3 sync` from the bucket with a read-only token. A
+`r2-pull` command is not built yet (open item).
 
-### CORS for the 3D scenes
+### CORS
 
 A video from another origin can be shown, but its frames can only be read
 (WebGL texture, the dust's `stripFrame`, stills) if it was fetched with CORS.
-GitHub's release sends no `Access-Control-Allow-Origin`, so the player could
-never read release frames (`bus.js` returns null for them). On the CDN:
+The player sets `crossorigin="anonymous"` while the source is the CDN
+(`isCdnUrl`), so every CDN clip needs the CORS header, not only the 3D ones;
+GitHub's release sends none, so it is fetched without.
 
-- the bucket's CORS policy allows `GET`, `HEAD`, the `Range` header, from
-  `https://mindaugassarpis.github.io` and the local dev/preview origins
-  (`what-you-do.md` has the JSON);
-- the player sets `crossorigin="anonymous"` only while the source is the CDN
-  (`isCdnUrl`); with it on a GitHub source the load would fail.
+- The bucket's CORS policy: `AllowedOrigins: ["*"]`, `GET` and `HEAD`, the
+  `Range` header. The files are public and no credentials are sent, so `*`
+  costs nothing and covers every origin a deck is opened from (the site, the
+  dev and preview ports, `127.0.0.1`, a venue zip's local server).
+- A cache that keeps one answer per URL can hand an answer without the CORS
+  header (asked for by a plate, which is fetched without CORS) to a CDN clip
+  that needs it; Chromium then fails the clip with a format error from its own
+  cache (seen in the review). A Transform Rule on the media hostname that sets
+  `Access-Control-Allow-Origin: *` on every response removes that case.
+  `r2-check --public` asks each file without an Origin and then with one.
 
-A response cached for one origin must not be served to another without its
-CORS header; whether R2's custom domain varies the cache on `Origin` is **not
-confirmed**, so the test in §6 requests one file from two origins.
+### Old pinned decks
 
-### Old pinned talks
-
-Delivered talks pin engines from v0.3.3 to rc.8, none of which knows
+Delivered talks pin engines from v0.3.3 to rc.11, none of which knows
 `VITE_VIDEO_CDN`. Each builds its release address from the same template
 literal, `` `https://github.com/${repo}/releases/download/${tag}` `` (the
-player's `dl()`, the stage's `plateRelease`; 1–3 copies per built talk, checked
-on all 14 live pages). `rewrite-release-urls.mjs` swaps that template in the
-built JS for `<cdn>/<repo name>/<tag>`, for the repositories named with
-`--repos` (others keep GitHub). In `deploy.yml` of the talks repo, one step
-after `pnpm build`:
+player's `dl()`, the stage's `plateRelease`), and tries that address once:
+one remote tier per release, then the shared library's, then the local copy.
+So an old deck cannot try the CDN and then the release without a code change:
+pointing its tier at the CDN replaces the release.
+
+Options:
+
+- **A (recommended).** Leave the old decks on GitHub. They play from the
+  release as long as it answers; new and rebuilt decks on a CDN-aware engine
+  get the CDN first and the release as the fallback. An old deck is pointed at
+  the CDN only on the day its release stops answering, with
+  `rewrite-release-urls.mjs --drop-github`, after `r2-check --public` has
+  passed for its files. On that day the release is no fallback anyway.
+- **B.** Rewrite them now and make the CDN fall back by itself: a Worker on the
+  media hostname answers a file R2 lacks with a 302 to the release. That covers
+  a file missing from the bucket, not a CDN that is down or hangs, and it is a
+  Worker to keep.
+- **C.** Rebuild the old decks on a CDN-aware engine. That changes their
+  engine version, which delivered talks keep (not done).
+
+`rewrite-release-urls.mjs` follows A: without `--drop-github` it changes
+nothing and reports how many templates it found; it never changes a CDN-aware
+build (one that reads `VITE_VIDEO_GITHUB`); it writes all files or none, each
+changed file must still parse; it exits 0 when there is nothing to do. In the
+talks repo's `deploy.yml`, on that day, one step after the build, run on a
+cache hit too (a site restored from the cache is rewritten again, and with the
+variable unset it is left alone):
 
 ```yaml
-- name: Videos from the CDN (any engine)
-  if: vars.VIDEO_CDN != ''
-  run: node scripts/rewrite-release-urls.mjs "site/${TALK}" --cdn "${{ vars.VIDEO_CDN }}" --repos MindaugasSarpis/cern_outreach_talks
+- name: Videos from the CDN (older engines)
+  if: vars.VIDEO_CDN != '' && vars.VIDEO_GITHUB_OFF == '1'
+  run: node scripts/rewrite-release-urls.mjs "site/${TALK}" --cdn "${{ vars.VIDEO_CDN }}" --drop-github --repos MindaugasSarpis/cern_outreach_talks
 ```
 
-No engine change and no pin bump. The site cache key already contains
-`deploy.yml`, so the edit rebuilds every talk once. Tried on OpenData (v0.8.1):
-§6.
+The step rewrites the site after `actions/cache/save`, or the cache key gets
+`vars.VIDEO_CDN` and `vars.VIDEO_GITHUB_OFF`: otherwise unsetting them would
+deploy the rewritten copy from the cache. The script is copied into the talks
+repo's `scripts/` (it is not there today). Tried on OpenData (v0.8.1): §6.
 
 The course's player has its address as a fixed string, so it needs its own
 small change (§4).
 
 ### Going back
 
-- Unset `VIDEO_CDN` (talks) or `VITE_VIDEO_CDN` (course, decks) and rebuild:
-  the decks play from the releases again, as long as the repositories are
-  public. The release files are never deleted, so this stays possible.
-- If the repositories were made private: make them public again first, or
-  keep R2.
+- Unset `VIDEO_CDN` (talks) or `VITE_VIDEO_CDN` (course, decks) and rebuild
+  without the site cache: the decks play from the releases again. The release
+  files are never deleted, so this stays possible.
 - The bucket's contents are a copy; deleting the bucket loses nothing that is
   not on the releases.
 - With an own domain, the address can point to another host later without a
@@ -224,26 +222,32 @@ small change (§4).
 
 `slidev-videos r2-publish` and `r2-check` (README, "R2 target"):
 
-- S3 API with boto3 (`pip install 'slidev-videos[r2]'`); endpoint and bucket
-  from `videos.toml` or the environment.
-- Credentials only from `R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY` or a file
-  outside the repository (`R2_CREDENTIALS_FILE`, default
-  `~/.config/slidev-videos/r2.env`); a file anyone else can read, or one inside
-  a git work tree, is refused. The secret is never printed.
+- S3 API with boto3 (`pip install 'slidev-videos[r2]'`). Settings, first found
+  wins: the environment, the owner's `r2.env` (outside any repository,
+  readable by its owner only), `[defaults]` in `videos.toml`. The key and the
+  secret come only from the first two; the endpoint is never printed.
 - Dry run unless `--yes`; `--only NAME…`; `--from-release` takes the bytes from
   the GitHub release (most local video folders are empty) and checks them
-  against the release's sha256 digest before upload.
-- sha256 per file; same name with other bytes is refused; nothing is deleted.
-- `r2-check [--json]`: per manifest name, same / different / missing on R2, and
-  objects under the prefix the manifest does not list. Exit 1 when missing or
-  different.
-- Tests: `tests/test_r2.py`, 29 tests against moto's local S3 server (a real
-  HTTP endpoint). CI installs `.[r2,test]`.
+  against the release's sha256 digest before upload. A local file goes up only
+  when the release holds the same bytes under its name.
+- The bucket is checked first (read-only); an S3 error is one line and exit 2.
+- sha256 per file; same name with other bytes is refused; an object of the
+  same size without a sha256 and with a multipart ETag (another tool's upload)
+  is "unknown" and left as it is; nothing is deleted.
+- `r2-check [--json] [--public]`: per manifest name, same / different /
+  unknown / missing on R2, and objects under the prefix the manifest does not
+  list. Exit 1 when anything is not "same" or nothing was compared, 2 when the
+  release cannot be listed. `--public` asks `<cdn_base>/<key>` for one byte
+  without and then with an Origin: 206, the content type, no
+  `Content-Encoding`, `Access-Control-Allow-Origin`.
+- Tests: `tests/test_r2.py` against moto's local S3 server (a real HTTP
+  endpoint) and a local stand-in for the public address. CI installs
+  `.[r2,test]`.
 
 ### The course
 
 The course has its own `scripts/videos.py`, but its manifest has the format the
-CLI reads. A 9-line `videos.toml` at the course root is enough for
+CLI reads. A short `videos.toml` at the course root is enough for
 `r2-publish --from-release` and `r2-check` (dry run tried on a copy):
 
 ```toml
@@ -255,7 +259,7 @@ manifest   = "videos/manifest.toml"
 repo        = "MindaugasSarpis/CERN_lessons_on_data_analysis"
 release_tag = "videos"
 shared      = false
-r2_bucket   = "media"
+cdn_base    = "https://media.<domain>"
 ```
 
 What the course also needs (its repository; not changed here):
@@ -263,71 +267,43 @@ What the course also needs (its repository; not changed here):
 1. `lectures/content/components/VideoPlayer.vue`: `REMOTE_BASE` is a fixed
    string. Read `import.meta.env.VITE_VIDEO_CDN` and try
    `<cdn>/CERN_lessons_on_data_analysis/videos/<src>` first, the release
-   second; `crossorigin="anonymous"` for the CDN source. About 10 lines.
+   second, with a watchdog as here; `crossorigin="anonymous"` for the CDN
+   source.
 2. `.github/workflows/qa.yml`: pass `VITE_VIDEO_CDN: ${{ vars.VIDEO_CDN }}` to the build.
-3. The /ataskaita/ page (`scripts/gen-review.mjs`) links the PDFs on the
-   `ataskaita-2026-10-30` release: link `<cdn>/CERN_lessons_on_data_analysis/ataskaita-2026-10-30/<file>`
-   when the variable is set, and publish them with
-   `r2-publish --from-release` from a copy of the same `videos.toml` with
-   `release_tag = "ataskaita-2026-10-30"` (or `--only` on a manifest that lists them).
 
-## 5. Physics path: where to host
-
-The site is a MyST build (`pnpm path build` → `_src/_build/html`), already run
-and checked in GitHub Actions (`check.yml`, with `BASE_URL=/ppp`); its files
-are small. **Recommendation: GitHub Pages**, if the owner takes GitHub Pro for
-the other two repositories anyway. Pro allows Pages from a private repository,
-the site stays public, the build stays where it is checked, and the deploy is
-two more steps in `check.yml` on `main` (`actions/upload-pages-artifact` of
-`_src/_build/html`, `actions/deploy-pages`, `pages: write` and `id-token: write`
-permissions, Pages source "GitHub Actions"), with no other account or secret.
-Address: `https://mindaugassarpis.github.io/particle_physics_path/`, so
-`BASE_URL=/particle_physics_path` (not `/ppp`). Cloudflare Pages is the better
-choice only without Pro: it needs either the Git integration (private repos on
-Free not stated outright; its builder needs Node 22 and pnpm 10, 20-minute
-limit, `BASE_URL` empty because the site is at the root of
-`<project>.pages.dev`) or, better, a direct upload from the same Actions job
-(`wrangler pages deploy _src/_build/html --project-name …`) with a Cloudflare
-token limited to Pages edit (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` as
-repository secrets). Either host: 25 MiB per file on Cloudflare and 1 GB per
-site on GitHub are both far above what the site holds; videos, if it ever has
-any, go to the same R2 bucket.
-
-## 6. Tests
+## 5. Tests
 
 ### Done here (local stand-ins, nothing real)
 
-- Player: `test/sources.test.mjs` (5), `test/rewrite-release-urls.test.mjs` (2),
-  stage `fallback.test.mjs` (+1, wiring tests updated); `pnpm test` 61 pass,
-  `pnpm stage:test` 566 pass. CI on the branch (run 51205361353): all five
-  jobs green, WebKit included.
-- CLI: `python -m pytest tests -q`: 288 passed, 7 skipped.
+- Player: `test/sources.test.mjs`, `test/rewrite-release-urls.test.mjs`,
+  `scripts/smoke-cdn.mjs` (Chromium: the CDN tier works, 404, no CORS, hangs;
+  the rewrite leaves a CDN-aware build alone); stage `fallback.test.mjs`,
+  `modes.test.mjs`.
+- CLI: `tests/test_r2.py`.
 - Old pinned talk, 23 Dec 2026: OpenData rebuilt from `main` of the talks repo
-  on its v0.8.1 pin (`pnpm build`, unchanged), then `rewrite-release-urls.mjs
-  --cdn http://127.0.0.1:8788 --repos MindaugasSarpis/cern_outreach_talks`
-  (1 template, the bundle still parses). Served beside a local range-capable
-  stand-in CDN holding the talk's two release files. In Chromium:
+  on its v0.8.1 pin (`pnpm build`, unchanged), then the rewrite (1 template,
+  the bundle still parses). Served beside a local range-capable stand-in CDN
+  holding the talk's two release files. In Chromium:
   - slide 3, the talk's own `cern_footage_2022_013_001_1080p_lhc.mp4`: played
     from `http://127.0.0.1:8788/cern_outreach_talks/videos-2026-10-00-opendata/…`
     (readyState 4, 1920 wide; range requests `bytes=0-` and `bytes=9437184-`);
   - slide 2, the shared library's `cern_overview_short.mp4`: the old player
     asks the talk's own folder first, got a 404 from the CDN, and played it from
-    GitHub's `videos-shared` release (the old engine's order, unchanged);
-  - `lhcb.mp4` (later slide) was not reached by the test's slide range.
+    GitHub's `videos-shared` release (the old engine's order, unchanged).
   So with only the talk's own files on R2, an old deck costs one 404 per shared
   clip before it plays; uploading the shared library too removes that.
 
-### Before anything moves (Home, after the owner's steps)
+### Before anything moves (after the owner's steps)
 
 1. `r2-check` for one lecture (L01) and one talk (Tokyo): reads the bucket.
 2. `r2-publish --from-release` dry run, then `--yes`, for those two only.
-3. From outside, per file: `curl -sI <cdn>/<key>` → 200, `Content-Type:
-   video/mp4`, `Cache-Control: … immutable`; `curl -s -r 0-1023 -o /dev/null
-   -w '%{http_code}'` → 206; with `-H 'Origin: https://mindaugassarpis.github.io'`
-   → `Access-Control-Allow-Origin` present; the same from a second origin.
-4. Build L01 with `VITE_VIDEO_CDN` and Tokyo with the rewrite step on a test
-   branch (not deployed to the live site; preview locally or on a branch
-   preview); Chromium plays every clip from the CDN (`currentSrc`), seeking
-   works, the dust/stills read frames on the CDN source. The owner opens the
-   two once on the MacBook in Safari.
-5. Only then: the rest, the live deploys, and later the switch to private.
+3. `r2-check --public` for both; and from outside, per file: `curl -sI
+   <cdn>/<key>` → 200, `Content-Type: video/mp4`, `Cache-Control: … immutable`,
+   no `Content-Encoding`; `curl -s -r 0-1023 -o /dev/null -w '%{http_code}'`
+   → 206; first without and then with `-H 'Origin: https://mindaugassarpis.github.io'`
+   → `Access-Control-Allow-Origin` on the second.
+4. Build L01 with `VITE_VIDEO_CDN` and Tokyo on a CDN-aware pin on a test
+   branch (not deployed to the live site); Chromium plays every clip from the
+   CDN (`currentSrc`), seeking works, the dust/stills read frames on the CDN
+   source. The owner opens the two once on the MacBook in Safari.
+5. Only then: the rest and the live deploys.

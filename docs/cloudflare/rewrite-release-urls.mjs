@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Points a deck built on an older engine at the CDN, at the switch to private, without an engine change.
+// Points a deck built on an older engine at the CDN, on the day its release stops answering, without an engine change.
 //
 //   node rewrite-release-urls.mjs <dist dir> --cdn https://media.example.org --drop-github [--repos o/a,o/b] [--check]
 //
@@ -8,11 +8,11 @@
 // (the player's dl(), the stage's plateRelease), and tries it once: one remote tier per release.
 // Pointing that tier at the CDN therefore REPLACES the GitHub release, it does not add a tier. So:
 //
-//   - without --drop-github nothing is changed: while the repos are public the old decks keep
+//   - without --drop-github nothing is changed: while the release answers the old decks keep
 //     playing from GitHub (the report says how many templates it found);
 //   - --drop-github swaps each template for an expression giving <cdn>/<repo name>/<tag> for the
 //     repos in --repos (default: every repo) and the GitHub address for any other (a library that
-//     stays public). Use it when the GitHub release stops answering (the repo goes private), after
+//     stays public). Use it when the GitHub release stops answering, after
 //     `slidev-videos r2-check --public` says every file is on the CDN;
 //   - a CDN-aware build (sources.js / plateRemotes: it reads VITE_VIDEO_GITHUB) is never changed:
 //     it tries the CDN and then the release by itself; set VITE_VIDEO_CDN (and later
@@ -86,7 +86,7 @@ export function rewriteDir(dir, { cdn, repos = [], dropGithub = false, check = f
   }
   if (!dropGithub) {
     lines.push(`${found} release address template(s) of an older engine under ${dir}: left as they are. Pointing them at the CDN `
-      + 'replaces the GitHub release (they have one remote tier): run with --drop-github when the repos go private.');
+      + 'replaces the GitHub release (they have one remote tier): run with --drop-github on the day the release stops answering.');
     return { exit: 0, found, aware, rewritten: 0, lines };
   }
   const broken = changes.map((c) => [c, parses(c.out)]).filter(([, e]) => e);

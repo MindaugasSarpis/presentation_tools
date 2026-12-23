@@ -451,7 +451,8 @@ API (`src/slidev_videos/r2.py`). Needs boto3: `pip install 'slidev-videos[r2]'`.
     slidev-videos r2-publish --yes             # upload the local web files (public/videos/)
     slidev-videos r2-publish --from-release    # take the bytes from the talk's GitHub release (dry run; add --yes)
     slidev-videos r2-publish --yes --only a.mp4
-    slidev-videos r2-check                     # per name: same / different / missing on R2, and objects the manifest does not list
+    slidev-videos r2-check                     # per name: same / different / unknown / missing on R2, and objects the manifest does not list
+    slidev-videos r2-check --public            # also ask the public address for each file: 206, type, no encoding, CORS
 
 The object key is `<repo name>/<release tag>/<file name>`, the release
 download URL without the owner: `https://github.com/<owner>/<repo>/releases/download/<tag>/<name>`
@@ -460,20 +461,31 @@ becomes `<cdn base>/<repo>/<tag>/<name>`. Objects are uploaded with
 extension and the file's SHA-256 in the metadata `sha256`. A name never
 changes content: a file whose name is already on R2 with other bytes is
 refused (encode it under a new name, e.g. `clip2.mp4`); an unchanged one is
-skipped. Nothing overwrites, nothing deletes. `r2-check` exits 1 when a file
-is missing or differs.
+skipped; an object of the same size without a `sha256` and with a multipart
+ETag (uploaded by another tool) is "unknown" and left as it is. A local file
+goes up only when the release holds the same bytes under its name (else
+`--from-release`). Nothing overwrites, nothing deletes. The bucket is checked
+first; an S3 error is one line and exit 2. `r2-check` exits 1 when a file is
+missing, differs or is unknown, or when nothing was compared, and 2 when the
+release cannot be listed.
 
-Configuration, in `[defaults]` of the videos.toml chain (the environment wins):
+Settings, first found wins: the environment, then the owner's file
+(`R2_CREDENTIALS_FILE`, by default `~/.config/slidev-videos/r2.env`), then
+`[defaults]` of the videos.toml chain. The file holds four lines:
 
-    r2_bucket   = "..."    # or R2_BUCKET
-    r2_endpoint = "https://<account id>.r2.cloudflarestorage.com"   # or R2_ENDPOINT
-    cdn_base    = "https://..."   # the public URL in front of the bucket; read by the players, not by the CLI
+    R2_ACCESS_KEY_ID=...
+    R2_SECRET_ACCESS_KEY=...
+    R2_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
+    R2_BUCKET=media
 
-Credentials never go in a repository. They come from the environment
-(`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) or a `KEY=VALUE` file:
-`R2_CREDENTIALS_FILE`, by default `~/.config/slidev-videos/r2.env`, mode 600.
-A file others can read, or one inside the project's git work tree, is
-refused. The commands print which source they used, never the values.
+The key and the secret come only from the environment or that file; the
+endpoint names the account, so it belongs there too, not in a repository
+(videos.toml's `r2_endpoint` and `r2_bucket` stay accepted). A file others can
+read, or one inside the project's git work tree, is refused. The commands
+print which source they used, never the values or the endpoint. `cdn_base` in
+`[defaults]` (or `VIDEO_CDN`) is the public address in front of the bucket,
+for `r2-check --public`; the players get it at build time as `VITE_VIDEO_CDN`
+(or headmatter `videos.cdn`).
 
 ## Render queue
 

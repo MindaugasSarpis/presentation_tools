@@ -6,8 +6,8 @@
 //      https://github.com/<owner>/<repo>/releases/download/<tag>/<file>
 //      becomes <cdn>/<repo>/<tag>/<file> (cdnFromRelease).
 //   2. the GitHub release, as long as the repository is public; `videos.github: false`
-//      or VITE_VIDEO_GITHUB=0 drops it for the deck's own repo (a private repo's release
-//      answers with a login);
+//      or VITE_VIDEO_GITHUB=0 drops it for the deck's own repo (a release that no longer
+//      answers);
 //   then the same two for the shared clip library (its repo stays public: its release is
 //   dropped only by `videos.sharedGithub: false` or VITE_VIDEO_SHARED_GITHUB=0), and the local copies last
 //   (first in dev or with VITE_VIDEOS_LOCAL_FIRST=1: a talk played offline from the laptop).
