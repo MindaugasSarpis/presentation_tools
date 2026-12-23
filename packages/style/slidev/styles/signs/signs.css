@@ -1,0 +1,19 @@
+/* The signs that Space Grotesk lacks (Greek, raised and lowered signs, arrows, mathematics), cut from Noto Sans and
+   Noto Sans Math (SIL OFL 1.1, OFL.txt). They belong to the family, so every computer draws the same ones, and
+   "≠" is one sign: without it the browser builds it from "=" and a slash. The mathematical signs have one weight. */
+@font-face { font-family: 'Space Grotesk'; src: url('./signs-greek.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block;
+  unicode-range: U+2E2-2E3, U+370-377, U+37A-37F, U+384-38A, U+38C, U+38E-3A1, U+3A3-3E1, U+3F0-3FF, U+1D2C-1D6A, U+1E56-1E59, U+1E8A-1E8D, U+2016, U+2030-2031, U+2070-2071, U+2074-208E, U+2090-209C, U+2100-2112, U+2114-2121, U+2123-215F, U+2C7C; }
+@font-face { font-family: 'Space Grotesk'; src: url('./signs-math.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block;
+  unicode-range: U+2190, U+2192, U+2194-2211, U+2213-2214, U+2216-22FF, U+25A0-25A1, U+27E8-27EB, U+2A7D-2A7E, U+1D49C, U+1D49E-1D49F, U+1D4A2, U+1D4A5-1D4A6, U+1D4A9-1D4AC, U+1D4AE-1D4B9, U+1D4BB, U+1D4BD-1D4C3, U+1D4C5-1D503; }
+@font-face { font-family: 'Space Grotesk'; src: url('./signs-greek.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: block;
+  unicode-range: U+2E2-2E3, U+370-377, U+37A-37F, U+384-38A, U+38C, U+38E-3A1, U+3A3-3E1, U+3F0-3FF, U+1D2C-1D6A, U+1E56-1E59, U+1E8A-1E8D, U+2016, U+2030-2031, U+2070-2071, U+2074-208E, U+2090-209C, U+2100-2112, U+2114-2121, U+2123-215F, U+2C7C; }
+@font-face { font-family: 'Space Grotesk'; src: url('./signs-math.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: block;
+  unicode-range: U+2190, U+2192, U+2194-2211, U+2213-2214, U+2216-22FF, U+25A0-25A1, U+27E8-27EB, U+2A7D-2A7E, U+1D49C, U+1D49E-1D49F, U+1D4A2, U+1D4A5-1D4A6, U+1D4A9-1D4AC, U+1D4AE-1D4B9, U+1D4BB, U+1D4BD-1D4C3, U+1D4C5-1D503; }
+@font-face { font-family: 'Space Grotesk'; src: url('./signs-greek.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block;
+  unicode-range: U+2E2-2E3, U+370-377, U+37A-37F, U+384-38A, U+38C, U+38E-3A1, U+3A3-3E1, U+3F0-3FF, U+1D2C-1D6A, U+1E56-1E59, U+1E8A-1E8D, U+2016, U+2030-2031, U+2070-2071, U+2074-208E, U+2090-209C, U+2100-2112, U+2114-2121, U+2123-215F, U+2C7C; }
+@font-face { font-family: 'Space Grotesk'; src: url('./signs-math.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block;
+  unicode-range: U+2190, U+2192, U+2194-2211, U+2213-2214, U+2216-22FF, U+25A0-25A1, U+27E8-27EB, U+2A7D-2A7E, U+1D49C, U+1D49E-1D49F, U+1D4A2, U+1D4A5-1D4A6, U+1D4A9-1D4AC, U+1D4AE-1D4B9, U+1D4BB, U+1D4BD-1D4C3, U+1D4C5-1D503; }
+@font-face { font-family: 'Space Grotesk'; src: url('./signs-greek.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: block;
+  unicode-range: U+2E2-2E3, U+370-377, U+37A-37F, U+384-38A, U+38C, U+38E-3A1, U+3A3-3E1, U+3F0-3FF, U+1D2C-1D6A, U+1E56-1E59, U+1E8A-1E8D, U+2016, U+2030-2031, U+2070-2071, U+2074-208E, U+2090-209C, U+2100-2112, U+2114-2121, U+2123-215F, U+2C7C; }
+@font-face { font-family: 'Space Grotesk'; src: url('./signs-math.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: block;
+  unicode-range: U+2190, U+2192, U+2194-2211, U+2213-2214, U+2216-22FF, U+25A0-25A1, U+27E8-27EB, U+2A7D-2A7E, U+1D49C, U+1D49E-1D49F, U+1D4A2, U+1D4A5-1D4A6, U+1D4A9-1D4AC, U+1D4AE-1D4B9, U+1D4BB, U+1D4BD-1D4C3, U+1D4C5-1D503; }

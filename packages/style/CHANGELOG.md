@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.3
+
+- Slides: the signs that Space Grotesk lacks (Greek, raised and lowered signs, arrows, mathematics) come with the theme, 61 KB cut
+  from Noto Sans and Noto Sans Math. Before, each computer took them from a font of its own, and "≠" was drawn as "=" with a slash
+  beside it.
+- Slides: `where: P2 · 3` in the headmatter of a slide shows the topic and section above the title. A deck that has its own
+  `global-top.vue` for this deletes it.
+- Slides: `NOTES_MACROS=<path of macros.json>` gives `$...$` and `$$...$$` the macros of the notes.
+- Slides: a `.lead` of two lines has room between them (1.35 instead of 24 px), and its lines have about equal length.
+- Slides and notes on the web: the page declares its light or dark scheme, so WebKit no longer draws the sliders and checkboxes of
+  interactive parts black on black.
+- `NoteEq`: `size="xs"` for an equation that is too wide at `sm`; new token `--eq-xs`.
+
 ## 0.1.2
 
 - `lint`: a `numeq` block is mathematics, so `10^{-31}` in it is no hyphen; `[@Author:1955ns]` is the key of a citation, not a number with

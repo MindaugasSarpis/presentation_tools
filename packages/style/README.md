@@ -76,5 +76,6 @@ colours of the 2026 slides; here, and in the course's 2027 slides, they are the 
 this package.
 
 Fonts: Space Grotesk and Space Mono (SIL OFL 1.1, from `@fontsource`); Figure Serif, cut from STIX General (SIL OFL
-1.1, `slidev/figure-look/OFL.txt`); Latin Modern Roman (GUST Font License, `notes/fonts/README.md`). The code colours of
+1.1, `slidev/figure-look/OFL.txt`); the signs that Space Grotesk lacks, cut from Noto Sans and Noto Sans Math (SIL OFL
+1.1, `slidev/styles/signs/OFL.txt`); Latin Modern Roman (GUST Font License, `notes/fonts/README.md`). The code colours of
 slides come from `codemirror-theme-vars` and `prism-theme-vars` (MIT).

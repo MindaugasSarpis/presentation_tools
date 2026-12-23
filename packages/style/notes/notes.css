@@ -6,6 +6,8 @@
 @font-face { font-family: 'LM Notes'; src: url('./lmroman10-bold.woff2') format('woff2'); font-weight: 700; font-style: normal; }
 :root { --notes-fg: #1c1e21; --notes-link: #0b5c8a; --notes-hair: #d5d9de; --notes-dim: #5f6872; --notes-on: #e6f0f6; }
 .dark { --notes-fg: #e8ebef; --notes-link: #7dd3fc; --notes-hair: #343b44; --notes-dim: #a3adb8; --notes-on: #17303f; }
+/* sliders and checkboxes of the browser, also those of interactive parts, follow the page: WebKit drew them black on black */
+:root { color-scheme: light; } :root.dark { color-scheme: dark; }
 article { font-family: 'LM Notes', 'Latin Modern Roman', Georgia, serif !important; font-size: 1.16rem; line-height: 1.55; }
 article h1, article h2, article h3 { font-family: inherit !important; font-weight: 700 !important; letter-spacing: 0; }
 article h2 { font-size: 1.45rem !important; margin-top: 2.2rem !important; }
