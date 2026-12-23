@@ -242,7 +242,9 @@ test('a Scienced unit: its build is pinned, it says where it is published, and i
     if (v.scienced.published?.length) assert.match(v.scienced.url, /^https:\/\/scienced\.org\/@[\w-]+\/explainers\//);
     else { assert.equal(v.scienced.url, undefined, `${v.id} is not published: no url`); assert.match(v.scienced.status || '', /not published/, v.id); }
   }
-  assert.deepEqual(sci.filter((v) => !v.scienced.published?.length).map((v) => v.id), [], 'each of the five is published (timepix-chip since 22 Dec 2026)');
+  // the five published ones stay published; a new unit may be built and not published yet (a preview, its status says so)
+  const pubd = new Set(sci.filter((v) => v.scienced.published?.length).map((v) => v.id));
+  for (const id of ['bubble-chamber', 'pet-scanner', 'lhcb-mesh', 'timepix-chip', 'touch-screen']) assert.ok(pubd.has(id), `${id} is published`);
 });
 
 test('the CLI bakes a Scienced unit and refuses a core: `inputs` and `bake` route by kind', async () => {

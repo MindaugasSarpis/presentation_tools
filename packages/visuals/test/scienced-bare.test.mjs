@@ -310,6 +310,53 @@ test('touch-screen: a kind-scienced unit from its spec (one draft part, one esca
   assert.deepEqual(v.scienced.published.map((x) => [x.version, x.visual, x.model_sha256]), [[1, '1.0.0', sha(b.glb)]])
 })
 
+// proton-therapy (1.0.0, new on 23 Dec 2026): not published; its build is the pinned bytes, its body is pet-scanner's
+// meshes byte for byte, and the numbers its text quotes from "this model" are lib/dose.mjs's
+test('proton-therapy: the spec route gives the pinned files; pet-scanner\'s body; not published', { skip: NO_BUILD }, async () => {
+  const dir = join(ROOT, 'proton-therapy')
+  const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === 'proton-therapy')
+  assert.equal(v.spec, 'scene.yaml')
+  assert.deepEqual(problems(v), [])
+  const res = compileScene(dir)
+  assert.deepEqual(res.scene.parts.filter((p) => p.form === 'gltf-builder').map((p) => [p.id, p.module]), [['world', 'world.mjs']], 'one escape: world.mjs')
+  const pin = (f) => v.build.outputs[`proton-therapy-${v.version}.${f}`].sha256
+  const b = await buildBare(dir)
+  assert.equal(sha(b.glb), pin('glb'))
+  assert.equal(sha(b.explainer), pin('explainer.json'))
+  assert.equal(sha(b.stats), pin('stats.json'))
+  assert.deepEqual(readGlb(b.glb).json.nodes.find((n) => n.name === STAGE_NODE).extras, { stageBackground: '#050507', fog: false })
+  for (const m of ['body.mesh', 'body-cut.mesh']) assert.equal(sha(readFileSync(join(dir, 'lib', m))), sha(readFileSync(join(ROOT, 'pet-scanner', 'lib', m))), m)
+  assert.deepEqual(v.scienced.published, [])
+})
+
+test('proton-therapy: labels read in capitals (the viewers upper-case scene and fact labels)', () => {
+  const ex = compileScene(join(ROOT, 'proton-therapy')).scene
+  const steps = ex.presets || ex.steps || []
+  const labels = []
+  for (const p of Object.values(steps)) {
+    const t = p.text || {}
+    for (const f of t.facts || []) labels.push(f.label)
+    for (const l of t.labels || []) labels.push(typeof l === 'string' ? l : l.text)
+  }
+  assert.ok(labels.length > 40, `labels found: ${labels.length}`)
+  for (const l of labels) assert.doesNotMatch(l, /MeV|\bmm\b|\bkg\b|[α-ω]/, l)
+})
+
+test('proton-therapy: the dose model gives the numbers the text quotes', async () => {
+  const { xray, bragg, sobp } = await import(join(ROOT, 'proton-therapy', 'lib', 'dose.mjs'))
+  const f = bragg(16.08), pk = f(f.peak)
+  assert.equal(Math.round(f.peak * 100) / 100, 15.76)
+  assert.equal(Math.round(pk / f(0) * 10) / 10, 3.7, 'peak against entrance, 3.7 times')
+  let a, z
+  for (let d = f.peak; d < 20; d += 0.0005) { if (a === undefined && f(d) < 0.8 * pk) a = d; if (f(d) < 0.2 * pk) { z = d; break } }
+  assert.equal(Math.round((z - a) * 100), 45, 'fall from 80 % to 20 %, 4.5 mm')
+  assert.ok(xray(0) > 0.15 && xray(0) < 0.18, 'X-ray skin dose near 15 %')
+  assert.equal(Math.round(xray(24) * 10) / 10, 0.3, 'about 30 % left at 24 cm')
+  const s = sobp(13.6, 17.6, 11)
+  assert.equal(Math.round(s(0) / s(15.6) * 100), 56, 'spread-out peak: entrance 56 %')
+  assert.equal(Math.round(f(0) / pk * 100), 27, 'one peak: entrance 27 %')
+})
+
 test('timepix-chip: the counter reads the draft\'s pulse and clock (params.info, 1.0.0\'s draft.info.json)', () => {
   const info = JSON.parse(readFileSync(join(ROOT, '..', '..', 'scienced', 'timepix-chip', 'draft.info.json'), 'utf8'))
   const res = compileScene(join(ROOT, 'timepix-chip'))
