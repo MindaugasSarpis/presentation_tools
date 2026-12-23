@@ -62,7 +62,9 @@ export function brief(config, id, { limit = config.brief?.limit ?? LIMIT } = {})
   }
   const hasSkeleton = skeletonText !== null
   const parts = []
-  const part = (name, full, short, pointer) => parts.push({ name, full: full.trim(), short: (short ?? full).trim(), pointer: (pointer ?? short ?? full).trim(), level: 'full' })
+  // forms of a part: full; short (names only); near (names of the topics it needs directly only); pointer (where to read)
+  const part = (name, full, short, pointer, near) => parts.push({ name, full: full.trim(), short: (short ?? full).trim(), near: (near ?? short ?? full).trim(), pointer: (pointer ?? short ?? full).trim(), level: 'full' })
+  const direct = new Set(t.needs), rest = (list, what, file) => { const n = list.length; return n ? `\nAnd ${n} ${what} of the topics it needs through others: ${file}` : '' }
 
   // the place in the map
   const place = [
@@ -85,9 +87,11 @@ export function brief(config, id, { limit = config.brief?.limit ?? LIMIT } = {})
     `Symbols ${id} defines: ${mine.map((s) => s.macro).join(' ') || 'none'}\nTerms ${id} defines: ${myTerms.map((x) => x.term).join('; ') || 'none'}`,
     `${mine.length} symbols and ${myTerms.length} terms with topic ${id} in ${regFiles}`)
   part('symbols available', [`Symbols of the topics it needs (${theirs.length}); one macro each, a new one goes in the file of ${id}:`, ...theirs.map((s) => `${s.topic}  ${symbolLine(s)}`)].join('\n'),
-    `Symbols of the topics it needs: ${theirs.map((s) => s.macro).join(' ') || 'none'}`, `${theirs.length} symbols of the topics it needs in ${config.notation}`)
+    `Symbols of the topics it needs: ${theirs.map((s) => s.macro).join(' ') || 'none'}`, `${theirs.length} symbols of the topics it needs in ${config.notation}`,
+    `Symbols of ${t.needs.join(', ') || 'no topic'}: ${theirs.filter((s) => direct.has(s.topic)).map((s) => s.macro).join(' ') || 'none'}${rest(theirs.filter((s) => !direct.has(s.topic)), 'symbols', config.notation)}`)
   part('terms available', [`Terms of the topics it needs (${theirTerms.length}):`, ...theirTerms.map((x) => `${x.topic}  ${termLine(x)}`)].join('\n'),
-    `Terms of the topics it needs: ${theirTerms.map((x) => x.term).join('; ') || 'none'}`, `${theirTerms.length} terms of the topics it needs in ${config.terms}`)
+    `Terms of the topics it needs: ${theirTerms.map((x) => x.term).join('; ') || 'none'}`, `${theirTerms.length} terms of the topics it needs in ${config.terms}`,
+    `Terms of ${t.needs.join(', ') || 'no topic'}: ${theirTerms.filter((x) => direct.has(x.topic)).map((x) => x.term).join('; ') || 'none'}${rest(theirTerms.filter((x) => !direct.has(x.topic)), 'terms', config.terms)}`)
 
   // labels: from the last build
   // labels: several files may be named (this build, a build of all branches); the first that has a label wins
@@ -99,7 +103,8 @@ export function brief(config, id, { limit = config.brief?.limit ?? LIMIT } = {})
     const absent = before.filter((x) => !cite.some(([, l]) => l.topic === x))
     const note = absent.length ? `Not built here, so no labels (cite by a link [words](${absent[0]}) to its page): ${absent.join(', ')}` : ''
     part('labels to cite', [`Labels of the topics it needs (${cite.length}), cited as [](#label):`, ...cite.map(([k, l]) => `${k}  ${l.number ?? ''}  ${l.tex ? clip(l.tex, 70) : clip(l.page, 50)}`), note].filter(Boolean).join('\n'),
-      [`Labels of the topics it needs: ${cite.map(([k]) => k).join(' ') || 'none'}`, note].filter(Boolean).join('\n'), `${cite.length} labels of the topics it needs in ${labelFiles.map((f) => rel(config, f)).join(', ')}. ${note}`)
+      [`Labels of the topics it needs: ${cite.map(([k]) => k).join(' ') || 'none'}`, note].filter(Boolean).join('\n'), `${cite.length} labels of the topics it needs in ${labelFiles.map((f) => rel(config, f)).join(', ')}. ${note}`,
+      [`Labels of ${t.needs.join(', ')}: ${cite.filter(([, l]) => direct.has(l.topic)).map(([k]) => k).join(' ') || 'none'}${rest(cite.filter(([, l]) => !direct.has(l.topic)), 'labels', labelFiles.map((f) => rel(config, f)).join(', '))}`, note].filter(Boolean).join('\n'))
     const pages = [...new Set(own.map(([, l]) => l.page))]
     part('own labels', [`Labels of ${id} (${own.length}), by page:`, ...pages.map((p) => `${p}: ${own.filter(([, l]) => l.page === p).map(([k, l]) => `${k.replace(new RegExp(`^(\\w+)-${id}-`), '$1-')}${l.number ? ` ${l.number}` : ''}`).join(', ')}`)].join('\n'),
       `Labels of ${id}: ${own.length} (${[...new Set(own.map(([, l]) => l.kind))].map((k) => `${own.filter(([, l]) => l.kind === k).length} ${k}`).join(', ')}), in ${labelFiles.map((f) => rel(config, f)).join(', ')}`)
@@ -129,17 +134,27 @@ export function brief(config, id, { limit = config.brief?.limit ?? LIMIT } = {})
   if (more.length) { const p = parts.find((x) => x.name === 'format rules'), line = `More detail, when a question needs it: ${more.join(', ')}`; if (p) for (const k of ['full', 'short']) p[k] += `\n\n${line}`; else part('format rules', line) }
   if (config.brief?.check) part('how to check', fill(config.brief.check, topicVars(id)))
 
-  const render = () => [`# Brief: ${id} ${t.title}`, ...parts.map((p) => `## ${p.name[0].toUpperCase()}${p.name.slice(1)}${p.level === 'full' ? '' : ` (${p.level === 'short' ? 'shortened' : 'see the file'})`}\n${p[p.level]}`)].join('\n\n') + '\n'
+  const render = () => [`# Brief: ${id} ${t.title}`, ...parts.map((p) => `## ${p.name[0].toUpperCase()}${p.name.slice(1)}${p.level === 'full' ? '' : ` (${p.level === 'short' ? 'shortened' : p.level === 'near' ? 'only the topics it needs directly' : 'see the file'})`}\n${p[p.level]}`)].join('\n\n') + '\n'
   let text = render(); const done = []
-  for (const level of ['short', 'pointer'])
+  for (const level of ['short', 'near', 'pointer'])
     for (const name of CUTS) {
       if (text.length <= limit) break
       const p = parts.find((x) => x.name === name); if (!p || p[level] === p[p.level]) continue
       p.level = level; text = render(); done.push([name, level])
     }
+  // then give back, most needed first, what still fits
+  const LEVELS = ['full', 'short', 'near', 'pointer']
+  for (const name of [...CUTS].reverse()) {
+    const p = parts.find((x) => x.name === name); if (!p || p.level === 'full') continue
+    for (const level of LEVELS.slice(0, LEVELS.indexOf(p.level))) {
+      const was = p.level; p.level = level; const t = render()
+      if (t.length <= limit) { text = t; done.push([name, level]); break }
+      p.level = was
+    }
+  }
   // in the order in which they were shortened; a part shortened twice is named with its last form
-  const cut = done.filter(([n], i) => !done.slice(i + 1).some(([m]) => m === n))
+  const cut = done.filter(([n], i) => !done.slice(i + 1).some(([m]) => m === n)).filter(([n]) => parts.find((x) => x.name === n).level !== 'full')
   return { text, size: text.length, cut, over: text.length > limit, limit }
 }
 
-export const briefRule = `Parts are shortened, least needed first, when the brief is over its limit: ${CUTS.join(', ')}; first to a short form, then to a pointer to the file.`
+export const briefRule = `Parts are shortened, least needed first, when the brief is over its limit: ${CUTS.join(', ')}; first to a short form (names only), then to the names of the topics it needs directly, then to a pointer to the file.`

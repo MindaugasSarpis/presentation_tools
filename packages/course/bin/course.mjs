@@ -95,7 +95,7 @@ const COMMANDS = {
     const { brief } = await import('../lib/brief.mjs'), limit = opt.limit === undefined ? undefined : Number(opt.limit)
     if (limit !== undefined && !(limit > 0)) throw new Usage(`--limit ${opt.limit} is no number of characters`)
     const r = brief(config(), args[0], { limit }); out(r.text)
-    console.error(`brief ${args[0]}: ${r.size.toLocaleString('en')} characters (${tokens(r.size)}), limit ${r.limit.toLocaleString('en')}${r.cut.length ? `; shortened: ${r.cut.map(([n, l]) => `${n} (${l === 'short' ? 'short form' : 'pointer to the file'})`).join(', ')}` : ''}${r.over ? '; STILL OVER the limit' : ''}`)
+    console.error(`brief ${args[0]}: ${r.size.toLocaleString('en')} characters (${tokens(r.size)}), limit ${r.limit.toLocaleString('en')}${r.cut.length ? `; shortened: ${r.cut.map(([n, l]) => `${n} (${l === 'short' ? 'short form' : l === 'near' ? 'direct needs only' : 'pointer to the file'})`).join(', ')}` : ''}${r.over ? '; STILL OVER the limit' : ''}`)
   }],
   check: [['the topic'], 0, ['all', 'only', 'with', 'log', 'warnings', 'config'], async () => {
     const { check } = await import('../lib/check.mjs'), r = check(config(), args[0], { all: !!opt.all, only: list(opt.only), with: list(opt.with), log: opt.log, warnings: !!opt.warnings })

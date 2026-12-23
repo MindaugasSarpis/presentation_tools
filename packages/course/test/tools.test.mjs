@@ -52,11 +52,13 @@ test('brief of a topic not written: its skeleton; of an unknown one: an error', 
 test('brief over its limit: the least needed parts are shortened first, and it says which', () => {
   const c = loadConfig(project()), full = brief(c, 'G2').size
   const r = brief(c, 'G2', { limit: full - 50 })
-  assert.deepEqual(r.cut[0], ['own labels', 'short']); assert.match(r.text, /## Own labels \(shortened\)\nLabels of G2: 1 \(1 equation\)/)
+  assert.ok(r.size <= full - 50 && r.cut.length); assert.ok(!r.cut.some(([n]) => n === 'owned' || n === 'place')) // the most needed stay whole
+  // a part shortened and then not needed short is given back
+  const loose = brief(c, 'G2', { limit: full }); assert.deepEqual(loose.cut, [])
   const tiny = brief(c, 'G2', { limit: 100 })
   assert.equal(tiny.over, true); assert.ok(tiny.cut.some(([, l]) => l === 'pointer')); assert.match(tiny.text, /## Format rules \(see the file\)\nRead before writing: rules\.md/)
   const cli = run(c.root, 'brief', 'G2', '--limit', String(full - 50))
-  assert.equal(cli.code, 0); assert.match(cli.err, /^brief G2: [\d,]+ characters \(~[\d,]+ tokens\), limit [\d,]+; shortened: own labels \(short form\)[^\n]*\n$/)
+  assert.equal(cli.code, 0); assert.match(cli.err, /^brief G2: [\d,]+ characters \(~[\d,]+ tokens\), limit [\d,]+; shortened: [a-z ]+ \((short form|direct needs only|pointer to the file)\)[^\n]*\n$/)
   assert.equal(run(c.root, 'brief', 'G2', '--limit', 'many').code, 2)
 })
 
