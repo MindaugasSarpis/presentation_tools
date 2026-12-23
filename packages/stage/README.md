@@ -1479,16 +1479,25 @@ installed in every window by the addon's `setup/main.ts`:
 - (rc.11) a music track that should play and whose clock stands still is loaded again at its second and played on
   (`createMusic`'s watch): 1.5 s after the player has what it needs and still does not play (readyState 3 or more, or
   its fetch idle, with a second or more buffered past that second: WebKit on Linux stood so with 14 s buffered, CI
-  22 Dec 2026), else 6 s after the clock stopped (a stalled fetch, or a start still buffering: WebKit starts a stream
-  only once it has some 14 s, and a reload before then starts that wait again). Meanwhile the presenter's line reads
+  22 Dec 2026), else 6 s after the clock stopped with no data coming (a stalled fetch; WebKit starts a stream only once
+  it has some 14 s, and a reload before then starts that wait again). Data still arriving is a slow line, not a stall,
+  and a track not heard yet since it began waits 12 s for data. Meanwhile the presenter's line reads
   `Music stopped at 0:05 (venue_cue2.ogg): loading it again` (red, `data-state="stalled"`; `…, no data: …` when
-  nothing was buffered), and `Music: …` again once the clock has moved half a second. Three reloads at most while it
-  stands; then the next press in the audience's window tries again, as it does for a reload whose play is refused.
-  Venue scenario `music-stall-reloads` (also in the WebKit job) holds the file's response mid-play.
+  nothing was buffered), and `Music: …` again once the clock has moved half a second.
+  - A reload that fails, or has no metadata in 10 s (the line down), keeps the track `stalled` and is tried again 3 s
+    later. Three quick tries while it stands; after them one every 12 s for as long as the track is wanted, and the
+    line says `…: still trying; click once in the audience window` while the audience's window shows
+    `Click once to start the music again`: a press there tries at once. A reload whose play is refused says so and
+    waits for that press.
+  - A leave, a level change or a hold during a reload is kept (`music.live()`: playing, or being loaded again); a
+    `begin` forgets the stall. Nothing is watched under the recorder or in print.
+  - Venue scenarios `music-stall-reloads` (the file's response held mid-play; also in the WebKit job),
+    `music-stall-ready-reloads` (the clock stands with its data there) and `music-outage-recovers` (the reloads
+    refused for 25 s, presenter and audience windows; also in the WebKit job).
 
 Neither shows under the recorder or in print (a `@media print` rule, and a redraw on each route change).
-`stage.sound.labels` words them (`enable`, `musicPlaying`, `musicRefused`, `musicHeld`, `musicPaused`, `musicNone`,
-`effectsHeld`, `outputIs`, `noAudience`, `unarmed`); without them, a Lithuanian deck gets Lithuanian words (`stage.sound.lang`,
+`stage.sound.labels` words them (`enable`, `restart`, `musicPlaying`, `musicRefused`, `musicHeld`, `musicPaused`,
+`musicStalled`, `musicStalledWait`, `musicStalledPress`, `musicStalledWaitPress`, `musicNone`, `effectsHeld`, `outputIs`, `noAudience`, `unarmed`); without them, a Lithuanian deck gets Lithuanian words (`stage.sound.lang`,
 else `stage.check.lang`, `stage.lang`, the deck's `lang`; `STATUS_LABELS_LT`).
 `SLIDEV_STAGE_AUTOPLAY=gesture` launches the toolkit's Chromium under Chrome's own rule
 (`--autoplay-policy=document-user-activation-required`) in place of `no-user-gesture-required`, so a tool can see a

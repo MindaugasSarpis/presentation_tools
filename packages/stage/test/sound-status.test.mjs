@@ -158,7 +158,7 @@ const musicWith = (opts = {}) => {
   return { m, said };
 };
 
-test('follow: the current playing track only; a reload plays on through m.play, a failed one says paused', async () => {
+test('follow: the current playing track only; a reload plays on through m.play, a failed one is stalled and tried again (rc.11 review)', async () => {
   const { m, said } = musicWith();
   const t = m.begin('audio/bed.m4a', 0.5);
   await tick(); t.e.fire('playing');
@@ -173,9 +173,11 @@ test('follow: the current playing track only; a reload plays on through m.play, 
   t.e.refuse = true; m.follow(); t.e.paused = true; t.e.fire('loadedmetadata'); await tick();
   assert.equal(said.at(-1).music, 'refused');
   assert.equal(typeof m.pending, 'function');
-  // a load that fails: paused, not "playing"
+  // a load that fails: stalled (red), not "playing" and not a plain "paused" no press helps; a press tries again
   t.e.refuse = false; t.e.paused = false; m.follow(); t.e.fire('error');
-  assert.equal(said.at(-1).music, 'paused');
+  assert.equal(said.at(-1).music, 'stalled');
+  assert.equal(said.at(-1).data, false);
+  assert.equal(typeof m.pending, 'function');
   assert.equal((t.e.on.loadedmetadata || []).length, 0, 'its listeners let go');
 });
 
@@ -309,4 +311,28 @@ test('the presenter\'s line says a stalled music (rc.11): where it stopped, the 
   assert.match(statusText({ music: 'stalled', track: 'a.ogg', stalledAt: 0.003, data: false, at: now }, {}, now).text, /stopped at 0:00 \(a\.ogg\), no data/);
   assert.match(statusText({ music: 'stalled', track: 'a.ogg', stalledAt: 3, at: now }, {}, now, 'lt').text, /^Muzika sustojo ties 0:03/);
   assert.match(readFileSync(new URL('../stage/sound-status.js', import.meta.url), 'utf8'), /state === 'unarmed' \|\| state === 'stalled' \? 'rgba\(150,20,20/);
+});
+
+test('blocker 3 (rc.11 review): its quick tries spent, the line says to press in the audience window (English, Lithuanian) and the audience\'s window shows a hint', () => {
+  const now = 1e6;
+  const r = { music: 'stalled', track: 'audio/venue_cue2.ogg', stalledAt: 2.4, at: now };
+  assert.equal(statusText({ ...r, data: true, press: true }, {}, now).text, 'Music stopped at 0:02 (venue_cue2.ogg): still trying; click once in the audience window');
+  assert.equal(statusText({ ...r, data: false, press: true }, {}, now).text, 'Music stopped at 0:02 (venue_cue2.ogg), no data: still trying; click once in the audience window');
+  assert.equal(statusText({ ...r, data: false, press: true }, {}, now, 'lt').text, 'Muzika sustojo ties 0:02 (venue_cue2.ogg), nėra duomenų: vis dar bandoma; spustelėkite kartą projektoriaus lange');
+  assert.equal(statusText({ ...r, data: false }, {}, now, 'lt').text, 'Muzika sustojo ties 0:02 (venue_cue2.ogg), nėra duomenų: įkeliama iš naujo');
+  assert.equal(statusText({ ...r, data: true, press: true }, {}, now).state, 'stalled');
+  const w = fakeWindow();
+  const off = installSoundStatus({ win: w, isPresenter: () => false, mediaDevices: null });
+  const hint = () => w.document.body.kids.find((e) => e.className === 'stage-sound-hint');
+  reportMusic({ music: 'stalled', track: 'audio/a.ogg', stalledAt: 2, data: true, press: false });
+  assert.ok(!hint() || hint().style.display === 'none', 'no hint while the quick tries run');
+  reportMusic({ music: 'stalled', track: 'audio/a.ogg', stalledAt: 2, data: true, press: true });
+  assert.equal(hint().style.display, '');
+  assert.equal(hint().textContent, 'Click once to start the music again');
+  w.press('pointerdown');
+  assert.equal(hint().style.display, 'none', 'the press takes it away');
+  reportMusic({ music: 'playing', track: 'audio/a.ogg', level: 0.5 });
+  assert.equal(hint().style.display, 'none');
+  off();
+  reportMusic({ music: 'none', press: false });
 });

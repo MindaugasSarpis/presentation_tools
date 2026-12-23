@@ -4,8 +4,9 @@
 // line, the music waiting for the next press in the audience's window. A press in the presenter's window never counts.
 //
 // - The audience's window reports the music: playing (the track, its level), refused (waiting for a press there),
-//   held (the presenter paused the clip), paused, stalled (rc.11: it should play and its clock stands still; the
-//   music loads it again, stage/soundtrack.js createMusic's watch), or none; the effects' context's state; the output the sound goes to
+//   held (the presenter paused the clip), paused, stalled (rc.11: it should play and its clock stands still, or a reload
+//   failed; the music loads it again, stage/soundtrack.js createMusic's watch; `press` once its quick tries are spent:
+//   it goes on trying every 12 s, and the line and the hint ask for a press in the audience's window), or none; the effects' context's state; the output the sound goes to
 //   (stage/sound.js watchOutputs). Over the BroadcastChannel `slidev-stage:sound`, on every change and every 2 s.
 // - The presenter's window shows it as one line, bottom left above the mode's corner label (`.stage-sound-status`,
 //   data-state the music's), and says when no audience window has reported for 5 s.
@@ -43,6 +44,9 @@ export const STATUS_LABELS = {
   musicPaused: 'Music: paused',
   musicStalled: 'Music stopped at {time} ({track}): loading it again',
   musicStalledWait: 'Music stopped at {time} ({track}), no data: loading it again',
+  musicStalledPress: 'Music stopped at {time} ({track}): still trying; click once in the audience window',
+  musicStalledWaitPress: 'Music stopped at {time} ({track}), no data: still trying; click once in the audience window',
+  restart: 'Click once to start the music again',
   musicNone: 'Music: none',
   unarmed: 'No press in the audience window yet: click once there',
   effectsHeld: 'effects held until a press in the audience window',
@@ -57,7 +61,10 @@ export const STATUS_LABELS_LT = {
   musicHeld: 'Muzika: sustabdyta kartu su klipu',
   musicPaused: 'Muzika: sustabdyta',
   musicStalled: 'Muzika sustojo ties {time} ({track}): įkeliama iš naujo',
-  musicStalledWait: 'Muzika sustojo ties {time} ({track}), negauna duomenų: įkeliama iš naujo',
+  musicStalledWait: 'Muzika sustojo ties {time} ({track}), nėra duomenų: įkeliama iš naujo',
+  musicStalledPress: 'Muzika sustojo ties {time} ({track}): vis dar bandoma; spustelėkite kartą projektoriaus lange',
+  musicStalledWaitPress: 'Muzika sustojo ties {time} ({track}), nėra duomenų: vis dar bandoma; spustelėkite kartą projektoriaus lange',
+  restart: 'Spustelėkite kartą, kad muzika vėl grotų',
   musicNone: 'Muzikos nėra',
   unarmed: 'Projektoriaus lange dar nespustelėta: spustelėkite jame kartą',
   effectsHeld: 'efektai laukia paspaudimo projektoriaus lange',
@@ -79,7 +86,7 @@ export function statusText(report, labels = {}, now = Date.now(), lang) {
   if (report.armed === false && (state === 'none' || state === 'paused')) state = 'unarmed';
   const head = state === 'unarmed' ? L.unarmed : state === 'playing' ? fill(L.musicPlaying, { track: fileOf(report.track), level: Math.round((report.level ?? 1) * 100) })
     : state === 'refused' ? L.musicRefused : state === 'held' ? L.musicHeld : state === 'paused' ? L.musicPaused
-    : state === 'stalled' ? fill(report.data === false ? L.musicStalledWait : L.musicStalled, { time: clockOf(report.stalledAt), track: fileOf(report.track) }) : L.musicNone;
+    : state === 'stalled' ? fill(report.data === false ? (report.press ? L.musicStalledWaitPress : L.musicStalledWait) : (report.press ? L.musicStalledPress : L.musicStalled), { time: clockOf(report.stalledAt), track: fileOf(report.track) }) : L.musicNone;
   const parts = [head];
   if (report.effects && report.effects !== 'running' && report.effects !== 'none') parts.push(L.effectsHeld);
   if (report.output) parts.push(fill(L.outputIs, { name: report.output }));
@@ -172,13 +179,15 @@ export function installSoundStatus({ labels = {}, lang, isPresenter = () => fals
     try { channel?.postMessage({ type: 'report', report: { ...s.report } }); } catch { /* closed */ }
   };
   const drawHint = () => {
-    // refused; or (a presenter's window open) no press here yet
+    // refused; stalled with its quick tries spent (rc.11 review: a press here tries at once); or (a presenter's window
+    // open) no press here yet
     const unarmed = armedIn(win) === false && presenterAt > 0 && Date.now() - presenterAt <= STALE_MS;
-    const want = audience() && !quiet() && (s.report.music === 'refused' || unarmed);
+    const stuck = s.report.music === 'stalled' && !!s.report.press;
+    const want = audience() && !quiet() && (s.report.music === 'refused' || stuck || unarmed);
     if (!want) { if (hint) hint.style.display = 'none'; return; }
     if (!hint || !hint.isConnected) hint = el('stage-sound-hint', { left: '50%', bottom: '28px', transform: 'translateX(-50%)', padding: '8px 16px', borderRadius: '6px', background: 'rgba(0,0,0,0.78)', font: '600 18px/1.3 system-ui, sans-serif' });
     if (!hint) return;
-    hint.textContent = L.enable;
+    hint.textContent = stuck && s.report.music !== 'refused' ? L.restart : L.enable;
     hint.style.display = '';
   };
   // a press: the hint goes, and the presenter hears at once that this window has had one

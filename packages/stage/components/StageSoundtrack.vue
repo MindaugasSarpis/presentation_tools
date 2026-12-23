@@ -72,7 +72,7 @@ function arrive() {
   const prev = G.hist?.prev ?? null
   // start, resync's tail (opened here: the build onward), or the slide's level; on a drop slide another piece keeps
   // its level until the drop takes it (rc.10: stage/soundtrack.js arrivalOf)
-  applyArrival(music, arrivalOf(props, { forward: prev == null || prev < page(), playing: music.playing(), current: music.current?.src ?? null, currentTime: music.current?.e?.currentTime ?? 0 }))
+  applyArrival(music, arrivalOf(props, { forward: prev == null || prev < page(), playing: music.live(), current: music.current?.src ?? null, currentTime: music.current?.e?.currentTime ?? 0 }))
 }
 
 let cueRaf = 0
@@ -83,7 +83,7 @@ function watchCue() {
     if (nav.currentSlideNo?.value !== me) return
     const v = clipOf()
     if (v && (v.ended || v.currentTime >= props.clipAt)) {
-      if (!(music.playing() && music.current === music.track(props.src))) { unlock(); music.begin(props.src, props.level) }
+      if (!(music.live() && music.current === music.track(props.src))) { unlock(); music.begin(props.src, props.level) }
       return
     }
     cueRaf = requestAnimationFrame(tick)
@@ -150,8 +150,8 @@ whenEntered(useIsSlideActive(), () => {
     // (rc.7) inside the press that brought the slide: the track unlocked for the clip's second (Safari wants a gesture
     // for sound; the cue's own start runs on an animation frame, outside it), and at 0 s started here
     unlock(); music.prime(props.src)
-    if (music.playing() && music.current !== music.track(props.src)) music.fadeTo(0, 1200)
-    if (props.clipAt <= 0) { if (!(music.playing() && music.current === music.track(props.src))) music.begin(props.src, props.level) }
+    if (music.live() && music.current !== music.track(props.src)) music.fadeTo(0, 1200)
+    if (props.clipAt <= 0) { if (!(music.live() && music.current === music.track(props.src))) music.begin(props.src, props.level) }
     else watchCue()
   }
   else arrive()
@@ -221,7 +221,8 @@ onMounted(() => {
     const t = music.current
     // a track the browser refused goes too (rc.10 review): its level to 0, so the next press does not start it on a
     // slide without music, and the presenter's line and the audience's hint stop saying it waits
-    if (!G.pages.has(n) && t && (music.playing() || music.held === t || t.refused)) music.fade(t, 0, 1500, () => t.e.pause())
+    // (rc.11 review) live: playing, or being loaded again by the music's watch (paused meanwhile: a leave then let it play on)
+    if (!G.pages.has(n) && t && (music.live() || music.held === t || t.refused)) music.fade(t, 0, 1500, () => t.e.pause())
   })
   stop = () => { off(); G.watching = false }
 })

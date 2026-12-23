@@ -140,10 +140,20 @@ export const SPARES = 12;
 // a reload before then starts that wait again: CI 22 Dec, a first watch that reloaded on data alone after 1.5 s turned
 // 1.2-1.9 s starts into 5-10 s ones. The presenter's line says `stalled` meanwhile. RELOADS at most while the clock
 // stands; then the next press in the audience's window tries again. A play the browser refuses waits for the next press.
+// (rc.11 review) A reload that fails (`error`) or has no metadata in ANSWER_MS (the line down) keeps the track
+// `stalled` and is tried again RETRY_MS later; once RELOADS tries are spent, one every SLOW_MS for as long as the track
+// is wanted, and the report says `press` (the presenter's line: click once in the audience's window, whose hint shows).
+// Data still arriving is no stall (a slow line), and a track not heard yet since it began waits FIRST_WAIT_MS for data,
+// not WAIT_MS. The watch counts at most two WATCH_MS a look, so a laptop's sleep or a clock jump is not a stand. A
+// leave, a level change, a hold or a begin during a reload is kept (`music.live()`); nothing runs under the recorder.
 export const STUCK_MS = 1500;
 export const WAIT_MS = 6000;
+export const FIRST_WAIT_MS = 12000;
 export const WATCH_MS = 250;
 export const RELOADS = 3;
+export const RETRY_MS = 3000;
+export const SLOW_MS = 12000;
+export const ANSWER_MS = 10000;
 // seconds of the file buffered past `at` (0 when `at` is in no buffered range)
 export function bufferedAhead(e, at) {
   const b = e?.buffered;
@@ -174,10 +184,13 @@ const frame = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnim
 // window's hint: { music: 'playing', track, level } when the current track sounds, 'refused' when its play() is refused
 // for want of a press, 'held' or 'paused' when it stops.
 export function createMusic({ context, audio, level = () => 1, elementLevel = level, url = (s) => s, unlockMs = UNLOCK_MS, spareCount = SPARES, report = () => {},
-  stuckMs = STUCK_MS, waitMs = WAIT_MS, watchMs = WATCH_MS, reloads = RELOADS, now = () => Date.now() }) {
+  stuckMs = STUCK_MS, waitMs = WAIT_MS, firstWaitMs = FIRST_WAIT_MS, watchMs = WATCH_MS, reloads = RELOADS, retryMs = RETRY_MS, slowMs = SLOW_MS,
+  answerMs = ANSWER_MS, stepCapMs = 2 * watchMs, now = () => Date.now(), quiet = () => !!globalThis.__stageMaxDt }) {
   const tracks = new Map();
-  const m = { current: null, pending: null, held: null };
-  const say = (patch) => { try { report(patch); } catch { /* the status's */ } };
+  // stalls: how many times the watch has said a track stands (a healthy run says it never; the venue suite reads it)
+  const m = { current: null, pending: null, held: null, stalls: 0 };
+  let lastSaid = '';
+  const say = (patch) => { lastSaid = JSON.stringify(patch); try { report(patch); } catch { /* the status's */ } };
   const ctxOf = () => { const c = context?.(); return c && c.state !== 'closed' ? c : null; };
   const ctxNow = () => { const c = ctxOf(); return c && c.state === 'running' ? c.currentTime : null; };
   const ampEl = (v) => Math.max(0, Math.min(1, v * elementLevel()));
@@ -239,7 +252,8 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       if (spare) sparedAs.set(e, t);
       e.addEventListener?.('playing', () => { sounding(t); t.refused = false; if (!t.priming && t === m.current && !t.stalled) say({ music: 'playing', track: t.src, level: t.level }); });
       e.addEventListener?.('seeked', () => { t.clock.reset(ctxNow()); aim(t); });
-      e.addEventListener?.('pause', () => { t.started = false; if (!t.priming && t === m.current) say({ music: m.held === t ? 'held' : 'paused', track: t.src }); });
+      // (a reload's own pause is not a stop: the line keeps saying `stalled`)
+      e.addEventListener?.('pause', () => { t.started = false; if (!t.priming && t === m.current && !t.reloading) say({ music: m.held === t ? 'held' : 'paused', track: t.src }); });
       // waiting for data (rc.10): its time stands still, the element's own until it plays again
       e.addEventListener?.('waiting', () => { t.started = false; });
       tracks.set(src, t);
@@ -254,6 +268,10 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   };
   m.tracks = () => [...tracks.values()];
   m.playing = (t = m.current) => !!t && !t.e.paused && !t.e.ended;
+  // (rc.11 review) playing, or meant to and being loaded again by the watch (paused meanwhile): what a slide's arrival
+  // and leave ask (StageSoundtrack), so a leave during a reload fades the track out and a level change is kept.
+  // m.playing stays as it is: the clock reads it
+  m.live = (t = m.current) => !!t && (m.playing(t) || ((!!t.reloading || !!t.stalled) && t.level > 0 && !t.e.ended));
 
   // at once (a pending accent stays)
   m.set = (t, v) => {
@@ -282,6 +300,8 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     // (rc.10 review) a refused track never played, so no `pause` says it went: its fade to 0 (a leave, a retire) says it
     // is paused, and the audience's hint goes; a fade up again says it is still refused
     if (t.refused && t === m.current && t.e.paused) say({ music: to > 0 ? 'refused' : 'paused', track: t.src });
+    // (rc.11 review) a stalled track waiting for its next try, let go (a leave's fade): stopped, no more tries
+    else if (to <= 0 && t.stalled && !t.reloading && t === m.current && t.e.paused) say({ music: 'paused', track: t.src });
   };
   // the presenter's `+` / `-`: every track at its level times the new multiplier; a fade under
   // way goes on to it over what is left, an accent ahead stays
@@ -295,14 +315,18 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   // the presenter's pause of the slide's clip holds the music; its play lets it go on (a pause
   // that is the clip's own end, or that comes with leaving the slide, is not the presenter's: the
   // caller's to tell, StageSoundtrack's)
+  // (rc.11 review) a hold during a reload: the reload seeks and does not play; the unhold plays it, or tries again
   m.hold = () => {
     const t = m.current;
-    if (!t || m.held || !m.playing(t)) return;
-    m.held = t; t.e.pause();
+    if (!t || m.held || !m.live(t)) return;
+    m.held = t;
+    if (!t.e.paused) t.e.pause(); else say({ music: 'held', track: t.src });
   };
   m.unhold = () => {
     const t = m.held; m.held = null;
-    if (t && m.current === t && t.e.paused && !t.e.ended) m.play(t);
+    if (!t || m.current !== t || t.e.ended) return;
+    if (t.stalled && !t.reloading) { t.reloads = 0; reloadAt(t, t.stallAt); }
+    else if (t.e.paused && !t.reloading) m.play(t);
   };
   m.play = (t) => {
     watch();
@@ -311,9 +335,14 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     p?.catch?.((err) => {
       // no press yet in this window: again on the next one, and the presenter's line and the audience's hint say so
       console.warn('StageSoundtrack:', err?.message);
+      // (rc.11 review) the page's own cut (AbortError: a pause, a reload) leaves no press behind: a track that never
+      // started, reloaded and since ended, was played again from its top by the next press
+      if (err?.name === 'AbortError') return;
       if (refused(err)) { t.refused = true; if (t === m.current) say({ music: 'refused', track: t.src }); }
-      // (rc.10 review) any other failure but the page's own cut (AbortError): a source the browser will not play
-      else if (err?.name !== 'AbortError' && t === m.current) say({ music: 'paused', track: t.src });
+      // a reload of the watch's that loads and then will not play: tried again
+      else if (t.stalled) { trouble(t, t.stallAt); return; }
+      // (rc.10 review) any other failure: a source the browser will not play
+      else if (t === m.current) say({ music: 'paused', track: t.src });
       // the next press plays it, if it is still the music and still wanted (a refused track the deck has since let go,
       // faded to 0, is not started then to play on unheard)
       m.pending = () => {
@@ -325,7 +354,8 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   // (rc.10 review) the machine's outputs changed (stage/sound-status.js): the current track to the new default. Not a
   // track being primed, held, or going out (level 0: a leave's or a retire's fade), nor one that does not play. An
   // element with setSinkId: resink. One without (Safari): loaded again and played on from where it was, through m.play
-  // (a refusal is said, and waits for the next press); a load that fails says paused. → 1 if moved, else 0
+  // (a refusal is said, and waits for the next press); a load that fails or gets no answer is the watch's to try again
+  // (rc.11 review: `stalled`). → 1 if moved, else 0
   m.follow = () => {
     const t = m.current;
     if (!t || t.priming || m.held === t || t.level <= 0 || !m.playing(t)) return 0;
@@ -333,60 +363,130 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     if (typeof e.setSinkId === 'function') { resink(e); return 1; }
     return reloadAt(t, e.currentTime);
   };
-  // the track loaded again and played on from `at` (through m.play: a refusal is said, and waits for the next press); a
-  // load that fails says paused. Not if it is no longer the music, is going out or is held. → 1 if loading, else 0
+  // the track loaded again and played on from `at` (through m.play: a refusal is said, and waits for the next press).
+  // (rc.11 review) It seeks to `at` whatever comes, and plays only if the track is still the music, wanted (level above
+  // 0) and not held: a leave, a hold or another track begun meanwhile is kept, and a level change during it is the
+  // element's volume. One that fails (`error`) or is not answered in answerMs (the watch's look) is trouble(): still
+  // `stalled`, tried again. A reload under way is replaced; restart() cancels it. Never under the recorder. → 1 if loading
   function reloadAt(t, at) {
     const e = t.e;
-    if (typeof e.load !== 'function') return 0;
-    const off = () => { e.removeEventListener?.('loadedmetadata', again); e.removeEventListener?.('error', failed); };
+    if (typeof e.load !== 'function' || quiet()) return 0;
+    t.reloading?.off();
+    const r = { at, since: wt };
+    const off = () => {
+      e.removeEventListener?.('loadedmetadata', again); e.removeEventListener?.('error', failed);
+      if (t.reloading === r) t.reloading = null;
+    };
+    r.off = off;
     function again() {
+      if (t.reloading !== r) return;   // replaced or cancelled (restart) meanwhile
       off();
-      if (m.current !== t || t.level <= 0 || m.held === t) return;   // gone meanwhile: it stays stopped
       if (at > 0.05) { try { e.currentTime = at; } catch { /* not seekable: from its top */ } }
+      if (m.current !== t || t.level <= 0 || m.held === t) {
+        // gone meanwhile: it stays stopped where it was, no longer stalled (a hold's unhold plays it from there)
+        calm(t);
+        if (m.current === t && m.held !== t) say({ music: 'paused', track: t.src });
+        return;
+      }
+      if (w?.t === t) w = { t, at, since: wt, from: at, ahead: 0 };
       m.play(t);
     }
-    function failed() { off(); if (m.current === t) say({ music: 'paused', track: t.src }); }
+    function failed() { if (t.reloading !== r) return; off(); trouble(t, at); }
+    t.reloading = r; t.lastTry = wt;
+    if (w?.t === t || !w) w = { t, at, since: wt, from: at, ahead: 0 };
     e.addEventListener?.('loadedmetadata', again); e.addEventListener?.('error', failed);
-    try { e.load(); } catch { off(); return 0; }
+    try { e.load(); } catch { off(); trouble(t, at); return 0; }
+    watch();
     return 1;
   }
 
   // ---- the watch (rc.11): a current track that should play and whose clock stands still ----
-  // w: the track watched, its clock when last seen to move and since when (ms); t.stalled while the line says so;
-  // t.reloads: reloads since its clock last moved a second
-  let w = null, wTimer = 0;
+  // w: the track watched, its clock when last seen to move, since when (wt), where its last reload put it (from), the
+  // seconds buffered past its clock (ahead); wt: the watch's own time, at most stepCapMs a look (a sleep is not a
+  // stand). On a track: stalled while the line says so, stallAt (its second then), reloads (tries since its clock last
+  // moved a second, or since a press), lastTry (wt), reloading (a reload under way: { at, since, off }), heard
+  let w = null, wTimer = 0, wt = 0, lastNow = null;
   const unref = (h) => { h?.unref?.(); return h; };
-  function watch() { if (!wTimer) wTimer = unref(later(look, watchMs)); }
+  function watch() { if (!wTimer && !quiet()) wTimer = unref(later(look, watchMs)); }
+  // a track's stall is over: begun again, let go, or played on
+  function calm(t) {
+    t.reloading?.off();
+    t.stalled = false; t.reloads = 0; t.lastTry = undefined; t.stallAt = 0;
+    if (w?.t === t) w = null;
+  }
+  const press = (t) => (t.reloads || 0) >= reloads;
+  // the line and the hint: said once for each change (rc.11 review: not four times a second)
+  function stallSay(t, at, data) {
+    const patch = { music: 'stalled', track: t.src, stalledAt: at, data, press: press(t) };
+    if (JSON.stringify(patch) === lastSaid) return;
+    m.stalls++;
+    say(patch);
+  }
+  // the next press in the audience's window: a try now, and RELOADS quick ones again
+  const pressFor = (t) => () => { if (m.current === t && t.stalled && t.level > 0 && m.held !== t && !t.e.ended) { t.reloads = 0; reloadAt(t, t.stallAt); } };
+  // a reload failed or got no answer: still stalled, tried again (look), and a press tries at once
+  function trouble(t, at) {
+    if (m.current !== t || t.level <= 0 || t.e.ended) {
+      if (m.current === t) { calm(t); if (m.held !== t) say({ music: 'paused', track: t.src }); }
+      return;
+    }
+    t.stalled = true; t.stallAt = at;
+    if (m.held !== t) stallSay(t, at, false);
+    m.pending = pressFor(t);
+    watch();
+  }
   function look() {
     wTimer = 0;
     const t = m.current;
-    if (!t) return;   // nothing to watch: m.play starts it again
+    if (!t || quiet()) return;   // nothing to watch: m.play starts it again; the recorder's media stand by design
     watch();
+    const n = now();
+    wt += Math.max(0, Math.min(stepCapMs, n - (lastNow ?? n))); lastNow = n;
     const e = t.e;
-    // not meant to move: paused (a hold, a refusal, a reload under way), ended, being primed, going out
-    if (t.priming || m.held === t || e.paused || e.ended || t.level <= 0) { if (w?.t === t) w.since = now(); return; }
+    // a reload under way: its answer, or trouble once answerMs has gone without one
+    if (t.reloading) {
+      if (wt - t.reloading.since >= answerMs) { const r = t.reloading; r.off(); trouble(t, r.at); }
+      return;
+    }
+    // not meant to move: held, ended, being primed, going out, refused (the press it waits for is said)
+    if (t.priming || m.held === t || e.ended || t.level <= 0 || t.refused) { if (w?.t === t) { w.since = wt; w.ready = null; } return; }
+    if (e.paused) {
+      // stopped (a pause that is meant), or a stalled track whose last try failed: the next try when it is due
+      if (!t.stalled) { if (w?.t === t) { w.since = wt; w.ready = null; } return; }
+      if (wt - (t.lastTry ?? -Infinity) >= (press(t) ? slowMs : retryMs)) { if (!press(t)) t.reloads = (t.reloads || 0) + 1; reloadAt(t, t.stallAt); }
+      else stallSay(t, t.stallAt, false);
+      return;
+    }
     const at = Number(e.currentTime) || 0;
+    const ahead = bufferedAhead(e, at);
     if (!w || w.t !== t || Math.abs(at - w.at) > 0.001) {
-      if (w?.t === t && t.stalled && at - (w.from ?? 0) >= 0.5) { t.stalled = false; say({ music: 'playing', track: t.src, level: t.level }); }
-      if (w?.t === t && at - (w.from ?? at) >= 1) t.reloads = 0;
-      w = { t, at, since: now(), from: w?.t === t ? w.from : at };
+      if (w?.t === t) {
+        t.heard = true;
+        if (t.stalled && at - (w.from ?? 0) >= 0.5) { calmSaid(t); }
+        if (at - (w.from ?? at) >= 1) t.reloads = 0;
+      }
+      w = { t, at, since: wt, from: w?.t === t ? w.from : at, ahead };
       return;
     }
+    // data still coming past its clock: a slow line, not a stall (the no-data limit starts again)
+    if (ahead > (w.ahead ?? 0) + 0.05) w.since = wt;
+    w.ahead = ahead;
     // has what it needs: enough data, or a fetch that has stopped, and a second buffered past its clock
-    const data = bufferedAhead(e, at) >= 1, ready = data && ((e.readyState ?? 0) >= 3 || e.networkState === 1);
-    if (!ready) w.ready = 0; else if (!w.ready) w.ready = now();
-    if (!(ready && now() - w.ready >= stuckMs) && now() - w.since < waitMs) return;
-    t.stalled = true;
-    say({ music: 'stalled', track: t.src, stalledAt: at, data });
-    if ((t.reloads || 0) >= reloads) {
-      // tried enough while it stood: the next press in the audience's window tries again
-      m.pending = () => { if (m.current === t && t.stalled) { t.reloads = 0; w = null; reloadAt(t, at); } };
-      w.since = now();
-      return;
-    }
-    t.reloads = (t.reloads || 0) + 1;
-    w = { t, at, since: now(), from: at };
+    const data = ahead >= 1, ready = data && ((e.readyState ?? 0) >= 3 || e.networkState === 1);
+    if (!ready) w.ready = null; else if (w.ready == null) w.ready = wt;
+    if (!(ready && wt - w.ready >= stuckMs) && wt - w.since < (t.heard ? waitMs : firstWaitMs)) return;
+    t.stalled = true; t.stallAt = at;
+    m.pending = pressFor(t);
+    // tries left: one now; else one every slowMs, and the line says to press
+    if (press(t) && wt - (t.lastTry ?? -Infinity) < slowMs) { stallSay(t, at, data); return; }
+    stallSay(t, at, data);
+    if (!press(t)) t.reloads = (t.reloads || 0) + 1;
     reloadAt(t, at);
+  }
+  // played on: the stall is over, and the line says so
+  function calmSaid(t) {
+    t.stalled = false; t.lastTry = undefined;
+    say({ music: 'playing', track: t.src, level: t.level });
   }
   // Unlock a track for a later play(): a browser that wants a gesture for sound (Safari) lets an element play with
   // sound once it has played inside one, and keeps that across a change of its source. Called inside a press (a
@@ -447,7 +547,8 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   };
   m.spares = () => spares.length;
   const retire = (old, ms) => { if (old) m.fade(old, 0, ms, () => old.e.pause()); };
-  const restart = (t, from) => { t.e.currentTime = from; t.clock.reset(); t.started = false; };
+  // (rc.11 review) begun again: a stall, its tries, a reload under way and a press left for it are over
+  const restart = (t, from) => { calm(t); m.pending = null; t.e.currentTime = from; t.clock.reset(); t.started = false; };
   m.begin = (src, lvl, { fade = 2000, out = 1500 } = {}) => {
     const t = m.track(src), old = m.current;
     if (old && old !== t) retire(old, out);
@@ -583,6 +684,8 @@ export function leavesForward({ key, code, shiftKey = false, clicks = 0, clicksT
 // beside the clip being watched)
 export const loadsAhead = (current, page) => current === page || current === page - 1;
 
+// print or export (setup/main.ts's isPrint, by the location: `?print`, a route /print or /export)
+const printing = () => { try { return new URLSearchParams(location.search).has('print') || /\/(print|export)(\/|$)/.test(`${location.pathname}${location.hash}`); } catch { return false; } };
 // The page's player: the stage's context and output, the presenter's level.
 const page = shared('music', () => ({ m: null }));
 export const music = new Proxy({}, {
@@ -593,6 +696,8 @@ export const music = new Proxy({}, {
       elementLevel: () => (masterInstalled() ? 1 : soundLevel()),
       url: (p) => (p.startsWith('/') || /^https?:/.test(p) ? p : (import.meta.env?.BASE_URL || '/') + p),
       report: reportMusic,
+      // (rc.11 review) the watch stands down under the recorder and in print (where no music plays anyway)
+      quiet: () => !!globalThis.__stageMaxDt || printing(),
     });
     const v = page.m[k];
     return typeof v === 'function' ? v.bind(page.m) : v;
