@@ -1,0 +1,343 @@
+# proton-therapy: where X-rays and protons leave their dose in the body, a Scienced explainer made from World of
+# Particles' bragg-peak core (its block of tissue, its two lanes, its curves and its particles' motion). Isolated
+# objects on black: no room, no floor (the owner, 22 Dec 2026: "isolated graphics, schematic. No full environment";
+# dark mode; people realistic or none). The patient is pet-scanner's: the realistic body of Blender Studio's Human Base
+# Meshes (CC0), lib/body.mesh and lib/body-cut.mesh copied from pet-scanner 1.1.0. The engine's Scienced target lays
+# the model out bare (scienced.layout: bare):
+#   1. the draft: the treatment couch's three solid parts, compiled by Scienced at the pinned checkout;
+#   2. the part world (form gltf-builder, world.mjs): the patient, the block and its graph, the two slices with their
+#      dose maps, pencil-beam scanning, the timeline, the synchrotron, and the clips;
+#   3. a step a preset: its camera (in the frame of the piece it looks at), its text, show and play lists, labels on
+#      world.mjs's anchors.
+#   visuals compile proton-therapy · visuals check proton-therapy · visuals export scienced proton-therapy --check
+# Frames: patient, slices, timeline and sync are metres; block and scan are centimetres (nodes scaled 0.01). facts.md
+# has every figure's source and says which choices are this model's.
+spec: 1
+id: proton-therapy
+version: 1.0.0
+title: "Where X-rays and protons leave their dose: a Scienced explainer (14 steps) made from the bragg-peak core, with the patient of pet-scanner, two sketched plans, pencil-beam scanning, the history and CERN's part, in one glb"
+licence: "Original model, code and text (MIT, as this repository). The block, its curves and the particles' motion are the owner's World of Particles scene bragg-peak (packages/visuals/bragg-peak 1.1.0). The patient is from Blender Studio's Human Base Meshes v1.4.1 (CC0), as pet-scanner 1.1.0's bake/body.py made it. The facts are from the pages in the manifest's sources (facts.md quotes them)."
+credit: "None needed: an original model; the patient's base mesh is CC0"
+type: proton-therapy
+name: proton
+seed: 7
+targets: [scienced]
+
+scienced:
+  layout: bare
+  words: [40, 115]
+  slug: proton-therapy
+  ground: none
+  # the model's own backdrop: black, on the light page and the dark one (as pet-scanner and touch-screen)
+  stage: { background: "#050507", fog: false }
+  title: "Where the dose goes: X-rays and protons"
+  summary: "X-rays give dose all along their way through the body and out of the far side. Protons slow down and give most of their dose just before they stop, at a depth set by their energy, and almost none beyond. This explainer follows both through a block of tissue, then shows how a proton treatment covers a tumour, where it began, CERN's part, and what the choice between the two depends on."
+  sources: []
+  toggle: [couch, body_solid, body_glass, xr_body, block, xr_lane, p_lane, p_energies, p_sobp, c_lane, up_streaks, low_streaks, g_xray, g_proton, g_energies, g_sobp, g_carbon, behind, slices, scan, timeline, sync]
+
+parts:
+  # the treatment couch under the patient (world metres): its top at y = 0.84, the body (world.mjs) lies on it
+  - { id: couch, role: context, form: solid, shape: group, at: [0, 0, 0] }
+  - { id: couch_base, role: context, form: solid, shape: box, parent: couch, size: [0.36, 0.78, 0.9], at: [0, 0.39, 0.25], color: graphite }
+  - { id: couch_top, role: context, form: solid, shape: box, parent: couch, size: [0.56, 0.06, 2.1], at: [0, 0.81, 0.3], color: paper }
+  - id: world
+    role: principle
+    form: gltf-builder
+    module: world.mjs
+    toggles: [body_solid, body_glass, xr_body, block, xr_lane, p_lane, p_energies, p_sobp, c_lane, up_streaks, low_streaks, g_xray, g_proton, g_energies, g_sobp, g_carbon, behind, slices, scan, timeline, sync]
+
+# The steps' words. Every figure is from facts.md, or is a property of this model and said to be. Scienced's writing
+# rules: scienced/GUIDE.md, "Writing".
+presets:
+  the-patient:
+    note: "the patient on the couch, as glass, the tumour inside"
+    camera: { position: { recipe: orbit, target: [0.02, 0.95, 0.25], az: 58, el: 20, d: 2.5 }, target: [0.02, 0.95, 0.25], fov: 34 }
+    text:
+      title: "Where does the dose go?"
+      body: |-
+        Radiotherapy treats a tumour with a dose of radiation high enough to kill its cells, while the healthy tissue round it gets as little as possible. Dose is the energy absorbed per kilogram of tissue, measured in grays: one gray is one joule per kilogram.
+
+        A common course of X-ray treatment gives a tumour 60 to 70 grays, in daily portions of about 2 grays over six or seven weeks. To reach the tumour, the beam has to pass through healthy tissue. How much dose that tissue gets depends on the kind of radiation.
+      facts:
+        - { label: "Unit of dose", value: "gray (Gy) = 1 J/kg" }
+        - { label: "A common course", value: "60–70 Gy in ≈ 2 Gy a day" }
+      show: [couch, body_glass]
+      labels:
+        - { anchor: patient, text: "Patient" }
+        - { anchor: tumour_body, text: "Tumour" }
+  x-rays-through:
+    note: "an X-ray beam from above through the chest and out through the back and the couch"
+    camera: { position: { recipe: orbit, target: [0.05, 0.95, 0.03], az: 72, el: 10, d: 1.45 }, target: [0.05, 0.95, 0.03], fov: 34 }
+    text:
+      title: "X-rays leave dose all along their way"
+      body: |-
+        Most radiotherapy uses X-rays from a linear accelerator. A beam of 6 MV X-rays gives its highest dose about 1.5 cm under the skin, where the electrons knocked loose by the photons have built up. Deeper, the beam weakens slowly.
+
+        So the tissue in front of the tumour gets more dose than the tumour, and the tissue behind it gets dose too: many photons leave the body on the far side. Here one beam comes from above; the glow is brighter where the dose is higher.
+      facts:
+        - { label: "Beam", value: "6 MV X-rays" }
+        - { label: "Highest dose", value: "≈ 1.5 cm under the skin" }
+      show: [couch, body_glass, xr_body]
+      play: [xr_body_beam]
+      labels:
+        - { anchor: xr_in, text: "X-ray beam" }
+        - { anchor: tumour_body, text: "Tumour" }
+        - { anchor: xr_out, text: "Beam leaving the body" }
+  a-block-of-tissue:
+    note: "the core's block: the X-ray lane, its dose and its curve on the graph"
+    camera: { position: { recipe: orbit, target: [12, -4.4, 0], az: -14, el: 9, d: 64 }, target: [12, -4.4, 0], fov: 34, parent: block }
+    text:
+      title: "X-rays in a block of tissue"
+      body: |-
+        This block stands for 24 cm of tissue, with a tumour 2.5 cm across at a depth of 16 cm. In the upper lane a 6 MV X-ray beam enters from the left. The brighter the glow, the higher the dose.
+
+        The graph shows the same dose against depth, as a share of the beam's highest dose. At 16 cm the X-rays give a little under half of their highest dose. At 24 cm the beam still has a third of it, and goes on.
+      facts:
+        - { label: "Highest dose", value: "≈ 1.5 cm deep" }
+        - { label: "At 10 cm", value: "≈ 67 %" }
+        - { label: "At 16 cm, this model", value: "46 %" }
+      show: [block, xr_lane, up_streaks, g_xray]
+      play: [xr_beam]
+      labels:
+        - { anchor: xr_lane, text: "X-rays" }
+        - { anchor: tum_up, text: "Tumour, 16 cm deep" }
+        - { anchor: g_xray, text: "Dose against depth" }
+        - { anchor: depth0, text: "0 cm" }
+        - { anchor: depth24, text: "24 cm" }
+  protons-slow-down:
+    note: "the lower lane: proton streaks shortening as they slow"
+    camera: { position: { recipe: orbit, target: [11, -3.8, 0], az: -10, el: 7, d: 42 }, target: [11, -3.8, 0], fov: 34, parent: block }
+    text:
+      title: "Protons slow down"
+      body: |-
+        A proton is charged, so it pulls on the electrons of the atoms it passes and loses a little energy to each. Many thousands of these small losses slow it down. The slower it goes, the longer it spends near each atom and the more energy it loses per millimetre.
+
+        In water a proton of 200 MeV loses about 0.45 MeV per millimetre; at 10 MeV it loses about 4.6. Each streak here is as long as the way a proton covers in the same short time, so it shortens as the proton slows, until it stops.
+      facts:
+        - { label: "Energy lost in water, 200 MeV", value: "≈ 0.45 MeV/mm" }
+        - { label: "At 10 MeV", value: "≈ 4.6 MeV/mm" }
+        - { label: "At 1 MeV", value: "≈ 26 MeV/mm" }
+      show: [block, low_streaks]
+      play: [p_beam]
+      labels:
+        - { anchor: p_lane, text: "Protons" }
+        - { anchor: tum_low, text: "Tumour" }
+  the-bragg-peak:
+    note: "both lanes, as the core ends: the X-rays' dose and the protons' Bragg peak in the tumour; both curves"
+    camera: { position: { recipe: orbit, target: [12, -4.4, 0], az: -14, el: 9, d: 64 }, target: [12, -4.4, 0], fov: 34, parent: block }
+    text:
+      title: "The Bragg peak"
+      body: |-
+        Protons of one energy stop at nearly the same depth, here 16 cm. Their dose is low and nearly flat at first, rises to a sharp maximum just before the end of their range, the Bragg peak, and falls to almost nothing within a few millimetres.
+
+        The peak is named after William Henry Bragg, who measured such curves for alpha particles in air with Richard Kleeman in 1904. For a single proton energy in water the peak is three to four times the dose at the entrance.
+      facts:
+        - { label: "Peak against entrance, this model", value: "3.7 times" }
+        - { label: "Fall from 80 % to 20 %, this model", value: "4.4 mm" }
+      show: [block, xr_lane, p_lane, up_streaks, low_streaks, g_xray, g_proton]
+      play: [xr_beam, p_beam]
+      labels:
+        - { anchor: xr_lane, text: "X-rays" }
+        - { anchor: p_lane, text: "Protons" }
+        - { anchor: peak, text: "Bragg peak" }
+        - { anchor: plateau, text: "Low entrance dose" }
+        - { anchor: g_proton, text: "Protons" }
+        - { anchor: g_xray, text: "X-rays" }
+  energy-sets-depth:
+    note: "four energies one after another, each peak deeper"
+    camera: { position: { recipe: orbit, target: [12, -6.5, 0], az: -10, el: 8, d: 56 }, target: [12, -6.5, 0], fov: 34, parent: block }
+    text:
+      title: "The energy sets the depth"
+      body: |-
+        The faster a proton enters, the deeper it goes. In water a proton of 70 MeV stops after about 4 cm, one of 150 MeV after about 16 cm and one of 230 MeV after about 33 cm. Treatment machines deliver protons of up to about 230 to 250 MeV, enough to reach any depth in the body.
+
+        A cyclotron gives protons of one energy, which is lowered by sending them through a chosen thickness of material. A synchrotron can accelerate them to each energy needed.
+      facts:
+        - { label: "70 MeV", value: "≈ 4.1 cm of water" }
+        - { label: "150 MeV", value: "≈ 15.8 cm" }
+        - { label: "230 MeV", value: "≈ 33 cm" }
+      show: [block, p_energies, g_energies]
+      play: [energies_cycle]
+      labels:
+        - { anchor: e0, text: "70 MeV" }
+        - { anchor: e1, text: "100 MeV" }
+        - { anchor: e2, text: "150 MeV" }
+        - { anchor: e3, text: "180 MeV" }
+  spread-out-peak:
+    note: "eleven energies weighted into a flat dose over the tumour; the curve and its parts"
+    camera: { position: { recipe: orbit, target: [12, -6.5, 0], az: -10, el: 8, d: 56 }, target: [12, -6.5, 0], fov: 34, parent: block }
+    text:
+      title: "A flat dose over the whole tumour"
+      body: |-
+        One Bragg peak is only a few millimetres long, shorter than most tumours. To cover a tumour the treatment adds peaks of several energies: the deepest at full strength, each shallower one weaker, so that the sum is flat from the tumour's near side to its far side. This is called a spread-out Bragg peak.
+
+        The price is a higher dose in front of the tumour. Here, with eleven energies, the entrance dose is 56 per cent of the dose in the tumour, against 27 per cent for one peak.
+      facts:
+        - { label: "Energies in this model", value: "11" }
+        - { label: "Entrance dose, this model", value: "56 % (one peak: 27 %)" }
+      show: [block, p_sobp, low_streaks, g_sobp]
+      play: [sobp_beam]
+      labels:
+        - { anchor: sobp_top, text: "Flat over the tumour" }
+        - { anchor: sobp_entry, text: "Higher entrance dose" }
+        - { anchor: g_sobp, text: "The sum of the peaks" }
+  behind-the-tumour:
+    note: "both lanes again: the X-rays go on, the protons stop; the bracket behind the tumour"
+    camera: { position: { recipe: orbit, target: [13, -4.4, 0], az: -14, el: 9, d: 62 }, target: [13, -4.4, 0], fov: 34, parent: block }
+    text:
+      title: "Behind the tumour"
+      body: |-
+        Past the end of their range the protons leave almost no dose, while the X-rays go on and out through the far side. That matters most when a tumour lies close to something that must be spared, such as the spinal cord.
+
+        It also means the range must be known well. It is worked out from the patient's CT scan, and an error of a few per cent moves the peak by millimetres. Planners add a margin, for example 3.5 per cent of the range plus 1 mm, and avoid aiming a beam to stop just in front of a critical organ.
+      facts:
+        - { label: "A common range margin", value: "3.5 % + 1 mm" }
+      show: [block, xr_lane, p_sobp, up_streaks, low_streaks, g_xray, g_sobp, behind]
+      play: [xr_beam, sobp_beam]
+      labels:
+        - { anchor: behind_up, text: "X-rays go on" }
+        - { anchor: behind_low, text: "Almost no dose" }
+        - { anchor: tum_low, text: "Tumour" }
+  two-plans:
+    note: "the chest cut across twice: seven X-ray beams, two proton beams; sketched dose maps"
+    camera: { position: { recipe: orbit, target: [0, 0.0, 0.03], az: 180, el: 14, d: 2.3 }, target: [0, 0.0, 0.03], fov: 34, parent: slices }
+    text:
+      title: "Two plans for the same slice"
+      body: |-
+        A real treatment uses several beams. These two slices across the chest are sketches made for this explainer, not real plans. On the left, seven X-ray beams cross at the tumour. It gets the full dose, and a large part of the chest gets a lower one.
+
+        On the right, two proton beams each stop at the far edge of the tumour, and the tissue beyond them gets almost none. Studies that compare plans for the same patients find less dose outside the tumour with protons.
+      facts:
+        - { label: "Beams, X-ray sketch", value: "7" }
+        - { label: "Beams, proton sketch", value: "2" }
+      show: [slices]
+      labels:
+        - { anchor: slice_x, text: "X-rays, seven beams" }
+        - { anchor: slice_p, text: "Protons, two beams" }
+        - { anchor: slice_x_tumour, text: "Tumour" }
+        - { anchor: bath, text: "Low dose spread wide" }
+        - { anchor: spared, text: "Little dose here" }
+  pencil-beam-scanning:
+    note: "two scanning magnets, the pencil beam painting the tumour spot by spot, the deepest layer first"
+    camera: { position: { recipe: orbit, target: [-2, 0, 0], az: -38, el: 22, d: 92 }, target: [-2, 0, 0], fov: 34, parent: scan }
+    text:
+      title: "Painting the tumour spot by spot"
+      body: |-
+        Most new proton centres deliver the dose by pencil-beam scanning. A narrow beam, a few millimetres wide, is steered by two magnets: one moves it up and down, the other from side to side. It gives one spot its dose, then moves on to the next.
+
+        The deepest layer of the tumour comes first, at the highest energy. Then the energy is lowered and the next layer is painted. The dose of each spot can be set on its own, so the dose can follow the tumour's shape.
+      facts:
+        - { label: "First patients, spot scanning", value: "PSI, Switzerland, 1996" }
+      show: [scan]
+      play: [scan_paint]
+      labels:
+        - { anchor: scan_magnets, text: "Scanning magnets" }
+        - { anchor: scan_beam, text: "Pencil beam" }
+        - { anchor: scan_tumour, text: "Tumour" }
+        - { anchor: scan_layer, text: "Deepest layer first" }
+  first-patients:
+    note: "the timeline from 1904 to 1996"
+    camera: { position: { recipe: orbit, target: [-0.2, 0.0, 0], az: 0, el: 10, d: 7.6 }, target: [-0.2, 0.0, 0], fov: 34, parent: timeline }
+    text:
+      title: "From an idea to hospitals"
+      body: |-
+        In 1946 the physicist Robert R. Wilson proposed treating patients with fast protons, because their dose is highest at the end of their path. The first patients were treated at Berkeley in 1954, at Ernest Lawrence's Radiation Laboratory. Uppsala in Sweden followed in 1957, and the Harvard Cyclotron Laboratory, with Massachusetts General Hospital, in 1961.
+
+        For decades the treatments used accelerators built for physics research. The first proton centre in a hospital opened at Loma Linda, California, in 1990.
+      facts:
+        - { label: "Proposal", value: "R. R. Wilson, 1946" }
+        - { label: "First patients", value: "Berkeley, 1954" }
+        - { label: "First in a hospital", value: "Loma Linda, 1990" }
+      show: [timeline]
+      labels:
+        - { anchor: t_bragg, text: "1904 Bragg's curve" }
+        - { anchor: t_wilson, text: "1946 Wilson's proposal" }
+        - { anchor: t_berkeley, text: "1954 Berkeley" }
+        - { anchor: t_uppsala, text: "1957 Uppsala" }
+        - { anchor: t_harvard, text: "1961 Harvard" }
+        - { anchor: t_loma, text: "1990 Loma Linda" }
+        - { anchor: t_himac, text: "1994 Chiba, carbon ions" }
+        - { anchor: t_psi, text: "1996 PSI, scanning" }
+  cern:
+    note: "a sketch of a synchrotron for protons and carbon ions, its line to three rooms, a patient for scale"
+    camera: { position: { recipe: orbit, target: [7, 0, 0], az: -28, el: 38, d: 58 }, target: [7, 0, 0], fov: 34, parent: sync }
+    text:
+      title: "CERN's part"
+      body: |-
+        From 1996 to 2000 CERN hosted the Proton-Ion Medical Machine Study, PIMMS, with partners including TERA in Italy and MedAustron in Austria. It designed a synchrotron that accelerates protons and carbon ions for treatment, and made the design public.
+
+        Italy's national centre CNAO, in Pavia, built on it and treated its first patient in 2011. MedAustron in Wiener Neustadt, Austria, followed in 2016. This is a sketch of such a machine, not either plan: a ring about 25 metres across, a beam line, rooms, and a patient for scale.
+      facts:
+        - { label: "PIMMS", value: "CERN, 1996–2000" }
+        - { label: "CNAO, first patient", value: "2011" }
+        - { label: "MedAustron, first patient", value: "2016" }
+      show: [sync]
+      play: [sync_orbit_spin]
+      labels:
+        - { anchor: sync_ring, text: "Synchrotron" }
+        - { anchor: sync_injector, text: "Injector" }
+        - { anchor: sync_line, text: "Beam line" }
+        - { anchor: sync_room, text: "Treatment room" }
+  carbon-ions:
+    note: "carbon ions in the upper lane, protons in the lower; both curves"
+    camera: { position: { recipe: orbit, target: [12, -4.4, 0], az: -14, el: 9, d: 64 }, target: [12, -4.4, 0], fov: 34, parent: block }
+    text:
+      title: "Carbon ions"
+      body: |-
+        A few centres also treat with carbon ions, which are twelve times heavier than protons and carry six times their charge. Their peak is sharper, because they spread less on the way, and in the peak they damage cells more for the same dose. But some of them break up in nuclear collisions, and the fragments leave a tail of dose past the peak.
+
+        Protons are counted as 1.1 times as effective as X-rays. The machines for carbon are larger: Heidelberg's carbon-ion gantry weighs about 670 tonnes. The carbon curve is a sketch.
+      facts:
+        - { label: "Protons against X-rays", value: "counted as 1.1" }
+        - { label: "Heidelberg's carbon gantry", value: "≈ 670 t" }
+      show: [block, c_lane, p_lane, up_streaks, low_streaks, g_carbon, g_proton]
+      play: [c_beam, p_beam]
+      labels:
+        - { anchor: c_peak, text: "Carbon ions" }
+        - { anchor: p_lane, text: "Protons" }
+        - { anchor: c_tail, text: "Fragments' tail" }
+        - { anchor: g_carbon, text: "Carbon, a sketch" }
+  what-decides:
+    note: "the patient on the couch again"
+    camera: { position: { recipe: orbit, target: [0.02, 0.95, 0.25], az: 40, el: 24, d: 2.6 }, target: [0.02, 0.95, 0.25], fov: 34 }
+    text:
+      title: "What the choice depends on"
+      body: |-
+        Protons are not better for every patient. They help most where a tumour lies next to something that must be spared, such as the brain stem, the spinal cord or an eye, and for children, whose growing tissue is sensitive to radiation and who have many years in which a second cancer could appear.
+
+        For many common cancers, trials comparing protons with modern X-ray treatment are still running. Cost, the distance to a centre, uncertainty in the range and organs that move with breathing count too.
+      facts: []
+      show: [couch, body_solid]
+      labels:
+        - { anchor: patient_solid, text: "Patient" }
+
+budget:
+  parts: 3
+  motions: 0
+  triangles: 400000
+  bytes: 1500000
+  nodes: 600
+  meshNodes: 400
+  instances: 0
+  textures: 2
+  trianglesPerStep: [0, 200000]
+  notes: "to be measured"
+
+visual:
+  kind: scienced
+  bake:
+    cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
+    outputs: { explainer.json: "proton-therapy-{version}.explainer.json", scene.glb: "proton-therapy-{version}.glb", stats.json: "proton-therapy-{version}.stats.json" }
+  build:
+    outputs:
+      proton-therapy-1.0.0.explainer.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      proton-therapy-1.0.0.glb: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      proton-therapy-1.0.0.stats.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+  scienced:
+    slug: proton-therapy
+    published: []
+    status: "built, not published: a preview for the owner (23 Dec 2026)"
+  goldens: [the-patient, the-bragg-peak, spread-out-peak, two-plans, pencil-beam-scanning, carbon-ions]
+
+usedBy:
+  - { talk: scienced.org, how: "not published: a preview for the owner", pin: "visual 1.0.0" }
