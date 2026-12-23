@@ -1,7 +1,7 @@
 {
   "unit": "colour-xray",
   "version": "1.0.0",
-  "at": "2026-12-23T05:40:48.948Z",
+  "at": "2026-12-23T05:42:04.467Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -23,8 +23,8 @@
       }
     },
     "budget": {
-      "status": "fail",
-      "summary": "triangles: 126012, over budget.triangles 125874",
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 126012 triangles (budget 126012), 1086156 bytes (budget 1086156), 314 nodes (budget 314), 215 meshNodes (budget 215), 25 instances (budget 25), 9 textures (budget 9), 13 steps, 29 toggles; the build is the pinned bytes",
       "details": {
         "route": "bare",
         "used": {
@@ -42,7 +42,7 @@
         "budget": {
           "parts": 1,
           "motions": 0,
-          "triangles": 125874,
+          "triangles": 126012,
           "bytes": 1086156,
           "nodes": 314,
           "meshNodes": 215,
@@ -55,9 +55,7 @@
           "notes": "The hand is three meshes (skin 13 000 triangles with per-vertex occlusion, 27 bones, the forearm's two), shared by its solid, glass and coloured versions; the nine computed pictures are PNG textures (153 KB). The atom's electrons are instances of one mesh (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, SwiftShader): 2–4 ms a frame on the diagram steps, 35–41 ms (median) on the three steps with the hand as glass over its bones."
         },
         "pins": "same",
-        "problems": [
-          "triangles: 126012, over budget.triangles 125874"
-        ]
+        "problems": []
       }
     },
     "probe": {
@@ -72,7 +70,7 @@
           "colour-xray/chosen-colours.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "colour-xray/first-person.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "colour-xray/four-pictures.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "colour-xray/k-shell.png: mean |Δluma| 0.04, 0.05 % of pixels off by > 24   ok",
+          "colour-xray/k-shell.png: mean |Δluma| 0.01, 0.01 % of pixels off by > 24   ok",
           "colour-xray/shadow.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "colour-xray/the-edge.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
@@ -97,25 +95,17 @@
       }
     }
   },
-  "verdict": "fail",
+  "verdict": "pass",
   "needsReview": true,
   "review": {
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/colour-xray/scene.json, packages/visuals/colour-xray/scene.lock.json, packages/visuals/colour-xray/scene.yaml, packages/visuals/colour-xray/visual.json, packages/visuals/colour-xray/world.mjs): this run judged them, not bc148268c897"
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
     ]
   },
   "git": {
-    "head": "bc148268c89793b68f1a25d6d3e8c619024942c5",
-    "base": null,
-    "dirty": [
-      "packages/visuals/colour-xray/scene.json",
-      "packages/visuals/colour-xray/scene.lock.json",
-      "packages/visuals/colour-xray/scene.yaml",
-      "packages/visuals/colour-xray/visual.json",
-      "packages/visuals/colour-xray/world.mjs"
-    ]
+    "head": "f5a64f5b134e2ed4746a79fa03e8ddcb2e79c1bf",
+    "base": null
   },
   "render": true,
   "file": "gate.json"

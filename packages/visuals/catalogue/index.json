@@ -4,7 +4,7 @@
   "counts": {
     "unit:stage": 9,
     "unit:core": 10,
-    "unit:scienced": 5,
+    "unit:scienced": 6,
     "shot": 2,
     "sound": 10,
     "clip": 108
@@ -133,6 +133,33 @@
         "vapour.png"
       ],
       "thumb": "thumbs/cloud-chamber.jpg"
+    },
+    {
+      "id": "colour-xray",
+      "type": "unit",
+      "kind": "scienced",
+      "version": "1.0.0",
+      "title": "Colour X-ray imaging: a Scienced explainer (13 steps), from an X-ray shadow to pixels that sort photons by energy, the K edge, material maps and the first 3D colour X-ray of a person, in one glb",
+      "budget": {
+        "instances": 25
+      },
+      "usedBy": [],
+      "licence": "Original model, code and text (MIT, as this repository). The hand's skin is from Blender Studio's Human Base Meshes v1.4.1 (CC0); its bones are from NIH 3D 3DPX-016808, \"Upper Right Extremity_HUman Skeleton\" by My Segmenter (CC BY 4.0), fitted into the skin by bake/hand.py. Attenuation data: NIST Standard Reference Database 126 (a US Government work).",
+      "credit": "Hand bones: \"Upper Right Extremity_HUman Skeleton\" by My Segmenter, NIH 3D 3DPX-016808, https://3d.nih.gov/entries/3DPX-016808, CC BY 4.0 (fitted and decimated)",
+      "tags": [
+        "scienced",
+        "scienced"
+      ],
+      "notes": "built, not published: a preview for the owner (23 Dec 2026)",
+      "goldens": [
+        "chosen-colours.png",
+        "first-person.png",
+        "four-pictures.png",
+        "k-shell.png",
+        "shadow.png",
+        "the-edge.png"
+      ],
+      "thumb": "thumbs/colour-xray.jpg"
     },
     {
       "id": "dipole",
