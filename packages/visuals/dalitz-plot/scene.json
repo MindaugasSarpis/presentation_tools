@@ -1,0 +1,457 @@
+{
+  "spec": 1,
+  "source": "eeada8a17b4e92ccd3cfe3528f4c80a4ef6235f4e64016d7d8e3b90c3e7a74d5",
+  "id": "dalitz-plot",
+  "version": "1.0.0",
+  "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The two LHCb figures in figures/ are from the arXiv versions of PRL 115 (2015) 072001 and PRL 122 (2019) 222001, © CERN on behalf of the LHCb collaboration, CC BY 4.0; credited in their steps and in the sources.",
+  "credit": "LHCb collaboration, Phys. Rev. Lett. 115 (2015) 072001, Fig. 5, and 122 (2019) 222001, Fig. 2 (CC BY 4.0)",
+  "type": "dalitz-plot",
+  "name": "dalitz",
+  "seed": 7,
+  "targets": ["scienced"],
+  "scienced": {
+    "layout": "bare",
+    "words": [40, 110],
+    "slug": "dalitz-plot",
+    "ground": "none",
+    "stage": { "background": "#050507", "fog": false },
+    "title": "The Dalitz plot",
+    "summary": "A particle that decays into three others shares its energy among them differently every time. Two numbers, the squared masses of two pairs of daughters, describe each decay as one point of a plane. Its edge follows from the masses alone, and inside it the points spread evenly unless something in the decay favours some of them: a short-lived particle makes a band, and its spin shows in how the band is filled.",
+    "sources": [
+      {
+        "title": "Particle Data Group: Review of Particle Physics 2026, review 49, Kinematics (eqs. 49.22, 49.23)",
+        "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-kinematics.pdf"
+      },
+      {
+        "title": "Particle Data Group: masses and widths, 2026 edition (machine-readable table)",
+        "url": "https://pdg.lbl.gov/2026/mcdata/mass_width_2026.txt"
+      },
+      {
+        "title": "Particle Data Group 2012: Dalitz plot analysis formalism (D. Asner, C. Hanhart), Table 1",
+        "url": "https://pdg.lbl.gov/2012/reviews/rpp2012-rev-dalitz-analysis-formalism.pdf"
+      },
+      {
+        "title": "Particle Data Group 2026: Multibody charm analyses (J. Rademacker)",
+        "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-d-meson-dalitz-plot-analyses.pdf"
+      },
+      {
+        "title": "Particle Data Group 2026: φ(1020) listing",
+        "url": "https://pdg.lbl.gov/2026/listings/rpp2026-list-phi-1020.pdf"
+      },
+      {
+        "title": "BaBar: Dalitz plot analysis of D_s+ → K+ K− π+, Phys. Rev. D 83 (2011) 052001",
+        "url": "https://arxiv.org/abs/1011.4190"
+      },
+      {
+        "title": "LHCb: Observation of J/ψp resonances consistent with pentaquark states in Λb0 → J/ψ K− p decays, Phys. Rev. Lett. 115 (2015) 072001; Fig. 5 shown, CC BY 4.0",
+        "url": "https://arxiv.org/abs/1507.03414"
+      },
+      {
+        "title": "LHCb: Observation of a narrow pentaquark state, Pc(4312)+, and of two-peak structure of the Pc(4450)+, Phys. Rev. Lett. 122 (2019) 222001; Fig. 2 shown, CC BY 4.0",
+        "url": "https://arxiv.org/abs/1904.03947"
+      },
+      {
+        "title": "Particle Data Group 2026: Pcc̄(4312)+ listing (J^P unknown; likewise Pcc̄(4440)+ and Pcc̄(4457)+)",
+        "url": "https://pdg.lbl.gov/2026/listings/rpp2026-list-P-c-cbar-4312-plus.pdf"
+      },
+      {
+        "title": "LHCb: Measurement of CP violation in the phase space of B± → K± π+ π− and B± → K± K+ K− decays, Phys. Rev. Lett. 111 (2013) 101801",
+        "url": "https://arxiv.org/abs/1306.1246"
+      },
+      {
+        "title": "R. H. Dalitz: On the analysis of τ-meson data and the nature of the τ-meson, Phil. Mag. 44 (1953) 1068",
+        "url": "https://doi.org/10.1080/14786441008520365"
+      }
+    ],
+    "toggle": ["two", "two_parent", "star", "closed", "tri", "tri_pt", "flat", "flat_pt", "ds", "ds_limits", "ds_touch", "ds_flat", "ds_phi", "band", "s0", "s1", "s2", "i0", "i1", "lhcb15", "lhcb19"]
+  },
+  "parts": [
+    {
+      "id": "two_parent",
+      "role": "context",
+      "form": "solid",
+      "shape": "sphere",
+      "radius": 0.085,
+      "at": [-9, 1.3, 0],
+      "color": "paper",
+      "finish": "glow",
+      "look": "grains"
+    },
+    {
+      "id": "world",
+      "role": "principle",
+      "form": "gltf-builder",
+      "module": "world.mjs",
+      "toggles": ["two", "star", "closed", "tri", "tri_pt", "flat", "flat_pt", "ds", "ds_limits", "ds_touch", "ds_flat", "ds_phi", "band", "s0", "s1", "s2", "i0", "i1", "lhcb15", "lhcb19"],
+      "look": "grains"
+    }
+  ],
+  "presets": {
+    "two-or-three": {
+      "note": "a parent at rest: two daughters with momenta of one size, three with momenta that change from decay to decay",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [-7, 1.35, 0], "az": 0, "el": 6, "d": 7.6 },
+        "target": [-7, 1.35, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "Two daughters or three",
+        "body": "A particle at rest that decays into two others sends them apart back to back. Conservation of energy and momentum then fixes the size of their momenta: in the decay D_s+ → φ π+ each carries 711.6 MeV/c, every time. Only the direction changes.\n\nWith three daughters the masses no longer fix the momenta. In D_s+ → K+ K− π+ each decay shares the energy among the three in its own way. The arrows are eight computed decays, drawn to scale, each turned at random in space.",
+        "facts": [
+          { "label": "D_s+ mass (PDG 2026)", "value": "1968.35 MeV/c²" },
+          { "label": "Momentum in D_s+ → φ π+", "value": "711.6 MeV/c" },
+          { "label": "Arrows", "value": "to scale, computed" }
+        ],
+        "show": ["two", "two_parent", "star"],
+        "play": ["decays"],
+        "labels": [
+          { "anchor": "two", "text": "Two daughters" },
+          { "anchor": "star", "text": "Three daughters" },
+          { "anchor": "two_phi", "text": "Phi meson" },
+          { "anchor": "two_pi", "text": "Pion" },
+          { "anchor": "star_kp", "text": "K+" },
+          { "anchor": "star_km", "text": "K−" },
+          { "anchor": "star_pi", "text": "Pion" }
+        ]
+      }
+    },
+    "momenta-close": {
+      "note": "the same decays, the three momenta head to tail: a closed triangle",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [-2.2, 1.3, 0], "az": 0, "el": 5, "d": 4.6 },
+        "target": [-2.2, 1.3, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "Three momenta that add up to zero",
+        "body": "The parent was at rest, so the momenta of its three daughters add up to zero. Placed head to tail, the three arrows end where they began and close a triangle. A triangle lies in a plane, so the three daughters always fly apart in one plane.\n\nFrom decay to decay the triangle changes its shape. Its orientation in space carries no information when the parent has no spin, or when its spin is averaged over: then the triangle's shape is all that a decay can tell.",
+        "facts": [
+          { "label": "Momenta in the parent's rest frame", "value": "add up to zero" },
+          { "label": "Numbers that fix the triangle's shape", "value": "2" }
+        ],
+        "show": ["closed"],
+        "play": ["closing"],
+        "labels": [
+          { "anchor": "closed_kp", "text": "K+" },
+          { "anchor": "closed_km", "text": "K−" },
+          { "anchor": "closed_pi", "text": "Pion" }
+        ]
+      }
+    },
+    "one-point": {
+      "note": "a point moves on the plot and the triangle beside it changes shape",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.45, 1.3, 0], "az": 0, "el": 5, "d": 7.4 },
+        "target": [0.45, 1.3, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "Each decay is one point",
+        "body": "Two numbers fix the triangle. The usual choice is the squared masses of two pairs of daughters: here the K+ K− pair across and the K− π+ pair up, in GeV². The mass of a pair is the mass a single particle would need to decay into exactly those two.\n\nThe three squared pair masses always add up to the same number, 4.38 GeV², so the third follows from the other two. Each decay is one point of this plane, the Dalitz plot. As the point moves, the triangle beside it changes shape.",
+        "facts": [
+          { "label": "Across", "value": "K+ K− mass squared" },
+          { "label": "Up", "value": "K− π+ mass squared" },
+          { "label": "Sum of all three squares", "value": "4.38 GeV²/c⁴" }
+        ],
+        "show": ["tri", "tri_pt", "ds"],
+        "play": ["one_point"],
+        "labels": [
+          { "anchor": "tri_pt", "text": "One decay" },
+          { "anchor": "ds_x", "text": "K+ K− mass squared" },
+          { "anchor": "ds_y", "text": "K− and pion, mass squared" },
+          { "anchor": "tri_kp", "text": "K+" },
+          { "anchor": "tri_km", "text": "K−" },
+          { "anchor": "tri_pi", "text": "Pion" }
+        ]
+      }
+    },
+    "the-edge": {
+      "note": "the point runs round the edge; the three momenta lie on one line",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.45, 1.3, 0], "az": -6, "el": 6, "d": 7.4 },
+        "target": [0.45, 1.3, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "The edge follows from the masses",
+        "body": "Not every point is possible. For a given K+ K− mass, the K− π+ mass is smallest when the K− and the π+ move the same way, seen from the rest frame of the K+ K− pair, and largest when they move in opposite directions. The plot lies between, and outside it there are no decays.\n\nOn the edge the three momenta lie on one line: the triangle is flat. The edge here is computed from the masses with the formula in the Particle Data Group's review of kinematics.",
+        "facts": [
+          { "label": "Edge", "value": "computed, PDG eq. (49.23)" },
+          { "label": "On the edge", "value": "the three momenta on one line" },
+          { "label": "Area of the plot", "value": "2.36 GeV⁴/c⁸" }
+        ],
+        "show": ["flat", "flat_pt", "ds"],
+        "play": ["along_edge"],
+        "labels": [
+          { "anchor": "ds_edge", "text": "Edge" },
+          { "anchor": "flat_pt", "text": "A decay on the edge" },
+          { "anchor": "flat_kp", "text": "K+" },
+          { "anchor": "flat_km", "text": "K−" },
+          { "anchor": "flat_pi", "text": "Pion" },
+          { "anchor": "ds_x", "text": "K+ K− mass squared" },
+          { "anchor": "ds_y", "text": "K− and pion, mass squared" }
+        ]
+      }
+    },
+    "the-limits": {
+      "note": "the six lines of the pair masses' ranges, each touched once by the edge",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [1.85, 1.3, 0], "az": 0, "el": 4, "d": 4.5 },
+        "target": [1.85, 1.3, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "Six lines the edge touches once",
+        "body": "A pair can be no lighter than its two particles together, and no heavier than the parent less the third daughter. These six limits are the dashed lines, two for each pair; those of the K+ π+ pair run diagonally, because its squared mass is the sum rule's remainder.\n\nThe edge touches each line at one point. At the left one the K+ and the K− move together, with no motion relative to each other. At the right one the pion is at rest and the two kaons fly apart back to back.",
+        "facts": [
+          { "label": "K+ K− mass", "value": "987.4 to 1828.8 MeV/c²" },
+          { "label": "K− π+ mass", "value": "633.2 to 1474.7 MeV/c²" },
+          { "label": "Touching points", "value": "6, computed" }
+        ],
+        "show": ["ds", "ds_limits", "ds_touch"],
+        "labels": [
+          { "anchor": "ds_xlo", "text": "Kaons move together" },
+          { "anchor": "ds_xhi", "text": "Pion at rest" },
+          { "anchor": "ds_ylo", "text": "K− and pion move together" },
+          { "anchor": "ds_diag", "text": "K− at rest" },
+          { "anchor": "ds_x", "text": "K+ K− mass squared" },
+          { "anchor": "ds_y", "text": "K− and pion, mass squared" }
+        ]
+      }
+    },
+    "flat": {
+      "note": "3000 computed decays with a constant amplitude fill the plot evenly",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [1.85, 1.3, 0], "az": 8, "el": 6, "d": 4.6 },
+        "target": [1.85, 1.3, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "With nothing in between, the points spread evenly",
+        "body": "Quantum mechanics gives each possible decay a probability, set by the square of the decay's amplitude. If the amplitude is the same at every point, the decays fill the plot evenly: in these two variables the space of possible decays has the same density everywhere.\n\nSo any pattern in a measured plot comes from how the decay happens, not from the kinematics. The dots are 3000 computed decays with a constant amplitude, not data: random points, kept only inside the edge.",
+        "facts": [
+          { "label": "Density, constant amplitude", "value": "the same everywhere (PDG eq. 49.22)" },
+          { "label": "Computed decays", "value": "3000" }
+        ],
+        "show": ["ds", "ds_flat"],
+        "labels": [
+          { "anchor": "ds_flat", "text": "Computed decays" },
+          { "anchor": "ds_x", "text": "K+ K− mass squared" },
+          { "anchor": "ds_y", "text": "K− and pion, mass squared" }
+        ]
+      }
+    },
+    "a-band": {
+      "note": "D0 → K0S π+ π−: a short-lived particle in each pair, three bands",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [7.75, 1.55, 0], "az": 0, "el": 4, "d": 6.2 },
+        "target": [7.75, 1.55, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "A short-lived particle makes a band",
+        "body": "Often two of the daughters come from a particle that lives too briefly to be seen: the parent decays into it and the third daughter, and it decays into the pair. The pair's mass is then close to that particle's mass. A particle that decays has no exact mass, so its line becomes a band about as wide as its width.\n\nIn D0 → K0S π+ π− a particle in π+ π− gives a vertical band, in π− K0S a horizontal one, in π+ K0S a diagonal one. The three samples are computed, with an invented particle.",
+        "facts": [
+          { "label": "Invented particle, mass", "value": "800 MeV/c²" },
+          { "label": "Its width", "value": "50 MeV" },
+          { "label": "Computed decays", "value": "3 × 1000" },
+          { "label": "D0 mass (PDG 2026)", "value": "1864.84 MeV/c²" }
+        ],
+        "show": ["band"],
+        "labels": [
+          { "anchor": "band_12", "text": "Two pions" },
+          { "anchor": "band_23", "text": "Kaon and negative pion" },
+          { "anchor": "band_13", "text": "Kaon and positive pion" },
+          { "anchor": "band_x", "text": "Two pions, mass squared" },
+          { "anchor": "band_y", "text": "Kaon and negative pion, mass squared" }
+        ]
+      }
+    },
+    "spin": {
+      "note": "the same particle with spin 0, 1, 2; beside each plot the density along the band",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [15.25, 1.55, 0], "az": 0, "el": 3, "d": 10.6 },
+        "target": [15.25, 1.55, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "The spin shows along the band",
+        "body": "When the parent and the three daughters have no spin, the particle in between has no spin component along its direction of flight. It then decays into the pair with a pattern set by its spin J: the square of a Legendre polynomial of the decay angle θ in its own rest frame. Along the band, cos θ runs evenly from +1 at the bottom to −1 at the top.\n\nSpin 0 fills the band evenly. Spin 1 gives cos²θ and leaves the middle empty. The curves beside the plots are the formula; the dots are computed decays.",
+        "facts": [
+          { "label": "Spin 0", "value": "even" },
+          { "label": "Spin 1", "value": "cos²θ, empty middle" },
+          { "label": "Spin 2", "value": "(3cos²θ − 1)²/4" },
+          { "label": "Computed decays", "value": "1500 a plot" }
+        ],
+        "show": ["s0", "s1", "s2"],
+        "labels": [
+          { "anchor": "s0", "text": "Spin 0" },
+          { "anchor": "s1", "text": "Spin 1" },
+          { "anchor": "s2", "text": "Spin 2" },
+          { "anchor": "s1_profile", "text": "Density along the band" }
+        ]
+      }
+    },
+    "spin-two": {
+      "note": "spin 2: two zeros at cos θ = ±1/√3, a middle maximum of one quarter",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [18.75, 1.55, 0], "az": -10, "el": 4, "d": 5.4 },
+        "target": [18.75, 1.55, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "Spin 2: two empty places",
+        "body": "For spin 2 the density along the band is (3 cos²θ − 1)²/4. It falls to zero where cos θ = ±1/√3, two places along the band without decays, marked in red. Between them it rises again, to one quarter of its height at the ends.\n\nSo in this simple case the number of empty places along a band equals the spin: none, one, two. The rule holds for any mass and width of the particle in between, as long as the parent and the three daughters have no spin.",
+        "facts": [
+          { "label": "Zeros", "value": "cos θ = ±0.577" },
+          { "label": "Middle, against the ends", "value": "1/4" }
+        ],
+        "show": ["s2"],
+        "labels": [
+          { "anchor": "s2_zero_hi", "text": "No decays" },
+          { "anchor": "s2_zero_lo", "text": "No decays" },
+          { "anchor": "s2_mid", "text": "One quarter" },
+          { "anchor": "s2_end", "text": "Largest" },
+          { "anchor": "s2", "text": "Spin 2" }
+        ]
+      }
+    },
+    "phi": {
+      "note": "D_s+ → φ π+, φ → K+ K−: computed decays crowd at both ends of a thin band",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [1.15, 1.45, 0], "az": 8, "el": 4, "d": 3.6 },
+        "target": [1.15, 1.45, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "A real particle: the φ meson",
+        "body": "The φ(1020) has spin 1 and decays into K+ K−, so the decay D_s+ → φ π+ ends as K+ K− π+. With its measured mass and width, 1019.46 MeV/c² and 4.25 MeV, its band is a thin vertical line at 1.04 GeV².\n\nThe dots are 1500 decays computed through the φ alone. They crowd at both ends of the line and leave its middle, at a K− π+ mass squared of 1.67 GeV², nearly empty. A spectrum of K+ K− masses alone would show a narrow peak and nothing of the spin.",
+        "facts": [
+          { "label": "φ(1020) spin (PDG 2026)", "value": "1" },
+          { "label": "Mass, width (PDG 2026)", "value": "1019.46 MeV/c², 4.25 MeV" },
+          { "label": "D_s+ → K+K−π+ through φπ+ (BaBar 2011)", "value": "41.4 %" },
+          { "label": "Computed decays", "value": "1500" }
+        ],
+        "show": ["ds", "ds_phi"],
+        "labels": [
+          { "anchor": "phi_low", "text": "Many decays" },
+          { "anchor": "phi_high", "text": "Many decays" },
+          { "anchor": "phi_mid", "text": "Almost none" },
+          { "anchor": "ds_y", "text": "K− and pion, mass squared" }
+        ]
+      }
+    },
+    "interference": {
+      "note": "two crossing bands, in phase and in opposite phase",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [24.1, 1.55, 0], "az": 0, "el": 4, "d": 7.6 },
+        "target": [24.1, 1.55, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "Where bands cross, amplitudes add",
+        "body": "When the same three particles can be reached in two ways, quantum mechanics adds the amplitudes of the two ways, not their probabilities. Where two bands cross, the density is the square of the sum, and it depends on the phase between them.\n\nBoth plots are computed with the same two invented particles of spin 0 and equal strength, one in π+ π− and one in π− K0S. In phase, the crossing is four times as dense as one band alone. In opposite phase it is empty.",
+        "facts": [
+          { "label": "Crossing", "value": "0.64 and 1.00 GeV²" },
+          { "label": "In phase", "value": "4 × one band" },
+          { "label": "Opposite phase", "value": "0" }
+        ],
+        "show": ["i0", "i1"],
+        "labels": [
+          { "anchor": "i0_top", "text": "In phase" },
+          { "anchor": "i1_top", "text": "Opposite phase" },
+          { "anchor": "i0_cross", "text": "Crossing" },
+          { "anchor": "i1_cross", "text": "Crossing" }
+        ]
+      }
+    },
+    "lhcb-2015": {
+      "note": "LHCb's published Dalitz plot of Λb0 → J/ψ p K−, 2015",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [30.6, 1.45, 0], "az": 0, "el": 3, "d": 5.2 },
+        "target": [30.6, 1.45, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "LHCb, 2015: a band in J/ψ p",
+        "body": "This is a published plot: about 26,000 candidate decays Λb0 → J/ψ p K− recorded by LHCb. A vertical band near 2.3 GeV² is the Λ(1520), which decays into K− p. LHCb also saw a horizontal band near 19.5 GeV² in the J/ψ p mass squared.\n\nAn amplitude analysis needed two new states decaying into J/ψ p, with masses of 4380 and 4449.8 MeV/c², which LHCb called charmonium-pentaquark states. The preferred spins were 3/2 and 5/2, with opposite parity. Figure: LHCb, Phys. Rev. Lett. 115 (2015) 072001, CC BY 4.0.",
+        "facts": [
+          { "label": "Candidates", "value": "26,007 ± 166 (5.4 % background)" },
+          { "label": "Data", "value": "3 fb⁻¹ at 7 and 8 TeV" },
+          { "label": "New states", "value": "4380 and 4449.8 MeV/c²" },
+          { "label": "Preferred spins", "value": "3/2 and 5/2, opposite parity" }
+        ],
+        "show": ["lhcb15"],
+        "labels": [
+          { "anchor": "lhcb15", "text": "Published by LHCb, 2015" },
+          { "anchor": "lhcb15_lambda", "text": "Lambda(1520)" },
+          { "anchor": "lhcb15_band", "text": "Horizontal band" }
+        ]
+      }
+    },
+    "lhcb-2019": {
+      "note": "LHCb's published Dalitz plot of Λb0 → J/ψ p K−, 2019",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [35.3, 1.45, 0], "az": 0, "el": 3, "d": 5.4 },
+        "target": [35.3, 1.45, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "LHCb, 2019: three narrow states",
+        "body": "With nine times as many decays, 246,000, LHCb resolved narrow structures: a new Pc(4312)+ at 18.6 GeV², and the 4450 MeV state of 2015 split into Pc(4440)+ and Pc(4457)+, at 19.7 and 19.9 GeV².\n\nTheir spins were not determined. The proton and the J/ψ have spin, so the simple pattern of the spinless case does not apply, and reading spins needs a full amplitude analysis. The Particle Data Group lists the spins as unknown. Figure: LHCb, Phys. Rev. Lett. 122 (2019) 222001, CC BY 4.0.",
+        "facts": [
+          { "label": "Decays", "value": "246,000" },
+          { "label": "Pc(4312)+", "value": "4311.9 MeV/c², 7.3 σ" },
+          { "label": "Two peaks at 4440 and 4457 MeV/c²", "value": "5.4 σ" },
+          { "label": "Spins (PDG 2026)", "value": "unknown" }
+        ],
+        "show": ["lhcb19"],
+        "labels": [
+          { "anchor": "lhcb19", "text": "Published by LHCb, 2019" },
+          { "anchor": "lhcb19_lambda", "text": "Lambda states" },
+          { "anchor": "lhcb19_p4312", "text": "Pc(4312)+" },
+          { "anchor": "lhcb19_p4450", "text": "Pc(4440)+ and Pc(4457)+" }
+        ]
+      }
+    },
+    "uses": {
+      "note": "the computed plots in a row: bands, spin, crossings",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [15.4, 1.55, 0], "az": -24, "el": 8, "d": 17.5 },
+        "target": [15.4, 1.55, 0],
+        "fov": 34
+      },
+      "text": {
+        "title": "What the plot is for",
+        "body": "A Dalitz plot is the first look at a decay into three particles. Bands show short-lived particles and their masses, the filling of a band shows spin, and crossings show the phases between amplitudes. An amplitude analysis fits all of this at once, as LHCb did for the pentaquarks.\n\nComparing the plots of a particle and its antiparticle shows where they decay differently: in B± → K± π+ π− LHCb found larger asymmetries in parts of the plot than over the whole. Richard Dalitz introduced the plot in 1953.",
+        "facts": [
+          { "label": "Introduced", "value": "R. H. Dalitz, 1953" },
+          { "label": "Used for", "value": "masses, spins, phases" }
+        ],
+        "show": ["band", "s0", "s1", "s2", "i0", "i1"],
+        "labels": [
+          { "anchor": "band", "text": "Bands" },
+          { "anchor": "s1", "text": "Spin" },
+          { "anchor": "i0_top", "text": "Phases" }
+        ]
+      }
+    }
+  },
+  "budget": {
+    "parts": 1,
+    "motions": 0,
+    "triangles": 1,
+    "bytes": 1,
+    "nodes": 1,
+    "meshNodes": 1,
+    "instances": 1,
+    "textures": 2,
+    "trianglesPerStep": [1, 1],
+    "notes": "to be set from the first build"
+  },
+  "rng": "part",
+  "thin": { "ref": 300000, "power": 1 },
+  "defaultStep": 1,
+  "inputs": {}
+}

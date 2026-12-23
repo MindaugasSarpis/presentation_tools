@@ -1,0 +1,119 @@
+{
+ "note": "LHCb's published Dalitz plots of Λb0 → J/ψ p K−, taken from the arXiv source of each paper (CC BY 4.0), drawn once to PNG at 200 dpi by pdftoppm (poppler 26.11.0), cropped to the figure and made WebP by ImageMagick 7 (libwebp 1.3.2). The commands are in each entry; two runs gave the same bytes. Axes: pixel positions of two ticks of each axis in the WebP, measured on the frame's tick marks.",
+ "figures": [
+  {
+   "id": "lhcb15",
+   "file": "lhcb-2015-fig5.webp",
+   "sha256": "c8e443108e236f55d67ab16f1bc2c8071af273c52d997937b457e591c56fb3fd",
+   "pixels": [
+    1100,
+    785
+   ],
+   "source": {
+    "paper": "LHCb collaboration, Observation of J/ψp resonances consistent with pentaquark states in Λb0 → J/ψK−p decays, Phys. Rev. Lett. 115 (2015) 072001, arXiv:1507.03414v2, Fig. 5",
+    "file": "dlz.pdf of https://arxiv.org/e-print/1507.03414v2",
+    "file_sha256": "31c9a65c5d94618400a5cccc05f92b8b2b7ad4baff17233388bdaf4e799922a1",
+    "licence": "CC BY 4.0 (arXiv: \"© CERN on behalf of the LHCb collaboration, license CC-BY-4.0\"); the journal version is CC BY 3.0",
+    "caption": "Invariant mass squared of K−p versus J/ψp for candidates within ±15 MeV of the Λb0 mass."
+   },
+   "make": "pdftoppm -r 200 -png -singlefile dlz.pdf dlz && magick dlz.png -crop 1531x1092+705+76 +repage -resize 1100x -quality 88 -define webp:method=6 lhcb-2015-fig5.webp",
+   "axes": {
+    "x": {
+     "values": [
+      2,
+      6
+     ],
+     "pixels": [
+      199,
+      979.5
+     ]
+    },
+    "y": {
+     "values": [
+      16,
+      26
+     ],
+     "pixels": [
+      613.5,
+      76.5
+     ]
+    }
+   },
+   "places": {
+    "lambda": [
+     2.31,
+     23.0
+    ],
+    "band": [
+     4.6,
+     19.5
+    ]
+   },
+   "at": [
+    30.6,
+    1.45,
+    0
+   ],
+   "width_m": 3.8
+  },
+  {
+   "id": "lhcb19",
+   "file": "lhcb-2019-fig2.webp",
+   "sha256": "3c7e6965f2944834d4ca8f1e6e70329b89507f36eeb2440d7055d4685f72c240",
+   "pixels": [
+    1100,
+    836
+   ],
+   "source": {
+    "paper": "LHCb collaboration, Observation of a narrow pentaquark state, Pc(4312)+, and of two-peak structure of the Pc(4450)+, Phys. Rev. Lett. 122 (2019) 222001, arXiv:1904.03947v2, Fig. 2",
+    "file": "Dalitz_plot_pc.pdf of https://arxiv.org/e-print/1904.03947v2",
+    "file_sha256": "efc5cb0f3e2ea6d9763740107347e7d363484956ca44da4131a1a54e50ed5e3d",
+    "licence": "CC BY 4.0 (arXiv: \"© 2019 CERN for the benefit of the LHCb collaboration. CC-BY-4.0 licence.\"; APS: Creative Commons Attribution 4.0 International, SCOAP3)",
+    "caption": "Dalitz plot of Λb0 → J/ψpK− candidates. The data contain 6.4% of non-Λb0 backgrounds, which are distributed smoothly over the phase-space. The vertical bands correspond to the Λ* resonances. The horizontal bands correspond to the Pc(4312)+, Pc(4440)+, and Pc(4457)+ structures at m²J/ψp = 18.6, 19.7, and 19.9 GeV², respectively."
+   },
+   "make": "pdftoppm -r 200 -png -singlefile Dalitz_plot_pc.pdf Dalitz_plot_pc && magick Dalitz_plot_pc.png -crop 1593x1211+681+49 +repage -resize 1100x -quality 88 -define webp:method=6 lhcb-2019-fig2.webp",
+   "axes": {
+    "x": {
+     "values": [
+      2,
+      6.5
+     ],
+     "pixels": [
+      127.5,
+      899.5
+     ]
+    },
+    "y": {
+     "values": [
+      16,
+      26
+     ],
+     "pixels": [
+      712.5,
+      54
+     ]
+    }
+   },
+   "places": {
+    "lambda": [
+     2.31,
+     24.5
+    ],
+    "p4312": [
+     5.6,
+     18.6
+    ],
+    "p4450": [
+     5.6,
+     19.8
+    ]
+   },
+   "at": [
+    35.3,
+    1.45,
+    0
+   ],
+   "width_m": 3.8
+  }
+ ]
+}
