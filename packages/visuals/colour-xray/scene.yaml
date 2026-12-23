@@ -325,9 +325,14 @@ presets:
 budget:
   parts: 1
   motions: 0
-  triangles: 400000
-  bytes: 1500000
-  notes: "in progress"
+  triangles: 125874
+  bytes: 1084540
+  nodes: 314
+  meshNodes: 215
+  instances: 25
+  textures: 9
+  trianglesPerStep: [56, 52442]
+  notes: "The hand is three meshes (skin 13 000 triangles with per-vertex occlusion, 27 bones, the forearm's two), shared by its solid, glass and coloured versions; the nine computed pictures are PNG textures (153 KB). The atom's electrons are instances of one mesh (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, SwiftShader): 2–4 ms a frame on the diagram steps, 35–41 ms (median) on the three steps with the hand as glass over its bones."
 
 visual:
   kind: scienced

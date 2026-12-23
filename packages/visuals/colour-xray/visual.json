@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "c633d7a413c9daa6c4e246f1aca2d1f1d8d333e69abf1badbb0157af6e695e91",
+  "source": "5cf4cb4bb932228d3c4dda543f8d194206563c48c6d48d223a7611e572e4b003",
   "title": "Colour X-ray imaging: a Scienced explainer (13 steps), from an X-ray shadow to pixels that sort photons by energy, the K edge, material maps and the first 3D colour X-ray of a person, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The hand's skin is from Blender Studio's Human Base Meshes v1.4.1 (CC0); its bones are from NIH 3D 3DPX-016808, \"Upper Right Extremity_HUman Skeleton\" by My Segmenter (CC BY 4.0), fitted into the skin by bake/hand.py. Attenuation data: NIST Standard Reference Database 126 (a US Government work).",
   "credit": "Hand bones: \"Upper Right Extremity_HUman Skeleton\" by My Segmenter, NIH 3D 3DPX-016808, https://3d.nih.gov/entries/3DPX-016808, CC BY 4.0 (fitted and decimated)",
@@ -794,9 +794,17 @@
   "budget": {
     "parts": 1,
     "motions": 0,
-    "triangles": 400000,
-    "bytes": 1500000,
-    "notes": "in progress"
+    "triangles": 125874,
+    "bytes": 1084540,
+    "nodes": 314,
+    "meshNodes": 215,
+    "instances": 25,
+    "textures": 9,
+    "trianglesPerStep": [
+      56,
+      52442
+    ],
+    "notes": "The hand is three meshes (skin 13 000 triangles with per-vertex occlusion, 27 bones, the forearm's two), shared by its solid, glass and coloured versions; the nine computed pictures are PNG textures (153 KB). The atom's electrons are instances of one mesh (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, SwiftShader): 2–4 ms a frame on the diagram steps, 35–41 ms (median) on the three steps with the hand as glass over its bones."
   },
   "usedBy": []
 }

@@ -1,0 +1,105 @@
+{
+  "unit": "colour-xray",
+  "version": "1.0.0",
+  "at": "2026-12-23T04:07:30.848Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 125874 triangles (budget 400000), 1084540 bytes (budget 1500000), 314 nodes, 215 meshNodes, 25 instances, 9 textures, 13 steps, 29 toggles; the build is the pinned bytes",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 125874,
+          "bytes": 1084540,
+          "nodes": 314,
+          "meshNodes": 215,
+          "instances": 25,
+          "textures": 9,
+          "steps": 13,
+          "toggles": 29
+        },
+        "budget": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 400000,
+          "bytes": 1500000,
+          "notes": "in progress"
+        },
+        "pins": "same",
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "skipped",
+      "summary": "no golden (visuals shot colour-xray --gl d3d12, look, visuals golden colour-xray)"
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s), not run: glare",
+      "details": {
+        "findings": [
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
+          },
+          {
+            "rule": "glare",
+            "level": "skipped",
+            "message": "no golden frames in /home/mindaugas_wsl/claude_sessions/presentation_tools/.claude/worktrees/scienced-colour-xray/packages/visuals/colour-xray/golden: visuals shot and visuals golden first"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "golden skipped: no golden (visuals shot colour-xray --gl d3d12, look, visuals golden colour-xray)",
+      "lint rule glare not run: no golden frames in /home/mindaugas_wsl/claude_sessions/presentation_tools/.claude/worktrees/scienced-colour-xray/packages/visuals/colour-xray/golden: visuals shot and visuals golden first",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/colour-xray/CHANGELOG.md): this run judged them, not 0e5d9cd4a156"
+    ]
+  },
+  "git": {
+    "head": "0e5d9cd4a15600af4415e741b77d3ba0e7ed68a2",
+    "base": null,
+    "dirty": [
+      "packages/visuals/colour-xray/CHANGELOG.md"
+    ]
+  },
+  "render": true,
+  "file": "gate.json"
+}

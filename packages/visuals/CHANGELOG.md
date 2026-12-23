@@ -1,5 +1,9 @@
 # slidev-addon-visuals
 
+## Unreleased
+
+- `colour-xray` 1.0.0, new (kind `scienced`), not published: colour (spectral, photon-counting) X-ray imaging, 13 steps, from the core unit `spectral-xray`; a hand from Blender Studio's CC0 skin and NIH 3D 3DPX-016808's bones (CC BY 4.0); its X-ray pictures computed from that hand with NIST's attenuation data (`bake/xray.py`); `facts.md` with the source of each claim and a second reader's corrections. A preview for the owner; publishing is Home's.
+
 ## 0.13.0 (2026-12-22)
 
 Scienced explainers in dark mode, as isolated objects (the owner, 22 Dec 2026: isolated graphics, schematic, no full environment, dark mode; figures of people and hands modelled, not made of primitives).
