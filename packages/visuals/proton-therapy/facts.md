@@ -474,7 +474,7 @@ Sources, short names used below:
     quote: "PSPT did not improve dose-volume indices for lung but did for heart. No benefit was noted in RP or LF after PSPT."
 
 146. Randomised phase 3 trial, oropharyngeal cancer (21 US sites, 440 patients, IMPT vs IMRT, 70 Gy in 33 fractions): progression-free survival non-inferior; 5-year overall survival 90.9% vs 81.0%; less dysphagia, dry mouth and feeding-tube dependence with protons. The authors call IMPT "a new standard-of-care treatment option".
-    source: Frank et al. 2026, abstract, https://doi.org/10.1016/S0140-6736(25)01962-2
+    source: Frank et al. 2026, abstract, https://doi.org/10.1016/S0140-6736(25)01962-2 (PubMed 41391462)
     quote: "Overall survival rates after IMPT were 90·9% at 5 years versus 81·0% after IMRT (HR 0·58 [95% CI 0·34-0·99]; p=0·045)."
     quote: "Severe lymphopenia was more common in the IMRT group (89% vs 76%), as were dysphagia (49% vs 31%), xerostomia (45% vs 33%), and gastrostomy tube dependence (40·2% vs 26·8%; p=0·018)."
     quote: "IMPT showed non-inferiority to IMRT for progression-free survival, improvement in overall survival, similar disease control, and reduced high-grade toxicity relative to IMRT."
@@ -484,9 +484,14 @@ Sources, short names used below:
     note: one trial, one cancer site; the primary end point was progression-free survival ("The primary endpoint was progression-free survival"); the overall-survival gain (p = 0.045) is a secondary result. The page should not generalise it.
 
 
-146b. Randomised phase 3 trial, oropharyngeal cancer, UK (TORPEdO; 20 NHS hospitals, 205 patients, 2:1 IMPT vs IMRT, both with cisplatin, 70 Gy in 33 fractions): at 12 months the physical quality-of-life score was 78.3 with protons and 77.1 with X-rays (P = 0.56); feeding-tube dependence 2 % in both arms; 2-year local control and survival similar. The authors: where IMPT is not routine, IMRT remains the standard of care. Added after the second reader (23 Dec 2026).
-    source: TORPEdO, Lancet 407 (2026) 1259-1275, doi:10.1016/S0140-6736(26)00314-4; abstract via the Oxford NDPH publication page https://www.ndph.ox.ac.uk/publications/publication_modal/2394873 and ASCO Post (April 2026) https://ascopost.com/articles/2026/04-april/impt-vs-imrt-in-oropharyngeal-cancer/
-    quote (ASCO Post, from the abstract): "In health-care settings where IMPT is not used routinely for oropharyngeal squamous cell carcinoma, IMRT remains the standard of care."
+146b. Randomised phase 3 trial, oropharyngeal cancer, UK (TORPEdO; 20 NHS hospitals, 205 patients, 2:1 IMPT vs IMRT, both with cisplatin, 70 Gy in 33 fractions): at 12 months the physical quality-of-life score was 78.3 with protons and 77.1 with X-rays (p = 0.56); feeding-tube dependence 2 % in both arms; 2-year loco-regional control and survival similar. The authors: where IMPT is not routine, IMRT remains the standard of care. Added after the second reader (23 Dec 2026).
+    source: D. J. Thomson et al., "Proton beam therapy for oropharyngeal cancer (TORPEdO): a phase 3, randomised controlled trial", Lancet 407 (2026) 1259-1275, https://doi.org/10.1016/S0140-6736(26)00314-4 (PubMed 41875914); abstract read from Europe PMC's record of the DOI
+    quote: "We did a phase 3 trial (TORPEdO) in 20 UK National Health Service hospitals."
+    quote: "Between Feb 25, 2020, and June 13, 2023, we randomly assigned 205 patients"
+    quote: "At 12 months, gastrostomy-tube dependence occurred in two (2%) of 119 patients in the IMPT group and in one (2%) of 59 patients in the IMRT group"
+    quote: "Mean UW-QoL physical composite scores at 12 months were 78·3 in the IMPT group versus 77·1 in the IMRT group (difference 1·3 [97·5% CI -3·7 to 6·2]; p=0·56)."
+    quote: "IMPT and IMRT had similar late physical quality of life scores, gastrostomy-tube dependence, local control, and overall survival. In health-care settings where IMPT is not used routinely for oropharyngeal squamous cell carcinoma, IMRT remains the standard of care."
+    note: severe weight loss at 12 months was 18% with protons against 6% with X-rays (p = 0.079, not significant); the page does not mention it.
 147. Professional body: ASTRO's model policy on proton beam therapy (2014, updated 2017) splits indications into group 1 (coverage recommended) and group 2 (coverage only within a trial or registry); ASTRO considers protons reasonable where photons cannot spare the surrounding tissue adequately. (Secondary: astro.org refused automated access, 403; the newest version could not be checked.)
     source: Nogueira et al. 2022, introduction, https://pmc.ncbi.nlm.nih.gov/articles/PMC9047654/
     quote: "In 2014, the American Society of Radiation Oncology (ASTRO) categorized PBT clinical indications into group 1, for which health insurance coverage is recommended, and group 2, for which coverage is recommended only if additional clinical requirements are met. The ASTRO considers use of PBT reasonable in instances in which sparing the surrounding healthy tissue cannot be adequately achieved with photon-based radiotherapy and PBT use is of added clinical benefit to the patient. The guidelines were updated in 2017."

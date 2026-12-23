@@ -52,7 +52,7 @@ scienced:
     - { title: "S. H. Lin et al.: Randomized phase IIB trial of proton beam therapy versus IMRT for locally advanced esophageal cancer, J. Clin. Oncol. 38 (2020) 1569", url: "https://doi.org/10.1200/JCO.19.02503" }
     - { title: "Z. Liao et al.: Bayesian adaptive randomization trial of passive scattering proton therapy and IMRT for locally advanced non-small-cell lung cancer, J. Clin. Oncol. 36 (2018) 1813", url: "https://doi.org/10.1200/JCO.2017.74.0720" }
     - { title: "S. J. Frank et al.: Proton versus photon radiotherapy for patients with oropharyngeal cancer, a randomised phase 3 trial, Lancet 407 (2026) 174", url: "https://doi.org/10.1016/S0140-6736(25)01962-2" }
-    - { title: "Proton beam therapy for oropharyngeal cancer (TORPEdO): a phase 3, randomised controlled trial, Lancet 407 (2026) 1259", url: "https://doi.org/10.1016/S0140-6736(26)00314-4" }
+    - { title: "D. J. Thomson et al.: Proton beam therapy for oropharyngeal cancer (TORPEdO), a phase 3 randomised controlled trial, Lancet 407 (2026) 1259", url: "https://doi.org/10.1016/S0140-6736(26)00314-4" }
   toggle: [couch, body_solid, body_glass, xr_body, block, tum_up, tum_low, xr_lane, p_lane, p_energies, p_sobp, c_lane, up_streaks, low_streaks, c_streaks, graph_axes, g_tumour, g_xray, g_proton, g_energies, g_sobp, g_carbon, behind, slices, scan, timeline, sync]
 
 parts:
@@ -227,12 +227,12 @@ presets:
     text:
       title: "Two plans for the same slice"
       body: |-
-        A real treatment uses several beams. These two slices across the chest are sketches made for this explainer, not real plans. On the left, seven X-ray beams cross at the tumour. It gets the full dose, and much of the chest gets a lower one.
+        A real treatment uses several beams. Both slices across the chest are drawings made for this explainer, not computed treatment plans. In the upper one, seven X-ray beams cross at the tumour. It gets the full dose, and much of the chest gets a lower one.
 
-        On the right, two proton beams each stop at the far edge of the tumour, and the tissue beyond them gets almost none. Because each beam stops, fewer directions are needed. In planning studies, the total energy left in the body was about half of that with modern X-ray plans.
+        In the lower one, two proton beams each stop at the far edge of the tumour, and the tissue beyond them gets almost none. Because each beam stops, fewer directions are needed. In planning studies, the total energy left in the body was about half of that with modern X-ray plans.
       facts:
-        - { label: "X-ray sketch", value: "7 beams" }
-        - { label: "Proton sketch", value: "2 beams" }
+        - { label: "X-ray drawing", value: "7 beams" }
+        - { label: "Proton drawing", value: "2 beams" }
         - { label: "Total energy in the body", value: "≈ half, against modern X-ray plans" }
       show: [slices]
       labels:
@@ -330,7 +330,9 @@ presets:
       body: |-
         Protons are not better for everyone. They help most with deep tumours next to sensitive organs, and in children, whose long lives leave time for late effects such as a second cancer.
 
-        Randomised trials give mixed results. In oesophageal cancer, a trial of about 100 patients found fewer side effects and the same survival with protons. In lung cancer, an older proton technique showed no benefit. In throat cancer, two trials reported in 2026: a US one found the cancer controlled as well, with fewer side effects; a UK one, the same quality of life a year on. Protons cost more, centres are fewer, and tumours that move with breathing are harder to treat.
+        Randomised trials are mixed. One oesophageal trial of about 100 patients found fewer side effects and the same survival. A lung trial of an older technique found no benefit. Two 2026 throat-cancer trials found the cancer controlled as well: a US one with fewer side effects, a UK one with equal quality of life. Protons cost more and tumours that move with breathing are harder to treat.
+
+        This page explains the physics; which treatment suits a patient is for them and their doctors.
       facts:
         - { label: "Proton centres (PTCOG, 2024)", value: "120" }
         - { label: "Carbon-ion centres", value: "14" }
@@ -363,7 +365,7 @@ visual:
       blender: "none here: lib/body.mesh and lib/body-cut.mesh are pet-scanner's, the same bytes (sha256 e94121e772861f525c042f235b2a5c36db345f97b6ff12a95873fa6249a52469 and 5e60a1433fa09ee1c0bee9ffe9982160d50cb8931e6a5c6eadd763ebbe8bb087, baked by pet-scanner/bake/body.py)"
   build:
     outputs:
-      proton-therapy-1.0.0.explainer.json: { sha256: "d65c8e7b36875d363fcf01c567f7040592f839e6fe3a08d60bc6da25547b4d85", size: 27738 }
+      proton-therapy-1.0.0.explainer.json: { sha256: "fd485e91b1f0aac16f150749f7c72fe53d44d21e4460d3304bebae68f35547e0", size: 27792 }
       proton-therapy-1.0.0.glb: { sha256: "a22318f51731a5c09ba40c95bc8f06fe1d49752c2f86495225c9272fde7fc72c", size: 1085280 }
       proton-therapy-1.0.0.stats.json: { sha256: "e09ce10247f8182f8cbe9dc4f0a9599468bfa39cf7444337d7b7fdb419c8c21b", size: 1526 }
   scienced:

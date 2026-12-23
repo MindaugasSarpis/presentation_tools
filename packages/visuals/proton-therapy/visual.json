@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "c37bf97ff1a82cda888c1fb37a80270ccfefaad49031b1409ee306a3e8cacde0",
+  "source": "5bf1b221012cd0f5a8ceb1a8c3a875c394a378b0aeb8b32eacaa8154887f78b8",
   "title": "Where X-rays and protons leave their dose: a Scienced explainer (14 steps) made from the bragg-peak core, with the patient of pet-scanner, two sketched plans, pencil-beam scanning, the history and CERN's part, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The block, its curves and the particles' motion are the owner's World of Particles scene bragg-peak (packages/visuals/bragg-peak 1.1.0). The patient is from Blender Studio's Human Base Meshes v1.4.1 (CC0), as pet-scanner 1.1.0's bake/body.py made it. The facts are from the pages in the manifest's sources (facts.md quotes them).",
   "credit": "None needed: an original model; the patient's base mesh is CC0",
@@ -31,8 +31,8 @@
   "build": {
     "outputs": {
       "proton-therapy-1.0.0.explainer.json": {
-        "sha256": "d65c8e7b36875d363fcf01c567f7040592f839e6fe3a08d60bc6da25547b4d85",
-        "size": 27738
+        "sha256": "fd485e91b1f0aac16f150749f7c72fe53d44d21e4460d3304bebae68f35547e0",
+        "size": 27792
       },
       "proton-therapy-1.0.0.glb": {
         "sha256": "a22318f51731a5c09ba40c95bc8f06fe1d49752c2f86495225c9272fde7fc72c",
@@ -606,14 +606,14 @@
       },
       "text": {
         "title": "Two plans for the same slice",
-        "body": "A real treatment uses several beams. These two slices across the chest are sketches made for this explainer, not real plans. On the left, seven X-ray beams cross at the tumour. It gets the full dose, and much of the chest gets a lower one.\n\nOn the right, two proton beams each stop at the far edge of the tumour, and the tissue beyond them gets almost none. Because each beam stops, fewer directions are needed. In planning studies, the total energy left in the body was about half of that with modern X-ray plans.",
+        "body": "A real treatment uses several beams. Both slices across the chest are drawings made for this explainer, not computed treatment plans. In the upper one, seven X-ray beams cross at the tumour. It gets the full dose, and much of the chest gets a lower one.\n\nIn the lower one, two proton beams each stop at the far edge of the tumour, and the tissue beyond them gets almost none. Because each beam stops, fewer directions are needed. In planning studies, the total energy left in the body was about half of that with modern X-ray plans.",
         "facts": [
           {
-            "label": "X-ray sketch",
+            "label": "X-ray drawing",
             "value": "7 beams"
           },
           {
-            "label": "Proton sketch",
+            "label": "Proton drawing",
             "value": "2 beams"
           },
           {
@@ -947,7 +947,7 @@
       },
       "text": {
         "title": "What the choice depends on",
-        "body": "Protons are not better for everyone. They help most with deep tumours next to sensitive organs, and in children, whose long lives leave time for late effects such as a second cancer.\n\nRandomised trials give mixed results. In oesophageal cancer, a trial of about 100 patients found fewer side effects and the same survival with protons. In lung cancer, an older proton technique showed no benefit. In throat cancer, two trials reported in 2026: a US one found the cancer controlled as well, with fewer side effects; a UK one, the same quality of life a year on. Protons cost more, centres are fewer, and tumours that move with breathing are harder to treat.",
+        "body": "Protons are not better for everyone. They help most with deep tumours next to sensitive organs, and in children, whose long lives leave time for late effects such as a second cancer.\n\nRandomised trials are mixed. One oesophageal trial of about 100 patients found fewer side effects and the same survival. A lung trial of an older technique found no benefit. Two 2026 throat-cancer trials found the cancer controlled as well: a US one with fewer side effects, a UK one with equal quality of life. Protons cost more and tumours that move with breathing are harder to treat.\n\nThis page explains the physics; which treatment suits a patient is for them and their doctors.",
         "facts": [
           {
             "label": "Proton centres (PTCOG, 2024)",

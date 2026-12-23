@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "c37bf97ff1a82cda888c1fb37a80270ccfefaad49031b1409ee306a3e8cacde0",
+  "source": "5bf1b221012cd0f5a8ceb1a8c3a875c394a378b0aeb8b32eacaa8154887f78b8",
   "id": "proton-therapy",
   "version": "1.0.0",
   "title": "Where X-rays and protons leave their dose: a Scienced explainer (14 steps) made from the bragg-peak core, with the patient of pet-scanner, two sketched plans, pencil-beam scanning, the history and CERN's part, in one glb",
@@ -96,7 +96,7 @@
         "url": "https://doi.org/10.1016/S0140-6736(25)01962-2"
       },
       {
-        "title": "Proton beam therapy for oropharyngeal cancer (TORPEdO): a phase 3, randomised controlled trial, Lancet 407 (2026) 1259",
+        "title": "D. J. Thomson et al.: Proton beam therapy for oropharyngeal cancer (TORPEdO), a phase 3 randomised controlled trial, Lancet 407 (2026) 1259",
         "url": "https://doi.org/10.1016/S0140-6736(26)00314-4"
       }
     ],
@@ -351,10 +351,10 @@
       },
       "text": {
         "title": "Two plans for the same slice",
-        "body": "A real treatment uses several beams. These two slices across the chest are sketches made for this explainer, not real plans. On the left, seven X-ray beams cross at the tumour. It gets the full dose, and much of the chest gets a lower one.\n\nOn the right, two proton beams each stop at the far edge of the tumour, and the tissue beyond them gets almost none. Because each beam stops, fewer directions are needed. In planning studies, the total energy left in the body was about half of that with modern X-ray plans.",
+        "body": "A real treatment uses several beams. Both slices across the chest are drawings made for this explainer, not computed treatment plans. In the upper one, seven X-ray beams cross at the tumour. It gets the full dose, and much of the chest gets a lower one.\n\nIn the lower one, two proton beams each stop at the far edge of the tumour, and the tissue beyond them gets almost none. Because each beam stops, fewer directions are needed. In planning studies, the total energy left in the body was about half of that with modern X-ray plans.",
         "facts": [
-          { "label": "X-ray sketch", "value": "7 beams" },
-          { "label": "Proton sketch", "value": "2 beams" },
+          { "label": "X-ray drawing", "value": "7 beams" },
+          { "label": "Proton drawing", "value": "2 beams" },
           { "label": "Total energy in the body", "value": "≈ half, against modern X-ray plans" }
         ],
         "show": ["slices"],
@@ -481,7 +481,7 @@
       },
       "text": {
         "title": "What the choice depends on",
-        "body": "Protons are not better for everyone. They help most with deep tumours next to sensitive organs, and in children, whose long lives leave time for late effects such as a second cancer.\n\nRandomised trials give mixed results. In oesophageal cancer, a trial of about 100 patients found fewer side effects and the same survival with protons. In lung cancer, an older proton technique showed no benefit. In throat cancer, two trials reported in 2026: a US one found the cancer controlled as well, with fewer side effects; a UK one, the same quality of life a year on. Protons cost more, centres are fewer, and tumours that move with breathing are harder to treat.",
+        "body": "Protons are not better for everyone. They help most with deep tumours next to sensitive organs, and in children, whose long lives leave time for late effects such as a second cancer.\n\nRandomised trials are mixed. One oesophageal trial of about 100 patients found fewer side effects and the same survival. A lung trial of an older technique found no benefit. Two 2026 throat-cancer trials found the cancer controlled as well: a US one with fewer side effects, a UK one with equal quality of life. Protons cost more and tumours that move with breathing are harder to treat.\n\nThis page explains the physics; which treatment suits a patient is for them and their doctors.",
         "facts": [
           { "label": "Proton centres (PTCOG, 2024)", "value": "120" },
           { "label": "Carbon-ion centres", "value": "14" },
