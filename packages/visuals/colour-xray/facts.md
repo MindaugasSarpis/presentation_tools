@@ -291,7 +291,7 @@ more.
   landmarks, roughly where they run, with diameters of the model's choosing (2.4 mm at the wrist down to 1.0 mm in
   the fingers). The text says the arteries are filled "here".
 - Bone as one material: half cortical bone (ICRU-44, 1.92 g/cm3) and half soft tissue (the marrow) by volume.
-- Counting: 6000 photons above 20 keV a pixel of the open beam; pixels of 1 mm; a parallel beam straight down.
+- Counting: 40000 photons above 20 keV a pixel of the open beam; pixels of 1 mm; a parallel beam straight down. The soft-tissue and bone maps are kept where their sum, averaged over 5 × 5 pixels, exceeds 3 mm (inside the hand); the iodine map is averaged over 3 × 3 pixels and shown from 0.7 mm of iodine blood up.
 - The colours: bone white, soft tissue red, iodine yellow, in the pictures and in the 3D hand; the text says they are
   chosen (step chosen-colours). Bone white and soft tissue red are also the colours of the published MARS wrist
   picture (D1a, CERN's caption), which the model does not copy.
@@ -313,3 +313,17 @@ more.
 5. The material maps: in each pixel, the lengths of soft tissue, bone and iodine-blood that best explain the four
    counts (Poisson weights, Gauss-Newton, 12 iterations from zero), with the spectrum known.
 6. The colour picture: each map scaled to its own range and given its colour.
+
+## Second reader (23 Dec 2026): corrections made to the text
+
+A second reader who had not written the text checked every claim against the sources. Changed after that review:
+
+- MARS began on Medipix2, not Medipix3: "We developed a desktop spectral CT, dubbed MARS, based around the Medipix2 photon-counting energy-discriminating detector" (N. G. Anderson et al., Spectroscopic (multi-energy) CT distinguishes iodine and barium contrast material in mice, Eur. Radiol. 20 (2010) 2126, https://pubmed.ncbi.nlm.nih.gov/20309554/). Step first-person: "first Medipix2, later Medipix3".
+- The curves are NIST's μ/ρ, attenuation (absorption and scattering), not absorption alone; iodine's ×5.5 is in μ/ρ (its μen/ρ jumps ×2.1). Steps materials-differ and the-edge and the chart's axis say attenuation.
+- First human scan: the primary release is dated 9 July 2018 and says the first person "has been scanned", not the day (University of Otago and University of Canterbury, https://www.eurekalert.org/news-releases/858363). The text says the University of Canterbury announced it in July 2018. The kt.cern page carries no date, so its source line has none.
+- The sensor: CdTe is confirmed for the cleared scanner (K252249: "Photon counting detector with CdTe sensor and Medipix 3RX readout") and the trial scanner; MARS's preclinical scanners mostly use CZT. The facts now say "MARS's cleared scanner"; the 2018 chip is given as Medipix3 only (the 2018 sources do not name the sensor).
+- The clearance covers CT images, multiplanar views and 3D rendering of the upper extremities of adults; it does not list colour material maps. Step today says so.
+- Three materials: Flohr and Schmidt 2023 say a third basis material "only works if this third material has a K-edge in the relevant CT energy range"; clinical dual-energy CT separates three materials by adding a constraint such as volume conservation (Liu et al., Med. Phys. 36 (2009) 1602). The text says "without an extra assumption". The K-edge decomposition with several bins is E. Roessl and R. Proksa, Phys. Med. Biol. 52 (2007) 4679, added beside Alvarez and Macovski.
+- Bins of the trial: "quasi-monochromatic projections in 5 energy bins: i.e., 7−40 keV, 40−50 keV, 50−60 keV, 60−70 keV, and 70 keV above", MARS Extremity 5X120, CdTe-Medipix3RX (M. Li, C. Niu et al., arXiv:2403.12331, 19 March 2024; IEEE Trans. Med. Imaging 45 (2026) 1193). The trial runs since 2019; the fact names it "MARS's Christchurch trial".
+- The lowest threshold: the Medipix3RX noise floor is a few keV and MARS sets its lowest threshold at about 7 keV (PLoS One 2024, https://pmc.ncbi.nlm.nih.gov/articles/PMC11398698/). The text no longer gives 20 keV as the noise cut; this model's 20 keV is its own choice.
+- Smaller wording: gadolinium is a contrast agent used mostly in MRI; the amounts are worked out from the counts, not measured directly; the chip sorts photons by energy against thresholds rather than measuring it; pulse height is proportional to the energy left in the pixel; calcium is no longer called a light element; the iodine map is noisy because its signal is small beside the counting noise.
