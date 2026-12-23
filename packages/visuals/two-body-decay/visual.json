@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "1b0d893ca92ffff1d58920aa2acd9a085bbe7585ff40a87df4c08fe231ac6619",
+  "source": "7ca05b6c4760d5c229e4a624838f7890496f57f3e4e62bbd9e93bca616389dc3",
   "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The masses are the Particle Data Group's (2026); the facts are from the pages in the manifest's sources (facts.md quotes them).",
   "credit": "None needed: an original model",
@@ -31,8 +31,8 @@
   "build": {
     "outputs": {
       "two-body-decay-1.0.0.explainer.json": {
-        "sha256": "e2ee59a1f28e742e8fa3643a4dc8aafe226ff9e88b4cfc1cb0b9166dbb5ee0a3",
-        "size": 23406
+        "sha256": "a36a990fec45c977a9a1e91f4a72664b0f2f22a4cd523e94e14a002ec1a1de0d",
+        "size": 24144
       },
       "two-body-decay-1.0.0.glb": {
         "sha256": "02c1e47d3414bfec872797f69d7db6193b4736398a3f11ac63a84563277898ea",
@@ -74,19 +74,19 @@
       },
       "text": {
         "title": "Two carts pushed apart",
-        "body": "Two carts stand still on a rail with a squeezed spring between them. Momentum is mass times velocity, and theirs adds up to zero. When the spring is let go, they roll apart.\n\nWith no outside push along the rail, the total momentum stays zero. So the two momenta after are equal in size and opposite in direction. The 1 kg cart leaves at 0.6 m/s and the 2 kg cart at 0.3 m/s: the lighter cart is faster. These masses and speeds are an example. A particle that falls into two follows the same rule.",
+        "body": "Two carts stand still on a rail with a squeezed spring between them. Momentum is mass times velocity, and theirs adds up to zero. When the spring is let go, they roll apart.\n\nWith no outside push along the rail, the total momentum stays zero. So the two momenta after are equal in size and opposite in direction. The 1 kg cart leaves at 0.6 m/s and the 2 kg cart at 0.3 m/s: the lighter cart is faster. These masses and speeds are an example. A particle that decays into two follows the same rule.",
         "facts": [
           {
             "label": "Total momentum before",
             "value": "0"
           },
           {
-            "label": "1 kg cart after",
-            "value": "0.6 kg·m/s to the left"
+            "label": "Lighter cart, after",
+            "value": "1 kg × 0.6 m/s = 0.6 kg·m/s, to the left"
           },
           {
-            "label": "2 kg cart after",
-            "value": "0.6 kg·m/s to the right"
+            "label": "Heavier cart, after",
+            "value": "2 kg × 0.3 m/s = 0.6 kg·m/s, to the right"
           }
         ],
         "show": [
@@ -99,25 +99,25 @@
         "labels": [
           {
             "anchor": "cart_a",
-            "text": "1 kg"
+            "text": "Lighter cart"
           },
           {
             "anchor": "cart_b",
-            "text": "2 kg"
+            "text": "Heavier cart"
           },
           {
             "anchor": "cart_a_p",
-            "text": "0.6 kg·m/s"
+            "text": "Momentum to the left"
           },
           {
             "anchor": "cart_b_p",
-            "text": "0.6 kg·m/s"
+            "text": "Equal momentum to the right"
           }
         ]
       }
     },
     "b-decay": {
-      "note": "a B0 at rest falls into a kaon and a pion",
+      "note": "a B0 at rest decays into a kaon and a pion",
       "camera": {
         "position": {
           "recipe": "orbit",
@@ -139,19 +139,19 @@
         "parent": "fly"
       },
       "text": {
-        "title": "A B0 meson falls into two",
+        "title": "A B0 meson decays into two",
         "body": "A B0 meson is a particle made of a down quark and a bottom antiquark. It lives for about 1.5 trillionths of a second and then decays. One of the ways it decays is into a kaon, K+, and a pion, π−.\n\nHere the B0 is at rest. Like the carts, it has no momentum before the decay, so the kaon and the pion fly apart back to back, along one line in opposite directions. The spheres mark the particles; their sizes are not to scale.",
         "facts": [
           {
             "label": "B0 mass",
-            "value": "5279.72 MeV/c²"
+            "value": "5279.72 MeV/c² (PDG fit)"
           },
           {
-            "label": "K+ mass",
+            "label": "Kaon mass",
             "value": "493.677 MeV/c²"
           },
           {
-            "label": "π− mass",
+            "label": "Pion mass",
             "value": "139.570 MeV/c²"
           },
           {
@@ -172,11 +172,11 @@
           },
           {
             "anchor": "fly_a",
-            "text": "K+"
+            "text": "Kaon"
           },
           {
             "anchor": "fly_b",
-            "text": "π−"
+            "text": "Pion"
           }
         ]
       }
@@ -205,7 +205,7 @@
       },
       "text": {
         "title": "Equal and opposite momenta",
-        "body": "Momentum is conserved in a decay, as it is for the carts. The B0 at rest has none, so the momenta of the kaon and the pion must add up to zero: equal in size, opposite in direction. The arrows show them, drawn to scale. Each is 2614.9 MeV/c, a unit of momentum particle physicists use: an energy divided by the speed of light.\n\nThe kaon is 3.5 times heavier than the pion. With the same momentum, it is the slower of the two.",
+        "body": "Momentum is conserved in a decay, as it is for the carts. The B0 at rest has none, so the momenta of the kaon and the pion must add up to zero: equal in size, opposite in direction. The arrows show them, drawn to scale; the bar is 1 GeV/c. Each is 2614.9 MeV/c, a unit of momentum particle physicists use: an energy divided by the speed of light.\n\nThe kaon is 3.5 times heavier than the pion. With the same momentum, it is the slower of the two.",
         "facts": [
           {
             "label": "Kaon momentum",
@@ -230,11 +230,11 @@
         "labels": [
           {
             "anchor": "rest_k",
-            "text": "K+: 2614.9 MeV/c"
+            "text": "Kaon"
           },
           {
             "anchor": "rest_pi",
-            "text": "π−: 2614.9 MeV/c"
+            "text": "Pion"
           },
           {
             "anchor": "rest_b0",
@@ -242,7 +242,7 @@
           },
           {
             "anchor": "rest_scale",
-            "text": "1 GeV/c"
+            "text": "Scale bar"
           }
         ]
       }
@@ -271,7 +271,7 @@
       },
       "text": {
         "title": "Same momentum, different energies",
-        "body": "The B0's energy at rest is its mass energy, Mc² = 5279.7 MeV, and the two daughters share it. A particle's energy obeys E² = (pc)² + (mc²)²: in a right triangle with sides pc and mc², the energy is the long side.\n\nBoth daughters have the same pc, so the heavier kaon gets more energy: 2661.1 MeV, against 2618.6 MeV for the pion. The two add up to 5279.7 MeV. The triangles and the bars are drawn to scale.",
+        "body": "The B0's energy at rest is its mass energy, Mc² = 5279.7 MeV, and the two daughters share it. A particle's energy obeys E² = (pc)² + (mc²)²: in a right triangle with sides pc and mc², the energy is the long side. For the kaon, mc² = 493.7 MeV.\n\nBoth daughters have the same pc, so the heavier kaon gets more energy: 2661.1 MeV, against 2618.6 MeV for the pion. The two add up to 5279.7 MeV. The triangles and the bars are drawn to scale.",
         "facts": [
           {
             "label": "B0 mass energy",
@@ -296,27 +296,27 @@
         "labels": [
           {
             "anchor": "energy_EK",
-            "text": "E = 2661.1 MeV"
+            "text": "Kaon energy"
           },
           {
             "anchor": "energy_mK",
-            "text": "mc² = 493.7 MeV"
+            "text": "Kaon mass energy"
           },
           {
             "anchor": "energy_Epi",
-            "text": "E = 2618.6 MeV"
+            "text": "Pion energy"
           },
           {
             "anchor": "energy_M",
-            "text": "Mc² = 5279.7 MeV"
+            "text": "B0 mass energy"
           },
           {
             "anchor": "energy_sumK",
-            "text": "Kaon"
+            "text": "Kaon's share"
           },
           {
             "anchor": "energy_sumpi",
-            "text": "Pion"
+            "text": "Pion's share"
           }
         ]
       }
@@ -345,19 +345,19 @@
       },
       "text": {
         "title": "The masses fix the momentum",
-        "body": "Conservation of energy and of momentum together leave one possible value for the daughters' momentum, p*. It depends only on the three masses. In units where c = 1, p* = √([M² − (m₁ + m₂)²][M² − (m₁ − m₂)²]) / 2M.\n\nA heavy parent with light daughters gives a large p*. When the daughters together weigh almost as much as the parent, little energy is left for motion: a D*+ falls into a D0 and a pion with only 39.4 MeV/c. If M were below m₁ + m₂, the decay could not happen. The arrows have the scale of the last two steps.",
+        "body": "Conservation of energy and of momentum together leave one possible value for the daughters' momentum, p*. It depends only on the three masses. In units where c = 1, p* = √([M² − (m₁ + m₂)²][M² − (m₁ − m₂)²]) / 2M.\n\nA heavy parent with light daughters gives a large p*. When the daughters together weigh almost as much as the parent, little energy is left for motion: a D*+ decays into a D0 and a pion with only 39.4 MeV/c. If M were below m₁ + m₂, the decay could not happen. The arrows have the scale of the last two steps.",
         "facts": [
           {
-            "label": "B0 → K+ π−",
-            "value": "p* = 2614.9 MeV/c"
+            "label": "B0 to kaon and pion",
+            "value": "B0 → K+ π−: p* = 2614.9 MeV/c"
           },
           {
-            "label": "B0 → J/ψ K0",
-            "value": "p* = 1683.0 MeV/c"
+            "label": "B0 to charmonium and kaon",
+            "value": "B0 → J/ψ K0: p* = 1683.0 MeV/c"
           },
           {
-            "label": "D*+ → D0 π+",
-            "value": "p* = 39.4 MeV/c"
+            "label": "D*+ to D0 and pion",
+            "value": "D*+ → D0 π+: p* = 39.4 MeV/c"
           },
           {
             "label": "D*+ energy left for motion",
@@ -370,19 +370,19 @@
         "labels": [
           {
             "anchor": "cmp_bkpi",
-            "text": "B0 → K+ π−: 2614.9 MeV/c"
+            "text": "B0 to kaon and pion"
           },
           {
             "anchor": "cmp_bjk",
-            "text": "B0 → J/ψ K0: 1683.0 MeV/c"
+            "text": "B0 to charmonium and kaon"
           },
           {
             "anchor": "cmp_dstar",
-            "text": "D*+ → D0 π+: 39.4 MeV/c"
+            "text": "D*+ to D0 and pion"
           },
           {
             "anchor": "compare_scale",
-            "text": "1 GeV/c"
+            "text": "Scale bar"
           }
         ]
       }
@@ -469,7 +469,7 @@
       },
       "text": {
         "title": "A moving B0",
-        "body": "In a collider experiment a B0 is rarely at rest. LHCb's review gives an average B momentum of around 100 GeV/c. Take a B0 with 100 GeV/c whose kaon left at 50° to its flight, as seen by the B0.\n\nIn the laboratory, the Lorentz boost throws both daughters forward. The kaon carries 82.3 GeV/c and the pion 17.8 GeV/c, and the two open by only 7.8°. Their momenta still add up to the B0's: the faint copy of the pion's arrow shows the sum. Arrows to scale.",
+        "body": "In a collider experiment a B0 is rarely at rest. LHCb's review gives an expected average B-meson momentum of around 100 GeV/c. Take a B0 with 100 GeV/c whose kaon left at 50° to its flight, as seen by the B0.\n\nIn the laboratory, the Lorentz boost throws both daughters forward. The kaon carries 82.3 GeV/c and the pion 17.8 GeV/c, and the two open by only 7.8°. Their momenta still add up to the B0's: the faint copy of the pion's arrow shows the sum. Arrows to scale; the bar is 10 GeV/c.",
         "facts": [
           {
             "label": "B0 momentum, this example",
@@ -494,19 +494,19 @@
         "labels": [
           {
             "anchor": "lab_b0",
-            "text": "B0: 100 GeV/c"
+            "text": "B0"
           },
           {
             "anchor": "lab_k",
-            "text": "K+: 82.3 GeV/c"
+            "text": "Kaon"
           },
           {
             "anchor": "lab_pi",
-            "text": "π−: 17.8 GeV/c"
+            "text": "Pion"
           },
           {
             "anchor": "lab_scale",
-            "text": "10 GeV/c"
+            "text": "Scale bar"
           }
         ]
       }
@@ -538,20 +538,20 @@
         "body": "The B0 is neutral and leaves no track. A moving particle's clock runs slow, so at 100 GeV/c the B0 flies on average βγcτ = 18.9 × 0.453 mm = 8.6 mm before it decays. The one drawn decays at that distance.\n\nSilicon planes near the collision record the two charged tracks. Traced back, the kaon and the pion meet at a point 8.6 mm from where the protons collided, while the other tracks start at the collision point. The planes here only hint at a detector; their places are this model's. Lengths are to scale.",
         "facts": [
           {
-            "label": "B0 mean life τ",
-            "value": "1.512 ps"
+            "label": "B0 mean life",
+            "value": "τ = 1.512 ps"
           },
           {
-            "label": "cτ",
-            "value": "0.453 mm"
+            "label": "Mean life times c",
+            "value": "cτ = 0.453 mm"
           },
           {
-            "label": "βγ at 100 GeV/c",
-            "value": "18.9"
+            "label": "Boost factor beta gamma",
+            "value": "βγ = 18.9 at 100 GeV/c"
           },
           {
             "label": "Mean flight distance",
-            "value": "8.6 mm"
+            "value": "βγcτ = 8.6 mm"
           }
         ],
         "show": [
@@ -567,7 +567,7 @@
           },
           {
             "anchor": "det_flight",
-            "text": "B0, unseen: 8.6 mm"
+            "text": "B0, unseen"
           },
           {
             "anchor": "det_sv",
@@ -575,11 +575,11 @@
           },
           {
             "anchor": "det_k",
-            "text": "K+"
+            "text": "Kaon"
           },
           {
             "anchor": "det_pi",
-            "text": "π−"
+            "text": "Pion"
           },
           {
             "anchor": "det_planes",
@@ -612,7 +612,7 @@
       },
       "text": {
         "title": "The mass from two tracks",
-        "body": "A detector measures the momenta of the two tracks. With a mass given to each, kaon and pion, it computes their energies and then the pair's invariant mass: m²c⁴ = (E₁ + E₂)² − |p₁ + p₂|²c².\n\nThis combination is the same in every frame, so it returns the parent's mass however fast the B0 flew. The four computed decays here differ in the B0's momentum and direction, and each gives 5279.72 MeV/c². The decay at rest is drawn six times larger.",
+        "body": "A detector measures the momenta of the two tracks. With a mass given to each, kaon and pion, it computes their energies and then the pair's invariant mass: m²c⁴ = (E₁ + E₂)² − |p₁ + p₂|²c².\n\nThis combination is the same in every frame, so it returns the parent's mass however fast the B0 flew. The four computed decays here have a B0 of 0, 20, 50 and 120 GeV/c, in different directions, and each gives 5279.72 MeV/c². The bar is 10 GeV/c; the decay at rest is drawn six times larger.",
         "facts": [
           {
             "label": "Invariant mass",
@@ -633,29 +633,29 @@
         "labels": [
           {
             "anchor": "minv_0",
-            "text": "At rest: 5279.72 MeV/c²"
+            "text": "B0 at rest"
           },
           {
             "anchor": "minv_1",
-            "text": "20 GeV/c: 5279.72 MeV/c²"
+            "text": "Moving B0"
           },
           {
             "anchor": "minv_2",
-            "text": "50 GeV/c: 5279.72 MeV/c²"
+            "text": "Faster B0"
           },
           {
             "anchor": "minv_3",
-            "text": "120 GeV/c: 5279.72 MeV/c²"
+            "text": "Fastest B0"
           },
           {
             "anchor": "minv_scale",
-            "text": "10 GeV/c"
+            "text": "Scale bar"
           }
         ]
       }
     },
     "jpsi": {
-      "note": "a J/psi at rest falls into two muons",
+      "note": "a J/psi at rest decays into two muons",
       "camera": {
         "position": {
           "recipe": "orbit",
@@ -677,23 +677,23 @@
         "parent": "jpsi"
       },
       "text": {
-        "title": "A particle nobody sees",
-        "body": "The J/ψ meson, a charm quark with its antiquark, lives about 7.1 × 10⁻²¹ s. Even at 100 GeV/c it would fly less than a tenth of a nanometre before it decays, so no detector sees it.\n\nOne of the ways it decays is into a muon and an antimuon, μ+ μ−. Muons cross metres of material, and an experiment records them. At rest, each muon leaves the J/ψ with 1544.8 MeV/c, drawn to scale.",
+        "title": "J/ψ → μ+ μ−",
+        "body": "The J/ψ meson, a charm quark with its antiquark, lives about 7.1 × 10⁻²¹ s. Even at 100 GeV/c it would fly less than a tenth of a nanometre before it decays, so no detector sees it.\n\nOne of the ways it decays is into a muon and an antimuon, μ+ μ−. In iron a muon loses at least 11.4 MeV per centimetre, about 1.1 GeV per metre, so muons with a few GeV cross metres of it, and an experiment records them. At rest, each muon leaves the J/ψ with 1544.8 MeV/c, drawn to scale; the bar is 1 GeV/c.",
         "facts": [
           {
-            "label": "J/ψ mass",
+            "label": "Mass",
             "value": "3096.9 MeV/c²"
           },
           {
-            "label": "J/ψ mean life",
+            "label": "Mean life",
             "value": "7.1 × 10⁻²¹ s"
           },
           {
-            "label": "Flight at 100 GeV/c",
-            "value": "0.07 nm"
+            "label": "Mean flight distance",
+            "value": "0.07 nm at 100 GeV/c"
           },
           {
-            "label": "Muon momentum at rest",
+            "label": "Each muon's momentum, at rest",
             "value": "1544.8 MeV/c"
           }
         ],
@@ -707,19 +707,19 @@
         "labels": [
           {
             "anchor": "jpsi_fly_parent",
-            "text": "J/ψ at rest"
+            "text": "Parent at rest"
           },
           {
             "anchor": "jpsi_fly_a",
-            "text": "μ+"
+            "text": "Antimuon"
           },
           {
             "anchor": "jpsi_fly_b",
-            "text": "μ−"
+            "text": "Muon"
           },
           {
             "anchor": "jpsi_scale",
-            "text": "1 GeV/c"
+            "text": "Scale bar"
           }
         ]
       }
@@ -748,23 +748,23 @@
       },
       "text": {
         "title": "A peak in the pair mass",
-        "body": "Compute the invariant mass of every μ+ μ− pair. Pairs from one J/ψ give 3096.9 MeV/c², spread a little because momenta are measured with errors. Pairs of unrelated muons give masses anywhere, a low spread under the peak.\n\nThis histogram is this model's own computed sample: 4000 J/ψ decays, each muon's momentum blurred by LHCb's momentum resolution, 0.5 % to 0.8 %, and random pairs of muons from different decays. Its peak has a width of 12 MeV/c²; LHCb reports 14.3 MeV/c².",
+        "body": "Compute the invariant mass of every μ+ μ− pair. Pairs from one J/ψ give 3096.9 MeV/c², spread a little because momenta are measured with errors. Pairs of unrelated muons give masses anywhere, a low spread under the peak.\n\nThis histogram is this model's own computed sample: 4000 J/ψ decays, each muon's momentum blurred by LHCb's momentum resolution, 0.5 % to 0.8 %, and random pairs of muons from different decays. Its peak has a spread σ of 12 MeV/c². LHCb measures 14.3 MeV/c² in its data, where the muons' directions are also measured with errors, which this model leaves out.",
         "facts": [
           {
-            "label": "J/ψ decays computed",
-            "value": "4000"
+            "label": "Decays computed",
+            "value": "4000 J/ψ → μ+ μ−"
           },
           {
             "label": "Momentum resolution assumed",
             "value": "0.5 % to 0.8 % (LHCb)"
           },
           {
-            "label": "Peak width σ, this sample",
-            "value": "12 MeV/c²"
+            "label": "Spread of the peak, this sample",
+            "value": "σ = 12 MeV/c²"
           },
           {
-            "label": "Bin width",
-            "value": "5 MeV/c²"
+            "label": "Axis",
+            "value": "pair mass in GeV/c², bins of 5 MeV/c²"
           }
         ],
         "show": [
@@ -776,23 +776,23 @@
         "labels": [
           {
             "anchor": "peak_3000",
-            "text": "3.0 GeV/c²"
+            "text": "3.0"
           },
           {
             "anchor": "peak_3100",
-            "text": "3.1 GeV/c²"
+            "text": "3.1"
           },
           {
             "anchor": "peak_3200",
-            "text": "3.2 GeV/c²"
+            "text": "3.2"
           },
           {
             "anchor": "peak_mass",
-            "text": "3096.9 MeV/c²"
+            "text": "Parent's mass"
           },
           {
             "anchor": "peak_signal",
-            "text": "Pairs from one J/ψ"
+            "text": "Pairs from one decay"
           },
           {
             "anchor": "peak_random",
@@ -802,7 +802,7 @@
       }
     },
     "discovery-1974": {
-      "note": "a J/psi at rest falls into an electron and a positron",
+      "note": "a J/psi at rest decays into an electron and a positron",
       "camera": {
         "position": {
           "recipe": "orbit",
@@ -825,15 +825,15 @@
       },
       "text": {
         "title": "Found as a peak in 1974",
-        "body": "The J/ψ was discovered this way. A group at Brookhaven that included Samuel Ting sent protons from a 30 GeV accelerator onto beryllium and measured the mass of electron–positron pairs: a sharp peak at 3.1 GeV, its width consistent with zero.\n\nAt SLAC, a group that included Burton Richter collided electrons with positrons and saw a very sharp peak in the rate at a collision energy of 3.105 GeV. Both papers appeared on 2 December 1974. At rest, each electron leaves the J/ψ with 1548.4 MeV/c.",
+        "body": "A group at Brookhaven that included Samuel Ting found the J/ψ this way. They sent protons from a 30 GeV accelerator onto beryllium and measured the mass of electron–positron pairs: a sharp peak at 3.1 GeV/c², its width consistent with zero.\n\nAt SLAC, a group that included Burton Richter collided electrons with positrons. As they changed the beams' energy, the rate of events rose in a very sharp peak at a collision energy of 3.105 GeV. Both papers appeared on 2 December 1974. At rest, each electron leaves the J/ψ with 1548.4 MeV/c.",
         "facts": [
           {
             "label": "Brookhaven, Phys. Rev. Lett. 33, 1404",
-            "value": "3.1 GeV"
+            "value": "pair mass 3.1 GeV/c²"
           },
           {
             "label": "SLAC, Phys. Rev. Lett. 33, 1406",
-            "value": "3.105 GeV"
+            "value": "collision energy 3.105 GeV"
           },
           {
             "label": "Published",
@@ -854,21 +854,21 @@
         "labels": [
           {
             "anchor": "ee_fly_parent",
-            "text": "J/ψ at rest"
+            "text": "Parent at rest"
           },
           {
             "anchor": "ee_fly_a",
-            "text": "e+"
+            "text": "Positron"
           },
           {
             "anchor": "ee_fly_b",
-            "text": "e−"
+            "text": "Electron"
           }
         ]
       }
     },
     "what-for": {
-      "note": "a Higgs boson at rest falls into two photons",
+      "note": "a Higgs boson at rest decays into two photons",
       "camera": {
         "position": {
           "recipe": "orbit",
@@ -891,19 +891,19 @@
       },
       "text": {
         "title": "Finding and weighing particles",
-        "body": "Two measured momenta and their invariant mass are how experiments find particles and weigh them. In 1983 CLEO saw B mesons decay into a D meson and pions and measured the B0 mass as 5274 MeV/c². LHCb counted 28 650 B0 → π+ π− decays in one peak at the B0 mass.\n\nIn 2012 ATLAS and CMS found the Higgs boson; one of the decays they used was into two photons. A Higgs boson at rest gives each photon half its mass energy: 62.6 GeV/c.",
+        "body": "Two measured momenta and their invariant mass are how experiments find particles and weigh them. In 1983 CLEO saw B mesons decay into a D meson and pions and measured the B0 mass as 5274 MeV/c². LHCb counted 28 650 B0 → π+ π− decays in one peak at the B0 mass.\n\nIn 2012 ATLAS and CMS found a new boson, the Higgs boson; one of the decays they used was into two photons. A Higgs boson at rest gives each photon half its mass energy: 62.6 GeV/c. The bar is 50 GeV/c.",
         "facts": [
           {
             "label": "B0 mass, CLEO 1983",
             "value": "5274.2 MeV/c²"
           },
           {
-            "label": "B0 → π+ π−, LHCb, 7 and 8 TeV data",
-            "value": "28 650 decays"
+            "label": "LHCb, B0 into two pions",
+            "value": "28 650 B0 → π+ π− decays (7 and 8 TeV data)"
           },
           {
             "label": "Higgs mass, ATLAS and CMS 2012",
-            "value": "126.0 and 125.3 GeV"
+            "value": "126.0 and 125.3 GeV/c²"
           },
           {
             "label": "Each photon, Higgs at rest",
@@ -924,15 +924,15 @@
           },
           {
             "anchor": "h_fly_a",
-            "text": "γ: 62.6 GeV/c"
+            "text": "Photon"
           },
           {
             "anchor": "h_fly_b",
-            "text": "γ: 62.6 GeV/c"
+            "text": "Photon"
           },
           {
             "anchor": "h_scale",
-            "text": "50 GeV/c"
+            "text": "Scale bar"
           }
         ]
       }

@@ -45,3 +45,11 @@
   - Steps 6, 8 and 9 (any-direction, detector, invariant-mass): the cameras moved a little after the first round (step 6 aimed 0.08 m higher, step 8 stands 6.7 m off instead of 6.4, step 9 aims 0.15 m further right and stands 8.2 m off), so that no arrow or label touches the frame's edge at 1600×1000. The detector's golden is new.
   - The stills tool (`lib/scienced/journey.mjs`) draws a label at 16 px in a fallback font, the viewer at 12 px. The labels were placed to fit at both sizes.
   - 0.93 MB as before (978 148 B, 91 912 triangles, 272 nodes). The phone frame times of this build are to be measured (the figures above are the first build's).
+- Text fixes after a second reading (23 Dec 2026; wording only, no geometry or camera changed):
+  - Scene labels and fact labels read correctly in capitals, as every viewer shows them: names instead of symbols (Kaon, Pion, Muon, Antimuon, Electron, Positron, Photon), no units (scale bars are labelled "Scale bar" and their size is in the body; the peak's ticks read 3.0, 3.1, 3.2 and the axis unit is a fact value). A new test checks every label.
+  - "decays into two" everywhere (was "falls into two"). The B0 mass's fact value says "PDG fit".
+  - moving-parent quotes LHCb's "expected average B-meson momentum of around 100 GeV/c"; the summary says the pair "almost always" flies forward.
+  - jpsi: titled "J/ψ → μ+ μ−"; the muons' reach is given for iron, from the PDG's iron table.
+  - peak: "spread" for the sample's 12 MeV/c², and why LHCb's 14.3 MeV/c² is larger.
+  - discovery-1974 and the summary: only Brookhaven's peak was in a pair mass; SLAC's was in the rate as the beam energy changed.
+  - what-for: "found a new boson, the Higgs boson"; masses in GeV/c².

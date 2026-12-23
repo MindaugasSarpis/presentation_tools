@@ -90,7 +90,7 @@ test('the decays drawn: their numbers, and the text that quotes them', () => {
   const md = minvDecays()
   assert.deepEqual(md.map((d) => d.P), MINV.P)
   for (const d of md) assert.ok(rel(d.m, MASS.B0) < 1e-9, String(d.m))
-  for (const d of md) has('invariant-mass', `${d.P ? `${d.P / 1000} GeV/c` : 'At rest'}: ${fix(MASS.B0, 2)} MeV/c²`)
+  has('invariant-mass', `B0 momenta drawn: ${MINV.P.map((P) => P / 1000).join(', ')} GeV/c`); has('invariant-mass', `Mass of each pair: ${fix(MASS.B0, 2)} MeV/c²`)
   // the J/psi
   has('jpsi', `${fix(pstar(MASS['J/psi'], MASS.mu, MASS.mu), 1)} MeV/c`)
   has('jpsi', `${fix(meanLife('J/psi') * 1e21, 1)} × 10⁻²¹ s`)
@@ -140,4 +140,13 @@ test('two-body-decay: a kind-scienced unit from its spec (one draft part, one es
   assert.deepEqual(json.extensionsUsed.filter((e) => /grain|instanc/i.test(e)), [], 'plain meshes only')
   assert.deepEqual(v.scienced.published, [])
   assert.equal(v.scienced.url, undefined)
+})
+
+// every viewer shows scene labels and fact labels in capitals: no lowercase Greek letters, no case-sensitive units
+test('labels read correctly in capitals', () => {
+  const bad = /[α-ω]|\b(?:[kMGT]?eV|mm|nm|kg|ps|fs|m\/s|mc²)\b|\/c/
+  for (const [id, p] of Object.entries(spec.presets)) {
+    for (const l of p.text.labels || []) assert.ok(!bad.test(l.text), `${id}: label ${l.text}`)
+    for (const f of p.text.facts || []) assert.ok(!bad.test(f.label), `${id}: fact label ${f.label}`)
+  }
 })

@@ -28,7 +28,7 @@ are copied digit for digit; the table gives GeV and the model uses MeV.
 
 PDG Live (2026) shows the same values. Two of them need a note:
 - **B0 mass.** The PDG Live summary line shows 5279.63 ± 0.20 MeV ("OUR AVERAGE"). The data block lists
-  5279.72 ± 0.08 MeV ("OUR FIT"), and the MC table uses the fit. The model and the text use the fit, 5279.72.
+  5279.72 ± 0.08 MeV ("OUR FIT"), and the MC table uses the fit. The model and the text use the fit, 5279.72; the b-decay step's fact value says "(PDG fit)".
 - **B0 mean life.** PDG Live gives "(1.5116 ± 0.0031) × 10⁻¹² s". The model computes τ = ħ/Γ from the table's width:
   6.582119569e-22 MeV s / 4.355e-10 MeV = 1.5114 ps. The text says 1.512 ps, PDG Live's value rounded. cτ and the
   flight distance are computed from the model's 1.5114 ps; the two values differ by 0.01 %, which does not change any
@@ -98,8 +98,12 @@ bkpi_p 2614.9, bkpi_E1 2661.1, bkpi_E2 2618.6, bjpsik_p 1683.0, dstar_p 39.36, d
 - The sphere's radius is p*.
 
 **7. moving-parent.**
-- Source: LHCb review, arXiv:2605.03745: "Given an expected average B-meson momentum of around 100 GeV, this
-  corresponds to a decay distance resolution of σ(d) = 200 µm."
+- Source: LHCb review, arXiv:2605.03745, p. 11, sec. 3.2: "Given an expected average B-meson momentum of around
+  100 GeV, this corresponds to a decay distance resolution of σ(d) = 200 µm." The text quotes "an expected average
+  B-meson momentum of around 100 GeV/c" (the review writes GeV with c = 1).
+- The summary says the pair "almost always" flies forward. Computed: the pion goes backward in the laboratory when
+  cos θ* < −β(B0)/β*(π). At 20 GeV/c, β(B0) = 0.96688 and β*(π) = 0.99858, so 1.6 % of isotropic decays send the
+  pion backward. At 100 GeV/c, β(B0) = 0.99861 is above 0.99858, so none do, by a small margin.
 - The model's choices: the B0 has exactly 100 GeV/c, and its kaon left at 50° to the flight in the B0's frame.
 - Computed by the boost:
   - kaon: 82.306 GeV/c at 1.39°
@@ -134,8 +138,12 @@ angles are the model's choices. Each pair's invariant mass is computed and equal
 - Flight at 100 GeV/c: βγcτ = 0.069 nm. The text gives 0.07 nm and says "less than a tenth of a nanometre".
 - The decay J/ψ → μ+ μ− is a listed mode (PDG).
 - Muon p* = 1544.84 MeV/c, computed.
-- "Muons cross metres of material": PDG review "Passage of particles through matter" (a minimum-ionising
-  muon loses about 1.45 MeV cm²/g, about 1.1 GeV a metre of iron). Not read on 23 Dec: to be checked by the reviewer.
+- Title "J/ψ → μ+ μ−".
+- "In iron a muon loses at least 11.4 MeV per centimetre, about 1.1 GeV per metre, so muons with a few GeV cross
+  metres of it". Source: PDG, Atomic and nuclear properties of materials, iron (Fe),
+  https://pdg.lbl.gov/2024/AtomicNuclearProperties/HTML/iron_Fe.html: density 7.874 g/cm³, minimum ionisation
+  1.451 MeV cm²/g, so 1.451 × 7.874 = 11.43 MeV/cm, 1.14 GeV/m. "At least": the minimum of the energy loss; a muon of
+  a few GeV loses somewhat more, and still crosses metres.
 
 **11. peak.** This is the model's own computed sample (`PEAK`, seed 1974), and the text says so.
 - 4000 J/ψ decays.
@@ -148,8 +156,10 @@ angles are the model's choices. Each pair's invariant mass is computed and equal
 - Random pairs: each μ+ paired with the μ− of 30 other decays (120 000 pairs, of which 4647 fall in the window).
 - Window 2950–3250 MeV/c², bins of 5 MeV/c².
 - Result of this sample: mean 3096.7 MeV/c², standard deviation 12.1 MeV/c². The text says 12 MeV/c².
-  - LHCb's measured J/ψ → μ+ μ− mass resolution is 14.3 ± 0.1 MeV/c² (arXiv:1412.6352, Table 2), and the text quotes
-    it. The sample's is smaller because its directions are exact and it has no multiple scattering.
+  - LHCb's measured J/ψ → μ+ μ− mass resolution is 14.3 ± 0.1 MeV/c² (arXiv:1412.6352, sec. 2.2.2, p. 27, Table 2).
+    The text: "Its peak has a spread σ of 12 MeV/c². LHCb measures 14.3 MeV/c² in its data, where the muons'
+    directions are also measured with errors, which this model leaves out." The text says "spread", not "width", so
+    that it is not confused with the J/ψ's natural width (92.6 keV) or with the 1974 paper's "width".
 - The height of the random-pair floor against the peak is a choice of the model (it follows from the 30 pairings). It
   is not a measured ratio.
 
@@ -165,6 +175,11 @@ angles are the model's choices. Each pair's invariant mass is computed and equal
   peak in the cross section for e+e−→hadrons, e+e−, and possibly μ+μ− at a center-of-mass energy of 3.105±0.003
   GeV."
   - The author list includes "Richter, Burton".
+  - SLAC's peak is in the rate (cross section) as the beams' energy was changed, not in a pair mass; the text says
+    "As they changed the beams' energy, the rate of events rose in a very sharp peak at a collision energy of 3.105
+    GeV". Only Brookhaven's was a peak in a pair mass ("by measuring the e+e− mass spectrum"), and the text and the
+    summary credit the pair-mass method to Brookhaven alone.
+  - The mass is written 3.1 GeV/c² (the abstract writes GeV, with c = 1).
 - Electron p* = 1548.45 MeV/c, computed.
 
 **13. what-for.**
@@ -179,6 +194,15 @@ angles are the model's choices. Each pair's invariant mass is computed and equal
 - CMS, PLB 716 (2012) 30. Abstract: "The search is performed in five decay modes: γγ, ZZ, W+W−, τ+τ−, and bb̄ … a
   fit to these signals gives a mass of 125.3 ± 0.4(stat.) ± 0.5(syst.) GeV."
 - Photon p* = M_H/2 = 62.565 GeV/c, computed from the PDG 2026 mass, 125.13 GeV.
+- "found a new boson, the Higgs boson": the CMS title says "Observation of a new boson"; ATLAS's abstract says
+  "a neutral boson". Their masses are written in GeV/c² (the abstracts write GeV, with c = 1).
+
+## Labels
+
+Every viewer shows scene labels and fact labels in capitals (web CSS and the iOS app). So they carry no lowercase Greek
+letters and no units: particles are named (Kaon, Pion, Muon, Photon), the scale bars are labelled "Scale bar" with
+their size given in the step's body, the peak's ticks read 3.0, 3.1 and 3.2 with the unit in a fact value, and every
+unit sits in a fact value or the body. Titles, bodies and fact values keep their case. The test checks this.
 
 ## Drawn to scale (these must stay so)
 
