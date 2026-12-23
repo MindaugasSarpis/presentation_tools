@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "7ca05b6c4760d5c229e4a624838f7890496f57f3e4e62bbd9e93bca616389dc3",
+  "source": "218e22349bbaec49991e44262dcdcf1ff7fc6b85c50bf338a5fa72cac78cdc45",
   "id": "two-body-decay",
   "version": "1.0.0",
   "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
@@ -117,8 +117,8 @@
         "labels": [
           { "anchor": "cart_a", "text": "Lighter cart" },
           { "anchor": "cart_b", "text": "Heavier cart" },
-          { "anchor": "cart_a_p", "text": "Momentum to the left" },
-          { "anchor": "cart_b_p", "text": "Equal momentum to the right" }
+          { "anchor": "cart_a_p", "text": "Momentum" },
+          { "anchor": "cart_b_p", "text": "Momentum" }
         ]
       }
     },

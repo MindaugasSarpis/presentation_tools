@@ -200,7 +200,7 @@ angles are the model's choices. Each pair's invariant mass is computed and equal
 ## Labels
 
 Every viewer shows scene labels and fact labels in capitals (web CSS and the iOS app). So they carry no lowercase Greek
-letters and no units: particles are named (Kaon, Pion, Muon, Photon), the scale bars are labelled "Scale bar" with
+letters and no units: particles are named (Kaon, Pion, Muon, Photon; both carts' arrows read "Momentum", since a longer label ran off a phone screen), the scale bars are labelled "Scale bar" with
 their size given in the step's body, the peak's ticks read 3.0, 3.1 and 3.2 with the unit in a fact value, and every
 unit sits in a fact value or the body. Titles, bodies and fact values keep their case. The test checks this.
 

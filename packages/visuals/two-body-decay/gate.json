@@ -1,7 +1,7 @@
 {
   "unit": "two-body-decay",
   "version": "1.0.0",
-  "at": "2026-12-23T04:34:00.923Z",
+  "at": "2026-12-23T04:38:26.338Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -63,11 +63,11 @@
       "summary": "6 frame(s) within the tolerances",
       "details": {
         "lines": [
-          "two-body-decay/carts.png: mean |Δluma| 2.39, 1.36 % of pixels off by > 24   ok",
+          "two-body-decay/carts.png: mean |Δluma| 1.02, 0.58 % of pixels off by > 24   ok",
           "two-body-decay/detector.png: mean |Δluma| 0.52, 0.25 % of pixels off by > 24   ok",
           "two-body-decay/energy.png: mean |Δluma| 1.18, 0.63 % of pixels off by > 24   ok",
           "two-body-decay/moving-parent.png: mean |Δluma| 1.12, 0.52 % of pixels off by > 24   ok",
-          "two-body-decay/peak.png: mean |Δluma| 1.03, 0.49 % of pixels off by > 24   ok",
+          "two-body-decay/peak.png: mean |Δluma| 1.04, 0.51 % of pixels off by > 24   ok",
           "two-body-decay/same-momentum.png: mean |Δluma| 0.96, 0.48 % of pixels off by > 24   ok"
         ]
       }
@@ -97,14 +97,13 @@
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
       "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/two-body-decay/CHANGELOG.md, packages/visuals/two-body-decay/facts.md, packages/visuals/two-body-decay/scene.json, packages/visuals/two-body-decay/scene.lock.json, packages/visuals/two-body-decay/scene.yaml, packages/visuals/two-body-decay/visual.json): this run judged them, not 6cc56f874886"
+      "the tree has changes not committed (packages/visuals/two-body-decay/facts.md, packages/visuals/two-body-decay/scene.json, packages/visuals/two-body-decay/scene.lock.json, packages/visuals/two-body-decay/scene.yaml, packages/visuals/two-body-decay/visual.json): this run judged them, not 6b5065fd11d2"
     ]
   },
   "git": {
-    "head": "6cc56f8748863acb9c6739993d30cb6b960f55ea",
+    "head": "6b5065fd11d2b82fb4215b4483fa3531aa7e9078",
     "base": null,
     "dirty": [
-      "packages/visuals/two-body-decay/CHANGELOG.md",
       "packages/visuals/two-body-decay/facts.md",
       "packages/visuals/two-body-decay/scene.json",
       "packages/visuals/two-body-decay/scene.lock.json",

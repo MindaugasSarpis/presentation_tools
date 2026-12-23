@@ -74,8 +74,8 @@ presets:
       labels:
         - { anchor: cart_a, text: "Lighter cart" }
         - { anchor: cart_b, text: "Heavier cart" }
-        - { anchor: cart_a_p, text: "Momentum to the left" }
-        - { anchor: cart_b_p, text: "Equal momentum to the right" }
+        - { anchor: cart_a_p, text: "Momentum" }
+        - { anchor: cart_b_p, text: "Momentum" }
   b-decay:
     note: "a B0 at rest decays into a kaon and a pion"
     camera: { position: { recipe: orbit, target: [0, -0.38, 0], az: 0, el: 8, d: 6.75 }, target: [0, -0.38, 0], fov: 34, parent: fly }
@@ -349,7 +349,7 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the bench under the carts' rail), compiled by Scienced, then world.mjs (every piece, its clips, from lib/kinematics.mjs), the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      two-body-decay-1.0.0.explainer.json: { sha256: "a36a990fec45c977a9a1e91f4a72664b0f2f22a4cd523e94e14a002ec1a1de0d", size: 24144 }
+      two-body-decay-1.0.0.explainer.json: { sha256: "3e58e372c1085de3dc2cb9d6cd04833fdc86a4f2fa7f480b8bb4929fee40c926", size: 24113 }
       two-body-decay-1.0.0.glb: { sha256: "02c1e47d3414bfec872797f69d7db6193b4736398a3f11ac63a84563277898ea", size: 978148 }
       two-body-decay-1.0.0.stats.json: { sha256: "05e0f4cbaff8564bc0b9a9f15be4666d2279409d4bc9829540e5a78363e6f8e7", size: 1180 }
   scienced:
