@@ -813,7 +813,7 @@ const SYNC = g.node({ name: 'sync', t: [0, 0, 40] });
   empty('label_sync_ring', SYNC, mir(pt(R + 0.5, YB + 0.4, 28 * DEG)));
   empty('label_sync_injector', SYNC, mir([17.6, YB + 4.6, ZI]));
   empty('label_sync_line', SYNC, mir([13.6, 0.2, ZE + 1.5]));
-  empty('label_sync_room', SYNC, mir([ROOMS[1] + 2.4, 0.3, ZISO - 3.5]));
+  empty('label_sync_room', SYNC, mir([ROOMS[1] + 2.4, 3.4, ZISO - 3.5]));
   g.syncSize = { R, circumference: TAU * R };
 }
 
