@@ -32,7 +32,7 @@ scienced:
     - { title: "Particle Data Group 2012: Dalitz plot analysis formalism (D. Asner, C. Hanhart), Table 1", url: "https://pdg.lbl.gov/2012/reviews/rpp2012-rev-dalitz-analysis-formalism.pdf" }
     - { title: "Particle Data Group 2026: Multibody charm analyses (J. Rademacker)", url: "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-d-meson-dalitz-plot-analyses.pdf" }
     - { title: "Particle Data Group 2026: φ(1020) listing", url: "https://pdg.lbl.gov/2026/listings/rpp2026-list-phi-1020.pdf" }
-    - { title: "BaBar: Dalitz plot analysis of D_s+ → K+ K− π+, Phys. Rev. D 83 (2011) 052001", url: "https://arxiv.org/abs/1011.4190" }
+    - { title: "BaBar: Dalitz plot analysis of Ds+ → K+ K− π+, Phys. Rev. D 83 (2011) 052001", url: "https://arxiv.org/abs/1011.4190" }
     - { title: "LHCb: Observation of J/ψp resonances consistent with pentaquark states in Λb0 → J/ψ K− p decays, Phys. Rev. Lett. 115 (2015) 072001; Fig. 5 shown, CC BY 4.0", url: "https://arxiv.org/abs/1507.03414" }
     - { title: "LHCb: Observation of a narrow pentaquark state, Pc(4312)+, and of two-peak structure of the Pc(4450)+, Phys. Rev. Lett. 122 (2019) 222001; Fig. 2 shown, CC BY 4.0", url: "https://arxiv.org/abs/1904.03947" }
     - { title: "Particle Data Group 2026: Pcc̄(4312)+ listing (J^P unknown; likewise Pcc̄(4440)+ and Pcc̄(4457)+)", url: "https://pdg.lbl.gov/2026/listings/rpp2026-list-P-c-cbar-4312-plus.pdf" }
@@ -59,12 +59,12 @@ presets:
       title: "Two daughters or three"
       # facts.md: 1.1–1.4
       body: |-
-        A particle at rest that decays into two others sends them apart back to back. Conservation of energy and momentum then fixes the size of their momenta: in the decay D_s+ → φ π+ each carries 711.6 MeV/c, every time. Only the direction changes.
+        A particle at rest that decays into two others sends them apart back to back. Conservation of energy and momentum then fixes the size of their momenta: in the decay Ds+ → φ π+ each carries 711.6 MeV/c, every time. Only the direction changes.
 
-        With three daughters the masses no longer fix the momenta. In D_s+ → K+ K− π+ each decay shares the energy among the three in its own way. The arrows are eight computed decays, drawn to scale, each turned at random in space.
+        With three daughters the masses no longer fix the momenta. In Ds+ → K+ K− π+ each decay shares the energy among the three in its own way. The arrows are eight computed decays, drawn to scale, each turned at random in space.
       facts:
-        - { label: "D_s+ mass (PDG 2026)", value: "1968.35 MeV/c²" }
-        - { label: "Momentum in D_s+ → φ π+", value: "711.6 MeV/c" }
+        - { label: "Ds+ mass (PDG 2026)", value: "1968.35 MeV/c²" }
+        - { label: "Momentum in Ds+ → φ π+", value: "711.6 MeV/c" }
         - { label: "Arrows", value: "to scale, computed" }
       show: [two, two_parent, star]
       play: [decays]
@@ -246,19 +246,19 @@ presets:
         - { anchor: s2_end, text: "Largest" }
         - { anchor: s2, text: "Spin 2" }
   phi:
-    note: "D_s+ → φ π+, φ → K+ K−: computed decays crowd at both ends of a thin band"
+    note: "Ds+ → φ π+, φ → K+ K−: computed decays crowd at both ends of a thin band"
     camera: { position: { recipe: orbit, target: [1.2, 1.5, 0], az: 0, el: 4, d: 4.6 }, target: [1.2, 1.5, 0], fov: 34 }
     text:
       title: "A real particle: the φ meson"
       # facts.md: 10.1–10.5
       body: |-
-        The φ(1020) has spin 1 and decays into K+ K−, so the decay D_s+ → φ π+ ends as K+ K− π+. With its measured mass and width, 1019.46 MeV/c² and 4.25 MeV, its band is a thin vertical line at 1.04 GeV².
+        The φ(1020) has spin 1 and decays into K+ K−, so the decay Ds+ → φ π+ ends as K+ K− π+. With its measured mass and width, 1019.46 MeV/c² and 4.25 MeV, its band is a thin vertical line at 1.04 GeV².
 
         The dots are 1500 decays computed through the φ alone. They crowd at both ends of the line and leave its middle, at a K− π+ mass squared of 1.67 GeV², nearly empty. A spectrum of K+ K− masses alone would show a narrow peak and nothing of the spin.
       facts:
         - { label: "φ(1020) spin (PDG 2026)", value: "1" }
         - { label: "Mass, width (PDG 2026)", value: "1019.46 MeV/c², 4.25 MeV" }
-        - { label: "D_s+ → K+K−π+ through φπ+ (BaBar 2011)", value: "41.4 %" }
+        - { label: "Ds+ → K+K−π+ through φπ+ (BaBar 2011)", value: "41.4 %" }
         - { label: "Computed decays", value: "1500" }
       show: [ds, ds_phi]
       labels:
@@ -368,10 +368,10 @@ visual:
       scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft's one part), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
       meshoptimizer: "0.25.0 (packages/visuals)"
       images: "figures/*.webp are committed (figures/figures.json: the arXiv source files, their sha256, the commands: pdftoppm 26.11.0, ImageMagick 7 with libwebp 1.3.2), so a build needs neither"
-    note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the parent of the two-body decay, a sphere), compiled by Scienced, then world.mjs (the momenta, the plot of D_s+ → K+ K− π+, the plots of D0 → K0S π+ π−, LHCb's two figures), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Every number from lib/kin.mjs and lib/samples.mjs on the PDG 2026 masses of lib/pdg2026.mjs; the samples are seeded. Deterministic; two builds give the same bytes."
+    note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the parent of the two-body decay, a sphere), compiled by Scienced, then world.mjs (the momenta, the plot of Ds+ → K+ K− π+, the plots of D0 → K0S π+ π−, LHCb's two figures), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Every number from lib/kin.mjs and lib/samples.mjs on the PDG 2026 masses of lib/pdg2026.mjs; the samples are seeded. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      dalitz-plot-1.0.0.explainer.json: { sha256: "4f4cd1b90e12406ecc4b0b21c904546724b2af894f910edc2aae724721527e0c", size: 24829 }
+      dalitz-plot-1.0.0.explainer.json: { sha256: "43903f94e52051255f4614ec886c32e0faf8d03747bf1a2afa310cbb678ad93d", size: 24822 }
       dalitz-plot-1.0.0.glb: { sha256: "2c0cb21e44337ff920f161e2f76d2518e99af18dfcb4acf1778d642522e18f0d", size: 689104 }
       dalitz-plot-1.0.0.stats.json: { sha256: "9c60b1c73d18d13c054c3eebcd9efe8eb95b54e680a2f2a82222a75ccaee8bb7", size: 1806 }
   scienced:

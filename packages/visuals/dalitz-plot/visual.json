@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "1bcd7bb63667fcd6644603bd1a13c81d78020f2ab56ef430c14f1f036e386776",
+  "source": "e655216b24d5b4b5ca49154b8274fca715979f6f6420722ea42af5f541f91ecc",
   "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The two LHCb figures in figures/ are from the arXiv versions of PRL 115 (2015) 072001 and PRL 122 (2019) 222001, © CERN on behalf of the LHCb collaboration, CC BY 4.0; credited in their steps and in the sources.",
   "credit": "LHCb collaboration, Phys. Rev. Lett. 115 (2015) 072001, Fig. 5, and 122 (2019) 222001, Fig. 2 (CC BY 4.0)",
@@ -26,14 +26,14 @@
       "meshoptimizer": "0.25.0 (packages/visuals)",
       "images": "figures/*.webp are committed (figures/figures.json: the arXiv source files, their sha256, the commands: pdftoppm 26.11.0, ImageMagick 7 with libwebp 1.3.2), so a build needs neither"
     },
-    "note": "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the parent of the two-body decay, a sphere), compiled by Scienced, then world.mjs (the momenta, the plot of D_s+ → K+ K− π+, the plots of D0 → K0S π+ π−, LHCb's two figures), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Every number from lib/kin.mjs and lib/samples.mjs on the PDG 2026 masses of lib/pdg2026.mjs; the samples are seeded. Deterministic; two builds give the same bytes."
+    "note": "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the parent of the two-body decay, a sphere), compiled by Scienced, then world.mjs (the momenta, the plot of Ds+ → K+ K− π+, the plots of D0 → K0S π+ π−, LHCb's two figures), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Every number from lib/kin.mjs and lib/samples.mjs on the PDG 2026 masses of lib/pdg2026.mjs; the samples are seeded. Deterministic; two builds give the same bytes."
   },
   "data": {},
   "build": {
     "outputs": {
       "dalitz-plot-1.0.0.explainer.json": {
-        "sha256": "4f4cd1b90e12406ecc4b0b21c904546724b2af894f910edc2aae724721527e0c",
-        "size": 24829
+        "sha256": "43903f94e52051255f4614ec886c32e0faf8d03747bf1a2afa310cbb678ad93d",
+        "size": 24822
       },
       "dalitz-plot-1.0.0.glb": {
         "sha256": "2c0cb21e44337ff920f161e2f76d2518e99af18dfcb4acf1778d642522e18f0d",
@@ -74,14 +74,14 @@
       },
       "text": {
         "title": "Two daughters or three",
-        "body": "A particle at rest that decays into two others sends them apart back to back. Conservation of energy and momentum then fixes the size of their momenta: in the decay D_s+ → φ π+ each carries 711.6 MeV/c, every time. Only the direction changes.\n\nWith three daughters the masses no longer fix the momenta. In D_s+ → K+ K− π+ each decay shares the energy among the three in its own way. The arrows are eight computed decays, drawn to scale, each turned at random in space.",
+        "body": "A particle at rest that decays into two others sends them apart back to back. Conservation of energy and momentum then fixes the size of their momenta: in the decay Ds+ → φ π+ each carries 711.6 MeV/c, every time. Only the direction changes.\n\nWith three daughters the masses no longer fix the momenta. In Ds+ → K+ K− π+ each decay shares the energy among the three in its own way. The arrows are eight computed decays, drawn to scale, each turned at random in space.",
         "facts": [
           {
-            "label": "D_s+ mass (PDG 2026)",
+            "label": "Ds+ mass (PDG 2026)",
             "value": "1968.35 MeV/c²"
           },
           {
-            "label": "Momentum in D_s+ → φ π+",
+            "label": "Momentum in Ds+ → φ π+",
             "value": "711.6 MeV/c"
           },
           {
@@ -660,7 +660,7 @@
       }
     },
     "phi": {
-      "note": "D_s+ → φ π+, φ → K+ K−: computed decays crowd at both ends of a thin band",
+      "note": "Ds+ → φ π+, φ → K+ K−: computed decays crowd at both ends of a thin band",
       "camera": {
         "position": {
           "recipe": "orbit",
@@ -682,7 +682,7 @@
       },
       "text": {
         "title": "A real particle: the φ meson",
-        "body": "The φ(1020) has spin 1 and decays into K+ K−, so the decay D_s+ → φ π+ ends as K+ K− π+. With its measured mass and width, 1019.46 MeV/c² and 4.25 MeV, its band is a thin vertical line at 1.04 GeV².\n\nThe dots are 1500 decays computed through the φ alone. They crowd at both ends of the line and leave its middle, at a K− π+ mass squared of 1.67 GeV², nearly empty. A spectrum of K+ K− masses alone would show a narrow peak and nothing of the spin.",
+        "body": "The φ(1020) has spin 1 and decays into K+ K−, so the decay Ds+ → φ π+ ends as K+ K− π+. With its measured mass and width, 1019.46 MeV/c² and 4.25 MeV, its band is a thin vertical line at 1.04 GeV².\n\nThe dots are 1500 decays computed through the φ alone. They crowd at both ends of the line and leave its middle, at a K− π+ mass squared of 1.67 GeV², nearly empty. A spectrum of K+ K− masses alone would show a narrow peak and nothing of the spin.",
         "facts": [
           {
             "label": "φ(1020) spin (PDG 2026)",
@@ -693,7 +693,7 @@
             "value": "1019.46 MeV/c², 4.25 MeV"
           },
           {
-            "label": "D_s+ → K+K−π+ through φπ+ (BaBar 2011)",
+            "label": "Ds+ → K+K−π+ through φπ+ (BaBar 2011)",
             "value": "41.4 %"
           },
           {
