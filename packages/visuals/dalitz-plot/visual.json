@@ -1,9 +1,9 @@
 {
   "id": "dalitz-plot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "e655216b24d5b4b5ca49154b8274fca715979f6f6420722ea42af5f541f91ecc",
+  "source": "63c749759ad9b288bb1b659ee4fab91e9f4d927784294d86241e36ca0e72c297",
   "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The two LHCb figures in figures/ are from the arXiv versions of PRL 115 (2015) 072001 and PRL 122 (2019) 222001, © CERN on behalf of the LHCb collaboration, CC BY 4.0; credited in their steps and in the sources.",
   "credit": "LHCb collaboration, Phys. Rev. Lett. 115 (2015) 072001, Fig. 5, and 122 (2019) 222001, Fig. 2 (CC BY 4.0)",
@@ -31,17 +31,17 @@
   "data": {},
   "build": {
     "outputs": {
-      "dalitz-plot-1.0.0.explainer.json": {
-        "sha256": "43903f94e52051255f4614ec886c32e0faf8d03747bf1a2afa310cbb678ad93d",
-        "size": 24822
+      "dalitz-plot-1.1.0.explainer.json": {
+        "sha256": "14fe3932393383117db78b269231c9ac964c9c0330d7c47754ad362afe93f122",
+        "size": 24892
       },
-      "dalitz-plot-1.0.0.glb": {
-        "sha256": "2c0cb21e44337ff920f161e2f76d2518e99af18dfcb4acf1778d642522e18f0d",
-        "size": 689104
+      "dalitz-plot-1.1.0.glb": {
+        "sha256": "e9b70d30d8cc9adbc1150378c106ca4d3c51b74c68793e306349cfae8972a03d",
+        "size": 745728
       },
-      "dalitz-plot-1.0.0.stats.json": {
-        "sha256": "9c60b1c73d18d13c054c3eebcd9efe8eb95b54e680a2f2a82222a75ccaee8bb7",
-        "size": 1806
+      "dalitz-plot-1.1.0.stats.json": {
+        "sha256": "8dbc921a472b8d0343e5e19532ce0587e417d69af239e5df01f23af068b99366",
+        "size": 1802
       }
     }
   },
@@ -57,16 +57,16 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            -7,
+            0.125,
             1.35,
             0
           ],
           "az": 0,
           "el": 6,
-          "d": 7.6
+          "d": 6.4
         },
         "target": [
-          -7,
+          0.125,
           1.35,
           0
         ],
@@ -135,16 +135,16 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            -2.2,
+            0,
             1.3,
             0
           ],
           "az": 0,
-          "el": 5,
-          "d": 4.6
+          "el": 0,
+          "d": 4.4
         },
         "target": [
-          -2.2,
+          0,
           1.3,
           0
         ],
@@ -191,17 +191,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            0.45,
-            1.3,
+            -0.05,
+            1.22,
             0
           ],
           "az": 0,
-          "el": 5,
-          "d": 7.4
+          "el": 0,
+          "d": 6
         },
         "target": [
-          0.45,
-          1.3,
+          -0.05,
+          1.22,
           0
         ],
         "fov": 34
@@ -265,17 +265,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            0.45,
-            1.3,
+            -0.05,
+            1.22,
             0
           ],
-          "az": -6,
-          "el": 6,
-          "d": 7.4
+          "az": 0,
+          "el": 0,
+          "d": 6
         },
         "target": [
-          0.45,
-          1.3,
+          -0.05,
+          1.22,
           0
         ],
         "fov": 34
@@ -343,17 +343,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            1.85,
-            1.3,
+            -0.25,
+            1.16,
             0
           ],
           "az": 0,
-          "el": 4,
-          "d": 4.5
+          "el": 0,
+          "d": 5.4
         },
         "target": [
-          1.85,
-          1.3,
+          -0.25,
+          1.16,
           0
         ],
         "fov": 34
@@ -414,17 +414,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            1.85,
-            1.3,
+            -0.25,
+            1.16,
             0
           ],
-          "az": 8,
-          "el": 6,
-          "d": 4.6
+          "az": 0,
+          "el": 0,
+          "d": 5.4
         },
         "target": [
-          1.85,
-          1.3,
+          -0.25,
+          1.16,
           0
         ],
         "fov": 34
@@ -468,17 +468,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            7.75,
-            1.55,
+            0.5,
+            1.36,
             0
           ],
           "az": 0,
-          "el": 4,
-          "d": 6.2
+          "el": 0,
+          "d": 7
         },
         "target": [
-          7.75,
-          1.55,
+          0.5,
+          1.36,
           0
         ],
         "fov": 34
@@ -505,7 +505,8 @@
           }
         ],
         "show": [
-          "band"
+          "band",
+          "band_more"
         ],
         "labels": [
           {
@@ -537,17 +538,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            15.25,
-            1.55,
+            1.65,
+            1.4,
             0
           ],
           "az": 0,
-          "el": 3,
-          "d": 10.6
+          "el": 0,
+          "d": 9.7
         },
         "target": [
-          15.25,
-          1.55,
+          1.65,
+          1.4,
           0
         ],
         "fov": 34
@@ -576,6 +577,7 @@
         "show": [
           "s0",
           "s1",
+          "s1_more",
           "s2"
         ],
         "labels": [
@@ -592,7 +594,7 @@
             "text": "Spin 2"
           },
           {
-            "anchor": "s1_profile",
+            "anchor": "s0_profile",
             "text": "Density along the band"
           }
         ]
@@ -604,17 +606,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            18.75,
-            1.55,
+            5.12,
+            1.47,
             0
           ],
-          "az": -10,
-          "el": 4,
-          "d": 5.4
+          "az": 0,
+          "el": 0,
+          "d": 6
         },
         "target": [
-          18.75,
-          1.55,
+          5.12,
+          1.47,
           0
         ],
         "fov": 34
@@ -665,17 +667,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            1.2,
-            1.5,
+            -0.25,
+            1.16,
             0
           ],
           "az": 0,
-          "el": 4,
-          "d": 4.6
+          "el": 0,
+          "d": 5.4
         },
         "target": [
-          1.2,
-          1.5,
+          -0.25,
+          1.16,
           0
         ],
         "fov": 34
@@ -731,17 +733,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            24.1,
-            1.55,
+            5.9,
+            1.42,
             0
           ],
           "az": 0,
-          "el": 4,
-          "d": 7.6
+          "el": 0,
+          "d": 6.2
         },
         "target": [
-          24.1,
-          1.55,
+          5.9,
+          1.42,
           0
         ],
         "fov": 34
@@ -765,6 +767,7 @@
         ],
         "show": [
           "i0",
+          "i0_more",
           "i1"
         ],
         "labels": [
@@ -793,17 +796,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            30.6,
-            1.45,
+            0.2,
+            1.5,
             0
           ],
           "az": 0,
-          "el": 3,
-          "d": 5.2
+          "el": 0,
+          "d": 5.3
         },
         "target": [
-          30.6,
-          1.45,
+          0.2,
+          1.5,
           0
         ],
         "fov": 34
@@ -854,17 +857,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            35.3,
-            1.45,
+            0.2,
+            1.5,
             0
           ],
           "az": 0,
-          "el": 3,
-          "d": 5.4
+          "el": 0,
+          "d": 5.6
         },
         "target": [
-          35.3,
-          1.45,
+          0.2,
+          1.5,
           0
         ],
         "fov": 34
@@ -914,22 +917,22 @@
       }
     },
     "uses": {
-      "note": "the computed plots in a row: bands, spin, crossings",
+      "note": "three of the computed plots in a row (bands, spin 1, a crossing in phase), each with the first half of its decays",
       "camera": {
         "position": {
           "recipe": "orbit",
           "target": [
-            16.6,
-            1.6,
+            1.4,
+            1.4,
             0
           ],
-          "az": -10,
-          "el": 6,
-          "d": 23
+          "az": 0,
+          "el": 0,
+          "d": 9.4
         },
         "target": [
-          16.6,
-          1.6,
+          1.4,
+          1.4,
           0
         ],
         "fov": 34
@@ -949,11 +952,8 @@
         ],
         "show": [
           "band",
-          "s0",
           "s1",
-          "s2",
-          "i0",
-          "i1"
+          "i0"
         ],
         "labels": [
           {
@@ -982,17 +982,17 @@
   "budget": {
     "parts": 1,
     "motions": 0,
-    "triangles": 118880,
-    "bytes": 689104,
-    "nodes": 219,
-    "meshNodes": 71,
+    "triangles": 93870,
+    "bytes": 745728,
+    "nodes": 237,
+    "meshNodes": 84,
     "instances": 17000,
     "textures": 2,
     "trianglesPerStep": [
-      10,
-      85530
+      2,
+      28206
     ],
-    "notes": "Unlit flat colours throughout. The 17 000 computed decays are instanced hexagons (EXT_mesh_gpu_instancing, used, not required); the two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model. A first version: a visual pass is planned."
+    "notes": "The plots are unlit flat colours on a card of the stage's black; the momenta are lit rods with a glow of their own. The 17 000 computed decays are instanced hexagons of four triangles (EXT_mesh_gpu_instancing, used, not required); the last step shows three plots with the first half of each sample (22638 triangles; 85 530 in 1.0.0, six plots whole). The axes' numerals are single strokes. The two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model."
   },
   "usedBy": []
 }

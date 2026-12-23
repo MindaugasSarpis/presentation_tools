@@ -1,8 +1,8 @@
 {
   "spec": 1,
-  "source": "e655216b24d5b4b5ca49154b8274fca715979f6f6420722ea42af5f541f91ecc",
+  "source": "63c749759ad9b288bb1b659ee4fab91e9f4d927784294d86241e36ca0e72c297",
   "id": "dalitz-plot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The two LHCb figures in figures/ are from the arXiv versions of PRL 115 (2015) 072001 and PRL 122 (2019) 222001, © CERN on behalf of the LHCb collaboration, CC BY 4.0; credited in their steps and in the sources.",
   "credit": "LHCb collaboration, Phys. Rev. Lett. 115 (2015) 072001, Fig. 5, and 122 (2019) 222001, Fig. 2 (CC BY 4.0)",
@@ -64,7 +64,7 @@
         "url": "https://doi.org/10.1080/14786441008520365"
       }
     ],
-    "toggle": ["two", "two_parent", "star", "closed", "tri", "tri_pt", "flat", "flat_pt", "ds", "ds_limits", "ds_touch", "ds_flat", "ds_phi", "band", "s0", "s1", "s2", "i0", "i1", "lhcb15", "lhcb19"]
+    "toggle": ["two", "two_parent", "star", "closed", "tri", "tri_pt", "flat", "flat_pt", "ds", "ds_limits", "ds_touch", "ds_flat", "ds_phi", "band", "band_more", "s0", "s1", "s1_more", "s2", "i0", "i0_more", "i1", "lhcb15", "lhcb19"]
   },
   "parts": [
     {
@@ -73,7 +73,7 @@
       "form": "solid",
       "shape": "sphere",
       "radius": 0.085,
-      "at": [-9, 1.3, 0],
+      "at": [-1.75, 1.3, 0],
       "color": "paper",
       "finish": "glow",
       "look": "grains"
@@ -83,7 +83,7 @@
       "role": "principle",
       "form": "gltf-builder",
       "module": "world.mjs",
-      "toggles": ["two", "star", "closed", "tri", "tri_pt", "flat", "flat_pt", "ds", "ds_limits", "ds_touch", "ds_flat", "ds_phi", "band", "s0", "s1", "s2", "i0", "i1", "lhcb15", "lhcb19"],
+      "toggles": ["two", "star", "closed", "tri", "tri_pt", "flat", "flat_pt", "ds", "ds_limits", "ds_touch", "ds_flat", "ds_phi", "band", "band_more", "s0", "s1", "s1_more", "s2", "i0", "i0_more", "i1", "lhcb15", "lhcb19"],
       "look": "grains"
     }
   ],
@@ -91,8 +91,8 @@
     "two-or-three": {
       "note": "a parent at rest: two daughters with momenta of one size, three with momenta that change from decay to decay",
       "camera": {
-        "position": { "recipe": "orbit", "target": [-7, 1.35, 0], "az": 0, "el": 6, "d": 7.6 },
-        "target": [-7, 1.35, 0],
+        "position": { "recipe": "orbit", "target": [0.125, 1.35, 0], "az": 0, "el": 6, "d": 6.4 },
+        "target": [0.125, 1.35, 0],
         "fov": 34
       },
       "text": {
@@ -119,8 +119,8 @@
     "momenta-close": {
       "note": "the same decays, the three momenta head to tail: a closed triangle",
       "camera": {
-        "position": { "recipe": "orbit", "target": [-2.2, 1.3, 0], "az": 0, "el": 5, "d": 4.6 },
-        "target": [-2.2, 1.3, 0],
+        "position": { "recipe": "orbit", "target": [0, 1.3, 0], "az": 0, "el": 0, "d": 4.4 },
+        "target": [0, 1.3, 0],
         "fov": 34
       },
       "text": {
@@ -142,8 +142,8 @@
     "one-point": {
       "note": "a point moves on the plot and the triangle beside it changes shape",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0.45, 1.3, 0], "az": 0, "el": 5, "d": 7.4 },
-        "target": [0.45, 1.3, 0],
+        "position": { "recipe": "orbit", "target": [-0.05, 1.22, 0], "az": 0, "el": 0, "d": 6 },
+        "target": [-0.05, 1.22, 0],
         "fov": 34
       },
       "text": {
@@ -169,8 +169,8 @@
     "the-edge": {
       "note": "the point runs round the edge; the three momenta lie on one line",
       "camera": {
-        "position": { "recipe": "orbit", "target": [0.45, 1.3, 0], "az": -6, "el": 6, "d": 7.4 },
-        "target": [0.45, 1.3, 0],
+        "position": { "recipe": "orbit", "target": [-0.05, 1.22, 0], "az": 0, "el": 0, "d": 6 },
+        "target": [-0.05, 1.22, 0],
         "fov": 34
       },
       "text": {
@@ -197,8 +197,8 @@
     "the-limits": {
       "note": "the six lines of the pair masses' ranges, each touched once by the edge",
       "camera": {
-        "position": { "recipe": "orbit", "target": [1.85, 1.3, 0], "az": 0, "el": 4, "d": 4.5 },
-        "target": [1.85, 1.3, 0],
+        "position": { "recipe": "orbit", "target": [-0.25, 1.16, 0], "az": 0, "el": 0, "d": 5.4 },
+        "target": [-0.25, 1.16, 0],
         "fov": 34
       },
       "text": {
@@ -223,8 +223,8 @@
     "flat": {
       "note": "3000 computed decays with a constant amplitude fill the plot evenly",
       "camera": {
-        "position": { "recipe": "orbit", "target": [1.85, 1.3, 0], "az": 8, "el": 6, "d": 4.6 },
-        "target": [1.85, 1.3, 0],
+        "position": { "recipe": "orbit", "target": [-0.25, 1.16, 0], "az": 0, "el": 0, "d": 5.4 },
+        "target": [-0.25, 1.16, 0],
         "fov": 34
       },
       "text": {
@@ -245,8 +245,8 @@
     "a-band": {
       "note": "D0 → K0S π+ π−: a short-lived particle in each pair, three bands",
       "camera": {
-        "position": { "recipe": "orbit", "target": [7.75, 1.55, 0], "az": 0, "el": 4, "d": 6.2 },
-        "target": [7.75, 1.55, 0],
+        "position": { "recipe": "orbit", "target": [0.5, 1.36, 0], "az": 0, "el": 0, "d": 7 },
+        "target": [0.5, 1.36, 0],
         "fov": 34
       },
       "text": {
@@ -258,7 +258,7 @@
           { "label": "Computed decays", "value": "3 × 1000" },
           { "label": "D0 mass (PDG 2026)", "value": "1864.84 MeV/c²" }
         ],
-        "show": ["band"],
+        "show": ["band", "band_more"],
         "labels": [
           { "anchor": "band_12", "text": "Two pions" },
           { "anchor": "band_23", "text": "Kaon and negative pion" },
@@ -271,8 +271,8 @@
     "spin": {
       "note": "the same particle with spin 0, 1, 2; beside each plot the density along the band",
       "camera": {
-        "position": { "recipe": "orbit", "target": [15.25, 1.55, 0], "az": 0, "el": 3, "d": 10.6 },
-        "target": [15.25, 1.55, 0],
+        "position": { "recipe": "orbit", "target": [1.65, 1.4, 0], "az": 0, "el": 0, "d": 9.7 },
+        "target": [1.65, 1.4, 0],
         "fov": 34
       },
       "text": {
@@ -284,20 +284,20 @@
           { "label": "Spin 2", "value": "(3cos²θ − 1)²/4" },
           { "label": "Computed decays", "value": "1500 a plot" }
         ],
-        "show": ["s0", "s1", "s2"],
+        "show": ["s0", "s1", "s1_more", "s2"],
         "labels": [
           { "anchor": "s0", "text": "Spin 0" },
           { "anchor": "s1", "text": "Spin 1" },
           { "anchor": "s2", "text": "Spin 2" },
-          { "anchor": "s1_profile", "text": "Density along the band" }
+          { "anchor": "s0_profile", "text": "Density along the band" }
         ]
       }
     },
     "spin-two": {
       "note": "spin 2: two zeros at cos θ = ±1/√3, a middle maximum of one quarter",
       "camera": {
-        "position": { "recipe": "orbit", "target": [18.75, 1.55, 0], "az": -10, "el": 4, "d": 5.4 },
-        "target": [18.75, 1.55, 0],
+        "position": { "recipe": "orbit", "target": [5.12, 1.47, 0], "az": 0, "el": 0, "d": 6 },
+        "target": [5.12, 1.47, 0],
         "fov": 34
       },
       "text": {
@@ -320,8 +320,8 @@
     "phi": {
       "note": "Ds+ → φ π+, φ → K+ K−: computed decays crowd at both ends of a thin band",
       "camera": {
-        "position": { "recipe": "orbit", "target": [1.2, 1.5, 0], "az": 0, "el": 4, "d": 4.6 },
-        "target": [1.2, 1.5, 0],
+        "position": { "recipe": "orbit", "target": [-0.25, 1.16, 0], "az": 0, "el": 0, "d": 5.4 },
+        "target": [-0.25, 1.16, 0],
         "fov": 34
       },
       "text": {
@@ -345,8 +345,8 @@
     "interference": {
       "note": "two crossing bands, in phase and in opposite phase",
       "camera": {
-        "position": { "recipe": "orbit", "target": [24.1, 1.55, 0], "az": 0, "el": 4, "d": 7.6 },
-        "target": [24.1, 1.55, 0],
+        "position": { "recipe": "orbit", "target": [5.9, 1.42, 0], "az": 0, "el": 0, "d": 6.2 },
+        "target": [5.9, 1.42, 0],
         "fov": 34
       },
       "text": {
@@ -357,7 +357,7 @@
           { "label": "In phase", "value": "4 × one band" },
           { "label": "Opposite phase", "value": "0" }
         ],
-        "show": ["i0", "i1"],
+        "show": ["i0", "i0_more", "i1"],
         "labels": [
           { "anchor": "i0_top", "text": "In phase" },
           { "anchor": "i1_top", "text": "Opposite phase" },
@@ -369,8 +369,8 @@
     "lhcb-2015": {
       "note": "LHCb's published Dalitz plot of Λb0 → J/ψ p K−, 2015",
       "camera": {
-        "position": { "recipe": "orbit", "target": [30.6, 1.45, 0], "az": 0, "el": 3, "d": 5.2 },
-        "target": [30.6, 1.45, 0],
+        "position": { "recipe": "orbit", "target": [0.2, 1.5, 0], "az": 0, "el": 0, "d": 5.3 },
+        "target": [0.2, 1.5, 0],
         "fov": 34
       },
       "text": {
@@ -393,8 +393,8 @@
     "lhcb-2019": {
       "note": "LHCb's published Dalitz plot of Λb0 → J/ψ p K−, 2019",
       "camera": {
-        "position": { "recipe": "orbit", "target": [35.3, 1.45, 0], "az": 0, "el": 3, "d": 5.4 },
-        "target": [35.3, 1.45, 0],
+        "position": { "recipe": "orbit", "target": [0.2, 1.5, 0], "az": 0, "el": 0, "d": 5.6 },
+        "target": [0.2, 1.5, 0],
         "fov": 34
       },
       "text": {
@@ -416,10 +416,10 @@
       }
     },
     "uses": {
-      "note": "the computed plots in a row: bands, spin, crossings",
+      "note": "three of the computed plots in a row (bands, spin 1, a crossing in phase), each with the first half of its decays",
       "camera": {
-        "position": { "recipe": "orbit", "target": [16.6, 1.6, 0], "az": -10, "el": 6, "d": 23 },
-        "target": [16.6, 1.6, 0],
+        "position": { "recipe": "orbit", "target": [1.4, 1.4, 0], "az": 0, "el": 0, "d": 9.4 },
+        "target": [1.4, 1.4, 0],
         "fov": 34
       },
       "text": {
@@ -429,7 +429,7 @@
           { "label": "Introduced", "value": "R. H. Dalitz, 1953" },
           { "label": "Used for", "value": "masses, spins, phases" }
         ],
-        "show": ["band", "s0", "s1", "s2", "i0", "i1"],
+        "show": ["band", "s1", "i0"],
         "labels": [
           { "anchor": "band", "text": "Bands" },
           { "anchor": "s1", "text": "Spin" },
@@ -441,14 +441,14 @@
   "budget": {
     "parts": 1,
     "motions": 0,
-    "triangles": 118880,
-    "bytes": 689104,
-    "nodes": 219,
-    "meshNodes": 71,
+    "triangles": 93870,
+    "bytes": 745728,
+    "nodes": 237,
+    "meshNodes": 84,
     "instances": 17000,
     "textures": 2,
-    "trianglesPerStep": [10, 85530],
-    "notes": "Unlit flat colours throughout. The 17 000 computed decays are instanced hexagons (EXT_mesh_gpu_instancing, used, not required); the two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model. A first version: a visual pass is planned."
+    "trianglesPerStep": [2, 28206],
+    "notes": "The plots are unlit flat colours on a card of the stage's black; the momenta are lit rods with a glow of their own. The 17 000 computed decays are instanced hexagons of four triangles (EXT_mesh_gpu_instancing, used, not required); the last step shows three plots with the first half of each sample (22638 triangles; 85 530 in 1.0.0, six plots whole). The axes' numerals are single strokes. The two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },
