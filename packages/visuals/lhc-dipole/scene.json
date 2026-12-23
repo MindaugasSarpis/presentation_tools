@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "77d5ca90267acf161f996c9850ed91f33f8ed50288a75794ee21c07e3d456a41",
+  "source": "fea2cf6d09b23f9bc97e79a06ac94696db58d12bb954f9b921974c6b6266770b",
   "id": "lhc-dipole",
   "version": "1.0.0",
   "title": "The LHC's main dipole magnet: a Scienced explainer, from the force on a moving charge to the cut through a two-in-one magnet, its coils, cable and cooling, a quench, and what limits the energy",
@@ -492,7 +492,7 @@
     "instances": 10260,
     "textures": 0,
     "trianglesPerStep": [3156, 63396],
-    "notes": "The cut is drawn to scale from the dipole unit's dimensions (two apertures 194 mm apart, the coils' blocks, collars, yoke, shell, shield, vessel). The strand's 8958 filaments and the arc's dipoles are instances (EXT_mesh_gpu_instancing, used, not required). The heaviest step is the cable and strand (63k triangles). Phone frame time: to be measured (390×844, SwiftShader, run alone)."
+    "notes": "The cut is drawn to scale from the dipole unit's dimensions (two apertures 194 mm apart, the coils' blocks, collars, yoke, shell, shield, vessel). The strand's 8958 filaments and the arc's dipoles are instances (EXT_mesh_gpu_instancing, used, not required). The heaviest step is the cable and strand (63k triangles). Phone proxy (390×844, dark, SwiftShader, run alone, 23 Dec 2026): 3.5–35 ms a frame in fourteen steps; the-cable 104 ms (p95 117), its 28 lit strands and 8958 filament instances."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },

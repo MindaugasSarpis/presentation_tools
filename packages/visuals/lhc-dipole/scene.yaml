@@ -373,7 +373,7 @@ budget:
   instances: 10260
   textures: 0
   trianglesPerStep: [3156, 63396]
-  notes: "The cut is drawn to scale from the dipole unit's dimensions (two apertures 194 mm apart, the coils' blocks, collars, yoke, shell, shield, vessel). The strand's 8958 filaments and the arc's dipoles are instances (EXT_mesh_gpu_instancing, used, not required). The heaviest step is the cable and strand (63k triangles). Phone frame time: to be measured (390×844, SwiftShader, run alone)."
+  notes: "The cut is drawn to scale from the dipole unit's dimensions (two apertures 194 mm apart, the coils' blocks, collars, yoke, shell, shield, vessel). The strand's 8958 filaments and the arc's dipoles are instances (EXT_mesh_gpu_instancing, used, not required). The heaviest step is the cable and strand (63k triangles). Phone proxy (390×844, dark, SwiftShader, run alone, 23 Dec 2026): 3.5–35 ms a frame in fourteen steps; the-cable 104 ms (p95 117), its 28 lit strands and 8958 filament instances."
 
 visual:
   kind: scienced
