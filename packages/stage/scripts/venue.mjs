@@ -63,7 +63,8 @@ const WEBKIT = browserName === 'webkit'
 
 // ---- the scenarios, registered below, run after the setup ---------------------------------
 const scenarios = []
-const scenario = (name, opts, fn) => scenarios.push({ name, todo: opts?.todo ?? null, ms: opts?.ms ?? SCENARIO_MS, fn })
+// stalls: the scenario makes the music stand (rc.11): its watch may say `stalled`. In any other, in Chromium, a `stalled` fails
+const scenario = (name, opts, fn) => scenarios.push({ name, todo: opts?.todo ?? null, ms: opts?.ms ?? SCENARIO_MS, stalls: !!opts?.stalls, fn })
 
 // ---- the served copy of the build: clips, music and plates ---------------------------------
 try { await access(join(DIST, 'index.html')) } catch {
@@ -109,14 +110,19 @@ if (!made.every((c) => c === 0)) {
 }
 const { server, port } = await serve(served)
 // A second server in front of the first, whose files a scenario slows or holds (`shaping.rules`: { re, bps, cutAt,
-// unlessCookie } against the path; a request that carries the cookie `unlessCookie` comes whole: bps bytes a second; past byte `cutAt` of the file no more comes, the response held open for good;
+// unlessCookie, down } against the path; a request that carries the cookie `unlessCookie` comes whole, or while down()
+// is true has its connection closed (shaping.refused counts them): bps bytes a second; past byte `cutAt` of the file no more comes, the response held open for good;
 // a request for the file's last 256 KB, a demuxer's look at its cues, comes whole). It counts the bytes it sent of each shaped file (`shaping.sent`), so a scenario can
 // tell a file asked for in full from one asked for its first bytes. A scenario's pages open on it with `root = SHAPED`.
 const shaping = { rules: [], sent: new Map(), open: new Set() }
 const shapedServer = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
   let rule = shaping.rules.find((r) => r.re.test(path))
-  if (rule?.unlessCookie && (req.headers.cookie || '').split(/;\s*/).includes(rule.unlessCookie)) rule = null
+  if (rule?.unlessCookie && (req.headers.cookie || '').split(/;\s*/).includes(rule.unlessCookie)) {
+    // `down` (rc.11 review): while it says so, such a request gets no answer but a closed connection (the line down)
+    if (rule.down?.()) { shaping.refused = (shaping.refused || 0) + 1; req.socket.destroy(); return }
+    rule = null
+  }
   if (rule && process.env.VENUE_SHAPE_LOG) console.log(`     shaped: ${path} ${req.headers.range || '(whole)'}`)
   const up = httpRequest({ host: '127.0.0.1', port, path: req.url, method: req.method, headers: req.headers }, (u) => {
     if (!rule) { res.writeHead(u.statusCode, u.headers); u.pipe(res); return }
@@ -150,7 +156,7 @@ const shapedServer = createServer((req, res) => {
 })
 await new Promise((ok) => shapedServer.listen(0, '127.0.0.1', ok))
 const SHAPED = `http://localhost:${shapedServer.address().port}/`
-const shape = (...rules) => { shaping.rules = rules; shaping.sent.clear() }
+const shape = (...rules) => { shaping.rules = rules; shaping.sent.clear(); shaping.refused = 0 }
 const unshape = () => { shaping.rules = []; for (const r of shaping.open) r.destroy(); shaping.open.clear() }
 const sentOf = (name) => [...shaping.sent].filter(([p]) => p.endsWith(name)).reduce((a, [, n]) => a + n, 0)
 let browser
@@ -203,7 +209,19 @@ const SPIES = () => {
 }
 const opened = []   // every context a scenario made: the runner closes them all, however the scenario ended
 let closed = false  // the runner closed its list: a scenario that timed out and still makes a context closes it at once
+// (rc.11 review) the music's watch on healthy playback: each page's `stalled` count, read as its context closes. A
+// scenario that does not make the music stand fails on one in Chromium (WebKit's own stall is real: CI 22 Dec 2026)
+const STALLS = () => globalThis[Symbol.for('slidev-addon-stage/music')]?.m?.stalls ?? 0
+const stallsSeen = []
 const context = async () => { const c = await browser.newContext({ viewport: VIEWPORT }); opened.push(c)
+  const close = c.close.bind(c)
+  c.close = async (...a) => {
+    for (const p of c.pages()) {
+      const n = await Promise.race([p.evaluate(STALLS).catch(() => 0), sleep(2000).then(() => 0)])
+      if (n) stallsSeen.push(`${p.url().replace(/^.*#/, '#')}: ${n}`)
+    }
+    return close(...a)
+  }
   if (closed) { await c.close().catch(() => {}); throw new Error('the scenario was over: its context is closed') }
   await c.addInitScript(SPIES)
   // VENUE_NO_SINKID=1: a browser without AudioContext.setSinkId (Safari), to see the context made again instead
@@ -1593,7 +1611,8 @@ scenario('music-cues-unlocked-on-first-press', {}, async () => {
     // (rc.11) WebKit's player can stand with its data loaded and never play (CI 22 Dec: 2 in 30 on an EPYC 7763
     // runner, 1 in 26 on others): the music's watch says `stalled` and reloads it, and WebKit buffers some 14 s again
     // before it starts. Only then is it given longer, and the line says so; a late start the watch did not see fails.
-    if (!at14) {
+    // In Chromium the watch has no stall to see here: no extra time, and (the runner) a `stalled` fails the scenario
+    if (!at14 && WEBKIT) {
       let saw = false
       at14 = await until(async () => { if ((await audience.evaluate(SOUND_REPORT)) === 'stalled') saw = true; return saw ? sounds14() : null }, 14000, 100)
       if (at14) console.log(`     music-cues-unlocked-on-first-press: slide 14's music stalled; the watch reloaded it (playing at ${at14.t.toFixed(2)} s)`)
@@ -1620,7 +1639,7 @@ const RELOAD_COOKIE = () => {
     return load.apply(this, a)
   }
 }
-scenario('music-stall-reloads', {}, async () => {
+scenario('music-stall-reloads', { stalls: true }, async () => {
   const was = root
   root = SHAPED
   shape({ re: /venue_cue2\.ogg$/, bps: 64 * 1024, cutAt: 48 * 1024, unlessCookie: 'venue_reload=1' })
@@ -1644,6 +1663,76 @@ scenario('music-stall-reloads', {}, async () => {
     need(await until(async () => (await page.evaluate(SOUND_REPORT)) === 'playing', 3000), `the report after the reload: ${await page.evaluate(SOUND_REPORT)}`)
     console.log(`     music-stall-reloads: stood at ${stood.toFixed(2)} s; ${on.t.toFixed(2)} s after its reload${first != null ? ` (first reading ${first.toFixed(2)} s)` : ''}`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close(); unshape(); root = was }
+})
+
+// rc.11's review: the watch's other path. A track whose clock stands with its data there (readyState 4, the file whole)
+// is reloaded 1.5 s on, not 6 (WebKit stood so with 14 s buffered, CI 22 Dec 2026). Here the track's playbackRate is
+// set to 0 once it has played a second: not paused, its clock still; a load() sets it back to its default (1), as a
+// reload of a stuck WebKit player starts it again.
+const RATE_ZERO = () => {
+  const iv = setInterval(() => {
+    const e = [...(window.__media || [])].find((m) => (m.currentSrc || m.src || '').includes('venue_cue2'))
+    if (e && !e.paused && e.currentTime > 1) { e.playbackRate = 0; window.__stoodAt = e.currentTime; clearInterval(iv) }
+  }, 50)
+}
+scenario('music-stall-ready-reloads', { stalls: true }, async () => {
+  const ctx = await context()
+  await ctx.addInitScript(RATE_ZERO)
+  try {
+    const page = await open(ctx, '/14')
+    const cue = () => page.evaluate(() => { const e = [...window.__media].find((m) => (m.currentSrc || m.src || '').includes('venue_cue2')); return e ? { t: e.currentTime, paused: e.paused, rate: e.playbackRate, rs: e.readyState } : null })
+    need(await until(() => page.evaluate(() => window.__stoodAt), 30000), `slide 14's music never played a second: ${JSON.stringify(await cue())}`)
+    const stoodAt = await page.evaluate(() => window.__stoodAt), t0 = Date.now()
+    const report = () => page.evaluate(() => globalThis[Symbol.for('slidev-addon-stage/sound-status')]?.report ?? null)
+    need(await until(async () => (await report())?.music === 'stalled', 12000, 50), `the music did not say stalled: ${JSON.stringify(await report())}, ${JSON.stringify(await cue())}`)
+    const said = Date.now() - t0, r = await report()
+    need(said < 5500, `stalled said ${said} ms after the clock stood: the 6 s path, not the 1.5 s one (its data was there)`)
+    need(r.data === true && r.press === false, `the report: ${JSON.stringify(r)}`)
+    const on = await until(async () => { const c = await cue(); return c && !c.paused && c.rate === 1 && c.t > stoodAt + 1 ? c : null }, 10000, 100)
+    need(on, `the music stood at ${stoodAt.toFixed(2)} s after its reload: ${JSON.stringify(await cue())}`)
+    need(await until(async () => (await report())?.music === 'playing', 3000), `the report after the reload: ${JSON.stringify(await report())}`)
+    console.log(`     music-stall-ready-reloads: stood at ${stoodAt.toFixed(2)} s; stalled said ${said} ms on; playing on at ${on.t.toFixed(2)} s`)
+    need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)
+  } finally { await ctx.close() }
+})
+
+// rc.11's review, blockers 1 and 3: the line drops mid-play and the watch's reloads get no answer. Up to the review a
+// failed reload said `paused` for good, and after three reloads nothing tried again while the line said it did; LPPM's
+// setup (presenter view, the presses in the presenter's window) then had silent music until a press in the audience's.
+// Here slide 14's track is held after 48 KB and its reloads (the cookie, as music-stall-reloads) are refused while
+// `down`: the presenter's line must turn to "still trying; click once in the audience window" and the audience's
+// window show its hint; then the line comes back and the music plays on by itself, with no press anywhere.
+scenario('music-outage-recovers', { stalls: true, ms: 150000 }, async () => {
+  const was = root
+  root = SHAPED
+  let down = true
+  shape({ re: /venue_cue2\.ogg$/, bps: 64 * 1024, cutAt: 48 * 1024, unlessCookie: 'venue_reload=1', down: () => down })
+  const ctx = await context()
+  await ctx.addInitScript(RELOAD_COOKIE)
+  try {
+    const audience = await open(ctx, '/14'), presenter = await open(ctx, '/presenter/14')
+    for (const [who, page] of [['audience', audience], ['presenter', presenter]]) need(await worldDrawn(page), `the ${who} window's world was not drawn in 60 s`)
+    const cue = () => audience.evaluate(() => { const e = [...window.__media].find((m) => (m.currentSrc || m.src || '').includes('venue_cue2')); return e ? { t: e.currentTime, paused: e.paused } : null })
+    const hint = () => audience.evaluate(() => { const h = document.querySelector('.stage-sound-hint'); return h && h.style.display !== 'none' ? h.textContent : null })
+    const line = () => presenter.evaluate(() => { const l = document.querySelector('.stage-sound-status'); return l ? { state: l.dataset.state, text: l.textContent } : null })
+    const t0 = Date.now()
+    const asks = await until(async () => { const l = await line(); return l?.state === 'stalled' && /click once in the audience window/.test(l.text) ? l : null }, 70000, 200)
+    need(asks, `the presenter's line did not ask for a press: ${JSON.stringify(await line())}; ${shaping.refused} reloads refused; ${await audience.evaluate(MUSIC_STATE)}`)
+    need(shaping.refused >= 3, `${shaping.refused} reloads refused before the line asked for a press`)
+    need(await until(async () => (await hint()) === 'Click once to start the music again', 5000), `the audience's hint: ${await hint()}`)
+    const refused = shaping.refused
+    await presenter.keyboard.press('Shift')   // a press in the presenter's window helps nothing, and breaks nothing
+    need(await until(async () => shaping.refused > refused, 20000, 200), `no more tries once the quick ones were spent (${shaping.refused} refused)`)
+    console.log(`     music-outage-recovers: "${asks.text}" ${((Date.now() - t0) / 1000).toFixed(1)} s on; ${shaping.refused} reloads refused`)
+    down = false   // the line is back
+    const t1 = Date.now()
+    const on = await until(async () => { const c = await cue(); return c && !c.paused && c.t > 1 ? c : null }, 30000, 200)
+    need(on, `the music did not come back by itself once the line was: ${JSON.stringify(await cue())}; ${await audience.evaluate(MUSIC_STATE)}`)
+    need(await until(async () => (await line())?.state === 'playing', 10000), `the presenter's line after: ${JSON.stringify(await line())}`)
+    need(await until(async () => !(await hint()), 5000), `the hint stayed: ${await hint()}`)
+    console.log(`     music-outage-recovers: playing again ${((Date.now() - t1) / 1000).toFixed(1)} s after the line came back, at ${on.t.toFixed(2)} s`)
+    need(!audience.errors.length, `page errors: ${audience.errors.join('; ')}`)
   } finally { await ctx.close(); unshape(); root = was }
 })
 
@@ -2104,12 +2193,14 @@ const counts = { pass: 0, todo: 0, retried: 0, onRetry: 0 }
 const runOnce = async (s) => {
   let err = null
   opened.length = 0
+  stallsSeen.length = 0
   closed = false
   try {
     await Promise.race([s.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error(`over ${s.ms / 1000} s`)), s.ms).unref())])
   } catch (e) { err = e.message ?? String(e) }
   closed = true
   await Promise.all(opened.map((c) => c.close().catch(() => {})))
+  if (!err && !s.stalls && !WEBKIT && stallsSeen.length) err = `the music's watch said stalled on healthy playback (${stallsSeen.join('; ')})`
   return err
 }
 const chosen = scenarios.filter((x) => !only.length || only.includes(x.name))
