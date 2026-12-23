@@ -300,8 +300,12 @@ more.
 - The atom: shells as rings, K (2 electrons), L (8), M (18) and the outer shells as one faint ring (25); not to scale.
   The two photons (30 and 35 keV) and their paths are a diagram.
 - The pulses: their shape and the eight photons' energies (26, 44, 71, 38, 58, 23, 90 and 35 keV).
-- Sizes and places: the tube's housing, the detector's board, the pictures laid beside the set-up, the gantry, and
-  every speed.
+- Sizes and places: the tube's housing, its focal spot 200 mm above the detector (the drawn beam spreads from it; the
+  pictures are computed for a parallel beam), the detector's board, the boards the pictures and diagrams stand on,
+  the gantry, and every speed. The spectrum is drawn as 2 keV bars.
+- Step adds-up's nine numbers: nine pixels of the grey picture drawn large, each with the energy that reaches it as a
+  percentage of the open beam's, read back from the computed grey picture. The nine are chosen by a rule (among the
+  fingers, the largest spread of values).
 
 - The hand (bake/hand.py): the skin is Blender Studio's realistic male base mesh (CC0), the right hand mirrored from
   its left; the bones are NIH 3D 3DPX-016808 (CC BY 4.0), a CT segmentation by "My Segmenter" whose source and patient

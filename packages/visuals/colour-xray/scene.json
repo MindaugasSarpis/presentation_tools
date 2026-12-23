@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "512046f9726f7a6581252533423b2e8045f795fad4ee16c734531591f6953cab",
+  "source": "c633d7a413c9daa6c4e246f1aca2d1f1d8d333e69abf1badbb0157af6e695e91",
   "id": "colour-xray",
   "version": "1.0.0",
   "title": "Colour X-ray imaging: a Scienced explainer (13 steps), from an X-ray shadow to pixels that sort photons by energy, the K edge, material maps and the first 3D colour X-ray of a person, in one glb",
@@ -176,7 +176,7 @@
         "show": ["spectrum"],
         "labels": [
           { "anchor": "s_peak", "text": "Most photons" },
-          { "anchor": "s_max", "text": "The tube's limit: no photon has more" },
+          { "anchor": "s_max", "text": "The tube's limit" },
           { "anchor": "s_x", "text": "Photon energy, kiloelectronvolts" }
         ]
       }
@@ -209,6 +209,7 @@
             "label": "Bone against soft tissue, per centimetre",
             "value": "6.4 times at 30 keV, 2.2 times at 80 keV"
           },
+          { "label": "Attenuation per gram, unit", "value": "cm²/g" },
           { "label": "Density, bone and soft tissue", "value": "1.92 and 1.06 g/cm³" }
         ],
         "show": ["chart_axes", "chart_grid", "curve_tissue", "curve_bone"],
@@ -216,7 +217,7 @@
           { "anchor": "c_tissue", "text": "Soft tissue" },
           { "anchor": "c_bone", "text": "Bone" },
           { "anchor": "c_x", "text": "Photon energy, kiloelectronvolts" },
-          { "anchor": "c_y", "text": "Attenuation, square centimetres per gram" }
+          { "anchor": "c_y", "text": "Attenuation per gram" }
         ]
       }
     },

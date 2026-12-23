@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "512046f9726f7a6581252533423b2e8045f795fad4ee16c734531591f6953cab",
+  "source": "c633d7a413c9daa6c4e246f1aca2d1f1d8d333e69abf1badbb0157af6e695e91",
   "title": "Colour X-ray imaging: a Scienced explainer (13 steps), from an X-ray shadow to pixels that sort photons by energy, the K edge, material maps and the first 3D colour X-ray of a person, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The hand's skin is from Blender Studio's Human Base Meshes v1.4.1 (CC0); its bones are from NIH 3D 3DPX-016808, \"Upper Right Extremity_HUman Skeleton\" by My Segmenter (CC BY 4.0), fitted into the skin by bake/hand.py. Attenuation data: NIST Standard Reference Database 126 (a US Government work).",
   "credit": "Hand bones: \"Upper Right Extremity_HUman Skeleton\" by My Segmenter, NIH 3D 3DPX-016808, https://3d.nih.gov/entries/3DPX-016808, CC BY 4.0 (fitted and decimated)",
@@ -19,22 +19,30 @@
       "explainer.json": "colour-xray-{version}.explainer.json",
       "scene.glb": "colour-xray-{version}.glb",
       "stats.json": "colour-xray-{version}.stats.json"
-    }
+    },
+    "tools": {
+      "node": "24 (V8 13.6): the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)",
+      "scienced": "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft's one part), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)",
+      "meshoptimizer": "0.25.0 (packages/visuals)",
+      "blender": "4.5.14, for bake/hand.py only: lib/hand.mesh and lib/hand.json are committed (hand.mesh sha256 ad87d77916fbabc71463d4db87be3d102094637522c1616121f5c4bcd14ee932), so a build does not need Blender",
+      "python": "numpy 2.5.0 and Pillow 12.2.0, for bake/nist.py and bake/xray.py only: data/nist-xcom.csv and the pictures lib/img-*.png, lib/vessels.json and lib/xray.json (sha256 01c692e813b1b34cbb3b8cc6b9b980b6fcf10c63978bb99b2a6ec3d116edf7da, which lists each picture's sha256) are committed"
+    },
+    "note": "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the tube's housing), compiled by Scienced, then world.mjs (the set-up with the hand from lib/hand.mesh, the computed pictures, the spectrum, NIST's curves, the atom, the pulses and counters, the CT gantry), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes. bake/hand.py (Blender) and bake/xray.py (Python) each gave the same bytes on two runs."
   },
   "data": {},
   "build": {
     "outputs": {
       "colour-xray-1.0.0.explainer.json": {
-        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-        "size": 1
+        "sha256": "4aef6f8416c58f62c341e3f13d9e0631406e92b50b503fa499ee5531a329b2a9",
+        "size": 25000
       },
       "colour-xray-1.0.0.glb": {
-        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-        "size": 1
+        "sha256": "f732b5a828c0d0cd14cc96634fbd774835df76c7b11fa721ddb0c88bfc53160a",
+        "size": 1084540
       },
       "colour-xray-1.0.0.stats.json": {
-        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-        "size": 1
+        "sha256": "8c8e1075b69632ed9893fa171b595f32567e7f1ba0093f4d305f9e851a96e22b",
+        "size": 1070
       }
     }
   },
@@ -152,7 +160,7 @@
           },
           {
             "anchor": "s_max",
-            "text": "The tube's limit: no photon has more"
+            "text": "The tube's limit"
           },
           {
             "anchor": "s_x",
@@ -231,6 +239,10 @@
             "value": "6.4 times at 30 keV, 2.2 times at 80 keV"
           },
           {
+            "label": "Attenuation per gram, unit",
+            "value": "cm²/g"
+          },
+          {
             "label": "Density, bone and soft tissue",
             "value": "1.92 and 1.06 g/cm³"
           }
@@ -256,7 +268,7 @@
           },
           {
             "anchor": "c_y",
-            "text": "Attenuation, square centimetres per gram"
+            "text": "Attenuation per gram"
           }
         ]
       }
