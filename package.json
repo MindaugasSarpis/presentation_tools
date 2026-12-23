@@ -1,6 +1,6 @@
 {
   "name": "slidev-addon-videos",
-  "version": "1.0.0-rc.10",
+  "version": "1.0.0-rc.11",
   "type": "module",
   "description": "Slidev addon: full-bleed VideoPlayer streaming from GitHub Release assets with a local/remote fallback chain, and cut / fade / dust transitions",
   "repository": { "type": "git", "url": "https://github.com/MindaugasSarpis/slidev-videos.git" },
@@ -29,7 +29,10 @@
     "visuals": "node packages/visuals/bin/visuals.mjs",
     "visuals:test": "pnpm --filter slidev-addon-visuals test",
     "visuals:preview": "pnpm --filter slidev-addon-visuals preview:dev",
-    "test:all": "pnpm test && pnpm make:clip && pnpm build:example && pnpm smoke && pnpm build:example:file && pnpm smoke:file && pnpm stage:test && pnpm stage:build && pnpm stage:build:venue && pnpm stage:venue && pnpm stage:build:fidelity && pnpm stage:fidelity && pnpm stage:smoke && pnpm stage:smoke:dev && pnpm explain3d:test && pnpm explain3d:build && pnpm explain3d:smoke && pnpm visuals:test"
+    "course:test": "pnpm --filter presentation-course test",
+    "course:smoke": "pnpm --filter presentation-course smoke",
+    "style:test": "pnpm --filter presentation-style test",
+    "test:all": "pnpm test && pnpm make:clip && pnpm build:example && pnpm smoke && pnpm build:example:file && pnpm smoke:file && pnpm stage:test && pnpm stage:build && pnpm stage:build:venue && pnpm stage:venue && pnpm stage:build:fidelity && pnpm stage:fidelity && pnpm stage:smoke && pnpm stage:smoke:dev && pnpm explain3d:test && pnpm explain3d:build && pnpm explain3d:smoke && pnpm visuals:test && pnpm course:test && pnpm course:smoke && pnpm style:test"
   },
   "devDependencies": {
     "@slidev/cli": "^52.1.0",

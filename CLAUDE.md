@@ -45,6 +45,7 @@ branch, never build or commit in it. Work in a worktree under
 | venue suite, WebKit | `pnpm stage:venue --browser webkit --only …` (the list in `.github/workflows/ci.yml`) |
 | takeover fidelity | `pnpm stage:build:fidelity && pnpm stage:fidelity` |
 | explain3d | `pnpm explain3d:test && pnpm explain3d:build && pnpm explain3d:smoke` |
+| course (lecture-note tools; own version and tag) | `pnpm course:test && pnpm course:smoke` |
 | everything but Python and WebKit | `pnpm test:all` |
 | no model names (tracked files, the range's commit messages) | `node scripts/check-model-names.mjs` |
 
@@ -81,7 +82,9 @@ check in real Safari on the owner's Mac.
 - No GitHub release: talks pin the tag, `github:MindaugasSarpis/slidev-videos#<tag>`
   (and `&path:/packages/stage`, `&path:/packages/explain3d`).
 - Tag only after CI is green on the exact commit (WebKit included) and a
-  review of the changes since the last tag. Notes go under "Unreleased" in
+  review of the changes since the last tag, and after
+  `python scripts/check_version.py v1.0.0-rc.N` (every version site and a dated
+  CHANGELOG section name the tag; rc.8 and rc.9 shipped reading rc.7). Notes go under "Unreleased" in
   `CHANGELOG.md` and move under the tag's heading.
 - Tags, merges and pushes to `main` need the owner's word, relayed by Home.
 

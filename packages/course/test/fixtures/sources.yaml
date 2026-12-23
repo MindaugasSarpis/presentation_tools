@@ -1,0 +1,7 @@
+resources:
+  N1: [{ cite: "Example, Numbers", url: "https://example.org/n1" }]
+  N2: [{ cite: "Example, Roots", url: "https://example.org/n2" }]
+  G1: [{ cite: "Example, Triangles", url: "https://example.org/g1" }]
+  G2: [{ cite: "Example, Circles", url: "https://example.org/g2" }]
+  G3: [{ cite: "Example, Spheres", url: "https://example.org/g3" }]
+  G4: [{ cite: "Example, Tilings", url: "https://example.org/g4" }]

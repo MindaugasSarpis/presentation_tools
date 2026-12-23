@@ -22,6 +22,7 @@ jobs:
       - run: .github/ci/apt-install.sh ffmpeg   # the frames tests cut real strips
       - run: pip install -e '.[r2,test]'   # boto3 + moto: tests/test_r2.py runs against a local S3 server
       - run: python -m pytest tests -q
+      - run: python scripts/check_version.py --head   # the files' version is the tag's at HEAD (rc.8 and rc.9 read rc.7)
   addon:
     runs-on: ubuntu-24.04
     steps:
@@ -42,6 +43,7 @@ jobs:
       - run: pnpm smoke
   stage:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90   # a hung test fails the job instead of holding it for GitHub's 6 h
     env:
       STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
     steps:
@@ -85,9 +87,36 @@ jobs:
       - run: pnpm explain3d:test      # the engine, and every explainer's data, golden picture and numbers
       - run: pnpm explain3d:build
       - run: pnpm explain3d:smoke     # live, drag, views, states, two windows, the watchdog, the fallbacks
+  course:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: .github/ci/apt-sources.sh
+      - run: pnpm install --frozen-lockfile
+      - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
+      - run: pnpm course:test    # the tools for lecture notes, on a small built site; no network
+      - run: pnpm course:smoke   # the self-test in a browser
+  style:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: .github/ci/apt-sources.sh
+      - run: pnpm install --frozen-lockfile
+      - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
+      - run: pip install --user --break-system-packages matplotlib
+      - run: pnpm style:test   # the generated files, the style check, a built deck in Chromium, the template's text (LaTeX is not installed here)
   webkit:
     # Safari's engine (a Mac opened in Safari by accident): the keys, the modes and the check, without WebGL
     runs-on: ubuntu-24.04
+    timeout-minutes: 90   # a hung test fails the job instead of holding it for GitHub's 6 h
     env:
       STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
     steps:
@@ -98,10 +127,11 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: .github/ci/apt-sources.sh
       - run: pnpm install --frozen-lockfile
+      - run: grep -m1 'model name' /proc/cpuinfo; nproc   # the runner, to set beside a failure (rc.11: a WebKit media stall came in clusters)
       - run: .github/ci/retry.sh pnpm exec playwright install --with-deps webkit
       - run: .github/ci/apt-install.sh ffmpeg   # the suite makes its clips
       - run: pnpm stage:build:venue
-      - run: pnpm stage:venue --browser webkit --only master-keys-every-slide --only check-opens-on-key --only recorded-key --only music-clip-at-on-arrival --only music-cues-unlocked-on-first-press --only music-after-one-early-press --only music-press-before-any-soundtrack --only music-refused-shown --only clips-heard-once
+      - run: pnpm stage:venue --browser webkit --only master-keys-every-slide --only check-opens-on-key --only recorded-key --only music-clip-at-on-arrival --only music-cues-unlocked-on-first-press --only music-after-one-early-press --only music-press-before-any-soundtrack --only music-refused-shown --only clips-heard-once --only music-stall-reloads --only music-stall-ready-reloads --only music-outage-recovers
         continue-on-error: false
       - name: flaky retries
         if: always()

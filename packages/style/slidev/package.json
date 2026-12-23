@@ -1,0 +1,15 @@
+{
+  "name": "slidev-theme-presentation-style",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Slidev theme of presentation-style",
+  "keywords": ["slidev-theme", "slidev"],
+  "engines": { "node": ">=20", "slidev": ">=52.0.0" },
+  "slidev": {
+    "defaults": {
+      "timer": "countdown",
+      "transition": "fade",
+      "fonts": { "sans": "Space Grotesk", "serif": "Space Grotesk", "mono": "Space Mono", "provider": "none", "italic": false, "weights": "400,500,600,700" }
+    }
+  }
+}

@@ -1,0 +1,129 @@
+# presentation-course
+
+Tools for a set of lectures written as [MyST](https://mystmd.org) notes with Slidev slides: the topic map, checks of
+dependencies and notation, equation numbers that agree on the web, in the PDF and on slides, self-tests, the PDG
+lookup and the INSPIRE sync. Tools only: no look and no content. Node 22 or later.
+
+    pnpm add -D "github:MindaugasSarpis/presentation_tools#<tag>&path:/packages/course"
+    pnpm exec course help
+
+Exit codes: 0 in order, 1 the check found something, 2 wrong use (also an unknown option or one without its value) or a
+file that cannot be read.
+
+## What it expects
+
+- **A page belongs to the topic of its first folder**: `G1/triangles.md` is a page of G1. A topic code is letters and a number.
+- **Labels**: `eq-…`, `fig-…`, `tab-…` for numbered things, `step-…` for an equation without a number that a slide may show.
+- **`myst.yml`**: `site.options.folders: true`; each page sets `numbering: { enumerator: "G1.%s" }`.
+
+## The map
+
+```yaml
+tracks: { N: "Numbers", G: "Geometry" }
+topics:
+  - { id: G1, title: "Triangles", level: BSc, hours: 3, kind: core, needs: [N2] }
+routes:
+  spheres: { topics: "G1-3", assumes: "N1-2" }
+```
+
+| Command | Finds |
+|--|--|
+| `course map check map.yaml --sources sources.yaml` | topics that need each other in a circle, unknown ids, an id given twice, missing fields, a topic without a source; warns of a need that the others already bring |
+| `course map route map.yaml spheres` | the hours of a route, and topics it needs but does not list |
+| `course map graph map.yaml --as mermaid` | (draws the graph; also `json`) |
+
+A source file is `resources: { G1: [{ cite: …, url: … }] }`.
+
+## Checks on the built site
+
+Build first (`myst build --site`); `<site>` is the project folder or its `_build/site/content`.
+
+| Command | Finds |
+|--|--|
+| `course deps map.yaml <site> --notation notation.yml --terms terms.yml` | an equation, figure, section, term or symbol of a topic that the page's topic does not need, directly or through others; warns of a need that no page uses, and of a page outside a topic folder, which is not checked. Things shown with `![](#…)` and the abstract count. A link to a whole page does not: it may point ahead |
+| `course notation check notation.yml --terms terms.yml --map map.yaml --site <site>` | two symbols with one macro or printed alike, a macro that TeX has already, a term defined twice; on the pages a formula that does not compile, a macro that is not registered, a registered symbol typed out (its `bare` forms, also with a power or a prime; not inside `\text` and `\mathrm`) |
+| `course labels <site> --out labels.json` | (writes the number, address and TeX of each label) |
+| `course equations web --labels labels.json` | a number that does not start with its topic, or is given twice |
+| `course equations pdf exports/g1 --labels labels.json --topic G1` | numbers in LaTeX's `.aux` that differ from the web, labels missing on one side |
+| `course equations slides slides.md --labels labels.json` | `<NoteEq id>` and `<NoteFig id>` that the notes do not have or whose id is computed, and typed numbers such as (G1.8), Eq. G1.8 or Figure G1.2 |
+| `course equations freeze exports/g1 --labels labels.json --site https://…` | (in the `.tex` files, replaces references to other topics, which would print "??", by the number with a link) |
+
+```yaml
+# notation.yml
+symbols:
+  - { id: radius, macro: '\radius', tex: 'R', read: "R", meaning: "the radius of a circle", unit: m, topic: G2, bare: ['r_0'] }
+  - { id: distance, macro: '\dist', args: 2, tex: 'd(#1,#2)', read: "d of A and B", meaning: "the distance of two points", unit: m, topic: G2 }
+# terms.yml
+terms:
+  - { term: hypotenuse, meaning: "The side opposite the right angle.", topic: G1, other_names: [longest side] }
+```
+
+`course notation macros notation.yml --for myst|katex|latex` writes the same macros for the notes, the slides and a
+LaTeX document. What no check can see: an idea used in plain words without its term marked.
+
+## Self-tests
+
+```yaml
+topic: G1
+title: Triangles
+questions:
+  - id: q-sides
+    section: eq-G1-pythagoras        # where to read again
+    ask: "The legs are $a = 3$ and $b = 4$. How long is the hypotenuse?"
+    options:
+      - { text: "$5$", right: true }
+      - { text: "$7$", why: "$7$ is $a + b$. The squares add, not the sides." }
+  - id: q-area
+    section: eq-G1-area
+    ask: "The legs are 3 m and 4 m. What is the area?"
+    answer: { value: 6, tolerance: 0.01, unit: "m²" }
+    why: "Half of $3 \\times 4$."
+```
+
+Write `\$` for a dollar sign. `course selftest check|build g1.yml --labels labels.json` checks and compiles it; `course selftest entry map.yaml G2 selftests/`
+takes questions of the topics that G2 needs. On a page: `{selftest}` below, or
+
+```html
+<self-test src="g1.json"></self-test>
+<script type="module">import { define } from 'presentation-course/self-test'; define()</script>
+```
+
+Answers stay in the reader's browser (`localStorage`); nothing is sent. Colours: `--course-ok`, `--course-warn`, `--course-line`.
+
+## The MyST plugin
+
+```js
+// plugin.mjs, listed in myst.yml under project.plugins
+import { coursePlugin } from 'presentation-course/myst'
+export default coursePlugin({ pdg: 'data/mass_width_2026.txt', selftests: 'selftests', element: '../interactive/self-test.mjs', labels: 'labels.json' })
+```
+
+- `` {pdg}`B0 mass` ``, `` {pdg}`B0 mass ±` ``, also `width` and `lifetime`. An unknown name stops the build.
+- ```` ```{selftest} G1 ````: the self-test of `selftests/G1.yml`. Copy `selftest/element.mjs` to the address in `element`: MyST
+  takes one file and does not follow imports. `labels` comes from the build before; without it a wrong answer shows no link.
+- ```` ```{interactive} name ````: an ES module of the folder `elements`, with `:still:` for the PDF. It gets no figure number.
+- Only a display equation with a label gets a number.
+
+## PDG and INSPIRE
+
+`course pdg B0 mass --file mass_width_2026.txt` reads the PDG's table from <https://pdg.lbl.gov/2026/mcdata/>. Values are
+kept as decimal text, so no digit is lost or added; errors that differ are printed as they are (`3.0 +1.5 −0.7`). A
+lifetime is ħ/Γ from the width in the table, so its last digit can differ from the lifetime the PDG prints. `course pdg diff <old> <new>` lists what an
+edition changed.
+
+`course inspire sync refs.yml --out refs.bib` asks INSPIRE for each record and writes the BibTeX. It runs on request, not
+in a build; commit `refs.bib` and `refs.bib.json` (when each record last changed).
+
+```yaml
+- key: ATLAS:2012yve
+- arxiv: "1207.7214"
+- doi: 10.1016/j.physletb.2012.08.020
+  set: { author: "{ATLAS Collaboration}" }     # replaces a field of the record
+- bibtex: '@misc{Lec, title = "Lecture notes"}'
+```
+
+## Tests
+
+`pnpm course:test` (no network: saved answers of INSPIRE, a built site of three pages, an excerpt of the PDG table) and
+`pnpm course:smoke` (the self-test in a browser). The fixtures are three pages of elementary geometry;
+`test/fixtures/site` is the output of MyST 1.15.0 for `test/fixtures/site-src`.

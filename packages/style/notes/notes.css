@@ -1,0 +1,26 @@
+/* Generated from tokens.json by "presentation-style build": change the value there.
+   Notes on the web (MyST book theme). One serif face, that of the PDF, so that text and formulas belong together.
+   MyST copies this stylesheet but not the fonts it names: copy notes/fonts/*.woff2 beside it after the build. */
+@font-face { font-family: 'LM Notes'; src: url('./lmroman10-regular.woff2') format('woff2'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'LM Notes'; src: url('./lmroman10-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; }
+@font-face { font-family: 'LM Notes'; src: url('./lmroman10-bold.woff2') format('woff2'); font-weight: 700; font-style: normal; }
+:root { --notes-fg: #1c1e21; --notes-link: #0b5c8a; --notes-hair: #d5d9de; --notes-dim: #5f6872; --notes-on: #e6f0f6; }
+.dark { --notes-fg: #e8ebef; --notes-link: #7dd3fc; --notes-hair: #343b44; --notes-dim: #a3adb8; --notes-on: #17303f; }
+/* sliders and checkboxes of the browser, also those of interactive parts, follow the page: WebKit drew them black on black */
+:root { color-scheme: light; } :root.dark { color-scheme: dark; }
+article { font-family: 'LM Notes', 'Latin Modern Roman', Georgia, serif !important; font-size: 1.16rem; line-height: 1.55; }
+article h1, article h2, article h3 { font-family: inherit !important; font-weight: 700 !important; letter-spacing: 0; }
+article h2 { font-size: 1.45rem !important; margin-top: 2.2rem !important; }
+article p { hyphens: auto; }
+article p, article li, article td, article figcaption { color: var(--notes-fg) !important; }
+@media (max-width: 640px) { article { font-size: 1.05rem; } article .katex-display { font-size: .9em; } }
+article p a, article li a, article figcaption a { color: var(--notes-link) !important; text-decoration: none; }
+article p a:hover { text-decoration: underline; }
+/* A wide equation scrolls inside its own box and never widens the page (phone). */
+article .katex-display { overflow-x: auto; overflow-y: hidden; padding: .15rem 0; }
+article .katex { font-size: 1.04em; }
+article figure table { font-size: 1rem; }
+article figure:has(table) { overflow-x: auto; }
+article figcaption { font-size: 1rem; line-height: 1.45; }
+/* Line drawings on a transparent ground: dark mode turns the light drawing around, hues kept. */
+.dark article figure img[src$='.svg'] { filter: invert(1) hue-rotate(180deg); }
