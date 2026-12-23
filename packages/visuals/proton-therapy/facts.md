@@ -483,6 +483,10 @@ Sources, short names used below:
     quote: "221 were allocated to the IMPT group (with 160 [72%] receiving IMPT) and 219 to the IMRT group (136 [62%] receiving IMRT)."
     note: one trial, one cancer site; the primary end point was progression-free survival ("The primary endpoint was progression-free survival"); the overall-survival gain (p = 0.045) is a secondary result. The page should not generalise it.
 
+
+146b. Randomised phase 3 trial, oropharyngeal cancer, UK (TORPEdO; 20 NHS hospitals, 205 patients, 2:1 IMPT vs IMRT, both with cisplatin, 70 Gy in 33 fractions): at 12 months the physical quality-of-life score was 78.3 with protons and 77.1 with X-rays (P = 0.56); feeding-tube dependence 2 % in both arms; 2-year local control and survival similar. The authors: where IMPT is not routine, IMRT remains the standard of care. Added after the second reader (23 Dec 2026).
+    source: TORPEdO, Lancet 407 (2026) 1259-1275, doi:10.1016/S0140-6736(26)00314-4; abstract via the Oxford NDPH publication page https://www.ndph.ox.ac.uk/publications/publication_modal/2394873 and ASCO Post (April 2026) https://ascopost.com/articles/2026/04-april/impt-vs-imrt-in-oropharyngeal-cancer/
+    quote (ASCO Post, from the abstract): "In health-care settings where IMPT is not used routinely for oropharyngeal squamous cell carcinoma, IMRT remains the standard of care."
 147. Professional body: ASTRO's model policy on proton beam therapy (2014, updated 2017) splits indications into group 1 (coverage recommended) and group 2 (coverage only within a trial or registry); ASTRO considers protons reasonable where photons cannot spare the surrounding tissue adequately. (Secondary: astro.org refused automated access, 403; the newest version could not be checked.)
     source: Nogueira et al. 2022, introduction, https://pmc.ncbi.nlm.nih.gov/articles/PMC9047654/
     quote: "In 2014, the American Society of Radiation Oncology (ASTRO) categorized PBT clinical indications into group 1, for which health insurance coverage is recommended, and group 2, for which coverage is recommended only if additional clinical requirements are met. The ASTRO considers use of PBT reasonable in instances in which sparing the surrounding healthy tissue cannot be adequately achieved with photon-based radiotherapy and PBT use is of added clinical benefit to the patient. The guidelines were updated in 2017."
@@ -517,3 +521,21 @@ Sources, short names used below:
 - Wilson's 200 MeV range "27 cm" vs PSTAR 25.96 cm: use PSTAR.
 - MedAustron cumulative patients after 2023: only 550 in 2025 (ORF) and 2,000 by Sept 2023; no total for 2026 found.
 - HIT gantry: the HIT page gives 670 t in total, of which 600 t move. Use "about 670 tonnes".
+
+## The model's own choices (not from a source)
+
+What the pictures and the curves choose for themselves. Where it matters to the reader, the text says so ("this model", "a sketch").
+
+- The block: 24 cm of water-like tissue, the tumour 2.5 cm across centred at 15.8 cm, two lanes. The proton range in the block, 16.08 cm, is the lecture's (`bragg-peak` core unit); 150 MeV gives 15.77 cm (PSTAR).
+- The X-ray curve: (1 − 0.85 e^(−d/0.45 cm)) e^(−0.0554 d/cm), normalised to its maximum (the core unit has 0.8; 0.85 brings the surface to 17 %, near the measured 15 %, and leaves the values below 2 cm as they were): highest at 1.6 cm, 0.85 at 5 cm, 0.64 at 10 cm, 0.46 at 16 cm, 0.30 at 24 cm. Measured 6 MV data (Podgorsak) are 1-3 points higher at 5-16 cm; the text gives the measured values and calls the curve a simple model.
+- The proton curve: Bortfeld's analytic form (p = 1.77, β = 0.012 /cm, γ = 0.6) folded with a Gaussian of σ = 0.34 cm at 16.08 cm (scaled with range). Peak 15.76 cm, peak/entrance 3.66, 80→20 % fall 4.5 mm. A beam of one exact energy gives 4-6 (Cai et al.); the text says "this model".
+- The spread-out peak: 11 peaks from 13.6 to 17.6 cm, weights by nonnegative least squares; flat to about 1 % from 13.3 to 17.25 cm, entrance 0.556. The weights are the model's; real plans optimise in 3D.
+- The energies shown (70, 100, 150, 180 MeV) and their ranges are PSTAR's CSDA ranges, drawn with the same curve shape.
+- The carbon curve is a sketch: straggling a third of the proton's, a plateau at 0.85 of the proton's relative entrance, 60 % of primaries surviving to the peak, and a fragment tail of 7 % of the peak falling by e every 10 cm. Only "about half fragment before 20 cm" and the existence of the tail come from sources; the shape is drawn to show them.
+- The two treatment slices are sketches, not plans: 7 X-ray beams at −60, −30, 0, 30, 60, 155 and 205°, 2 proton beams at −35 and 40°, each dose a simple depth curve along the beam with a Gaussian edge, on the body mesh's cut at the chest.
+- Pencil-beam scanning: 5 layers, 0.9 cm between spots, painted deepest first, 0.11 s a spot. The order and timing are illustration; no opened source says real systems go deepest first, and the text says only "layer by layer".
+- The synchrotron is a sketch with the ring 25 m across (CNAO's; MedAustron's is similar), 16 dipoles, an injector and three rooms; not either centre's layout.
+- The body is pet-scanner's mesh (Blender Studio Human Base Meshes v1.4.1, CC0), the tumour a lump placed in the chest by eye.
+- Claims dropped from the text because their only sources were secondary or did not fit the 20-source list: Uppsala 1957, HIMAC 1994, the pituitary detail of the first Berkeley treatments, "nearly 9,000" CNAO patients.
+- The source list is capped at 20 by Scienced. Bressi 2012 (CNAO's exact first day, 22 Sep 2011) was dropped for TORPEdO; the text gives the years (2011, 2016) from CERN Courier 2020.
+- Second reader's notes not acted on in the text: PSI's "first in the world" for spot scanning rests on PSI's own statement (the idea came from Japan); Harvard's 1961 first patient is from the Gazette, and the early programme mostly treated the pituitary; PTCOG's 2024 counts are secondary and a 2025 count (about 135 facilities) exists.

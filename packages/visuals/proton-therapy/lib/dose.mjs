@@ -3,7 +3,7 @@
 // this model asks. The energies, the spread-out peak and the carbon sketch are this module's, built from the same
 // proton curve. Every curve is relative: 1 at its own maximum (or, for the spread-out peak, on its flat top).
 //
-//   xray(d)            a 6 MV photon beam: (1 − 0.8 e^(−d/0.45)) e^(−0.0554 d), normalised; its maximum near 1.5 cm
+//   xray(d)            a 6 MV photon beam: (1 − 0.85 e^(−d/0.45)) e^(−0.0554 d), normalised; its maximum near 1.5 cm
 //   bragg(R, σ)        → (d) Bortfeld's analytic Bragg curve (Med. Phys. 24 (1997) 2024: p = 1.77, β = 0.012 /cm,
 //                      γ = 0.6) for a residual range R, folded with a Gaussian of σ for straggling and energy spread
 //   sigmaOf(R)         the σ this model gives a range R: the core's 0.34 cm at 16.08 cm, in proportion
@@ -16,10 +16,10 @@
 const P = 1.77, BETA = 0.012, GAMMA = 0.6;
 
 export function xray(d) {
-  const f = (x) => (1 - 0.8 * Math.exp(-x / 0.45)) * Math.exp(-0.0554 * x);
+  const f = (x) => (1 - 0.85 * Math.exp(-x / 0.45)) * Math.exp(-0.0554 * x);
   return f(Math.max(0, d)) / XRAY_MAX;
 }
-const XRAY_MAX = (() => { let m = 0; for (let i = 0; i <= 24000; i++) m = Math.max(m, (1 - 0.8 * Math.exp(-i / 1000 / 0.45)) * Math.exp(-0.0554 * i / 1000)); return m; })();
+const XRAY_MAX = (() => { let m = 0; for (let i = 0; i <= 24000; i++) m = Math.max(m, (1 - 0.85 * Math.exp(-i / 1000 / 0.45)) * Math.exp(-0.0554 * i / 1000)); return m; })();
 
 export const sigmaOf = (R) => 0.34 * R / 16.08;
 
