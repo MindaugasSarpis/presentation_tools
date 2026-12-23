@@ -1,7 +1,7 @@
 # How the Web works: verified facts
 
 Checked 2026-12-23. Each item gives the claim as the text uses it, the source and a quote copied from it. "measured"
-means our own measurement from a home connection in Vilnius on 23 December 2026 (commands and outputs below);
+means our own measurement from a connection in Vilnius on 23 December 2026 (commands and outputs below);
 "derived" means arithmetic on sourced numbers. cds.cern.ch shows a bot check to scripts, so the CERN records there
 (the scans of the proposals, the 1993 statement) were not opened; the home.cern pages that describe them are cited
 instead. The items are numbered as the comments above the step bodies in scene.yaml cite them.
@@ -25,12 +25,12 @@ Sources, short names used below (the manifest lists 20 of them; Scienced takes n
 - RIPE: RIPE Database, inetnum 192.65.184.0/24. https://apps.db.ripe.net/db-web-ui/query?searchtext=192.65.184.0
 - Also read, not in the manifest's list: W3C "A Little History of the World Wide Web" (https://www.w3.org/History.html), CERN "Licensing the Web", RFC 801, RFC 8200, RFC 9110/9112, RFC 9849, Corning PI1424 (SMF-28 Ultra), Singla et al. HotNets 2014, root-servers.org, IANA's .ch record. Where an item rests on one of these alone, it says so.
 
-## The measurement (23 December 2026, a home connection in Vilnius)
+## The measurement (23 December 2026, a connection in Vilnius)
 
 - `curl -w` on http://info.cern.ch/hypertext/WWW/TheProject.html, three runs: name lookup 3.3–14.5 ms, connection open 42.9–57.8 ms, first byte 84.3–101.3 ms, last byte 84.3–101.3 ms; status 200, 2217 bytes. The fastest run: lookup 3.3 ms, connect 42.9 ms, first and last byte 84.3 ms.
 - Response headers (233 bytes): `HTTP/1.1 200 OK`, `Server: Apache`, `Last-Modified: Thu, 03 Dec 1992 08:37:20 GMT`, `Content-Length: 2217`, `Content-Type: text/html`.
 - `ping` 10 packets to 188.184.67.127: 9 returned, round trip 41.25 / 41.95 / 43.36 ms (min / mean / max). An earlier run of 5: 41.2 / 41.9 / 42.6 ms.
-- `tracepath -n` to 188.184.67.127: hop 1 is the computer's own virtual network (WSL), not a router on the way; hops 2 to 14 answered (13 routers, hop 2 the home's router); hops 13 and 14 are in 192.65.184.0/24; hops 15 to 25 gave no reply. The other hops' owners were not looked up and are not named.
+- `tracepath -n` to 188.184.67.127: hop 1 is the computer's own virtual network (WSL), not a router on the way; hops 2 to 14 answered (13 routers); hops 13 and 14 are in 192.65.184.0/24; hops 15 to 25 gave no reply. The other hops' owners were not looked up and are not named.
 - Name lookup (getent and DNS over HTTPS): info.cern.ch is a CNAME of webafs902.cern.ch (TTL 900 s), 188.184.67.127 and 2001:1458:201:a4::100:1a0.
 - 192.0.2.10, drawn as the laptop's address, is from 192.0.2.0/24, reserved for documentation (RFC 5737); the laptop's real address is not shown.
 
@@ -58,7 +58,7 @@ Sources, short names used below (the manifest lists 20 of them; Scienced takes n
    measured: CNAME TTL 900 (dns.google, 23 Dec 2026).
 7. info.cern.ch's addresses: 188.184.67.127 and 2001:1458:201:a4::100:1a0. measured (above).
 8. DNS was first described in 1983; its present rules date from 1987. source: RFC 1034, header: "P. Mockapetris ... Obsoletes: RFCs 882, 883, 973 ... November 1987"; §2: the system "was described in [RFC-882, RFC-883]" (RFC 882 and 883 are dated November 1983).
-   The resolver being run by the home network or the provider is the usual set-up, not a measurement of this home's (the model's wording; RFC 1034 §2.4 defines the resolver's role).
+   The resolver being run by the home network or the provider is the usual set-up, not a measurement of this connection's (the model's wording; RFC 1034 §2.4 defines the resolver's role).
 
 ## packets
 
@@ -80,7 +80,7 @@ Sources, short names used below (the manifest lists 20 of them; Scienced takes n
 ## routers
 
 16. A router forwards each packet by its destination address. source: FAQ. quote: "each computer would figure out which cable to send it down next so that it would get to its destination. That's what the Internet does."
-17. 13 routers answered, the home's among them; the last two in 192.65.184.0/24, which is CERN's; those further on did not answer. measured; source: RIPE. quote: "netname CERN-EN", "descr E513-E routers", "descr CERN - European Organization for Nuclear Research".
+17. 13 routers answered; the last two in 192.65.184.0/24, which is CERN's; those further on did not answer. measured; source: RIPE. quote: "netname CERN-EN", "descr E513-E routers", "descr CERN - European Organization for Nuclear Research".
 18. Vilnius (54.687 N, 25.280 E) to CERN, Meyrin (46.234 N, 6.053 E): 1645 km. derived: haversine on a sphere of 6371 km, 1645.4 km (on the WGS84 ellipsoid, 1649.1 km). The row of routers, their spacing and their look are the model's.
 
 ## the-cable
@@ -141,12 +141,12 @@ Sources, short names used below (the manifest lists 20 of them; Scienced takes n
 44. Sendall's note; the text calls him Berners-Lee's boss, as the sources do. source: CG 2012. quote: "handwritten annotations, like "Vague but exciting…" ... Anita [Hollier] tells me they're from Mike Sendall, Tim's boss at the time." The note is drawn at the top of the title page; where it is on the original was not seen (the scan is on CDS).
 45. A formal proposal to CERN's management, with Robert Cailliau, November 1990. source: Web@30: "In November 1990, Sir Tim Berners-Lee, together with CERN colleague, Robert Cailliau, submitted a formal management proposal for 'WorldWideWeb: Proposal for a HyperText Project'." CERN short: "Together with Belgian systems engineer Robert Cailliau, it was formalised as a management proposal in November 1990." (W3C's copy is dated 12 November 1990.)
 46. By the end of 1990 the first server and browser, also an editor, on the NeXT; the label. source: CERN short. quotes: "By the end of 1990, Tim Berners-Lee had the first Web server and browser up and running at CERN"; "the computer had a hand-written label in red ink: "This machine is a server. DO NOT POWER IT DOWN!!""; "included the ability to modify pages from directly inside the browser – the first Web editing capability."
-47. A black cube 30 cm on a side. source: CHM. quote: "Dimension 12w x 12h x 12l (in) 30.48w x 30.48h x 30.48l (cm)". The model's own: the sticker drawn in dot-matrix capitals (the original is handwritten), its place on the case, the case's ribs, the proposal drawn as a title page with a sketch of bubbles (not a copy of the page; no CERN number on it).
+47. A black cube 30 cm on a side. source: CHM. quote: "Dimension 12w x 12h x 12l (in) 30.48w x 30.48h x 30.48l (cm)". The model's own: the sticker set in Noto Sans Mono (the original is handwritten), its place on the case, the case's ribs, the proposal drawn as a title page with a sketch of bubbles (not a copy of the page; no CERN number on it). The step's text says that the proposal, the note and the label are drawings and that only their words are quoted.
 
 ## free-to-all
 
 48. The first website, info.cern.ch, on the NeXT. source: CERN birth (item 1's quote).
-49. 30 April 1993, public domain, the quoted sentence; signed by Hoogland and Weber. (The text does not name the parts released; they were the line-mode browser, the server and the library, not the NeXT browser of cern-1989.) source: CERN 30. quotes: "The release of the World Wide Web was launched by an internal document, addressed "to whom it may concern" and signed by Hoogland and Weber. ... "CERN relinquishes all intellectual property rights to this code, both source and binary form, and permission is granted for anyone to use, duplicate, modify and redistribute it.""; CERN birth: "On 30 April 1993, CERN put the World Wide Web software in the public domain." The three parts: CERN "Licensing the Web": "the basic line-mode client, the basic server and the library of common code" (read, not in the manifest).
+49. 30 April 1993, public domain, the quoted sentence; signed by Hoogland and Weber. (The text does not name the parts released; they were the line-mode browser, the server and the library, not the NeXT browser of cern-1989.) source: CERN 30. quotes: "The release of the World Wide Web was launched by an internal document, addressed "to whom it may concern" and signed by Hoogland and Weber. ... "CERN relinquishes all intellectual property rights to this code, both source and binary form, and permission is granted for anyone to use, duplicate, modify and redistribute it.""; CERN birth: "On 30 April 1993, CERN put the World Wide Web software in the public domain." The three parts: CERN "Licensing the Web": "the basic line-mode client, the basic server and the library of common code" (read, not in the manifest). The page drawn (its layout, its lettering, where the signatures stand) is the model's, not a copy of the statement; the step's text says so.
 50. From 1994 an open licence, CERN keeping the copyright. source: CERN 30. quote: "in 1994, the next version of the software was released under an open source licence, as opposed to a public domain release. This meant that CERN still retained the copyright".
 51. Berners-Lee to MIT, W3C, October 1994. source: Web@30. quote: "1994, Sir Tim Berners-Lee founded the World Wide Web Consortium (W3C) - at the Massachusetts Institute of Technology laboratory for computer science - in collaboration with CERN". The month: W3C "W3C history": "In October 1994, Sir Tim Berners-Lee founded the World Wide Web Consortium" (read, not in the manifest). The statement's page as drawn is the model's: its words are the ones CERN quotes, its layout is not a copy.
 
@@ -156,5 +156,5 @@ Sources, short names used below (the manifest lists 20 of them; Scienced takes n
 
 - Not the day of the first website (sources say "by the end of 1990", "by Christmas 1990"), nor which NeXT model CERN had.
 - Not that the page served today is the 1990 page.
-- Not the route of the cables between Vilnius and CERN, nor who runs the routers between the home and CERN.
+- Not the route of the cables between Vilnius and CERN, nor who runs the routers on the way.
 - Not a share of pages using https (no source read).

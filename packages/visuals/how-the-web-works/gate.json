@@ -1,7 +1,7 @@
 {
   "unit": "how-the-web-works",
   "version": "1.0.0",
-  "at": "2026-12-23T03:38:51.907Z",
+  "at": "2026-12-23T04:12:44.103Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,35 +24,35 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 48734 triangles (budget 48734), 798296 bytes (budget 798296), 586 nodes (budget 586), 403 meshNodes (budget 403), 0 instances (budget 0), 56 textures (budget 56), 15 steps, 25 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 48724 triangles (budget 48724), 1174036 bytes (budget 1174036), 584 nodes (budget 584), 401 meshNodes (budget 401), 0 instances (budget 0), 55 textures (budget 55), 15 steps, 25 toggles; the build is the pinned bytes",
       "details": {
         "route": "bare",
         "used": {
           "parts": 1,
           "motions": 0,
-          "triangles": 48734,
-          "bytes": 798296,
-          "nodes": 586,
-          "meshNodes": 403,
+          "triangles": 48724,
+          "bytes": 1174036,
+          "nodes": 584,
+          "meshNodes": 401,
           "instances": 0,
-          "textures": 56,
+          "textures": 55,
           "steps": 15,
           "toggles": 25
         },
         "budget": {
           "parts": 1,
           "motions": 0,
-          "triangles": 48734,
-          "bytes": 798296,
-          "nodes": 586,
-          "meshNodes": 403,
+          "triangles": 48724,
+          "bytes": 1174036,
+          "nodes": 584,
+          "meshNodes": 401,
           "instances": 0,
-          "textures": 56,
+          "textures": 55,
           "trianglesPerStep": [
             290,
             14472
           ],
-          "notes": "Plain meshes and 56 PNG textures (the screens, the documents, the cards and plates of text, drawn with lib/font.mjs); no instancing, no grains. The cable's fibres and tubes are the most (14 472 triangles in the-cable)."
+          "notes": "Plain meshes and 55 PNG textures (the screens, the documents, the cards and plates of text, drawn with lib/font.mjs); no instancing, no grains. The cable's fibres and tubes are the most (14 472 triangles in the-cable)."
         },
         "pins": "same",
         "problems": []
@@ -95,13 +95,13 @@
             "rule": "glare",
             "level": "warning",
             "preset": "cern-1989",
-            "message": "golden cern-1989: 22.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)"
+            "message": "golden cern-1989: 22.1 % of the pixels at luma > 235, over 6 % (a blown-out glow)"
           },
           {
             "rule": "glare",
             "level": "warning",
             "preset": "packets",
-            "message": "golden packets: 13.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)"
+            "message": "golden packets: 13.4 % of the pixels at luma > 235, over 6 % (a blown-out glow)"
           }
         ]
       }
@@ -112,22 +112,29 @@
   "review": {
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
-      "lint glare: golden cern-1989: 22.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
-      "lint glare: golden packets: 13.7 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+      "lint glare: golden cern-1989: 22.1 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+      "lint glare: golden packets: 13.4 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
       "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/how-the-web-works/CHANGELOG.md, packages/visuals/how-the-web-works/facts.md, packages/visuals/how-the-web-works/scene.json, packages/visuals/how-the-web-works/scene.lock.json, packages/visuals/how-the-web-works/scene.yaml, packages/visuals/how-the-web-works/visual.json): this run judged them, not bd6f6175f866"
+      "the tree has changes not committed (packages/visuals/how-the-web-works/CHANGELOG.md, packages/visuals/how-the-web-works/bake/font-atlas.py, packages/visuals/how-the-web-works/facts.md, packages/visuals/how-the-web-works/lib/FONT.md, packages/visuals/how-the-web-works/lib/OFL.txt, packages/visuals/how-the-web-works/lib/font-atlas.json, packages/visuals/how-the-web-works/lib/font-atlas.png, packages/visuals/how-the-web-works/lib/font.mjs, packages/visuals/how-the-web-works/scene.json, packages/visuals/how-the-web-works/scene.lock.json, packages/visuals/how-the-web-works/scene.yaml, packages/visuals/how-the-web-works/visual.json, packages/visuals/how-the-web-works/world.mjs): this run judged them, not d9bf96b0344d"
     ]
   },
   "git": {
-    "head": "bd6f6175f8660f468d63ce09edb84e42f4605ab5",
+    "head": "d9bf96b0344dfc5bd680477cfe7956103b1574c1",
     "base": null,
     "dirty": [
       "packages/visuals/how-the-web-works/CHANGELOG.md",
+      "packages/visuals/how-the-web-works/bake/font-atlas.py",
       "packages/visuals/how-the-web-works/facts.md",
+      "packages/visuals/how-the-web-works/lib/FONT.md",
+      "packages/visuals/how-the-web-works/lib/OFL.txt",
+      "packages/visuals/how-the-web-works/lib/font-atlas.json",
+      "packages/visuals/how-the-web-works/lib/font-atlas.png",
+      "packages/visuals/how-the-web-works/lib/font.mjs",
       "packages/visuals/how-the-web-works/scene.json",
       "packages/visuals/how-the-web-works/scene.lock.json",
       "packages/visuals/how-the-web-works/scene.yaml",
-      "packages/visuals/how-the-web-works/visual.json"
+      "packages/visuals/how-the-web-works/visual.json",
+      "packages/visuals/how-the-web-works/world.mjs"
     ]
   },
   "render": true,

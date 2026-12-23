@@ -6,7 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { ROOT, loadVisuals, problems } from '../lib/manifest.mjs'
 import { compileScene } from '../lib/engine/compile.mjs'
@@ -14,7 +14,7 @@ import { buildBare, STAGE_NODE } from '../lib/engine/targets/scienced.mjs'
 import { readGlb } from '../lib/scienced/gltf.mjs'
 import { mathProbe, MATH_PROBE } from '../lib/scienced/shapes.mjs'
 import { sciencedCheckout } from '../lib/scienced/checkout.mjs'
-import { GLYPHS, ROWS, COLS } from '../how-the-web-works/lib/font.mjs'
+import { FONT, CHARS, LEVELS, hasGlyph, drawGlyph } from '../how-the-web-works/lib/font.mjs'
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 let hasScienced = true
@@ -23,12 +23,46 @@ const NO_BUILD = (!hasScienced && 'no Scienced checkout at the pinned commit')
   || (mathProbe() !== MATH_PROBE.value && `this node's V8 rounds ** 2.4 otherwise (${process.version}): the bytes need Node 24`)
 const DIR = join(ROOT, 'how-the-web-works')
 
-test('how-the-web-works: the font has eight rows of five cells a glyph, and the characters the model writes', () => {
-  for (const [ch, rows] of Object.entries(GLYPHS)) {
-    assert.equal(rows.length, ROWS, ch)
-    for (const r of rows) assert.match(r, new RegExp(`^[.#]{${COLS}}$`), ch)
+// every character inside a string of a JavaScript source (its comments apart): what world.mjs can write
+const stringChars = (src) => {
+  const found = new Set()
+  let quote = null
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i], two = src.slice(i, i + 2)
+    if (quote) {
+      if (c === '\\') { i++; continue }
+      if (c === quote) { quote = null; continue }
+      found.add(String.fromCodePoint(src.codePointAt(i)))
+      if (src.codePointAt(i) > 0xffff) i++
+    } else if (two === '//') { while (i < src.length && src[i] !== '\n') i++ }
+    else if (two === '/*') { i = src.indexOf('*/', i + 2) + 1 }
+    else if (c === "'" || c === '"' || c === '`') quote = c
   }
-  for (const ch of 'http://info.cern.ch/hypertext/WWW/TheProject.html GET 200 OK µ→ !?\'",:()') assert.ok(GLYPHS[ch], `no glyph for '${ch}'`)
+  return found
+}
+
+test('how-the-web-works: the font atlas has every character world.mjs writes, and draws it smooth', () => {
+  // the atlas is Noto Sans Mono's, under the OFL, its licence beside it (lib/FONT.md)
+  assert.equal(FONT.font, 'Noto Sans Mono')
+  assert.match(FONT.licence, /SIL Open Font License, Version 1\.1/)
+  assert.match(readFileSync(join(DIR, 'lib/OFL.txt'), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/)
+  assert.ok(existsSync(join(DIR, 'lib/FONT.md')) && existsSync(join(DIR, 'bake/font-atlas.py')))
+  assert.equal(sha(readFileSync(join(DIR, 'lib', FONT.atlas.file))), FONT.atlas.sha256)
+  assert.deepEqual(Object.keys(FONT.glyphs.regular), Object.keys(FONT.glyphs.bold))
+  // every character in a string of world.mjs (more than it draws: node names and colours are strings too)
+  const written = stringChars(readFileSync(join(DIR, 'world.mjs'), 'utf8'))
+  for (const ch of 'http://info.cern.ch/hypertext/WWW/TheProject.html GET 200 OK µ→ !?\',:()') assert.ok(written.has(ch), `the scan missed '${ch}'`)
+  for (const ch of written) if (ch !== '\n') assert.ok(hasGlyph(ch), `no glyph for '${ch}' (U+${ch.codePointAt(0).toString(16)})`)
+  assert.throws(() => drawGlyph(new Uint8Array(4), 1, 1, '\u4e16', 0, 0, 4, [0, 0, 0, 255]), /no glyph/)
+  // a letter drawn black on white: ink, ground, and no more than LEVELS shades in all; the same pixels twice
+  const draw = (bold) => { const px = new Uint8Array(40 * 60 * 4).fill(255); drawGlyph(px, 40, 60, 'g', 4.5, 6, 5, [0, 0, 0, 255], bold); return px }
+  const a = draw(false), shades = new Set()
+  for (let i = 0; i < a.length; i += 4) shades.add(a[i])
+  assert.ok(shades.has(0) && shades.has(255) && shades.size > 4 && shades.size <= LEVELS, `${shades.size} shades`)
+  assert.deepEqual(draw(false), a)
+  const ink = (px) => px.reduce((n, v, i) => n + (i % 4 === 0 ? 255 - v : 0), 0)
+  assert.ok(ink(draw(true)) > ink(a) * 1.15, 'the bold weight is heavier')
+  assert.ok(CHARS.length >= 100)
 })
 
 test('how-the-web-works: its spec and its manifest entry', () => {

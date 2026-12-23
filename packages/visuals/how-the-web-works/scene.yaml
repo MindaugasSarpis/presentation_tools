@@ -180,7 +180,7 @@ presets:
       body: |-
         No single cable runs from Vilnius to CERN. A packet goes from network to network, and at each junction a router reads the destination address and sends the packet on along the link that leads closer to it.
 
-        A trace from a home in Vilnius on 23 December 2026 got answers from 13 routers, the home's own router among them. The last two belong to CERN. Routers inside CERN's network did not answer. They are drawn in a row: the spacing in the picture is not their distance apart.
+        A trace from Vilnius on 23 December 2026 got answers from 13 routers. The last two belong to CERN. Routers inside CERN's network did not answer. They are drawn in a row: the spacing in the picture is not their distance apart.
       facts:
         - { label: "Routers that answered", value: "13" }
         - { label: "The last two", value: "CERN's (192.65.184.0/24)" }
@@ -284,9 +284,9 @@ presets:
       title: "How long it took"
       # facts.md: 32, 33, 34, 35
       body: |-
-        From a home in Vilnius on 23 December 2026, the page took about 85 ms from request to last byte. The name took 3 ms, as the resolver already had it. Then came two round trips of about 41 ms: the handshake, then the request and the answer.
+        From Vilnius on 23 December 2026, the page took about 85 ms from request to last byte, the fastest of three tries. The name took 3 ms, as the resolver already had it. Then came two round trips of about 41 ms: the handshake, then the request and the answer.
 
-        Light in a straight fibre would make the round trip in 16 ms. Cables do not follow the shortest line, and routers, queues and the home's connection add time. A large study found the fastest pings from home connections typically took about four times as long as light in vacuum along the straight line; ours took 3.8 times.
+        Light in a straight fibre would make the round trip in 16 ms. Cables do not follow the shortest line, and routers, queues and the local network add time. A large study found the fastest pings from home connections typically took about four times as long as light in vacuum along the straight line; ours took 3.8 times.
       facts:
         - { label: "Request to last byte", value: "84 ms (fastest of 3)" }
         - { label: "Round trip, measured", value: "41.9 ms" }
@@ -343,9 +343,9 @@ presets:
       title: "A proposal at CERN, 1989"
       # facts.md: 43, 44, 45, 46, 47
       body: |-
-        In March 1989 Tim Berners-Lee, working at CERN, wrote "Information Management: A Proposal". It asks how CERN can keep track of information about large projects that keep changing, and proposes linked documents spread over many computers. His boss, Mike Sendall, wrote on the cover: "Vague but exciting...".
+        In March 1989 Tim Berners-Lee at CERN wrote "Information Management: A Proposal": linked documents on many computers, to keep track of information about large, changing projects. His boss, Mike Sendall, wrote on the cover: "Vague but exciting...".
 
-        In November 1990 he and Robert Cailliau put a formal proposal to CERN's management. By the end of 1990 the first web server and the first browser, which was also an editor, ran on Berners-Lee's NeXT computer, a black cube 30 cm on a side. A label on it read "This machine is a server. DO NOT POWER IT DOWN!!".
+        In November 1990 he and Robert Cailliau put a formal proposal to CERN's management. By the end of 1990 the first web server and the first browser, which was also an editor, ran on Berners-Lee's NeXT computer, a black cube 30 cm on a side. Its label read "This machine is a server. DO NOT POWER IT DOWN!!". The proposal, the note and the label shown are drawings; only their words are quoted.
       facts:
         - { label: "Proposal", value: "March 1989" }
         - { label: "Formal proposal, with R. Cailliau", value: "November 1990" }
@@ -363,7 +363,7 @@ presets:
       title: "Given to everyone, 1993"
       # facts.md: 48, 49, 50, 51
       body: |-
-        The first website, info.cern.ch, ran on that NeXT. On 30 April 1993 CERN put the Web's software into the public domain: "permission is granted for anyone to use, duplicate, modify and redistribute it." From 1994 CERN kept the copyright of new versions and released them under an open licence. That year Berners-Lee moved to MIT and founded the World Wide Web Consortium.
+        The first website, info.cern.ch, ran on that NeXT. On 30 April 1993 CERN put the Web's software into the public domain: "permission is granted for anyone to use, duplicate, modify and redistribute it." The page shown is a drawing, not a copy of the statement; only the quoted words and the signatories' names are taken from it. From 1994 CERN kept the copyright of new versions and released them under an open licence. That year Berners-Lee moved to MIT and founded the World Wide Web Consortium.
 
         In 1994, CERN counts, the Web had 10 000 servers and 10 million users.
       facts:
@@ -378,14 +378,14 @@ presets:
 budget:
   parts: 1
   motions: 0
-  triangles: 48734
-  bytes: 798296
-  nodes: 586
-  meshNodes: 403
+  triangles: 48724
+  bytes: 1174036
+  nodes: 584
+  meshNodes: 401
   instances: 0
-  textures: 56
+  textures: 55
   trianglesPerStep: [290, 14472]
-  notes: "Plain meshes and 56 PNG textures (the screens, the documents, the cards and plates of text, drawn with lib/font.mjs); no instancing, no grains. The cable's fibres and tubes are the most (14 472 triangles in the-cable)."
+  notes: "Plain meshes and 55 PNG textures (the screens, the documents, the cards and plates of text, drawn with lib/font.mjs); no instancing, no grains. The cable's fibres and tubes are the most (14 472 triangles in the-cable)."
 
 visual:
   kind: scienced
@@ -400,9 +400,9 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the NeXT computer's case), compiled by Scienced, then world.mjs (the laptop, the address, the name lookup, a packet, the time diagram, the routers, the cable, the fibre, the server, the files, encryption, the internet and the Web, the NeXT's ribs, sticker and the proposal, the 1993 statement), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      how-the-web-works-1.0.0.explainer.json: { sha256: "17fb87d9edf5aa5c7a7c63bbaf579dde9913f61c21666e27025669bad3d274a0", size: 27056 }
-      how-the-web-works-1.0.0.glb: { sha256: "14ee4a8dc4ae0c85f1f47c7b6d7a00ebe012cf45ebd92bf912567d981849a1f8", size: 798296 }
-      how-the-web-works-1.0.0.stats.json: { sha256: "d1b2ef821420a6232a4dee8839a0f6326b5a0d6f792e304d834f82085d13412f", size: 1188 }
+      how-the-web-works-1.0.0.explainer.json: { sha256: "0a6ca21d9404e5d4848dacf92f53c17b4f379aca651015c947514a32b5cfb5ba", size: 27175 }
+      how-the-web-works-1.0.0.glb: { sha256: "ef7ed6fc47c384f3b65155c9ec83b395523d1f666240892e76ff8323df18dcd0", size: 1174036 }
+      how-the-web-works-1.0.0.stats.json: { sha256: "5ff85c31e41d6fc8a644ccdcbf1d5d29048a5800866255cd454f30700cf0812e", size: 1189 }
   scienced:
     slug: how-the-web-works
     status: "built, not published. A preview for the owner (23 Dec 2026); publishing is Home's."

@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "3750bc5a6f21535c56b0106d207e507c372b5abcd2b1c8b87a6573a125b94c28",
+  "source": "11f2bcc62d80355b44555e9531512dd514963ae9d90ee26c35803c84fc3125fe",
   "id": "how-the-web-works",
   "version": "1.0.0",
   "title": "How the Web works: a Scienced explainer (15 steps), from a click on a link to the page on the screen (address, name lookup, packets, handshake, routers, cable, fibre, server, files, time, encryption), the internet and the Web, and CERN 1989-1993, in one glb",
@@ -257,7 +257,7 @@
       },
       "text": {
         "title": "From router to router",
-        "body": "No single cable runs from Vilnius to CERN. A packet goes from network to network, and at each junction a router reads the destination address and sends the packet on along the link that leads closer to it.\n\nA trace from a home in Vilnius on 23 December 2026 got answers from 13 routers, the home's own router among them. The last two belong to CERN. Routers inside CERN's network did not answer. They are drawn in a row: the spacing in the picture is not their distance apart.",
+        "body": "No single cable runs from Vilnius to CERN. A packet goes from network to network, and at each junction a router reads the destination address and sends the packet on along the link that leads closer to it.\n\nA trace from Vilnius on 23 December 2026 got answers from 13 routers. The last two belong to CERN. Routers inside CERN's network did not answer. They are drawn in a row: the spacing in the picture is not their distance apart.",
         "facts": [
           { "label": "Routers that answered", "value": "13" },
           { "label": "The last two", "value": "CERN's (192.65.184.0/24)" },
@@ -388,7 +388,7 @@
       },
       "text": {
         "title": "How long it took",
-        "body": "From a home in Vilnius on 23 December 2026, the page took about 85 ms from request to last byte. The name took 3 ms, as the resolver already had it. Then came two round trips of about 41 ms: the handshake, then the request and the answer.\n\nLight in a straight fibre would make the round trip in 16 ms. Cables do not follow the shortest line, and routers, queues and the home's connection add time. A large study found the fastest pings from home connections typically took about four times as long as light in vacuum along the straight line; ours took 3.8 times.",
+        "body": "From Vilnius on 23 December 2026, the page took about 85 ms from request to last byte, the fastest of three tries. The name took 3 ms, as the resolver already had it. Then came two round trips of about 41 ms: the handshake, then the request and the answer.\n\nLight in a straight fibre would make the round trip in 16 ms. Cables do not follow the shortest line, and routers, queues and the local network add time. A large study found the fastest pings from home connections typically took about four times as long as light in vacuum along the straight line; ours took 3.8 times.",
         "facts": [
           { "label": "Request to last byte", "value": "84 ms (fastest of 3)" },
           { "label": "Round trip, measured", "value": "41.9 ms" },
@@ -462,7 +462,7 @@
       },
       "text": {
         "title": "A proposal at CERN, 1989",
-        "body": "In March 1989 Tim Berners-Lee, working at CERN, wrote \"Information Management: A Proposal\". It asks how CERN can keep track of information about large projects that keep changing, and proposes linked documents spread over many computers. His boss, Mike Sendall, wrote on the cover: \"Vague but exciting...\".\n\nIn November 1990 he and Robert Cailliau put a formal proposal to CERN's management. By the end of 1990 the first web server and the first browser, which was also an editor, ran on Berners-Lee's NeXT computer, a black cube 30 cm on a side. A label on it read \"This machine is a server. DO NOT POWER IT DOWN!!\".",
+        "body": "In March 1989 Tim Berners-Lee at CERN wrote \"Information Management: A Proposal\": linked documents on many computers, to keep track of information about large, changing projects. His boss, Mike Sendall, wrote on the cover: \"Vague but exciting...\".\n\nIn November 1990 he and Robert Cailliau put a formal proposal to CERN's management. By the end of 1990 the first web server and the first browser, which was also an editor, ran on Berners-Lee's NeXT computer, a black cube 30 cm on a side. Its label read \"This machine is a server. DO NOT POWER IT DOWN!!\". The proposal, the note and the label shown are drawings; only their words are quoted.",
         "facts": [
           { "label": "Proposal", "value": "March 1989" },
           { "label": "Formal proposal, with R. Cailliau", "value": "November 1990" },
@@ -487,7 +487,7 @@
       },
       "text": {
         "title": "Given to everyone, 1993",
-        "body": "The first website, info.cern.ch, ran on that NeXT. On 30 April 1993 CERN put the Web's software into the public domain: \"permission is granted for anyone to use, duplicate, modify and redistribute it.\" From 1994 CERN kept the copyright of new versions and released them under an open licence. That year Berners-Lee moved to MIT and founded the World Wide Web Consortium.\n\nIn 1994, CERN counts, the Web had 10 000 servers and 10 million users.",
+        "body": "The first website, info.cern.ch, ran on that NeXT. On 30 April 1993 CERN put the Web's software into the public domain: \"permission is granted for anyone to use, duplicate, modify and redistribute it.\" The page shown is a drawing, not a copy of the statement; only the quoted words and the signatories' names are taken from it. From 1994 CERN kept the copyright of new versions and released them under an open licence. That year Berners-Lee moved to MIT and founded the World Wide Web Consortium.\n\nIn 1994, CERN counts, the Web had 10 000 servers and 10 million users.",
         "facts": [
           { "label": "Public domain", "value": "30 April 1993" },
           { "label": "Signed by", "value": "W. Hoogland and H. Weber" },
@@ -504,14 +504,14 @@
   "budget": {
     "parts": 1,
     "motions": 0,
-    "triangles": 48734,
-    "bytes": 798296,
-    "nodes": 586,
-    "meshNodes": 403,
+    "triangles": 48724,
+    "bytes": 1174036,
+    "nodes": 584,
+    "meshNodes": 401,
     "instances": 0,
-    "textures": 56,
+    "textures": 55,
     "trianglesPerStep": [290, 14472],
-    "notes": "Plain meshes and 56 PNG textures (the screens, the documents, the cards and plates of text, drawn with lib/font.mjs); no instancing, no grains. The cable's fibres and tubes are the most (14 472 triangles in the-cable)."
+    "notes": "Plain meshes and 55 PNG textures (the screens, the documents, the cards and plates of text, drawn with lib/font.mjs); no instancing, no grains. The cable's fibres and tubes are the most (14 472 triangles in the-cable)."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },

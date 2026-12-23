@@ -7,7 +7,7 @@
 //            info.cern.ch/hypertext/WWW/TheProject.html as CERN serves it (screen_b); a pointer; the address taken
 //            apart into its scheme, host and path (url)
 //   dns      the name looked up: the laptop, a resolver and the three name servers it asks (the root, ch, cern.ch),
-//            the question and the answers as plates that go from one to the next, a plate for the address
+//            the question and the answers as plates that go from one to the next, the address beside the laptop
 //   packet   one request packet taken apart (IP header, TCP header, the request) and the two packets of the answer
 //   ladder   a time diagram between the laptop in Vilnius and the server at CERN: the handshake, the request, the
 //            answer, on the times measured on 23 December 2026; and how long light takes in a straight fibre
@@ -26,7 +26,7 @@
 // What is drawn from a source: the first page's text and links (CERN's restored copy), the addresses and the times
 // (our own measurement, 23 Dec 2026), the fibre's sizes (Corning SMF-28 Ultra), the cable's make-up (Corning PGS067),
 // the number of routers that answered, the NeXT computer's size and its sticker's words, the proposal's title.
-// What is this model's own (facts.md): the laptop, the rack servers, the routers (the home's one with two antennas),
+// What is this model's own (facts.md): the laptop, the rack servers, the routers (a home router with two antennas),
 // every layout, colour and speed of motion, the look of the page of today, the five kinds its files are sorted into
 // and how many of each, the four kinds of packet named on the internet's cables, the line breaks of the words drawn
 // on the packets, the sticker, the proposal and the statement, and the first page's text re-flowed to a narrower
@@ -51,7 +51,7 @@
 import { createHash } from 'node:crypto';
 import { Geo, v3, quat, lin, TAU } from '../lib/scienced/shapes.mjs';
 import { encodePng } from '../lib/png.mjs';
-import { lit, COLS, ROWS, ADV, LINE } from './lib/font.mjs';
+import { drawGlyph, ROWS, ADV, LINE } from './lib/font.mjs';
 
 const rad = (d) => (d * Math.PI) / 180;
 const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -97,7 +97,8 @@ const M = {
 const col = (hex, a = 1) => [...lin(hex), a];
 
 // ---------------------------------------------------------------- text into textures
-// A page of text drawn with lib/font.mjs at k pixels a cell: lines of [text, '#rgb'] runs; rects; the PNG.
+// A page of text drawn with lib/font.mjs (Noto Sans Mono from its baked atlas, smooth at any size) at k pixels a
+// cell: lines of [text, '#rgb'] runs; rects; the PNG.
 class Raster {
   constructor(w, h, bg) { this.w = w; this.h = h; this.px = new Uint8Array(w * h * 4); this.fill(0, 0, w, h, bg); }
   fill(x, y, w, h, c) {
@@ -105,15 +106,13 @@ class Raster {
     for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) this.px.set(c, (j * this.w + i) * 4);
   }
   frame(x, y, w, h, t, c) { this.fill(x, y, w, t, c); this.fill(x, y + h - t, w, t, c); this.fill(x, y, t, h, c); this.fill(x + w - t, y, t, h, c); }
-  // text at (x, y) (top left of the first cell), k pixels a cell; returns the width in pixels
-  text(x, y, str, c, k) {
-    [...str].forEach((ch, ci) => {
-      for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) if (lit(ch, q, r)) this.fill(x + (ci * ADV + q) * k, y + r * k, k, k, c);
-    });
+  // text at (x, y) (top left of the first cell), k pixels a cell, in the bold weight if asked; returns the width in pixels
+  text(x, y, str, c, k, bold = false) {
+    [...str].forEach((ch, ci) => drawGlyph(this.px, this.w, this.h, ch, x + ci * ADV * k, y, k, c, bold));
     return ([...str].length * ADV - 1) * k;
   }
   // runs: [[text, color], ...] on one line
-  runs(x, y, runs, k) { let cx = x; for (const [t, c] of runs) { this.text(cx, y, t, c, k); cx += [...t].length * ADV * k; } return cx - x; }
+  runs(x, y, runs, k, bold = false) { let cx = x; for (const [t, c] of runs) { this.text(cx, y, t, c, k, bold); cx += [...t].length * ADV * k; } return cx - x; }
   ring(cx, cy, r, w, c) { for (let j = Math.floor(cy - r - w); j <= cy + r + w; j++) for (let i = Math.floor(cx - r - w); i <= cx + r + w; i++) { const d = Math.hypot(i + 0.5 - cx, j + 0.5 - cy); if (Math.abs(d - r) < w / 2 && i >= 0 && j >= 0 && i < this.w && j < this.h) this.px.set(c, (j * this.w + i) * 4); } }
   line(x0, y0, x1, y1, w, c) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let s = 0; s <= n; s++) { const t = s / Math.max(1, n); this.fill(x0 + (x1 - x0) * t - w / 2, y0 + (y1 - y0) * t - w / 2, w, w, c); } }
   png() { return encodePng(this.w, this.h, this.px); }
@@ -136,9 +135,12 @@ const quadGeo = (w, h, z = 0) => {
 const quadMesh = (name, w, h, material, isLit = false) => g.mesh(name, [{ geo: quadGeo(w, h).out({ unlit: !isLit }), material }]);
 
 // A card: lines of text on a coloured ground, `cell` metres a font cell, k pixels a cell. Returns { mesh, w, h }.
+// k is the texture's sharpness only (the card's size is cells × `cell`): 6 is about 1.7 texture pixels a screen pixel
+// where a step frames its cards in a frame 1200 pixels wide (a phone's 390 points at 3 pixels a point); the cards a
+// step comes closer to say more.
 // lines: [{ runs: [[text, '#hex']], big?: n }], arrays of runs, or plain strings (in `fg`). The ground is as wide and
 // high as the text and its padding, or `cols` × `rows` cells (the text then stands centred in the height).
-function card(name, lines, { cell = 0.004, fg = C.white, bg = C.plate, pad = 3, padX, padY, k = 4, unlit = true, border = null, cols = null, rows = null, center = false } = {}) {
+function card(name, lines, { cell = 0.004, fg = C.white, bg = C.plate, pad = 3, padX, padY, k = 6, unlit = true, border = null, cols = null, rows = null, center = false } = {}) {
   const L = lines.map((l) => (typeof l === 'string' ? { runs: [[l, fg]] } : Array.isArray(l) ? { runs: l } : l));
   const px = padX ?? pad, py = padY ?? pad;
   const colsOf = (l) => l.runs.reduce((a, [t]) => a + [...t].length, 0) * ADV * (l.big ?? 1) - 1;
@@ -301,7 +303,7 @@ function server(name, parent, t, r, s, kind = SRV2) {
 }
 
 // A router (the model's): a flat case 250 × 45 × 180 mm, eight sockets and a row of lights on its front. And a
-// home's router: a white case with two antennas. Their origins are the middles of their undersides.
+// a home router: a white case with two antennas. Their origins are the middles of their undersides.
 const routerMeshes = (() => {
   const box = new Geo(); box.chamferBox([0, 0.0225, 0], [0.25, 0.045, 0.18], 0.004, col(C.caseMid), col(C.caseEdge));
   const fr = new Geo();
@@ -332,7 +334,7 @@ const packetGeo = (w, h, d, bands) => {
 const REQ_BANDS = [[0.22, C.amber], [0.2, C.orange], [0.58, C.payload]], ANS_BANDS = [[0.22, C.cyan], [0.2, C.blue], [0.58, C.payload]];
 
 // A slab with words on its face: a chamfered block w × h × d, its front a lit texture (ground `hex`, words in `ink`).
-function slab(name, parent, t, { w, h, d = 0.06, hex, ink = '#1a1208', lines, cell, k = 4, padX = 4 }) {
+function slab(name, parent, t, { w, h, d = 0.06, hex, ink = '#1a1208', lines, cell, k = 6, padX = 4 }) {
   const n = g.node({ name, parent, t });
   const body = new Geo(); body.chamferBox([0, 0, -d / 2], [w, h, d], 0.006, col(shade(hex, 0.7)), col(shade(hex, 0.92)));
   g.node({ name: `${name}_block`, parent: n, mesh: meshOf(`${name}_block`, body, M.vc), extras: NOSHADOW });
@@ -356,7 +358,7 @@ const screenA = (() => {
   const ras = new Raster(SCR.w, SCR.h, rgba8(C.screenBg));
   browser(ras, [['https://', C.grey], ['example.org', '#30353d'], ['/history-of-the-web', C.grey]]);
   const ink = rgba8('#3a404a'), soft = rgba8('#a3abb7');
-  ras.text(80, 122, 'A short history of the Web', ink, 6);
+  ras.text(80, 122, 'A short history of the Web', ink, 6, true);
   const rnd = mulberry32(11);
   let y = 208;
   const para = (rows) => { for (let r = 0; r < rows; r++) { let x = 80; const end = r === rows - 1 ? 520 + rnd() * 300 : 1180; while (x < end) { const w = 50 + rnd() * 140; ras.fill(x, y, Math.min(w, end - x), 16, soft); x += w + 22; } y += 36; } y += 26; };
@@ -365,7 +367,7 @@ const screenA = (() => {
   ras.text(80, y, 'The first web page is still online:', ink, 5);
   y += 66;
   const linkLines = ['info.cern.ch/hypertext/', 'WWW/TheProject.html'], y0 = y;
-  for (const l of linkLines) { const w = ras.text(80, y, l, rgba8(C.link), 6); ras.fill(80, y + 54, w, 5, rgba8(C.link)); y += 74; }
+  for (const l of linkLines) { const w = ras.text(80, y, l, rgba8(C.link), 6); ras.fill(80, y + 51, w, 4, rgba8(C.link)); y += 74; }
   const linkBox = { x: 80, y: y0 - 8, w: 23 * ADV * 6, h: 2 * 74 + 4, endX: 80 + 19 * ADV * 6, endY: y0 + 74 + 24 };
   y += 20; para(2);
   return { ras, linkBox };
@@ -397,7 +399,7 @@ const PROJECT = [
 ];
 /** The first page drawn from (x0, y0), `cols` characters a line at k pixels a cell, down to maxY. */
 const drawProject = (ras, x0, y0, k, { heading = 6, cols = 47, maxY = Infinity, lineH = 13 } = {}) => {
-  ras.text(x0, y0, 'World Wide Web', rgba8('#111318'), heading);
+  ras.text(x0, y0, 'World Wide Web', rgba8('#111318'), heading, true);
   let y = y0 + heading * 13;
   const ink = rgba8('#1b1e24'), blue = rgba8('#1a55c8');
   for (const block of PROJECT) {
@@ -413,7 +415,7 @@ const drawProject = (ras, x0, y0, k, { heading = 6, cols = 47, maxY = Infinity, 
         if (y + ROWS * k > maxY) return;
         const x = x0 + (cx + sp) * ADV * k;
         ras.text(x, y, word, isLink ? blue : ink, k);
-        if (isLink) { const from = prev === ri && sp ? x - ADV * k : x; ras.fill(from, y + 9 * k, x + (n * ADV - 1) * k - from, Math.max(1, k / 2), blue); }
+        if (isLink) { const from = prev === ri && sp ? x - ADV * k : x; ras.fill(from, y + 8.5 * k, x + (n * ADV - 1) * k - from, Math.max(1, k / 2), blue); }
         cx += sp + n; prev = ri;
       });
     });
@@ -482,7 +484,7 @@ const sheetMat = (() => {
   ];
   const leads = new Geo(), Z = 0.03;
   for (const [name, text, c, [x, y], sx] of parts) {
-    const made = card(name, [[[text, c]]], { cell: 0.0015, border: shade(c, 0.55), k: 4 });
+    const made = card(name, [[[text, c]]], { cell: 0.0015, border: shade(c, 0.55), k: 8 });
     const at = [x, y, Z], from2 = [sx, barY, 0.002];
     place(name, U, made, at);
     track('url_split', name, 'translation', [[0, ...from2], ...glide(0.3, 1.5, from2, at, 8), [6, ...at]]);
@@ -499,7 +501,7 @@ const sheetMat = (() => {
 // ================================================================ the name looked up (DNS)
 // The laptop, the resolver it asks (its network's or its provider's), and three name servers: the root, the servers
 // of ch, the servers of cern.ch, each a step down and nearer. The question goes from the resolver to each in turn;
-// each answers with the next to ask, cern.ch's with the address, which ends in the empty plate beside the laptop.
+// each answers with the next to ask, cern.ch's with the address, which ends beside the laptop.
 // Drawn at three quarters of life size, so the plates that carry the words can be read beside them.
 {
   const P = piece('dns'), S = 0.75, HW = 0.165;
@@ -522,33 +524,34 @@ const sheetMat = (() => {
   const A2 = card('dns_a2', [[['ask cern.ch.', C.white]]], { cell: CELL, bg: '#12151b', border: C.grey });
   const A3 = card('dns_a3', [[['188.184.67.127', C.green]]], { cell: CELL, bg: '#0c1a10', border: C.green });
   const over = (srv, made) => [srv[0] - HW + made.w / 2, srv[1] + 0.08, 0.07];
-  // where the answer ends: a plate beside the laptop, empty until the address is there
+  // Where the answer ends: beside the laptop, no empty plate waiting for it. The model at rest (no clip playing: a
+  // viewer that has stopped the time, the first frames of a step) is the lookup done: the question at the resolver,
+  // the address beside the laptop, its name on it. The clip starts there and holds it (a still of the step is taken
+  // in that time), then asks again from the laptop; while it asks, the address is away and the anchor of its name
+  // is far under the frame, where the viewer draws no label. The answer lands as the clip ends.
   const slotAt = [LAPT[0] + 0.21 + A3.w / 2, LAPT[1] + 0.035, 0.12], lapAt = [LAPT[0] + 0.02, LAPT[1] + 0.2, 0.12];
-  const slot = new Raster(8, 8, rgba8('#0b0f0c'));
-  const slotG = quadGeo(A3.w, A3.h);
-  g.node({ name: 'dns_slot', parent: P, t: [slotAt[0], slotAt[1], slotAt[2] - 0.002], mesh: g.mesh('dns_slot', [{ geo: slotG.out({ unlit: true }), material: textured('dns_slot', slot) }]), extras: NOSHADOW });
-  const rim = new Geo(), rw = 0.004;
-  for (const [x0, y0, x1, y1] of [[-A3.w / 2, A3.h / 2 - rw, A3.w / 2, A3.h / 2], [-A3.w / 2, -A3.h / 2, A3.w / 2, -A3.h / 2 + rw], [-A3.w / 2, -A3.h / 2, -A3.w / 2 + rw, A3.h / 2], [A3.w / 2 - rw, -A3.h / 2, A3.w / 2, A3.h / 2]]) rect(rim, x0, y0, x1, y1, 0, col('#3d6b4b'));
-  unlitNode('dns_slot_rim', P, rim, M.light, [slotAt[0], slotAt[1], slotAt[2] - 0.001]);
-  const E = 13;
+  const answerAt = [slotAt[0] + A3.w / 2 + 0.02, slotAt[1] + 0.012, 0.12];
+  const HOLD = 3.35, E = HOLD + 10.65, T = (t) => HOLD + t;
   place('dns_q', P, Q, over(RES, Q)); place('dns_a1', P, A1, over(ROOT, A1), null, TINY); place('dns_a2', P, A2, over(TLD, A2), null, TINY);
-  place('dns_a3', P, A3, over(AUTH, A3), null, TINY); place('dns_a3_lap', P, A3, slotAt, null, TINY);
-  track('dns_lookup', 'dns_q', 'translation', legs([[0.2, 1.0, lapAt, over(RES, Q)], [2.1, 2.9, over(RES, Q), over(ROOT, Q)], [4.7, 5.5, over(RES, Q), over(TLD, Q)], [7.2, 8.0, over(RES, Q), over(AUTH, Q)]], E));
-  onOff('dns_lookup', 'dns_q', [[0, 3.3], [4.5, 5.9], [7.0, 8.4]], E);
-  track('dns_lookup', 'dns_a1', 'translation', legs([[3.5, 4.3, over(ROOT, A1), over(RES, A1)]], E));
-  onOff('dns_lookup', 'dns_a1', [[3.3, 4.6]], E);
-  track('dns_lookup', 'dns_a2', 'translation', legs([[6.1, 6.9, over(TLD, A2), over(RES, A2)]], E));
-  onOff('dns_lookup', 'dns_a2', [[5.9, 7.1]], E);
-  track('dns_lookup', 'dns_a3', 'translation', legs([[8.6, 9.4, over(AUTH, A3), over(RES, A3)], [9.7, 10.6, over(RES, A3), slotAt]], E));
-  onOff('dns_lookup', 'dns_a3', [[8.4, 10.6]], E);
-  onOff('dns_lookup', 'dns_a3_lap', [[10.6, E]], E);
+  place('dns_a3', P, A3, over(AUTH, A3), null, TINY); place('dns_a3_lap', P, A3, slotAt);
+  track('dns_lookup', 'dns_q', 'translation', [[0, ...over(RES, Q)], [HOLD - 0.15, ...over(RES, Q)], [HOLD - 0.1, ...lapAt],
+    ...legs([[T(0.2), T(1.0), lapAt, over(RES, Q)], [T(2.1), T(2.9), over(RES, Q), over(ROOT, Q)], [T(4.7), T(5.5), over(RES, Q), over(TLD, Q)], [T(7.2), T(8.0), over(RES, Q), over(AUTH, Q)]], E).slice(1)]);
+  onOff('dns_lookup', 'dns_q', [[0, HOLD - 0.2], [T(0), T(3.3)], [T(4.5), T(5.9)], [T(7.0), T(8.4)]], E);
+  track('dns_lookup', 'dns_a1', 'translation', legs([[T(3.5), T(4.3), over(ROOT, A1), over(RES, A1)]], E));
+  onOff('dns_lookup', 'dns_a1', [[T(3.3), T(4.6)]], E);
+  track('dns_lookup', 'dns_a2', 'translation', legs([[T(6.1), T(6.9), over(TLD, A2), over(RES, A2)]], E));
+  onOff('dns_lookup', 'dns_a2', [[T(5.9), T(7.1)]], E);
+  track('dns_lookup', 'dns_a3', 'translation', legs([[T(8.6), T(9.4), over(AUTH, A3), over(RES, A3)], [T(9.7), T(10.6), over(RES, A3), slotAt]], E));
+  onOff('dns_lookup', 'dns_a3', [[T(8.4), E]], E);
+  onOff('dns_lookup', 'dns_a3_lap', [[0, HOLD]], E);
   const under = (srv) => [srv[0] - HW + 0.005, srv[1] - 0.045, 0.04];
   empty('label_resolver', P, under(RES));
   empty('label_ns_root', P, v3.add(under(ROOT), [-0.022, 0, 0]));
   empty('label_ns_ch', P, under(TLD));
   empty('label_ns_cern', P, under(AUTH));
   empty('label_dns_lap', P, [LAPT[0] - 0.12, LAPT[1] + 0.245, 0.05]);
-  empty('label_dns_answer', P, [slotAt[0] + A3.w / 2 + 0.02, slotAt[1] + 0.012, 0.12]);
+  empty('label_dns_answer', P, answerAt);
+  track('dns_lookup', 'label_dns_answer', 'translation', [[0, ...answerAt], [HOLD, ...v3.add(answerAt, [0, -40, 0])], [E, ...v3.add(answerAt, [0, -40, 0])]], true);
 }
 
 // ================================================================ a packet taken apart
@@ -633,7 +636,7 @@ const MS = 0.0108;
   // the packets' names (the handshake step): plates along their arrows, the request's to the right of the server
   const NM = g.node({ name: 'lad_names', parent: P });
   const along = (name, text, c, u, cell = 0.008) => {
-    const [a, b, side] = ends[name], made = plate(`${name}_t`, [[[text, c]]], { cell, k: 3 });
+    const [a, b, side] = ends[name], made = plate(`${name}_t`, [[[text, c]]], { cell });
     const L2R = side === 'L', p0 = L2R ? a : b, p1 = L2R ? b : a, ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
     const nrm = [-Math.sin(ang), Math.cos(ang), 0];
     place(`${name}_t`, NM, made, v3.add(v3.add(v3.lerp(p0, p1, u), v3.mul(nrm, made.h / 2 + 0.02)), [0, 0, 0.012]), quat.axis([0, 0, 1], ang));
@@ -642,13 +645,13 @@ const MS = 0.0108;
   along('lad_synack', 'SYN-ACK', C.cyan, 0.36);
   along('lad_ack', 'ACK', C.amber, 0.74);
   along('lad_ans1', 'HTTP/1.1 200 OK', C.cyan, 0.4, 0.007);
-  const get = plate('lad_get_t', [[['GET /hypertext/WWW/', C.amber]], [['TheProject.html', C.amber]]], { cell: 0.0068, k: 3 });
+  const get = plate('lad_get_t', [[['GET /hypertext/WWW/', C.amber]], [['TheProject.html', C.amber]]], { cell: 0.0068 });
   place('lad_get_t', NM, get, [XR + 0.06 + get.w / 2, y(63.5) - 0.01, 0.012]);
   // the times, and the light in a straight fibre
   const T = g.node({ name: 'lad_times', parent: P });
   const marks = new Geo();
   const tick = (side, ms, text, c = '#d5dbe3') => {
-    const made = plate(`lad_ms_${String(ms).replace('.', '_')}`, [[[text, c]]], { cell: 0.0072, k: 3 });
+    const made = plate(`lad_ms_${String(ms).replace('.', '_')}`, [[[text, c]]], { cell: 0.0072 });
     const x = side === 'L' ? XL - 0.062 - made.w / 2 : XR + 0.062 + made.w / 2;
     place(`lad_ms_${String(ms).replace('.', '_')}`, T, made, [x, y(ms), 0.012]);
     rect(marks, side === 'L' ? XL - 0.06 : XR + 0.012, y(ms) - 0.004, side === 'L' ? XL - 0.012 : XR + 0.06, y(ms) + 0.004, 0.004, col(c === C.green ? C.green : '#aeb7c2'));
@@ -673,8 +676,8 @@ const MS = 0.0108;
 }
 
 // ================================================================ the routers on the way
-// The laptop, the home's router, then the routers that answered a trace to info.cern.ch from Vilnius on 23 Dec 2026
-// (13 answered in all, the home's among them; those inside CERN's network did not answer), and CERN's server. One
+// The laptop, a home router, then the routers that answered a trace to info.cern.ch from Vilnius on 23 Dec 2026
+// (13 answered in all; those inside CERN's network did not answer), and CERN's server. One
 // row, bent round so it fits the frame: out along the back, round the bend, back along the front. A packet goes from
 // one to the next. Their spacing says nothing about distance: it is a row, not a map.
 {
@@ -886,8 +889,8 @@ const MS = 0.0108;
   // left, the answer's two parts on the right
   const V = g.node({ name: 'srv_view', parent: P, t: [0, heroY, 0.02], r: yaw(-16) });
   const CELL = 0.0058;
-  const req = card('srv_req', [[['GET /hypertext/WWW/', C.amber]], [['TheProject.html', C.amber]]], { cell: CELL, bg: '#1a140a', border: C.amber, k: 3 });
-  const hdr = card('srv_hdr', [[['HTTP/1.1 200 OK', C.cyan]], [['Content-Type: text/html', '#b5c7da']], [['Content-Length: 2217', '#b5c7da']]], { cell: CELL, bg: '#0b1520', border: C.cyan, k: 3 });
+  const req = card('srv_req', [[['GET /hypertext/WWW/', C.amber]], [['TheProject.html', C.amber]]], { cell: CELL, bg: '#1a140a', border: C.amber });
+  const hdr = card('srv_hdr', [[['HTTP/1.1 200 OK', C.cyan]], [['Content-Type: text/html', '#b5c7da']], [['Content-Length: 2217', '#b5c7da']]], { cell: CELL, bg: '#0b1520', border: C.cyan });
   const SW = 0.4, SH = SW * SHEET.h / SHEET.w;
   const inAt = [-0.24 + req.w / 2, 0.31, 0.06], inFrom = [-1.3, 0.5, 0.2], door = [0.1, 0, 0.0], outHdr = [0.31 + hdr.w / 2, -0.325, 0.06], outPage = [0.87, 0.22, 0.06];
   place('srv_req', V, req, inAt);
@@ -949,7 +952,7 @@ const MS = 0.0108;
   ];
   const total = KINDS.reduce((a, k) => a + k[3], 0);
   const rnd = mulberry32(5), E = 10, CELL = 0.0034, CY = 0.272;
-  const cardOf = (name, label, c) => card(name, [[[label, c]]], { cell: CELL, bg: '#12151b', border: c, pad: 3, k: 4 });
+  const cardOf = (name, label, c) => card(name, [[[label, c]]], { cell: CELL, bg: '#12151b', border: c, pad: 3 });
   const arrive = { html: [3.7, 4.4], css: [4.5, 5.4], js: [5.3, 6.6], img: [6.3, 7.6], other: [7.3, 8.6] };
   const NEW = g.node({ name: 'files_new', parent: P });
   let cx = RX - LAP.w / 2;
@@ -1005,8 +1008,8 @@ const MS = 0.0108;
   };
   mk('tls_plain', -0.37, true);
   mk('tls_secret', 0.37, false);
-  place('tls_plain_t', P, plate('tls_plain_t', [[['http://', C.white]]], { cell: 0.007, k: 3 }), [-0.37 - W / 2 + 0.165, 0.462, 0]);
-  place('tls_secret_t', P, plate('tls_secret_t', [[['https://', C.green]]], { cell: 0.007, k: 3 }), [0.37 - W / 2 + 0.185, 0.462, 0]);
+  place('tls_plain_t', P, plate('tls_plain_t', [[['http://', C.white]]], { cell: 0.007, k: 8 }), [-0.37 - W / 2 + 0.165, 0.462, 0]);
+  place('tls_secret_t', P, plate('tls_secret_t', [[['https://', C.green]]], { cell: 0.007, k: 8 }), [0.37 - W / 2 + 0.185, 0.462, 0]);
   empty('label_tls_addr', P, [-0.44, 0.352, 0.002]);
   empty('label_tls_plain', P, [-0.37 - W / 2 - 0.078, -0.195, 0.002]);
   // the label of the enciphered bytes hangs a row lower, on a thin leader: on a phone the two chips do not fit side by side
@@ -1035,7 +1038,7 @@ let webPageMat = null;   // a web page's picture, shared by the last two pieces
   // packets of four kinds on the cables, each a small block that says what it carries, turned to the reader
   const kinds = [['mail', C.mail], ['call', C.green], ['file', C.violet], ['page', C.amber]];
   const pkm = kinds.map(([k, c]) => {
-    const made = card(`lay_pk_${k}`, [[[k, '#14171c']]], { cell: 0.0078, bg: c, k: 3, pad: 2, unlit: true });
+    const made = card(`lay_pk_${k}`, [[[k, '#14171c']]], { cell: 0.0078, bg: c, pad: 2, unlit: true });
     const back = new Geo(); back.chamferBox([0, 0, -0.022], [made.w + 0.008, made.h + 0.008, 0.04], 0.005, col(shade(c, 0.6)), col(shade(c, 0.85)));
     return { face: made.mesh, back: meshOf(`lay_pk_${k}_b`, back, M.light, { unlit: true }) };
   });
@@ -1115,13 +1118,13 @@ let webPageMat = null;   // a web page's picture, shared by the last two pieces
   const led = new Geo(); led.box([h - 0.03, -h + 0.03, h + 0.0012], [0.008, 0.004, 0.002], col(C.led));
   unlitNode('next_led', NX, led, M.light);
   // the label: white, red ink, on the front
-  const st = card('next_sticker', [[['This machine', '#c8231d']], [['is a server.', '#c8231d']], [['DO NOT POWER', '#c8231d']], [['IT DOWN!!', '#c8231d']]], { cell: 0.00225, bg: '#f2f0ea', pad: 4, k: 4, unlit: false });
+  const st = card('next_sticker', [[['This machine', '#c8231d']], [['is a server.', '#c8231d']], [['DO NOT POWER', '#c8231d']], [['IT DOWN!!', '#c8231d']]], { cell: 0.00225, bg: '#f2f0ea', pad: 4, unlit: false });
   place('next_sticker', NX, st, [-0.035, 0.035, h + 0.001], quat.axis([0, 0, 1], rad(-2)));
   // the proposal: an A4 title page, standing, turned a little to the reader
   const doc = new Raster(840, 1188, rgba8('#efece4'));
   const ink = rgba8('#22252b'), pen = rgba8('#2f4fb0');
   doc.text(250, 56, 'Vague but', pen, 8); doc.text(250, 144, 'exciting ...', pen, 8);
-  ['Information', 'Management:', 'A Proposal'].forEach((l, i) => doc.text(70, 300 + i * 112, l, ink, 10));
+  ['Information', 'Management:', 'A Proposal'].forEach((l, i) => doc.text(70, 300 + i * 112, l, ink, 10, true));
   ['Tim Berners-Lee,', 'CERN', 'March 1989'].forEach((l, i) => doc.text(70, 650 + i * 78, l, ink, 7));
   // a sketch of a diagram of bubbles and arrows, as the proposal has (not a copy of it: no words)
   const B = [[230, 950], [560, 925], [420, 1040], [660, 1095], [220, 1110]];
@@ -1145,7 +1148,7 @@ let webPageMat = null;   // a web page's picture, shared by the last two pieces
   const doc = new Raster(840, 1188, rgba8('#efece4'));
   const ink = rgba8('#22252b');
   // the words CERN quotes from it, in short lines; the layout is the model's, not a copy of the page
-  doc.text(60, 56, 'CERN', ink, 10);
+  doc.text(60, 56, 'CERN', ink, 10, true);
   doc.text(60, 164, '30 April 1993', ink, 6);
   doc.text(60, 250, 'To whom it may concern', ink, 5);
   const said = ['CERN relinquishes', 'all intellectual', 'property rights to', 'this code, both', 'source and binary', 'form, and permission', 'is granted for', 'anyone to use,', 'duplicate, modify', 'and redistribute it.'];
