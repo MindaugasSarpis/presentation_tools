@@ -1,0 +1,33 @@
+{
+  "source": "2a0bb9815d2d4e94f76f85fc936128a887623fc929432e13111f9557078c6143",
+  "tiers": {
+    "0": {
+      "total": 0,
+      "parts": {
+        "lamp": { "grains": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+        "world": { "grains": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }
+      }
+    },
+    "1": {
+      "total": 0,
+      "parts": {
+        "lamp": { "grains": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+        "world": { "grains": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }
+      }
+    },
+    "2": {
+      "total": 0,
+      "parts": {
+        "lamp": { "grains": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+        "world": { "grains": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }
+      }
+    },
+    "3": {
+      "total": 0,
+      "parts": {
+        "lamp": { "grains": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+        "world": { "grains": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }
+      }
+    }
+  }
+}

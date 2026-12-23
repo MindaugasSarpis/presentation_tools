@@ -1,0 +1,492 @@
+{
+  "spec": 1,
+  "source": "2a0bb9815d2d4e94f76f85fc936128a887623fc929432e13111f9557078c6143",
+  "id": "cloud-chamber-explainer",
+  "version": "1.0.0",
+  "title": "How a cloud chamber shows the paths of particles: a Scienced explainer (14 steps), S'Cool LAB's tabletop diffusion chamber with its tracks, what happens along a track, a magnet, Wilson's chamber of 1912, Anderson's positron, the muon of 1937 and the bubble chamber beside it, in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The tabletop chamber follows the sizes in CERN S'Cool LAB's DIY manual and 3D files (CC BY 4.0); the facts are from the pages in the manifest's sources (facts.md quotes them).",
+  "credit": "None needed: an original model; the chamber's sizes are S'Cool LAB's (CERN, CC BY 4.0), named in the sources",
+  "type": "cloud-chamber",
+  "name": "cloudchamber",
+  "seed": 7,
+  "targets": ["scienced"],
+  "scienced": {
+    "layout": "bare",
+    "words": [40, 110],
+    "slug": "cloud-chamber",
+    "ground": "none",
+    "stage": { "background": "#050507", "fog": false },
+    "title": "How a cloud chamber shows particles",
+    "summary": "A cloud chamber makes the paths of charged particles visible as thin lines of mist. Alcohol vapour, cooled by dry ice until it is supersaturated, condenses on the ions a particle leaves behind. The tracks tell alpha particles, muons and electrons apart, and in a magnet they show the charge. With cloud chambers C. T. R. Wilson saw the first tracks in 1911, Carl Anderson found the positron in 1932, and the muon was found in 1937.",
+    "sources": [
+      {
+        "title": "CERN S'Cool LAB: Cloud Chamber, do-it-yourself manual, version 8 (2024), CC BY 4.0",
+        "url": "https://zenodo.org/records/10955303"
+      },
+      {
+        "title": "CERN education resources: DIY Cloud Chamber",
+        "url": "https://educational-resources.web.cern.ch/cloud-chamber/"
+      },
+      {
+        "title": "Cornell CHESS: The Cloud Chamber, lending library manual (2018)",
+        "url": "https://www.chess.cornell.edu/sites/default/files/inline-files/ll-cc-manual.pdf"
+      },
+      {
+        "title": "C. T. R. Wilson: On the cloud method of making visible ions and the tracks of ionizing particles, Nobel Lecture (1927)",
+        "url": "https://www.nobelprize.org/uploads/2018/06/wilson-lecture.pdf"
+      },
+      {
+        "title": "C. T. R. Wilson: On a method of making visible the paths of ionising particles through a gas, Proc. R. Soc. A 85 (1911) 285",
+        "url": "https://doi.org/10.1098/rspa.1911.0041"
+      },
+      {
+        "title": "C. T. R. Wilson: On an expansion apparatus for making visible the tracks of ionising particles in gases, Proc. R. Soc. A 87 (1912) 277",
+        "url": "https://doi.org/10.1098/rspa.1912.0081"
+      },
+      {
+        "title": "The Nobel Prize in Physics 1927",
+        "url": "https://www.nobelprize.org/prizes/physics/1927/summary/"
+      },
+      {
+        "title": "D. Burns (BIPM): on ICRU Report 90, the mean energy per ion pair in air (CCRI(I)/2017-08)",
+        "url": "https://bipm.org/documents/20126/43088161/CCRI-CCRI%28I%29-2017-08/226e7905-bbdd-f1e6-d715-297ee501d74b"
+      },
+      {
+        "title": "PDG: Atomic and nuclear properties of materials, air (dry, 1 atm)",
+        "url": "https://pdg.lbl.gov/2024/AtomicNuclearProperties/HTML/air_dry_1_atm.html"
+      },
+      {
+        "title": "NIST ASTAR: stopping power and range of alpha particles",
+        "url": "https://physics.nist.gov/PhysRefData/Star/Text/ASTAR.html"
+      },
+      {
+        "title": "LNHB: recommended data, radon-222",
+        "url": "https://www.lnhb.fr/nuclides/Rn-222_tables.pdf"
+      },
+      {
+        "title": "PDG: Cosmic rays, Review of Particle Physics 2022, section 30.3.1",
+        "url": "https://pdg.lbl.gov/2022/reviews/rpp2022-rev-cosmic-rays.pdf"
+      },
+      {
+        "title": "C. D. Anderson: The production and properties of positrons, Nobel Lecture (1936)",
+        "url": "https://www.nobelprize.org/uploads/2018/06/anderson-lecture.pdf"
+      },
+      {
+        "title": "C. D. Anderson: The positive electron, Phys. Rev. 43 (1933) 491",
+        "url": "https://doi.org/10.1103/PhysRev.43.491"
+      },
+      {
+        "title": "The Nobel Prize in Physics 1936",
+        "url": "https://www.nobelprize.org/prizes/physics/1936/summary/"
+      },
+      {
+        "title": "S. H. Neddermeyer and C. D. Anderson: Note on the nature of cosmic-ray particles, Phys. Rev. 51 (1937) 884",
+        "url": "https://resolver.caltech.edu/CaltechAUTHORS:NEDpr37"
+      },
+      {
+        "title": "J. C. Street and E. C. Stevenson: New evidence for the existence of a particle of mass intermediate between the proton and electron, Phys. Rev. 52 (1937) 1003",
+        "url": "https://doi.org/10.1103/PhysRev.52.1003"
+      },
+      {
+        "title": "D. A. Glaser: Elementary particles and bubble chambers, Nobel Lecture (1960)",
+        "url": "https://www.nobelprize.org/uploads/2017/05/glaser-lecture.pdf"
+      },
+      {
+        "title": "PDG: Muons in air (dry, 1 atm), energy loss table",
+        "url": "https://pdg.lbl.gov/2024/AtomicNuclearProperties/MUE/muE_air_dry_1_atm.pdf"
+      },
+      {
+        "title": "PDG: Atomic and nuclear properties of materials, liquid hydrogen",
+        "url": "https://pdg.lbl.gov/2024/AtomicNuclearProperties/HTML/hydrogen_liquid.html"
+      }
+    ],
+    "toggle": ["chamber", "lamp", "layer", "vapour", "tracks_mix", "tracks_alpha", "tracks_muon", "tracks_electron", "micro", "micro_drops", "magnet", "tracks_magnet", "wilson", "anderson", "nedd", "compare"]
+  },
+  "parts": [
+    {
+      "id": "lamp",
+      "role": "context",
+      "form": "solid",
+      "shape": "box",
+      "size": [0.27, 0.024, 0.024],
+      "at": [0, 0.016, -0.162],
+      "color": "ink",
+      "finish": "satin",
+      "look": "grains"
+    },
+    {
+      "id": "world",
+      "role": "principle",
+      "form": "gltf-builder",
+      "module": "world.mjs",
+      "toggles": ["chamber", "layer", "vapour", "tracks_mix", "tracks_alpha", "tracks_muon", "tracks_electron", "micro", "micro_drops", "magnet", "tracks_magnet", "wilson", "anderson", "nedd", "compare"],
+      "look": "grains"
+    }
+  ],
+  "presets": {
+    "overview": {
+      "note": "the chamber whole, tracks appearing and fading",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.043, 0.04, 0.019], "az": -24, "el": 30, "d": 0.93 },
+        "target": [0.043, 0.04, 0.019],
+        "fov": 34,
+        "parent": "chamber"
+      },
+      "text": {
+        "title": "A cloud along a particle's path",
+        "body": "When moist air expands and cools, small drops of water form in it: that is how clouds form. A cloud chamber makes such drops form along the path of a single charged particle.\n\nThis one is built the way CERN's S'Cool LAB builds them for schools: a clear plastic box, open side down, on a black metal plate, with dry ice under the plate and felt soaked in alcohol at the top. A lamp lights the space just above the plate. Thin lines of mist appear there, about one a second, and each fades within a second or two.",
+        "facts": [
+          { "label": "Tracks seen", "value": "about one a second" },
+          { "label": "A track lasts", "value": "1–2 s" },
+          { "label": "Box", "value": "35.6 × 23.4 × 22.8 cm" }
+        ],
+        "show": ["chamber", "lamp", "tracks_mix"],
+        "play": ["tracks_mix"],
+        "labels": [
+          { "anchor": "tank", "text": "Clear box, open side down" },
+          { "anchor": "felt", "text": "Felt soaked in alcohol" },
+          { "anchor": "plate", "text": "Black metal plate" },
+          { "anchor": "ice", "text": "Dry ice" },
+          { "anchor": "lamp", "text": "Lamp" }
+        ]
+      }
+    },
+    "vapour": {
+      "note": "the vapour sinks from the felt and is supersaturated in a layer above the cold plate",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.016, 0.075, 0.004], "az": -14, "el": 14, "d": 0.8 },
+        "target": [0.016, 0.075, 0.004],
+        "fov": 34,
+        "parent": "chamber"
+      },
+      "text": {
+        "title": "Cold vapour, ready to condense",
+        "body": "The felt is soaked in isopropanol, a kind of alcohol. It evaporates, and because its vapour is heavier than air it sinks toward the plate. Dry ice is solid carbon dioxide at −78.5 °C, and it keeps the plate very cold.\n\nFalling, the vapour cools quickly. In a layer about 1 cm above the plate there is more vapour than can stay a gas at that temperature: the vapour is supersaturated, ready to turn into liquid but with nothing to start on. The chamber needs about five minutes to reach this state. The arrows are this model's picture of the falling vapour.",
+        "facts": [
+          { "label": "Dry ice", "value": "−78.5 °C (sublimes)" },
+          { "label": "Sensitive layer", "value": "about 1 cm above the plate" },
+          { "label": "Ready after", "value": "about 5 minutes" }
+        ],
+        "show": ["chamber", "lamp", "layer", "vapour"],
+        "play": ["vapour"],
+        "labels": [
+          { "anchor": "felt", "text": "Felt with isopropanol" },
+          { "anchor": "vapour", "text": "Vapour sinks and cools" },
+          { "anchor": "layer", "text": "Supersaturated layer" },
+          { "anchor": "ice", "text": "Dry ice" }
+        ]
+      }
+    },
+    "ionisation": {
+      "note": "magnified: a fast charged particle knocks electrons off molecules, leaving ions",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0, 0, 0], "az": 0, "el": 13, "d": 0.5 },
+        "target": [0, 0, 0],
+        "fov": 34,
+        "parent": "micro"
+      },
+      "text": {
+        "title": "A charged particle leaves ions behind",
+        "body": "The air in the chamber is made of molecules. A fast charged particle crossing it pulls electrons off some of the molecules near its path. Each of those molecules is left with a positive charge: it is an ion. The freed electron ends up on another molecule, which becomes a negative ion.\n\nEach pair of ions costs the particle about 34 eV of its energy, on average. A fast particle that ionises as little as possible leaves about 64 ion pairs in each centimetre of air. In this magnified view the molecules are balls, and nothing is to scale.",
+        "facts": [
+          { "label": "Energy per ion pair in air", "value": "33.97 eV" },
+          { "label": "Fast particle", "value": "≈ 64 ion pairs per cm" }
+        ],
+        "show": ["micro"],
+        "play": ["ionise"],
+        "labels": [
+          { "anchor": "m_particle", "text": "Fast charged particle" },
+          { "anchor": "m_ion", "text": "Positive ion" },
+          { "anchor": "m_neg", "text": "Negative ion" },
+          { "anchor": "m_air", "text": "Air molecule" },
+          { "anchor": "m_vapour", "text": "Alcohol molecule" }
+        ]
+      }
+    },
+    "droplets": {
+      "note": "magnified: alcohol droplets grow on the ions",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0, 0, 0], "az": 0, "el": 15, "d": 0.42 },
+        "target": [0, 0, 0],
+        "fov": 34,
+        "parent": "micro"
+      },
+      "text": {
+        "title": "Droplets grow on the ions",
+        "body": "Unless it is very strongly supersaturated, vapour does not turn into liquid on its own: a droplet needs a seed. C. T. R. Wilson found this in the 1890s with water vapour. In air cleaned of dust, no cloud formed until there was about four times as much water vapour as can normally stay a gas. Just past that, drops formed only on ions; when an electric field swept the ions away first, none formed.\n\nIn the chamber, alcohol condenses on the ions along a particle's path, and within a moment each carries a droplet.",
+        "facts": [
+          { "label": "Negative ions (water, Wilson)", "value": "about 4× saturation" },
+          { "label": "Positive ions (water, Wilson)", "value": "about 6× saturation" },
+          { "label": "No seeds at all (water, Wilson)", "value": "about 8× saturation" }
+        ],
+        "show": ["micro", "micro_drops"],
+        "play": ["condense"],
+        "labels": [
+          { "anchor": "m_drop", "text": "Droplet on an ion" },
+          { "anchor": "m_vapour", "text": "Alcohol molecule" }
+        ]
+      }
+    },
+    "track": {
+      "note": "low over the plate: a line of droplets lit from the side",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0, 0.012, -0.012], "az": -14, "el": 22, "d": 0.38 },
+        "target": [0, 0.012, -0.012],
+        "fov": 34,
+        "parent": "chamber"
+      },
+      "text": {
+        "title": "A line of droplets, lit from the side",
+        "body": "Many droplets along the path make a line of mist. It is seen by the light the droplets scatter from the lamp, against the black plate: that is why the plate is black and the room is kept dark.\n\nA trail lasts a second or two; then it spreads and fades. Ions made above the sensitive layer drift down and give wide, faint trails. In this model the droplets are drawn far larger than real ones, and in the next steps the tracks stay longer than real ones do.",
+        "facts": [
+          { "label": "Visible for", "value": "1–2 s" },
+          { "label": "Seen by", "value": "light the droplets scatter" }
+        ],
+        "show": ["chamber", "lamp", "tracks_muon"],
+        "play": ["tracks_muon"],
+        "labels": [
+          { "anchor": "muon", "text": "Line of droplets" },
+          { "anchor": "lamp", "text": "Lamp" },
+          { "anchor": "plate_near", "text": "Black plate" }
+        ]
+      }
+    },
+    "alpha": {
+      "note": "thick short tracks: alpha particles",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [-0.005, 0.006, 0.02], "az": -20, "el": 50, "d": 0.27 },
+        "target": [-0.005, 0.006, 0.02],
+        "fov": 34,
+        "parent": "chamber"
+      },
+      "text": {
+        "title": "Thick and short: alpha particles",
+        "body": "A thick, straight track 4 to 7 cm long is an alpha particle, two protons and two neutrons, from radon, a radioactive gas in the air. Radon-222 gives its alphas 5.49 MeV; its short-lived daughters polonium-218 and polonium-214 give 6.00 and 7.69 MeV.\n\nAn alpha is heavy, doubly charged and slow, so it ionises densely: about 25,000 ion pairs per centimetre at the start of its track, and more toward the end. It stops in 4.2, 4.8 or 7.1 cm of air at room temperature, a little less in the cold chamber. Only at its end is it turned aside.",
+        "facts": [
+          { "label": "Range in air, radon-222", "value": "4.2 cm (5.49 MeV)" },
+          { "label": "Range in air, polonium-214", "value": "7.1 cm (7.69 MeV)" },
+          { "label": "Ion pairs at the start", "value": "≈ 25,000 per cm" }
+        ],
+        "show": ["chamber", "lamp", "tracks_alpha"],
+        "play": ["tracks_alpha"],
+        "labels": [
+          { "anchor": "alpha", "text": "Alpha particle" }
+        ]
+      }
+    },
+    "muon": {
+      "note": "thin straight tracks across the chamber: muons",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0, 0.006, 0], "az": -24, "el": 42, "d": 0.54 },
+        "target": [0, 0.006, 0],
+        "fov": 34,
+        "parent": "chamber"
+      },
+      "text": {
+        "title": "Thin and straight: muons from cosmic rays",
+        "body": "A thin, straight track that crosses the whole chamber is most often a muon. Muons are made about 15 km up by cosmic rays, and they are the most numerous charged particles at sea level: about one per square centimetre each minute through a level surface, with a mean energy of about 4 GeV.\n\nSo fast a particle ionises little, about 85 ion pairs per centimetre. Crossing 36 cm of air costs it about 0.1 MeV, far too little to slow it down.",
+        "facts": [
+          { "label": "At sea level", "value": "≈ 1 per cm² per minute" },
+          { "label": "Mean energy", "value": "≈ 4 GeV" },
+          { "label": "Lost crossing the box", "value": "≈ 0.1 MeV" }
+        ],
+        "show": ["chamber", "lamp", "tracks_muon"],
+        "play": ["tracks_muon"],
+        "labels": [
+          { "anchor": "muon", "text": "Muon" }
+        ]
+      }
+    },
+    "electron": {
+      "note": "thin wandering tracks: slow electrons",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0, 0.006, 0.01], "az": -20, "el": 50, "d": 0.3 },
+        "target": [0, 0.006, 0.01],
+        "fov": 34,
+        "parent": "chamber"
+      },
+      "text": {
+        "title": "Thin and wandering: slow electrons",
+        "body": "A thin track that wanders and curls is a slow electron. Electrons come from radioactive decays, from muons that decay, and from gamma rays that knock them out of atoms.\n\nAn electron is light, so the atoms it passes can turn it, now and then sharply and all the time a little. The slower it goes, the more it is turned and the more densely it ionises, so its track curls more and thickens toward its end. Wilson saw both kinds of turn in his photographs of 1912.",
+        "facts": [
+          { "label": "Range in air, slow electron", "value": "about 1 cm at 21 keV" },
+          { "label": "Slowest electrons", "value": "below about 20 keV the tracks curl every way" }
+        ],
+        "show": ["chamber", "lamp", "tracks_electron"],
+        "play": ["tracks_electron"],
+        "labels": [
+          { "anchor": "electron", "text": "Slow electron" }
+        ]
+      }
+    },
+    "field": {
+      "note": "the chamber in a coil: tracks bend one way or the other",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.059, -0.03, 0.022], "az": -20, "el": 44, "d": 0.9 },
+        "target": [0.059, -0.03, 0.022],
+        "fov": 34,
+        "parent": "magnet"
+      },
+      "text": {
+        "title": "A magnet bends the tracks",
+        "body": "In a magnetic field the track of a charged particle bends: a positive one bends one way, a negative one the other, so once it is known which way the particle is going, the bend gives the charge. More momentum means less bending: for a singly charged particle in a field of B tesla, a track of radius r metres has a momentum of about 0.3 B r GeV/c. A slow electron, losing energy, curls into a spiral.\n\nThe coil and the radii here are this model's picture. The bubble chamber explainer shows how such curves are read.",
+        "facts": [
+          { "label": "Momentum", "value": "p ≈ 0.3 B r (GeV/c, T, m)" },
+          { "label": "Example", "value": "a 1 GeV electron in 2 T: radius 1.7 m" }
+        ],
+        "show": ["magnet", "tracks_magnet"],
+        "play": ["tracks_magnet"],
+        "labels": [
+          { "anchor": "mag_pos", "text": "Positive" },
+          { "anchor": "mag_neg", "text": "Negative" },
+          { "anchor": "mag_spiral", "text": "Slow electron" },
+          { "anchor": "mag_field", "text": "Magnetic field" },
+          { "anchor": "mag_coil", "text": "Coil" }
+        ]
+      }
+    },
+    "wilson-1911": {
+      "note": "Wilson's expansion chamber of 1912: the floor drops, tracks form for a moment",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.022, -0.05, 0.007], "az": -18, "el": 32, "d": 0.46 },
+        "target": [0.022, -0.05, 0.007],
+        "fov": 34,
+        "parent": "wilson"
+      },
+      "text": {
+        "title": "Wilson's chambers, 1911 and 1912",
+        "body": "C. T. R. Wilson began with real clouds: in September 1894 he watched them from the observatory on Ben Nevis, and from 1895 he made clouds in the laboratory. In spring 1911 he first saw particle tracks. In his chamber the floor drops suddenly, so the moist air inside expands, cools and is supersaturated for a moment only.\n\nHis chamber of 1912 was a glass cylinder 16.5 cm across and 3.4 cm high on a brass plunger, its floor blackened with Indian ink. He shared the Nobel Prize in Physics of 1927 with Arthur Compton. Today's tabletop chambers need no expansion: they stay sensitive all the time.",
+        "facts": [
+          { "label": "First tracks", "value": "spring 1911" },
+          { "label": "Chamber of 1912", "value": "16.5 cm across, 3.4 cm high" },
+          { "label": "Nobel Prize in Physics", "value": "1927" }
+        ],
+        "show": ["wilson"],
+        "play": ["expand"],
+        "labels": [
+          { "anchor": "wil_glass", "text": "Glass cylinder" },
+          { "anchor": "wil_floor", "text": "Blackened floor" },
+          { "anchor": "wil_plunger", "text": "Plunger: drops suddenly" },
+          { "anchor": "wil_source", "text": "Radioactive source" }
+        ]
+      }
+    },
+    "positron": {
+      "note": "Anderson's photograph of 1932, drawn: a positron crosses a lead plate",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.04, 0, 0.004], "az": -6, "el": 5, "d": 0.36 },
+        "target": [0.04, 0, 0.004],
+        "fov": 34,
+        "parent": "anderson"
+      },
+      "text": {
+        "title": "Anderson's positron, 1932",
+        "body": "Carl Anderson photographed cosmic rays in a cloud chamber inside a magnet. A positive particle going down bends like a negative one going up, so he put a lead plate across the chamber: a particle loses energy in it and bends more after it. In one photograph, in 1.5 T, a track crosses 6 mm of lead, with 63 MeV before and 23 MeV after if it has the electron's mass. It bends more above the plate, so it was going up, and then its bend means positive charge. A proton bent that much would stop within 5 mm; this track ran over 50 mm. It was the positron.",
+        "facts": [
+          { "label": "Field", "value": "15,000 gauss (1.5 T)" },
+          { "label": "Energy before and after the plate", "value": "63 MeV, 23 MeV" },
+          { "label": "Published", "value": "Phys. Rev., March 1933" },
+          { "label": "Nobel Prize in Physics", "value": "1936, with Victor Hess" }
+        ],
+        "show": ["anderson"],
+        "play": ["positron"],
+        "labels": [
+          { "anchor": "and_plate", "text": "Lead plate, 6 millimetres" },
+          { "anchor": "and_below", "text": "Before the plate" },
+          { "anchor": "and_above", "text": "After the plate: bends more" },
+          { "anchor": "and_field", "text": "Field into the picture" }
+        ]
+      }
+    },
+    "muon-1937": {
+      "note": "a platinum plate: a shower stops in it, a single particle crosses it",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.04, 0, 0.004], "az": -6, "el": 5, "d": 0.36 },
+        "target": [0.04, 0, 0.004],
+        "fov": 34,
+        "parent": "nedd"
+      },
+      "text": {
+        "title": "A particle between the electron and the proton, 1937",
+        "body": "Seth Neddermeyer and Carl Anderson took about 6000 photographs with a 1 cm platinum plate across the chamber. The particles fell into two groups: shower particles, which the plate absorbed, and single particles that lost little energy in it. Electrons with the same bend lose much of their energy in such a plate; these did not. They ionised no more than the others, so they were not protons. In May 1937 they proposed a particle of unit charge, heavier than an electron, much lighter than a proton; J. C. Street and E. C. Stevenson found the same that year. It is the muon. The events drawn are this model's examples.",
+        "facts": [
+          { "label": "Photographs", "value": "about 6000" },
+          { "label": "Plate", "value": "1 cm of platinum" },
+          { "label": "Published", "value": "Phys. Rev., 15 May 1937" }
+        ],
+        "show": ["nedd"],
+        "play": ["penetrate"],
+        "labels": [
+          { "anchor": "ned_plate", "text": "Platinum plate, 1 centimetre" },
+          { "anchor": "ned_shower", "text": "Shower: absorbed" },
+          { "anchor": "ned_single", "text": "Single particle: loses little" }
+        ]
+      }
+    },
+    "bubble-chamber": {
+      "note": "droplets in a gas beside bubbles in a liquid",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.039, 0, 0], "az": 0, "el": 14, "d": 0.37 },
+        "target": [0.039, 0, 0],
+        "fov": 34,
+        "parent": "compare"
+      },
+      "text": {
+        "title": "Droplets in a gas, bubbles in a liquid",
+        "body": "A bubble chamber works the other way round: a liquid on the point of boiling forms bubbles of vapour where the particle has heated it along its path, while a cloud chamber's vapour forms droplets of liquid on ions. Donald Glaser wanted a dense detector because in a cloud chamber's thin gas the rare collisions he was after almost never happened. Liquid hydrogen is about 59 times denser than air, and heavier liquids more.\n\nAn expansion cloud chamber can be set off by counters after a particle has passed, which suits cosmic rays; a bubble chamber cannot. The bubble chamber explainer tells the rest.",
+        "facts": [
+          { "label": "Liquid hydrogen against air", "value": "≈ 59 times denser" },
+          { "label": "Water against air", "value": "≈ 830 times denser" }
+        ],
+        "show": ["compare"],
+        "play": ["compare"],
+        "labels": [
+          { "anchor": "cmp_gas", "text": "Cloud chamber: gas" },
+          { "anchor": "cmp_liquid", "text": "Bubble chamber: liquid" },
+          { "anchor": "cmp_drops", "text": "Droplets" },
+          { "anchor": "cmp_bubbles", "text": "Bubbles" }
+        ]
+      }
+    },
+    "build-one": {
+      "note": "the tabletop chamber again: S'Cool LAB's instructions and their safety points",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0.091, 0.04, -0.044], "az": 26, "el": 30, "d": 0.96 },
+        "target": [0.091, 0.04, -0.044],
+        "fov": 34,
+        "parent": "chamber"
+      },
+      "text": {
+        "title": "Building one",
+        "body": "A cloud chamber can be built at school or at home from a plastic box, felt, a black metal plate, an insulated box of dry ice, a lamp and isopropanol. CERN's S'Cool LAB publishes the instructions in its DIY manual, linked from educational-resources.web.cern.ch/cloud-chamber; follow them, not this page.\n\nIts safety points: wear safety goggles, plastic gloves for the isopropanol and leather gloves for the dry ice. Touching dry ice burns the skin. It adds carbon dioxide to the air, so use it only in a well-ventilated room, and in an airtight container it builds up high pressure. Never drink isopropanol, and keep it away from children.",
+        "facts": [
+          { "label": "Instructions", "value": "S'Cool LAB DIY manual (CERN)" },
+          { "label": "Isopropanol", "value": "over 90 % pure" },
+          { "label": "Dry ice", "value": "−78 °C" }
+        ],
+        "show": ["chamber", "lamp", "tracks_mix"],
+        "play": ["tracks_mix"],
+        "labels": [
+          { "anchor": "ice", "text": "Dry ice: leather gloves" },
+          { "anchor": "felt_front", "text": "Isopropanol: plastic gloves" }
+        ]
+      }
+    }
+  },
+  "budget": {
+    "parts": 1,
+    "motions": 0,
+    "triangles": 295428,
+    "bytes": 916684,
+    "nodes": 471,
+    "meshNodes": 352,
+    "instances": 598,
+    "textures": 0,
+    "trianglesPerStep": [7770, 97416],
+    "notes": "Plain meshes only, no grain clouds (the released iPhone app has none): a track is a core and two hazes of crossed ribbons with vertex alpha, shared between tracks of the same shape, and its droplets are instances of one small mesh (EXT_mesh_gpu_instancing, used, not required); molecules and bubbles are instances too. A track drawn as the particle goes is pieces of one or two shared meshes, scaled along the path by its clip."
+  },
+  "rng": "part",
+  "thin": { "ref": 300000, "power": 1 },
+  "defaultStep": 1,
+  "inputs": {}
+}

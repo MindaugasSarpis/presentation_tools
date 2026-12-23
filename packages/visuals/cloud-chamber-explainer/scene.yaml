@@ -108,7 +108,7 @@ presets:
         - { anchor: felt, text: "Felt with isopropanol" }
         - { anchor: vapour, text: "Vapour sinks and cools" }
         - { anchor: layer, text: "Supersaturated layer" }
-        - { anchor: ice, text: "Dry ice, −78.5 °C" }
+        - { anchor: ice, text: "Dry ice" }
   ionisation:
     note: "magnified: a fast charged particle knocks electrons off molecules, leaving ions"
     camera: { position: { recipe: orbit, target: [0, 0, 0], az: 0, el: 13, d: 0.5 }, target: [0, 0, 0], fov: 34, parent: micro }
@@ -261,7 +261,7 @@ presets:
       labels:
         - { anchor: wil_glass, text: "Glass cylinder" }
         - { anchor: wil_floor, text: "Blackened floor" }
-        - { anchor: wil_plunger, text: "Plunger: drops to expand the air" }
+        - { anchor: wil_plunger, text: "Plunger: drops suddenly" }
         - { anchor: wil_source, text: "Radioactive source" }
   positron:
     note: "Anderson's photograph of 1932, drawn: a positron crosses a lead plate"
@@ -344,9 +344,14 @@ presets:
 budget:
   parts: 1
   motions: 0
-  triangles: 400000
-  bytes: 1500000
-  notes: "draft"
+  triangles: 295428
+  bytes: 916684
+  nodes: 471
+  meshNodes: 352
+  instances: 598
+  textures: 0
+  trianglesPerStep: [7770, 97416]
+  notes: "Plain meshes only, no grain clouds (the released iPhone app has none): a track is a core and two hazes of crossed ribbons with vertex alpha, shared between tracks of the same shape, and its droplets are instances of one small mesh (EXT_mesh_gpu_instancing, used, not required); molecules and bubbles are instances too. A track drawn as the particle goes is pieces of one or two shared meshes, scaled along the path by its clip."
 
 visual:
   kind: scienced
@@ -360,10 +365,11 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the lamp's housing), compiled by Scienced, then world.mjs, its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      cloud-chamber-explainer-1.0.0.explainer.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      cloud-chamber-explainer-1.0.0.glb: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      cloud-chamber-explainer-1.0.0.stats.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      cloud-chamber-explainer-1.0.0.explainer.json: { sha256: "e376ab8449440ac3ee928c01a4814d38a4b71d0427a0321139beda7a8015a2f4", size: 25488 }
+      cloud-chamber-explainer-1.0.0.glb: { sha256: "c0b12a4b45b81be59328991f1f289010bb1733a38062b978a80114d8770e15a2", size: 916684 }
+      cloud-chamber-explainer-1.0.0.stats.json: { sha256: "d0030c0573475155bff6a7d58d893b3139933ebade91912d0c9af855d04c99b2", size: 1208 }
   scienced:
     slug: cloud-chamber
     status: "built, not published: a preview for the owner"
     published: []
+  goldens: [overview, ionisation, droplets, field, positron, bubble-chamber]
