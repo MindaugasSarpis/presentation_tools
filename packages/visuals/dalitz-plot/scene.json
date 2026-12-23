@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "eeada8a17b4e92ccd3cfe3528f4c80a4ef6235f4e64016d7d8e3b90c3e7a74d5",
+  "source": "1bcd7bb63667fcd6644603bd1a13c81d78020f2ab56ef430c14f1f036e386776",
   "id": "dalitz-plot",
   "version": "1.0.0",
   "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
@@ -152,7 +152,7 @@
         "facts": [
           { "label": "Across", "value": "K+ K− mass squared" },
           { "label": "Up", "value": "K− π+ mass squared" },
-          { "label": "Sum of all three squares", "value": "4.38 GeV²/c⁴" }
+          { "label": "Sum of all three squares", "value": "4.38 GeV²" }
         ],
         "show": ["tri", "tri_pt", "ds"],
         "play": ["one_point"],
@@ -179,7 +179,7 @@
         "facts": [
           { "label": "Edge", "value": "computed, PDG eq. (49.23)" },
           { "label": "On the edge", "value": "the three momenta on one line" },
-          { "label": "Area of the plot", "value": "2.36 GeV⁴/c⁸" }
+          { "label": "Area of the plot", "value": "2.36 GeV⁴" }
         ],
         "show": ["flat", "flat_pt", "ds"],
         "play": ["along_edge"],
@@ -229,7 +229,7 @@
       },
       "text": {
         "title": "With nothing in between, the points spread evenly",
-        "body": "Quantum mechanics gives each possible decay a probability, set by the square of the decay's amplitude. If the amplitude is the same at every point, the decays fill the plot evenly: in these two variables the space of possible decays has the same density everywhere.\n\nSo any pattern in a measured plot comes from how the decay happens, not from the kinematics. The dots are 3000 computed decays with a constant amplitude, not data: random points, kept only inside the edge.",
+        "body": "Quantum mechanics gives each possible decay a probability, set by the square of the decay's amplitude. If the amplitude is the same at every point, the decays fill the plot evenly: in these two variables the space of possible decays has the same density everywhere.\n\nA pattern in a measured plot therefore comes from the way the decay happens. The dots are 3000 computed decays with a constant amplitude, not data: random points, kept only inside the edge.",
         "facts": [
           { "label": "Density, constant amplitude", "value": "the same everywhere (PDG eq. 49.22)" },
           { "label": "Computed decays", "value": "3000" }
@@ -302,7 +302,7 @@
       },
       "text": {
         "title": "Spin 2: two empty places",
-        "body": "For spin 2 the density along the band is (3 cos²θ − 1)²/4. It falls to zero where cos θ = ±1/√3, two places along the band without decays, marked in red. Between them it rises again, to one quarter of its height at the ends.\n\nSo in this simple case the number of empty places along a band equals the spin: none, one, two. The rule holds for any mass and width of the particle in between, as long as the parent and the three daughters have no spin.",
+        "body": "For spin 2 the density along the band is (3 cos²θ − 1)²/4. It falls to zero where cos θ = ±1/√3, two places along the band without decays, marked in red. Between them it rises again, to one quarter of its height at the ends.\n\nSo in this simple case the number of empty places along a band equals the spin: none, one, two. In this model the zeros stay at the same angles for any mass and width of the particle in between.",
         "facts": [
           { "label": "Zeros", "value": "cos θ = ±0.577" },
           { "label": "Middle, against the ends", "value": "1/4" }
@@ -320,8 +320,8 @@
     "phi": {
       "note": "D_s+ → φ π+, φ → K+ K−: computed decays crowd at both ends of a thin band",
       "camera": {
-        "position": { "recipe": "orbit", "target": [1.15, 1.45, 0], "az": 8, "el": 4, "d": 3.6 },
-        "target": [1.15, 1.45, 0],
+        "position": { "recipe": "orbit", "target": [1.2, 1.5, 0], "az": 0, "el": 4, "d": 4.6 },
+        "target": [1.2, 1.5, 0],
         "fov": 34
       },
       "text": {
@@ -399,7 +399,7 @@
       },
       "text": {
         "title": "LHCb, 2019: three narrow states",
-        "body": "With nine times as many decays, 246,000, LHCb resolved narrow structures: a new Pc(4312)+ at 18.6 GeV², and the 4450 MeV state of 2015 split into Pc(4440)+ and Pc(4457)+, at 19.7 and 19.9 GeV².\n\nTheir spins were not determined. The proton and the J/ψ have spin, so the simple pattern of the spinless case does not apply, and reading spins needs a full amplitude analysis. The Particle Data Group lists the spins as unknown. Figure: LHCb, Phys. Rev. Lett. 122 (2019) 222001, CC BY 4.0.",
+        "body": "With nine times as many decays, 246,000, LHCb resolved narrow structures: a new Pc(4312)+ at 18.6 GeV², and the 4450 MeV state of 2015 split into Pc(4440)+ and Pc(4457)+, at 19.7 and 19.9 GeV².\n\nThe 2019 analysis fitted the J/ψ p mass spectrum and did not determine their spins. The proton and the J/ψ have spin, so the simple pattern of the spinless case does not apply, and reading spins needs a full amplitude analysis. The Particle Data Group lists them as unknown. Figure: LHCb, Phys. Rev. Lett. 122 (2019) 222001, CC BY 4.0.",
         "facts": [
           { "label": "Decays", "value": "246,000" },
           { "label": "Pc(4312)+", "value": "4311.9 MeV/c², 7.3 σ" },
@@ -418,8 +418,8 @@
     "uses": {
       "note": "the computed plots in a row: bands, spin, crossings",
       "camera": {
-        "position": { "recipe": "orbit", "target": [15.4, 1.55, 0], "az": -24, "el": 8, "d": 17.5 },
-        "target": [15.4, 1.55, 0],
+        "position": { "recipe": "orbit", "target": [16.6, 1.6, 0], "az": -10, "el": 6, "d": 23 },
+        "target": [16.6, 1.6, 0],
         "fov": 34
       },
       "text": {
@@ -441,14 +441,14 @@
   "budget": {
     "parts": 1,
     "motions": 0,
-    "triangles": 1,
-    "bytes": 1,
-    "nodes": 1,
-    "meshNodes": 1,
-    "instances": 1,
+    "triangles": 118880,
+    "bytes": 689104,
+    "nodes": 219,
+    "meshNodes": 71,
+    "instances": 17000,
     "textures": 2,
-    "trianglesPerStep": [1, 1],
-    "notes": "to be set from the first build"
+    "trianglesPerStep": [10, 85530],
+    "notes": "Unlit flat colours throughout. The 17 000 computed decays are instanced hexagons (EXT_mesh_gpu_instancing, used, not required); the two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model. A first version: a visual pass is planned."
   },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },

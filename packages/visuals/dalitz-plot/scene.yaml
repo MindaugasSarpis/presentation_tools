@@ -247,7 +247,7 @@ presets:
         - { anchor: s2, text: "Spin 2" }
   phi:
     note: "D_s+ → φ π+, φ → K+ K−: computed decays crowd at both ends of a thin band"
-    camera: { position: { recipe: orbit, target: [1.15, 1.45, 0], az: 8, el: 4, d: 3.6 }, target: [1.15, 1.45, 0], fov: 34 }
+    camera: { position: { recipe: orbit, target: [1.2, 1.5, 0], az: 0, el: 4, d: 4.6 }, target: [1.2, 1.5, 0], fov: 34 }
     text:
       title: "A real particle: the φ meson"
       # facts.md: 10.1–10.5
@@ -329,7 +329,7 @@ presets:
         - { anchor: lhcb19_p4450, text: "Pc(4440)+ and Pc(4457)+" }
   uses:
     note: "the computed plots in a row: bands, spin, crossings"
-    camera: { position: { recipe: orbit, target: [15.4, 1.55, 0], az: -24, el: 8, d: 17.5 }, target: [15.4, 1.55, 0], fov: 34 }
+    camera: { position: { recipe: orbit, target: [16.6, 1.6, 0], az: -10, el: 6, d: 23 }, target: [16.6, 1.6, 0], fov: 34 }
     text:
       title: "What the plot is for"
       # facts.md: 14.1–14.5
@@ -349,14 +349,14 @@ presets:
 budget:
   parts: 1
   motions: 0
-  triangles: 1
-  bytes: 1
-  nodes: 1
-  meshNodes: 1
-  instances: 1
+  triangles: 118880
+  bytes: 689104
+  nodes: 219
+  meshNodes: 71
+  instances: 17000
   textures: 2
-  trianglesPerStep: [1, 1]
-  notes: "to be set from the first build"
+  trianglesPerStep: [10, 85530]
+  notes: "Unlit flat colours throughout. The 17 000 computed decays are instanced hexagons (EXT_mesh_gpu_instancing, used, not required); the two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model. A first version: a visual pass is planned."
 
 visual:
   kind: scienced
@@ -371,9 +371,9 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the parent of the two-body decay, a sphere), compiled by Scienced, then world.mjs (the momenta, the plot of D_s+ → K+ K− π+, the plots of D0 → K0S π+ π−, LHCb's two figures), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Every number from lib/kin.mjs and lib/samples.mjs on the PDG 2026 masses of lib/pdg2026.mjs; the samples are seeded. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      dalitz-plot-1.0.0.explainer.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      dalitz-plot-1.0.0.glb: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      dalitz-plot-1.0.0.stats.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      dalitz-plot-1.0.0.explainer.json: { sha256: "4f4cd1b90e12406ecc4b0b21c904546724b2af894f910edc2aae724721527e0c", size: 24829 }
+      dalitz-plot-1.0.0.glb: { sha256: "2c0cb21e44337ff920f161e2f76d2518e99af18dfcb4acf1778d642522e18f0d", size: 689104 }
+      dalitz-plot-1.0.0.stats.json: { sha256: "9c60b1c73d18d13c054c3eebcd9efe8eb95b54e680a2f2a82222a75ccaee8bb7", size: 1806 }
   scienced:
     slug: dalitz-plot
     status: "built, not published (23 Dec 2026): a preview for the owner"

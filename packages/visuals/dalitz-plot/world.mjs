@@ -335,7 +335,7 @@ follow('flat', 'along_edge', fromParent, rim, 0.08);
 }
 
 // ================================================================ D0 → K0S π+ π−
-const D0F = { xa: 0.0, xb: 2.0, ya: 0.3, yb: 3.1, xt: [0, 0.5, 1.0, 1.5, 2.0], yt: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0], px: 0.02 };
+const D0F = { xa: 0.0, xb: 2.0, ya: 0.3, yb: 3.1, xt: [0, 1.0, 2.0], yt: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0], px: 0.02 };
 const XR = TOY.mR ** 2;
 // one plot, a band in each pair
 const band = plot('band', D0, { at: [7.6, 1.6, 0], ...D0F });
