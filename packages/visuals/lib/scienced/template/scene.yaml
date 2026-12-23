@@ -1,0 +1,107 @@
+# __ID__: a Scienced explainer, started from the template of `visuals explainer new` (slidev-addon-visuals,
+# lib/scienced/template/). The template is a small, true example to replace: a pendulum, two steps. The engine's
+# Scienced target lays the model out bare (scienced.layout: bare):
+#   1. the draft: one solid part (the stand's foot), compiled by Scienced at the pinned checkout;
+#   2. the part world (form gltf-builder, world.mjs): the pendulum and its clip, on lib/scienced/kit.mjs;
+#   3. a step a preset: its camera's empties, its text, show and play lists, labels on world.mjs's anchors.
+# Every number in the text is computed (world.mjs's PENDULUM, the test compares) or quoted in facts.md.
+# The guide: docs/visuals/building-an-explainer.md in presentation_tools.
+spec: 1
+id: __ID__
+version: 0.1.0
+title: "__TITLE__: a Scienced explainer (2 steps), from the template"
+licence: "Original model, code and text (MIT). The facts are from the pages in the manifest's sources (facts.md quotes them)."
+credit: "None needed: an original model"
+type: __ID__
+name: __ID__
+seed: 7
+targets: [scienced]
+
+scienced:
+  layout: bare
+  words: [40, 110]
+  slug: __SLUG__
+  ground: none
+  # the model's own backdrop: black, on the light page and the dark one
+  stage: { background: "#050507", fog: false }
+  title: "Template: a pendulum"
+  summary: "A weight on a string swings back and forth under gravity. For small swings, the time of one swing depends only on the length of the string and the strength of gravity, not on the weight or on how far it swings."
+  sources:
+    - { title: "OpenStax University Physics Volume 1, 15.4 Pendulums", url: "https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums" }
+  toggle: [pendulum, foot, scale]
+
+parts:
+  # the stand's foot (world.mjs's post stands on it at y = 0)
+  - { id: foot, role: context, form: solid, shape: box, size: [0.5, 0.02, 0.3], at: [0, -0.01, 0], color: graphite, finish: satin }
+  - id: world
+    role: principle
+    form: gltf-builder
+    module: world.mjs
+    toggles: [pendulum, scale]
+
+presets:
+  swing:
+    note: "the pendulum swings"
+    camera: { position: { recipe: orbit, target: [0.2, 0.62, 0], az: 0, el: 6, d: 2.6 }, target: [0.2, 0.62, 0], fov: 34, parent: pendulum }
+    text:
+      title: "Template: a pendulum swings"
+      body: |-
+        A small weight, the bob, hangs from a string fixed at the top of a stand. Pulled aside and let go, it swings back and forth.
+
+        Gravity pulls the bob down. Along its path, part of that pull always points back toward the lowest point, so the bob speeds up on the way down and slows on the way up. The string is 1 m long here, and the swing is drawn small.
+      facts:
+        - { label: "String length", value: "1 m" }
+        - { label: "Swing", value: "8° each side" }
+      show: [pendulum, foot]
+      play: [pendulum_swing]
+      labels:
+        - { anchor: bob_label, text: "Bob" }
+        - { anchor: string_label, text: "String" }
+  period:
+    note: "the period, from the length and g"
+    camera: { position: { recipe: orbit, target: [0.2, 0.62, 0], az: 0, el: 6, d: 2.6 }, target: [0.2, 0.62, 0], fov: 34, parent: pendulum }
+    text:
+      title: "Template: the time of one swing"
+      body: |-
+        For small swings, the time for one full swing, there and back, is the period: two pi times the square root of the length divided by g, the acceleration of gravity.
+
+        With a 1 m string and g = 9.81 m/s², the period is 2.01 s. The mass of the bob does not appear in the formula, so a heavier bob swings in the same time. A string four times longer doubles the period.
+      facts:
+        - { label: "Period", value: "2.01 s" }
+        - { label: "g", value: "9.81 m/s²" }
+      show: [pendulum, foot, scale]
+      play: [pendulum_swing]
+      labels:
+        - { anchor: bob_label, text: "Bob" }
+        - { anchor: scale_label, text: "One metre" }
+
+budget:
+  parts: 1
+  motions: 0
+  triangles: 20000
+  bytes: 1500000
+  nodes: 40
+  meshNodes: 20
+  instances: 0
+  textures: 0
+  notes: "The template's pendulum: a few thousand triangles, plain unlit meshes."
+
+visual:
+  kind: scienced
+  bake:
+    cmd: [node, "{visuals}/lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
+    outputs: { explainer.json: "__ID__-{version}.explainer.json", scene.glb: "__ID__-{version}.glb", stats.json: "__ID__-{version}.stats.json" }
+    tools:
+      node: "24 (V8 13.6): the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)"
+      scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft's one part), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
+    note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part, then world.mjs, its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
+  # `visuals explainer pin __ID__` writes the build's sha256 and size here
+  build:
+    outputs: {}
+  scienced:
+    slug: __SLUG__
+    status: "built, not published"
+    published: []
+  goldens: [swing, period]
+
+usedBy: []

@@ -641,7 +641,7 @@ if (MAIN) {
       say(`${v.id}@${v.version}  core: ${v.module} (${v.entry}), slidev-addon-visuals/${v.id}\n  presets: ${Object.entries(v.presets).map(([k, p]) => `${k} ${p.t} s`).join(', ')}\n  golden: ${g ? `${Object.keys(g.frames).length} frames at ${g.version}` : 'none'}`);
     }
   } else if (verb === 'explainer') {
-    const { explainerVerb } = await import('../lib/scienced/explainer-cli.mjs');
+    const { explainerVerb } = await import('./explainer.mjs');
     process.exitCode = await explainerVerb(positional()[0], { UNITS, ROOT, byId, bakeOnce, say, fail, flag, opt, positional, underLock, sciUnits });
   } else if (verb === 'catalogue') {
     process.exitCode = (await import('../lib/catalogue-cli.mjs')).main(argv.slice(1), say, fail, OUTSIDE ? { root: UNITS } : {});

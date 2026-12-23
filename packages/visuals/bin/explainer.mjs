@@ -1,14 +1,14 @@
-// `visuals explainer new | pin | gate | publish`: the verbs for one Scienced explainer, inside the package or in a
+// `visuals explainer new | pin | gate | publish` (bin/explainer.mjs): the verbs for one Scienced explainer, inside the package or in a
 // folder of units outside it (--root). bin/visuals.mjs hands in what it already has (the unit list, the bake, the
 // argument readers); the work is here and in gate-short.mjs, publish.mjs and template/.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { problems } from '../manifest.mjs';
-import { shortGate, printShort, judgeBuilds, judgeScienced, judgeGate, judgeFiles, MAX_GLB } from './gate-short.mjs';
+import { problems } from '../lib/manifest.mjs';
+import { shortGate, printShort, judgeBuilds, judgeScienced, judgeGate, judgeFiles, MAX_GLB } from '../lib/scienced/gate-short.mjs';
 
-const TEMPLATE = new URL('./template/', import.meta.url).pathname;
+const TEMPLATE = new URL('../lib/scienced/template/', import.meta.url).pathname;
 // a step title the template's text carries: publish refuses it, the gate says it
 export const TEMPLATE_TITLE = /^Template\b/;
 
@@ -74,7 +74,7 @@ export async function explainerVerb(sub, ctx) {
     const files = templateFiles(id, { slug: opt('--slug', id), title: opt('--title') });
     for (const [f] of files) if (existsSync(join(UNITS, f))) fail(`${join(UNITS, f)} exists`);
     for (const [f, text] of files) { mkdirSync(join(UNITS, f, '..'), { recursive: true }); writeFileSync(join(UNITS, f), text); }
-    const { compileScene, writeCompiled } = await import('../engine/compile.mjs');
+    const { compileScene, writeCompiled } = await import('../lib/engine/compile.mjs');
     writeCompiled(join(UNITS, id), compileScene(join(UNITS, id)));
     say(`${id}: ${files.map(([f]) => f).join(', ')} in ${UNITS}; compiled.`);
     say(`next: write facts.md and the steps, then  visuals${UNITS === ROOT ? '' : ` --root ${UNITS}`} explainer pin ${id}  and  … explainer gate ${id}`);
@@ -89,7 +89,7 @@ export async function explainerVerb(sub, ctx) {
     const b = buildFolder(v, bakeOnce);
     try {
       const pinned = await pinOutputs(join(v.dir, 'scene.yaml'), Object.fromEntries(Object.entries(b.outputs).map(([n, o]) => [n, { sha256: o.sha256, size: o.size }])));
-      const { compileScene, writeCompiled } = await import('../engine/compile.mjs');
+      const { compileScene, writeCompiled } = await import('../lib/engine/compile.mjs');
       writeCompiled(v.dir, compileScene(v.dir));
       for (const n of pinned) say(`  pinned ${n}  ${b.outputs[n].size} B  ${b.outputs[n].sha256.slice(0, 16)}…`);
       say(`${id}@${v.version}: pinned in scene.yaml and compiled`);
@@ -126,7 +126,7 @@ export async function explainerVerb(sub, ctx) {
         return out;
       },
       gate: async () => {
-        const { gateUnit } = await import('../engine/checks/gate.mjs');
+        const { gateUnit } = await import('../lib/engine/checks/gate.mjs');
         return judgeGate(await gateUnit(v.dir, { render }));
       },
       test: async () => {
@@ -146,7 +146,7 @@ export async function explainerVerb(sub, ctx) {
   }
 
   if (sub === 'publish') {
-    const pub = await import('./publish.mjs');
+    const pub = await import('../lib/scienced/publish.mjs');
     const visibility = opt('--visibility');
     let work = null, folder = opt('--build');
     if (!folder) { const b = buildFolder(v, bakeOnce); work = b.work; folder = b.folder; }
