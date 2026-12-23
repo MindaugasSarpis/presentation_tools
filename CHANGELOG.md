@@ -6,7 +6,7 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
-## 1.0.0-rc.11 (unreleased)
+## 1.0.0-rc.11 — 2026-12-23
 
 slidev-videos 1.0.0-rc.11 · slidev-addon-stage 1.0.0-rc.11 · slidev-addon-videos 1.0.0-rc.11 · slidev-addon-explain3d 1.0.0-rc.11
 
