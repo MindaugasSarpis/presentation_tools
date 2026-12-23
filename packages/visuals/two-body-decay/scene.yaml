@@ -58,7 +58,7 @@ parts:
 presets:
   carts:
     note: "two carts on a rail, a spring between them, released"
-    camera: { position: { recipe: orbit, target: [-0.35, 0.12, 0], az: 0, el: 14, d: 3.5 }, target: [-0.35, 0.12, 0], fov: 34, parent: carts }
+    camera: { position: { recipe: orbit, target: [-0.4, 0.15, 0], az: 0, el: 14, d: 4.9 }, target: [-0.4, 0.15, 0], fov: 34, parent: carts }
     text:
       title: "Two carts pushed apart"
       body: |-
@@ -328,6 +328,14 @@ presets:
 budget:
   parts: 1
   motions: 0
+  # room for the visual pass: under 1.5 MB (the explainers' rule), plain meshes, no textures, no instances
+  triangles: 150000
+  bytes: 1500000
+  nodes: 400
+  meshNodes: 250
+  instances: 0
+  textures: 0
+  notes: "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. Plain meshes and alpha-blended glows, all unlit."
 
 visual:
   kind: scienced
@@ -342,8 +350,8 @@ visual:
   build:
     outputs:
       two-body-decay-1.0.0.explainer.json: { sha256: "e2ee59a1f28e742e8fa3643a4dc8aafe226ff9e88b4cfc1cb0b9166dbb5ee0a3", size: 23406 }
-      two-body-decay-1.0.0.glb: { sha256: "78070789aedb03e883b08472f039743ef9479b3d0d9c9d241fb3310c46d7c8dc", size: 976900 }
-      two-body-decay-1.0.0.stats.json: { sha256: "7e1ee3fb2cad1c3bd35c5638dcc0419956d65d2ad6200570ba82c0dc2d3f2f9e", size: 1182 }
+      two-body-decay-1.0.0.glb: { sha256: "ee7389075b7ee57cf9a23214d6e80f21535aedb7180b8ff78638a5fd34baafa5", size: 976896 }
+      two-body-decay-1.0.0.stats.json: { sha256: "89e45f9856b8f5ff2af356f9d4221ba5f364cc68790d6dec72854e382bd5de0b", size: 1182 }
   scienced:
     slug: two-body-decay
     status: "built, not published"

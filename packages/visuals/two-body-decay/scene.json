@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "349e034a30fd94017a310b945032a72a9d1c52b38ccc6ffb527dc111b6af168a",
+  "source": "c3f6b821b3c3687909ea3e8b4f3857e428c9a57ce65e7628bbc83ccb3b54b32e",
   "id": "two-body-decay",
   "version": "1.0.0",
   "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
@@ -99,8 +99,8 @@
     "carts": {
       "note": "two carts on a rail, a spring between them, released",
       "camera": {
-        "position": { "recipe": "orbit", "target": [-0.35, 0.12, 0], "az": 0, "el": 14, "d": 3.5 },
-        "target": [-0.35, 0.12, 0],
+        "position": { "recipe": "orbit", "target": [-0.4, 0.15, 0], "az": 0, "el": 14, "d": 4.9 },
+        "target": [-0.4, 0.15, 0],
         "fov": 34,
         "parent": "carts"
       },
@@ -443,7 +443,17 @@
       }
     }
   },
-  "budget": { "parts": 1, "motions": 0 },
+  "budget": {
+    "parts": 1,
+    "motions": 0,
+    "triangles": 150000,
+    "bytes": 1500000,
+    "nodes": 400,
+    "meshNodes": 250,
+    "instances": 0,
+    "textures": 0,
+    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. Plain meshes and alpha-blended glows, all unlit."
+  },
   "rng": "part",
   "thin": { "ref": 300000, "power": 1 },
   "defaultStep": 1,

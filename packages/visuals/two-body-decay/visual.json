@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "349e034a30fd94017a310b945032a72a9d1c52b38ccc6ffb527dc111b6af168a",
+  "source": "c3f6b821b3c3687909ea3e8b4f3857e428c9a57ce65e7628bbc83ccb3b54b32e",
   "title": "A particle that decays into two: a Scienced explainer (13 steps), from two carts pushed apart to back-to-back daughters, the momentum fixed by the masses, the Lorentz boost, the invariant mass and the peaks that found the J/psi and the Higgs boson, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The masses are the Particle Data Group's (2026); the facts are from the pages in the manifest's sources (facts.md quotes them).",
   "credit": "None needed: an original model",
@@ -35,11 +35,11 @@
         "size": 23406
       },
       "two-body-decay-1.0.0.glb": {
-        "sha256": "78070789aedb03e883b08472f039743ef9479b3d0d9c9d241fb3310c46d7c8dc",
-        "size": 976900
+        "sha256": "ee7389075b7ee57cf9a23214d6e80f21535aedb7180b8ff78638a5fd34baafa5",
+        "size": 976896
       },
       "two-body-decay-1.0.0.stats.json": {
-        "sha256": "7e1ee3fb2cad1c3bd35c5638dcc0419956d65d2ad6200570ba82c0dc2d3f2f9e",
+        "sha256": "89e45f9856b8f5ff2af356f9d4221ba5f364cc68790d6dec72854e382bd5de0b",
         "size": 1182
       }
     }
@@ -56,17 +56,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            -0.35,
-            0.12,
+            -0.4,
+            0.15,
             0
           ],
           "az": 0,
           "el": 14,
-          "d": 3.5
+          "d": 4.9
         },
         "target": [
-          -0.35,
-          0.12,
+          -0.4,
+          0.15,
           0
         ],
         "fov": 34,
@@ -948,7 +948,14 @@
   ],
   "budget": {
     "parts": 1,
-    "motions": 0
+    "motions": 0,
+    "triangles": 150000,
+    "bytes": 1500000,
+    "nodes": 400,
+    "meshNodes": 250,
+    "instances": 0,
+    "textures": 0,
+    "notes": "First version (23 Dec 2026): 976 896 B, 92 130 triangles, 271 nodes, 9 clips. Plain meshes and alpha-blended glows, all unlit."
   },
   "usedBy": []
 }
