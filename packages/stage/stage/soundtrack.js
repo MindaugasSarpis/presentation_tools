@@ -144,11 +144,13 @@ export const SPARES = 12;
 // `stalled` and is tried again RETRY_MS later; once RELOADS tries are spent, one every SLOW_MS for as long as the track
 // is wanted, and the report says `press` (the presenter's line: click once in the audience's window, whose hint shows).
 // Data still arriving is no stall (a slow line), and a track not heard yet since it began waits FIRST_WAIT_MS for data,
-// not WAIT_MS. The watch counts at most two WATCH_MS a look, so a laptop's sleep or a clock jump is not a stand. A
+// not WAIT_MS; neither once PLENTY_S or more is buffered past its clock (WebKit stood with 65 s there while its fetch
+// went on: that is a stall, whatever arrives). The watch counts at most two WATCH_MS a look, so a laptop's sleep or a clock jump is not a stand. A
 // leave, a level change, a hold or a begin during a reload is kept (`music.live()`); nothing runs under the recorder.
 export const STUCK_MS = 1500;
 export const WAIT_MS = 6000;
 export const FIRST_WAIT_MS = 12000;
+export const PLENTY_S = 15;
 export const WATCH_MS = 250;
 export const RELOADS = 3;
 export const RETRY_MS = 3000;
@@ -468,13 +470,14 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       w = { t, at, since: wt, from: w?.t === t ? w.from : at, ahead };
       return;
     }
-    // data still coming past its clock: a slow line, not a stall (the no-data limit starts again)
-    if (ahead > (w.ahead ?? 0) + 0.05) w.since = wt;
+    // data still coming past its clock: a slow line, not a stall (the no-data limit starts again); not with PLENTY_S there
+    const plenty = ahead >= PLENTY_S;
+    if (!plenty && ahead > (w.ahead ?? 0) + 0.05) w.since = wt;
     w.ahead = ahead;
     // has what it needs: enough data, or a fetch that has stopped, and a second buffered past its clock
     const data = ahead >= 1, ready = data && ((e.readyState ?? 0) >= 3 || e.networkState === 1);
     if (!ready) w.ready = null; else if (w.ready == null) w.ready = wt;
-    if (!(ready && wt - w.ready >= stuckMs) && wt - w.since < (t.heard ? waitMs : firstWaitMs)) return;
+    if (!(ready && wt - w.ready >= stuckMs) && wt - w.since < (t.heard || plenty ? waitMs : firstWaitMs)) return;
     t.stalled = true; t.stallAt = at;
     m.pending = pressFor(t);
     // tries left: one now; else one every slowMs, and the line says to press

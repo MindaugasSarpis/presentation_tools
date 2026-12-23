@@ -909,3 +909,10 @@ test('(rc.11 review) a reload of a track that never started leaves no press behi
   assert.equal(m.pending, null);
   assert.ok(made.length);
 });
+test('(rc.11 review) with PLENTY_S buffered past a clock that stands, data still coming is no excuse: WebKit\'s stall with 65 s there', async () => {
+  const { e, said } = stuckRig({ waitMs: 100, firstWaitMs: 2000 });
+  e.currentTime = 0.0033; e.readyState = 2; e.networkState = 2;
+  for (let k = 0; k < 40 && !e.loads; k++) { e.ranges = [[0, 20 + k]]; await sleep(10); }
+  assert.equal(e.loads, 1, 'reloaded after waitMs, not after the whole file or firstWaitMs');
+  assert.equal(said('stalled')[0].data, true);
+});
