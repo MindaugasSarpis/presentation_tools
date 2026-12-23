@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "2a0bb9815d2d4e94f76f85fc936128a887623fc929432e13111f9557078c6143",
+  "source": "d057bd96c1231a10bdfea3086670f6bc7929875a687240f57dbf4c96db9affd5",
   "title": "How a cloud chamber shows the paths of particles: a Scienced explainer (14 steps), S'Cool LAB's tabletop diffusion chamber with its tracks, what happens along a track, a magnet, Wilson's chamber of 1912, Anderson's positron, the muon of 1937 and the bubble chamber beside it, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The tabletop chamber follows the sizes in CERN S'Cool LAB's DIY manual and 3D files (CC BY 4.0); the facts are from the pages in the manifest's sources (facts.md quotes them).",
   "credit": "None needed: an original model; the chamber's sizes are S'Cool LAB's (CERN, CC BY 4.0), named in the sources",
@@ -31,8 +31,8 @@
   "build": {
     "outputs": {
       "cloud-chamber-explainer-1.0.0.explainer.json": {
-        "sha256": "e376ab8449440ac3ee928c01a4814d38a4b71d0427a0321139beda7a8015a2f4",
-        "size": 25488
+        "sha256": "13e75b423880ead0df90da46c8ce82820e6d954f6107b3c5749aa0a4c27a2cf5",
+        "size": 25587
       },
       "cloud-chamber-explainer-1.0.0.glb": {
         "sha256": "c0b12a4b45b81be59328991f1f289010bb1733a38062b978a80114d8770e15a2",
@@ -622,7 +622,7 @@
       },
       "text": {
         "title": "Wilson's chambers, 1911 and 1912",
-        "body": "C. T. R. Wilson began with real clouds: in September 1894 he watched them from the observatory on Ben Nevis, and from 1895 he made clouds in the laboratory. In spring 1911 he first saw particle tracks. In his chamber the floor drops suddenly, so the moist air inside expands, cools and is supersaturated for a moment only.\n\nHis chamber of 1912 was a glass cylinder 16.5 cm across and 3.4 cm high on a brass plunger, its floor blackened with Indian ink. He shared the Nobel Prize in Physics of 1927 with Arthur Compton. Today's tabletop chambers need no expansion: they stay sensitive all the time.",
+        "body": "C. T. R. Wilson began with real clouds: in September 1894 he watched them from the observatory on Ben Nevis, and from 1895 he made clouds in the laboratory. In spring 1911 he first saw particle tracks. In his chamber the floor drops suddenly, so the moist air inside expands, cools and is supersaturated for a moment only.\n\nHis chamber of 1912 was a glass cylinder 16.5 cm across and 3.4 cm high on a brass plunger, its floor blackened with Indian ink. Today's tabletop chambers need no expansion: they stay sensitive all the time.",
         "facts": [
           {
             "label": "First tracks",
@@ -878,7 +878,7 @@
       },
       "text": {
         "title": "Building one",
-        "body": "A cloud chamber can be built at school or at home from a plastic box, felt, a black metal plate, an insulated box of dry ice, a lamp and isopropanol. CERN's S'Cool LAB publishes the instructions in its DIY manual, linked from educational-resources.web.cern.ch/cloud-chamber; follow them, not this page.\n\nIts safety points: wear safety goggles, plastic gloves for the isopropanol and leather gloves for the dry ice. Touching dry ice burns the skin. It adds carbon dioxide to the air, so use it only in a well-ventilated room, and in an airtight container it builds up high pressure. Never drink isopropanol, and keep it away from children.",
+        "body": "A cloud chamber can be built at school from a plastic box, felt, a black metal plate, an insulated box of dry ice, a lamp and isopropanol. CERN's S'Cool LAB publishes the instructions in its DIY manual, linked from educational-resources.web.cern.ch/cloud-chamber; follow them, not this page.\n\nWear goggles, plastic gloves for the isopropanol and leather gloves for the dry ice, which burns the skin. Isopropanol is highly flammable: no flames or sparks near it, and never drink it. Dry ice gives off carbon dioxide, so work in a well-ventilated room, and never shut it in an airtight container: the pressure builds up. Children build one only with an adult.",
         "facts": [
           {
             "label": "Instructions",
@@ -886,7 +886,11 @@
           },
           {
             "label": "Isopropanol",
-            "value": "over 90 % pure"
+            "value": "over 90 % pure, highly flammable"
+          },
+          {
+            "label": "Children",
+            "value": "only with an adult"
           },
           {
             "label": "Dry ice",

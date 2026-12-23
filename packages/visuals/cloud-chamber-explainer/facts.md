@@ -42,6 +42,8 @@ Sources, short names used below:
 - CERN DIY page: CERN education resources, "DIY Cloud Chamber" (https://scoollab.web.cern.ch/cloud-chamber redirects here). https://educational-resources.web.cern.ch/cloud-chamber/
 - S'Cool LAB manual: CERN S'Cool LAB, "Cloud Chamber. Do-it-yourself manual", version 8, 10 April 2024, CC BY 4.0, DOI 10.5281/zenodo.10955303. https://zenodo.org/records/10955303 (PDF: https://zenodo.org/records/10955303/files/20240410_JW_DIYManual_CloudChamber_v8.pdf). Page numbers for it are PDF pages.
 - CHESS manual: L. Hine, P. Davidowsky, "The Cloud Chamber", Cornell High Energy Synchrotron Source lending library (2003, revised August 2018). https://www.chess.cornell.edu/sites/default/files/inline-files/ll-cc-manual.pdf
+- ICSC 0554: International Chemical Safety Card, isopropyl alcohol, ILO and WHO, July 2020. https://www.inchem.org/documents/icsc/icsc/eics0554.htm
+- Science Friday: A. Zych, "Build a cloud chamber", Science Friday educational resources, 16 October 2015. https://www.sciencefriday.com/educational-resources/build-a-cloud-chamber
 
 Not repeated from the bubble-chamber explainer (`packages/visuals/bubble-chamber/scene.yaml`, `facts.md`): it already explains a superheated liquid and the piston, ions as seeds for bubbles (within milliseconds), the flash and stereo cameras, a magnet bending tracks (sign of charge from the sense of the curve; momentum from the radius; fast tracks straight, slow electrons spiralling), neutral particles leaving no track (V decays), Gargamelle and the neutral current, BEBC, Glaser's 1952 ether chamber with the beer anecdote, the 1960 Nobel Prize, and Alvarez's liquid hydrogen. The cloud-chamber text should point to it for curvature and momentum.
 
@@ -164,8 +166,9 @@ Not repeated from the bubble-chamber explainer (`packages/visuals/bubble-chamber
    quote: "The solution proposed by the ICRU is to continue to use the value Wair = 33.97 eV"
 
 27. A fast (minimum-ionising) singly charged particle loses 1.815 MeV g⁻¹ cm² in air: 2.187 keV per cm at 20 °C and 1 atm (air density 1.205 × 10⁻³ g/cm³).
-   source: PDG properties, air (dry, 1 atm), https://pdg.lbl.gov/2024/AtomicNuclearProperties/HTML/air_dry_1_atm.html
-   quote: "Density (20° C, 1 atm) 1.205E-03 g cm -3" / "Minimum ionization 1.815 MeV g -1 cm 2 2.187E-03 MeV cm -1"
+   source: PDG, muons in air (dry, 1 atm), p. 1, https://pdg.lbl.gov/2024/AtomicNuclearProperties/MUE/muE_air_dry_1_atm.pdf (the table header gives ρ = 1.205 × 10⁻³ g/cm³; the row "257. MeV … 1.815 … Minimum ionization")
+   derived: 1.815 MeV cm²/g × 1.205 × 10⁻³ g/cm³ = 2.187 keV/cm
+   also: the PDG air page (https://pdg.lbl.gov/2024/AtomicNuclearProperties/HTML/air_dry_1_atm.html) gives the same two numbers; it is no longer in the explainer's source list, which holds at most 20.
 
 28. So a minimum-ionising particle leaves about 64 ion pairs per cm of air.
    derived: 2187 eV/cm ÷ 33.97 eV = 64 ion pairs per cm (average; part of the energy goes into delta rays, whose ions lie off the track).
@@ -339,7 +342,7 @@ Not repeated from the bubble-chamber explainer (`packages/visuals/bubble-chamber
    source: Wilson lecture, p. 200
    quote: "The expansion must be effected without stirring up the gas; this condition is secured by using a wide, shallow cloud chamber of which the floor can be made to drop suddenly and so produce the desired increase of volume. The cloud chamber must be freed not only from "dust" particles, but from ions other than those produced by the ionizing particles under observation; an electric field maintained between the roof and floor of the cloud chamber serves this purpose."
 
-62. Nobel Prize in Physics 1927, shared equally with Arthur H. Compton.
+62. Nobel Prize in Physics 1927, shared equally with Arthur H. Compton. The text gives only the year (a fact label); Compton is no longer named, so the Nobel summary page could leave the 20-source list for the safety sources. The year is also on Wilson's lecture: "Nobel Lecture, December 12, 1927".
    source: Nobel 1927, https://www.nobelprize.org/prizes/physics/1927/summary/
    quote: "The Nobel Prize in Physics 1927 was divided equally between Arthur Holly Compton "for his discovery of the effect named after him" and Charles Thomson Rees Wilson "for his method of making the paths of electrically charged particles visible by condensation of vapour""
 
@@ -426,7 +429,7 @@ Not repeated from the bubble-chamber explainer (`packages/visuals/bubble-chamber
    quote: "It was therefore important that the new detector be able to cycle in a few seconds to be most useful with these machines as well as with the cosmic rays."
 
 77. Densities (PDG): air 1.205 × 10⁻³ g/cm³ (20 °C, 1 atm); liquid hydrogen 0.07080; diethyl ether 0.7138; water 1.000. So liquid hydrogen is about 59 times denser than air, ether about 590 times, water about 830 times.
-   source: PDG properties (air, hydrogen_liquid, diethyl_ether, water_liquid pages)
+   source: PDG properties (hydrogen_liquid, diethyl_ether, water_liquid pages; air from the PDG muon table header, item 27)
    quote: "Density (20° C, 1 atm) 1.205E-03 g cm -3" (air) / "Density 0.07080 g cm -3" (liquid hydrogen) / "Density 0.7138 g cm -3" (diethyl ether) / "Density 1.000 g cm -3" (water)
    derived: 0.07080 ÷ 0.001205 = 58.8; 0.7138 ÷ 0.001205 = 592; 1.000 ÷ 0.001205 = 830.
 
@@ -461,7 +464,7 @@ Not repeated from the bubble-chamber explainer (`packages/visuals/bubble-chamber
    quote: "Dry Ice Solid carbon dioxide at -78°C Read the safety instructions!!! touching it directly will cause burns, evaporating dry ice will enrich the air with carbon dioxide, only use in well ventilated rooms dry ice in airtight containers will build up high pressure"
    quote: "Isopropanol / Isopropyl alcohol Pure (>90%) isopropyl alcohol Read the safety instructions!!! Keep away from children never drink it, handle with gloves and goggles"
    quote (step 3, p. 6): "Put on leather gloves and safety goggles. Cover the bottom of your box with dry ice." / "Make sure you wear plastic gloves and safety goggles. Again – never drink the alcohol and keep it away from children!"
-   NOTE: S'Cool LAB does not mention that isopropanol is flammable, adult supervision, or fire. Do not attribute those to it.
+   NOTE: S'Cool LAB does not mention that isopropanol is flammable, adult supervision, or fire. Do not attribute those to it; items 89 and 90 source them.
 
 84. The S'Cool LAB design, for the model: container 35 × 23 × 22 cm, open side down; felt on its (upturned) floor, fixed with split pins; a black anodised aluminium plate 5 mm thick with a milled groove that the container's walls sit in, filled with isopropanol to seal; the dry-ice box insulated with 5 cm of foam, its sides not much higher than 5 cm; a 260 mm LED rod lamp.
    source: S'Cool LAB manual, "3. Shopping list", pp. 4-5, and step 3, p. 7
@@ -484,11 +487,21 @@ Not repeated from the bubble-chamber explainer (`packages/visuals/bubble-chamber
    derived: 2.396 × 1.205 × 10⁻³ g/cm³ = 2.887 keV/cm; ÷ 33.97 eV = 85 ion pairs per cm; × 35.6 cm = 103 keV. (This is the mean collision loss; some of it goes to delta rays.) It replaces items 48 and 49 in the text, which are for a minimum-ionising particle.
 
 87. Bubbles in a bubble chamber start where the particle heats the liquid ("hot track"), not on the ions themselves, as Glaser first thought.
-   source: Glaser lecture, p. 539, https://www.nobelprize.org/uploads/2017/05/glaser-lecture.pdf
+   source: Glaser lecture, p. 538 (the printed page; corrected from 539 on 23 Dec 2026), https://www.nobelprize.org/uploads/2017/05/glaser-lecture.pdf
    quote: "Although I now have excellent reasons for believing the thermal or « hot track » theory of bubble nucleation is correct rather than the original electrostatic mechanism"
    NOTE: the published bubble-chamber explainer's step "Bubbles grow on the ions" says the opposite (for its owner).
 
 88. ASTAR's ranges (item 40) are for air at 20 °C; the air near the plate is colder and denser, so real alpha tracks there are a little shorter. The text says so; how much shorter is not given, for want of a measured plate-air temperature.
+
+89. Isopropanol is highly flammable: no open flames, sparks or smoking near it; its vapour mixes with air into explosive mixtures (2–12 % by volume). S'Cool LAB's manual does not say this (item 83).
+   source: ICSC 0554, isopropyl alcohol (ILO and WHO, July 2020), https://www.inchem.org/documents/icsc/icsc/eics0554.htm
+   quote: "Highly flammable." / "NO open flames, NO sparks and NO smoking." / "Vapour/air mixtures are explosive." / "Explosive limits, vol% in air: 2-12"
+   also: Science Friday, https://www.sciencefriday.com/educational-resources/build-a-cloud-chamber ("Isopropyl alcohol is toxic to ingest and also highly flammable." / "Make sure there are no hot surfaces or open flames in your work area")
+
+90. An adult handles the dry ice and isopropanol when children build one. S'Cool LAB says only to keep the isopropanol away from children (item 83); the text's "Children build one only with an adult" rests on this source.
+   source: Science Friday, A. Zych, 16 Oct 2015, "What you'll need", https://www.sciencefriday.com/educational-resources/build-a-cloud-chamber
+   quote: "An adult who can safely use isopropyl alcohol and dry ice"
+   also (dry ice, a second source for item 83): "Direct skin contact with dry ice can cause burns." / "evaporate in a well-ventilated area away from open flame at the end of your experiment"
 
 ## Not in the text, for want of a source
 

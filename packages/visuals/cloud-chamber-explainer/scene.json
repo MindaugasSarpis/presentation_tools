@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "2a0bb9815d2d4e94f76f85fc936128a887623fc929432e13111f9557078c6143",
+  "source": "d057bd96c1231a10bdfea3086670f6bc7929875a687240f57dbf4c96db9affd5",
   "id": "cloud-chamber-explainer",
   "version": "1.0.0",
   "title": "How a cloud chamber shows the paths of particles: a Scienced explainer (14 steps), S'Cool LAB's tabletop diffusion chamber with its tracks, what happens along a track, a magnet, Wilson's chamber of 1912, Anderson's positron, the muon of 1937 and the bubble chamber beside it, in one glb",
@@ -44,16 +44,8 @@
         "url": "https://doi.org/10.1098/rspa.1912.0081"
       },
       {
-        "title": "The Nobel Prize in Physics 1927",
-        "url": "https://www.nobelprize.org/prizes/physics/1927/summary/"
-      },
-      {
         "title": "D. Burns (BIPM): on ICRU Report 90, the mean energy per ion pair in air (CCRI(I)/2017-08)",
         "url": "https://bipm.org/documents/20126/43088161/CCRI-CCRI%28I%29-2017-08/226e7905-bbdd-f1e6-d715-297ee501d74b"
-      },
-      {
-        "title": "PDG: Atomic and nuclear properties of materials, air (dry, 1 atm)",
-        "url": "https://pdg.lbl.gov/2024/AtomicNuclearProperties/HTML/air_dry_1_atm.html"
       },
       {
         "title": "NIST ASTAR: stopping power and range of alpha particles",
@@ -94,6 +86,14 @@
       {
         "title": "PDG: Muons in air (dry, 1 atm), energy loss table",
         "url": "https://pdg.lbl.gov/2024/AtomicNuclearProperties/MUE/muE_air_dry_1_atm.pdf"
+      },
+      {
+        "title": "ILO and WHO: International Chemical Safety Card 0554, isopropyl alcohol (2020)",
+        "url": "https://www.inchem.org/documents/icsc/icsc/eics0554.htm"
+      },
+      {
+        "title": "Science Friday: Build a cloud chamber (A. Zych, 2015)",
+        "url": "https://www.sciencefriday.com/educational-resources/build-a-cloud-chamber"
       },
       {
         "title": "PDG: Atomic and nuclear properties of materials, liquid hydrogen",
@@ -355,7 +355,7 @@
       },
       "text": {
         "title": "Wilson's chambers, 1911 and 1912",
-        "body": "C. T. R. Wilson began with real clouds: in September 1894 he watched them from the observatory on Ben Nevis, and from 1895 he made clouds in the laboratory. In spring 1911 he first saw particle tracks. In his chamber the floor drops suddenly, so the moist air inside expands, cools and is supersaturated for a moment only.\n\nHis chamber of 1912 was a glass cylinder 16.5 cm across and 3.4 cm high on a brass plunger, its floor blackened with Indian ink. He shared the Nobel Prize in Physics of 1927 with Arthur Compton. Today's tabletop chambers need no expansion: they stay sensitive all the time.",
+        "body": "C. T. R. Wilson began with real clouds: in September 1894 he watched them from the observatory on Ben Nevis, and from 1895 he made clouds in the laboratory. In spring 1911 he first saw particle tracks. In his chamber the floor drops suddenly, so the moist air inside expands, cools and is supersaturated for a moment only.\n\nHis chamber of 1912 was a glass cylinder 16.5 cm across and 3.4 cm high on a brass plunger, its floor blackened with Indian ink. Today's tabletop chambers need no expansion: they stay sensitive all the time.",
         "facts": [
           { "label": "First tracks", "value": "spring 1911" },
           { "label": "Chamber of 1912", "value": "16.5 cm across, 3.4 cm high" },
@@ -458,10 +458,11 @@
       },
       "text": {
         "title": "Building one",
-        "body": "A cloud chamber can be built at school or at home from a plastic box, felt, a black metal plate, an insulated box of dry ice, a lamp and isopropanol. CERN's S'Cool LAB publishes the instructions in its DIY manual, linked from educational-resources.web.cern.ch/cloud-chamber; follow them, not this page.\n\nIts safety points: wear safety goggles, plastic gloves for the isopropanol and leather gloves for the dry ice. Touching dry ice burns the skin. It adds carbon dioxide to the air, so use it only in a well-ventilated room, and in an airtight container it builds up high pressure. Never drink isopropanol, and keep it away from children.",
+        "body": "A cloud chamber can be built at school from a plastic box, felt, a black metal plate, an insulated box of dry ice, a lamp and isopropanol. CERN's S'Cool LAB publishes the instructions in its DIY manual, linked from educational-resources.web.cern.ch/cloud-chamber; follow them, not this page.\n\nWear goggles, plastic gloves for the isopropanol and leather gloves for the dry ice, which burns the skin. Isopropanol is highly flammable: no flames or sparks near it, and never drink it. Dry ice gives off carbon dioxide, so work in a well-ventilated room, and never shut it in an airtight container: the pressure builds up. Children build one only with an adult.",
         "facts": [
           { "label": "Instructions", "value": "S'Cool LAB DIY manual (CERN)" },
-          { "label": "Isopropanol", "value": "over 90 % pure" },
+          { "label": "Isopropanol", "value": "over 90 % pure, highly flammable" },
+          { "label": "Children", "value": "only with an adult" },
           { "label": "Dry ice", "value": "−78 °C" }
         ],
         "show": ["chamber", "lamp", "tracks_mix"],

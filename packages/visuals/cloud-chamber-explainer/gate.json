@@ -1,7 +1,7 @@
 {
   "unit": "cloud-chamber-explainer",
   "version": "1.0.0",
-  "at": "2026-12-23T03:54:17.259Z",
+  "at": "2026-12-23T04:08:58.612Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -68,11 +68,11 @@
       "details": {
         "lines": [
           "cloud-chamber-explainer/bubble-chamber.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "cloud-chamber-explainer/droplets.png: mean |Δluma| 0.28, 0.33 % of pixels off by > 24   ok",
+          "cloud-chamber-explainer/droplets.png: mean |Δluma| 0.65, 0.67 % of pixels off by > 24   ok",
           "cloud-chamber-explainer/field.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
-          "cloud-chamber-explainer/ionisation.png: mean |Δluma| 0.14, 0.17 % of pixels off by > 24   ok",
-          "cloud-chamber-explainer/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "cloud-chamber-explainer/positron.png: mean |Δluma| 0.01, 0.03 % of pixels off by > 24   ok"
+          "cloud-chamber-explainer/ionisation.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "cloud-chamber-explainer/overview.png: mean |Δluma| 0.04, 0.05 % of pixels off by > 24   ok",
+          "cloud-chamber-explainer/positron.png: mean |Δluma| 0.06, 0.09 % of pixels off by > 24   ok"
         ]
       }
     },
@@ -100,12 +100,21 @@
   "review": {
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/cloud-chamber-explainer/CHANGELOG.md, packages/visuals/cloud-chamber-explainer/facts.md, packages/visuals/cloud-chamber-explainer/scene.json, packages/visuals/cloud-chamber-explainer/scene.lock.json, packages/visuals/cloud-chamber-explainer/scene.yaml, packages/visuals/cloud-chamber-explainer/visual.json): this run judged them, not baf73d43d60d"
     ]
   },
   "git": {
-    "head": "5d81b164a8b47402a993f5f4d9b39623ee456b22",
-    "base": null
+    "head": "baf73d43d60d9b924effd039b6a804d8e9a54293",
+    "base": null,
+    "dirty": [
+      "packages/visuals/cloud-chamber-explainer/CHANGELOG.md",
+      "packages/visuals/cloud-chamber-explainer/facts.md",
+      "packages/visuals/cloud-chamber-explainer/scene.json",
+      "packages/visuals/cloud-chamber-explainer/scene.lock.json",
+      "packages/visuals/cloud-chamber-explainer/scene.yaml",
+      "packages/visuals/cloud-chamber-explainer/visual.json"
+    ]
   },
   "render": true,
   "file": "gate.json"

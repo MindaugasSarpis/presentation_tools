@@ -38,9 +38,7 @@ scienced:
     - { title: "C. T. R. Wilson: On the cloud method of making visible ions and the tracks of ionizing particles, Nobel Lecture (1927)", url: "https://www.nobelprize.org/uploads/2018/06/wilson-lecture.pdf" }
     - { title: "C. T. R. Wilson: On a method of making visible the paths of ionising particles through a gas, Proc. R. Soc. A 85 (1911) 285", url: "https://doi.org/10.1098/rspa.1911.0041" }
     - { title: "C. T. R. Wilson: On an expansion apparatus for making visible the tracks of ionising particles in gases, Proc. R. Soc. A 87 (1912) 277", url: "https://doi.org/10.1098/rspa.1912.0081" }
-    - { title: "The Nobel Prize in Physics 1927", url: "https://www.nobelprize.org/prizes/physics/1927/summary/" }
     - { title: "D. Burns (BIPM): on ICRU Report 90, the mean energy per ion pair in air (CCRI(I)/2017-08)", url: "https://bipm.org/documents/20126/43088161/CCRI-CCRI%28I%29-2017-08/226e7905-bbdd-f1e6-d715-297ee501d74b" }
-    - { title: "PDG: Atomic and nuclear properties of materials, air (dry, 1 atm)", url: "https://pdg.lbl.gov/2024/AtomicNuclearProperties/HTML/air_dry_1_atm.html" }
     - { title: "NIST ASTAR: stopping power and range of alpha particles", url: "https://physics.nist.gov/PhysRefData/Star/Text/ASTAR.html" }
     - { title: "LNHB: recommended data, radon-222", url: "https://www.lnhb.fr/nuclides/Rn-222_tables.pdf" }
     - { title: "PDG: Cosmic rays, Review of Particle Physics 2022, section 30.3.1", url: "https://pdg.lbl.gov/2022/reviews/rpp2022-rev-cosmic-rays.pdf" }
@@ -51,6 +49,8 @@ scienced:
     - { title: "J. C. Street and E. C. Stevenson: New evidence for the existence of a particle of mass intermediate between the proton and electron, Phys. Rev. 52 (1937) 1003", url: "https://doi.org/10.1103/PhysRev.52.1003" }
     - { title: "D. A. Glaser: Elementary particles and bubble chambers, Nobel Lecture (1960)", url: "https://www.nobelprize.org/uploads/2017/05/glaser-lecture.pdf" }
     - { title: "PDG: Muons in air (dry, 1 atm), energy loss table", url: "https://pdg.lbl.gov/2024/AtomicNuclearProperties/MUE/muE_air_dry_1_atm.pdf" }
+    - { title: "ILO and WHO: International Chemical Safety Card 0554, isopropyl alcohol (2020)", url: "https://www.inchem.org/documents/icsc/icsc/eics0554.htm" }
+    - { title: "Science Friday: Build a cloud chamber (A. Zych, 2015)", url: "https://www.sciencefriday.com/educational-resources/build-a-cloud-chamber" }
     - { title: "PDG: Atomic and nuclear properties of materials, liquid hydrogen", url: "https://pdg.lbl.gov/2024/AtomicNuclearProperties/HTML/hydrogen_liquid.html" }
   toggle: [chamber, lamp, layer, vapour, tracks_mix, tracks_alpha, tracks_muon, tracks_electron, micro, micro_drops, magnet, tracks_magnet, wilson, anderson, nedd, compare]
 
@@ -251,7 +251,7 @@ presets:
       body: |-
         C. T. R. Wilson began with real clouds: in September 1894 he watched them from the observatory on Ben Nevis, and from 1895 he made clouds in the laboratory. In spring 1911 he first saw particle tracks. In his chamber the floor drops suddenly, so the moist air inside expands, cools and is supersaturated for a moment only.
 
-        His chamber of 1912 was a glass cylinder 16.5 cm across and 3.4 cm high on a brass plunger, its floor blackened with Indian ink. He shared the Nobel Prize in Physics of 1927 with Arthur Compton. Today's tabletop chambers need no expansion: they stay sensitive all the time.
+        His chamber of 1912 was a glass cylinder 16.5 cm across and 3.4 cm high on a brass plunger, its floor blackened with Indian ink. Today's tabletop chambers need no expansion: they stay sensitive all the time.
       facts:
         - { label: "First tracks", value: "spring 1911" }
         - { label: "Chamber of 1912", value: "16.5 cm across, 3.4 cm high" }
@@ -326,14 +326,15 @@ presets:
     camera: { position: { recipe: orbit, target: [0.091, 0.04, -0.044], az: 26, el: 30, d: 0.96 }, target: [0.091, 0.04, -0.044], fov: 34, parent: chamber }
     text:
       title: "Building one"
-      # facts.md: 81, 82, 83
+      # facts.md: 81, 82, 83, 89, 90
       body: |-
-        A cloud chamber can be built at school or at home from a plastic box, felt, a black metal plate, an insulated box of dry ice, a lamp and isopropanol. CERN's S'Cool LAB publishes the instructions in its DIY manual, linked from educational-resources.web.cern.ch/cloud-chamber; follow them, not this page.
+        A cloud chamber can be built at school from a plastic box, felt, a black metal plate, an insulated box of dry ice, a lamp and isopropanol. CERN's S'Cool LAB publishes the instructions in its DIY manual, linked from educational-resources.web.cern.ch/cloud-chamber; follow them, not this page.
 
-        Its safety points: wear safety goggles, plastic gloves for the isopropanol and leather gloves for the dry ice. Touching dry ice burns the skin. It adds carbon dioxide to the air, so use it only in a well-ventilated room, and in an airtight container it builds up high pressure. Never drink isopropanol, and keep it away from children.
+        Wear goggles, plastic gloves for the isopropanol and leather gloves for the dry ice, which burns the skin. Isopropanol is highly flammable: no flames or sparks near it, and never drink it. Dry ice gives off carbon dioxide, so work in a well-ventilated room, and never shut it in an airtight container: the pressure builds up. Children build one only with an adult.
       facts:
         - { label: "Instructions", value: "S'Cool LAB DIY manual (CERN)" }
-        - { label: "Isopropanol", value: "over 90 % pure" }
+        - { label: "Isopropanol", value: "over 90 % pure, highly flammable" }
+        - { label: "Children", value: "only with an adult" }
         - { label: "Dry ice", value: "−78 °C" }
       show: [chamber, lamp, tracks_mix]
       play: [tracks_mix]
@@ -365,7 +366,7 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the lamp's housing), compiled by Scienced, then world.mjs, its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      cloud-chamber-explainer-1.0.0.explainer.json: { sha256: "e376ab8449440ac3ee928c01a4814d38a4b71d0427a0321139beda7a8015a2f4", size: 25488 }
+      cloud-chamber-explainer-1.0.0.explainer.json: { sha256: "13e75b423880ead0df90da46c8ce82820e6d954f6107b3c5749aa0a4c27a2cf5", size: 25587 }
       cloud-chamber-explainer-1.0.0.glb: { sha256: "c0b12a4b45b81be59328991f1f289010bb1733a38062b978a80114d8770e15a2", size: 916684 }
       cloud-chamber-explainer-1.0.0.stats.json: { sha256: "d0030c0573475155bff6a7d58d893b3139933ebade91912d0c9af855d04c99b2", size: 1208 }
   scienced:
