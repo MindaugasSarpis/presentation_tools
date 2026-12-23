@@ -2,7 +2,7 @@
 
 This package has its own version and tag (`course-vX.Y.Z`).
 
-## 0.2.0 (not tagged yet)
+## 0.2.0
 
 Four commands for the work on one topic, read from the project's `course.yml`:
 
