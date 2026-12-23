@@ -1,0 +1,112 @@
+{
+  "unit": "lhcb-trigger",
+  "version": "1.0.0",
+  "at": "2026-12-23T02:49:09.475Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 62711 triangles (budget 90699), 665868 bytes (budget 665868), 270 nodes (budget 270), 158 meshNodes (budget 158), 100 instances (budget 100), 0 textures (budget 0), 15 steps, 30 toggles; the build is the pinned bytes",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 62711,
+          "bytes": 665868,
+          "nodes": 270,
+          "meshNodes": 158,
+          "instances": 100,
+          "textures": 0,
+          "steps": 15,
+          "toggles": 30
+        },
+        "budget": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 90699,
+          "bytes": 665868,
+          "nodes": 270,
+          "meshNodes": 158,
+          "instances": 100,
+          "textures": 0,
+          "trianglesPerStep": [
+            2832,
+            27180
+          ],
+          "notes": "Four groups in one model, each hidden unless its steps show it: the detector's outline (det), the bunches at the collision point (bunch), the collision region at 1:20 (vtx) and the data path (flow). The racks are instances of a few meshes (EXT_mesh_gpu_instancing, used, not required). Triangles are all of them shown at once; a step shows 2832 to 27180."
+        },
+        "pins": "same",
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "6 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "lhcb-trigger/displaced.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "lhcb-trigger/hlt1.png: mean |Δluma| 1.13, 1.15 % of pixels off by > 24   ok",
+          "lhcb-trigger/pile-up.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "lhcb-trigger/the-detector.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "lhcb-trigger/what-for.png: mean |Δluma| 0.08, 0.14 % of pixels off by > 24   ok",
+          "lhcb-trigger/what-is-written.png: mean |Δluma| 1.00, 1.11 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s)",
+      "details": {
+        "findings": [
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+    ]
+  },
+  "git": {
+    "head": "089d5650fb79eed062b3193424932579002e14a5",
+    "base": null
+  },
+  "render": true,
+  "file": "gate.json"
+}

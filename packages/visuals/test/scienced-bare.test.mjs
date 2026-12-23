@@ -310,6 +310,41 @@ test('touch-screen: a kind-scienced unit from its spec (one draft part, one esca
   assert.deepEqual(v.scienced.published.map((x) => [x.version, x.visual, x.model_sha256]), [[1, '1.0.0', sha(b.glb)]])
 })
 
+// lhcb-trigger (1.0.0, new on 23 Dec 2026, not published): its build is the pinned bytes; the example decay in the
+// stats is the PDG's masses, and the text's numbers for it are the stats'
+test('lhcb-trigger: a kind-scienced unit from its spec (one draft part, one escape); the pinned files; the example decay and its numbers in the text', { skip: NO_BUILD }, async () => {
+  const dir = join(ROOT, 'lhcb-trigger')
+  const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === 'lhcb-trigger')
+  assert.equal(v.spec, 'scene.yaml')
+  assert.deepEqual(problems(v), [])
+  assert.deepEqual(Object.keys(v.build.outputs), ['explainer.json', 'glb', 'stats.json'].map((f) => `lhcb-trigger-${v.version}.${f}`))
+  const res = compileScene(dir)
+  assert.deepEqual(res.scene.parts.filter((p) => p.form === 'gltf-builder').map((p) => [p.id, p.module]), [['world', 'world.mjs']], 'one escape: world.mjs')
+  const pin = (f) => v.build.outputs[`lhcb-trigger-${v.version}.${f}`].sha256
+  const b = await buildBare(dir)
+  assert.equal(sha(b.glb), pin('glb'))
+  assert.equal(sha(b.explainer), pin('explainer.json'))
+  assert.equal(sha(b.stats), pin('stats.json'))
+  assert.deepEqual(readGlb(b.glb).json.nodes.find((n) => n.name === STAGE_NODE).extras, { stageBackground: '#050507', fog: false })
+  // the example: B+ → J/ψ K+, J/ψ → μ+μ−, built from the PDG masses at 100 GeV/c
+  const ex = JSON.parse(b.stats).example
+  assert.equal(ex.mass_MeV, 5279.41)
+  assert.equal(ex.massMuMu_MeV, 3096.9)
+  assert.ok(Math.abs(ex.betaGamma - 100000 / 5279.41) < 1e-3)
+  assert.ok(Math.abs(ex.meanFlight_mm - ex.betaGamma * 0.4908) < 1e-3)
+  const d = Object.fromEntries(ex.daughters.map((x) => [x.name, x]))
+  const fmt = (x, n) => (x).toFixed(n)
+  // what the text says of it, from the stats: "0.41, 0.41, 0.61 mm" and "2.4, 1.9, 3.2 GeV/c"
+  const m = JSON.parse(b.explainer), facts = m.steps.flatMap((s) => (s.facts || []).map((f) => f.value))
+  assert.ok(facts.includes(`μ+ ${fmt(d.mu_plus.ip_mm, 2)}, μ− ${fmt(d.mu_minus.ip_mm, 2)}, K+ ${fmt(d.k_plus.ip_mm, 2)} mm`), 'impact parameters')
+  assert.ok(facts.includes(`μ+ ${fmt(d.mu_plus.pT_MeV / 1000, 1)}, μ− ${fmt(d.mu_minus.pT_MeV / 1000, 1)}, K+ ${fmt(d.k_plus.pT_MeV / 1000, 1)} GeV/c`), 'transverse momenta')
+  assert.equal(ex.flight_mm, 9)
+  // nothing published yet; a scene label or a fact label reads the same in capitals (no lowercase Greek, no mm or MeV)
+  assert.deepEqual(v.scienced.published, [])
+  const yaml = readFileSync(join(dir, 'scene.yaml'), 'utf8')
+  for (const [, t] of yaml.matchAll(/(?:label|anchor: \w+, text): "([^"]*)"/g)) assert.doesNotMatch(t, /[α-ω]|\b(mm|MeV|GeV|MHz|GB\/s)\b/, t)
+})
+
 test('timepix-chip: the counter reads the draft\'s pulse and clock (params.info, 1.0.0\'s draft.info.json)', () => {
   const info = JSON.parse(readFileSync(join(ROOT, '..', '..', 'scienced', 'timepix-chip', 'draft.info.json'), 'utf8'))
   const res = compileScene(join(ROOT, 'timepix-chip'))
