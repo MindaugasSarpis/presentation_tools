@@ -1052,3 +1052,23 @@ test('T1: the unhold of a stalled track tries again', async () => {
   m.hold(); m.unhold();
   assert.equal(e.loads, 2);
 });
+test('(rc.11, second review) a reload from a server without byte ranges plays from the top, not stuck at a second it cannot reach', async () => {
+  const { m, e, said } = stuckRig({ answerMs: 5000 });
+  e.currentTime = 8; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  e.seekable = { length: 1, start: () => 0, end: () => 0 };   // Chromium, no Accept-Ranges
+  e.fire('loadedmetadata');
+  assert.equal(e.currentTime, 0, 'not sent to 8 s');
+  assert.equal(e.paused, false);
+  e.fire('playing');
+  for (let s = 0; s <= 1; s += 0.2) { e.currentTime = s; await sleep(15); }
+  assert.equal(m.current.stalled, false);
+  assert.equal(said().at(-1).music, 'playing');
+  e.seekable = { length: 1, start: () => 0, end: () => 240 };
+  const b = stuckRig({ answerMs: 5000 });
+  b.e.currentTime = 8; b.e.ranges = [[0, 30]];
+  assert.ok(await until(() => b.e.loads === 1));
+  b.e.seekable = { length: 1, start: () => 0, end: () => 240 };
+  b.e.fire('loadedmetadata');
+  assert.equal(b.e.currentTime, 8, 'a seekable one goes back to its second');
+});

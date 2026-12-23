@@ -394,7 +394,9 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     function again() {
       if (t.reloading !== r) return;   // replaced or cancelled (restart) meanwhile
       off();
-      if (at > 0.05) { try { e.currentTime = at; } catch { /* not seekable: from its top */ } }
+      // (rc.11, second review) a server without byte ranges: the element cannot get to `at` (Chromium stood there through
+      // every reload, CI 51223178168); it plays from its top instead
+      if (at > 0.05 && reachable(e, at)) { try { e.currentTime = at; } catch { /* not seekable: from its top */ } }
       if (m.current !== t || t.level <= 0 || m.held === t) {
         // gone meanwhile: it stays stopped where it was, no longer stalled (a hold's unhold plays it from there)
         calm(t);
@@ -422,6 +424,13 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
   // moved a second, or since a press), lastTry (wt), reloading (a reload under way: { at, since, off }), heard
   let w = null, wTimer = 0, wt = 0, lastNow = null;
   const unref = (h) => { h?.unref?.(); return h; };
+  // whether a seek to `at` can be made (an element that does not say: yes)
+  const reachable = (e, at) => {
+    const s = e.seekable;
+    if (!s || typeof s.length !== 'number') return true;
+    try { for (let i = 0; i < s.length; i++) if (s.start(i) <= at && s.end(i) >= at) return true; } catch { return true; }
+    return false;
+  };
   // seconds buffered in all
   const bufferedTotal = (e) => { let n = 0; try { const b = e.buffered; for (let i = 0; i < (b?.length || 0); i++) n += b.end(i) - b.start(i); } catch { /* none */ } return n; };
   function watch() { if (!wTimer && !quiet()) wTimer = unref(later(look, watchMs)); }
