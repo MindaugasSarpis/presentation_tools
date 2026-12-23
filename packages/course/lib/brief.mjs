@@ -12,7 +12,7 @@ import { readJson, readYaml } from './read.mjs'
 
 export const LIMIT = 40000
 // which part is shortened first when the brief is too long
-const CUTS = ['own labels', 'terms available', 'labels to cite', 'sources', 'format rules', 'sections', 'symbols available', 'owned']
+const CUTS = ['own labels', 'terms available', 'labels to cite', 'sources', 'sections', 'symbols available', 'format rules', 'owned']
 
 const clip = (s, n) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s }
 // headings of an included file go below the brief's own: # -> ###, ## -> ####
