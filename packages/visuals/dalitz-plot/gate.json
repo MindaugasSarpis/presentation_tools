@@ -1,0 +1,118 @@
+{
+  "unit": "dalitz-plot",
+  "version": "1.0.0",
+  "at": "2026-12-23T01:35:18.307Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 16940 triangles (budget 118880), 689104 bytes (budget 689104), 219 nodes (budget 219), 71 meshNodes (budget 71), 17000 instances (budget 17000), 2 textures (budget 2), 14 steps, 21 toggles; the build is the pinned bytes",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 16940,
+          "bytes": 689104,
+          "nodes": 219,
+          "meshNodes": 71,
+          "instances": 17000,
+          "textures": 2,
+          "steps": 14,
+          "toggles": 21
+        },
+        "budget": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 118880,
+          "bytes": 689104,
+          "nodes": 219,
+          "meshNodes": 71,
+          "instances": 17000,
+          "textures": 2,
+          "trianglesPerStep": [
+            10,
+            85530
+          ],
+          "notes": "Unlit flat colours throughout. The 17 000 computed decays are instanced hexagons (EXT_mesh_gpu_instancing, used, not required); the two LHCb figures are WebP textures (EXT_texture_webp, required), 329 kB of the model. A first version: a visual pass is planned."
+        },
+        "pins": "same",
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "5 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "dalitz-plot/flat.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "dalitz-plot/lhcb-2019.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "dalitz-plot/one-point.png: mean |Δluma| 0.01, 0.01 % of pixels off by > 24   ok",
+          "dalitz-plot/phi.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "dalitz-plot/spin.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "warn",
+      "summary": "0 error(s), 1 warning(s)",
+      "details": {
+        "findings": [
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
+          },
+          {
+            "rule": "glare",
+            "level": "warning",
+            "preset": "lhcb-2019",
+            "message": "golden lhcb-2019: 36.8 % of the pixels at luma > 235, over 6 % (a blown-out glow)"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "lint glare: golden lhcb-2019: 36.8 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+    ]
+  },
+  "git": {
+    "head": "ee74ff782aa39e22ef1b3c6e99b71dfdb148a4a4",
+    "base": null
+  },
+  "render": true,
+  "file": "gate.json"
+}
