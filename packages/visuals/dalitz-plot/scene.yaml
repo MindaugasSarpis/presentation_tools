@@ -181,7 +181,7 @@ presets:
       show: [ds, ds_flat]
       labels:
         - { anchor: ds_flat, text: "Computed decays" }
-        - { anchor: ds_x, text: "K+ K− mass squared" }
+        - { anchor: ds_xaxis, text: "K+ K− mass squared" }
         - { anchor: ds_y, text: "K− and pion, mass squared" }
   a-band:
     note: "D0 → K0S π+ π−: a short-lived particle in each pair, three bands"
@@ -266,7 +266,7 @@ presets:
         - { anchor: phi_low, text: "Many decays" }
         - { anchor: phi_high, text: "Many decays" }
         - { anchor: phi_mid, text: "Almost none" }
-        - { anchor: ds_x, text: "K+ K− mass squared" }
+        - { anchor: ds_xaxis, text: "K+ K− mass squared" }
         - { anchor: ds_y, text: "K− and pion, mass squared" }
   interference:
     note: "two crossing bands, in phase and in opposite phase"
@@ -352,8 +352,8 @@ budget:
   parts: 1
   motions: 0
   triangles: 93870
-  bytes: 745728
-  nodes: 237
+  bytes: 745784
+  nodes: 238
   meshNodes: 84
   instances: 17000
   textures: 2
@@ -373,9 +373,9 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the parent of the two-body decay, a sphere), compiled by Scienced, then world.mjs (the momenta, the plot of Ds+ → K+ K− π+, the plots of D0 → K0S π+ π−, LHCb's two figures), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Every number from lib/kin.mjs and lib/samples.mjs on the PDG 2026 masses of lib/pdg2026.mjs; the samples are seeded. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      dalitz-plot-1.1.1.explainer.json: { sha256: "3f9a11d954720e22623296e405651381cc5a6e058dc7a32b124be4669031a6a0", size: 25542 }
-      dalitz-plot-1.1.1.glb: { sha256: "1f78f816f95c968925b692bc6bb024f4a0a0312ded0f0805e527b9a6c5cbec76", size: 745728 }
-      dalitz-plot-1.1.1.stats.json: { sha256: "5bd0057b7ec57c81a34f6087765444a8223ef4e2407e7fa91e3fc88b1d9a3c60", size: 1802 }
+      dalitz-plot-1.1.1.explainer.json: { sha256: "bc6b00ec26530e17abecd39b29d22307ad47ab65fd280e66d6ff959c309eec66", size: 25550 }
+      dalitz-plot-1.1.1.glb: { sha256: "93fb4cb795198fa2064e9e028c0a8c82a016779fda8c2af3cee7e61a01ae944a", size: 745784 }
+      dalitz-plot-1.1.1.stats.json: { sha256: "6233bc0c80222251b28c60a51b30e3978853f165abc71db49885ead6751dbdf9", size: 1804 }
   scienced:
     slug: dalitz-plot
     status: "built, not published (23 Dec 2026): a preview for the owner"

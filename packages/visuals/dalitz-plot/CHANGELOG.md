@@ -15,6 +15,7 @@ The text pass after a second reader (no wrong numbers or physics found): wording
 - lhcb-2015: both widths; the broad state too wide to make a band, the narrow one (4449.8 MeV/c², 19.8 GeV²) the state that makes it, with the 2015 paper's "near 19.5 GeV²" kept as LHCb's reading and reconciled in `facts.md` 12.8 from the 2019 paper.
 - lhcb-2019: the 2019 fits "can neither confirm nor contradict" the broad state of 2015.
 - uses: the amplitude analysis was LHCb's of 2015.
+- `flat`, `phi`: the x title "K+ K− mass squared" stands on its own anchor, `label_ds_xaxis`, just above the x axis and right of the y axis (below the edge), so that on a 390×844 phone it clears the caption with Scienced's 14svh cap by 24 px (`flat`) and 31 px (`phi`), measured in the real viewer; before, it touched the caption. The other steps keep `label_ds_x`. No geometry moved.
 - Frame times as measured in the visual pass (SwiftShader, 390×844): `uses` 39 ms, `flat` 33, `spin` 48, `interference` 53. Not re-measured for 1.1.1 (no benches before 07:00): re-bench after 07:00.
 
 ## 1.1.0 (23 Dec 2026)

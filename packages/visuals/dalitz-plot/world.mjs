@@ -361,6 +361,9 @@ dots('ds_phi', ds.node, smp.phi.points, C.phi, 0.010);
   empty('label_phi_high', ds.node, [xf + 0.06, hi - 0.04, 0]);
   empty('label_phi_mid', ds.node, [xf + 0.06, (lo + hi) / 2, 0]);
   empty('label_ds_flat', ds.node, [2.25, K.edge(DS.M, DS.m, 2.25)[1], 0]);
+  // the x title for the steps with a long caption (flat, phi): just above the x axis, right of the y axis, below the
+  // edge (whose lowest point is at 0.401 GeV²), so that a phone's caption leaves it clear
+  empty('label_ds_xaxis', ds.node, [1.05, 0.31, 0]);
 }
 
 // ================================================================ the triangle, and a point that moves on the plot

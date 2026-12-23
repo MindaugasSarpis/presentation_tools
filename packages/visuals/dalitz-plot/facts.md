@@ -227,7 +227,8 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
 10.6 Fact label "Fit fraction of the phi (BaBar 2011)", value "41.4 ± 0.8 ± 0.5 % of Ds+ → K+ K− π+" (1.1.1): BaBar
      2011, Table V, φ(1020)π+, fit fraction 41.4 ± 0.8 ± 0.5 %. A fit fraction is the share of one amplitude's
      |A|² integrated over the plot; with interference the fractions need not add to 100 %. The x-axis label
-     "K+ K− mass squared" is shown on this step too (1.1.1).
+     "K+ K− mass squared" is shown on this step too (1.1.1), at `label_ds_xaxis` (plot coordinates 1.05, 0.31 GeV²: above
+     the x axis, below the edge), as on `flat`, so that a phone's caption leaves it clear. A label place, a free choice.
 
 ## interference
 

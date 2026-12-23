@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "4d8e17e6eb2b428f56f1d9621eca5619b25fe0112a4ba47742299abbf8e67673",
+  "source": "bdbc5fa14469237f3e05f167b40adc98b4782875a917e304a0dda5cc5a0b6a79",
   "id": "dalitz-plot",
   "version": "1.1.1",
   "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
@@ -237,7 +237,7 @@
         "show": ["ds", "ds_flat"],
         "labels": [
           { "anchor": "ds_flat", "text": "Computed decays" },
-          { "anchor": "ds_x", "text": "K+ K− mass squared" },
+          { "anchor": "ds_xaxis", "text": "K+ K− mass squared" },
           { "anchor": "ds_y", "text": "K− and pion, mass squared" }
         ]
       }
@@ -338,7 +338,7 @@
           { "anchor": "phi_low", "text": "Many decays" },
           { "anchor": "phi_high", "text": "Many decays" },
           { "anchor": "phi_mid", "text": "Almost none" },
-          { "anchor": "ds_x", "text": "K+ K− mass squared" },
+          { "anchor": "ds_xaxis", "text": "K+ K− mass squared" },
           { "anchor": "ds_y", "text": "K− and pion, mass squared" }
         ]
       }
@@ -443,8 +443,8 @@
     "parts": 1,
     "motions": 0,
     "triangles": 93870,
-    "bytes": 745728,
-    "nodes": 237,
+    "bytes": 745784,
+    "nodes": 238,
     "meshNodes": 84,
     "instances": 17000,
     "textures": 2,

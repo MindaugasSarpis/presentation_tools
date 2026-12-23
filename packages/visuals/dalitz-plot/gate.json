@@ -1,7 +1,7 @@
 {
   "unit": "dalitz-plot",
   "version": "1.1.1",
-  "at": "2026-12-23T04:07:42.348Z",
+  "at": "2026-12-23T06:13:57.571Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,15 +24,15 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 25930 triangles (budget 93870), 745728 bytes (budget 745728), 237 nodes (budget 237), 84 meshNodes (budget 84), 17000 instances (budget 17000), 2 textures (budget 2), 14 steps, 24 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 25930 triangles (budget 93870), 745784 bytes (budget 745784), 238 nodes (budget 238), 84 meshNodes (budget 84), 17000 instances (budget 17000), 2 textures (budget 2), 14 steps, 24 toggles; the build is the pinned bytes",
       "details": {
         "route": "bare",
         "used": {
           "parts": 1,
           "motions": 0,
           "triangles": 25930,
-          "bytes": 745728,
-          "nodes": 237,
+          "bytes": 745784,
+          "nodes": 238,
           "meshNodes": 84,
           "instances": 17000,
           "textures": 2,
@@ -43,8 +43,8 @@
           "parts": 1,
           "motions": 0,
           "triangles": 93870,
-          "bytes": 745728,
-          "nodes": 237,
+          "bytes": 745784,
+          "nodes": 238,
           "meshNodes": 84,
           "instances": 17000,
           "textures": 2,
@@ -67,10 +67,10 @@
       "summary": "5 frame(s) within the tolerances",
       "details": {
         "lines": [
-          "dalitz-plot/flat.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "dalitz-plot/flat.png: mean |Δluma| 1.52, 0.73 % of pixels off by > 24   ok",
           "dalitz-plot/lhcb-2019.png: mean |Δluma| 0.52, 0.36 % of pixels off by > 24   ok",
-          "dalitz-plot/one-point.png: mean |Δluma| 0.13, 0.17 % of pixels off by > 24   ok",
-          "dalitz-plot/phi.png: mean |Δluma| 0.77, 0.36 % of pixels off by > 24   ok",
+          "dalitz-plot/one-point.png: mean |Δluma| 0.25, 0.28 % of pixels off by > 24   ok",
+          "dalitz-plot/phi.png: mean |Δluma| 0.74, 0.37 % of pixels off by > 24   ok",
           "dalitz-plot/spin.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
@@ -107,11 +107,11 @@
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
       "lint glare: golden lhcb-2019: 34.5 % of the pixels at luma > 235, over 6 % (a blown-out glow)",
       "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/dalitz-plot/CHANGELOG.md, packages/visuals/dalitz-plot/facts.md, packages/visuals/dalitz-plot/scene.json, packages/visuals/dalitz-plot/scene.lock.json, packages/visuals/dalitz-plot/scene.yaml, packages/visuals/dalitz-plot/visual.json): this run judged them, not 1538ca36683f"
+      "the tree has changes not committed (packages/visuals/dalitz-plot/CHANGELOG.md, packages/visuals/dalitz-plot/facts.md, packages/visuals/dalitz-plot/scene.json, packages/visuals/dalitz-plot/scene.lock.json, packages/visuals/dalitz-plot/scene.yaml, packages/visuals/dalitz-plot/visual.json, packages/visuals/dalitz-plot/world.mjs): this run judged them, not 6e92dbabfe29"
     ]
   },
   "git": {
-    "head": "1538ca36683f7a2397ce2a0c5c5a7c19f32a812f",
+    "head": "6e92dbabfe297b54da8526ecc700d4497748664c",
     "base": null,
     "dirty": [
       "packages/visuals/dalitz-plot/CHANGELOG.md",
@@ -119,7 +119,8 @@
       "packages/visuals/dalitz-plot/scene.json",
       "packages/visuals/dalitz-plot/scene.lock.json",
       "packages/visuals/dalitz-plot/scene.yaml",
-      "packages/visuals/dalitz-plot/visual.json"
+      "packages/visuals/dalitz-plot/visual.json",
+      "packages/visuals/dalitz-plot/world.mjs"
     ]
   },
   "render": true,
