@@ -12,7 +12,9 @@
 #      labels on world.mjs's anchors.
 #   blender -b … --python bake/hand.py · python3 -I bake/xray.py · visuals compile colour-xray · visuals check colour-xray
 # Frames: xray is millimetres at ten times life size (a node scaled 0.01; the hand palm down on the detector's top, y = 0,
-# its long axis along +x); chart, spectrum, atom and pulses are metres. facts.md has every figure's source.
+# its long axis along +x). Every flat piece (chart, spectrum, atom, pulses and the pictures) is a board of 390 x 243.75
+# units, a unit a pixel of a phone held upright, and its step's camera fills the view with the board (world.mjs, "Laid
+# out for a phone"): 454.84 units in front of its middle, 30 degrees. facts.md has every figure's source.
 spec: 1
 id: colour-xray
 version: 1.0.0
@@ -42,47 +44,46 @@ scienced:
     - { title: "M. Tortora et al.: Spectral photon-counting computed tomography, a review, J. Imaging 8 (2022) 112", url: "https://doi.org/10.3390/jimaging8040112" }
     - { title: "E. Roessl and R. Proksa: K-edge imaging in x-ray computed tomography using multi-bin photon counting detectors, Phys. Med. Biol. 52 (2007) 4679", url: "https://doi.org/10.1088/0031-9155/52/15/020" }
     - { title: "M. Anderson et al.: Spectroscopic (multi-energy) CT distinguishes iodine and barium contrast material in mice, Eur. Radiol. 20 (2010) 2126", url: "https://pubmed.ncbi.nlm.nih.gov/20309554/" }
-    - { title: "M. Li, C. Niu et al.: Deep few-view high-resolution photon-counting CT at halved dose for extremity imaging, IEEE Trans. Med. Imaging 45 (2026) 1193 (preprint 19 March 2024, MARS Extremity 5X120, five energy bins)", url: "https://arxiv.org/abs/2403.12331" }
+    - { title: "M. Li, C. Niu et al.: Deep few-view high-resolution photon-counting CT at halved dose for extremity imaging, IEEE Trans. Med. Imaging 45 (2026) 1193, preprint 2024", url: "https://arxiv.org/abs/2403.12331" }
     - { title: "R. E. Alvarez and A. Macovski: Energy-selective reconstructions in X-ray computerized tomography, Phys. Med. Biol. 21 (1976) 733", url: "https://doi.org/10.1088/0031-9155/21/5/002" }
     - { title: "Medipix Collaboration: Medipix3", url: "https://medipix.web.cern.ch/medipix3" }
     - { title: "Medipix Collaboration: home page (the collaborations' years)", url: "https://medipix.web.cern.ch/" }
     - { title: "R. Ballabriga et al.: The Medipix3RX, JINST 8 (2013) C02016", url: "https://doi.org/10.1088/1748-0221/8/02/C02016" }
     - { title: "CERN: First 3D colour X-ray of a human using CERN technology", url: "https://kt.cern/?p=1333" }
     - { title: "University of Otago and University of Canterbury: New Zealand scientists scan first human with 3D colour X-ray (9 July 2018)", url: "https://www.eurekalert.org/news-releases/858363" }
-    - { title: "University of Canterbury: First human scanned with next-generation 3D colour scanner (10 July 2018), via Medical Xpress", url: "https://medicalxpress.com/news/2018-07-human-scanned-next-generation-d-colour.html" }
     - { title: "CERN Medipix: MARS Bioimaging partners with the Hospital for Special Surgery (June 2023)", url: "https://medipix.web.cern.ch/mars-bioimaging-partners-hospital-special-surgery-hss" }
     - { title: "WHO ICTRP: ACTRN12619000632190, evaluation of the first human trials of the MARS spectral CT", url: "https://trialsearch.who.int/Trial2.aspx?TrialID=ACTRN12619000632190" }
     - { title: "US FDA: 510(k) K252249, Extremity CT Imaging System (Mars Bioimaging), 13 March 2026", url: "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm?ID=K252249" }
     - { title: "US FDA: FDA clears first major imaging device advancement for computed tomography in nearly a decade (30 September 2021)", url: "https://content.govdelivery.com/accounts/USFDA/bulletins/2f55574" }
     - { title: "Hand bones: NIH 3D 3DPX-016808, Upper Right Extremity_HUman Skeleton (CC BY 4.0)", url: "https://3d.nih.gov/entries/3DPX-016808" }
-  toggle: [housing, beam, tube_window, hand_skin, hand_inside, hand_arteries, photons, det_tiles, det_board, pic_grey, pics_ranges, pics_materials, pic_colour, ct_gantry, ct_hand, spectrum, chart_axes, chart_grid, curve_tissue, curve_bone, chart_agents, chart_bins, atom, pulses]
+  toggle: [housing, beam, tube_window, hand_skin, hand_inside, hand_arteries, photons, det_tiles, det_board, shadow_marks, count_marks, pic_grey, pic_pixels, pics_ranges, pics_materials, pic_colour, ct_gantry, ct_marks, ct_hand, today_marks, spectrum, chart_axes, chart_grid, curve_tissue, curve_bone, chart_agents, chart_bins, atom, pulses]
 
 let:
-  # the set-up's frame (world.mjs, xray): millimetres, the hand along +x from about -70 to 210, the focal spot at 700
-  setup: [110, 230, 0]
-  handMid: [80, 20, 0]
-  picGrey: [410, 0, 0]
-  ranges: [810, 0, 0]
-  materials: [810, 0, 440]
-  picColour: [410, 0, 200]
-  ctMid: [60, 30, -420]
+  # The set-up's frame (world.mjs, xray) is millimetres at ten times life size: the hand along +x from about -70 to 185,
+  # the tube's focal spot 200 above the detector's top. The views of its four steps: their cameras are made from these,
+  # and world.mjs lays the steps' labels out on the picture each gives.
+  shadowView: { target: [205, 90, -25], az: -15, el: 13, d: 830 }
+  countView: { target: [56, 5, -25], az: -28, el: 26, d: 600 }
+  scanView: { target: [87, 33, -624], az: 52, el: 12, d: 560 }
+  handView: { target: [46, 22, -545], az: -8, el: 50, d: 440 }
+  # the housing's place (metres, in the set-up's frame times 0.01): its middle, and the end the label stands at
+  housing: { at: [0.55, 2.40, -0.25], end: [1.35, 2.40, -0.25] }
 
 parts:
-  # the X-ray tube's housing, lying across, its window at world.mjs's focal spot (700 mm above the detector at ten
-  # times life size: 7 m)
-  - { id: housing, role: context, form: solid, shape: cylinder, radius: 0.5, height: 2.4, at: [0.7, 7.55, 0], turn: [90, 0, 0], color: graphite, finish: metal }
+  # the X-ray tube's housing, lying along the hand, on the collar of world.mjs's focal spot
+  - { id: housing, role: context, form: solid, shape: cylinder, radius: 0.32, height: 1.6, at: $housing.at, turn: [0, 0, 90], color: graphite, finish: metal }
   - id: world
     role: principle
     form: gltf-builder
     module: world.mjs
-    toggles: [beam, tube_window, hand_skin, hand_inside, hand_arteries, photons, det_tiles, det_board, pic_grey, pics_ranges, pics_materials, pic_colour, ct_gantry, ct_hand, spectrum, chart_axes, chart_grid, curve_tissue, curve_bone, chart_agents, chart_bins, atom, pulses]
+    toggles: [beam, tube_window, hand_skin, hand_inside, hand_arteries, photons, det_tiles, det_board, shadow_marks, count_marks, pic_grey, pic_pixels, pics_ranges, pics_materials, pic_colour, ct_gantry, ct_marks, ct_hand, today_marks, spectrum, chart_axes, chart_grid, curve_tissue, curve_bone, chart_agents, chart_bins, atom, pulses]
 
 # The steps' words. Every figure is from facts.md (the letters and numbers above each body are its items), or is a
 # property of this model and said to be. Scienced's writing rules: scienced/GUIDE.md, "Writing".
 presets:
   shadow:
     note: "the tube, the beam, the hand on the detector, and the grey picture beside it"
-    camera: { position: { recipe: orbit, target: $setup, az: -24, el: 20, d: 1900 }, target: $setup, fov: 34, parent: xray }
+    camera: { position: { recipe: orbit, target: $shadowView.target, az: $shadowView.az, el: $shadowView.el, d: $shadowView.d }, target: $shadowView.target, fov: 30, parent: xray }
     text:
       title: "An X-ray picture is a shadow"
       # facts.md: A1a, A1b, A2
@@ -94,7 +95,7 @@ presets:
         - { label: "X-rays found", value: "8 November 1895" }
         - { label: "First picture of a hand", value: "22 December 1895" }
         - { label: "This model", value: "ten times life size" }
-      show: [housing, beam, tube_window, hand_skin, det_tiles, det_board, pic_grey]
+      show: [housing, beam, tube_window, hand_skin, det_tiles, det_board, pic_grey, shadow_marks]
       labels:
         - { anchor: x_tube, text: "X-ray tube" }
         - { anchor: x_beam, text: "Beam" }
@@ -103,7 +104,7 @@ presets:
         - { anchor: x_pic, text: "What the detector records" }
   many-energies:
     note: "the tube's spectrum: photons a keV, 0 to 120 keV"
-    camera: { position: [0, -0.05, 5.6], target: [0, -0.05, 0], fov: 40, parent: spectrum }
+    camera: { position: [0, 0, 454.84], target: [0, 0, 0], fov: 30, parent: spectrum }
     text:
       title: "The tube sends many energies"
       # facts.md: G1, G2, B2; the spectrum's shape is this model's
@@ -118,11 +119,11 @@ presets:
       show: [spectrum]
       labels:
         - { anchor: s_peak, text: "Most photons" }
-        - { anchor: s_max, text: "120 keV: no photon has more" }
-        - { anchor: s_x, text: "Photon energy (keV)" }
+        - { anchor: s_max, text: "The tube's limit: no photon has more" }
+        - { anchor: s_x, text: "Photon energy, kiloelectronvolts" }
   adds-up:
     note: "the grey picture from close by: one number a pixel"
-    camera: { position: { recipe: orbit, target: $picGrey, az: -8, el: 58, d: 560 }, target: $picGrey, fov: 34, parent: xray }
+    camera: { position: [0, 0, 454.84], target: [0, 0, 0], fov: 30, parent: board_grey }
     text:
       title: "An ordinary detector adds them up"
       # facts.md: B1, A2
@@ -134,30 +135,29 @@ presets:
         - { label: "Detector", value: "scintillator and photodiodes" }
         - { label: "Signal", value: "total energy deposited" }
         - { label: "Pixels of these pictures", value: "1 mm (this model's)" }
-      show: [pic_grey]
+      show: [pic_grey, pic_pixels]
       labels:
-        - { anchor: x_pic, text: "One number a pixel" }
+        - { anchor: x_number, text: "One number a pixel" }
   materials-differ:
     note: "absorption per gram of soft tissue and bone, 20 to 120 keV"
-    camera: { position: [0, 0, 5.4], target: [0, 0, 0], fov: 40, parent: chart }
+    camera: { position: [0, 0, 454.84], target: [0, 0, 0], fov: 30, parent: chart }
     text:
       title: "Materials take away different energies"
       # facts.md: E1c, E2
       body: |-
         How strongly a material stops X-rays, by absorbing or scattering them, depends on the photon's energy. The curves are NIST's attenuation values for soft tissue and bone, per gram. At low energies a photon is mostly absorbed whole by an atom, the photoelectric effect, which grows roughly as the third or fourth power of the atomic number and falls about as the cube of the energy. Bone holds calcium and phosphorus, heavier than the hydrogen, carbon, nitrogen and oxygen of soft tissue, so it stands out most at low energies. Above about 30 keV, scattering takes over in soft tissue and the curves come closer.
       facts:
-        - { label: "Bone against soft tissue, 30 keV", value: "6.4 times, per cm" }
-        - { label: "Bone against soft tissue, 80 keV", value: "2.2 times, per cm" }
+        - { label: "Bone against soft tissue, per centimetre", value: "6.4 times at 30 keV, 2.2 times at 80 keV" }
         - { label: "Density, bone and soft tissue", value: "1.92 and 1.06 g/cm³" }
       show: [chart_axes, chart_grid, curve_tissue, curve_bone]
       labels:
         - { anchor: c_tissue, text: "Soft tissue" }
         - { anchor: c_bone, text: "Bone" }
-        - { anchor: c_x, text: "Photon energy (keV)" }
-        - { anchor: c_y, text: "Attenuation per gram (cm²/g)" }
+        - { anchor: c_x, text: "Photon energy, kiloelectronvolts" }
+        - { anchor: c_y, text: "Attenuation, square centimetres per gram" }
   the-edge:
     note: "iodine and gadolinium added: their K edges"
-    camera: { position: [0, 0, 5.4], target: [0, 0, 0], fov: 40, parent: chart }
+    camera: { position: [0, 0, 454.84], target: [0, 0, 0], fov: 30, parent: chart }
     text:
       title: "A contrast agent has a step"
       # facts.md: E1a, E1b
@@ -173,11 +173,11 @@ presets:
         - { anchor: c_bone, text: "Bone" }
         - { anchor: c_iodine, text: "Iodine" }
         - { anchor: c_gad, text: "Gadolinium" }
-        - { anchor: c_edge_i, text: "K edge, 33.2 keV" }
-        - { anchor: c_edge_gd, text: "K edge, 50.2 keV" }
+        - { anchor: c_edge_i, text: "Iodine's K edge" }
+        - { anchor: c_edge_gd, text: "Gadolinium's K edge" }
   k-shell:
     note: "an iodine atom: a 30 keV photon passes, a 35 keV photon frees a K electron"
-    camera: { position: [-0.35, 0, 5.2], target: [-0.35, 0, 0], fov: 40, parent: atom }
+    camera: { position: [0, 0, 454.84], target: [0, 0, 0], fov: 30, parent: atom }
     text:
       title: "The innermost electrons"
       # facts.md: E1a, E1b
@@ -193,12 +193,12 @@ presets:
         - { anchor: a_k, text: "K shell, 2 electrons" }
         - { anchor: a_l, text: "L shell, 8" }
         - { anchor: a_outer, text: "Outer shells" }
-        - { anchor: a_low, text: "30 keV photon" }
-        - { anchor: a_high, text: "35 keV photon" }
+        - { anchor: a_low, text: "Photon below the edge" }
+        - { anchor: a_high, text: "Photon above the edge" }
         - { anchor: a_out, text: "Freed electron" }
   counting:
     note: "photons through the hand onto the chips, one at a time"
-    camera: { position: { recipe: orbit, target: $handMid, az: -30, el: 30, d: 900 }, target: $handMid, fov: 34, parent: xray }
+    camera: { position: { recipe: orbit, target: $countView.target, az: $countView.az, el: $countView.el, d: $countView.d }, target: $countView.target, fov: 30, parent: xray }
     text:
       title: "Chips that count each photon"
       # facts.md: B2, C2, C3, C5
@@ -210,14 +210,14 @@ presets:
         - { label: "Medipix2, Medipix3 collaborations", value: "1999, 2005" }
         - { label: "Medipix3", value: "256 × 256 pixels of 55 µm" }
         - { label: "Sensor in MARS's cleared scanner", value: "cadmium telluride" }
-      show: [hand_inside, hand_arteries, photons, det_tiles, det_board]
+      show: [hand_inside, hand_arteries, photons, det_tiles, det_board, count_marks]
       play: [photons_fly]
       labels:
-        - { anchor: x_det, text: "Tiles the size of a Medipix3 chip" }
-        - { anchor: x_hand, text: "Hand, bones and arteries" }
+        - { anchor: x_tiles, text: "Tiles the size of a Medipix3 chip" }
+        - { anchor: x_inside, text: "Hand, bones and arteries" }
   thresholds:
     note: "a pixel's pulses against four thresholds, and four counters"
-    camera: { position: [-0.25, 0.02, 5.4], target: [-0.25, 0.02, 0], fov: 40, parent: pulses }
+    camera: { position: [0, 0, 454.84], target: [0, 0, 0], fov: 30, parent: pulses }
     text:
       title: "Thresholds sort the photons"
       # facts.md: B2, C3, G2; the thresholds are this model's
@@ -225,19 +225,19 @@ presets:
         Each pulse is compared with several thresholds, and each threshold has a counter that counts the pulses reaching it. Here the thresholds are at 20, 33, 50 and 70 keV, the second just under iodine's step. Subtracting neighbouring counters gives the photons in each of four energy ranges. The lowest threshold also sits above the electronics' noise, so noise is not counted. Medipix3 has two counters in each 55 µm pixel; joined into pixels of 110 µm it has up to eight.
       facts:
         - { label: "Thresholds, this model", value: "20, 33, 50, 70 keV" }
-        - { label: "Counters, Medipix3 at 110 µm", value: "up to 8 a pixel" }
+        - { label: "Counters, Medipix3, pixels joined", value: "up to 8 in a pixel of 110 µm" }
         - { label: "Bins in MARS's Christchurch trial", value: "from 7, 40, 50, 60, 70 keV" }
       show: [pulses]
       play: [sorting]
       labels:
-        - { anchor: p_axis, text: "Pulse height (keV)" }
+        - { anchor: p_axis, text: "Pulse height, kiloelectronvolts" }
         - { anchor: p_thr, text: "Thresholds" }
-        - { anchor: p_pulse, text: "A 71 keV photon" }
-        - { anchor: p_low, text: "A 23 keV photon" }
+        - { anchor: p_pulse, text: "A high-energy photon" }
+        - { anchor: p_low, text: "A low-energy photon" }
         - { anchor: p_counters, text: "Counters" }
   four-pictures:
     note: "the four energy ranges side by side"
-    camera: { position: { recipe: orbit, target: $ranges, az: 0, el: 62, d: 1050 }, target: $ranges, fov: 34, parent: xray }
+    camera: { position: [0, 0, 454.84], target: [0, 0, 0], fov: 30, parent: pics_ranges }
     text:
       title: "Four pictures from one exposure"
       # facts.md: E1b, E1c, E2; the pictures are computed by bake/xray.py
@@ -248,13 +248,13 @@ presets:
         - { label: "Iodine in the arteries, this model", value: "10 mg/mL" }
       show: [pics_ranges]
       labels:
-        - { anchor: x_bin1, text: "20–33 keV" }
-        - { anchor: x_bin2, text: "33–50 keV" }
-        - { anchor: x_bin3, text: "50–70 keV" }
-        - { anchor: x_bin4, text: "70–120 keV" }
+        - { anchor: x_bin1, text: "20–33" }
+        - { anchor: x_bin2, text: "33–50" }
+        - { anchor: x_bin3, text: "50–70" }
+        - { anchor: x_bin4, text: "70–120" }
   three-materials:
     note: "the three material maps: soft tissue, bone, iodine"
-    camera: { position: { recipe: orbit, target: $materials, az: 0, el: 66, d: 1250 }, target: $materials, fov: 34, parent: xray }
+    camera: { position: [0, 0, 454.84], target: [0, 0, 0], fov: 30, parent: pics_materials }
     text:
       title: "Three materials, three maps"
       # facts.md: E3; the fit is bake/xray.py's
@@ -271,7 +271,7 @@ presets:
         - { anchor: x_iodine, text: "Iodine" }
   chosen-colours:
     note: "the colour picture from the three maps"
-    camera: { position: { recipe: orbit, target: $picColour, az: -8, el: 58, d: 560 }, target: $picColour, fov: 34, parent: xray }
+    camera: { position: [0, 0, 454.84], target: [0, 0, 0], fov: 30, parent: pic_colour }
     text:
       title: "The colours are chosen"
       # facts.md: D1c
@@ -284,7 +284,7 @@ presets:
         - { anchor: x_colour, text: "Colours chosen for this model" }
   first-person:
     note: "the tube and a camera turning round the wrist; the hand in colour"
-    camera: { position: { recipe: orbit, target: $ctMid, az: -38, el: 24, d: 640 }, target: $ctMid, fov: 34, parent: xray }
+    camera: { position: { recipe: orbit, target: $scanView.target, az: $scanView.az, el: $scanView.el, d: $scanView.d }, target: $scanView.target, fov: 30, parent: xray }
     text:
       title: "2018: a person in 3D colour"
       # facts.md: D1a, D1b, C5, E3
@@ -294,7 +294,7 @@ presets:
         - { label: "MARS Bioimaging", value: "founded 2007" }
         - { label: "First person scan announced", value: "9 July 2018" }
         - { label: "Chip", value: "Medipix3" }
-      show: [ct_gantry, ct_hand]
+      show: [ct_gantry, ct_marks, ct_hand]
       play: [ct_turn]
       labels:
         - { anchor: ct_ring, text: "Turning gantry" }
@@ -303,7 +303,7 @@ presets:
         - { anchor: ct_vessel, text: "Artery with iodine" }
   today:
     note: "the hand in colour, turning slowly"
-    camera: { position: { recipe: orbit, target: $ctMid, az: -12, el: 52, d: 470 }, target: $ctMid, fov: 34, parent: xray }
+    camera: { position: { recipe: orbit, target: $handView.target, az: $handView.az, el: $handView.el, d: $handView.d }, target: $handView.target, fov: 30, parent: xray }
     text:
       title: "In use, and still in trials"
       # facts.md: F1a, F1b, D5, D5b, D6, F2
@@ -314,11 +314,11 @@ presets:
         - { label: "MARS scanner cleared (K252249)", value: "13 March 2026" }
         - { label: "Christchurch trial registered", value: "29 April 2019" }
         - { label: "MARS scanner's detector", value: "Medipix3RX on CdTe, 110 µm" }
-      show: [ct_hand]
+      show: [ct_hand, today_marks]
       play: [ct_spin]
       labels:
-        - { anchor: ct_bone, text: "Bone" }
-        - { anchor: ct_vessel, text: "Artery with iodine" }
+        - { anchor: t_bone, text: "Bone" }
+        - { anchor: t_vessel, text: "Artery with iodine" }
         - { anchor: ct_skin, text: "Soft tissue" }
 
 budget:

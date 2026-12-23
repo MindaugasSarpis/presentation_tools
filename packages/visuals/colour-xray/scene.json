@@ -1,11 +1,11 @@
 {
   "spec": 1,
-  "source": "9e8a72eb7694e1a7c17a750c1065cf6aa7eeb653be4d2bcdda61093724051ee3",
+  "source": "512046f9726f7a6581252533423b2e8045f795fad4ee16c734531591f6953cab",
   "id": "colour-xray",
   "version": "1.0.0",
-  "title": "Colour X-ray imaging: a Scienced explainer",
-  "licence": "Original model, code and text (MIT, as this repository).",
-  "credit": "None yet",
+  "title": "Colour X-ray imaging: a Scienced explainer (13 steps), from an X-ray shadow to pixels that sort photons by energy, the K edge, material maps and the first 3D colour X-ray of a person, in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The hand's skin is from Blender Studio's Human Base Meshes v1.4.1 (CC0); its bones are from NIH 3D 3DPX-016808, \"Upper Right Extremity_HUman Skeleton\" by My Segmenter (CC BY 4.0), fitted into the skin by bake/hand.py. Attenuation data: NIST Standard Reference Database 126 (a US Government work).",
+  "credit": "Hand bones: \"Upper Right Extremity_HUman Skeleton\" by My Segmenter, NIH 3D 3DPX-016808, https://3d.nih.gov/entries/3DPX-016808, CC BY 4.0 (fitted and decimated)",
   "type": "colour-xray",
   "name": "colourxray",
   "seed": 7,
@@ -17,14 +17,94 @@
     "ground": "none",
     "stage": { "background": "#050507", "fog": false },
     "title": "Colour X-ray imaging",
-    "summary": "An ordinary X-ray picture records how much gets through. A detector that measures each photon's energy sees that bone, soft tissue and a contrast agent take away different energies, and can tell them apart.",
+    "summary": "An ordinary X-ray picture records how much of the beam gets through. Pixel chips that sort each photon by its energy, such as CERN's Medipix3, record which energies get through, and from that bone, soft tissue and a contrast agent can be told apart. The colours are chosen by people; the amounts are worked out from the measured counts.",
     "sources": [
       {
-        "title": "NIST: X-Ray Mass Attenuation Coefficients (Hubbell and Seltzer)",
+        "title": "Science Museum Group: Photograph of a radiograph of hand taken by Wilhelm Conrad Röntgen, 1895",
+        "url": "https://collection.sciencemuseumgroup.org.uk/objects/co134691/photograph-of-a-radiograph-of-hand-taken-by-wilhelm-conrad-rontgen-germany-1895"
+      },
+      {
+        "title": "DPMA: Röntgen's X-rays, a picture that changed the world",
+        "url": "https://www.dpma.de/en/explore/milestones/inventions-that-made-history/roentgens-x-rays"
+      },
+      {
+        "title": "IAEA: Diagnostic Radiology Physics, a handbook for teachers and students (2014)",
+        "url": "https://www-pub.iaea.org/mtcd/publications/pdf/pub1564webnew-74666420.pdf"
+      },
+      {
+        "title": "NIST: X-Ray Mass Attenuation Coefficients (J. H. Hubbell and S. M. Seltzer)",
         "url": "https://physics.nist.gov/PhysRefData/XrayMassCoef/"
+      },
+      {
+        "title": "T. Flohr and B. Schmidt: Technical basics and clinical benefits of photon-counting CT, Invest. Radiol. 58 (2023) 441",
+        "url": "https://doi.org/10.1097/RLI.0000000000000980"
+      },
+      {
+        "title": "M. Tortora et al.: Spectral photon-counting computed tomography, a review, J. Imaging 8 (2022) 112",
+        "url": "https://doi.org/10.3390/jimaging8040112"
+      },
+      {
+        "title": "E. Roessl and R. Proksa: K-edge imaging in x-ray computed tomography using multi-bin photon counting detectors, Phys. Med. Biol. 52 (2007) 4679",
+        "url": "https://doi.org/10.1088/0031-9155/52/15/020"
+      },
+      {
+        "title": "M. Anderson et al.: Spectroscopic (multi-energy) CT distinguishes iodine and barium contrast material in mice, Eur. Radiol. 20 (2010) 2126",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/20309554/"
+      },
+      {
+        "title": "M. Li, C. Niu et al.: Deep few-view high-resolution photon-counting CT at halved dose for extremity imaging, IEEE Trans. Med. Imaging 45 (2026) 1193, preprint 2024",
+        "url": "https://arxiv.org/abs/2403.12331"
+      },
+      {
+        "title": "R. E. Alvarez and A. Macovski: Energy-selective reconstructions in X-ray computerized tomography, Phys. Med. Biol. 21 (1976) 733",
+        "url": "https://doi.org/10.1088/0031-9155/21/5/002"
+      },
+      { "title": "Medipix Collaboration: Medipix3", "url": "https://medipix.web.cern.ch/medipix3" },
+      {
+        "title": "Medipix Collaboration: home page (the collaborations' years)",
+        "url": "https://medipix.web.cern.ch/"
+      },
+      {
+        "title": "R. Ballabriga et al.: The Medipix3RX, JINST 8 (2013) C02016",
+        "url": "https://doi.org/10.1088/1748-0221/8/02/C02016"
+      },
+      {
+        "title": "CERN: First 3D colour X-ray of a human using CERN technology",
+        "url": "https://kt.cern/?p=1333"
+      },
+      {
+        "title": "University of Otago and University of Canterbury: New Zealand scientists scan first human with 3D colour X-ray (9 July 2018)",
+        "url": "https://www.eurekalert.org/news-releases/858363"
+      },
+      {
+        "title": "CERN Medipix: MARS Bioimaging partners with the Hospital for Special Surgery (June 2023)",
+        "url": "https://medipix.web.cern.ch/mars-bioimaging-partners-hospital-special-surgery-hss"
+      },
+      {
+        "title": "WHO ICTRP: ACTRN12619000632190, evaluation of the first human trials of the MARS spectral CT",
+        "url": "https://trialsearch.who.int/Trial2.aspx?TrialID=ACTRN12619000632190"
+      },
+      {
+        "title": "US FDA: 510(k) K252249, Extremity CT Imaging System (Mars Bioimaging), 13 March 2026",
+        "url": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm?ID=K252249"
+      },
+      {
+        "title": "US FDA: FDA clears first major imaging device advancement for computed tomography in nearly a decade (30 September 2021)",
+        "url": "https://content.govdelivery.com/accounts/USFDA/bulletins/2f55574"
+      },
+      {
+        "title": "Hand bones: NIH 3D 3DPX-016808, Upper Right Extremity_HUman Skeleton (CC BY 4.0)",
+        "url": "https://3d.nih.gov/entries/3DPX-016808"
       }
     ],
-    "toggle": ["chart_axes", "chart_grid", "curve_tissue", "curve_bone", "chart_agents", "chart_bins", "atom", "pulses"]
+    "toggle": ["housing", "beam", "tube_window", "hand_skin", "hand_inside", "hand_arteries", "photons", "det_tiles", "det_board", "shadow_marks", "count_marks", "pic_grey", "pic_pixels", "pics_ranges", "pics_materials", "pic_colour", "ct_gantry", "ct_marks", "ct_hand", "today_marks", "spectrum", "chart_axes", "chart_grid", "curve_tissue", "curve_bone", "chart_agents", "chart_bins", "atom", "pulses"]
+  },
+  "let": {
+    "shadowView": { "target": [205, 90, -25], "az": -15, "el": 13, "d": 830 },
+    "countView": { "target": [56, 5, -25], "az": -28, "el": 26, "d": 600 },
+    "scanView": { "target": [87, 33, -624], "az": 52, "el": 12, "d": 560 },
+    "handView": { "target": [46, 22, -545], "az": -8, "el": 50, "d": 440 },
+    "housing": { "at": [0.55, 2.4, -0.25], "end": [1.35, 2.4, -0.25] }
   },
   "parts": [
     {
@@ -32,10 +112,10 @@
       "role": "context",
       "form": "solid",
       "shape": "cylinder",
-      "radius": 0.55,
-      "height": 2.2,
-      "at": [0.6, 7.6, 0],
-      "turn": [90, 0, 0],
+      "radius": 0.32,
+      "height": 1.6,
+      "at": "$housing.at",
+      "turn": [0, 0, 90],
       "color": "graphite",
       "finish": "metal",
       "look": "grains"
@@ -45,49 +125,312 @@
       "role": "principle",
       "form": "gltf-builder",
       "module": "world.mjs",
-      "toggles": ["chart_axes", "chart_grid", "curve_tissue", "curve_bone", "chart_agents", "chart_bins", "atom", "pulses"],
+      "toggles": ["beam", "tube_window", "hand_skin", "hand_inside", "hand_arteries", "photons", "det_tiles", "det_board", "shadow_marks", "count_marks", "pic_grey", "pic_pixels", "pics_ranges", "pics_materials", "pic_colour", "ct_gantry", "ct_marks", "ct_hand", "today_marks", "spectrum", "chart_axes", "chart_grid", "curve_tissue", "curve_bone", "chart_agents", "chart_bins", "atom", "pulses"],
       "look": "grains"
     }
   ],
   "presets": {
-    "chart": {
-      "note": "the chart",
-      "camera": { "position": [0, 0, 5.2], "target": [0, 0, 0], "fov": 40, "parent": "chart" },
+    "shadow": {
+      "note": "the tube, the beam, the hand on the detector, and the grey picture beside it",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": "$shadowView.target",
+          "az": "$shadowView.az",
+          "el": "$shadowView.el",
+          "d": "$shadowView.d"
+        },
+        "target": "$shadowView.target",
+        "fov": 30,
+        "parent": "xray"
+      },
       "text": {
-        "title": "Absorption per gram",
-        "body": "TODO body text for the chart step, at least forty words long so that the writing check does not complain about it while the model is being built and checked in the viewer for the first time today.",
-        "show": ["chart_axes", "chart_grid", "curve_tissue", "curve_bone", "chart_agents", "chart_bins"],
+        "title": "An X-ray picture is a shadow",
+        "body": "An X-ray tube sends a beam through the hand onto a detector. Bone stops more of the X-rays than the soft tissue around it, so less arrives under a bone. The picture records how much arrives at each point; by custom, bone is shown white and the open beam black.\n\nWilhelm Röntgen found X-rays in Würzburg in November 1895, and on 22 December took a picture of his wife's left hand, with her ring. The pictures in this explainer are computed from the model's hand, not taken.",
+        "facts": [
+          { "label": "X-rays found", "value": "8 November 1895" },
+          { "label": "First picture of a hand", "value": "22 December 1895" },
+          { "label": "This model", "value": "ten times life size" }
+        ],
+        "show": ["housing", "beam", "tube_window", "hand_skin", "det_tiles", "det_board", "pic_grey", "shadow_marks"],
+        "labels": [
+          { "anchor": "x_tube", "text": "X-ray tube" },
+          { "anchor": "x_beam", "text": "Beam" },
+          { "anchor": "x_hand", "text": "Hand" },
+          { "anchor": "x_det", "text": "Detector" },
+          { "anchor": "x_pic", "text": "What the detector records" }
+        ]
+      }
+    },
+    "many-energies": {
+      "note": "the tube's spectrum: photons a keV, 0 to 120 keV",
+      "camera": { "position": [0, 0, 454.84], "target": [0, 0, 0], "fov": 30, "parent": "spectrum" },
+      "text": {
+        "title": "The tube sends many energies",
+        "body": "An X-ray tube makes its photons by stopping fast electrons in a metal target. Photon energies are given in kiloelectronvolts (keV): visible light carries about 2 electronvolts a photon, these tens of thousands. At 120 kilovolts each electron arrives with 120 keV, so no photon has more, and most have far less.\n\nThe bars are a smooth spectrum of this kind after an aluminium filter, which removes most of the lowest energies. A real tube adds a few sharp lines from its target's metal; this model leaves them out.",
+        "facts": [
+          { "label": "Tube voltage, this model", "value": "120 kV" },
+          { "label": "Highest photon energy", "value": "120 keV" },
+          { "label": "Filter, this model", "value": "2.5 mm aluminium" }
+        ],
+        "show": ["spectrum"],
+        "labels": [
+          { "anchor": "s_peak", "text": "Most photons" },
+          { "anchor": "s_max", "text": "The tube's limit: no photon has more" },
+          { "anchor": "s_x", "text": "Photon energy, kiloelectronvolts" }
+        ]
+      }
+    },
+    "adds-up": {
+      "note": "the grey picture from close by: one number a pixel",
+      "camera": { "position": [0, 0, 454.84], "target": [0, 0, 0], "fov": 30, "parent": "board_grey" },
+      "text": {
+        "title": "An ordinary detector adds them up",
+        "body": "In most X-ray machines the detector is a scintillator, a material that gives off light where X-rays are absorbed, over photodiodes that turn the light into a current. The signal of each pixel is proportional to the total energy deposited in it. So a pixel gives one number, how much got through, with photons of every energy mixed in it; a high-energy photon weighs more than a low-energy one, and the electronics add noise of their own.\n\nThis grey picture is computed that way.",
+        "facts": [
+          { "label": "Detector", "value": "scintillator and photodiodes" },
+          { "label": "Signal", "value": "total energy deposited" },
+          { "label": "Pixels of these pictures", "value": "1 mm (this model's)" }
+        ],
+        "show": ["pic_grey", "pic_pixels"],
+        "labels": [
+          { "anchor": "x_number", "text": "One number a pixel" }
+        ]
+      }
+    },
+    "materials-differ": {
+      "note": "absorption per gram of soft tissue and bone, 20 to 120 keV",
+      "camera": { "position": [0, 0, 454.84], "target": [0, 0, 0], "fov": 30, "parent": "chart" },
+      "text": {
+        "title": "Materials take away different energies",
+        "body": "How strongly a material stops X-rays, by absorbing or scattering them, depends on the photon's energy. The curves are NIST's attenuation values for soft tissue and bone, per gram. At low energies a photon is mostly absorbed whole by an atom, the photoelectric effect, which grows roughly as the third or fourth power of the atomic number and falls about as the cube of the energy. Bone holds calcium and phosphorus, heavier than the hydrogen, carbon, nitrogen and oxygen of soft tissue, so it stands out most at low energies. Above about 30 keV, scattering takes over in soft tissue and the curves come closer.",
+        "facts": [
+          {
+            "label": "Bone against soft tissue, per centimetre",
+            "value": "6.4 times at 30 keV, 2.2 times at 80 keV"
+          },
+          { "label": "Density, bone and soft tissue", "value": "1.92 and 1.06 g/cm³" }
+        ],
+        "show": ["chart_axes", "chart_grid", "curve_tissue", "curve_bone"],
+        "labels": [
+          { "anchor": "c_tissue", "text": "Soft tissue" },
+          { "anchor": "c_bone", "text": "Bone" },
+          { "anchor": "c_x", "text": "Photon energy, kiloelectronvolts" },
+          { "anchor": "c_y", "text": "Attenuation, square centimetres per gram" }
+        ]
+      }
+    },
+    "the-edge": {
+      "note": "iodine and gadolinium added: their K edges",
+      "camera": { "position": [0, 0, 454.84], "target": [0, 0, 0], "fov": 30, "parent": "chart" },
+      "text": {
+        "title": "A contrast agent has a step",
+        "body": "Iodine, given in the blood as a contrast agent, stops far more X-rays per gram than tissue, and its curve has a step: at 33.2 keV its attenuation jumps about five and a half times. Gadolinium, a contrast agent used mostly in MRI, has its step at 50.2 keV. Every element has such a step at an energy of its own; the body's light elements, and calcium too (at 4 keV), have theirs far below the energies used here. A detector that tells the energies on the two sides of a step apart can pick that element out.",
+        "facts": [
+          { "label": "Iodine's K edge", "value": "33.17 keV, jump × 5.5" },
+          { "label": "Gadolinium's K edge", "value": "50.24 keV, jump × 4.9" },
+          { "label": "Calcium's K edge", "value": "4.04 keV" }
+        ],
+        "show": ["chart_axes", "chart_grid", "curve_tissue", "curve_bone", "chart_agents"],
         "labels": [
           { "anchor": "c_tissue", "text": "Soft tissue" },
           { "anchor": "c_bone", "text": "Bone" },
           { "anchor": "c_iodine", "text": "Iodine" },
-          { "anchor": "c_gad", "text": "Gadolinium" }
+          { "anchor": "c_gad", "text": "Gadolinium" },
+          { "anchor": "c_edge_i", "text": "Iodine's K edge" },
+          { "anchor": "c_edge_gd", "text": "Gadolinium's K edge" }
         ]
       }
     },
-    "atom": {
-      "note": "the atom",
-      "camera": { "position": [0, 0, 5], "target": [0, 0, 0], "fov": 40, "parent": "atom" },
+    "k-shell": {
+      "note": "an iodine atom: a 30 keV photon passes, a 35 keV photon frees a K electron",
+      "camera": { "position": [0, 0, 454.84], "target": [0, 0, 0], "fov": 30, "parent": "atom" },
       "text": {
-        "title": "The K edge",
-        "body": "TODO body text for the atom step, at least forty words long so that the writing check does not complain about it while the model is being built and checked in the viewer for the first time today.",
+        "title": "The innermost electrons",
+        "body": "An iodine atom has 53 electrons in shells. The two innermost, in the K shell, are held most tightly: freeing one takes 33.2 keV. A photon with less energy cannot free them, though an outer electron can still absorb it or scatter it. A photon with more energy can, and with the two K electrons open to it the chance of absorption jumps. Here a 30 keV photon is too weak to free a K electron and passes this atom, and a 35 keV photon frees one; an outer electron then fills the gap. The shells are a diagram, not to scale.",
+        "facts": [
+          { "label": "Electrons in iodine", "value": "53" },
+          { "label": "To free a K electron", "value": "33.2 keV" }
+        ],
         "show": ["atom"],
         "play": ["k_edge"],
         "labels": [
-          { "anchor": "a_k", "text": "K shell" }
+          { "anchor": "a_nucleus", "text": "Nucleus" },
+          { "anchor": "a_k", "text": "K shell, 2 electrons" },
+          { "anchor": "a_l", "text": "L shell, 8" },
+          { "anchor": "a_outer", "text": "Outer shells" },
+          { "anchor": "a_low", "text": "Photon below the edge" },
+          { "anchor": "a_high", "text": "Photon above the edge" },
+          { "anchor": "a_out", "text": "Freed electron" }
         ]
       }
     },
-    "pulses": {
-      "note": "the pulses",
-      "camera": { "position": [-0.2, 0, 5.4], "target": [-0.2, 0, 0], "fov": 40, "parent": "pulses" },
+    "counting": {
+      "note": "photons through the hand onto the chips, one at a time",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": "$countView.target",
+          "az": "$countView.az",
+          "el": "$countView.el",
+          "d": "$countView.d"
+        },
+        "target": "$countView.target",
+        "fov": 30,
+        "parent": "xray"
+      },
       "text": {
-        "title": "Thresholds",
-        "body": "TODO body text for the pulse step, at least forty words long so that the writing check does not complain about it while the model is being built and checked in the viewer for the first time today.",
+        "title": "Chips that count each photon",
+        "body": "A photon-counting detector has a semiconductor sensor on a readout chip. Each X-ray absorbed in the sensor makes a pulse of charge whose height grows in proportion to the energy the photon leaves there. The Medipix chips, designed at CERN by the Medipix collaborations, count such pulses in every pixel; Medipix3 has 256 × 256 pixels of 55 micrometres. How a pixel turns charge into a count is shown in the Timepix explainer.\n\nThe detector here is drawn as tiles the size of a Medipix3 chip. The photons are a sample.",
+        "facts": [
+          { "label": "Medipix2, Medipix3 collaborations", "value": "1999, 2005" },
+          { "label": "Medipix3", "value": "256 × 256 pixels of 55 µm" },
+          { "label": "Sensor in MARS's cleared scanner", "value": "cadmium telluride" }
+        ],
+        "show": ["hand_inside", "hand_arteries", "photons", "det_tiles", "det_board", "count_marks"],
+        "play": ["photons_fly"],
+        "labels": [
+          { "anchor": "x_tiles", "text": "Tiles the size of a Medipix3 chip" },
+          { "anchor": "x_inside", "text": "Hand, bones and arteries" }
+        ]
+      }
+    },
+    "thresholds": {
+      "note": "a pixel's pulses against four thresholds, and four counters",
+      "camera": { "position": [0, 0, 454.84], "target": [0, 0, 0], "fov": 30, "parent": "pulses" },
+      "text": {
+        "title": "Thresholds sort the photons",
+        "body": "Each pulse is compared with several thresholds, and each threshold has a counter that counts the pulses reaching it. Here the thresholds are at 20, 33, 50 and 70 keV, the second just under iodine's step. Subtracting neighbouring counters gives the photons in each of four energy ranges. The lowest threshold also sits above the electronics' noise, so noise is not counted. Medipix3 has two counters in each 55 µm pixel; joined into pixels of 110 µm it has up to eight.",
+        "facts": [
+          { "label": "Thresholds, this model", "value": "20, 33, 50, 70 keV" },
+          { "label": "Counters, Medipix3, pixels joined", "value": "up to 8 in a pixel of 110 µm" },
+          { "label": "Bins in MARS's Christchurch trial", "value": "from 7, 40, 50, 60, 70 keV" }
+        ],
         "show": ["pulses"],
         "play": ["sorting"],
         "labels": [
-          { "anchor": "p_thr", "text": "Threshold" }
+          { "anchor": "p_axis", "text": "Pulse height, kiloelectronvolts" },
+          { "anchor": "p_thr", "text": "Thresholds" },
+          { "anchor": "p_pulse", "text": "A high-energy photon" },
+          { "anchor": "p_low", "text": "A low-energy photon" },
+          { "anchor": "p_counters", "text": "Counters" }
+        ]
+      }
+    },
+    "four-pictures": {
+      "note": "the four energy ranges side by side",
+      "camera": { "position": [0, 0, 454.84], "target": [0, 0, 0], "fov": 30, "parent": "pics_ranges" },
+      "text": {
+        "title": "Four pictures from one exposure",
+        "body": "Each energy range gives a picture of its own, from the same photons at the same moment, on one brightness scale. Bone is brightest in the lowest range and fades as the energy rises, because its absorption falls faster than soft tissue's. The arteries, filled here with blood carrying 10 milligrams of iodine a millilitre, behave differently: they show more in the second range, just above iodine's step, than in the first. The pictures are computed from this model's hand with the counting noise of 100 000 photons a pixel.",
+        "facts": [
+          { "label": "Ranges", "value": "20–33, 33–50, 50–70, 70–120 keV" },
+          { "label": "Iodine in the arteries, this model", "value": "10 mg/mL" }
+        ],
+        "show": ["pics_ranges"],
+        "labels": [
+          { "anchor": "x_bin1", "text": "20–33" },
+          { "anchor": "x_bin2", "text": "33–50" },
+          { "anchor": "x_bin3", "text": "50–70" },
+          { "anchor": "x_bin4", "text": "70–120" }
+        ]
+      }
+    },
+    "three-materials": {
+      "note": "the three material maps: soft tissue, bone, iodine",
+      "camera": { "position": [0, 0, 454.84], "target": [0, 0, 0], "fov": 30, "parent": "pics_materials" },
+      "text": {
+        "title": "Three materials, three maps",
+        "body": "Four counts in a pixel, and the known way each material absorbs at each energy, are enough to work out how much of each material the photons crossed to reach it. Here a computer does it for three materials, soft tissue, bone and iodine-filled blood, each pixel on its own. Without an extra assumption, two energy ranges separate two materials; a third can be told apart on its own only if it has a step inside the energies used, as iodine does. The iodine map is the noisiest: its signal is small beside the counting noise.",
+        "facts": [
+          { "label": "Method", "value": "Alvarez and Macovski, 1976" },
+          { "label": "With a K edge", "value": "Roessl and Proksa, 2007" },
+          { "label": "Materials here", "value": "soft tissue, bone, iodine" }
+        ],
+        "show": ["pics_materials"],
+        "labels": [
+          { "anchor": "x_soft", "text": "Soft tissue" },
+          { "anchor": "x_bone", "text": "Bone" },
+          { "anchor": "x_iodine", "text": "Iodine" }
+        ]
+      }
+    },
+    "chosen-colours": {
+      "note": "the colour picture from the three maps",
+      "camera": { "position": [0, 0, 454.84], "target": [0, 0, 0], "fov": 30, "parent": "pic_colour" },
+      "text": {
+        "title": "The colours are chosen",
+        "body": "X-rays have no colour anyone can see. A colour X-ray picture is made by giving each material map a colour and adding them up: here bone is white, soft tissue red and iodine yellow. Another picture could give the same maps other colours. What they show is measured: how much of each material lies along each path through the hand. CERN, writing about the first colour scans of a person, names fat, water, calcium and disease markers among the components told apart.",
+        "facts": [
+          { "label": "Bone, soft tissue, iodine", "value": "white, red, yellow (chosen)" }
+        ],
+        "show": ["pic_colour"],
+        "labels": [
+          { "anchor": "x_colour", "text": "Colours chosen for this model" }
+        ]
+      }
+    },
+    "first-person": {
+      "note": "the tube and a camera turning round the wrist; the hand in colour",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": "$scanView.target",
+          "az": "$scanView.az",
+          "el": "$scanView.el",
+          "d": "$scanView.d"
+        },
+        "target": "$scanView.target",
+        "fov": 30,
+        "parent": "xray"
+      },
+      "text": {
+        "title": "2018: a person in 3D colour",
+        "body": "For three dimensions, the tube and a camera of pixel chips turn round the limb and record it from many directions, and a computer works out the materials in each small volume, as in CT. Phil Butler, a physicist at the University of Canterbury, and his son Anthony, a radiologist, launched MARS Bioimaging in 2007 to build such a scanner on CERN's Medipix chips, first Medipix2, later Medipix3. In July 2018 the University of Canterbury announced that Phil Butler's wrist and ankle were the first of a person it scanned; the published picture shows his wrist with his watch. The scanner here is drawn schematically.",
+        "facts": [
+          { "label": "MARS Bioimaging", "value": "founded 2007" },
+          { "label": "First person scan announced", "value": "9 July 2018" },
+          { "label": "Chip", "value": "Medipix3" }
+        ],
+        "show": ["ct_gantry", "ct_marks", "ct_hand"],
+        "play": ["ct_turn"],
+        "labels": [
+          { "anchor": "ct_ring", "text": "Turning gantry" },
+          { "anchor": "ct_camera", "text": "Camera of pixel chips" },
+          { "anchor": "ct_bone", "text": "Bone" },
+          { "anchor": "ct_vessel", "text": "Artery with iodine" }
+        ]
+      }
+    },
+    "today": {
+      "note": "the hand in colour, turning slowly",
+      "camera": {
+        "position": {
+          "recipe": "orbit",
+          "target": "$handView.target",
+          "az": "$handView.az",
+          "el": "$handView.el",
+          "d": "$handView.d"
+        },
+        "target": "$handView.target",
+        "fov": 30,
+        "parent": "xray"
+      },
+      "text": {
+        "title": "In use, and still in trials",
+        "body": "Photon-counting CT is in clinical use. The US Food and Drug Administration cleared the first, Siemens' NAEOTOM Alpha with its own detector, on 30 September 2021. It cleared MARS's scanner, built on Medipix3RX, for CT of adults' upper limbs on 13 March 2026, after trials in Christchurch registered in 2019; the clearance lists its CT images and 3D views, not colour material maps. Telling several contrast agents apart by their steps, such as gadolinium beside iodine, is still research: a 2023 review calls it preclinical.",
+        "facts": [
+          { "label": "First photon-counting CT cleared", "value": "30 September 2021" },
+          { "label": "MARS scanner cleared (K252249)", "value": "13 March 2026" },
+          { "label": "Christchurch trial registered", "value": "29 April 2019" },
+          { "label": "MARS scanner's detector", "value": "Medipix3RX on CdTe, 110 µm" }
+        ],
+        "show": ["ct_hand", "today_marks"],
+        "play": ["ct_spin"],
+        "labels": [
+          { "anchor": "t_bone", "text": "Bone" },
+          { "anchor": "t_vessel", "text": "Artery with iodine" },
+          { "anchor": "ct_skin", "text": "Soft tissue" }
         ]
       }
     }
