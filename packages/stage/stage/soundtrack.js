@@ -394,7 +394,7 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       m.play(t);
     }
     function failed() { if (t.reloading !== r) return; off(); trouble(t, at); }
-    t.reloading = r; t.lastTry = wt;
+    t.reloading = r; t.lastTry = wt; t.tries = (t.tries || 0) + 1;   // tries: every reload, for a trace
     if (w?.t === t || !w) w = { t, at, since: wt, from: at, ahead: 0 };
     e.addEventListener?.('loadedmetadata', again); e.addEventListener?.('error', failed);
     try { e.load(); } catch { off(); trouble(t, at); return 0; }

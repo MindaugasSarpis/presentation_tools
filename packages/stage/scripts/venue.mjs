@@ -1716,15 +1716,17 @@ scenario('music-outage-recovers', { stalls: true, ms: 150000 }, async () => {
     const cue = () => audience.evaluate(() => { const e = [...window.__media].find((m) => (m.currentSrc || m.src || '').includes('venue_cue2')); return e ? { t: e.currentTime, paused: e.paused } : null })
     const hint = () => audience.evaluate(() => { const h = document.querySelector('.stage-sound-hint'); return h && h.style.display !== 'none' ? h.textContent : null })
     const line = () => presenter.evaluate(() => { const l = document.querySelector('.stage-sound-status'); return l ? { state: l.dataset.state, text: l.textContent } : null })
+    // the track's reloads, as the engine counts them (WebKit does not ask the server again for every load())
+    const tries = () => audience.evaluate(() => (globalThis[Symbol.for('slidev-addon-stage/music')]?.m?.tracks() || []).find((t) => /venue_cue2/.test(t.src))?.tries ?? 0)
     const t0 = Date.now()
     const asks = await until(async () => { const l = await line(); return l?.state === 'stalled' && /click once in the audience window/.test(l.text) ? l : null }, 70000, 200)
     need(asks, `the presenter's line did not ask for a press: ${JSON.stringify(await line())}; ${shaping.refused} reloads refused; ${await audience.evaluate(MUSIC_STATE)}`)
-    need(shaping.refused >= 3, `${shaping.refused} reloads refused before the line asked for a press`)
+    need(shaping.refused >= 1 && (await tries()) >= 3, `before the line asked for a press: ${await tries()} reloads, ${shaping.refused} requests refused`)
     need(await until(async () => (await hint()) === 'Click once to start the music again', 5000), `the audience's hint: ${await hint()}`)
-    const refused = shaping.refused
+    const tried = await tries()
     await presenter.keyboard.press('Shift')   // a press in the presenter's window helps nothing, and breaks nothing
-    need(await until(async () => shaping.refused > refused, 20000, 200), `no more tries once the quick ones were spent (${shaping.refused} refused)`)
-    console.log(`     music-outage-recovers: "${asks.text}" ${((Date.now() - t0) / 1000).toFixed(1)} s on; ${shaping.refused} reloads refused`)
+    need(await until(async () => (await tries()) > tried, 20000, 200), `no more tries once the quick ones were spent (${await tries()} reloads)`)
+    console.log(`     music-outage-recovers: "${asks.text}" ${((Date.now() - t0) / 1000).toFixed(1)} s on; ${await tries()} reloads, ${shaping.refused} requests refused`)
     down = false   // the line is back
     const t1 = Date.now()
     const on = await until(async () => { const c = await cue(); return c && !c.paused && c.t > 1 ? c : null }, 30000, 200)
