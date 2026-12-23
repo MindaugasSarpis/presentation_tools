@@ -56,8 +56,8 @@ let:
   dv: [8.977, 0.399, -0.51]
 
 parts:
-  # the beam pipe through the detector's outline: a thin steel tube along the beam (x), its radius drawn larger than it is
-  - { id: beampipe, role: context, form: solid, shape: cylinder, radius: 0.04, height: 22, at: [9.0, 0, 0], turn: [0, 0, 90], color: steel, finish: metal }
+  # the beam pipe through the detector's outline: a thin dark tube along the beam (x); its radius is the model's, not the pipe's
+  - { id: beampipe, role: context, form: solid, shape: cylinder, radius: 0.03, height: 22, at: [9.0, 0, 0], turn: [0, 0, 90], color: graphite, finish: metal }
   - id: world
     role: principle
     form: gltf-builder
@@ -68,7 +68,7 @@ parts:
 presets:
   the-detector:
     note: "LHCb's outline with one crossing's tracks; the example's three among them"
-    camera: { position: { recipe: orbit, target: [9.5, 0.4, 0], az: -32, el: 16, d: 33 }, target: [9.5, 0.4, 0], fov: 34, parent: det }
+    camera: { position: { recipe: orbit, target: [9.4,0.0,-0.5], az: -22, el: 14, d: 35 }, target: [9.4,0.0,-0.5], fov: 26, parent: det }
     text:
       title: "Which collisions to keep"
       body: |-
@@ -88,7 +88,7 @@ presets:
         - { anchor: det_kaon, text: "The example's kaon" }
   bunch-crossings:
     note: "the two beams' bunch slots at the collision point, some empty; a flash where two full bunches meet"
-    camera: { position: { recipe: orbit, target: [0, 0, 0], az: 0, el: 14, d: 40 }, target: [0, 0, 0], fov: 34, parent: bunch }
+    camera: { position: { recipe: orbit, target: [1.5,-0.3,0], az: 58, el: 12, d: 24 }, target: [1.5,-0.3,0], fov: 34, parent: bunch }
     text:
       title: "A crossing every 25 nanoseconds"
       body: |-
@@ -108,7 +108,7 @@ presets:
         - { anchor: bunch_ip, text: "Collision point" }
   pile-up:
     note: "the collision region at true scale: six collisions along the beam, their tracks, the vertex locator's planes and hits"
-    camera: { position: { recipe: orbit, target: [70, 0, 0], az: -24, el: 24, d: 420 }, target: [70, 0, 0], fov: 34, parent: vtx }
+    camera: { position: { recipe: orbit, target: [85,0,0], az: -26, el: 22, d: 390 }, target: [85,0,0], fov: 34, parent: vtx }
     text:
       title: "Several collisions in one crossing"
       body: |-
@@ -129,7 +129,7 @@ presets:
         - { anchor: vtx_beam, text: "Beam line" }
   a-b-meson:
     note: "the B+ leaves its collision, flies 9 mm and decays: two muons and a kaon"
-    camera: { position: { recipe: orbit, target: [7, 0.3, 0], az: -28, el: 22, d: 46 }, target: [7, 0.3, 0], fov: 34, parent: vtx }
+    camera: { position: { recipe: orbit, target: [8.5,0.35,-0.3], az: -30, el: 20, d: 23 }, target: [8.5,0.35,-0.3], fov: 34, parent: vtx }
     text:
       title: "The example: a B+ meson"
       body: |-
@@ -147,12 +147,12 @@ presets:
         - { anchor: vtx_b, text: "B+" }
         - { anchor: vtx_pv, text: "Collision" }
         - { anchor: vtx_dv, text: "Decay, 9 mm on" }
-        - { anchor: vtx_mu_plus, text: "μ+" }
-        - { anchor: vtx_mu_minus, text: "μ−" }
-        - { anchor: vtx_k_plus, text: "K+" }
+        - { anchor: vtx_mu_plus, text: "Muon +" }
+        - { anchor: vtx_mu_minus, text: "Muon −" }
+        - { anchor: vtx_k_plus, text: "Kaon +" }
   displaced:
     note: "close to the collision: the daughters traced back miss it; the impact parameters"
-    camera: { position: { recipe: orbit, target: [-0.1, 0.05, 0.02], az: -40, el: 55, d: 3.2 }, target: [-0.1, 0.05, 0.02], fov: 34, parent: vtx }
+    camera: { position: { recipe: orbit, target: [2.4,-0.7,-1.0], az: -60.5, el: 19, d: 6.0 }, target: [2.4,-0.7,-1.0], fov: 40, parent: vtx }
     text:
       title: "Tracks that miss the collision"
       body: |-
@@ -166,12 +166,12 @@ presets:
       show: [vtx, vtx_fine, vtx_fine_ours, vtx_ip]
       labels:
         - { anchor: vtx_pv, text: "Collision" }
-        - { anchor: ip_mu_plus, text: "Impact parameter, μ+" }
-        - { anchor: ip_mu_minus, text: "Impact parameter, μ−" }
-        - { anchor: ip_k_plus, text: "Impact parameter, K+" }
+        - { anchor: ip_mu_plus, text: "Impact parameter, muon +" }
+        - { anchor: ip_mu_minus, text: "Impact parameter, muon −" }
+        - { anchor: ip_k_plus, text: "Impact parameter, kaon" }
   transverse-momentum:
     note: "arrows across the beam: the example's three tracks and twelve others of its collision; a ring of 1 GeV/c"
-    camera: { position: { recipe: orbit, target: [4.5, 0.4, -0.2], az: -62, el: 26, d: 40 }, target: [4.5, 0.4, -0.2], fov: 34, parent: vtx }
+    camera: { position: { recipe: orbit, target: [4.5,0.2,-0.2], az: -60, el: 24, d: 34 }, target: [4.5,0.2,-0.2], fov: 34, parent: vtx }
     text:
       title: "Momentum across the beam"
       body: |-
@@ -183,14 +183,14 @@ presets:
         - { label: "Typical, beauty and charm", value: "> 2 GeV/c" }
       show: [vtx, vtx_mid, vtx_mid_ours, vtx_pt]
       labels:
-        - { anchor: pt_mu_plus, text: "μ+" }
-        - { anchor: pt_mu_minus, text: "μ−" }
-        - { anchor: pt_k_plus, text: "K+" }
+        - { anchor: pt_mu_plus, text: "Muon +" }
+        - { anchor: pt_mu_minus, text: "Muon −" }
+        - { anchor: pt_k_plus, text: "Kaon +" }
         - { anchor: pt_ring, text: "1 GeV/c" }
         - { anchor: pt_prompt, text: "Tracks of the collision" }
   read-out-everything:
     note: "the detector in its cavern, the fibres to the surface, the event builders; light pulses along the fibres"
-    camera: { position: { recipe: orbit, target: [-4.2, 4.0, 0], az: -16, el: 12, d: 17 }, target: [-4.2, 4.0, 0], fov: 34, parent: flow }
+    camera: { position: { recipe: orbit, target: [-5.3,3.7,0], az: -12, el: 8, d: 12.6 }, target: [-5.3,3.7,0], fov: 34, parent: flow }
     text:
       title: "Everything, at every crossing"
       body: |-
@@ -210,7 +210,7 @@ presets:
         - { anchor: f_eb, text: "Event builders" }
   hlt1:
     note: "the event builders and the first plane: packets flow to it, nearly all end on it; the example's goes through"
-    camera: { position: { recipe: orbit, target: [2.6, 5.6, 0], az: -30, el: 14, d: 13 }, target: [2.6, 5.6, 0], fov: 34, parent: flow }
+    camera: { position: { recipe: orbit, target: [2.9,6.0,0], az: -28, el: 12, d: 11.5 }, target: [2.9,6.0,0], fov: 34, parent: flow }
     text:
       title: "First stage: graphics cards"
       body: |-
@@ -232,7 +232,7 @@ presets:
         - { anchor: f_dust1, text: "Rejected" }
   disk-buffer:
     note: "the buffer: kept packets go in, the second stream comes out"
-    camera: { position: { recipe: orbit, target: [7.6, 5.4, 0], az: -22, el: 16, d: 12 }, target: [7.6, 5.4, 0], fov: 34, parent: flow }
+    camera: { position: { recipe: orbit, target: [6.7,6.0,0], az: -30, el: 12, d: 11.5 }, target: [6.7,6.0,0], fov: 34, parent: flow }
     text:
       title: "A buffer of disks"
       body: |-
@@ -250,7 +250,7 @@ presets:
         - { anchor: k1_ours, text: "The example's event" }
   alignment:
     note: "a loop from the buffer to alignment and calibration and on to the second stage"
-    camera: { position: { recipe: orbit, target: [8.0, 7.2, 0], az: -14, el: 10, d: 14 }, target: [8.0, 7.2, 0], fov: 34, parent: flow }
+    camera: { position: { recipe: orbit, target: [9.3,7.1,0], az: -18, el: 8, d: 12 }, target: [9.3,7.1,0], fov: 34, parent: flow }
     text:
       title: "Alignment and calibration"
       body: |-
@@ -269,7 +269,7 @@ presets:
         - { anchor: f_hlt2, text: "HLT2" }
   hlt2:
     note: "the second plane and its farm of CPU servers; packets from the buffer, few go through to storage"
-    camera: { position: { recipe: orbit, target: [12.2, 5.6, 0], az: -32, el: 16, d: 14 }, target: [12.2, 5.6, 0], fov: 34, parent: flow }
+    camera: { position: { recipe: orbit, target: [11.3,6.0,-0.6], az: -30, el: 14, d: 13 }, target: [11.3,6.0,-0.6], fov: 34, parent: flow }
     text:
       title: "Second stage: a farm of processors"
       body: |-
@@ -290,7 +290,7 @@ presets:
         - { anchor: f_dust2, text: "Rejected" }
   found:
     note: "back at the collision region: the three tracks fitted to one point, the candidate"
-    camera: { position: { recipe: orbit, target: [12, 0.4, -0.2], az: -34, el: 20, d: 60 }, target: [12, 0.4, -0.2], fov: 34, parent: vtx }
+    camera: { position: { recipe: orbit, target: [7.8,0.4,-0.4], az: -32, el: 20, d: 24 }, target: [7.8,0.4,-0.4], fov: 34, parent: vtx }
     text:
       title: "The example, found"
       body: |-
@@ -310,7 +310,7 @@ presets:
         - { anchor: vtx_pv, text: "Collision" }
   what-is-written:
     note: "storage: Turbo, Full, TurCal; one event shrinks to its candidate"
-    camera: { position: { recipe: orbit, target: [15.6, 7.0, 0], az: -30, el: 10, d: 10 }, target: [15.6, 7.0, 0], fov: 34, parent: flow }
+    camera: { position: { recipe: orbit, target: [13.3,6.7,0], az: -40, el: 8, d: 11 }, target: [13.3,6.7,0], fov: 34, parent: flow }
     text:
       title: "What is written"
       body: |-
@@ -322,7 +322,7 @@ presets:
         - { label: "Full (design)", value: "26 %, 5.9 GB/s" }
         - { label: "TurCal (design)", value: "6 %, 1.6 GB/s" }
         - { label: "Event size, 2024", value: "Turbo 13.4 kB, Full 115 kB" }
-      show: [flow, store, strip, stream2]
+      show: [flow, hlt2, store, strip, stream2]
       play: [to_turbo, stream]
       labels:
         - { anchor: store_turbo, text: "Turbo" }
@@ -332,7 +332,7 @@ presets:
         - { anchor: strip_rest, text: "Not kept" }
   lost-for-good:
     note: "the two planes with their dust: what is not kept"
-    camera: { position: { recipe: orbit, target: [7.6, 5.6, 0], az: -38, el: 18, d: 19 }, target: [7.6, 5.6, 0], fov: 34, parent: flow }
+    camera: { position: { recipe: orbit, target: [6.2,6.0,0], az: -34, el: 14, d: 21 }, target: [6.2,6.0,0], fov: 34, parent: flow }
     text:
       title: "What is lost for good"
       body: |-
@@ -351,7 +351,7 @@ presets:
         - { anchor: f_store, text: "Kept" }
   what-for:
     note: "the whole data path, from the detector to storage"
-    camera: { position: { recipe: orbit, target: [3.2, 4.6, 0], az: -18, el: 16, d: 33 }, target: [3.2, 4.6, 0], fov: 34, parent: flow }
+    camera: { position: { recipe: orbit, target: [3.3,4.5,0], az: -14, el: 12, d: 31 }, target: [3.3,4.5,0], fov: 34, parent: flow }
     text:
       title: "What it is for"
       body: |-
@@ -374,14 +374,14 @@ presets:
 budget:
   parts: 1
   motions: 0
-  triangles: 400000
-  bytes: 1500000
-  nodes: 400
-  meshNodes: 300
-  instances: 200
+  triangles: 90699
+  bytes: 665868
+  nodes: 270
+  meshNodes: 158
+  instances: 100
   textures: 0
-  trianglesPerStep: [0, 200000]
-  notes: "first build"
+  trianglesPerStep: [2832, 27180]
+  notes: "Four groups in one model, each hidden unless its steps show it: the detector's outline (det), the bunches at the collision point (bunch), the collision region at 1:20 (vtx) and the data path (flow). The racks are instances of a few meshes (EXT_mesh_gpu_instancing, used, not required). Triangles are all of them shown at once; a step shows 2832 to 27180."
 
 visual:
   kind: scienced
@@ -395,9 +395,9 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the beam pipe), compiled by Scienced, then world.mjs (the detector's outline, the beams, the collision region, the data path), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      lhcb-trigger-1.0.0.explainer.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      lhcb-trigger-1.0.0.glb: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
-      lhcb-trigger-1.0.0.stats.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      lhcb-trigger-1.0.0.explainer.json: { sha256: "62bdd7390b9180562f616ffd6656ce16d7e961e236f9eb22a57e3614a7f59952", size: 29501 }
+      lhcb-trigger-1.0.0.glb: { sha256: "73a5bfc40219615e63e226d5da15a224e6f835cebe17af9960778a62f7dbef18", size: 665868 }
+      lhcb-trigger-1.0.0.stats.json: { sha256: "f75705c42f8d42e10d4db0a0848b56dc01278911462bc1a310ae1ae72947a9ee", size: 1716 }
   scienced:
     slug: lhcb-trigger
     published: []

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "d70a7ce758765d5c989356bfe4106bbc8d345e351abb18021cd33c59c666f958",
+  "source": "10ecbeb50c8aeced111bfae8363be88887106dd028bb27dde45d5b89195f6f44",
   "title": "How LHCb chooses which collisions to keep: a Scienced explainer (15 steps), the trigger core's packets and planes, LHCb's outline with one crossing, the collision region at true scale and the data path, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The packets, the filter plane and the store follow the owner's World of Particles scene trigger.js (packages/visuals/trigger); the facts are from the pages in the manifest's sources (facts.md quotes them).",
   "credit": "None needed: an original model, its text from the sources listed",
@@ -31,16 +31,16 @@
   "build": {
     "outputs": {
       "lhcb-trigger-1.0.0.explainer.json": {
-        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-        "size": 1
+        "sha256": "62bdd7390b9180562f616ffd6656ce16d7e961e236f9eb22a57e3614a7f59952",
+        "size": 29501
       },
       "lhcb-trigger-1.0.0.glb": {
-        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-        "size": 1
+        "sha256": "73a5bfc40219615e63e226d5da15a224e6f835cebe17af9960778a62f7dbef18",
+        "size": 665868
       },
       "lhcb-trigger-1.0.0.stats.json": {
-        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-        "size": 1
+        "sha256": "f75705c42f8d42e10d4db0a0848b56dc01278911462bc1a310ae1ae72947a9ee",
+        "size": 1716
       }
     }
   },
@@ -55,20 +55,20 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            9.5,
-            0.4,
-            0
+            9.4,
+            0,
+            -0.5
           ],
-          "az": -32,
-          "el": 16,
-          "d": 33
+          "az": -22,
+          "el": 14,
+          "d": 35
         },
         "target": [
-          9.5,
-          0.4,
-          0
+          9.4,
+          0,
+          -0.5
         ],
-        "fov": 34,
+        "fov": 26,
         "parent": "det"
       },
       "text": {
@@ -123,17 +123,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            0,
-            0,
+            1.5,
+            -0.3,
             0
           ],
-          "az": 0,
-          "el": 14,
-          "d": 40
+          "az": 58,
+          "el": 12,
+          "d": 24
         },
         "target": [
-          0,
-          0,
+          1.5,
+          -0.3,
           0
         ],
         "fov": 34,
@@ -188,16 +188,16 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            70,
+            85,
             0,
             0
           ],
-          "az": -24,
-          "el": 24,
-          "d": 420
+          "az": -26,
+          "el": 22,
+          "d": 390
         },
         "target": [
-          70,
+          85,
           0,
           0
         ],
@@ -262,18 +262,18 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            7,
-            0.3,
-            0
+            8.5,
+            0.35,
+            -0.3
           ],
-          "az": -28,
-          "el": 22,
-          "d": 46
+          "az": -30,
+          "el": 20,
+          "d": 23
         },
         "target": [
-          7,
-          0.3,
-          0
+          8.5,
+          0.35,
+          -0.3
         ],
         "fov": 34,
         "parent": "vtx"
@@ -322,15 +322,15 @@
           },
           {
             "anchor": "vtx_mu_plus",
-            "text": "μ+"
+            "text": "Muon +"
           },
           {
             "anchor": "vtx_mu_minus",
-            "text": "μ−"
+            "text": "Muon −"
           },
           {
             "anchor": "vtx_k_plus",
-            "text": "K+"
+            "text": "Kaon +"
           }
         ]
       }
@@ -341,20 +341,20 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            -0.1,
-            0.05,
-            0.02
+            2.4,
+            -0.7,
+            -1
           ],
-          "az": -40,
-          "el": 55,
-          "d": 3.2
+          "az": -60.5,
+          "el": 19,
+          "d": 6
         },
         "target": [
-          -0.1,
-          0.05,
-          0.02
+          2.4,
+          -0.7,
+          -1
         ],
-        "fov": 34,
+        "fov": 40,
         "parent": "vtx"
       },
       "text": {
@@ -387,15 +387,15 @@
           },
           {
             "anchor": "ip_mu_plus",
-            "text": "Impact parameter, μ+"
+            "text": "Impact parameter, muon +"
           },
           {
             "anchor": "ip_mu_minus",
-            "text": "Impact parameter, μ−"
+            "text": "Impact parameter, muon −"
           },
           {
             "anchor": "ip_k_plus",
-            "text": "Impact parameter, K+"
+            "text": "Impact parameter, kaon"
           }
         ]
       }
@@ -407,16 +407,16 @@
           "recipe": "orbit",
           "target": [
             4.5,
-            0.4,
+            0.2,
             -0.2
           ],
-          "az": -62,
-          "el": 26,
-          "d": 40
+          "az": -60,
+          "el": 24,
+          "d": 34
         },
         "target": [
           4.5,
-          0.4,
+          0.2,
           -0.2
         ],
         "fov": 34,
@@ -444,15 +444,15 @@
         "labels": [
           {
             "anchor": "pt_mu_plus",
-            "text": "μ+"
+            "text": "Muon +"
           },
           {
             "anchor": "pt_mu_minus",
-            "text": "μ−"
+            "text": "Muon −"
           },
           {
             "anchor": "pt_k_plus",
-            "text": "K+"
+            "text": "Kaon +"
           },
           {
             "anchor": "pt_ring",
@@ -471,17 +471,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            -4.2,
-            4,
+            -5.3,
+            3.7,
             0
           ],
-          "az": -16,
-          "el": 12,
-          "d": 17
+          "az": -12,
+          "el": 8,
+          "d": 12.6
         },
         "target": [
-          -4.2,
-          4,
+          -5.3,
+          3.7,
           0
         ],
         "fov": 34,
@@ -539,17 +539,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            2.6,
-            5.6,
+            2.9,
+            6,
             0
           ],
-          "az": -30,
-          "el": 14,
-          "d": 13
+          "az": -28,
+          "el": 12,
+          "d": 11.5
         },
         "target": [
-          2.6,
-          5.6,
+          2.9,
+          6,
           0
         ],
         "fov": 34,
@@ -616,17 +616,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            7.6,
-            5.4,
+            6.7,
+            6,
             0
           ],
-          "az": -22,
-          "el": 16,
-          "d": 12
+          "az": -30,
+          "el": 12,
+          "d": 11.5
         },
         "target": [
-          7.6,
-          5.4,
+          6.7,
+          6,
           0
         ],
         "fov": 34,
@@ -677,17 +677,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            8,
-            7.2,
+            9.3,
+            7.1,
             0
           ],
-          "az": -14,
-          "el": 10,
-          "d": 14
+          "az": -18,
+          "el": 8,
+          "d": 12
         },
         "target": [
-          8,
-          7.2,
+          9.3,
+          7.1,
           0
         ],
         "fov": 34,
@@ -741,18 +741,18 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            12.2,
-            5.6,
-            0
+            11.3,
+            6,
+            -0.6
           ],
-          "az": -32,
-          "el": 16,
-          "d": 14
+          "az": -30,
+          "el": 14,
+          "d": 13
         },
         "target": [
-          12.2,
-          5.6,
-          0
+          11.3,
+          6,
+          -0.6
         ],
         "fov": 34,
         "parent": "flow"
@@ -815,18 +815,18 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            12,
+            7.8,
             0.4,
-            -0.2
+            -0.4
           ],
-          "az": -34,
+          "az": -32,
           "el": 20,
-          "d": 60
+          "d": 24
         },
         "target": [
-          12,
+          7.8,
           0.4,
-          -0.2
+          -0.4
         ],
         "fov": 34,
         "parent": "vtx"
@@ -884,17 +884,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            15.6,
-            7,
+            13.3,
+            6.7,
             0
           ],
-          "az": -30,
-          "el": 10,
-          "d": 10
+          "az": -40,
+          "el": 8,
+          "d": 11
         },
         "target": [
-          15.6,
-          7,
+          13.3,
+          6.7,
           0
         ],
         "fov": 34,
@@ -923,6 +923,7 @@
         ],
         "show": [
           "flow",
+          "hlt2",
           "store",
           "strip",
           "stream2"
@@ -961,17 +962,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            7.6,
-            5.6,
+            6.2,
+            6,
             0
           ],
-          "az": -38,
-          "el": 18,
-          "d": 19
+          "az": -34,
+          "el": 14,
+          "d": 21
         },
         "target": [
-          7.6,
-          5.6,
+          6.2,
+          6,
           0
         ],
         "fov": 34,
@@ -1029,17 +1030,17 @@
         "position": {
           "recipe": "orbit",
           "target": [
-            3.2,
-            4.6,
+            3.3,
+            4.5,
             0
           ],
-          "az": -18,
-          "el": 16,
-          "d": 33
+          "az": -14,
+          "el": 12,
+          "d": 31
         },
         "target": [
-          3.2,
-          4.6,
+          3.3,
+          4.5,
           0
         ],
         "fov": 34,
@@ -1117,17 +1118,17 @@
   "budget": {
     "parts": 1,
     "motions": 0,
-    "triangles": 400000,
-    "bytes": 1500000,
-    "nodes": 400,
-    "meshNodes": 300,
-    "instances": 200,
+    "triangles": 90699,
+    "bytes": 665868,
+    "nodes": 270,
+    "meshNodes": 158,
+    "instances": 100,
     "textures": 0,
     "trianglesPerStep": [
-      0,
-      200000
+      2832,
+      27180
     ],
-    "notes": "first build"
+    "notes": "Four groups in one model, each hidden unless its steps show it: the detector's outline (det), the bunches at the collision point (bunch), the collision region at 1:20 (vtx) and the data path (flow). The racks are instances of a few meshes (EXT_mesh_gpu_instancing, used, not required). Triangles are all of them shown at once; a step shows 2832 to 27180."
   },
   "usedBy": []
 }
