@@ -8,6 +8,7 @@ terms: ../terms.yml
 labels: labels.json
 brief:
   read: [rules.md]
+  more: [course.yml, missing.md]
   check: course check {id}
 check:
   state: .course/check

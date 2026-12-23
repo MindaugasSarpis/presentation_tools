@@ -141,6 +141,7 @@ slot: render-slot                    # put before heavy steps, look and the buil
 brief:
   limit: 40000                       # characters
   read: [docs/format.md]             # the project's rules, given in full while they fit
+  more: [docs/details.md]            # named with a pointer, not included
   check: course check {id}           # how to check, in the project's words
 check:
   steps:

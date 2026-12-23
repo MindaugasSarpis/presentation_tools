@@ -124,6 +124,9 @@ export function brief(config, id, { limit = config.brief?.limit ?? LIMIT } = {})
   if (read.length) part('format rules', read.map((f) => `### ${rel(config, f)}\n${demote(readFileSync(f, 'utf8').trim())}`).join('\n\n'),
     read.map((f) => `### ${rel(config, f)}\n${demote(readFileSync(f, 'utf8')).split('\n').filter((l) => /^#{3,}\s/.test(l) || /^\*\*/.test(l)).map((l) => clip(l, 120)).join('\n')}`).join('\n\n'),
     `Read before writing: ${read.map((f) => rel(config, f)).join(', ')}`)
+  // brief.more: files the brief names but does not include, read when a question needs them
+  const more = [config.brief?.more ?? []].flat().filter((f) => existsSync(at(config, f)))
+  if (more.length) { const p = parts.find((x) => x.name === 'format rules'), line = `More detail, when a question needs it: ${more.join(', ')}`; if (p) for (const k of ['full', 'short']) p[k] += `\n\n${line}`; else part('format rules', line) }
   if (config.brief?.check) part('how to check', fill(config.brief.check, topicVars(id)))
 
   const render = () => [`# Brief: ${id} ${t.title}`, ...parts.map((p) => `## ${p.name[0].toUpperCase()}${p.name.slice(1)}${p.level === 'full' ? '' : ` (${p.level === 'short' ? 'shortened' : 'see the file'})`}\n${p[p.level]}`)].join('\n\n') + '\n'

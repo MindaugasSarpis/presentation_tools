@@ -39,7 +39,7 @@ test('brief of a written topic: its place, what it may assume, symbols, labels, 
   assert.match(t, /- Example, Circles <https:\/\/example\.org\/g2>/)
   assert.match(t, /circles\.md: Circles\n  6: The radius\n  10: The area\ntangents\.md: Tangents\n  6: A tangent\nproblems\.md \(not written yet\)/)
   assert.match(t, /### rules\.md\n### How a topic is written\n\n#### Labels/); assert.match(t, /# not a heading/) // headings move below the brief's, code stays
-  assert.match(t, /## How to check\ncourse check G2\n$/)
+  assert.match(t, /More detail, when a question needs it: course\.yml\n\n## How to check\ncourse check G2\n$/) // a file that is not there is not named
 })
 
 test('brief of a topic not written: its skeleton; of an unknown one: an error', () => {
