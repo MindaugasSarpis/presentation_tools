@@ -1,7 +1,7 @@
 {
   "unit": "lhcb-trigger",
   "version": "1.0.0",
-  "at": "2026-12-23T02:49:09.475Z",
+  "at": "2026-12-23T03:38:36.033Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -68,11 +68,11 @@
       "details": {
         "lines": [
           "lhcb-trigger/displaced.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "lhcb-trigger/hlt1.png: mean |Δluma| 1.13, 1.15 % of pixels off by > 24   ok",
+          "lhcb-trigger/hlt1.png: mean |Δluma| 0.66, 0.73 % of pixels off by > 24   ok",
           "lhcb-trigger/pile-up.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
           "lhcb-trigger/the-detector.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "lhcb-trigger/what-for.png: mean |Δluma| 0.08, 0.14 % of pixels off by > 24   ok",
-          "lhcb-trigger/what-is-written.png: mean |Δluma| 1.00, 1.11 % of pixels off by > 24   ok"
+          "lhcb-trigger/what-for.png: mean |Δluma| 0.09, 0.15 % of pixels off by > 24   ok",
+          "lhcb-trigger/what-is-written.png: mean |Δluma| 0.51, 0.67 % of pixels off by > 24   ok"
         ]
       }
     },
@@ -104,7 +104,7 @@
     ]
   },
   "git": {
-    "head": "089d5650fb79eed062b3193424932579002e14a5",
+    "head": "c1ba66ae0fbad1accb60e59f8c1330956cc0b0f8",
     "base": null
   },
   "render": true,
