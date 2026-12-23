@@ -1,0 +1,44 @@
+{
+  "id": "lhc-dipole",
+  "version": "1.0.0",
+  "when": "2026-12-23T04:10:30.491Z",
+  "gl": "d3d12",
+  "frames": {
+    "a-ring.png": {
+      "sha256": "5440633e21ffefcc35a53338bfd3e46c8e39243566ec75ae4825afa5d7272b72",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "opposite-fields.png": {
+      "sha256": "fca0324906c62919088f888d23eed826752e6bf64263ea748d2c643662232afd",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "protection.png": {
+      "sha256": "e1b12a614e9b0d039694cc581d3a8b332bbdacee1faff670774d775fd22815aa",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "the-cable.png": {
+      "sha256": "d3aa2893815755265721ca40a84302b1905e9c562da5b9d86d742c9d290a18ab",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "the-cut.png": {
+      "sha256": "0bd96279bd02b641e79b99fb59c5f3cb9aee22aa3cd55b9e36dcad86416fb716",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    },
+    "the-forces.png": {
+      "sha256": "a3fcbee72b9e904cdc1881a7bc2209fdc4b2163e5cd3a58c225448c078f969e6",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12",
+      "scienced": "da3c6b3"
+    }
+  }
+}
