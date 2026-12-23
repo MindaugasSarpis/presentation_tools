@@ -315,6 +315,9 @@ export function plateRelease(cfg, videos, env) {
 // videos.github is false or VITE_VIDEO_GITHUB=0 (a release that no longer answers). An explicit
 // stage.platesRelease URL stands alone; false: none. Same rule as the player's
 // (components/video-dust/sources.js), kept here so the stage has no import from the root addon.
+// the player's reading of a switch (components/video-dust/sources.js): false, 0, '0', 'false', 'no', 'off'
+const switchedOff = (v) => v === false || v === 0 || ['0', 'false', 'no', 'off'].includes(String(v ?? '').trim().toLowerCase());
+
 export function plateRemotes(cfg, videos, env) {
   const gh = plateRelease(cfg, videos, env);
   if (!gh) return [];
@@ -324,7 +327,7 @@ export function plateRemotes(cfg, videos, env) {
   const e = env && typeof env === 'object' ? env : {};
   const raw = v.cdn === false || v.cdn === '' ? '' : (typeof v.cdn === 'string' ? v.cdn : (e.VITE_VIDEO_CDN || ''));
   const cdn = String(raw).trim().replace(/\/+$/, '');
-  const github = v.github !== false && e.VITE_VIDEO_GITHUB !== '0' && e.VITE_VIDEO_GITHUB !== 'false';
+  const github = !switchedOff(v.github) && !switchedOff(e.VITE_VIDEO_GITHUB);
   return [/^https?:\/\//.test(cdn) ? `${cdn}/${m[1]}/${m[2]}` : '', github ? gh : ''].filter(Boolean);
 }
 
@@ -344,6 +347,32 @@ export const HANG_MS = 6000;
 export function plateHung({ url, watch, last, readyState, networkState, quietMs, hangMs = HANG_MS } = {}) {
   if (!watch || last || typeof url !== 'string' || !url.startsWith(`${String(watch).replace(/\/+$/, '')}/`)) return false;
   return readyState === 0 && networkState === 2 && quietMs >= hangMs;
+}
+
+// (second review 2) whether no remote URL comes after urls[i]: the rest are the deck's own copies, which a
+// deployed deck may not have. A CDN source with nothing remote after it is never skipped by the watchdog.
+export function noRemoteAfter(urls, i) {
+  return !(Array.isArray(urls) ? urls : []).slice(i + 1).some((u) => /^https?:\/\//.test(String(u)));
+}
+
+// (second review 1, 2) one tick of the plates' watchdog. `heard`: plate key → { url, el, at } (when that
+// element began on that URL, or last received data); `slots`: { key, url, last, el, readyState,
+// networkState } of the plates with a <video>. A plate gone from the slots is forgotten, a new element
+// or URL starts over, and a hidden page holds every clock (a browser defers media in a hidden page).
+// Returns the keys that hung.
+export function plateWatchStep(heard, slots, { now, watch, hidden = false, hangMs = HANG_MS } = {}) {
+  const keys = new Set(slots.map((s) => s.key));
+  for (const k of [...heard.keys()]) if (!keys.has(k)) heard.delete(k);
+  const hung = [];
+  for (const s of slots) {
+    const seen = heard.get(s.key);
+    if (hidden || !seen || seen.url !== s.url || seen.el !== s.el) { heard.set(s.key, { url: s.url, el: s.el, at: now }); continue; }
+    if (plateHung({ url: s.url, watch, last: s.last, readyState: s.readyState, networkState: s.networkState, quietMs: now - seen.at, hangMs })) {
+      heard.delete(s.key);
+      hung.push(s.key);
+    }
+  }
+  return hung;
 }
 
 // the player's rule: local copies first in dev, or in a build that keeps its videos

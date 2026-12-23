@@ -37,7 +37,7 @@ export function cdnBase(cfg, env) {
   return /^https?:\/\//.test(s) ? s : '';
 }
 
-const off = (v) => v === false || ['0', 'false', 'no', 'off'].includes(String(v ?? '').trim().toLowerCase());
+const off = (v) => v === false || v === 0 || ['0', 'false', 'no', 'off'].includes(String(v ?? '').trim().toLowerCase());
 
 // the deck's own release: on unless `videos.github: false` or VITE_VIDEO_GITHUB=0
 export function githubOn(cfg, env) {
@@ -84,4 +84,10 @@ export const HANG_MS = 6000;
 export function sourceHung({ url, cdn, last, readyState, networkState, quietMs, hangMs = HANG_MS } = {}) {
   if (last || !isCdnUrl(url, cdn)) return false;
   return readyState === 0 && networkState === 2 && quietMs >= hangMs;
+}
+
+// (second review 2) whether no remote URL comes after chain[i]: the rest are the deck's own copies, which a
+// deployed deck may not have. A CDN source with nothing remote after it is never skipped by the watchdog.
+export function noRemoteAfter(chain, i) {
+  return !(Array.isArray(chain) ? chain : []).slice(i + 1).some((u) => /^https?:\/\//.test(String(u)));
 }

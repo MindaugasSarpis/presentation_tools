@@ -128,11 +128,16 @@ In dev, and in a build with `VITE_VIDEOS_LOCAL_FIRST=1`, the local copy comes
 first. Without `VITE_VIDEO_CDN` the chain is what it was. The player walks the
 chain on a `NETWORK_NO_SOURCE` error, as before, and a watchdog moves on from a
 CDN source that hangs: no error, no metadata and nothing received for 6 s
-(`sourceHung`, `plateHung`; a host that accepts the connection and never
+(`sourceHung`, `plateWatchStep`; a host that accepts the connection and never
 answers, a venue proxy holding a new domain). Only the CDN is watched, so a
-slow release waits as it did before. `scripts/smoke-cdn.mjs` (CI) plays the
-example deck against a local stand-in CDN that works, answers 404, sends no
-CORS header, and hangs.
+slow release waits as it did before. The clock holds while the page is hidden
+(a browser defers media there), starts again for a new element or a revisited
+plate, and a CDN source with no remote source after it (the release switched
+off, no shared library) is never passed on: the deck's own copies after it may
+not exist in a deploy. A source passed on stays passed on for that player.
+`scripts/smoke-cdn.mjs` (CI) plays the example deck against a local stand-in
+CDN that works, answers 404, sends no CORS header, hangs, and sends slowly
+(kept).
 
 ### Offline from the laptop
 
@@ -189,7 +194,9 @@ Options:
 `rewrite-release-urls.mjs` follows A: without `--drop-github` it changes
 nothing and reports how many templates it found; it never changes a CDN-aware
 build (one that reads `VITE_VIDEO_GITHUB`); it writes all files or none, each
-changed file must still parse; it exits 0 when there is nothing to do. In the
+changed file must still parse; it exits 0 when there is nothing to do, 2 on an
+unknown option, a missing value or no such directory; `--repos` matches in any
+case. In the
 talks repo's `deploy.yml`, on that day, one step after the build, run on a
 cache hit too (a site restored from the cache is rewritten again, and with the
 variable unset it is left alone):
@@ -229,17 +236,23 @@ small change (§4).
 - Dry run unless `--yes`; `--only NAME…`; `--from-release` takes the bytes from
   the GitHub release (most local video folders are empty) and checks them
   against the release's sha256 digest before upload. A local file goes up only
-  when the release holds the same bytes under its name.
-- The bucket is checked first (read-only); an S3 error is one line and exit 2.
+  when the release's digest for its name matches it (no digest: refused, use
+  `--from-release`).
+- The bucket is checked first (read-only); an S3 error is one line and exit 2,
+  with the endpoint shown as where it came from, never its address.
 - sha256 per file; same name with other bytes is refused; an object of the
   same size without a sha256 and with a multipart ETag (another tool's upload)
   is "unknown" and left as it is; nothing is deleted.
 - `r2-check [--json] [--public]`: per manifest name, same / different /
-  unknown / missing on R2, and objects under the prefix the manifest does not
-  list. Exit 1 when anything is not "same" or nothing was compared, 2 when the
+  unknown / missing on R2, against the release's digest (what the fallback
+  serves; a local file that differs from it is flagged), and objects under the
+  prefix the manifest does not list. A release asset without a digest is
+  compared by the local file, or else is "unknown". Exit 1 when anything is
+  not "same", a local file differs, or nothing was compared; 2 when the
   release cannot be listed. `--public` asks `<cdn_base>/<key>` for one byte
   without and then with an Origin: 206, the content type, no
-  `Content-Encoding`, `Access-Control-Allow-Origin`.
+  `Content-Encoding`, and on the second an answer below 400 with
+  `Access-Control-Allow-Origin` `*` or that origin.
 - Tests: `tests/test_r2.py` against moto's local S3 server (a real HTTP
   endpoint) and a local stand-in for the public address. CI installs
   `.[r2,test]`.

@@ -77,6 +77,16 @@ class R2Error(Exception):
     """A setup problem (config, credentials, boto3): the command exits 2."""
 
 
+# the endpoint names the Cloudflare account: any message that would show it shows where it came from instead
+_HIDE: dict[str, str] = {}
+
+
+def _hidden(msg: str) -> str:
+    for text, instead in sorted(_HIDE.items(), key=lambda kv: -len(kv[0])):
+        msg = msg.replace(text, instead)
+    return msg
+
+
 def object_key(repo: str, tag: str, name: str) -> str:
     """`owner/repo`, release tag, file name -> `repo/tag/name` (see the module docstring)."""
     repo_name = repo.rstrip("/").rsplit("/", 1)[-1]
@@ -131,7 +141,15 @@ def settings(defaults: dict, project_root: Path | None = None) -> Settings:
     if missing:
         raise R2Error("R2 is not configured: put " + " and ".join(missing)
                       + f" in {DEFAULT_CREDENTIALS} (or the environment)")
-    return Settings(bucket=str(bucket), endpoint=str(endpoint), endpoint_from=endpoint_from)
+    endpoint = str(endpoint).strip().rstrip("/")
+    instead = f"the endpoint from {endpoint_from}"
+    _HIDE[endpoint] = instead
+    host = endpoint.split("://", 1)[-1].split("/", 1)[0]
+    if host:
+        _HIDE[host] = instead
+    if not endpoint.startswith(("https://", "http://")):
+        raise R2Error(f"R2_ENDPOINT ({instead}) is not an address: it reads https://<account id>.r2.cloudflarestorage.com")
+    return Settings(bucket=str(bucket), endpoint=endpoint, endpoint_from=endpoint_from)
 
 
 def _git_toplevel(root: Path) -> Path | None:
@@ -173,8 +191,11 @@ def _parse_env_file(path: Path) -> dict[str, str]:
 def owner_file(project_root: Path | None) -> tuple[str, dict[str, str]] | None:
     """(where, values) of the owner's KEY=VALUE file, None when there is none; R2Error when it is
     inside the project or others can read it. Never prints the values."""
-    path = Path(os.path.expanduser(os.environ.get("R2_CREDENTIALS_FILE") or DEFAULT_CREDENTIALS))
+    named = os.environ.get("R2_CREDENTIALS_FILE")
+    path = Path(os.path.expanduser(named or DEFAULT_CREDENTIALS))
     if not path.is_file():
+        if named:
+            raise R2Error(f"R2_CREDENTIALS_FILE names {_shown(path.absolute())}, which is not a file")
         return None
     path = path.resolve()
     roots = []
@@ -187,6 +208,10 @@ def owner_file(project_root: Path | None) -> tuple[str, dict[str, str]] | None:
         if _inside(path, root):
             raise R2Error(f"refusing the credentials file {path}: it is inside the project ({root}); "
                           f"keep it outside any repository, e.g. {DEFAULT_CREDENTIALS}")
+    own_top = _git_toplevel(path.parent)
+    if own_top is not None:
+        raise R2Error(f"refusing the credentials file {_shown(path)}: it is inside a git repository ({_shown(own_top)}); "
+                      f"keep it outside any repository, e.g. {DEFAULT_CREDENTIALS}")
     mode = path.stat().st_mode
     if mode & 0o077:
         raise R2Error(f"refusing the credentials file {_shown(path)}: mode {mode & 0o777:o} lets others read it; "
@@ -199,6 +224,9 @@ def credentials(project_root: Path | None) -> tuple[str, str, str]:
     key, secret = os.environ.get("R2_ACCESS_KEY_ID"), os.environ.get("R2_SECRET_ACCESS_KEY")
     if key and secret:
         return key, secret, "env"
+    if key or secret:
+        raise R2Error("only one of R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY is in the environment: set both, "
+                      f"or neither (then {DEFAULT_CREDENTIALS} is read)")
     found = owner_file(project_root)
     if found is None:
         raise R2Error("no R2 credentials: set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY, "
@@ -216,11 +244,14 @@ def client(endpoint: str, key: str, secret: str):
         from botocore.config import Config
     except ImportError:
         raise R2Error(f"the R2 commands need boto3: {INSTALL_HINT}") from None
-    return boto3.client(
-        "s3", endpoint_url=endpoint, aws_access_key_id=key, aws_secret_access_key=secret,
-        region_name="auto",
-        config=Config(retries={"max_attempts": RETRIES, "mode": "standard"}, connect_timeout=10, read_timeout=60),
-    )
+    try:
+        return boto3.client(
+            "s3", endpoint_url=endpoint, aws_access_key_id=key, aws_secret_access_key=secret,
+            region_name="auto",
+            config=Config(retries={"max_attempts": RETRIES, "mode": "standard"}, connect_timeout=10, read_timeout=60),
+        )
+    except ValueError as e:
+        raise R2Error(f"R2 endpoint refused by boto3: {e}") from None
 
 
 def connect(defaults: dict, project_root: Path | None):
@@ -342,9 +373,8 @@ def _local_against_release(name: str, sha: str, size: int, release: dict | None,
     if digest:
         return None if digest == sha else (f"the local file differs from the release's {name} (a new encode?): "
                                            f"publish it under a new name, e.g. {_next_name(name)}, or use --from-release")
-    if asset.get("size", -1) != size:
-        return f"the local file's size differs from the release's {name} (the release has no digest)"
-    return None
+    return (f"the release has no digest for {name}, so the local bytes cannot be checked against it: "
+            "use --from-release")
 
 
 def cmd_r2_publish(args: argparse.Namespace) -> int:
@@ -471,8 +501,8 @@ def cmd_r2_publish(args: argparse.Namespace) -> int:
 
 
 def _glob_literal(name: str) -> str:
-    """gh's --pattern is a glob: a name with * ? [ matches itself only once they are bracketed."""
-    return "".join(f"[{c}]" if c in "*?[" else c for c in name)
+    """gh's --pattern is a glob: a name with * ? [ \\ matches itself only once they are bracketed."""
+    return "".join(("[\\\\]" if c == "\\" else f"[{c}]") if c in "*?[\\" else c for c in name)
 
 
 def _next_name(name: str) -> str:
@@ -520,8 +550,14 @@ def probe_public(url: str, name: str, origin: str = PROBE_ORIGIN) -> list[str]:
         if enc and enc != "identity":
             problems.append(f"Content-Encoding {enc} (a range request needs the bytes as stored)")
     status2, hdr2 = _get(url, origin)
-    if status < 400 and status2 and status2 < 400 and "access-control-allow-origin" not in hdr2:
-        problems.append(f"no Access-Control-Allow-Origin for Origin {origin}, after a request without one")
+    if status2 == 0:
+        problems.append(f"no answer with Origin {origin} ({hdr2.get('error', '?')})")
+    elif status2 >= 400:
+        problems.append(f"HTTP {status2} with Origin {origin}")
+    elif hdr2.get("access-control-allow-origin", "").strip() not in ("*", origin):
+        got = hdr2.get("access-control-allow-origin")
+        problems.append(f"Access-Control-Allow-Origin {got!r} for Origin {origin}, after a request without one"
+                        if got else f"no Access-Control-Allow-Origin for Origin {origin}, after a request without one")
     return problems
 
 
@@ -554,23 +590,34 @@ def cmd_r2_check(args: argparse.Namespace) -> int:
             continue
         key = prefix + name
         h = head(s3, s.bucket, key)
-        if local.is_file():
+        digest = _release_digest(asset)
+        local_differs = False
+        if digest:   # the release is what the fallback serves: R2 must hold its bytes
+            size, sha, md5 = asset.get("size", -1), digest, None
+            against = "release"
+            if local.is_file():
+                lsha, lmd5 = file_digests(local)
+                local_differs = lsha != digest
+                if not local_differs:
+                    md5 = lmd5
+        elif local.is_file():
             size = local.stat().st_size
             sha, md5 = file_digests(local)
-            against = "local"
-        else:
-            size, sha, md5 = asset.get("size", -1), _release_digest(asset), None
-            against = "release"
+            against = "local (the release has no digest)" if asset else "local"
+        else:   # a release asset without a digest and no local file: the size alone proves nothing
+            size, sha, md5 = asset.get("size", -1), None, None
+            against = "release (no digest)"
         if h is None:
             state = "missing"
         elif sha:
             state = compare(h, sha, size, md5)
-        else:   # a release asset without a digest: the size is all we have
-            state = "same" if h.get("ContentLength") == size else "different"
-        row = {"name": name, "key": key, "state": state, "against": against}
+        else:
+            state = "unknown" if h.get("ContentLength") == size else "different"
+        row = {"name": name, "key": key, "state": state, "against": against, "local_differs": local_differs}
         label = {"same": "on R2, same sha256", "different": "on R2, DIFFERENT sha256",
                  "unknown": "on R2, sha256 unknown", "missing": "MISSING on R2"}[state]
-        print(f"  {label + ':':<26}{name}  (against the {against} file)")
+        print(f"  {label + ':':<26}{name}  (against the {against} file)"
+              + ("  LOCAL FILE DIFFERS from the release" if local_differs else ""))
         if public and state != "missing":
             row["public"] = probe_public(f"{public}/{key}", name)
             print(f"  {'public: ok' if not row['public'] else 'public: PROBLEM':<26}{name}"
@@ -585,8 +632,9 @@ def cmd_r2_check(args: argparse.Namespace) -> int:
     by = lambda st: [r["name"] for r in rows if r["state"] == st]  # noqa: E731
     missing, different, unknown = by("missing"), by("different"), by("unknown")
     bad_public = [r["name"] for r in rows if r.get("public")]
+    local_differ = [r["name"] for r in rows if r["local_differs"]]
     report.update({"bucket": s.bucket, "prefix": prefix, "files": rows, "missing": missing,
-                   "different": different, "unknown": unknown, "extra": extra,
+                   "different": different, "unknown": unknown, "extra": extra, "local_differs": local_differ,
                    **({"public": public, "public_problems": bad_public} if public else {})})
     same = len(by("same"))
     print(f"{same} same, {len(different)} different, {len(unknown)} unknown, {len(missing)} missing, "
@@ -594,7 +642,7 @@ def cmd_r2_check(args: argparse.Namespace) -> int:
     if not rows:
         print(f"nothing compared: no manifest file is on release {tag} or in {P.WEB_DIR}", file=sys.stderr)
         return 1
-    return 1 if missing or different or unknown or bad_public else 0
+    return 1 if missing or different or unknown or bad_public or local_differ else 0
 
 
 def add_parsers(sub, parents=()) -> None:
@@ -630,5 +678,5 @@ def _guarded(fn):
 
 
 def _fail(args: argparse.Namespace, msg: str) -> int:
-    print(f"error: {' '.join(str(msg).split())}", file=sys.stderr)
+    print(f"error: {_hidden(' '.join(str(msg).split()))}", file=sys.stderr)
     return 2

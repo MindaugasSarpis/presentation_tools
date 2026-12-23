@@ -210,6 +210,17 @@ local-first too; `slidev-videos venue` always builds with it. Each
 `<source>` failure advances the chain; when it is exhausted the slide shows
 `Video not available: <src>`.
 
+With a CDN (`VITE_VIDEO_CDN=https://…` at build time, or headmatter
+`videos.cdn`; `false` turns it off for one deck) each release is tried at
+`<cdn>/<repo name>/<tag>/<file>` first, with `crossorigin="anonymous"`, then
+on GitHub (docs/cloudflare/plan.md). `videos.github: false` /
+`VITE_VIDEO_GITHUB=0` drops the deck's own GitHub release,
+`videos.sharedGithub: false` / `VITE_VIDEO_SHARED_GITHUB=0` the shared
+library's. A CDN source that hangs (no error, no metadata and nothing
+received for 6 s, the page visible) is passed on to the next source; one with
+no remote source after it is never passed on. The stage's plates follow the
+same rules.
+
 **The venue bundle** (`slidev-videos venue`) opens by double-clicking its
 `index.html`, on a stock Windows or Mac, downloaded and unzipped, with
 nothing installed and no launcher for SmartScreen or Gatekeeper to refuse.

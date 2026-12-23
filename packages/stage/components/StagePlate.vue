@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, reactive, watch, watchEffect, nextTick, onMounted, onUnmounted } from 'vue'
 import { useNav } from '@slidev/client'
-import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow, fromEntry, indexSlots, indexStale, slideWorld, pagesMoved, plateHung } from '../stage/fallback.js'
+import { plateUrls, plateEntry, plateStep, plateHeld, clipCovers, plateSlots, plateFor, plateKey, plateWindow, clickEntry, loadPlateIndex, plateIndexNow, fromEntry, indexSlots, indexStale, slideWorld, pagesMoved, plateWatchStep, noRemoteAfter } from '../stage/fallback.js'
 
 // The recorded plate (stage/fallback.js): where the world cannot run and the
 // deck has its plates (slidev-stage-record --plate: NN-plate.mp4 beside the
@@ -208,22 +208,19 @@ function sync() {
 
 // (Cloudflare review 2) the watchdog: a plate from the CDN that hangs (no error, no metadata, nothing
 // received for HANG_MS) is passed on as an error would be (fallback.js plateHung)
-const heard = new Map()        // plate key → [its URL, when it last moved]
-const touch = (s) => heard.set(s.key, [srcOf(s), Date.now()])
+const heard = new Map()        // plate key → { url, el, at } (fallback.js plateWatchStep)
+const touch = (s) => { const h = heard.get(s.key); if (h) h.at = Date.now() }
 let watchTimer = 0
 function watchdog() {
   const now = Date.now()
+  const live = []
   for (const s of slots.value) {
     const el = els.get(s.key), url = srcOf(s)
     if (!el || !url) continue
-    const seen = heard.get(s.key)
-    if (!seen || seen[0] !== url) { heard.set(s.key, [url, now]); continue }
-    const last = (tries[s.key] || 0) >= urlsOf(s).length - 1
-    if (plateHung({ url, watch: props.cdn, last, readyState: el.readyState, networkState: el.networkState, quietMs: now - seen[1] })) {
-      heard.delete(s.key)
-      onError(s)
-    }
+    live.push({ key: s.key, url, el, last: noRemoteAfter(urlsOf(s), tries[s.key] || 0), readyState: el.readyState, networkState: el.networkState })
   }
+  const hung = plateWatchStep(heard, live, { now, watch: props.cdn, hidden: document.hidden })
+  for (const key of hung) { const s = slots.value.find((x) => x.key === key); if (s) onError(s) }
 }
 
 // a URL that errors: the next in the chain (the src changes, the element loads it); none left: given up
@@ -312,7 +309,7 @@ onUnmounted(() => {
     <video v-for="s in slots" :key="s.key" :ref="(el) => bind(s.key, el)" :data-slide="s.no" :data-click="s.k" :data-current="s.key === currentKey ? '' : null"
       :class="{ next: s.no === slide + 1, ahead: s.no === slide && currentK != null && s.k > currentK, away: from != null && s.key !== currentKey }"
       :src="srcOf(s)" muted playsinline preload="auto" disablepictureinpicture
-      @error="onError(s)" @progress="touch(s)" @loadedmetadata="sync" @canplay="sync" @playing="sync" @pause="sync" @waiting="sync" @seeked="sync" @emptied="sync" @ended="sync"></video>
+      @error="onError(s)" @progress="touch(s)" @loadstart="touch(s)" @loadedmetadata="sync" @canplay="sync" @playing="sync" @pause="sync" @waiting="sync" @seeked="sync" @emptied="sync" @ended="sync"></video>
   </div>
 </template>
 

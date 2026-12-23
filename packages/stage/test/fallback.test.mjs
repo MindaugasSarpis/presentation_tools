@@ -727,8 +727,53 @@ test('(Cloudflare review 2) a plate on the CDN that hangs moves on: only a CDN s
 
 test('(Cloudflare review 2) StagePlate runs the watchdog on its plates and passes on a hung one', async () => {
   const src = readFileSync(new URL('../components/StagePlate.vue', import.meta.url), 'utf8');
-  assert.match(src, /plateHung\(/);
+  assert.match(src, /plateWatchStep\(heard, live, \{ now, watch: props.cdn, hidden: document.hidden \}\)/);
+  assert.match(src, /noRemoteAfter\(urlsOf\(s\), tries\[s.key\] \|\| 0\)/);
   assert.match(src, /@progress="touch\(s\)"/);
+  assert.match(src, /if \(props.cdn\) watchTimer = setInterval\(watchdog, 1000\)/);
+  assert.match(src, /clearInterval\(watchTimer\)/);
   const stage = readFileSync(new URL('../components/Stage.vue', import.meta.url), 'utf8');
   assert.match(stage, /:cdn="PLATE_CDN"/);
+});
+
+test('(second review 1, 2) plateWatchStep: a revisited plate, a new element, a hidden page and the last remote are never taken as hung', async () => {
+  const { plateWatchStep, noRemoteAfter, HANG_MS } = await import('../stage/fallback.js');
+  const cdn = 'https://m.example.org/t/v';
+  const url = `${cdn}/05-plate.mp4`;
+  const elA = { readyState: 0, networkState: 2 }, elB = { readyState: 0, networkState: 2 };
+  const slot = (el, last = false) => ({ key: '5', url, last, el, readyState: el.readyState, networkState: el.networkState });
+  const heard = new Map();
+  const opts = (now, more = {}) => ({ now, watch: cdn, hidden: false, ...more });
+  assert.deepEqual(plateWatchStep(heard, [slot(elA)], opts(0)), []);
+  // the slide is left: its slot goes, and so does what was heard of it
+  assert.deepEqual(plateWatchStep(heard, [], opts(1000)), []);
+  assert.equal(heard.size, 0);
+  // back 40 s later with a new element: timed from now, not from the first visit
+  assert.deepEqual(plateWatchStep(heard, [slot(elB)], opts(41000)), []);
+  assert.deepEqual(plateWatchStep(heard, [slot(elB)], opts(41000 + HANG_MS - 1)), []);
+  assert.deepEqual(plateWatchStep(heard, [slot(elB)], opts(41000 + HANG_MS)), ['5']);
+  // the same key with another element (re-bound) starts over
+  heard.clear();
+  plateWatchStep(heard, [slot(elA)], opts(0));
+  assert.deepEqual(plateWatchStep(heard, [slot(elB)], opts(HANG_MS * 2)), []);
+  // a hidden page: no plate is hung, and the time starts again when it shows
+  heard.clear();
+  plateWatchStep(heard, [slot(elA)], opts(0));
+  assert.deepEqual(plateWatchStep(heard, [slot(elA)], opts(HANG_MS * 2, { hidden: true })), []);
+  assert.deepEqual(plateWatchStep(heard, [slot(elA)], opts(HANG_MS * 2 + 1000)), []);
+  // the last remote: nothing but the local copy after it
+  heard.clear();
+  plateWatchStep(heard, [slot(elA, true)], opts(0));
+  assert.deepEqual(plateWatchStep(heard, [slot(elA, true)], opts(HANG_MS * 3)), []);
+  assert.equal(noRemoteAfter([url, '/videos/05-plate.mp4'], 0), true);
+  assert.equal(noRemoteAfter([url, 'https://github.com/o/t/releases/download/v/05-plate.mp4', '/videos/05-plate.mp4'], 0), false);
+  assert.equal(noRemoteAfter(['./videos/05-plate.mp4', url], 1), true);
+});
+
+test('(second review 7) the plates read the GitHub switch as the player does', async () => {
+  const { plateRemotes } = await import('../stage/fallback.js');
+  const videos = { repo: 'o/talks', release: 'v' };
+  const env = { VITE_VIDEO_CDN: 'https://m.example.org' };
+  for (const off of ['0', 'false', 'FALSE', 'no', 'off']) assert.deepEqual(plateRemotes(undefined, videos, { ...env, VITE_VIDEO_GITHUB: off }), ['https://m.example.org/talks/v'], off);
+  for (const off of [false, 'false', 0, '0']) assert.deepEqual(plateRemotes(undefined, { ...videos, github: off }, env), ['https://m.example.org/talks/v'], String(off));
 });

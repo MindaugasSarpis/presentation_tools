@@ -81,3 +81,23 @@ test('(review 9) a rewrite that would not parse is refused and nothing is writte
   assert.equal(readFileSync(join(d, 'assets', 'good.js'), 'utf8'), good, 'all or nothing');
   assert.equal(readFileSync(join(d, 'assets', 'bad.js'), 'utf8'), bad);
 });
+
+import { spawnSync } from 'node:child_process';
+const CLI = new URL('../docs/cloudflare/rewrite-release-urls.mjs', import.meta.url).pathname;
+const cli = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: 'utf8' });
+
+test('(second review 8) the CLI refuses an unknown flag, --repos without a value and a missing directory (exit 2)', () => {
+  const d = site({ 'old.js': `export const i=${stage};` });
+  assert.equal(cli(d, '--cdn', CDN, '--drop-gitub').status, 2);
+  assert.equal(cli(d, '--cdn', CDN, '--drop-github', '--repos').status, 2);
+  assert.equal(cli(d, '--cdn', CDN, '--drop-github', '--repos', '--check').status, 2);
+  assert.equal(cli(join(d, 'nowhere'), '--cdn', CDN).status, 2);
+  assert.equal(readFileSync(join(d, 'assets', 'old.js'), 'utf8'), `export const i=${stage};`);
+  assert.equal(cli(d, '--cdn', CDN, '--drop-github', '--check').status, 0);
+});
+
+test('(second review 8) --repos matches the repository name in any case', () => {
+  const { out } = rewrite(stage, { cdn: CDN, repos: ['mindaugassarpis/CERN_OUTREACH_TALKS'] });
+  assert.equal(fn(out)('MindaugasSarpis/cern_outreach_talks', 't'), `${CDN}/cern_outreach_talks/t`);
+  assert.equal(fn(out)('o/slidev-videos', 'v'), 'https://github.com/o/slidev-videos/releases/download/v');
+});

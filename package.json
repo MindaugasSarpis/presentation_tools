@@ -15,7 +15,7 @@
     "smoke": "node scripts/smoke-example.mjs",
     "build:example:file": "VIDEOS_VENUE_FILE=1 slidev build example/slides.md --out dist-file --base ./",
     "smoke:file": "node scripts/smoke-file.mjs",
-    "build:example:cdn": "VITE_VIDEO_CDN=http://127.0.0.1:47811/media slidev build example/slides.md --out dist-cdn --base /",
+    "build:example:cdn": "VITE_VIDEO_CDN=http://127.0.0.1:${CDN_PORT:-47811}/media slidev build example/slides.md --out dist-cdn --base /",
     "smoke:cdn": "node scripts/smoke-cdn.mjs",
     "stage:test": "pnpm --filter slidev-addon-stage test",
     "stage:build": "pnpm --filter slidev-addon-stage build:example",

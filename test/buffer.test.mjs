@@ -58,7 +58,7 @@ test('VideoPlayer: a clip settles on its buffer, not its first frame, and flags 
   assert.equal(SUSPEND_HOLD_MS, 1000);
   assert.match(src, /@progress="onProgress"/);
   assert.match(src, /function onSuspend\(\) \{ clearTimeout\(suspendTimer\); suspended = false; suspendTimer = setTimeout\(\(\) => \{ suspended = true; checkBuffer\(\) \}, SUSPEND_HOLD_MS\) \}/);
-  assert.match(src, /function onProgress\(\) \{ (?:touchSource\(\); )?clearTimeout\(suspendTimer\); suspended = false; checkBuffer\(\) \}/);
+  assert.match(src, /function onProgress\(\) \{ touchSource\(\); clearTimeout\(suspendTimer\); suspended = false; checkBuffer\(\) \}/);
   assert.match(src, /@suspend="onSuspend"/);
   assert.match(src, /:preload="!attached && autoplay \? 'none' : gated \? 'metadata' : 'auto'"/, 'the gate itself unchanged');
 });

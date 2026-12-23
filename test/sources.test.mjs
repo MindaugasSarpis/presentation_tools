@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cdnUrl, cdnFromRelease, cdnBase, githubOn, clipChain, isCdnUrl, releaseUrl, sourceHung, HANG_MS } from '../components/video-dust/sources.js';
+import { cdnUrl, cdnFromRelease, cdnBase, githubOn, clipChain, isCdnUrl, releaseUrl, sourceHung, HANG_MS, noRemoteAfter } from '../components/video-dust/sources.js';
 
 const own = { repo: 'MindaugasSarpis/cern_outreach_talks', tag: 'videos-2026-11-18-tokyo' };
 const shared = { repo: 'MindaugasSarpis/slidev-videos', tag: 'videos-shared' };
@@ -70,4 +70,13 @@ test('(review 2) VideoPlayer runs the watchdog and passes a hung source on', asy
   const src = readFileSync(new URL('../components/VideoPlayer.vue', import.meta.url), 'utf8');
   assert.match(src, /sourceHung\(/);
   assert.match(src, /nextSource\(/);
+});
+
+test('(second review 2) the last remote is the one with no remote after it: a CDN before the local copy only is never skipped', () => {
+  const c = `${CDN}/r/t/a.mp4`;
+  assert.equal(noRemoteAfter([c, '/videos/a.mp4'], 0), true);
+  assert.equal(noRemoteAfter([c, `${releaseUrl(own.repo, own.tag)}/a.mp4`, '/videos/a.mp4'], 0), false);
+  assert.equal(noRemoteAfter(['./videos/a.mp4', c], 1), true);
+  for (const v of ['0', 'false', 'FALSE', 'no', 'off']) assert.equal(githubOn({}, { VITE_VIDEO_GITHUB: v }), false, v);
+  for (const v of [false, 'false', 0]) assert.equal(githubOn({ github: v }, {}), false, String(v));
 });

@@ -557,3 +557,91 @@ def test_check_public_without_a_cdn_base_is_exit_2(tmp_path, s3, capsys):
     root = make_talk(tmp_path / "talk")
     assert run(root, "r2-check", "--public") == 2
     assert "cdn_base" in capsys.readouterr().err
+
+
+# --- second review --------------------------------------------------------------------
+
+def test_errors_never_show_the_endpoint(tmp_path, s3, monkeypatch, capsys):
+    import socket
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()
+    monkeypatch.setenv("R2_ENDPOINT", f"http://127.0.0.1:{port}")
+    monkeypatch.setattr(r2, "RETRIES", 1)
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-check") == 2
+    err = capsys.readouterr().err
+    assert f"127.0.0.1:{port}" not in err and "the endpoint from env" in err
+
+
+def test_an_endpoint_without_a_scheme_is_one_line_and_not_echoed(tmp_path, s3, monkeypatch, capsys):
+    monkeypatch.setenv("R2_ENDPOINT", "abc123accountid.r2.cloudflarestorage.com")
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-check") == 2
+    err = capsys.readouterr().err
+    assert "Traceback" not in err and "abc123accountid" not in err and "https://" in err
+
+
+def test_a_release_without_digests_is_not_trusted_by_size(tmp_path, s3, monkeypatch, capsys):
+    root = make_talk(tmp_path / "talk", files={"a.mp4": b"aaaa"}, names=("a.mp4",))
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: {"a.mp4": {"size": 4, "digest": ""}})
+    assert run(root, "r2-publish", "--yes") == 1
+    assert "no digest" in capsys.readouterr().out and keys(s3) == []
+    # r2-check against a digest-less release: same size, other bytes is unknown, not same
+    root2 = make_talk(tmp_path / "talk2", files={})
+    s3.put_object(Bucket=BUCKET, Key="talks_repo/videos-t/a.mp4", Body=b"zzzz", Metadata={"sha256": "0" * 64})
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: {"a.mp4": {"size": 4, "digest": ""}})
+    capsys.readouterr()
+    assert run(root2, "r2-check", "--json") == 1
+    assert json.loads(capsys.readouterr().out)["unknown"] == ["a.mp4"]
+
+
+def test_check_compares_r2_with_the_release_and_flags_a_local_file_that_differs(tmp_path, s3, monkeypatch, capsys):
+    root = make_talk(tmp_path / "talk", files={"a.mp4": b"NEWW"}, names=("a.mp4",))
+    s3.put_object(Bucket=BUCKET, Key="talks_repo/videos-t/a.mp4", Body=b"NEWW",
+                  Metadata={"sha256": hashlib.sha256(b"NEWW").hexdigest()})
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: {
+        "a.mp4": {"size": 4, "digest": "sha256:" + hashlib.sha256(b"OLDD").hexdigest()}})
+    assert run(root, "r2-check", "--json") == 1
+    data = json.loads(capsys.readouterr().out)
+    row = data["files"][0]
+    assert row["state"] == "different" and row["against"] == "release" and row["local_differs"] is True
+
+
+@pytest.mark.parametrize("second", [(0, {"error": "timed out"}), (403, {}), (206, {"access-control-allow-origin": "https://other.example.org"})])
+def test_probe_public_needs_a_good_answer_with_the_origin(monkeypatch, second):
+    good = (206, {"content-type": "video/mp4", "content-range": "bytes 0-0/4"})
+    answers = iter([good, second])
+    monkeypatch.setattr(r2, "_get", lambda url, origin, timeout=15: next(answers))
+    assert r2.probe_public("https://m.example.org/r/t/a.mp4", "a.mp4") != []
+
+
+def test_glob_literal_escapes_a_backslash():
+    assert r2._glob_literal("a\\b*.mp4") == "a[\\\\]b[*].mp4"
+
+
+def test_a_named_credentials_file_that_is_missing_is_an_error(tmp_path, s3, monkeypatch, capsys):
+    _no_env_creds(monkeypatch)
+    monkeypatch.setenv("R2_CREDENTIALS_FILE", str(tmp_path / "nowhere" / "r2.env"))
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-check") == 2
+    assert "R2_CREDENTIALS_FILE" in capsys.readouterr().err
+
+
+def test_a_credentials_file_inside_any_git_work_tree_is_refused(tmp_path, s3, monkeypatch, capsys):
+    _no_env_creds(monkeypatch)
+    other = tmp_path / "other-repo"
+    other.mkdir()
+    subprocess.run(["git", "init", "-q", str(other)], check=True)
+    monkeypatch.setenv("R2_CREDENTIALS_FILE", str(_creds_file(other / "r2.env", 0o600)))
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-check") == 2
+    assert "repository" in capsys.readouterr().err
+
+
+def test_only_one_of_key_and_secret_in_the_environment_is_an_error(tmp_path, s3, monkeypatch, capsys):
+    monkeypatch.delenv("R2_SECRET_ACCESS_KEY")
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-check") == 2
+    assert "both" in capsys.readouterr().err

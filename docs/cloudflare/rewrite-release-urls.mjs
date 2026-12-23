@@ -19,9 +19,10 @@
 //     VITE_VIDEO_GITHUB=0) when it is built instead.
 //
 // All or nothing: every changed file must still parse (node --check) before any is written.
-// Idempotent: a rewritten file has no template left. --check: report only. Exit 0 unless a
-// rewrite would not parse (1) or the arguments are wrong (2).
-import { readdirSync, readFileSync, writeFileSync, statSync, mkdtempSync, rmSync } from 'node:fs';
+// Idempotent: a rewritten file has no template left. --check: report only. --repos matches in any
+// case. Exit 0 unless a rewrite would not parse (1) or the arguments are wrong (2: an unknown
+// option, a missing value, no such directory).
+import { readdirSync, readFileSync, writeFileSync, statSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -40,7 +41,8 @@ export function rewrite(src, { cdn, repos = [] }) {
     n += 1;
     const toCdn = `${q(cdn + '/')}+String(${r}).split("/").pop()+"/"+${t}`;
     const toGh = `"https://github.com/"+${r}+"/releases/download/"+${t}`;
-    const expr = repos.length ? `(${q(repos)}.includes(${r})?${toCdn}:${toGh})` : `(${toCdn})`;
+    const lower = repos.map((x) => String(x).toLowerCase());   // GitHub names are case-insensitive
+    const expr = repos.length ? `(${q(lower)}.includes(String(${r}).toLowerCase())?${toCdn}:${toGh})` : `(${toCdn})`;
     return '${' + expr + '}';
   });
   return { out, n };
@@ -107,17 +109,29 @@ export function rewriteDir(dir, { cdn, repos = [], dropGithub = false, check = f
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const USAGE = 'usage: rewrite-release-urls.mjs <dist dir> --cdn https://host[/path] [--drop-github] [--repos owner/repo,...] [--check]';
+  const fail = (why) => { console.error(`${why}\n${USAGE}`); process.exit(2); };
   const args = process.argv.slice(2);
-  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
-  const values = new Set(['--cdn', '--repos'].map((k) => args.indexOf(k) + 1).filter((i) => i > 0));
-  const dir = args.find((a, i) => !a.startsWith('--') && !values.has(i));
-  const cdn = String(opt('--cdn') || '').replace(/\/+$/, '');
-  const repos = (opt('--repos') || '').split(',').map((s) => s.trim()).filter(Boolean);
-  if (!dir || !/^https?:\/\/[^/]+/.test(cdn)) {
-    console.error('usage: rewrite-release-urls.mjs <dist dir> --cdn https://host[/path] [--drop-github] [--repos owner/repo,...] [--check]');
-    process.exit(2);
+  const opts = { cdn: '', repos: [], dropGithub: false, check: false };
+  let dir = '';
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--cdn' || a === '--repos') {
+      const v = args[i + 1];
+      if (!v || v.startsWith('--')) fail(`${a} needs a value`);
+      i += 1;
+      if (a === '--cdn') opts.cdn = v.replace(/\/+$/, '');
+      else opts.repos = v.split(',').map((x) => x.trim()).filter(Boolean);
+    } else if (a === '--drop-github') opts.dropGithub = true;
+    else if (a === '--check') opts.check = true;
+    else if (a.startsWith('--')) fail(`unknown option ${a}`);
+    else if (dir) fail(`one directory only (got ${dir} and ${a})`);
+    else dir = a;
   }
-  const r = rewriteDir(dir, { cdn, repos, dropGithub: args.includes('--drop-github'), check: args.includes('--check') });
+  if (!dir) fail('no directory');
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) fail(`not a directory: ${dir}`);
+  if (!/^https?:\/\/[^/]+/.test(opts.cdn)) fail('--cdn needs an http(s) address');
+  const r = rewriteDir(dir, opts);
   for (const l of r.lines) (r.exit ? console.error : console.log)(l);
   process.exit(r.exit);
 }
