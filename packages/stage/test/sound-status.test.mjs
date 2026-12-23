@@ -323,16 +323,20 @@ test('blocker 3 (rc.11 review): its quick tries spent, the line says to press in
   assert.equal(statusText({ ...r, data: true, press: true }, {}, now).state, 'stalled');
   const w = fakeWindow();
   const off = installSoundStatus({ win: w, isPresenter: () => false, mediaDevices: null });
-  const hint = () => w.document.body.kids.find((e) => e.className === 'stage-sound-hint');
-  reportMusic({ music: 'stalled', track: 'audio/a.ogg', stalledAt: 2, data: true, press: false });
-  assert.ok(!hint() || hint().style.display === 'none', 'no hint while the quick tries run');
-  reportMusic({ music: 'stalled', track: 'audio/a.ogg', stalledAt: 2, data: true, press: true });
-  assert.equal(hint().style.display, '');
-  assert.equal(hint().textContent, 'Click once to start the music again');
-  w.press('pointerdown');
-  assert.equal(hint().style.display, 'none', 'the press takes it away');
-  reportMusic({ music: 'playing', track: 'audio/a.ogg', level: 0.5 });
-  assert.equal(hint().style.display, 'none');
-  off();
-  reportMusic({ music: 'none', press: false });
+  // (a failed assert must not leave the status's 2 s timer holding the run open: the second review's T2)
+  try {
+    const hint = () => w.document.body.kids.find((e) => e.className === 'stage-sound-hint');
+    reportMusic({ music: 'stalled', track: 'audio/a.ogg', stalledAt: 2, data: true, press: false });
+    assert.ok(!hint() || hint().style.display === 'none', 'no hint while the quick tries run');
+    reportMusic({ music: 'stalled', track: 'audio/a.ogg', stalledAt: 2, data: true, press: true });
+    assert.equal(hint().style.display, '');
+    assert.equal(hint().textContent, 'Click once to start the music again');
+    w.press('pointerdown');
+    assert.equal(hint().style.display, 'none', 'the press takes it away');
+    reportMusic({ music: 'playing', track: 'audio/a.ogg', level: 0.5 });
+    assert.equal(hint().style.display, 'none');
+  } finally {
+    off();
+    reportMusic({ music: 'none', press: false });
+  }
 });

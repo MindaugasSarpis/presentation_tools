@@ -43,6 +43,7 @@ jobs:
       - run: pnpm smoke
   stage:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90   # a hung test fails the job instead of holding it for GitHub's 6 h
     env:
       STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
     steps:
@@ -115,6 +116,7 @@ jobs:
   webkit:
     # Safari's engine (a Mac opened in Safari by accident): the keys, the modes and the check, without WebGL
     runs-on: ubuntu-24.04
+    timeout-minutes: 90   # a hung test fails the job instead of holding it for GitHub's 6 h
     env:
       STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
     steps:

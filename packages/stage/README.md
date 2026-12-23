@@ -1480,17 +1480,22 @@ installed in every window by the addon's `setup/main.ts`:
   (`createMusic`'s watch): 1.5 s after the player has what it needs and still does not play (readyState 3 or more, or
   its fetch idle, with a second or more buffered past that second: WebKit on Linux stood so with 14 s buffered, CI
   22 Dec 2026), else 6 s after the clock stopped with no data coming (a stalled fetch; WebKit starts a stream only once
-  it has some 14 s, and a reload before then starts that wait again). Data still arriving is a slow line, not a stall,
-  and a track not heard yet since it began waits 12 s for data. Meanwhile the presenter's line reads
+  it has some 14 s, and a reload before then starts that wait again). Data still arriving (anywhere in the file: a
+  server without byte ranges refills it from the top) is a slow line, not a stall, and a track not heard yet since it
+  began waits 12 s for data; neither once 15 s is buffered past the clock (then 6 s from that look). Meanwhile the
+  presenter's line reads
   `Music stopped at 0:05 (venue_cue2.ogg): loading it again` (red, `data-state="stalled"`; `…, no data: …` when
-  nothing was buffered), and `Music: …` again once the clock has moved half a second.
-  - A reload that fails, or has no metadata in 10 s (the line down), keeps the track `stalled` and is tried again 3 s
-    later. Three quick tries while it stands; after them one every 12 s for as long as the track is wanted, and the
+  nothing was buffered), and `Music: …` again once the clock has moved half a second from where the reload's play took
+  up (a seek that could not reach the second is no stall).
+  - A reload that fails, or has nothing from it in 10 s (the line down; bytes arriving keep it, and each one given up
+    gives the next 10 s more), keeps the track `stalled` and is tried again 3 s after the failure. Three quick tries while it stands; after them one every 12 s for as long as the track is wanted, and the
     line says `…: still trying; click once in the audience window` while the audience's window shows
     `Click once to start the music again`: a press there tries at once. A reload whose play is refused says so and
     waits for that press.
   - A leave, a level change or a hold during a reload is kept (`music.live()`: playing, or being loaded again); a
-    `begin` forgets the stall. Nothing is watched under the recorder or in print.
+    `begin` forgets the stall, and a track begun over a stalled one lets the old go. The watch stops while nothing
+    should play; a gap of over 5 s between its looks (a laptop's sleep) counts as half a second. Nothing is watched
+    under the recorder or in print.
   - Venue scenarios `music-stall-reloads` (the file's response held mid-play; also in the WebKit job),
     `music-stall-ready-reloads` (the clock stands with its data there) and `music-outage-recovers` (the reloads
     refused for 25 s, presenter and audience windows; also in the WebKit job).
