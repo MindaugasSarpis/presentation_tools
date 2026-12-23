@@ -17,7 +17,8 @@ lectures stays there.
 - Vector graphics for every plot; bitmaps only for photographs and rendered scenes, at twice their size on the page.
 - One meaning for each colour: the accent for what is discussed, `warn` for a failure, `ok` for a check that
   passed, `dim` for labels, captions and reference lines. Series take `c1` to `c6` in order.
-- Colour is never the only difference between two series: label the lines, or change the marker or the dash.
+- Colour is never the only difference between two series: label the lines, or change the marker or the dash. In
+  greyscale `c1`, `c2` and `c3` are the same grey, and with blue-yellow colour blindness `c5` and `c6` are close.
 
 ## Numbers
 
