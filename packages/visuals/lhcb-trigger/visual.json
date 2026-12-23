@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "d7c71376e4e8ef5f516c4fef7e1b393c23e47eaddd26bf1f6820c68e1f117f3b",
+  "source": "7177496b618113cb33f1ca5fa20a2cdd01fbdbf5b7208780a20738ad396f5260",
   "title": "How LHCb chooses which collisions to keep: a Scienced explainer (15 steps), the trigger core's packets and planes, LHCb's outline with one crossing, the collision region at true scale and the data path, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The packets, the filter plane and the store follow the owner's World of Particles scene trigger.js (packages/visuals/trigger); the facts are from the pages in the manifest's sources (facts.md quotes them).",
   "credit": "None needed: an original model, its text from the sources listed",
@@ -31,8 +31,8 @@
   "build": {
     "outputs": {
       "lhcb-trigger-1.0.0.explainer.json": {
-        "sha256": "5b931e6282ba9d6bc4f158f3478dda8741caafe475a3a28481a4d1f9e3bd3a82",
-        "size": 29615
+        "sha256": "fd140579c2031bf69c98fc67c67c78659db708dca2163b4f44e1a4fb7b6531b3",
+        "size": 29697
       },
       "lhcb-trigger-1.0.0.glb": {
         "sha256": "73a5bfc40219615e63e226d5da15a224e6f835cebe17af9960778a62f7dbef18",
@@ -660,6 +660,10 @@
           "stream"
         ],
         "labels": [
+          {
+            "anchor": "f_hlt1",
+            "text": "HLT1"
+          },
           {
             "anchor": "f_buffer",
             "text": "Disk buffer"

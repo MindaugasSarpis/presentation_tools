@@ -246,6 +246,7 @@ presets:
       show: [flow, hlt1, stream1, buffer, stream2]
       play: [stream]
       labels:
+        - { anchor: f_hlt1, text: "HLT1" }
         - { anchor: f_buffer, text: "Disk buffer" }
         - { anchor: k1_ours, text: "The example's event" }
   alignment:
@@ -395,7 +396,7 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the beam pipe), compiled by Scienced, then world.mjs (the detector's outline, the beams, the collision region, the data path), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      lhcb-trigger-1.0.0.explainer.json: { sha256: "5b931e6282ba9d6bc4f158f3478dda8741caafe475a3a28481a4d1f9e3bd3a82", size: 29615 }
+      lhcb-trigger-1.0.0.explainer.json: { sha256: "fd140579c2031bf69c98fc67c67c78659db708dca2163b4f44e1a4fb7b6531b3", size: 29697 }
       lhcb-trigger-1.0.0.glb: { sha256: "73a5bfc40219615e63e226d5da15a224e6f835cebe17af9960778a62f7dbef18", size: 665868 }
       lhcb-trigger-1.0.0.stats.json: { sha256: "f75705c42f8d42e10d4db0a0848b56dc01278911462bc1a310ae1ae72947a9ee", size: 1716 }
   scienced:

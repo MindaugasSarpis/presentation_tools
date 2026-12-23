@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "d7c71376e4e8ef5f516c4fef7e1b393c23e47eaddd26bf1f6820c68e1f117f3b",
+  "source": "7177496b618113cb33f1ca5fa20a2cdd01fbdbf5b7208780a20738ad396f5260",
   "id": "lhcb-trigger",
   "version": "1.0.0",
   "title": "How LHCb chooses which collisions to keep: a Scienced explainer (15 steps), the trigger core's packets and planes, LHCb's outline with one crossing, the collision region at true scale and the data path, in one glb",
@@ -335,6 +335,7 @@
         "show": ["flow", "hlt1", "stream1", "buffer", "stream2"],
         "play": ["stream"],
         "labels": [
+          { "anchor": "f_hlt1", "text": "HLT1" },
           { "anchor": "f_buffer", "text": "Disk buffer" },
           { "anchor": "k1_ours", "text": "The example's event" }
         ]

@@ -339,6 +339,25 @@ test('lhcb-trigger: a kind-scienced unit from its spec (one draft part, one esca
   assert.ok(facts.includes(`μ+ ${fmt(d.mu_plus.ip_mm, 2)}, μ− ${fmt(d.mu_minus.ip_mm, 2)}, K+ ${fmt(d.k_plus.ip_mm, 2)} mm`), 'impact parameters')
   assert.ok(facts.includes(`μ+ ${fmt(d.mu_plus.pT_MeV / 1000, 1)}, μ− ${fmt(d.mu_minus.pT_MeV / 1000, 1)}, K+ ${fmt(d.k_plus.pT_MeV / 1000, 1)} GeV/c`), 'transverse momenta')
   assert.equal(ex.flight_mm, 9)
+  // the drawing: each impact-parameter bar (collision → label_ip_*) meets its track (vtx_d_*: at the decay point, +x
+  // turned to the track) at a right angle and ends on it; each pT arrow's tip (label_pt_*) lies in the plane across the
+  // beam (vtx +x) at the decay point, 2 mm per GeV/c for all three
+  const G = readGlb(b.glb).json, byName = Object.fromEntries(G.nodes.map((n) => [n.name, n]))
+  const pos = (n) => byName[n].translation, sub = (a, c) => a.map((x, i) => x - c[i]), dot = (a, c) => a.reduce((s, x, i) => s + x * c[i], 0)
+  const crs = (a, c) => [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]], len = (a) => Math.hypot(...a)
+  const rot = (q, v) => { const u = q.slice(0, 3), t = crs(u, v).map((x) => 2 * x); return v.map((x, i) => x + q[3] * t[i] + crs(u, t)[i]) }
+  for (const n of ['vtx_ip', 'vtx_pt', 'vtx_decay']) assert.ok(!byName[n].translation && !byName[n].rotation && !byName[n].scale, `${n} in vtx's frame`)
+  const DV = byName.vtx_d_mu_plus.translation
+  for (const dg of ex.daughters) {
+    const tr = byName[`vtx_d_${dg.name}`], dir = rot(tr.rotation, [1, 0, 0]), foot = pos(`label_ip_${dg.name}`)
+    assert.deepEqual(tr.translation, DV)
+    assert.ok(Math.abs(dot(foot, dir)) / len(foot) < 1e-5, `${dg.name}: the bar is at a right angle to the track`)
+    assert.ok(len(crs(sub(foot, DV), dir)) < 1e-5, `${dg.name}: the bar ends on the track`)
+    assert.ok(Math.abs(len(foot) - dg.ip_mm) < 5e-4, `${dg.name}: the bar is the impact parameter`)
+    const tip = sub(pos(`label_pt_${dg.name}`), DV)
+    assert.ok(Math.abs(tip[0]) < 1e-6, `${dg.name}: the arrow lies across the beam`)
+    assert.ok(Math.abs(len(tip) / (dg.pT_MeV / 1000) - 2) < 2e-3, `${dg.name}: 2 mm per GeV/c`)
+  }
   // nothing published yet; a scene label or a fact label reads the same in capitals (no lowercase Greek, no mm or MeV)
   assert.deepEqual(v.scienced.published, [])
   const yaml = readFileSync(join(dir, 'scene.yaml'), 'utf8')
