@@ -9,6 +9,8 @@
 - The spec is `scene.yaml`, built by the engine's Scienced target in its bare layout: one draft part (the beam pipe; Scienced's compiler needs one) and `world.mjs`, a `gltf-builder` part with the rest and the clips. Deterministic: two builds give the same bytes. scene.glb 665 868 B, 90 699 triangles, 2 832 to 27 180 a step.
 - A second reader who had not seen the text checked every figure against the sources; their findings are applied (design figures marked as design, the HLT2 event rate dropped, the alignment step says what is updated each fill, the vertex locator's 25 mm is a minimum, the candidate's masses said to be the model's).
 - Scene labels and fact labels read correctly in capitals, as the viewers write them: names instead of symbols ("Muon +", "Mass, muon pair"), units in the fact values or in words ("30 million a second", "9 millimetres"); the symbols stay in the titles, bodies and fact values.
+- Phone proxy (390×844, SwiftShader, vsync off, run alone, 23 Dec 2026): median 3.6–16.9 ms a frame by step (displaced fastest, the-detector slowest), p95 at most 20.3 ms.
+- The impact-parameter bars and the transverse-momentum arrows are measured in the built model by the test (test/scienced-bare.test.mjs): each bar meets its track at a right angle and ends on it, its length is the stats' impact parameter; the example's arrows lie across the beam at 2 mm per GeV/c.
 
 ### Open
 
