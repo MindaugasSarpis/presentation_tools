@@ -644,7 +644,7 @@ const SCAN = g.node({ name: 'scan', t: [4, 1.0, -3], s: 0.01 });
   }
   // The camera looks from the far side (−z), so the block is on its left and the magnets on its right: a label hangs
   // to the right of its anchor, and the long ones are the tumour's. Each anchor is its chip's top left corner.
-  empty('label_scan_magnets', SCAN, [-2.9, 5.8, 0]);
+  empty('label_scan_magnets', SCAN, [-1.8, 5.8, 0]);
   empty('label_scan_tumour', SCAN, [TC[0] - 1.6, -TR - 0.8, 0]);
   // the beam before the magnets: a straight pencil
   const P0 = [MAG[1], 0, 0];
@@ -684,7 +684,7 @@ const SCAN = g.node({ name: 'scan', t: [4, 1.0, -3], s: 0.01 });
     });
     const lead = rgba(PALE, 0.45), line = (a, b) => { const d = v3.sub(b, a), l = v3.len(d), t = new Geo(); t.box([l / 2, 0, 0], [l, 0.07, 0.07], lead); t.rotate(quat.fromX(v3.norm(d))); t.translate(a); all.merge(t); };
     // leads to the labels that stand away from their things: the middle layer's (over the block), the magnets', the beam's
-    line([layers[2], radii[2], 0], [layers[2], 8.5, 0]); line([-2.7, 4.95, 0], [-9.6, 3.15, 0]); line([-3.25, -4.0, 0], [-3.25, -0.3, 0]);
+    line([layers[2], radii[2], 0], [layers[2], 8.5, 0]); line([-1.6, 4.95, 0], [-9.6, 3.15, 0]); line([-3.25, -4.0, 0], [-3.25, -0.3, 0]);
     g.node({ name: 'scan_layers', parent: SCAN, mesh: mesh('scan_layers', all, M.glow), extras: NOSHADOW });
   }
   // the beam from the second magnet to the spot: a node at P0 turned toward the spot and as long as the way to it
