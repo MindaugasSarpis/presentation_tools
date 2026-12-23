@@ -18,6 +18,7 @@ check:
       inputs: ['{dir}/*.md']
     - name: pages
       about: the pages of topic.yml
+      written: true
       run: node steps/pages.mjs {id}
       inputs: ['{dir}/topic.yml']
     - name: slides

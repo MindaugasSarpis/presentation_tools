@@ -154,6 +154,7 @@ check:
       about: the build, then symbols and dependencies   # said in the line printed when all is in order
       run: node scripts/build.mjs {id}
       heavy: true
+      written: true                  # only for a topic whose folder is here
       inputs: ['{dir}/**/*', map/topics.yaml]
     - name: pdf
       optional: true                 # runs only with --with pdf

@@ -87,6 +87,8 @@ test('check: quiet when in order; a planted fault named by file and line; only w
   assert.deepEqual(check(c, 'G2', { all: true }).ran, ['words, 2 files', 'pages: the pages of topic.yml'])
   assert.deepEqual(check(c, 'G2', { only: ['words'] }).ran, [])
   assert.deepEqual(check(c, 'G2', { with: ['slides'] }).ran, ['pages: the pages of topic.yml', 'slides'])
+  // a topic without its folder: the steps that need it do not run
+  assert.deepEqual(check(c, 'G3').skipped, ['words', 'pages (G3 has no folder here)'])
 })
 
 test('check on the command line: exit 1 and one line per fault, a summary line, the log', () => {
