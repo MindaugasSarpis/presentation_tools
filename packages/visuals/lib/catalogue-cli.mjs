@@ -3,10 +3,11 @@
 import { collect, search, oneLine, detail } from './catalogue.mjs';
 import { build, counts } from './catalogue-build.mjs';
 
-export function main(args, say, fail) {
+export function main(args, say, fail, { root } = {}) {
   const [sub = 'list', ...rest] = args;
   const words = rest.filter((a) => !a.startsWith('--'));
   if (sub === 'build') {
+    if (root) return fail(`catalogue build writes the package's catalogue/: run it without --root (list, search and show read ${root})`, 2);
     const i = rest.indexOf('--fetch');
     const fetch = rest.includes('--no-fetch') ? 'none' : i >= 0 ? rest[i + 1] : 'curated';
     if (!['none', 'curated', 'all'].includes(fetch)) return fail('--fetch is curated or all');
@@ -18,7 +19,7 @@ export function main(args, say, fail) {
     for (const p of r.problems) say(`problem: ${p}`);
     return r.problems.length ? 1 : 0;
   }
-  const { entries } = collect();
+  const { entries } = collect(root ? { root, talks: false } : {});
   if (sub === 'list') {
     const type = words[0];
     for (const e of entries) if (!type || e.type === type || e.kind === type) say(oneLine(e));

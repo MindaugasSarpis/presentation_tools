@@ -80,7 +80,24 @@
 //   visuals publish ID                print the commands that upload this version's data to its
 //                                     release (it never runs them: a release is the owner's call)
 //
-// Placeholders in a bake's cmd and env: {dir} the visual's folder, {in:NAME} an input's path,
+// Units outside the package: --root DIR (or $SLIDEV_VISUALS_ROOT) is the folder whose sub-folders are the units
+// (each with its visual.json or scene.yaml), as the package's own are; the verbs then see that folder's units only,
+// write shots under DIR/.visuals/ and keep the package for the code. Scienced explainers and spec units work there;
+// the stage builders and the shots of a talk stay in the package (their preview deck has to be in it).
+//
+//   visuals explainer new ID          a Scienced explainer from the template (lib/scienced/template/): scene.yaml,
+//                                     world.mjs on lib/scienced/kit.mjs, facts.md, CHANGELOG.md and a test
+//   visuals explainer pin ID          build it and write the build's sha256 and size into scene.yaml (visual.build.outputs),
+//                                     then compile; refuses a name already pinned to other bytes (bump the version)
+//   visuals explainer gate ID [--no-render] [--long]
+//                                     every check of one explainer, one line a fault (lib/scienced/gate-short.mjs):
+//                                     manifest, files, the build twice = its pins, size, Scienced's checks, the spec gate
+//                                     (golden unless --no-render), the unit's test (unless --no-test)
+//   visuals explainer publish ID --visibility private|public [--share FILE] [--build DIR] [--send]
+//                                     a dry run unless --send: what would go to Scienced's upload API
+//                                     (lib/scienced/publish.mjs; the token from ~/.config/scienced/token)
+//
+// Placeholders in a bake's cmd and env: {visuals} this package's folder, {dir} the visual's folder, {in:NAME} an input's path,
 // {indir} the folder holding every input by its plain name, {out:NAME} an output's path, and the
 // tools {python} {blender} {freecadcmd} ($SLIDEV_VISUALS_PYTHON, _BLENDER, _FREECAD override them).
 // Scene cores (`kind: "core"`, lib/core/) have no builder, data or bake: shot, golden, diff, check, list and
@@ -90,10 +107,11 @@
 // slot) once for the whole run; under a parent that already holds it they take nothing.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readdirSync, rmSync, statSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve, dirname, basename } from 'node:path';
-import { loadVisuals, problems, ROOT, isStage, kindOf } from '../lib/manifest.mjs';
+import { loadVisuals, problems, ROOT, isStage, kindOf, unitsRoot } from '../lib/manifest.mjs';
 import { cacheDir, cachedName, sha, store } from '../lib/data.mjs';
 import { decodePng, lumaDiff, pixelDelta } from '../lib/png.mjs';
 import { poseOf } from '../lib/pose.mjs';
@@ -103,6 +121,18 @@ import { labelsOf, labelBoxes, hasLabels } from '../lib/engine/labels.js';
 import { lintUnitShaders, describe as describePow } from '../lib/shader-lint.mjs';
 
 const LOCK = '/tmp/slidev-stage-shots.lock';
+// --root is taken out of the arguments here and handed to every child (the gate's shots run `visuals` again)
+{
+  const i = process.argv.findIndex((a) => a === '--root' || a.startsWith('--root='));
+  if (i >= 0) {
+    const val = process.argv[i].includes('=') ? process.argv[i].slice(7) : process.argv[i + 1];
+    if (!val || val.startsWith('--')) { process.stderr.write('visuals: --root takes a folder\n'); process.exit(2); }
+    process.env.SLIDEV_VISUALS_ROOT = resolve(val);
+    process.argv.splice(i, process.argv[i].includes('=') ? 1 : 2);
+  }
+}
+export const UNITS = unitsRoot();
+const OUTSIDE = UNITS !== ROOT;
 const ENV_BIN = join(homedir(), 'micromamba', 'envs', 'outreach_talks', 'bin');
 export const TOOLS = {
   python: process.env.SLIDEV_VISUALS_PYTHON || (existsSync(join(ENV_BIN, 'python')) ? join(ENV_BIN, 'python') : 'python3'),
@@ -110,7 +140,7 @@ export const TOOLS = {
   freecadcmd: process.env.SLIDEV_VISUALS_FREECAD || join(homedir(), 'micromamba', 'envs', 'visuals-freecad', 'bin', 'freecadcmd'),
 };
 export const inputsDir = (env = process.env) => env.SLIDEV_VISUALS_INPUTS || join(env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'slidev-visuals', 'inputs');
-const PREVIEW = join(ROOT, 'preview');
+const PREVIEW = OUTSIDE ? join(UNITS, '.visuals', 'preview') : join(ROOT, 'preview');
 // The stage tools' GPU settings (SLIDEV_STAGE_GL, _MESA_D3D12, _CHROMIUM_ENV) from the talks' settings file,
 // where bootstrap.sh --mesa-d3d12 writes them, unless the environment already sets them.
 const SETTINGS = join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'outreach_talks', 'env');
@@ -122,7 +152,7 @@ const SPACING = 200;   // world units between the preview's stations
 
 // Arguments: `--name value` or `--name=value`; the flags below take no value; a bare `--` (pnpm
 // forwards one to scripts) is dropped.
-const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus', '--all', '--no-render', '--reviewed', '--calibrate', '--audio-only', '--no-compare', '--keep', '--fetch', '--shaders']);
+const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus', '--all', '--no-render', '--reviewed', '--calibrate', '--audio-only', '--no-compare', '--keep', '--fetch', '--shaders', '--send', '--again', '--no-test', '--long']);
 const argv = [];
 for (const a of process.argv.slice(2)) {
   if (a === '--') continue;
@@ -170,11 +200,11 @@ function underLock() {
   process.exit(r.status ?? 1);
 }
 
-const visuals = loadVisuals();                          // the stage visuals (builders)
-const cores = loadVisuals(ROOT, { kind: 'core' });      // the scene cores
-const sciUnits = loadVisuals(ROOT, { kind: 'scienced' }); // the Scienced explainers
+const visuals = loadVisuals(UNITS);                     // the stage visuals (builders)
+const cores = loadVisuals(UNITS, { kind: 'core' });     // the scene cores
+const sciUnits = loadVisuals(UNITS, { kind: 'scienced' }); // the Scienced explainers
 const everything = [...visuals, ...cores, ...sciUnits].sort((a, b) => a.id.localeCompare(b.id));
-const byId = (id) => everything.find((v) => v.id === id) || fail(`no visual '${id}' (${everything.map((v) => v.id).join(', ')})`, 2);
+const byId = (id) => everything.find((v) => v.id === id) || fail(`no visual '${id}' in ${UNITS} (${everything.map((v) => v.id).join(', ') || 'none'})`, 2);
 const isCore = (v) => v.kind === 'core';
 // a verb for the units that are baked (stage visuals and Scienced explainers), not for a scene core
 const notCore = (v, verb) => { if (isCore(v)) fail(`${v.id} is a scene core: \`visuals ${verb}\` is for the units that are baked (a core has no bake)`, 2); return v; };
@@ -241,7 +271,7 @@ export function bakeOnce(v, { quiet = false } = {}) {
   }
   if (missing.length) throw new Error(`inputs missing for ${v.id}: ${missing.join('; ')}`);
   const sub = (s) => String(s)
-    .replace(/\{dir\}/g, v.dir).replace(/\{indir\}/g, indir).replace(/\{outdir\}/g, outdir)
+    .replace(/\{visuals\}/g, ROOT).replace(/\{dir\}/g, v.dir).replace(/\{indir\}/g, indir).replace(/\{outdir\}/g, outdir)
     .replace(/\{in:([^}]+)\}/g, (_, n) => join(indir, n)).replace(/\{out:([^}]+)\}/g, (_, n) => join(outdir, n))
     .replace(/\{(python|blender|freecadcmd)\}/g, (_, t) => TOOLS[t]);
   const cmd = v.bake.cmd.map(sub);
@@ -397,6 +427,7 @@ function shootScienced(v, { gl, outDir }) {
 }
 
 function shoot(list, { gl, out, dev }) {
+  if (OUTSIDE) throw new Stop(`${list.map((v) => v.id).join(', ')}: a stage visual is shot in the package's preview deck, not under --root ${UNITS}`);
   const deckDir = mkdtempSync(join(ROOT, '.shot-'));   // this run's own deck: the committed preview/ is never touched
   const stageBin = join(ROOT, 'node_modules', 'slidev-addon-stage', 'bin', 'shots.mjs');
   const env = { ...process.env, PATH: `${ENV_BIN}:${process.env.PATH}` };
@@ -594,7 +625,9 @@ async function checkCore(v, gl) {
 
 // ---- main ---------------------------------------------------------------------------------------
 
-const MAIN = !!process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+// run as a program (also through a symlink: node_modules/.bin/visuals, a linked package), not imported by a test
+const realOr = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
+const MAIN = !!process.argv[1] && realOr(process.argv[1]) === realOr(fileURLToPath(import.meta.url));
 if (MAIN) {
   if (!verb || verb === '--help' || verb === 'help') { say(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1).filter((l, i, a) => a.slice(0, i + 1).every((x) => x.startsWith('//'))).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(verb ? 0 : 2); }
   if (verb === 'list') {
@@ -607,8 +640,11 @@ if (MAIN) {
       const g = existsSync(join(v.dir, 'golden', 'golden.json')) ? JSON.parse(readFileSync(join(v.dir, 'golden', 'golden.json'), 'utf8')) : null;
       say(`${v.id}@${v.version}  core: ${v.module} (${v.entry}), slidev-addon-visuals/${v.id}\n  presets: ${Object.entries(v.presets).map(([k, p]) => `${k} ${p.t} s`).join(', ')}\n  golden: ${g ? `${Object.keys(g.frames).length} frames at ${g.version}` : 'none'}`);
     }
+  } else if (verb === 'explainer') {
+    const { explainerVerb } = await import('../lib/scienced/explainer-cli.mjs');
+    process.exitCode = await explainerVerb(positional()[0], { UNITS, ROOT, byId, bakeOnce, say, fail, flag, opt, positional, underLock, sciUnits });
   } else if (verb === 'catalogue') {
-    process.exitCode = (await import('../lib/catalogue-cli.mjs')).main(argv.slice(1), say, fail);
+    process.exitCode = (await import('../lib/catalogue-cli.mjs')).main(argv.slice(1), say, fail, OUTSIDE ? { root: UNITS } : {});
   } else if (verb === 'validate') {
     let n = 0;
     for (const v of everything) { const p = problems(v); n += p.length; say(`${v.id}@${v.version}${isCore(v) ? ' (core)' : kindOf(v) === 'scienced' ? ' (scienced)' : ''}: ${p.length ? p.join('; ') : 'ok'}`); }
@@ -721,7 +757,7 @@ if (MAIN) {
     const [id] = positional(); if (!id) fail('visuals gate ID [--no-render] [--reviewed --by ROLE --why TEXT] [--calibrate]', 2);
     const reviewed = flag('--reviewed') ? { by: opt('--by', ''), why: opt('--why', '') } : null;
     if (reviewed && !(reviewed.by.trim() && reviewed.why.trim())) fail('--reviewed records who reviewed and why: visuals gate ID --reviewed --by <role> --why <text>', 2);
-    const dir = join(ROOT, id);
+    const dir = join(UNITS, id);
     if (!/^[a-z][a-z0-9-]*$/.test(id) || !existsSync(join(dir, 'scene.yaml'))) fail(`no spec unit '${id}' (no ${id}/scene.yaml): the gate is for spec units`, 2);
     if (!flag('--no-render')) underLock();   // the probe's and the golden's shots, in one hold of the render slot
     const { gateUnit, printGate } = await import('../lib/engine/checks/gate.mjs');
@@ -731,6 +767,7 @@ if (MAIN) {
     process.exit(g.verdict === 'pass' ? 0 : 1);
   } else if (verb === 'new') {
     const [id] = positional(); if (!id || !/^[a-z][a-z0-9-]*$/.test(id)) fail('visuals new ID (kebab-case)', 2);
+    if (OUTSIDE) fail(`visuals new scaffolds a stage visual in the package; a Scienced explainer under --root: visuals explainer new ${id}`, 2);
     const dir = join(ROOT, id);
     if (existsSync(dir)) fail(`${dir} exists`);
     for (const d of ['bake', 'input', 'golden']) mkdirSync(join(dir, d), { recursive: true });
@@ -764,7 +801,7 @@ if (MAIN) {
     if (!['points', 'instanced'].includes(route)) fail('--route points|instanced', 2);
     let res;
     try {
-      res = await exportScienced(v, { data, route, theme, out: opt('--out', join(ROOT, 'export', 'scienced', route + (theme === 'light' ? '-light' : ''))), slug: opt('--slug'),
+      res = await exportScienced(v, { data, route, theme, out: opt('--out', join(OUTSIDE ? join(UNITS, '.visuals') : ROOT, 'export', 'scienced', route + (theme === 'light' ? '-light' : ''))), slug: opt('--slug'),
         presets, maxGrains, mobileGrains, focus: !flag('--no-focus'),
         ffmpeg: existsSync(join(ENV_BIN, 'ffmpeg')) ? join(ENV_BIN, 'ffmpeg') : 'ffmpeg' });
     } catch (e) { fail(e.message); }
@@ -807,8 +844,8 @@ if (MAIN) {
     // (lib/shot/shots.mjs): their plan and the warp's plot
     const { compileScene, writeCompiled, checkCompiled, isSpecUnit, CompileError, fetchFiles } = await import('../lib/engine/compile.mjs');
     const shots = await import('../lib/shot/shots.mjs');
-    const units = readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.isDirectory() && isSpecUnit(join(ROOT, d.name))).map((d) => d.name).sort();
-    const shotIds = shots.shotIds(ROOT);
+    const units = readdirSync(UNITS, { withFileTypes: true }).filter((d) => d.isDirectory() && isSpecUnit(join(UNITS, d.name))).map((d) => d.name).sort();
+    const shotIds = OUTSIDE ? [] : shots.shotIds(ROOT);
     const ids = flag('--all') ? [...units, ...shotIds] : positional();
     if (!ids.length) fail('visuals compile ID… | --all [--check]', 2);
     for (const id of ids) if (!units.includes(id) && !shotIds.includes(id)) fail(`${id} has no scene.yaml or shots/${id}/shot.yaml (the spec units: ${units.join(', ') || 'none'}; the shots: ${shotIds.join(', ') || 'none'})`, 2);
@@ -827,7 +864,7 @@ if (MAIN) {
         } catch (e) { if (!/ShotError/.test(e.constructor.name)) throw e; bad++; say(e.message); }
         continue;
       }
-      const dir = join(ROOT, id);
+      const dir = join(UNITS, id);
       try {
         await fetchFiles(dir);   // a data file (globe's .bin) into the cache, from its release if need be
         const { ok, files, res } = flag('--check') ? checkCompiled(dir) : { res: compileScene(dir) };
