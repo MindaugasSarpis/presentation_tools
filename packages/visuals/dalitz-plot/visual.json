@@ -3,7 +3,7 @@
   "version": "1.1.1",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "250441897fa89d4109e2e3b9701d91d414bcbf856e8c144b3c0bcf6aa36996fa",
+  "source": "4d8e17e6eb2b428f56f1d9621eca5619b25fe0112a4ba47742299abbf8e67673",
   "title": "The Dalitz plot: a Scienced explainer (14 steps), from a decay into three particles to the plot's edge, flat phase space, bands, spin patterns and interference, computed from the PDG 2026 masses, and LHCb's published plots of Λb0 → J/ψ p K−, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The two LHCb figures in figures/ are from the arXiv versions of PRL 115 (2015) 072001 and PRL 122 (2019) 222001, © CERN on behalf of the LHCb collaboration, CC BY 4.0; credited in their steps and in the sources.",
   "credit": "LHCb collaboration, Phys. Rev. Lett. 115 (2015) 072001, Fig. 5, and 122 (2019) 222001, Fig. 2 (CC BY 4.0)",
@@ -32,8 +32,8 @@
   "build": {
     "outputs": {
       "dalitz-plot-1.1.1.explainer.json": {
-        "sha256": "bfe4e7a74833d26169e726653a096d4638516e28a31d19fb212d1d5cd9821461",
-        "size": 25535
+        "sha256": "3f9a11d954720e22623296e405651381cc5a6e058dc7a32b124be4669031a6a0",
+        "size": 25542
       },
       "dalitz-plot-1.1.1.glb": {
         "sha256": "1f78f816f95c968925b692bc6bb024f4a0a0312ded0f0805e527b9a6c5cbec76",
@@ -817,7 +817,7 @@
       },
       "text": {
         "title": "LHCb, 2015: a band in J/ψ p",
-        "body": "This is a published plot: about 26,000 candidate decays Λb0 → J/ψ p K− recorded by LHCb. A vertical band near 2.3 GeV² is the Λ(1520), which decays into K− p. LHCb also saw a horizontal band near 19.5 GeV² in the J/ψ p mass squared.\n\nAn amplitude analysis needed two new states decaying into J/ψ p, which LHCb called charmonium-pentaquark states: one at 4380 MeV/c², 205 MeV wide, too broad to show as a band, and one at 4449.8 MeV/c², 39 MeV wide, close to the band. The preferred spins were 3/2 and 5/2, with opposite parity. Figure: LHCb, Phys. Rev. Lett. 115 (2015) 072001, CC BY 4.0.",
+        "body": "LHCb published this plot of about 26,000 candidate decays Λb0 → J/ψ p K−. A vertical band near 2.3 GeV² is the Λ(1520), which decays into K− p. LHCb also saw a horizontal band, which it put near 19.5 GeV², in J/ψ p mass squared.\n\nAn amplitude analysis needed two new J/ψ p states, which LHCb called charmonium-pentaquark states: one at 4380 MeV/c², 205 MeV wide, too broad to show as a band, and a narrow one at 4449.8 MeV/c² (19.8 GeV²), 39 MeV wide, which makes the band. The preferred spins were 3/2 and 5/2, with opposite parity. Figure: LHCb, Phys. Rev. Lett. 115 (2015) 072001, CC BY 4.0.",
         "facts": [
           {
             "label": "Candidates",

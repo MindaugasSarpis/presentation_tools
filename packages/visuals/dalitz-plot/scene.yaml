@@ -295,9 +295,9 @@ presets:
       title: "LHCb, 2015: a band in J/ψ p"
       # facts.md: 12.1–12.6
       body: |-
-        This is a published plot: about 26,000 candidate decays Λb0 → J/ψ p K− recorded by LHCb. A vertical band near 2.3 GeV² is the Λ(1520), which decays into K− p. LHCb also saw a horizontal band near 19.5 GeV² in the J/ψ p mass squared.
+        LHCb published this plot of about 26,000 candidate decays Λb0 → J/ψ p K−. A vertical band near 2.3 GeV² is the Λ(1520), which decays into K− p. LHCb also saw a horizontal band, which it put near 19.5 GeV², in J/ψ p mass squared.
 
-        An amplitude analysis needed two new states decaying into J/ψ p, which LHCb called charmonium-pentaquark states: one at 4380 MeV/c², 205 MeV wide, too broad to show as a band, and one at 4449.8 MeV/c², 39 MeV wide, close to the band. The preferred spins were 3/2 and 5/2, with opposite parity. Figure: LHCb, Phys. Rev. Lett. 115 (2015) 072001, CC BY 4.0.
+        An amplitude analysis needed two new J/ψ p states, which LHCb called charmonium-pentaquark states: one at 4380 MeV/c², 205 MeV wide, too broad to show as a band, and a narrow one at 4449.8 MeV/c² (19.8 GeV²), 39 MeV wide, which makes the band. The preferred spins were 3/2 and 5/2, with opposite parity. Figure: LHCb, Phys. Rev. Lett. 115 (2015) 072001, CC BY 4.0.
       facts:
         - { label: "Candidates", value: "26,007 ± 166 (5.4 % background)" }
         - { label: "Data", value: "3 fb⁻¹ at 7 and 8 TeV" }
@@ -373,7 +373,7 @@ visual:
     note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the parent of the two-body decay, a sphere), compiled by Scienced, then world.mjs (the momenta, the plot of Ds+ → K+ K− π+, the plots of D0 → K0S π+ π−, LHCb's two figures), its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Every number from lib/kin.mjs and lib/samples.mjs on the PDG 2026 masses of lib/pdg2026.mjs; the samples are seeded. Deterministic; two builds give the same bytes."
   build:
     outputs:
-      dalitz-plot-1.1.1.explainer.json: { sha256: "bfe4e7a74833d26169e726653a096d4638516e28a31d19fb212d1d5cd9821461", size: 25535 }
+      dalitz-plot-1.1.1.explainer.json: { sha256: "3f9a11d954720e22623296e405651381cc5a6e058dc7a32b124be4669031a6a0", size: 25542 }
       dalitz-plot-1.1.1.glb: { sha256: "1f78f816f95c968925b692bc6bb024f4a0a0312ded0f0805e527b9a6c5cbec76", size: 745728 }
       dalitz-plot-1.1.1.stats.json: { sha256: "5bd0057b7ec57c81a34f6087765444a8223ef4e2407e7fa91e3fc88b1d9a3c60", size: 1802 }
   scienced:

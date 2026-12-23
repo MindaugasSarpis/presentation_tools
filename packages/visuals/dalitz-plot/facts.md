@@ -255,8 +255,17 @@ D_s+ 1968.35, D0 1864.84, Λb0 5619.57, K± 493.677, π± 139.57039, K0S 497.611
 12.6 "charmonium-pentaquark states" (abstract, title line); significances "9 σ and 12 σ, for the lower and higher mass Pc+ states".
 12.7 Widths and the band (1.1.1): "205 ± 18 ± 86 MeV" and "39 ± 5 ± 19 MeV" (abstract, 12.5). "too broad to show as a
      band": computed, 2mΓ = 2 × 4.380 × 0.205 = 1.80 GeV² in m²(J/ψ p), against 2 × 4.4498 × 0.039 = 0.35 GeV² for
-     the narrow state, whose m² is 19.80 GeV², "close to the band" LHCb places "near 19.5 GeV²" (12.4). LHCb does not
-     attribute the band to one state in words; the text says "close to", not "is".
+     the narrow state.
+12.8 "a narrow one at 4449.8 MeV/c² (19.8 GeV²), 39 MeV wide, which makes the band" (1.1.1): computed 4.4498² = 19.80
+     GeV². The 2015 paper says only "There is also a distinct horizontal band near 19.5 GeV²" (12.4) and attributes it
+     to no state in words; its Fig. 3 fit reproduces "the peaking structure in mJ/ψp" with the two states. LHCb 2019
+     names what the band is: "The Pc(4450)+ pentaquark structure formerly reported by LHCb is confirmed and observed to
+     consist of two narrow overlapping peaks, Pc(4440)+ and Pc(4457)+" (abstract), and "The horizontal bands
+     correspond to the Pc(4312)+, Pc(4440)+, and Pc(4457)+ structures at m²J/ψp = 18.6, 19.7, and 19.9 GeV²" (Fig. 2
+     caption). So the band is the narrow state's (in 2019, two narrow peaks). 19.5 against 19.8: "near 19.5" is the
+     2015 paper's reading of its plot; the text keeps it as LHCb's ("which it put near 19.5 GeV²") and gives the
+     state's computed 19.8 GeV² beside it. The difference, 0.3 GeV², is about the band's own width (2mΓ = 0.35 GeV²,
+     before the detector's resolution).
 
 ## lhcb-2019
 

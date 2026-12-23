@@ -12,7 +12,7 @@ The text pass after a second reader (no wrong numbers or physics found): wording
 - spin: θ defined (the π− and the K0S, seen from the π+ π− rest frame).
 - phi: 41.4 % named as BaBar's fit fraction, with its uncertainties.
 - interference: the two invented particles' masses and width.
-- lhcb-2015: both widths, the broad state too wide to make a band, the narrow one close to the band.
+- lhcb-2015: both widths; the broad state too wide to make a band, the narrow one (4449.8 MeV/c², 19.8 GeV²) the state that makes it, with the 2015 paper's "near 19.5 GeV²" kept as LHCb's reading and reconciled in `facts.md` 12.8 from the 2019 paper.
 - lhcb-2019: the 2019 fits "can neither confirm nor contradict" the broad state of 2015.
 - uses: the amplitude analysis was LHCb's of 2015.
 - Frame times as measured in the visual pass (SwiftShader, 390×844): `uses` 39 ms, `flat` 33, `spin` 48, `interference` 53. Not re-measured for 1.1.1 (no benches before 07:00): re-bench after 07:00.
