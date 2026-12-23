@@ -1,0 +1,112 @@
+{
+  "unit": "cloud-chamber-explainer",
+  "version": "1.0.0",
+  "at": "2026-12-23T03:54:17.259Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
+      "details": {
+        "problems": [],
+        "files": {
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "within Scienced's limits and the budget: 1 parts (budget 1), 0 motions (budget 0), 295428 triangles (budget 295428), 916684 bytes (budget 916684), 471 nodes (budget 471), 352 meshNodes (budget 352), 598 instances (budget 598), 0 textures (budget 0), 14 steps, 16 toggles; the build is the pinned bytes",
+      "details": {
+        "route": "bare",
+        "used": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 295428,
+          "bytes": 916684,
+          "nodes": 471,
+          "meshNodes": 352,
+          "instances": 598,
+          "textures": 0,
+          "steps": 14,
+          "toggles": 16
+        },
+        "budget": {
+          "parts": 1,
+          "motions": 0,
+          "triangles": 295428,
+          "bytes": 916684,
+          "nodes": 471,
+          "meshNodes": 352,
+          "instances": 598,
+          "textures": 0,
+          "trianglesPerStep": [
+            7770,
+            97416
+          ],
+          "notes": "Plain meshes only, no grain clouds (the released iPhone app has none): a track is a core and two hazes of crossed ribbons with vertex alpha, shared between tracks of the same shape, and its droplets are instances of one small mesh (EXT_mesh_gpu_instancing, used, not required); molecules and bubbles are instances too. A track drawn as the particle goes is pieces of one or two shared meshes, scaled along the path by its clip."
+        },
+        "pins": "same",
+        "problems": []
+      }
+    },
+    "probe": {
+      "status": "skipped",
+      "summary": "a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here"
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "6 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "cloud-chamber-explainer/bubble-chamber.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "cloud-chamber-explainer/droplets.png: mean |Δluma| 0.28, 0.33 % of pixels off by > 24   ok",
+          "cloud-chamber-explainer/field.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
+          "cloud-chamber-explainer/ionisation.png: mean |Δluma| 0.14, 0.17 % of pixels off by > 24   ok",
+          "cloud-chamber-explainer/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "cloud-chamber-explainer/positron.png: mean |Δluma| 0.01, 0.03 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s)",
+      "details": {
+        "findings": [
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 solid part(s) not judged: Scienced paints them from its palette (a swatch and a finish), they have no grains"
+          },
+          {
+            "rule": "context-bright",
+            "level": "info",
+            "message": "1 gltf-builder part(s) not judged: a module writes their glTF (world: world.mjs), they have no grains; the goldens show them"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "pass",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+    ]
+  },
+  "git": {
+    "head": "5d81b164a8b47402a993f5f4d9b39623ee456b22",
+    "base": null
+  },
+  "render": true,
+  "file": "gate.json"
+}
