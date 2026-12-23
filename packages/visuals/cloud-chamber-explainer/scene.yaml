@@ -1,0 +1,104 @@
+# cloud-chamber-explainer: how a cloud chamber makes the paths of charged particles visible, a Scienced explainer.
+# Isolated objects on black: no room, no floor (the owner, 22 Dec 2026: "isolated graphics, schematic. No full
+# environment"; dark mode). The engine's Scienced target lays the model out bare (scienced.layout: bare):
+#   1. the draft: one solid part (the lamp's housing), compiled by Scienced at the pinned checkout;
+#   2. the part world (form gltf-builder, world.mjs): the chamber and its tracks, the magnified view of a track, the
+#      chamber in a magnet, the history, and the clips;
+#   3. a step a preset: its camera's empties (in the frame of the piece it looks at), its text, show and play lists,
+#      labels on world.mjs's anchors.
+#   visuals compile cloud-chamber-explainer · visuals check cloud-chamber-explainer · visuals export scienced cloud-chamber-explainer --check
+# Frames: metres; the chamber at life size. facts.md has every figure's source.
+spec: 1
+id: cloud-chamber-explainer
+version: 1.0.0
+title: "How a cloud chamber shows the paths of particles: a Scienced explainer, a tabletop diffusion chamber with its tracks, what happens along a track, a magnet, and what was found with cloud chambers, in one glb"
+licence: "Original model, code and text (MIT, as this repository). The facts are from the pages in the manifest's sources (facts.md quotes them)."
+credit: "None needed: an original model"
+type: cloud-chamber
+name: cloudchamber
+seed: 7
+targets: [scienced]
+
+scienced:
+  layout: bare
+  # words: [40, 110]
+  slug: cloud-chamber
+  ground: none
+  # the model's own backdrop: black, on the light page and the dark one
+  stage: { background: "#050507", fog: false }
+  title: "How a cloud chamber shows particles"
+  summary: "TODO: the summary of the explainer"
+  sources:
+    - { title: "TODO", url: "https://scoollab.web.cern.ch/" }
+
+parts:
+  # the lamp's housing at the chamber's left end; world.mjs draws its lens and light
+  - { id: lamp, role: context, form: solid, shape: box, size: [0.03, 0.036, 0.04], at: [-0.181, 0.022, 0], color: ink, finish: satin }
+  - id: world
+    role: principle
+    form: gltf-builder
+    module: world.mjs
+    toggles: [chamber, layer, tracks_mix, tracks_alpha, tracks_muon, tracks_electron]
+
+presets:
+  overview:
+    note: "the chamber whole, tracks appearing and fading"
+    camera: { position: { recipe: orbit, target: [0, 0.02, 0], az: -28, el: 38, d: 0.62 }, target: [0, 0.02, 0], fov: 34, parent: chamber }
+    text:
+      title: "TODO"
+      body: "TODO"
+      show: [chamber, lamp, tracks_mix]
+      play: [tracks_mix]
+      labels:
+        - { anchor: plate, text: "Black metal plate" }
+  alpha:
+    note: "thick short tracks"
+    camera: { position: { recipe: orbit, target: [-0.01, 0.006, 0.017], az: -20, el: 48, d: 0.2 }, target: [-0.01, 0.006, 0.017], fov: 34, parent: chamber }
+    text:
+      title: "TODO"
+      body: "TODO"
+      show: [chamber, lamp, tracks_alpha]
+      play: [tracks_alpha]
+  muon:
+    note: "thin straight tracks"
+    camera: { position: { recipe: orbit, target: [0, 0.006, 0], az: -24, el: 44, d: 0.42 }, target: [0, 0.006, 0], fov: 34, parent: chamber }
+    text:
+      title: "TODO"
+      body: "TODO"
+      show: [chamber, lamp, tracks_muon]
+      play: [tracks_muon]
+  electron:
+    note: "thin curly tracks"
+    camera: { position: { recipe: orbit, target: [0.02, 0.006, 0.0], az: -24, el: 50, d: 0.26 }, target: [0.02, 0.006, 0.0], fov: 34, parent: chamber }
+    text:
+      title: "TODO"
+      body: "TODO"
+      show: [chamber, lamp, tracks_electron]
+      play: [tracks_electron]
+
+budget:
+  parts: 1
+  motions: 0
+  triangles: 400000
+  bytes: 1500000
+  notes: "draft"
+
+visual:
+  kind: scienced
+  bake:
+    cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
+    outputs: { explainer.json: "cloud-chamber-explainer-{version}.explainer.json", scene.glb: "cloud-chamber-explainer-{version}.glb", stats.json: "cloud-chamber-explainer-{version}.stats.json" }
+    tools:
+      node: "24 (V8 13.6): the colours of lib/scienced/shapes.mjs are V8's `** 2.4`, and the target refuses another V8's answer (checkMath)"
+      scienced: "AntanasMisiunas/scienced da3c6b3 (pnpm explainer:compile, for the draft's one part), a detached checkout at $SLIDEV_VISUALS_SCIENCED (default ~/.cache/slidev-visuals/scienced-prod)"
+      meshoptimizer: "0.25.0 (packages/visuals)"
+    note: "The engine's Scienced target lays out scene.yaml bare: the draft's one part (the lamp's housing), compiled by Scienced, then world.mjs, its clips, the steps' cameras → one glb, explainer.json and world.mjs's stats.json. Deterministic; two builds give the same bytes."
+  build:
+    outputs:
+      cloud-chamber-explainer-1.0.0.explainer.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      cloud-chamber-explainer-1.0.0.glb: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      cloud-chamber-explainer-1.0.0.stats.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+  scienced:
+    slug: cloud-chamber
+    status: "built, not published: a preview for the owner"
+    published: []
