@@ -1,0 +1,339 @@
+# colour-xray: colour (spectral) X-ray imaging, from an ordinary X-ray shadow to pixel chips that measure each
+# photon's energy and tell bone, soft tissue and a contrast agent apart; a Scienced explainer, after the core unit
+# spectral-xray (which the talks keep as it is). Isolated objects on black, no room and no floor (the owner, 22 Dec 2026:
+# "isolated graphics, schematic. No full environment"; dark mode; hands only from realistic meshes). The engine's
+# Scienced target lays the model out bare (scienced.layout: bare):
+#   1. the draft: one solid part (the X-ray tube's housing), compiled by Scienced at the pinned checkout;
+#   2. the part world (form gltf-builder, world.mjs): the set-up at ten times life size (xray: the beam, the hand from
+#      lib/hand.mesh, the arteries from lib/vessels.json, a detector tiled with chips, the photons, the pictures from
+#      lib/img-*.png), the tube's spectrum, the attenuation chart (data/nist-xcom.csv), an iodine atom, a pixel's pulses
+#      and thresholds, the turning gantry and the hand in colour (ct), and the clips;
+#   3. a step a preset: its camera's empties (in the frame of the piece it looks at), its text, show and play lists,
+#      labels on world.mjs's anchors.
+#   blender -b … --python bake/hand.py · python3 -I bake/xray.py · visuals compile colour-xray · visuals check colour-xray
+# Frames: xray is millimetres at ten times life size (a node scaled 0.01; the hand palm down on the detector's top, y = 0,
+# its long axis along +x); chart, spectrum, atom and pulses are metres. facts.md has every figure's source.
+spec: 1
+id: colour-xray
+version: 1.0.0
+title: "Colour X-ray imaging: a Scienced explainer (13 steps), from an X-ray shadow to pixels that sort photons by energy, the K edge, material maps and the first 3D colour X-ray of a person, in one glb"
+licence: "Original model, code and text (MIT, as this repository). The hand's skin is from Blender Studio's Human Base Meshes v1.4.1 (CC0); its bones are from NIH 3D 3DPX-016808, \"Upper Right Extremity_HUman Skeleton\" by My Segmenter (CC BY 4.0), fitted into the skin by bake/hand.py. Attenuation data: NIST Standard Reference Database 126 (a US Government work)."
+credit: "Hand bones: \"Upper Right Extremity_HUman Skeleton\" by My Segmenter, NIH 3D 3DPX-016808, https://3d.nih.gov/entries/3DPX-016808, CC BY 4.0 (fitted and decimated)"
+type: colour-xray
+name: colourxray
+seed: 7
+targets: [scienced]
+
+scienced:
+  layout: bare
+  words: [40, 110]
+  slug: colour-xray
+  ground: none
+  # the model's own backdrop: black, on the light page and the dark one
+  stage: { background: "#050507", fog: false }
+  title: "Colour X-ray imaging"
+  summary: "An ordinary X-ray picture records how much of the beam gets through. Pixel chips that measure each photon's energy, such as CERN's Medipix3, record which energies get through, and from that bone, soft tissue and a contrast agent can be told apart. The colours are chosen by people; the amounts are measured."
+  sources:
+    - { title: "Science Museum Group: Photograph of a radiograph of hand taken by Wilhelm Conrad Röntgen, 1895", url: "https://collection.sciencemuseumgroup.org.uk/objects/co134691/photograph-of-a-radiograph-of-hand-taken-by-wilhelm-conrad-rontgen-germany-1895" }
+    - { title: "DPMA: Röntgen's X-rays, a picture that changed the world", url: "https://www.dpma.de/en/explore/milestones/inventions-that-made-history/roentgens-x-rays" }
+    - { title: "IAEA: Diagnostic Radiology Physics, a handbook for teachers and students (2014)", url: "https://www-pub.iaea.org/mtcd/publications/pdf/pub1564webnew-74666420.pdf" }
+    - { title: "NIST: X-Ray Mass Attenuation Coefficients (J. H. Hubbell and S. M. Seltzer)", url: "https://physics.nist.gov/PhysRefData/XrayMassCoef/" }
+    - { title: "T. Flohr and B. Schmidt: Technical basics and clinical benefits of photon-counting CT, Invest. Radiol. 58 (2023) 441", url: "https://doi.org/10.1097/RLI.0000000000000980" }
+    - { title: "M. Tortora et al.: Spectral photon-counting computed tomography, a review, J. Imaging 8 (2022) 112", url: "https://doi.org/10.3390/jimaging8040112" }
+    - { title: "R. E. Alvarez and A. Macovski: Energy-selective reconstructions in X-ray computerized tomography, Phys. Med. Biol. 21 (1976) 733", url: "https://doi.org/10.1088/0031-9155/21/5/002" }
+    - { title: "Medipix Collaboration: Medipix3", url: "https://medipix.web.cern.ch/medipix3" }
+    - { title: "Medipix Collaboration: home page (the collaborations' years)", url: "https://medipix.web.cern.ch/" }
+    - { title: "R. Ballabriga et al.: The Medipix3RX, JINST 8 (2013) C02016", url: "https://doi.org/10.1088/1748-0221/8/02/C02016" }
+    - { title: "CERN: First 3D colour X-ray of a human using CERN technology (17 July 2018)", url: "https://kt.cern/?p=1333" }
+    - { title: "University of Canterbury: First human scanned with next-generation 3D colour scanner (10 July 2018), via Medical Xpress", url: "https://medicalxpress.com/news/2018-07-human-scanned-next-generation-d-colour.html" }
+    - { title: "CERN Medipix: MARS Bioimaging partners with the Hospital for Special Surgery (June 2023)", url: "https://medipix.web.cern.ch/mars-bioimaging-partners-hospital-special-surgery-hss" }
+    - { title: "WHO ICTRP: ACTRN12619000632190, evaluation of the first human trials of the MARS spectral CT", url: "https://trialsearch.who.int/Trial2.aspx?TrialID=ACTRN12619000632190" }
+    - { title: "US FDA: 510(k) K252249, Extremity CT Imaging System (Mars Bioimaging), 13 March 2026", url: "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm?ID=K252249" }
+    - { title: "US FDA: FDA clears first major imaging device advancement for computed tomography in nearly a decade (30 September 2021)", url: "https://content.govdelivery.com/accounts/USFDA/bulletins/2f55574" }
+    - { title: "Hand bones: NIH 3D 3DPX-016808, Upper Right Extremity_HUman Skeleton (CC BY 4.0)", url: "https://3d.nih.gov/entries/3DPX-016808" }
+  toggle: [housing, beam, tube_window, hand_skin, hand_inside, hand_arteries, photons, det_tiles, det_board, pic_grey, pics_ranges, pics_materials, pic_colour, ct_gantry, ct_hand, spectrum, chart_axes, chart_grid, curve_tissue, curve_bone, chart_agents, chart_bins, atom, pulses]
+
+let:
+  # the set-up's frame (world.mjs, xray): millimetres, the hand along +x from about -70 to 210, the focal spot at 700
+  setup: [110, 230, 0]
+  handMid: [80, 20, 0]
+  picGrey: [410, 0, 0]
+  ranges: [810, 0, 0]
+  materials: [810, 0, 440]
+  picColour: [410, 0, 200]
+  ctMid: [60, 30, -420]
+
+parts:
+  # the X-ray tube's housing, lying across, its window at world.mjs's focal spot (700 mm above the detector at ten
+  # times life size: 7 m)
+  - { id: housing, role: context, form: solid, shape: cylinder, radius: 0.5, height: 2.4, at: [0.7, 7.55, 0], turn: [90, 0, 0], color: graphite, finish: metal }
+  - id: world
+    role: principle
+    form: gltf-builder
+    module: world.mjs
+    toggles: [beam, tube_window, hand_skin, hand_inside, hand_arteries, photons, det_tiles, det_board, pic_grey, pics_ranges, pics_materials, pic_colour, ct_gantry, ct_hand, spectrum, chart_axes, chart_grid, curve_tissue, curve_bone, chart_agents, chart_bins, atom, pulses]
+
+# The steps' words. Every figure is from facts.md (the letters and numbers above each body are its items), or is a
+# property of this model and said to be. Scienced's writing rules: scienced/GUIDE.md, "Writing".
+presets:
+  shadow:
+    note: "the tube, the beam, the hand on the detector, and the grey picture beside it"
+    camera: { position: { recipe: orbit, target: $setup, az: -24, el: 20, d: 1900 }, target: $setup, fov: 34, parent: xray }
+    text:
+      title: "An X-ray picture is a shadow"
+      # facts.md: A1a, A1b, A2
+      body: |-
+        An X-ray tube sends a beam through the hand onto a detector. Bone stops more of the X-rays than the soft tissue around it, so less arrives under a bone. The picture records how much arrives at each point; by custom, bone is shown white and the open beam black.
+
+        Wilhelm Röntgen found X-rays in Würzburg in November 1895, and on 22 December took a picture of his wife's left hand, with her ring. The pictures in this explainer are computed from the model's hand, not taken.
+      facts:
+        - { label: "X-rays found", value: "8 November 1895" }
+        - { label: "First picture of a hand", value: "22 December 1895" }
+        - { label: "This model", value: "ten times life size" }
+      show: [housing, beam, tube_window, hand_skin, det_tiles, det_board, pic_grey]
+      labels:
+        - { anchor: x_tube, text: "X-ray tube" }
+        - { anchor: x_beam, text: "Beam" }
+        - { anchor: x_hand, text: "Hand" }
+        - { anchor: x_det, text: "Detector" }
+        - { anchor: x_pic, text: "What the detector records" }
+  many-energies:
+    note: "the tube's spectrum: photons a keV, 0 to 120 keV"
+    camera: { position: [0, -0.05, 5.6], target: [0, -0.05, 0], fov: 40, parent: spectrum }
+    text:
+      title: "The tube sends many energies"
+      # facts.md: G1, G2, B2; the spectrum's shape is this model's
+      body: |-
+        An X-ray tube makes its photons by stopping fast electrons in a metal target. Photon energies are given in kiloelectronvolts (keV): visible light carries about 2 electronvolts a photon, these tens of thousands. At 120 kilovolts each electron arrives with 120 keV, so no photon has more, and most have far less.
+
+        The bars are a smooth spectrum of this kind after an aluminium filter, which removes most of the lowest energies. A real tube adds a few sharp lines from its target's metal; this model leaves them out.
+      facts:
+        - { label: "Tube voltage, this model", value: "120 kV" }
+        - { label: "Highest photon energy", value: "120 keV" }
+        - { label: "Filter, this model", value: "2.5 mm aluminium" }
+      show: [spectrum]
+      labels:
+        - { anchor: s_peak, text: "Most photons" }
+        - { anchor: s_max, text: "120 keV: no photon has more" }
+        - { anchor: s_x, text: "Photon energy (keV)" }
+  adds-up:
+    note: "the grey picture from close by: one number a pixel"
+    camera: { position: { recipe: orbit, target: $picGrey, az: -8, el: 58, d: 560 }, target: $picGrey, fov: 34, parent: xray }
+    text:
+      title: "An ordinary detector adds them up"
+      # facts.md: B1, A2
+      body: |-
+        In most X-ray machines the detector is a scintillator, a material that gives off light where X-rays are absorbed, over photodiodes that turn the light into a current. The signal of each pixel is proportional to the total energy deposited in it. So a pixel gives one number, how much got through, with photons of every energy mixed in it; a high-energy photon weighs more than a low-energy one, and the electronics add noise of their own.
+
+        This grey picture is computed that way.
+      facts:
+        - { label: "Detector", value: "scintillator and photodiodes" }
+        - { label: "Signal", value: "total energy deposited" }
+        - { label: "Pixels of these pictures", value: "1 mm (this model's)" }
+      show: [pic_grey]
+      labels:
+        - { anchor: x_pic, text: "One number a pixel" }
+  materials-differ:
+    note: "absorption per gram of soft tissue and bone, 20 to 120 keV"
+    camera: { position: [0, 0, 5.4], target: [0, 0, 0], fov: 40, parent: chart }
+    text:
+      title: "Materials take away different energies"
+      # facts.md: E1c, E2
+      body: |-
+        How strongly a material absorbs depends on the photon's energy. The curves are NIST's values for soft tissue and bone, per gram. At low energies a photon is mostly absorbed whole by an atom, the photoelectric effect, which grows roughly as the third or fourth power of the atomic number and falls about as the cube of the energy. Bone holds calcium and phosphorus, heavier than the hydrogen, carbon, nitrogen and oxygen of soft tissue, so it stands out most at low energies. Above about 30 keV, scattering takes over in soft tissue and the curves come closer.
+      facts:
+        - { label: "Bone against soft tissue, 30 keV", value: "6.4 times, per cm" }
+        - { label: "Bone against soft tissue, 80 keV", value: "2.2 times, per cm" }
+        - { label: "Density, bone and soft tissue", value: "1.92 and 1.06 g/cm³" }
+      show: [chart_axes, chart_grid, curve_tissue, curve_bone]
+      labels:
+        - { anchor: c_tissue, text: "Soft tissue" }
+        - { anchor: c_bone, text: "Bone" }
+        - { anchor: c_x, text: "Photon energy (keV)" }
+        - { anchor: c_y, text: "Absorption per gram (cm²/g)" }
+  the-edge:
+    note: "iodine and gadolinium added: their K edges"
+    camera: { position: [0, 0, 5.4], target: [0, 0, 0], fov: 40, parent: chart }
+    text:
+      title: "A contrast agent has a step"
+      # facts.md: E1a, E1b
+      body: |-
+        Iodine, given in the blood as a contrast agent, absorbs far more per gram than tissue, and its curve has a step: at 33.2 keV its absorption jumps about five and a half times. Gadolinium, another contrast agent, has its step at 50.2 keV. Every element has such a step at an energy of its own; the light elements of the body have theirs far below the energies used here, calcium's at 4 keV. A detector that tells the energies on the two sides of a step apart can pick that element out.
+      facts:
+        - { label: "Iodine's K edge", value: "33.17 keV, jump × 5.5" }
+        - { label: "Gadolinium's K edge", value: "50.24 keV, jump × 4.9" }
+        - { label: "Calcium's K edge", value: "4.04 keV" }
+      show: [chart_axes, chart_grid, curve_tissue, curve_bone, chart_agents]
+      labels:
+        - { anchor: c_tissue, text: "Soft tissue" }
+        - { anchor: c_bone, text: "Bone" }
+        - { anchor: c_iodine, text: "Iodine" }
+        - { anchor: c_gad, text: "Gadolinium" }
+        - { anchor: c_edge_i, text: "K edge, 33.2 keV" }
+        - { anchor: c_edge_gd, text: "K edge, 50.2 keV" }
+  k-shell:
+    note: "an iodine atom: a 30 keV photon passes, a 35 keV photon frees a K electron"
+    camera: { position: [-0.35, 0, 5.2], target: [-0.35, 0, 0], fov: 40, parent: atom }
+    text:
+      title: "The innermost electrons"
+      # facts.md: E1a, E1b
+      body: |-
+        An iodine atom has 53 electrons in shells. The two innermost, in the K shell, are held most tightly: freeing one takes 33.2 keV. A photon with less energy cannot free them, though an outer electron can still absorb it or scatter it. A photon with more energy can, and with the two K electrons open to it the chance of absorption jumps. Here a 30 keV photon passes and a 35 keV photon frees a K electron; an outer electron then fills the gap. The shells are a diagram, not to scale.
+      facts:
+        - { label: "Electrons in iodine", value: "53" }
+        - { label: "To free a K electron", value: "33.2 keV" }
+      show: [atom]
+      play: [k_edge]
+      labels:
+        - { anchor: a_nucleus, text: "Nucleus" }
+        - { anchor: a_k, text: "K shell, 2 electrons" }
+        - { anchor: a_l, text: "L shell, 8" }
+        - { anchor: a_outer, text: "Outer shells" }
+        - { anchor: a_low, text: "30 keV photon" }
+        - { anchor: a_high, text: "35 keV photon" }
+        - { anchor: a_out, text: "Freed electron" }
+  counting:
+    note: "photons through the hand onto the chips, one at a time"
+    camera: { position: { recipe: orbit, target: $handMid, az: -30, el: 30, d: 900 }, target: $handMid, fov: 34, parent: xray }
+    text:
+      title: "Chips that count each photon"
+      # facts.md: B2, C2, C3, C5
+      body: |-
+        A photon-counting detector has a semiconductor sensor on a readout chip. Each X-ray absorbed in the sensor makes a pulse of charge whose height is proportional to the photon's energy. The Medipix chips, designed at CERN by the Medipix collaborations, count such pulses in every pixel; Medipix3 has 256 × 256 pixels of 55 micrometres. How a pixel turns charge into a count is shown in the Timepix explainer.
+
+        The detector here is drawn as tiles the size of a Medipix3 chip. The photons are a sample.
+      facts:
+        - { label: "Medipix2, Medipix3 collaborations", value: "1999, 2005" }
+        - { label: "Medipix3", value: "256 × 256 pixels of 55 µm" }
+        - { label: "Sensor in MARS scanners", value: "cadmium telluride" }
+      show: [hand_inside, hand_arteries, photons, det_tiles, det_board]
+      play: [photons_fly]
+      labels:
+        - { anchor: x_det, text: "Tiles the size of a Medipix3 chip" }
+        - { anchor: x_hand, text: "Hand, bones and arteries" }
+  thresholds:
+    note: "a pixel's pulses against four thresholds, and four counters"
+    camera: { position: [-0.25, 0.02, 5.4], target: [-0.25, 0.02, 0], fov: 40, parent: pulses }
+    text:
+      title: "Thresholds sort the photons"
+      # facts.md: B2, C3, G2; the thresholds are this model's
+      body: |-
+        Each pulse is compared with several thresholds, and each threshold has a counter that counts the pulses reaching it. Here the thresholds are at 20, 33, 50 and 70 keV, the second just under iodine's step. Subtracting neighbouring counters gives the photons in each of four energy ranges. The lowest threshold, about 20 keV, also keeps the electronics' noise out of the counts. Medipix3 has two counters in each 55 µm pixel; joined into pixels of 110 µm it has up to eight.
+      facts:
+        - { label: "Thresholds, this model", value: "20, 33, 50, 70 keV" }
+        - { label: "Counters, Medipix3 at 110 µm", value: "up to 8 a pixel" }
+        - { label: "Bins in a 2024 MARS trial", value: "from 7, 40, 50, 60, 70 keV" }
+      show: [pulses]
+      play: [sorting]
+      labels:
+        - { anchor: p_axis, text: "Pulse height (keV)" }
+        - { anchor: p_thr, text: "Thresholds" }
+        - { anchor: p_pulse, text: "A 71 keV photon" }
+        - { anchor: p_low, text: "A 23 keV photon" }
+        - { anchor: p_counters, text: "Counters" }
+  four-pictures:
+    note: "the four energy ranges side by side"
+    camera: { position: { recipe: orbit, target: $ranges, az: 0, el: 62, d: 1050 }, target: $ranges, fov: 34, parent: xray }
+    text:
+      title: "Four pictures from one exposure"
+      # facts.md: E1b, E1c, E2; the pictures are computed by bake/xray.py
+      body: |-
+        Each energy range gives a picture of its own, from the same photons at the same moment, on one brightness scale. Bone is brightest in the lowest range and fades as the energy rises, because its absorption falls faster than soft tissue's. The arteries, filled here with blood carrying 10 milligrams of iodine a millilitre, behave differently: they show more in the second range, just above iodine's step, than in the first. The pictures are computed from this model's hand with the counting noise of 6000 photons a pixel.
+      facts:
+        - { label: "Ranges", value: "20–33, 33–50, 50–70, 70–120 keV" }
+        - { label: "Iodine in the arteries, this model", value: "10 mg/mL" }
+      show: [pics_ranges]
+      labels:
+        - { anchor: x_bin1, text: "20–33 keV" }
+        - { anchor: x_bin2, text: "33–50 keV" }
+        - { anchor: x_bin3, text: "50–70 keV" }
+        - { anchor: x_bin4, text: "70–120 keV" }
+  three-materials:
+    note: "the three material maps: soft tissue, bone, iodine"
+    camera: { position: { recipe: orbit, target: $materials, az: 0, el: 66, d: 1250 }, target: $materials, fov: 34, parent: xray }
+    text:
+      title: "Three materials, three maps"
+      # facts.md: E3; the fit is bake/xray.py's
+      body: |-
+        Four counts in a pixel, and the known way each material absorbs at each energy, are enough to work out how much of each material the photons crossed to reach it. Here a computer does it for three materials, soft tissue, bone and iodine-filled blood, each pixel on its own. Two energy ranges separate two materials; a third can be told apart only if it has a step inside the energies used, as iodine does. The iodine map is the noisiest: there is little iodine to see.
+      facts:
+        - { label: "Method", value: "Alvarez and Macovski, 1976" }
+        - { label: "Materials here", value: "soft tissue, bone, iodine" }
+      show: [pics_materials]
+      labels:
+        - { anchor: x_soft, text: "Soft tissue" }
+        - { anchor: x_bone, text: "Bone" }
+        - { anchor: x_iodine, text: "Iodine" }
+  chosen-colours:
+    note: "the colour picture from the three maps"
+    camera: { position: { recipe: orbit, target: $picColour, az: -8, el: 58, d: 560 }, target: $picColour, fov: 34, parent: xray }
+    text:
+      title: "The colours are chosen"
+      # facts.md: D1c
+      body: |-
+        X-rays have no colour anyone can see. A colour X-ray picture is made by giving each material map a colour and adding them up: here bone is white, soft tissue red and iodine yellow. The colours are a choice, here as in any such picture. What they show is measured: how much of each material lies along each path through the hand. CERN, writing about the first colour scans of a person, names fat, water, calcium and disease markers among the components told apart.
+      facts:
+        - { label: "Bone, soft tissue, iodine", value: "white, red, yellow (chosen)" }
+      show: [pic_colour]
+      labels:
+        - { anchor: x_colour, text: "Colours chosen for this model" }
+  first-person:
+    note: "the tube and a camera turning round the wrist; the hand in colour"
+    camera: { position: { recipe: orbit, target: $ctMid, az: -38, el: 24, d: 640 }, target: $ctMid, fov: 34, parent: xray }
+    text:
+      title: "2018: a person in 3D colour"
+      # facts.md: D1a, D1b, C5, E3
+      body: |-
+        For three dimensions, the tube and a camera of pixel chips turn round the limb and record it from many directions, and a computer works out the materials in each small volume, as in CT. Phil Butler, a physicist at the University of Canterbury, and his son Anthony, a radiologist, launched MARS Bioimaging in 2007 to build such a scanner on Medipix3. In July 2018 Phil Butler's wrist and ankle were the first of a person it scanned; the published picture shows his wrist with his watch. The scanner here is drawn schematically.
+      facts:
+        - { label: "MARS Bioimaging", value: "founded 2007" }
+        - { label: "First person scanned", value: "July 2018" }
+        - { label: "Chips", value: "Medipix3RX on cadmium telluride, 110 µm" }
+      show: [ct_gantry, ct_hand]
+      play: [ct_turn]
+      labels:
+        - { anchor: ct_ring, text: "Turning gantry" }
+        - { anchor: ct_camera, text: "Camera of pixel chips" }
+        - { anchor: ct_bone, text: "Bone" }
+        - { anchor: ct_vessel, text: "Artery with iodine" }
+  today:
+    note: "the hand in colour, turning slowly"
+    camera: { position: { recipe: orbit, target: $ctMid, az: -12, el: 52, d: 470 }, target: $ctMid, fov: 34, parent: xray }
+    text:
+      title: "In use, and still in trials"
+      # facts.md: F1a, F1b, D5, D5b, D6, F2
+      body: |-
+        Photon-counting CT is in clinical use. The US Food and Drug Administration cleared the first, Siemens' NAEOTOM Alpha with its own detector, on 30 September 2021. It cleared MARS's scanner, built on Medipix3RX, for CT of adults' hands and arms on 13 March 2026, after trials in Christchurch registered in 2019. Telling several contrast agents apart by their steps, such as gadolinium beside iodine, is still research: a 2023 review calls it preclinical.
+      facts:
+        - { label: "First photon-counting CT cleared", value: "30 September 2021" }
+        - { label: "MARS scanner cleared (K252249)", value: "13 March 2026" }
+        - { label: "Christchurch trial registered", value: "29 April 2019" }
+      show: [ct_hand]
+      play: [ct_spin]
+      labels:
+        - { anchor: ct_bone, text: "Bone" }
+        - { anchor: ct_vessel, text: "Artery with iodine" }
+        - { anchor: ct_skin, text: "Soft tissue" }
+
+budget:
+  parts: 1
+  motions: 0
+  triangles: 400000
+  bytes: 1500000
+  notes: "in progress"
+
+visual:
+  kind: scienced
+  bake:
+    cmd: [node, "{dir}/../lib/engine/targets/scienced.mjs", "{dir}", "{outdir}"]
+    outputs: { explainer.json: "colour-xray-{version}.explainer.json", scene.glb: "colour-xray-{version}.glb", stats.json: "colour-xray-{version}.stats.json" }
+  build:
+    outputs:
+      colour-xray-1.0.0.explainer.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      colour-xray-1.0.0.glb: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+      colour-xray-1.0.0.stats.json: { sha256: "0000000000000000000000000000000000000000000000000000000000000000", size: 1 }
+  scienced:
+    slug: colour-xray
+    status: "built, not published: a preview for the owner (23 Dec 2026)"
+    published: []
+  goldens: [shadow, the-edge, k-shell, four-pictures, chosen-colours, first-person]
