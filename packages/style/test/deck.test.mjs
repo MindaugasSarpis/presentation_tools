@@ -18,7 +18,7 @@ test('only the stop that ends an equation is left out', () => {
 test('a built deck', { timeout: 240000 }, async (t) => {
   const repo = path.join(ROOT, '../..'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'style-deck-'))
   t.after(() => fs.rmSync(out, { recursive: true, force: true }))
-  const b = spawnSync(path.join(repo, 'node_modules/.bin/slidev'), ['build', 'slides.md', '--out', out, '--base', '/'], { cwd: `${ROOT}/example`, encoding: 'utf8' })
+  const b = spawnSync(path.join(repo, 'node_modules/.bin/slidev'), ['build', 'slides.md', '--out', out, '--base', '/'], { cwd: `${ROOT}/example`, encoding: 'utf8', env: { ...process.env, NOTES_MACROS: `${ROOT}/example/macros.json` } })
   assert.equal(b.status, 0, b.stdout + b.stderr)
   const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
   const server = http.createServer((q, r) => {
@@ -52,6 +52,16 @@ test('a built deck', { timeout: 240000 }, async (t) => {
   await open('5')
   assert.match(await shown('h2').innerText(), /^Problem 2 \(C\)$/i)
   assert.match(await shown('p').innerText(), /^Parts \(c\), \(r\), \(R\), \(tm\) and \(p\), 3 \+- 1, 2 -- 4, [\u201c"]quoted[\u201d"]\.$/)
+  await open('6')
+  assert.equal(await page.locator('.where:visible').innerText(), 'P2 · 3')
+  const box = (l) => l.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); const { top, bottom } = r.getBoundingClientRect(); return { top, bottom } })
+  assert.ok((await box(page.locator('.where:visible'))).bottom <= (await box(shown('h1'))).top + 6, 'the topic and section stand above the title')
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), await page.evaluate(() => (document.documentElement.classList.contains('dark') ? 'dark' : 'normal')))
+  assert.equal(await shown('.katex-error').count(), 0); assert.doesNotMatch(await shown('.katex-display .katex-html').first().innerText(), /\\E/)
+  // every sign of the text is drawn by a font of the theme, none by one of the computer
+  const c = await page.context().newCDPSession(page); await c.send('DOM.enable'); await c.send('CSS.enable')
+  const { root } = await c.send('DOM.getDocument'), ids = (await c.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '.signs, h1' })).nodeIds
+  for (const nodeId of ids) for (const f of (await c.send('CSS.getPlatformFontsForNode', { nodeId })).fonts) assert.ok(f.isCustomFont, `${f.familyName} is not a font of the theme`)
   await page.goto(`http://127.0.0.1:${server.address().port}/presenter/1`); await page.waitForTimeout(1500)
   assert.ok(await page.locator('.grid-container').count() > 0, 'the presenter view opens')
   assert.match(page.url(), /\/presenter\/1/)

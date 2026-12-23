@@ -1,6 +1,6 @@
 {
   "name": "presentation-style",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "description": "One tokens file for the look of slides, lecture notes and figures: it generates the slide CSS, the web and LaTeX style of the notes, the Matplotlib style and the colours of 3D scenes; with a Slidev theme and a style check",
   "repository": {

@@ -84,6 +84,8 @@ ${face('italic', 400, 'italic')}
 ${face('bold', 700, 'normal')}
 :root { ${Object.entries({ ...w.light }).map(([k, v]) => `--notes-${k}: ${v};`).join(' ')} }
 .dark { ${Object.entries({ ...w.dark }).map(([k, v]) => `--notes-${k}: ${v};`).join(' ')} }
+/* sliders and checkboxes of the browser, also those of interactive parts, follow the page: WebKit drew them black on black */
+:root { color-scheme: light; } :root.dark { color-scheme: dark; }
 article { font-family: ${font.notes} !important; font-size: ${w.size}; line-height: ${w.line}; }
 article h1, article h2, article h3 { font-family: inherit !important; font-weight: 700 !important; letter-spacing: 0; }
 article h2 { font-size: ${w.h2} !important; margin-top: 2.2rem !important; }

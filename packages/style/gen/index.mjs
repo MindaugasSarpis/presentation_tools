@@ -25,7 +25,7 @@ const SHAPE = {
   dark: { ...all('bg fg fg-2 dim accent warn ok c1 c2 c3 c4 c5 c6', HEX), ...all('hair hair-strong panel', RGBA) },
   light: all('bg fg dim accent warn ok c1 c2 c3 c4 c5 c6', HEX),
   font: all('sans mono figure figureMatplotlib notes', TEXT),
-  slides: { ease: TEXT, type: all('lead big value table label note', SIZE), equation: all('xl lg key md sm number', SIZE) },
+  slides: { ease: TEXT, type: all('lead big value table label note', SIZE), equation: all('xl lg key md sm xs number', SIZE) },
   figure: { ...all('pxPerPt text axisLabel title frame tickMajor tickMinor tickMajorWidth tickMinorWidth tickPad grid line marker markerEdge cap slideText', NUM), key: all('tickOff nameOff', NUM) },
   notes: {
     web: { light: all('fg link hair dim on', HEX), dark: all('fg link hair dim on', HEX), ...all('size sizePhone h2 small math mathPhone', SIZE), line: NUM },

@@ -38,3 +38,15 @@ layout: cover
 ## Problem 2 (C)
 
 Parts (c), (r), (R), (tm) and (p), 3 +- 1, 2 -- 4, "quoted".
+
+---
+where: P2 · 3
+---
+
+# AB ≠ BA for the Long Title of a Slide That Reaches the Right Edge
+
+$$\E \le \pi$$
+
+<p class="signs">a ≠ b, a ≤ b, π⁺ → μ⁺ν, θ₁ ≈ √2 ⟨ψ⟩ ∞</p>
+
+<NoteEq id="eq-a" size="xs" />
