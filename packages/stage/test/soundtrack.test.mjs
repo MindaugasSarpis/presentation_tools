@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createMusic, equalPower, anchorOf, needsReanchor, trackClock, outputDelay, arrivalOf, applyArrival, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES, installMusicPress, soundtrackState } from '../stage/soundtrack.js';
+import { createMusic, equalPower, anchorOf, needsReanchor, trackClock, outputDelay, arrivalOf, applyArrival, cuesToPrime, clipsBuffering, afterClips, leavesForward, loadsAhead, SILENCE, UNLOCK_MS, SPARES, installMusicPress, soundtrackState, bufferedAhead, STUCK_MS, WAIT_MS, FIRST_WAIT_MS, RELOADS } from '../stage/soundtrack.js';
 import { SPACE_KEYS } from '../stage/types.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -30,7 +30,7 @@ function fakeAudio() {
   e.load = () => { e.loads++; };
   e.removeAttribute = (k) => { if (k === 'src') e.src = ''; };
   e.addEventListener = (k, f) => { (e.on[k] ||= []).push(f); };
-  e.fire = (k) => { for (const f of e.on[k] || []) f(); };
+  e.fire = (k) => { for (const f of [...(e.on[k] || [])]) f(); };
   return e;
 }
 function rig({ ctx = fakeContext(), level = () => 1, ios = false, ...opts } = {}) {
@@ -229,7 +229,7 @@ test('held, then a slide without music: faded out and paused, whichever runs fir
     assert.ok(t.e.paused, `${order}: paused`); assert.equal(t.e.volume, 0, `${order}: at 0`); assert.equal(t.level, 0);
   }
   const src = read('../components/StageSoundtrack.vue');
-  assert.match(src, /!G\.pages\.has\(n\) && t && \(music\.playing\(\) \|\| music\.held === t \|\| t\.refused\)\) music\.fade\(t, 0, 1500/);
+  assert.match(src, /!G\.pages\.has\(n\) && t && \(music\.live\(\) \|\| music\.held === t \|\| t\.refused\)\) music\.fade\(t, 0, 1500/);
 });
 
 // rc.6 (review): the call of an accent (`call`, StageSoundtrack's cue) fired at once when the track was held before its
@@ -286,7 +286,7 @@ test('prime: an ordinary play at volume 0 and a pause unlock the track (Safari d
 test('StageSoundtrack, clipAt: the entry unlocks the track and starts it at 0 s; a press primes the tracks a clipAt on this slide or (no clip buffering, or the press leaves for it) the next waits on, and unlocks every other (rc.8)', () => {
   const src = read('../components/StageSoundtrack.vue');
   assert.match(src, /if \(props\.clipAt != null\) \{\n(\s*\/\/[^\n]*\n)*\s*unlock\(\); music\.prime\(props\.src\)/);
-  assert.match(src, /if \(props\.clipAt <= 0\) \{ if \(!\(music\.playing\(\) && music\.current === music\.track\(props\.src\)\)\) music\.begin\(props\.src, props\.level\) \}/);
+  assert.match(src, /if \(props\.clipAt <= 0\) \{ if \(!\(music\.live\(\) && music\.current === music\.track\(props\.src\)\)\) music\.begin\(props\.src, props\.level\) \}/);
   // the press (rc.9: stage/soundtrack.js installMusicPress, from the stage's boot)
   const press = read('../stage/soundtrack.js');
   assert.match(press, /const slide = nav\?\.currentSlideNo\?\.value, buffering = clipsBuffering\(\), primed = cuesToPrime\(G\.cues, slide, leaves \|\| !buffering\);\n\s*for \(const s of primed\) m\.prime\(s\)/);
@@ -538,7 +538,7 @@ test('arrivalOf (rc.10), as the music hears it: LPPM’s bed stays at 0.15 throu
 });
 test('StageSoundtrack’s arrive() goes through arrivalOf (rc.10)', () => {
   const src = read('../components/StageSoundtrack.vue');
-  assert.match(src, /applyArrival\(music, arrivalOf\(props, \{ forward: prev == null \|\| prev < page\(\), playing: music\.playing\(\), current: music\.current\?\.src \?\? null, currentTime: music\.current\?\.e\?\.currentTime \?\? 0 \}\)\)/);
+  assert.match(src, /applyArrival\(music, arrivalOf\(props, \{ forward: prev == null \|\| prev < page\(\), playing: music\.live\(\), current: music\.current\?\.src \?\? null, currentTime: music\.current\?\.e\?\.currentTime \?\? 0 \}\)\)/);
   assert.doesNotMatch(src, /if \(music\.playing\(\)\) music\.fadeTo\(props\.level, 1200\)/);
 });
 
@@ -621,4 +621,499 @@ test('music.voiceAt (rc.10): the context time at which a voice sounds on a secon
   // the music is heard at 1.5 s now (context 100): its 2.0 s in 0.5 s, so the voice starts 0.1 s before that
   assert.ok(Math.abs(m.voiceAt('audio/a.m4a', 2) - 100.4) < 1e-9);
   assert.ok(Math.abs(m.musicLatency() - 0.1) < 1e-9);
+});
+
+// (rc.11) The watch. CI 22 Dec 2026, WebKit on Linux: slide 14's track said `playing`, play() resolved, and its clock
+// stood at 0.003 s for good with 0-65 s of the file buffered (readyState back to 2, `waiting`); LPPM's music was not
+// heard on a Mac and nothing said so. An element as a real one is around a load(): paused, its time back to 0.
+function stuckRig(opts = {}) {
+  const reports = [];
+  const r = rig({ stuckMs: 60, waitMs: 300, firstWaitMs: 300, watchMs: 10, report: (x) => reports.push({ ...x }), ...opts });
+  const t = playing(r.m, 'a.ogg', 0.5);
+  const e = t.e;
+  e.ranges = []; e.readyState = 4; e.networkState = 1;
+  e.buffered = { get length() { return e.ranges.length; }, start: (i) => e.ranges[i][0], end: (i) => e.ranges[i][1] };
+  e.load = () => { e.loads++; e.paused = true; e.currentTime = 0; };
+  e.loads = 0;   // the track's own load when it was made
+  return { ...r, t, e, reports, said: (k) => (k ? reports.filter((x) => x.music === k) : reports) };
+}
+test('bufferedAhead (rc.11): the seconds buffered past a second, 0 outside every range', () => {
+  const e = { buffered: { length: 2, start: (i) => [0, 239][i], end: (i) => [13.7, 240][i] } };
+  assert.equal(bufferedAhead(e, 0.003).toFixed(3), '13.697');
+  assert.equal(bufferedAhead(e, 20), 0);
+  assert.equal(bufferedAhead({}, 1), 0);
+  assert.ok(STUCK_MS <= 2000 && WAIT_MS > STUCK_MS && RELOADS >= 1);
+});
+test('the watch (rc.11): WebKit buffering a stream (readyState 2, fetching) with 13 s buffered is not stalled before waitMs: a reload would start its wait again', async () => {
+  const { e, said } = stuckRig();
+  e.currentTime = 0; e.ranges = [[0, 13.2]]; e.readyState = 2; e.networkState = 2;
+  await sleep(150);
+  assert.equal(said('stalled').length, 0);
+  assert.equal(e.loads, 0);
+  e.readyState = 4; e.networkState = 1;   // its fetch stops with 14 s, and still it does not play: stuckMs from now
+  await sleep(30);
+  assert.equal(e.loads, 0, 'not at once');
+  await sleep(80);
+  assert.equal(e.loads, 1);
+  assert.equal(said('stalled')[0].data, true);
+});
+test('the watch (rc.11): playing, its clock still with its data there: stalled said after stuckMs, reloaded at its second, played on; playing once it moves', async () => {
+  const { m, e, said } = stuckRig();
+  e.currentTime = 5.2; e.ranges = [[0, 18]];
+  await sleep(30);
+  assert.equal(said('stalled').length, 0, 'not before stuckMs');
+  await sleep(80);
+  assert.equal(said('stalled').length, 1);
+  assert.deepEqual({ ...said('stalled')[0] }, { music: 'stalled', track: 'a.ogg', stalledAt: 5.2, data: true, press: false });
+  assert.equal(e.loads, 1, 'reloaded');
+  const plays = e.plays;
+  e.fire('loadedmetadata');
+  assert.equal(e.currentTime, 5.2, 'at the second it stood at');
+  assert.equal(e.plays, plays + 1, 'played again');
+  e.fire('playing');
+  assert.equal(m.current.stalled, true);
+  await sleep(30);   // its first reading after the play: where it took up
+  e.currentTime = 5.9;
+  await sleep(40);
+  assert.equal(m.current.stalled, false);
+  assert.equal(said('playing').at(-1)?.track, 'a.ogg', 'the line says playing again');
+});
+test('the watch (rc.11): no data past its second (a slow start, a stalled fetch): nothing before waitMs, then the same reload', async () => {
+  const { e, said } = stuckRig();
+  e.currentTime = 0; e.ranges = [];
+  await sleep(150);
+  assert.equal(said('stalled').length, 0, 'a slow start is no stall');
+  assert.equal(e.loads, 0);
+  await sleep(250);
+  assert.equal(said('stalled').length, 1);
+  assert.equal(said('stalled')[0].data, false);
+  assert.equal(e.loads, 1);
+});
+test('the watch (rc.11): a track paused, held, ended or going out is not watched', async () => {
+  for (const how of ['paused', 'held', 'ended', 'out']) {
+    const { m, e, said } = stuckRig();
+    e.currentTime = 3; e.ranges = [[0, 20]];
+    if (how === 'paused') e.paused = true;
+    if (how === 'held') m.hold();
+    if (how === 'ended') e.ended = true;
+    if (how === 'out') m.set(m.current, 0);
+    await sleep(120);
+    assert.equal(said('stalled').length, 0, how);
+    assert.equal(e.loads, 0, how);
+  }
+});
+test('the watch (rc.11): RELOADS at most while the clock stands; then the next press tries again', async () => {
+  const { m, e, said } = stuckRig({ reloads: 2 });
+  e.currentTime = 4; e.ranges = [[0, 30]];
+  for (let k = 1; k <= 2; k++) {
+    for (let i = 0; i < 40 && e.loads < k; i++) await sleep(10);
+    assert.equal(e.loads, k);
+    e.fire('loadedmetadata'); e.fire('playing');   // plays, and stands again at 4
+    e.ranges = [[0, 30]];
+  }
+  await sleep(200);
+  assert.equal(e.loads, 2, 'no third reload while it stands');
+  assert.equal(said('stalled').at(-1).press, true, 'the line says to press');
+  assert.equal(typeof m.pending, 'function');
+  m.pending(); m.pending = null;
+  assert.equal(e.loads, 3, 'the press reloads it');
+});
+test('the watch (rc.11): a reload whose play is refused says so and waits for the next press', async () => {
+  const { m, e, said } = stuckRig();
+  e.currentTime = 2; e.ranges = [[0, 9]];
+  await sleep(110);
+  assert.equal(e.loads, 1);
+  e.play = () => Promise.reject(Object.assign(new Error('no gesture'), { name: 'NotAllowedError' }));
+  e.fire('loadedmetadata');
+  await sleep(5);
+  assert.equal(said('refused').length, 1);
+  assert.equal(typeof m.pending, 'function');
+});
+
+// ---- (rc.11 review) the five blockers and the smaller points ----
+const until = async (f, ms = 1000) => { for (let i = 0; i < ms / 5; i++) { if (f()) return true; await sleep(5); } return !!f(); };
+const fast = { retryMs: 80, slowMs: 300, answerMs: 200 };
+test('blocker 1 (rc.11 review): a reload that fails stays stalled (red), is tried again by itself, and plays on once the line is back', async () => {
+  const { m, e, said } = stuckRig(fast);
+  e.currentTime = 7; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1), 'the watch reloads it');
+  e.fire('error');   // the line is down
+  assert.equal(said('stalled').at(-1).data, false, 'still stalled, no data');
+  assert.equal(said('paused').length, 0, 'not a plain "paused" that no press helps');
+  assert.equal(typeof m.pending, 'function', 'a press tries at once');
+  assert.ok(await until(() => e.loads === 2), 'tried again without a press');
+  e.fire('error');
+  assert.ok(await until(() => e.loads === 3));
+  // the line is back: its metadata, played on from its second
+  e.fire('loadedmetadata');
+  assert.equal(e.currentTime, 7); assert.equal(e.paused, false);
+  e.fire('playing'); await sleep(30); e.currentTime = 7.8;
+  assert.ok(await until(() => said('playing').length && said('playing').at(-1) === said().at(-1)), 'the line says playing');
+  assert.equal(m.current.stalled, false);
+});
+test('blocker 1 (rc.11 review): a reload with no answer is given up after answerMs and tried again', async () => {
+  const { e, said } = stuckRig(fast);
+  e.currentTime = 3; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  // nothing comes: no metadata, no error
+  assert.ok(await until(() => e.loads === 2, 1000), 'tried again after answerMs');
+  assert.equal((e.on.loadedmetadata || []).length <= 2, true, 'the first try\'s listeners let go');
+  assert.ok(said('stalled').length >= 1);
+  assert.equal(said('paused').length, 0);
+});
+test('blocker 2 (rc.11 review): a leave during a reload: the track is live, faded out, and not played when its metadata comes', async () => {
+  const { m, e, said } = stuckRig(fast);
+  e.currentTime = 5; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  assert.equal(m.playing(), false, 'paused while it loads');
+  assert.equal(m.live(), true, 'but live: a leave fades it out');
+  m.fade(m.current, 0, 0, () => e.pause());   // StageSoundtrack's leave
+  const plays = e.plays;
+  e.fire('loadedmetadata');
+  assert.equal(e.plays, plays, 'not played on the slide without music');
+  assert.equal(e.currentTime, 5, 'stopped where it was');
+  assert.equal(said().at(-1).music, 'paused');
+  await sleep(400);
+  assert.equal(e.loads, 1, 'no more tries');
+});
+test('blocker 2 (rc.11 review): a level change during a reload is kept', async () => {
+  const { m, e } = stuckRig({ ...fast, answerMs: 5000 });
+  e.currentTime = 5; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  applyArrival(m, arrivalOf({ src: 'a.ogg', level: 0.1 }, { playing: m.live(), current: 'a.ogg' }));
+  await sleep(1300);
+  e.fire('loadedmetadata');
+  assert.equal(e.paused, false);
+  assert.ok(Math.abs(e.volume - 0.1) < 1e-9, `at the slide's level, not 0.5: ${e.volume}`);
+});
+test('blocker 2 (rc.11 review): StageSoundtrack asks music.live() for a leave, an arrival and a cue', () => {
+  const vue = read('../components/StageSoundtrack.vue');
+  assert.match(vue, /playing: music\.live\(\)/);
+  assert.match(vue, /!G\.pages\.has\(n\) && t && \(music\.live\(\)/);
+  assert.doesNotMatch(vue, /music\.playing\(\)/, 'no caller left on music.playing()');
+});
+test('blocker 2 (rc.11 review): a hold during a reload: not played when its metadata comes; the unhold plays it from its second', async () => {
+  const { m, e, said } = stuckRig(fast);
+  e.currentTime = 6; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  m.hold();
+  assert.equal(said().at(-1).music, 'held');
+  e.fire('loadedmetadata');
+  assert.equal(e.paused, true);
+  m.unhold();
+  assert.equal(e.paused, false); assert.equal(e.currentTime, 6);
+});
+test('blocker 3 (rc.11 review): after RELOADS it goes on trying every slowMs without a press, and says to press', async () => {
+  const { m, e, said } = stuckRig({ ...fast, reloads: 2 });
+  e.currentTime = 4; e.ranges = [[0, 30]];
+  for (let k = 1; k <= 2; k++) {
+    assert.ok(await until(() => e.loads === k));
+    e.fire('loadedmetadata'); e.fire('playing');
+  }
+  assert.ok(await until(() => said('stalled').at(-1)?.press === true), 'the line says to press');
+  assert.equal(said('stalled').at(-1).stalledAt, 4);
+  assert.ok(await until(() => e.loads === 3, 1500), 'tried again without a press');
+  e.fire('error');
+  assert.ok(await until(() => e.loads === 4, 1500), 'and again');
+  assert.equal(said('stalled').at(-1).press, true);
+  // the press: at once, and quick tries again
+  m.pending(); m.pending = null;
+  assert.equal(e.loads, 5);
+});
+test('blocker 4 (rc.11 review): begun again during a reload: no jump to the old second, the stall and its tries forgotten', async () => {
+  const { m, e, t } = stuckRig({ ...fast, reloads: 1 });
+  e.currentTime = 60; e.ranges = [[0, 90]];
+  assert.ok(await until(() => e.loads === 1));
+  m.begin('a.ogg', 0.5);   // a slide's start: from its top
+  assert.equal(t.stalled, false); assert.equal(t.reloads, 0); assert.equal(t.reloading, null); assert.equal(m.pending, null);
+  e.paused = false; e.fire('loadedmetadata');   // the old reload's answer
+  assert.equal(e.currentTime, 0, 'not moved to 60 s');
+  e.fire('playing'); e.currentTime = 10;
+  await sleep(50);
+  assert.equal(m.pending, null, 'no press left to reload it');
+  assert.equal(e.currentTime, 10);
+});
+test('blocker 4 (rc.11 review): a track that stood through its reloads, begun again, plays and is watched afresh', async () => {
+  const { m, e, t, said } = stuckRig({ ...fast, reloads: 1 });
+  e.currentTime = 60; e.ranges = [[0, 90]];
+  assert.ok(await until(() => e.loads === 1));
+  e.fire('loadedmetadata'); e.fire('playing');
+  assert.ok(await until(() => said('stalled').at(-1)?.press === true));
+  m.fade(t, 0, 0, () => e.pause()); e.pause();   // left, and back: begun from its top
+  m.begin('a.ogg', 0.5); e.fire('playing');
+  assert.equal(t.stalled, false); assert.equal(t.reloads, 0);
+  for (let s = 0.2; s < 2; s += 0.2) { e.currentTime = s; await sleep(15); }
+  assert.equal(e.loads, 1, 'no reload of a healthy track');
+  assert.equal(said().at(-1).music, 'playing');
+});
+test('blocker 5 (rc.11 review): under the recorder (__stageMaxDt) and in print nothing is watched or reloaded', async () => {
+  globalThis.__stageMaxDt = 1 / 30;
+  try {
+    const { e, said } = stuckRig();
+    e.currentTime = 2; e.ranges = [[0, 30]];
+    await sleep(500);
+    assert.equal(e.loads, 0); assert.equal(said('stalled').length, 0);
+  } finally { delete globalThis.__stageMaxDt; }
+  const { e, said } = stuckRig({ quiet: () => true });   // print: the page's quiet says so
+  e.currentTime = 2; e.ranges = [[0, 30]];
+  await sleep(500);
+  assert.equal(e.loads, 0); assert.equal(said('stalled').length, 0);
+  assert.match(read('../stage/soundtrack.js'), /quiet: \(\) => !!globalThis\.__stageMaxDt \|\| printing\(\)/);
+});
+test('(rc.11 review) a download still arriving is no stall; a track not heard yet waits firstWaitMs for data', async () => {
+  const { e, said } = stuckRig({ waitMs: 100, firstWaitMs: 100 });
+  e.currentTime = 2; e.ranges = [[0, 2.2]]; e.readyState = 2; e.networkState = 2;
+  for (let k = 0; k < 30; k++) { e.ranges = [[0, 2.2 + k * 0.1]]; await sleep(10); }   // 300 ms of data coming
+  assert.equal(e.loads, 0, 'not while data comes');
+  assert.ok(await until(() => e.loads === 1), 'once it stops');
+  assert.equal(said('stalled').length, 1);
+  const s = stuckRig({ waitMs: 50, firstWaitMs: 400 });
+  s.e.currentTime = 0; s.e.ranges = []; s.e.readyState = 1; s.e.networkState = 2;
+  await sleep(200);
+  assert.equal(s.e.loads, 0, 'a slow first start is not cut short');
+  assert.ok(await until(() => s.e.loads === 1));
+  assert.ok(FIRST_WAIT_MS > WAIT_MS);
+});
+test('(rc.11 review) a clock jump (a laptop waking) is not a stand', async () => {
+  let clock = 1e6;
+  const { e } = stuckRig({ now: () => clock });
+  e.currentTime = 3; e.ranges = [[0, 30]];
+  await sleep(30);
+  clock += 60000;   // asleep a minute
+  e.currentTime = 3;
+  await sleep(30);
+  e.currentTime = 3.2;
+  await sleep(30);
+  assert.equal(e.loads, 0);
+});
+test('(rc.11 review) the reload count starts again once the clock has moved a second', async () => {
+  const { e, said } = stuckRig({ reloads: 1 });
+  e.currentTime = 4; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  e.fire('loadedmetadata'); e.fire('playing');
+  for (let s = 4; s <= 5.4; s += 0.2) { e.currentTime = s; await sleep(15); }   // it plays on, then stands again
+  assert.ok(await until(() => e.loads === 2), 'a fresh quick try, not the slow one');
+  assert.equal(said('stalled').at(-1).press, false);
+});
+test('(rc.11 review) a stall is said once, not on every look', async () => {
+  const { e, said } = stuckRig({ reloads: 0 });
+  e.currentTime = 4; e.ranges = [[0, 30]];
+  await sleep(300);
+  assert.equal(said('stalled').length, 1);
+});
+test('(rc.11 review) a reload of a track that never started leaves no press behind (the AbortError)', async () => {
+  const { m, made } = rig();
+  const t = m.track('a.ogg');
+  t.e.play = () => { t.e.paused = false; return Promise.reject(Object.assign(new Error('cut'), { name: 'AbortError' })); };
+  m.begin('a.ogg', 0.5);
+  await sleep(5);
+  assert.equal(m.pending, null);
+  assert.ok(made.length);
+});
+test('(rc.11 review) with PLENTY_S buffered past a clock that stands, data still coming is no excuse: WebKit\'s stall with 65 s there', async () => {
+  const { e, said } = stuckRig({ waitMs: 100, firstWaitMs: 2000 });
+  e.currentTime = 0.0033; e.readyState = 2; e.networkState = 2;
+  for (let k = 0; k < 40 && !e.loads; k++) { e.ranges = [[0, 20 + k]]; await sleep(10); }
+  assert.equal(e.loads, 1, 'reloaded after waitMs, not after the whole file or firstWaitMs');
+  assert.equal(said('stalled')[0].data, true);
+});
+
+// ---- (rc.11, second review) ----
+test('F1: a late first byte with 15 s and more at once is not reloaded the look it comes', async () => {
+  const { e, said } = stuckRig({ waitMs: 100, firstWaitMs: 400 });
+  e.currentTime = 0; e.ranges = []; e.readyState = 1; e.networkState = 2;
+  await sleep(200);   // past waitMs, short of firstWaitMs: no data yet
+  e.ranges = [[0, 20]]; e.readyState = 2;   // a burst (WebKit buffers before it starts)
+  await sleep(40);
+  e.currentTime = 0.4; e.readyState = 4;   // and it sounds
+  await sleep(60);
+  assert.equal(e.loads, 0, 'healthy music reloaded');
+  assert.equal(said('stalled').length, 0);
+});
+test('F2: a reload whose seek cannot reach the second: playing on from near its top ends the stall, and a press does not reload it', async () => {
+  const { m, e, said } = stuckRig({ answerMs: 5000 });
+  e.currentTime = 60; e.ranges = [[0, 90]];
+  assert.ok(await until(() => e.loads === 1));
+  e.fire('loadedmetadata'); e.currentTime = 0;   // the seek did not take (no byte ranges)
+  e.fire('playing');
+  for (let s = 0; s <= 1.2; s += 0.2) { e.currentTime = s; await sleep(15); }
+  assert.equal(m.current.stalled, false);
+  assert.equal(said().at(-1).music, 'playing');
+  m.pending?.();
+  assert.equal(e.loads, 1, 'the press did not send it back');
+});
+test('F3: data arriving before its second (a refill from the top, a seek pending) is not a stall', async () => {
+  const { e } = stuckRig({ waitMs: 100, answerMs: 5000 });
+  e.currentTime = 8; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  e.fire('loadedmetadata'); e.fire('playing');
+  e.currentTime = 8; e.seeking = true; e.readyState = 1; e.networkState = 2;
+  for (let k = 1; k <= 30; k++) { e.ranges = [[0, k * 0.25]]; await sleep(10); }   // 300 ms of a refill
+  assert.equal(e.loads, 1, 'reloaded while its data came');
+});
+test('F4: a reload with bytes arriving is not given up; one given up is tried again retryMs after, the next given longer', async () => {
+  const { m, e } = stuckRig({ ...fast, answerMs: 100, retryMs: 150 });
+  e.currentTime = 3; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  for (let k = 0; k < 8; k++) { e.fire('progress'); await sleep(40); }   // 320 ms of bytes, answerMs 100
+  assert.equal(e.loads, 1, 'given up while bytes came');
+  assert.ok(await until(() => m.current.reloading == null, 500), 'given up once they stop');
+  await sleep(80);
+  assert.equal(e.loads, 1, 'not tried again at once');
+  assert.ok(await until(() => e.loads === 2, 500));
+  assert.equal(m.current.reloading.limit, 200, 'the next one waits longer');
+});
+test('F5, T1: a leave during an unanswered reload says paused at once; one between tries is live, faded out, not tried again', async () => {
+  const a = stuckRig({ ...fast, answerMs: 5000 });
+  a.e.currentTime = 5; a.e.ranges = [[0, 30]];
+  assert.ok(await until(() => a.e.loads === 1));
+  a.m.fade(a.m.current, 0, 0);
+  assert.equal(a.said().at(-1).music, 'paused', 'no "stalled" left asking for a press');
+  a.m.pending?.(); assert.equal(a.e.loads, 1);
+  const b = stuckRig({ ...fast, retryMs: 300 });
+  b.e.currentTime = 5; b.e.ranges = [[0, 30]];
+  assert.ok(await until(() => b.e.loads === 1));
+  b.e.fire('error');   // between tries: paused, stalled, no reload under way
+  assert.equal(b.m.live(), true, 'live: StageSoundtrack fades it out');
+  b.m.fade(b.m.current, 0, 0);
+  assert.equal(b.said().at(-1).music, 'paused');
+  await sleep(500);
+  assert.equal(b.e.loads, 1, 'not tried again on the slide without music');
+});
+test('T1: a reload that fails after a leave says paused, not stalled', async () => {
+  const { m, e, said } = stuckRig({ ...fast, answerMs: 5000 });
+  e.currentTime = 5; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  m.set(m.current, 0);
+  e.fire('error');
+  assert.equal(said().at(-1).music, 'paused');
+  assert.equal(m.current.stalled, false);
+});
+test('F6: a track begun while another stood: the line no longer names the old one', async () => {
+  const { m, e, said } = stuckRig({ ...fast, answerMs: 5000 });
+  e.currentTime = 5; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  const old = m.current;
+  m.crossfade('b.ogg', 0.5);
+  assert.deepEqual({ ...said().at(-1) }, { music: 'paused', track: 'a.ogg' });
+  assert.equal(old.stalled, false); assert.equal(old.reloading, null);
+});
+test('F7: a hidden window (1 s timers) counts its gaps in full; a visible one with a long task, and a sleep, do not', async () => {
+  let clock = 1e6;
+  const h = stuckRig({ waitMs: 3000, firstWaitMs: 3000, stuckMs: 1500, hidden: () => true, now: () => (clock += 1000) });
+  h.e.currentTime = 3; h.e.ranges = [[0, 30]];
+  assert.ok(await until(() => h.e.loads === 1, 300), 'the stall seen after ~2 s of 1 s looks');
+  let c2 = 1e6;
+  const v = stuckRig({ waitMs: 3000, firstWaitMs: 3000, stuckMs: 1500, hidden: () => false, now: () => (c2 += 3000) });   // each look after a 3 s task
+  v.e.currentTime = 3; v.e.ranges = [[0, 30]];
+  await sleep(100);
+  assert.equal(v.e.loads, 0, 'a held main thread counted as a stand');
+});test('F8: WebKit\'s 3 ms crawl is not "heard": a track that never sounded keeps firstWaitMs', async () => {
+  const { e } = stuckRig({ waitMs: 60, firstWaitMs: 400 });
+  e.currentTime = 0; e.ranges = []; e.readyState = 1; e.networkState = 2;
+  await sleep(30); e.currentTime = 0.0033;
+  await sleep(200);
+  assert.equal(e.loads, 0);
+  assert.ok(await until(() => e.loads === 1));
+});
+test('F9: the watch stops while nothing should play, and starts again with the next play', async () => {
+  let looks = 0;
+  const { m, e } = stuckRig({ now: () => { looks++; return Date.now(); } });
+  e.currentTime = 1; e.ranges = [[0, 30]];
+  for (let s = 1; s < 1.5; s += 0.1) { e.currentTime = s; await sleep(15); }
+  m.fade(m.current, 0, 0); e.pause();
+  await sleep(40); const n = looks; await sleep(100);
+  assert.equal(looks, n, 'no look while it is paused and let go');
+  m.begin('a.ogg', 0.5);
+  await sleep(50);
+  assert.ok(looks > n, 'watched again');
+});
+test('T1: a slow reload\'s answer is watched afresh, not called stalled at once', async () => {
+  const { m, e, said } = stuckRig({ waitMs: 200, firstWaitMs: 200, answerMs: 5000 });
+  e.currentTime = 4; e.ranges = [];
+  assert.ok(await until(() => e.loads === 1, 1000));
+  await sleep(300);   // the answer comes late (past waitMs)
+  e.fire('loadedmetadata'); e.fire('playing');
+  e.currentTime = 4; e.readyState = 1; e.networkState = 2;
+  await sleep(100);
+  assert.equal(e.loads, 1, 'called stalled again at once');
+  assert.equal(said('stalled').length, 1);
+  assert.ok(m.current);
+});
+test('T1: a stall is said once while it waits for its next try', async () => {
+  const { e, said } = stuckRig({ reloads: 0, slowMs: 1000 });
+  e.currentTime = 4; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  e.fire('error');
+  await sleep(200);   // some 20 looks
+  assert.equal(said('stalled').length, 2, 'the stall (data) and the failed try (no data), each once');
+});
+test('T1: the unhold of a stalled track tries again', async () => {
+  const { m, e } = stuckRig({ ...fast, retryMs: 5000 });
+  e.currentTime = 4; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  e.fire('error');
+  m.hold(); m.unhold();
+  assert.equal(e.loads, 2);
+});
+test('(rc.11, second review) a reload from a server without byte ranges plays from the top, not stuck at a second it cannot reach', async () => {
+  const { m, e, said } = stuckRig({ answerMs: 5000 });
+  e.currentTime = 8; e.ranges = [[0, 30]];
+  assert.ok(await until(() => e.loads === 1));
+  e.seekable = { length: 1, start: () => 0, end: () => 0 };   // Chromium, no Accept-Ranges
+  e.fire('loadedmetadata');
+  assert.equal(e.currentTime, 0, 'not sent to 8 s');
+  assert.equal(e.paused, false);
+  e.fire('playing');
+  for (let s = 0; s <= 1; s += 0.2) { e.currentTime = s; await sleep(15); }
+  assert.equal(m.current.stalled, false);
+  assert.equal(said().at(-1).music, 'playing');
+  e.seekable = { length: 1, start: () => 0, end: () => 240 };
+  const b = stuckRig({ answerMs: 5000 });
+  b.e.currentTime = 8; b.e.ranges = [[0, 30]];
+  assert.ok(await until(() => b.e.loads === 1));
+  b.e.seekable = { length: 1, start: () => 0, end: () => 240 };
+  b.e.fire('loadedmetadata');
+  assert.equal(b.e.currentTime, 8, 'a seekable one goes back to its second');
+});
+test('(rc.11, second review) `progress` is data arriving: a refill Chromium does not show in `buffered` is not a stall', async () => {
+  const { e } = stuckRig({ waitMs: 100, firstWaitMs: 100 });
+  e.currentTime = 8; e.ranges = []; e.readyState = 1; e.networkState = 2;
+  for (let k = 0; k < 30; k++) { e.fire('progress'); await sleep(10); }   // 300 ms of bytes, nothing buffered to see
+  assert.equal(e.loads, 0, 'reloaded while bytes came');
+  assert.ok(await until(() => e.loads === 1), 'once they stop');
+});
+
+test('(rc.11, review of the fixes) a refused track a press plays is watched: its clock standing then is reloaded', async () => {
+  const { m, made } = rig({ stuckMs: 60, waitMs: 300, firstWaitMs: 300, watchMs: 10 });
+  const t = m.track('a.ogg'); const e = t.e;
+  e.ranges = [[0, 30]]; e.readyState = 4; e.networkState = 1;
+  e.buffered = { get length() { return e.ranges.length; }, start: (i) => e.ranges[i][0], end: (i) => e.ranges[i][1] };
+  const play = e.play;
+  e.play = () => { e.paused = true; return Promise.reject(Object.assign(new Error('no gesture'), { name: 'NotAllowedError' })); };
+  m.begin('a.ogg', 0.5);
+  await sleep(60);   // refused: the watch stops
+  e.play = play; e.load = () => { e.loads++; e.paused = true; }; e.loads = 0;   // (its own first load not counted)
+  m.pending(); m.pending = null;   // the press in the audience's window
+  e.fire('playing'); e.currentTime = 2;   // and it stands
+  assert.ok(await until(() => e.loads >= 1), 'not watched after the press');
+  assert.ok(made.length);
+});
+test('(rc.11, review of the fixes) F3: growth of what is buffered anywhere alone keeps it from a stall; a pending seek is not ready', async () => {
+  const a = stuckRig({ waitMs: 100, firstWaitMs: 100 });
+  a.e.currentTime = 8; a.e.ranges = [[0, 0.5]]; a.e.readyState = 1; a.e.networkState = 2;
+  for (let k = 1; k <= 30; k++) { a.e.ranges = [[0, 0.5 + k * 0.2]]; await sleep(10); }
+  assert.equal(a.e.loads, 0, 'a refill from the top called a stall');
+  const b = stuckRig({ stuckMs: 40, waitMs: 400, firstWaitMs: 400 });
+  b.e.currentTime = 8; b.e.ranges = [[0, 30]]; b.e.seeking = true;
+  await sleep(200);
+  assert.equal(b.e.loads, 0, 'a pending seek taken for a player that has what it needs');
+});
+test('(rc.11, review of the fixes) a clipAt track primed and begun in one tick: the line says it plays', async () => {
+  const said = [];
+  const { m } = rig({ report: (x) => said.push({ ...x }) });
+  const t = m.track('c.ogg');
+  m.prime('c.ogg'); m.begin('c.ogg', 0.5); t.e.fire('playing');
+  await sleep(5);
+  assert.equal(said.at(-1)?.music, 'playing');
 });
