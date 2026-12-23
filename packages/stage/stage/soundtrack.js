@@ -144,13 +144,13 @@ export const SPARES = 12;
 // `stalled` and is tried again RETRY_MS after that failure; once RELOADS tries are spent, one every SLOW_MS for as long
 // as the track is wanted, and the report says `press` (the presenter's line: click once in the audience's window, whose
 // hint shows). A reload with bytes arriving (`progress`) is not given up, and each one given up unanswered gives the
-// next ANSWER_MS more. Data still arriving (what is buffered grows anywhere, or `progress`: a server without byte ranges
+// next ANSWER_MS more, up to three ANSWER_MS. Data still arriving (what is buffered grows anywhere, or `progress`: a server without byte ranges
 // refills the file from its top, and Chromium says nothing in `buffered` meanwhile) is no stall, and a track not heard yet since it began waits FIRST_WAIT_MS for data, not WAIT_MS;
 // neither once PLENTY_S or more is buffered past its clock (WebKit stood with 65 s there while its fetch went on: a
 // stall, whatever arrives), WAIT_MS then counting from the first look that saw it. The stall ends once the clock has
 // moved half a second from where the reload's play took up (a seek that could not reach the second is no stall). A gap
-// of more than SLEEP_MS between two looks counts as two WATCH_MS (a laptop's sleep, a clock jump; a throttled window's
-// 1 s timers count in full). A leave, a level change, a hold or a begin during a reload is kept (`music.live()`); the
+// of more than SLEEP_MS between two looks counts as two WATCH_MS (a laptop's sleep, a clock jump), and so does any gap
+// on a visible page (a long task); a hidden page's gaps (its timers throttled to 1 s) count in full. A leave, a level change, a hold or a begin during a reload is kept (`music.live()`); the
 // watch stops while nothing should play, and nothing runs under the recorder or in print.
 export const STUCK_MS = 1500;
 export const WAIT_MS = 6000;
@@ -193,7 +193,7 @@ const frame = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnim
 // for want of a press, 'held' or 'paused' when it stops.
 export function createMusic({ context, audio, level = () => 1, elementLevel = level, url = (s) => s, unlockMs = UNLOCK_MS, spareCount = SPARES, report = () => {},
   stuckMs = STUCK_MS, waitMs = WAIT_MS, firstWaitMs = FIRST_WAIT_MS, watchMs = WATCH_MS, reloads = RELOADS, retryMs = RETRY_MS, slowMs = SLOW_MS,
-  answerMs = ANSWER_MS, sleepMs = SLEEP_MS, now = () => Date.now(), quiet = () => !!globalThis.__stageMaxDt }) {
+  answerMs = ANSWER_MS, sleepMs = SLEEP_MS, hidden = () => !!globalThis.document?.hidden, now = () => Date.now(), quiet = () => !!globalThis.__stageMaxDt }) {
   const tracks = new Map();
   // stalls: how many times the watch has said a track stands (a healthy run says it never; the venue suite reads it)
   const m = { current: null, pending: null, held: null, stalls: 0 };
@@ -258,7 +258,8 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       t = { src, e, level: 1, clock: trackClock(), started: false, timer: 0, step: 0, then: null, fadeEnd: 0, accent: null, waits: new Set(),
         loaded: load, parked: !load, swapped: false, unlocked: !!spare, priming: false, refused: false };
       if (spare) sparedAs.set(e, t);
-      e.addEventListener?.('playing', () => { sounding(t); t.refused = false; if (!t.priming && t === m.current && !t.stalled) say({ music: 'playing', track: t.src, level: t.level }); });
+      // (the watch looks again: a play the engine did not start through m.play, a refused track's press, is watched too)
+      e.addEventListener?.('playing', () => { sounding(t); t.refused = false; if (t === m.current) watch(); if (!t.priming && t === m.current && !t.stalled) say({ music: 'playing', track: t.src, level: t.level }); });
       e.addEventListener?.('seeked', () => { t.clock.reset(ctxNow()); aim(t); });
       // (a reload's own pause is not a stop: the line keeps saying `stalled`)
       e.addEventListener?.('pause', () => { t.started = false; if (!t.priming && t === m.current && !t.reloading) say({ music: m.held === t ? 'held' : 'paused', track: t.src }); });
@@ -387,7 +388,7 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     if (typeof e.load !== 'function' || quiet()) return 0;
     t.reloading?.off();
     // limit: answerMs, and answerMs more for each try before it given up unanswered (a line that answers in 12 s)
-    const r = { at, since: wt, limit: answerMs * Math.min(6, 1 + (t.unanswered || 0)) };
+    const r = { at, since: wt, limit: answerMs * Math.min(3, 1 + (t.unanswered || 0)) };
     const arriving = () => { r.since = wt; };   // bytes of it coming: not unanswered
     const off = () => {
       e.removeEventListener?.('loadedmetadata', again); e.removeEventListener?.('error', failed); e.removeEventListener?.('progress', arriving);
@@ -471,7 +472,9 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
     if (!t || quiet() || (!t.reloading && !m.live(t) && m.held !== t)) { lastNow = null; return; }
     watch();
     const n = now(), gap = Math.max(0, n - (lastNow ?? n));
-    wt += gap > sleepMs ? 2 * watchMs : gap; lastNow = n;
+    // a visible page counts at most two looks (a main thread held by a long task is no stand); a hidden one, whose
+    // timers are throttled to 1 s, its gaps in full; a gap past sleepMs (a sleep, a clock jump) as two looks
+    wt += gap > sleepMs ? 2 * watchMs : hidden() ? gap : Math.min(gap, 2 * watchMs); lastNow = n;
     const e = t.e;
     // a reload under way: its answer, or trouble once its limit has gone with nothing from it
     if (t.reloading) {
@@ -544,7 +547,9 @@ export function createMusic({ context, audio, level = () => 1, elementLevel = le
       if (done) return;
       done = true; clearTimeout(timer);
       t.priming = false; t.unlocked = t.unlocked || ok;
-      if (m.current === t) return;          // begun meanwhile: it plays on (its own file: track() gave it back)
+      // begun meanwhile: it plays on (its own file: track() gave it back); its `playing` came while it was primed, so
+      // the line hears it now (rc.11 review: it kept the last track's word)
+      if (m.current === t) { if (m.playing(t) && t.started && !t.stalled) say({ music: 'playing', track: t.src, level: t.level }); return; }
       e.pause?.();
       if (t.swapped) { if (t.loaded) attach(t); else park(t); }
     };

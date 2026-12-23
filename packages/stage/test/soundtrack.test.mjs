@@ -998,13 +998,17 @@ test('F6: a track begun while another stood: the line no longer names the old on
   assert.deepEqual({ ...said().at(-1) }, { music: 'paused', track: 'a.ogg' });
   assert.equal(old.stalled, false); assert.equal(old.reloading, null);
 });
-test('F7: a throttled window (1 s timers) counts its gaps in full; a sleep does not', async () => {
+test('F7: a hidden window (1 s timers) counts its gaps in full; a visible one with a long task, and a sleep, do not', async () => {
   let clock = 1e6;
-  const { e } = stuckRig({ waitMs: 3000, firstWaitMs: 3000, stuckMs: 1500, now: () => (clock += 1000) });
-  e.currentTime = 3; e.ranges = [[0, 30]];
-  assert.ok(await until(() => e.loads === 1, 300), 'the stall seen after ~2 s of 1 s looks');
-});
-test('F8: WebKit\'s 3 ms crawl is not "heard": a track that never sounded keeps firstWaitMs', async () => {
+  const h = stuckRig({ waitMs: 3000, firstWaitMs: 3000, stuckMs: 1500, hidden: () => true, now: () => (clock += 1000) });
+  h.e.currentTime = 3; h.e.ranges = [[0, 30]];
+  assert.ok(await until(() => h.e.loads === 1, 300), 'the stall seen after ~2 s of 1 s looks');
+  let c2 = 1e6;
+  const v = stuckRig({ waitMs: 3000, firstWaitMs: 3000, stuckMs: 1500, hidden: () => false, now: () => (c2 += 3000) });   // each look after a 3 s task
+  v.e.currentTime = 3; v.e.ranges = [[0, 30]];
+  await sleep(100);
+  assert.equal(v.e.loads, 0, 'a held main thread counted as a stand');
+});test('F8: WebKit\'s 3 ms crawl is not "heard": a track that never sounded keeps firstWaitMs', async () => {
   const { e } = stuckRig({ waitMs: 60, firstWaitMs: 400 });
   e.currentTime = 0; e.ranges = []; e.readyState = 1; e.networkState = 2;
   await sleep(30); e.currentTime = 0.0033;
@@ -1078,4 +1082,38 @@ test('(rc.11, second review) `progress` is data arriving: a refill Chromium does
   for (let k = 0; k < 30; k++) { e.fire('progress'); await sleep(10); }   // 300 ms of bytes, nothing buffered to see
   assert.equal(e.loads, 0, 'reloaded while bytes came');
   assert.ok(await until(() => e.loads === 1), 'once they stop');
+});
+
+test('(rc.11, review of the fixes) a refused track a press plays is watched: its clock standing then is reloaded', async () => {
+  const { m, made } = rig({ stuckMs: 60, waitMs: 300, firstWaitMs: 300, watchMs: 10 });
+  const t = m.track('a.ogg'); const e = t.e;
+  e.ranges = [[0, 30]]; e.readyState = 4; e.networkState = 1;
+  e.buffered = { get length() { return e.ranges.length; }, start: (i) => e.ranges[i][0], end: (i) => e.ranges[i][1] };
+  const play = e.play;
+  e.play = () => { e.paused = true; return Promise.reject(Object.assign(new Error('no gesture'), { name: 'NotAllowedError' })); };
+  m.begin('a.ogg', 0.5);
+  await sleep(60);   // refused: the watch stops
+  e.play = play; e.load = () => { e.loads++; e.paused = true; }; e.loads = 0;   // (its own first load not counted)
+  m.pending(); m.pending = null;   // the press in the audience's window
+  e.fire('playing'); e.currentTime = 2;   // and it stands
+  assert.ok(await until(() => e.loads >= 1), 'not watched after the press');
+  assert.ok(made.length);
+});
+test('(rc.11, review of the fixes) F3: growth of what is buffered anywhere alone keeps it from a stall; a pending seek is not ready', async () => {
+  const a = stuckRig({ waitMs: 100, firstWaitMs: 100 });
+  a.e.currentTime = 8; a.e.ranges = [[0, 0.5]]; a.e.readyState = 1; a.e.networkState = 2;
+  for (let k = 1; k <= 30; k++) { a.e.ranges = [[0, 0.5 + k * 0.2]]; await sleep(10); }
+  assert.equal(a.e.loads, 0, 'a refill from the top called a stall');
+  const b = stuckRig({ stuckMs: 40, waitMs: 400, firstWaitMs: 400 });
+  b.e.currentTime = 8; b.e.ranges = [[0, 30]]; b.e.seeking = true;
+  await sleep(200);
+  assert.equal(b.e.loads, 0, 'a pending seek taken for a player that has what it needs');
+});
+test('(rc.11, review of the fixes) a clipAt track primed and begun in one tick: the line says it plays', async () => {
+  const said = [];
+  const { m } = rig({ report: (x) => said.push({ ...x }) });
+  const t = m.track('c.ogg');
+  m.prime('c.ogg'); m.begin('c.ogg', 0.5); t.e.fire('playing');
+  await sleep(5);
+  assert.equal(said.at(-1)?.music, 'playing');
 });

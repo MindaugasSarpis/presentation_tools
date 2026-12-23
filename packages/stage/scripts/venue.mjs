@@ -1689,8 +1689,15 @@ scenario('music-stall-ready-reloads', { stalls: true }, async () => {
     const said = Date.now() - t0, r = await report()
     need(said < 5500, `stalled said ${said} ms after the clock stood: the 6 s path, not the 1.5 s one (its data was there)`)
     need(r.data === true && r.press === false, `the report: ${JSON.stringify(r)}`)
-    const on = await until(async () => { const c = await cue(); return c && !c.paused && c.rate === 1 && c.t > stoodAt + 1 ? c : null }, 10000, 100)
+    // played on from its second (seekable said so): the first reading past 0.05 s after the reload's reset is not its top
+    let reset = false, first = null
+    const on = await until(async () => {
+      const c = await cue(); if (!c) return null
+      if (c.t < 0.05) reset = true; else if (reset && first == null) first = c.t
+      return !c.paused && c.rate === 1 && c.t > stoodAt + 1 ? c : null
+    }, 10000, 50)
     need(on, `the music stood at ${stoodAt.toFixed(2)} s after its reload: ${JSON.stringify(await cue())}`)
+    if (first != null) need(first >= stoodAt - 0.5, `the reload played from ${first.toFixed(2)} s, not from ${stoodAt.toFixed(2)} s`)
     need(await until(async () => (await report())?.music === 'playing', 3000), `the report after the reload: ${JSON.stringify(await report())}`)
     console.log(`     music-stall-ready-reloads: stood at ${stoodAt.toFixed(2)} s; stalled said ${said} ms on; playing on at ${on.t.toFixed(2)} s`)
     need(!page.errors.length, `page errors: ${page.errors.join('; ')}`)

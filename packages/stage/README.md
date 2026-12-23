@@ -1490,13 +1490,14 @@ installed in every window by the addon's `setup/main.ts`:
   Chromium may stand at the second a reload sends it to, and the line says so; GitHub Pages and a venue copy over
   `file://` serve ranges.
   - A reload that fails, or has nothing from it in 10 s (the line down; bytes arriving keep it, and each one given up
-    gives the next 10 s more), keeps the track `stalled` and is tried again 3 s after the failure. Three quick tries while it stands; after them one every 12 s for as long as the track is wanted, and the
+    gives the next 10 s more, up to 30 s), keeps the track `stalled` and is tried again 3 s after the failure. Three quick tries while it stands; after them one every 12 s for as long as the track is wanted, and the
     line says `…: still trying; click once in the audience window` while the audience's window shows
     `Click once to start the music again`: a press there tries at once. A reload whose play is refused says so and
     waits for that press.
   - A leave, a level change or a hold during a reload is kept (`music.live()`: playing, or being loaded again); a
     `begin` forgets the stall, and a track begun over a stalled one lets the old go. The watch stops while nothing
-    should play; a gap of over 5 s between its looks (a laptop's sleep) counts as half a second. Nothing is watched
+    should play; on a visible page a look counts at most half a second (a long task, a laptop's sleep is no stand), on a
+    hidden one (timers throttled to 1 s) its gaps in full. Nothing is watched
     under the recorder or in print.
   - Venue scenarios `music-stall-reloads` (the file's response held mid-play; also in the WebKit job),
     `music-stall-ready-reloads` (the clock stands with its data there) and `music-outage-recovers` (the reloads
