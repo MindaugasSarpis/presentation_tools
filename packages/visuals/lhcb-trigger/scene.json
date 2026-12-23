@@ -1,0 +1,518 @@
+{
+  "spec": 1,
+  "source": "e868c8e37c61e5749377aee01375470d214a26c5ebd17017bcafe5c4dcbc8cd9",
+  "id": "lhcb-trigger",
+  "version": "1.0.0",
+  "title": "How LHCb chooses which collisions to keep: a Scienced explainer (15 steps), the trigger core's packets and planes, LHCb's outline with one crossing, the collision region at true scale and the data path, in one glb",
+  "licence": "Original model, code and text (MIT, as this repository). The packets, the filter plane and the store follow the owner's World of Particles scene trigger.js (packages/visuals/trigger); the facts are from the pages in the manifest's sources (facts.md quotes them).",
+  "credit": "None needed: an original model, its text from the sources listed",
+  "type": "lhcb-trigger",
+  "name": "lhcbtrigger",
+  "seed": 7,
+  "targets": ["scienced"],
+  "scienced": {
+    "layout": "bare",
+    "words": [40, 110],
+    "slug": "lhcb-trigger",
+    "ground": "none",
+    "stage": { "background": "#050507", "fog": false },
+    "title": "How LHCb chooses which collisions to keep",
+    "summary": "LHCb reads out its whole detector at every crossing of the LHC's beams, about 4 terabytes a second, and keeps about 10 gigabytes a second. Two stages of software decide what to keep: one on graphics cards, one on a farm of processors, with a disk buffer and the detector's alignment between them. One B+ meson decay is followed from the collision to storage.",
+    "sources": [
+      {
+        "title": "LHCb collaboration: The LHCb Upgrade I, JINST 19 (2024) P05065, arXiv:2305.10515",
+        "url": "https://arxiv.org/abs/2305.10515"
+      },
+      {
+        "title": "R. Aaij et al.: Allen, a high level trigger on GPUs for LHCb, Comput. Softw. Big Sci. 4 (2020) 7, arXiv:1912.09161",
+        "url": "https://arxiv.org/abs/1912.09161"
+      },
+      {
+        "title": "LHCb collaboration: A comparison of CPU and GPU implementations for the LHCb Experiment Run 3 Trigger, Comput. Softw. Big Sci. 6 (2022) 1, arXiv:2105.04031",
+        "url": "https://arxiv.org/abs/2105.04031"
+      },
+      {
+        "title": "LHCb collaboration: Design and performance of the LHCb trigger and full real-time reconstruction in Run 2 of the LHC, JINST 14 (2019) P04013, arXiv:1812.10790",
+        "url": "https://arxiv.org/abs/1812.10790"
+      },
+      {
+        "title": "T. Evans, C. Fitzpatrick, J. Horswill: An automated bandwidth division for the LHCb Upgrade trigger, arXiv:2502.09557 (2025)",
+        "url": "https://arxiv.org/abs/2502.09557"
+      },
+      {
+        "title": "Seeding and matching algorithms for the first GPU-based High Level Trigger of the LHCb experiment, arXiv:2606.14480 (2026)",
+        "url": "https://arxiv.org/abs/2606.14480"
+      },
+      {
+        "title": "N. Abdelmotteleb et al.: The LHCb Sprucing and Analysis Productions, arXiv:2506.20309 (2025)",
+        "url": "https://arxiv.org/abs/2506.20309"
+      },
+      {
+        "title": "A. Morris for LHCb: First experiences with the LHCb heterogeneous software trigger, arXiv:2412.05041 (2023)",
+        "url": "https://arxiv.org/abs/2412.05041"
+      },
+      {
+        "title": "Summary of the trigger systems of the LHC experiments ALICE, ATLAS, CMS and LHCb, arXiv:2408.03881 (2024)",
+        "url": "https://arxiv.org/abs/2408.03881"
+      },
+      {
+        "title": "LHCb collaboration: luminosity determination with real-time VELO hit reconstruction, arXiv:2602.14067 (2026)",
+        "url": "https://arxiv.org/abs/2602.14067"
+      },
+      {
+        "title": "M. Ruiz Díaz for LHCb: Performance of the real-time alignment and calibration of the LHCb detector in Run 3, PoS(EPS-HEP2025)554",
+        "url": "https://pos.sissa.it/485/554/"
+      },
+      {
+        "title": "LHCb Run 3 Starterkit: The LHCb data flow",
+        "url": "https://lhcb-starterkit-run3.docs.cern.ch/first-analysis-steps/dataflow/"
+      },
+      {
+        "title": "Particle Data Group: Review of Particle Physics (2026), B± and J/ψ(1S)",
+        "url": "https://pdglive.lbl.gov/Particle.action?node=S041"
+      },
+      {
+        "title": "CERN: LHCb begins using unique approach to process collision data in real time (2023)",
+        "url": "https://home.cern/news/news/experiments/lhcb-begins-using-unique-approach-process-collision-data-real-time"
+      },
+      { "title": "CERN: LHCb", "url": "https://home.cern/science/experiments/lhcb" }
+    ],
+    "toggle": ["beampipe", "det", "det_event", "bunch", "vtx", "vtx_thick", "vtx_thick_ours", "vtx_mid", "vtx_mid_ours", "vtx_fine", "vtx_fine_ours", "vtx_hits", "vtx_plates", "vtx_decay", "vtx_ip", "vtx_pt", "vtx_candidate", "flow", "flow_det", "fibres", "eb", "hlt1", "hlt2", "stream1", "stream2", "buffer", "calib", "farm", "store", "strip"]
+  },
+  "let": { "dv": [8.977, 0.4, -0.394] },
+  "parts": [
+    {
+      "id": "beampipe",
+      "role": "context",
+      "form": "solid",
+      "shape": "cylinder",
+      "radius": 0.04,
+      "height": 22,
+      "at": [9, 0, 0],
+      "turn": [0, 0, 90],
+      "color": "steel",
+      "finish": "metal",
+      "look": "grains"
+    },
+    {
+      "id": "world",
+      "role": "principle",
+      "form": "gltf-builder",
+      "module": "world.mjs",
+      "toggles": ["det", "det_event", "bunch", "vtx", "vtx_thick", "vtx_thick_ours", "vtx_mid", "vtx_mid_ours", "vtx_fine", "vtx_fine_ours", "vtx_hits", "vtx_plates", "vtx_decay", "vtx_ip", "vtx_pt", "vtx_candidate", "flow", "flow_det", "fibres", "eb", "hlt1", "hlt2", "stream1", "stream2", "buffer", "calib", "farm", "store", "strip"],
+      "look": "grains"
+    }
+  ],
+  "presets": {
+    "the-detector": {
+      "note": "LHCb's outline with one crossing's tracks; the example's three among them",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [9.5, 0.4, 0], "az": -32, "el": 16, "d": 33 },
+        "target": [9.5, 0.4, 0],
+        "fov": 34,
+        "parent": "det"
+      },
+      "text": {
+        "title": "Which collisions to keep",
+        "body": "The LHCb detector explainer shows the instrument: sub-detectors one behind another along the beam, about 20 metres in all. Here it is an outline, with the tracks of one crossing of the beams drawn through it.\n\nThe upgraded LHCb reads out the whole detector at every crossing, up to 40 million times a second: about 4 terabytes of data a second, far more than can be stored. Software decides, as the data arrive, which collisions to keep. This explainer follows one of them, a B+ meson that decays to a J/ψ and a kaon.",
+        "facts": [
+          { "label": "From the detector", "value": "≈ 4 TB/s (average)" },
+          { "label": "To storage", "value": "≈ 10 GB/s" },
+          { "label": "Crossings", "value": "up to 40 million a second" }
+        ],
+        "show": ["beampipe", "det", "det_event"],
+        "labels": [
+          { "anchor": "det_velo", "text": "Vertex locator" },
+          { "anchor": "det_magnet", "text": "Magnet" },
+          { "anchor": "det_muon", "text": "Muon stations" },
+          { "anchor": "det_muons", "text": "The example's two muons" },
+          { "anchor": "det_kaon", "text": "The example's kaon" }
+        ]
+      }
+    },
+    "bunch-crossings": {
+      "note": "the two beams' bunch slots at the collision point, some empty; a flash where two full bunches meet",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [0, 0, 0], "az": 0, "el": 14, "d": 40 },
+        "target": [0, 0, 0],
+        "fov": 34,
+        "parent": "bunch"
+      },
+      "text": {
+        "title": "A crossing every 25 nanoseconds",
+        "body": "The LHC's protons travel in bunches. At LHCb's collision point a bunch of one beam can meet a bunch of the other every 25 nanoseconds, 40 million times a second, so the slots for bunches are 7.5 metres apart. Not every slot holds a bunch. An orbit has 3564 slots, and in 2024, 2133 pairs of bunches collided at LHCb.\n\nThe upgrade was designed for an average of about 30 million crossings a second with collisions, and up to 40 million. The pattern of full and empty slots here is this model's, and the bunches are drawn much wider than they are.",
+        "facts": [
+          { "label": "Between crossings", "value": "25 ns (7.5 m)" },
+          { "label": "Slots in an orbit", "value": "3564" },
+          { "label": "Colliding at LHCb, 2024", "value": "2133 pairs" },
+          { "label": "Design average", "value": "≈ 30 million crossings a second" }
+        ],
+        "show": ["bunch"],
+        "play": ["crossings"],
+        "labels": [
+          { "anchor": "bunch_b1", "text": "Beam 1" },
+          { "anchor": "bunch_b2", "text": "Beam 2" },
+          { "anchor": "bunch_ip", "text": "Collision point" }
+        ]
+      }
+    },
+    "pile-up": {
+      "note": "the collision region at true scale: six collisions along the beam, their tracks, the vertex locator's planes and hits",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [70, 0, 0], "az": -24, "el": 24, "d": 420 },
+        "target": [70, 0, 0],
+        "fov": 34,
+        "parent": "vtx"
+      },
+      "text": {
+        "title": "Several collisions in one crossing",
+        "body": "When two bunches cross, several pairs of protons can collide. At the luminosity the upgrade was designed for, 2 × 10³³ per square centimetre per second, LHCb's papers give an average of about five to six collisions a crossing, at different places along the beam. Here there are six.\n\nCharged particles from each collision pass through the planes of the vertex locator, 25 mm apart, which record where each one crossed: the small squares. The planes are drawn plain, and the particles' directions are chosen at random, not taken from data.",
+        "facts": [
+          { "label": "Design luminosity", "value": "2 × 10³³ cm⁻² s⁻¹" },
+          { "label": "Collisions a crossing", "value": "≈ 5–6 (design)" },
+          { "label": "Vertex locator", "value": "52 planes, 25 mm apart" },
+          { "label": "Nearest pixel to the beam", "value": "5.1 mm" }
+        ],
+        "show": ["vtx", "vtx_thick", "vtx_thick_ours", "vtx_hits", "vtx_plates"],
+        "labels": [
+          { "anchor": "vtx_pvs", "text": "A collision" },
+          { "anchor": "vtx_pv", "text": "The example's collision" },
+          { "anchor": "vtx_plate", "text": "Plane of the vertex locator" },
+          { "anchor": "vtx_hit", "text": "Hit" },
+          { "anchor": "vtx_beam", "text": "Beam line" }
+        ]
+      }
+    },
+    "a-b-meson": {
+      "note": "the B+ leaves its collision, flies 9 mm and decays: two muons and a kaon",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [7, 0.3, 0], "az": -28, "el": 22, "d": 46 },
+        "target": [7, 0.3, 0],
+        "fov": 34,
+        "parent": "vtx"
+      },
+      "text": {
+        "title": "The example: a B+ meson",
+        "body": "In one of the collisions a B+ meson is made, a bottom antiquark bound to an up quark. It lives on average 1.64 picoseconds. With the momentum this model gives it, 100 GeV/c, time runs about 19 times slower for it than for us, and it flies on average 9.3 mm before it decays.\n\nThis one decays after 9 mm into a J/ψ meson and a positive kaon; the J/ψ at once becomes a positive and a negative muon. About one B+ in a thousand decays to J/ψ K+, and about 6 % of J/ψ mesons to two muons.",
+        "facts": [
+          { "label": "B+ mass", "value": "5279.41 MeV/c²" },
+          { "label": "B+ mean life", "value": "1.637 ps (cτ = 0.49 mm)" },
+          { "label": "B+ → J/ψ K+", "value": "1.02 × 10⁻³" },
+          { "label": "J/ψ → μ+ μ−", "value": "5.96 %" }
+        ],
+        "show": ["vtx", "vtx_mid", "vtx_decay"],
+        "play": ["b_decay"],
+        "labels": [
+          { "anchor": "vtx_b", "text": "B+" },
+          { "anchor": "vtx_pv", "text": "Collision" },
+          { "anchor": "vtx_dv", "text": "Decay, 9 mm on" },
+          { "anchor": "vtx_mu_plus", "text": "μ+" },
+          { "anchor": "vtx_mu_minus", "text": "μ−" },
+          { "anchor": "vtx_k_plus", "text": "K+" }
+        ]
+      }
+    },
+    "displaced": {
+      "note": "close to the collision: the daughters traced back miss it; the impact parameters",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [-0.1, 0.05, 0.02], "az": -40, "el": 55, "d": 3.2 },
+        "target": [-0.1, 0.05, 0.02],
+        "fov": 34,
+        "parent": "vtx"
+      },
+      "text": {
+        "title": "Tracks that miss the collision",
+        "body": "Traced back, the two muons and the kaon miss the point where the B+ was made, by a fraction of a millimetre. The shortest distance between a track and a collision point is its impact parameter, the white bars. Particles made in the collision itself point back to it, within what the vertex locator can resolve.\n\nLHCb's trigger papers give about 0.1 mm as a typical impact parameter for particles from beauty and charm decays. The vertex locator measures it to about 0.03 mm for a particle of 1 GeV/c across the beam, better for faster ones.",
+        "facts": [
+          { "label": "Impact parameters here", "value": "IPS" },
+          { "label": "Typical, beauty and charm", "value": "≈ 0.1 mm" },
+          { "label": "Resolution (simulation)", "value": "12 + 13/pT µm, pT in GeV/c" }
+        ],
+        "show": ["vtx", "vtx_fine", "vtx_fine_ours", "vtx_ip"],
+        "labels": [
+          { "anchor": "vtx_pv", "text": "Collision" },
+          { "anchor": "ip_mu_plus", "text": "Impact parameter, μ+" },
+          { "anchor": "ip_mu_minus", "text": "Impact parameter, μ−" },
+          { "anchor": "ip_k_plus", "text": "Impact parameter, K+" }
+        ]
+      }
+    },
+    "transverse-momentum": {
+      "note": "arrows across the beam: the example's three tracks and twelve others of its collision; a ring of 1 GeV/c",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [4.5, 0.4, -0.2], "az": -62, "el": 26, "d": 40 },
+        "target": [4.5, 0.4, -0.2],
+        "fov": 34,
+        "parent": "vtx"
+      },
+      "text": {
+        "title": "Momentum across the beam",
+        "body": "Most particles from a proton collision move close to the beam's direction, with little momentum across it. The B+ is heavy, 5.28 GeV/c², and when it decays part of that mass becomes motion in every direction, so its products usually have more momentum across the beam: transverse momentum.\n\nThe arrows show it, 2 mm for each GeV/c, for the example's three tracks and twelve other tracks of the same collision; the rings mark 1 GeV/c. LHCb's trigger papers give 2 GeV/c and more as typical for particles from beauty and charm decays.",
+        "facts": [
+          { "label": "Example, transverse momenta", "value": "PTS" },
+          { "label": "Typical, beauty and charm", "value": "> 2 GeV/c" }
+        ],
+        "show": ["vtx", "vtx_mid", "vtx_mid_ours", "vtx_pt"],
+        "labels": [
+          { "anchor": "pt_mu_plus", "text": "μ+" },
+          { "anchor": "pt_mu_minus", "text": "μ−" },
+          { "anchor": "pt_k_plus", "text": "K+" },
+          { "anchor": "pt_ring", "text": "1 GeV/c" },
+          { "anchor": "pt_prompt", "text": "Tracks of the collision" }
+        ]
+      }
+    },
+    "read-out-everything": {
+      "note": "the detector in its cavern, the fibres to the surface, the event builders; light pulses along the fibres",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [-4.2, 4, 0], "az": -16, "el": 12, "d": 17 },
+        "target": [-4.2, 4, 0],
+        "fov": 34,
+        "parent": "flow"
+      },
+      "text": {
+        "title": "Everything, at every crossing",
+        "body": "In LHCb's first two runs a hardware trigger, looking at the calorimeters and the muon detectors, chose within 4 microseconds about a million crossings a second for the detector to read out. At five times the luminosity such simple choices would throw away too much.\n\nThe upgraded detector sends all its data at every crossing, about 4 terabytes a second, over 190,000 optical fibres about 250 metres long to a data centre on the surface. There about 500 readout boards in 162 servers, the event builders, gather each crossing's pieces into one event, about 100 kilobytes.",
+        "facts": [
+          { "label": "Before (Runs 1 and 2)", "value": "≈ 1 MHz read out" },
+          { "label": "Now", "value": "every crossing, ≈ 4 TB/s (up to 5)" },
+          { "label": "Fibres", "value": "190,000, ≈ 250 m" },
+          { "label": "Event", "value": "≈ 100 kB" }
+        ],
+        "show": ["flow", "flow_det", "fibres", "eb"],
+        "play": ["readout"],
+        "labels": [
+          { "anchor": "f_det", "text": "Detector, underground" },
+          { "anchor": "f_fibres", "text": "Optical fibres" },
+          { "anchor": "f_eb", "text": "Event builders" }
+        ]
+      }
+    },
+    "hlt1": {
+      "note": "the event builders and the first plane: packets flow to it, nearly all end on it; the example's goes through",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [2.6, 5.6, 0], "az": -30, "el": 14, "d": 13 },
+        "target": [2.6, 5.6, 0],
+        "fov": 34,
+        "parent": "flow"
+      },
+      "text": {
+        "title": "First stage: graphics cards",
+        "body": "The event builders also hold the first software trigger, HLT1, on about 500 graphics cards (NVIDIA RTX A5000), each working on thousands of events at once. HLT1 finds the tracks in the vertex locator and the collision points, follows tracks through the trackers to measure their momentum, and marks muons. It keeps about one event in thirty, roughly a million a second.\n\nEach card has to handle at least 60,000 events a second; a 2026 paper measured about 90,000. The example passes: two muons, with high transverse momentum, from one displaced point.",
+        "facts": [
+          { "label": "In", "value": "≈ 30 million events a second" },
+          { "label": "Out", "value": "≈ 1 million a second" },
+          { "label": "Cards", "value": "≈ 500 NVIDIA RTX A5000" },
+          { "label": "One card", "value": "≈ 90,000 events a second" }
+        ],
+        "show": ["flow", "eb", "hlt1", "stream1", "buffer"],
+        "play": ["stream"],
+        "labels": [
+          { "anchor": "f_hlt1", "text": "HLT1" },
+          { "anchor": "f_in1", "text": "30 MHz" },
+          { "anchor": "f_out1", "text": "1 MHz" },
+          { "anchor": "k1_ours", "text": "The example's event" },
+          { "anchor": "f_dust1", "text": "Rejected" }
+        ]
+      }
+    },
+    "disk-buffer": {
+      "note": "the buffer: kept packets go in, the second stream comes out",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [7.6, 5.4, 0], "az": -22, "el": 16, "d": 12 },
+        "target": [7.6, 5.4, 0],
+        "fov": 34,
+        "parent": "flow"
+      },
+      "text": {
+        "title": "A buffer of disks",
+        "body": "Every event HLT1 keeps is written, with all its detector data, to a disk buffer of about 30 petabytes. At a million events a second it can hold about 80 hours of collisions.\n\nThe buffer separates the two stages. The second stage does not have to keep pace with the beams: the LHC collides protons for about half of its running time, and the second stage goes on working in between. It takes the events from the buffer days, sometimes weeks, after they were recorded. The light in the cabinets is a symbol, not a measure of the fill.",
+        "facts": [
+          { "label": "Size", "value": "≈ 30 PB" },
+          { "label": "Holds", "value": "≈ 80 hours at 1 MHz" },
+          { "label": "Second stage reads it", "value": "days or weeks later" }
+        ],
+        "show": ["flow", "hlt1", "stream1", "buffer", "stream2"],
+        "play": ["stream"],
+        "labels": [
+          { "anchor": "f_buffer", "text": "Disk buffer" },
+          { "anchor": "k1_ours", "text": "The example's event" }
+        ]
+      }
+    },
+    "alignment": {
+      "note": "a loop from the buffer to alignment and calibration and on to the second stage",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [8, 7.2, 0], "az": -14, "el": 10, "d": 14 },
+        "target": [8, 7.2, 0],
+        "fov": 34,
+        "parent": "flow"
+      },
+      "text": {
+        "title": "Alignment and calibration",
+        "body": "At the start of every fill, software works out from selected events in the buffer where the detector's parts really are: the two halves of the vertex locator, which close round the beam each fill, the trackers, the RICH detectors' mirrors and the muon stations. It also calibrates the RICH and the calorimeter. Known decays, such as of the J/ψ and the D0, serve as references.\n\nThe constants HLT1 needs are ready within minutes; most of the rest within an hour, the RICH mirrors' within a few hours. HLT2 starts on a fill only when they are ready.",
+        "facts": [
+          { "label": "For HLT1", "value": "a few minutes" },
+          { "label": "For HLT2", "value": "mostly within an hour" },
+          { "label": "Runs on", "value": "the second stage's farm" }
+        ],
+        "show": ["flow", "buffer", "calib", "hlt2"],
+        "play": ["calibration"],
+        "labels": [
+          { "anchor": "f_calib", "text": "Alignment and calibration" },
+          { "anchor": "f_buffer", "text": "Disk buffer" },
+          { "anchor": "f_hlt2", "text": "HLT2" }
+        ]
+      }
+    },
+    "hlt2": {
+      "note": "the second plane and its farm of CPU servers; packets from the buffer, few go through to storage",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [12.2, 5.6, 0], "az": -32, "el": 16, "d": 14 },
+        "target": [12.2, 5.6, 0],
+        "fov": 34,
+        "parent": "flow"
+      },
+      "text": {
+        "title": "Second stage: a farm of processors",
+        "body": "The second software trigger, HLT2, runs on more than 3000 servers of ordinary processors in the same data centre. It reconstructs each event in full with the newest constants: every track, the particle types from the two RICH detectors, the calorimeter and the muon stations, as an analysis would offline.\n\nThen selections look for particular decays or particles: about a thousand in the design, about 3000 by the end of 2024. An event is kept if any one of them wants it. HLT2 writes about 10 gigabytes a second, around 100,000 events.",
+        "facts": [
+          { "label": "Servers", "value": "more than 3000" },
+          { "label": "Selections (end of 2024)", "value": "≈ 3000" },
+          { "label": "Out", "value": "≈ 10 GB/s, ≈ 100,000 events a second" }
+        ],
+        "show": ["flow", "buffer", "stream2", "hlt2", "farm", "store"],
+        "play": ["stream"],
+        "labels": [
+          { "anchor": "f_hlt2", "text": "HLT2" },
+          { "anchor": "f_farm", "text": "Processor farm" },
+          { "anchor": "f_out2", "text": "10 GB/s" },
+          { "anchor": "k2_ours", "text": "The example" },
+          { "anchor": "f_dust2", "text": "Rejected" }
+        ]
+      }
+    },
+    "found": {
+      "note": "back at the collision region: the three tracks fitted to one point, the candidate",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [12, 0.4, -0.2], "az": -34, "el": 20, "d": 60 },
+        "target": [12, 0.4, -0.2],
+        "fov": 34,
+        "parent": "vtx"
+      },
+      "text": {
+        "title": "The example, found",
+        "body": "In the example event HLT2 finds two muons from one point whose combined mass is that of the J/ψ, 3097 MeV/c², and a third track from the same point that the RICH detectors identify as a kaon. Fitted together, the three tracks meet 9 mm from the collision, and their combined mass is 5279 MeV/c², the mass of the B+.\n\nA selection for B+ → J/ψ K+ decays records it as a candidate: a decay found and measured while the data were still in the buffer, ready for analysis.",
+        "facts": [
+          { "label": "μ+ μ− mass", "value": "3097 MeV/c²" },
+          { "label": "μ+ μ− K+ mass", "value": "5279 MeV/c²" },
+          { "label": "Decay point", "value": "9 mm from the collision" }
+        ],
+        "show": ["vtx", "vtx_mid", "vtx_mid_ours", "vtx_candidate"],
+        "labels": [
+          { "anchor": "vtx_dv", "text": "B+ candidate's decay point" },
+          { "anchor": "vtx_k_plus", "text": "Kaon (RICH)" },
+          { "anchor": "vtx_mu_plus", "text": "Muon" },
+          { "anchor": "vtx_mu_minus", "text": "Muon" },
+          { "anchor": "vtx_pv", "text": "Collision" }
+        ]
+      }
+    },
+    "what-is-written": {
+      "note": "storage: Turbo, Full, TurCal; one event shrinks to its candidate",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [15.6, 7, 0], "az": -30, "el": 10, "d": 10 },
+        "target": [15.6, 7, 0],
+        "fov": 34,
+        "parent": "flow"
+      },
+      "text": {
+        "title": "What is written",
+        "body": "Most selections are Turbo selections: they record what they found, the candidate and the collision points, and not the raw detector data. In 2024 a Turbo event was on average 13.4 kilobytes, a Full one 115. Selections that need more use the Full stream, which keeps the whole reconstructed event, and calibration selections the TurCal stream, which keeps raw data from parts of the detector.\n\nThe design split is 68 % of events Turbo, 26 % Full and 6 % calibration. In this explainer the example is written as Turbo.",
+        "facts": [
+          { "label": "Turbo", "value": "68 % of events, 2.5 GB/s" },
+          { "label": "Full", "value": "26 %, 5.9 GB/s" },
+          { "label": "Calibration (TurCal)", "value": "6 %, 1.6 GB/s" },
+          { "label": "Event size, 2024", "value": "Turbo 13.4 kB, Full 115 kB" }
+        ],
+        "show": ["flow", "store", "strip", "stream2"],
+        "play": ["to_turbo", "stream"],
+        "labels": [
+          { "anchor": "store_turbo", "text": "Turbo" },
+          { "anchor": "store_full", "text": "Full" },
+          { "anchor": "store_turcal", "text": "TurCal" },
+          { "anchor": "strip_ours", "text": "Kept: the candidate" },
+          { "anchor": "strip_rest", "text": "Not kept" }
+        ]
+      }
+    },
+    "lost-for-good": {
+      "note": "the two planes with their dust: what is not kept",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [7.6, 5.6, 0], "az": -38, "el": 18, "d": 19 },
+        "target": [7.6, 5.6, 0],
+        "fov": 34,
+        "parent": "flow"
+      },
+      "text": {
+        "title": "What is lost for good",
+        "body": "An event that HLT1 or HLT2 rejects is not written anywhere. About 4 terabytes a second come in and about 10 gigabytes go out, a factor of about 400.\n\nFor a Turbo event, the raw detector data and everything outside the recorded objects are gone too: the event cannot be reconstructed again later with better software. Only the Full and TurCal streams leave room for that. This is why HLT2 must reconstruct as well as an offline analysis, with the final alignment and calibration, the first time.",
+        "facts": [
+          { "label": "In", "value": "≈ 4 TB/s" },
+          { "label": "Out", "value": "≈ 10 GB/s" },
+          { "label": "Reduction", "value": "≈ 400 times" }
+        ],
+        "show": ["flow", "eb", "hlt1", "stream1", "buffer", "stream2", "hlt2", "store"],
+        "play": ["stream"],
+        "labels": [
+          { "anchor": "f_dust1", "text": "Rejected by HLT1" },
+          { "anchor": "f_dust2", "text": "Rejected by HLT2" },
+          { "anchor": "f_store", "text": "Kept" }
+        ]
+      }
+    },
+    "what-for": {
+      "note": "the whole data path, from the detector to storage",
+      "camera": {
+        "position": { "recipe": "orbit", "target": [3.2, 4.6, 0], "az": -18, "el": 16, "d": 33 },
+        "target": [3.2, 4.6, 0],
+        "fov": 34,
+        "parent": "flow"
+      },
+      "text": {
+        "title": "What it is for",
+        "body": "Beauty and charm hadrons are everywhere at the upgrade's luminosity: over 300,000 crossings a second hold a partly reconstructable beauty hadron, almost a million a charm hadron. Simple cuts on transverse momentum or displacement would either let too much through or throw signal away. Reconstructing each event and looking for particular decays lets LHCb keep the ones each analysis needs.\n\nWith it, LHCb records collisions at five times its earlier luminosity, with about twice the trigger efficiency for most decays, for its studies of the differences between matter and antimatter and of rare decays.",
+        "facts": [
+          { "label": "Crossings with a beauty hadron", "value": "> 300,000 a second" },
+          { "label": "With a charm hadron", "value": "≈ 1 million a second" },
+          { "label": "Trigger efficiency", "value": "≈ 2 times Runs 1–2, most decays" }
+        ],
+        "show": ["flow", "flow_det", "fibres", "eb", "hlt1", "stream1", "buffer", "calib", "stream2", "hlt2", "farm", "store"],
+        "play": ["stream", "readout", "calibration"],
+        "labels": [
+          { "anchor": "f_det", "text": "Detector" },
+          { "anchor": "f_hlt1", "text": "HLT1, GPUs" },
+          { "anchor": "f_buffer", "text": "Disk buffer" },
+          { "anchor": "f_hlt2", "text": "HLT2, CPUs" },
+          { "anchor": "f_store", "text": "Storage" }
+        ]
+      }
+    }
+  },
+  "budget": {
+    "parts": 1,
+    "motions": 0,
+    "triangles": 400000,
+    "bytes": 1500000,
+    "nodes": 400,
+    "meshNodes": 300,
+    "instances": 200,
+    "textures": 0,
+    "trianglesPerStep": [0, 200000],
+    "notes": "first build"
+  },
+  "rng": "part",
+  "thin": { "ref": 300000, "power": 1 },
+  "defaultStep": 1,
+  "inputs": {}
+}
