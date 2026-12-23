@@ -1,29 +1,29 @@
 {
   "id": "lhc-dipole",
   "version": "1.0.0",
-  "when": "2026-12-23T04:10:30.491Z",
+  "when": "2026-12-23T06:40:04.289Z",
   "gl": "d3d12",
   "frames": {
     "a-ring.png": {
-      "sha256": "5440633e21ffefcc35a53338bfd3e46c8e39243566ec75ae4825afa5d7272b72",
+      "sha256": "626482a8a3507136b6a851ee6328c837ef1453ee7f5651c194023323483ea4d5",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "scienced": "da3c6b3"
     },
     "opposite-fields.png": {
-      "sha256": "fca0324906c62919088f888d23eed826752e6bf64263ea748d2c643662232afd",
+      "sha256": "7c7f75f81124214408ef3c9831a9516c0a694f34ff57944a19bac6cd6f0a38b5",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "scienced": "da3c6b3"
     },
     "protection.png": {
-      "sha256": "e1b12a614e9b0d039694cc581d3a8b332bbdacee1faff670774d775fd22815aa",
+      "sha256": "cd256e3f3cda7f00724c670808860f13afe08e020efc2bf48df07164b36f57bc",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "scienced": "da3c6b3"
     },
     "the-cable.png": {
-      "sha256": "d3aa2893815755265721ca40a84302b1905e9c562da5b9d86d742c9d290a18ab",
+      "sha256": "171d860a25aa9d88b6d70387faaa9611d2e209edc7b76b7490a14c309f795c37",
       "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
       "backend": "d3d12",
       "scienced": "da3c6b3"
