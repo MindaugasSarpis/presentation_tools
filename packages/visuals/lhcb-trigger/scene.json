@@ -1,6 +1,6 @@
 {
   "spec": 1,
-  "source": "10ecbeb50c8aeced111bfae8363be88887106dd028bb27dde45d5b89195f6f44",
+  "source": "d7c71376e4e8ef5f516c4fef7e1b393c23e47eaddd26bf1f6820c68e1f117f3b",
   "id": "lhcb-trigger",
   "version": "1.0.0",
   "title": "How LHCb chooses which collisions to keep: a Scienced explainer (15 steps), the trigger core's packets and planes, LHCb's outline with one crossing, the collision region at true scale and the data path, in one glb",
@@ -197,15 +197,15 @@
         "facts": [
           { "label": "B+ mass", "value": "5279.41 MeV/c²" },
           { "label": "B+ mean life", "value": "1.64 ps (cτ = 0.49 mm)" },
-          { "label": "B+ → J/ψ K+", "value": "1.02 × 10⁻³" },
-          { "label": "J/ψ → μ+ μ−", "value": "5.96 %" }
+          { "label": "B+ decays", "value": "to J/ψ K+: 1.02 × 10⁻³" },
+          { "label": "Decays to two muons", "value": "J/ψ: 5.96 %" }
         ],
         "show": ["vtx", "vtx_mid", "vtx_decay"],
         "play": ["b_decay"],
         "labels": [
           { "anchor": "vtx_b", "text": "B+" },
           { "anchor": "vtx_pv", "text": "Collision" },
-          { "anchor": "vtx_dv", "text": "Decay, 9 mm on" },
+          { "anchor": "vtx_dv", "text": "Decay, 9 millimetres on" },
           { "anchor": "vtx_mu_plus", "text": "Muon +" },
           { "anchor": "vtx_mu_minus", "text": "Muon −" },
           { "anchor": "vtx_k_plus", "text": "Kaon +" }
@@ -224,7 +224,7 @@
         "title": "Tracks that miss the collision",
         "body": "Traced back, the two muons and the kaon miss the point where the B+ was made by under a millimetre. A track's shortest distance from a collision is its impact parameter: the white bars. Particles made in the collision itself point back to it, within what the vertex locator can resolve.\n\nLHCb's trigger papers give about 0.1 mm as typical for beauty and charm decays; this B+ flew 9 mm, and its tracks miss by 0.4 to 0.6 mm. In simulation the vertex locator measures it to about 0.025 mm in each direction for a particle with 1 GeV/c of momentum across the beam, better for faster ones.",
         "facts": [
-          { "label": "Here (μ+, μ−, K+)", "value": "0.41, 0.41, 0.61 mm" },
+          { "label": "In this example", "value": "μ+ 0.41, μ− 0.41, K+ 0.61 mm" },
           { "label": "Typical, beauty and charm", "value": "≈ 0.1 mm" },
           { "label": "Resolution (simulation)", "value": "12 + 13/pT µm a direction, pT in GeV/c" }
         ],
@@ -247,9 +247,9 @@
       },
       "text": {
         "title": "Momentum across the beam",
-        "body": "Most particles from a proton collision move close to the beam's direction, with little momentum across it. The B+ is heavy, 5.28 GeV/c², and because of that mass the particles it decays to usually have more momentum across the beam: transverse momentum.\n\nThe arrows show it, 2 mm for each GeV/c, for the example's three tracks and twelve other tracks of the same collision; the rings mark 1 GeV/c. LHCb's trigger papers give 2 GeV/c and more as typical for particles from beauty and charm decays.",
+        "body": "Most particles from a proton collision move close to the beam's direction, with little momentum across it. The B+ is heavy, 5.28 GeV/c², and because of that mass the particles it decays to usually have more momentum across the beam: transverse momentum.\n\nThe arrows show it, 2 mm for each GeV/c, for the example's three tracks and twelve other tracks of the same collision; the reference rings mark 1 GeV/c. LHCb's trigger papers give 2 GeV/c and more as typical for particles from beauty and charm decays.",
         "facts": [
-          { "label": "Here (μ+, μ−, K+)", "value": "2.4, 1.9, 3.2 GeV/c" },
+          { "label": "In this example", "value": "μ+ 2.4, μ− 1.9, K+ 3.2 GeV/c" },
           { "label": "Typical, beauty and charm", "value": "> 2 GeV/c" }
         ],
         "show": ["vtx", "vtx_mid", "vtx_mid_ours", "vtx_pt"],
@@ -257,7 +257,7 @@
           { "anchor": "pt_mu_plus", "text": "Muon +" },
           { "anchor": "pt_mu_minus", "text": "Muon −" },
           { "anchor": "pt_k_plus", "text": "Kaon +" },
-          { "anchor": "pt_ring", "text": "1 GeV/c" },
+          { "anchor": "pt_ring", "text": "Reference ring" },
           { "anchor": "pt_prompt", "text": "Tracks of the collision" }
         ]
       }
@@ -309,8 +309,8 @@
         "play": ["stream"],
         "labels": [
           { "anchor": "f_hlt1", "text": "HLT1" },
-          { "anchor": "f_in1", "text": "30 MHz" },
-          { "anchor": "f_out1", "text": "1 MHz" },
+          { "anchor": "f_in1", "text": "30 million a second" },
+          { "anchor": "f_out1", "text": "1 million a second" },
           { "anchor": "k1_ours", "text": "The example's event" },
           { "anchor": "f_dust1", "text": "Rejected" }
         ]
@@ -386,7 +386,7 @@
         "labels": [
           { "anchor": "f_hlt2", "text": "HLT2" },
           { "anchor": "f_farm", "text": "Processor farm" },
-          { "anchor": "f_out2", "text": "10 GB/s" },
+          { "anchor": "f_out2", "text": "10 gigabytes a second" },
           { "anchor": "k2_ours", "text": "The example" },
           { "anchor": "f_dust2", "text": "Rejected" }
         ]
@@ -404,8 +404,8 @@
         "title": "The example, found",
         "body": "In the example event HLT2 finds two muons from one point whose combined mass is that of the J/ψ, 3097 MeV/c², and a third track from the same point that the RICH detectors identify as a kaon. Fitted together, the three tracks meet 9 mm from the collision, and their combined mass is 5279 MeV/c², the mass of the B+. In this model the masses come out exact; measured ones scatter around them.\n\nA selection for B+ → J/ψ K+ decays records it as a candidate: a decay found and measured while the data were still in the buffer, ready for analysis.",
         "facts": [
-          { "label": "μ+ μ− mass (this model)", "value": "3097 MeV/c²" },
-          { "label": "μ+ μ− K+ mass (this model)", "value": "5279 MeV/c²" },
+          { "label": "Mass, muon pair (this model)", "value": "3097 MeV/c²" },
+          { "label": "Mass, muons and kaon (this model)", "value": "5279 MeV/c²" },
           { "label": "Decay point", "value": "9 mm from the collision" }
         ],
         "show": ["vtx", "vtx_mid", "vtx_mid_ours", "vtx_candidate"],
@@ -491,9 +491,9 @@
         "play": ["stream", "readout", "calibration"],
         "labels": [
           { "anchor": "f_det", "text": "Detector" },
-          { "anchor": "f_hlt1", "text": "HLT1, GPUs" },
+          { "anchor": "f_hlt1", "text": "HLT1, graphics cards" },
           { "anchor": "f_buffer", "text": "Disk buffer" },
-          { "anchor": "f_hlt2", "text": "HLT2, CPUs" },
+          { "anchor": "f_hlt2", "text": "HLT2, processors" },
           { "anchor": "f_store", "text": "Storage" }
         ]
       }

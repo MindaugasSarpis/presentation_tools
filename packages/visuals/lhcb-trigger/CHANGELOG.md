@@ -8,7 +8,7 @@
 - Isolated objects on the model's own black backdrop (`scienced.stage`), no room and no floor (`ground: none`); checked on cream as well. Four groups in one model, each shown only by its steps: the detector's outline at its real size (iron cut open along the beam), the bunches at the collision point, the collision region at 1:20 and the data path as a diagram.
 - The spec is `scene.yaml`, built by the engine's Scienced target in its bare layout: one draft part (the beam pipe; Scienced's compiler needs one) and `world.mjs`, a `gltf-builder` part with the rest and the clips. Deterministic: two builds give the same bytes. scene.glb 665 868 B, 90 699 triangles, 2 832 to 27 180 a step.
 - A second reader who had not seen the text checked every figure against the sources; their findings are applied (design figures marked as design, the HLT2 event rate dropped, the alignment step says what is updated each fill, the vertex locator's 25 mm is a minimum, the candidate's masses said to be the model's).
-- The viewer writes labels in capitals, so the labels name the muons and the kaon in words ("Muon +"): "μ+" would read "Μ+".
+- Scene labels and fact labels read correctly in capitals, as the viewers write them: names instead of symbols ("Muon +", "Mass, muon pair"), units in the fact values or in words ("30 million a second", "9 millimetres"); the symbols stay in the titles, bodies and fact values.
 
 ### Open
 
