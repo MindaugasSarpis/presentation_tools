@@ -498,7 +498,7 @@ endpoint names the account, so it belongs there too, not in a repository
 (videos.toml's `r2_endpoint` and `r2_bucket` stay accepted). A file others can
 read, one inside any git work tree (the home directory's own repository
 aside), and a named `R2_CREDENTIALS_FILE` that does not exist are refused, and
-so are a key without its secret and an endpoint without `https://`. The commands
+so are a key without its secret and an endpoint without `https://` or `http://`. The commands
 print which source they used, never the values or the endpoint. `cdn_base` in
 `[defaults]` (or `VIDEO_CDN`) is the public address in front of the bucket,
 for `r2-check --public`; the players get it at build time as `VITE_VIDEO_CDN`

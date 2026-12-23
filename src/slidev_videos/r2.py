@@ -615,7 +615,7 @@ def cmd_r2_check(args: argparse.Namespace) -> int:
             size = local.stat().st_size
             sha, md5 = file_digests(local)
             against = "local (the release has no digest)" if asset else "local"
-            local_differs = bool(asset) and asset.get("size", -1) != size
+            local_differs = bool(asset) and asset.get("size") is not None and asset["size"] != size
         else:   # a release asset without a digest and no local file: the size alone proves nothing
             size, sha, md5 = asset.get("size", -1), None, None
             against = "release (no digest)"

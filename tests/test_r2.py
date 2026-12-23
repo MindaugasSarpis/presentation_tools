@@ -705,3 +705,23 @@ def test_a_git_repository_at_home_does_not_refuse_the_default_file(tmp_path, s3,
     subprocess.run(["git", "init", "-q", str(tmp_path / "home")], check=True)
     _creds_file(tmp_path / "home" / ".config" / "slidev-videos" / "r2.env", 0o600)
     assert r2.credentials(None)[2] == "~/.config/slidev-videos/r2.env"
+
+
+# --- fourth look ----------------------------------------------------------------------
+
+def test_a_dry_run_hides_an_endpoint_boto3_refuses(tmp_path, s3, monkeypatch, capsys):
+    # an https:// endpoint that passes settings() but that botocore rejects: its error names the endpoint
+    monkeypatch.setenv("R2_ENDPOINT", "https://abc123accountid!.r2.cloudflarestorage.com")
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-publish") == 0
+    cap = capsys.readouterr()
+    assert "R2 not consulted" in cap.out
+    assert "abc123accountid" not in cap.out + cap.err
+
+
+def test_a_release_asset_without_a_size_is_not_a_local_difference(tmp_path, s3, endpoint, monkeypatch, capsys):
+    root = make_talk(tmp_path / "talk")
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: {
+        n: {"name": n} for n in _release_of(pipeline.WEB_DIR)})
+    run(root, "r2-check", "--json")
+    assert json.loads(capsys.readouterr().out)["local_differs"] == []
