@@ -1,0 +1,31 @@
+# A project of the six geometry topics, for brief, check, look and publish.
+map: ../map.yaml
+sources: ../sources.yaml
+skeletons: skeletons/{id}.md
+topics: topics/{id}-*
+notation: ../notation.yml
+terms: ../terms.yml
+labels: labels.json
+brief:
+  read: [rules.md]
+  check: course check {id}
+check:
+  state: .course/check
+  steps:
+    - name: words
+      run: node steps/words.mjs {changed}
+      inputs: ['{dir}/*.md']
+    - name: pages
+      run: node steps/pages.mjs {id}
+      inputs: ['{dir}/topic.yml']
+    - name: slides
+      optional: true
+      run: node steps/pages.mjs {id}
+      inputs: ['{dir}/topic.yml']
+look:
+  root: html
+  topic: ['/{lower}/', '/{lower}/{page}/']
+  views: [desktop-light, phone-dark]
+  offline: true
+  decks: 'decks/{id}-{n}'
+  deckViews: [deck-light]

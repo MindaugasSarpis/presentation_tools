@@ -4,6 +4,7 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as c from '../index.js'
 import { Unreadable, readJson, readText as read, readYaml } from '../lib/read.mjs'
+import { loadConfig } from '../lib/config.mjs'
 
 const HELP = `course map check <map.yaml> [--sources <file> ...]          the map: loops, unknown ids, missing fields, sources
 course map route <map.yaml> <name> | --topics "G1-3" [--assumes "N1-2"]   hours of a route, and what it misses
@@ -21,6 +22,12 @@ course selftest entry <map.yaml> <topic> <folder of tests> [--size 10] [--out f]
 course pdg <particle> <mass|width|lifetime> --file <PDG table>
 course pdg diff <table> <newer table>
 course inspire sync <refs.yml> --out refs.bib              asks INSPIRE; the stamps go to refs.bib.json
+
+These four read the project's course.yml (here or in a folder above; --config <file> for another):
+course brief <topic> [--limit 40000] [--out f]             all a writer or reviewer of the topic needs, in one text
+course check <topic> [--all] [--only a,b] [--with a] [--log f] [--warnings]   its steps that changed since they passed
+course look pages <topic|/address …> | deck <topic> [n] | site [--views desktop-dark,…] [--accept]
+course publish [--real] [--delete] [--no-build]            dry run unless --real: build, privacy, copy, push, Pages, live
 `
 class Usage extends Error {}
 let args = [], opt = {}
@@ -39,6 +46,9 @@ const some = (at, end) => { const f = at.endsWith(end) ? [at] : files(at, end); 
 // a faulty registry gives no macros: they would print something wrong
 const registry = (f) => { const s = c.loadNotation(f), e = c.checkNotation(s); if (e.length) throw new Error(`${f}:\n${e.join('\n')}`); return s }
 const macros = () => (opt.notation ? c.macros(registry(opt.notation)) : {})
+const config = () => loadConfig(process.cwd(), { file: opt.config })
+const list = (x) => (x ? String(x).split(',').filter(Boolean) : [])
+const tokens = (n) => `~${Math.round(n / 4).toLocaleString('en')} tokens`
 const selftest = () => ({ test: readYaml(args[0]), o: { labels: opt.labels ? labels() : opt.site ? c.labels(c.readSite(opt.site)) : undefined, macros: macros() } })
 
 // name: [what it needs, how many more arguments it may have, its options, what it does]
@@ -81,6 +91,32 @@ const COMMANDS = {
   }],
   'pdg diff': [['the table', 'the newer table'], 0, [], () => console.log(c.diffEditions(c.loadPdg(args[0]), c.loadPdg(args[1])).join('\n') || 'no value changed')],
   pdg: [['the particle', 'the quantity'], 0, ['file'], () => { const r = c.lookup(c.loadPdg(need(opt.file, '--file')), args[0], args[1]); console.log(`${r.name} ${args[1]} ${r.full} ${r.unit}  (PDG ${r.edition})`) }],
+  brief: [['the topic'], 0, ['limit', 'out', 'config'], async () => {
+    const { brief } = await import('../lib/brief.mjs'), limit = opt.limit === undefined ? undefined : Number(opt.limit)
+    if (limit !== undefined && !(limit > 0)) throw new Usage(`--limit ${opt.limit} is no number of characters`)
+    const r = brief(config(), args[0], { limit }); out(r.text)
+    console.error(`brief ${args[0]}: ${r.size.toLocaleString('en')} characters (${tokens(r.size)}), limit ${r.limit.toLocaleString('en')}${r.cut.length ? `; shortened: ${r.cut.map(([n, l]) => `${n} (${l === 'short' ? 'short form' : 'pointer to the file'})`).join(', ')}` : ''}${r.over ? '; STILL OVER the limit' : ''}`)
+  }],
+  check: [['the topic'], 0, ['all', 'only', 'with', 'log', 'warnings', 'config'], async () => {
+    const { check } = await import('../lib/check.mjs'), r = check(config(), args[0], { all: !!opt.all, only: list(opt.only), with: list(opt.with), log: opt.log, warnings: !!opt.warnings })
+    for (const l of r.lines) console.log(l)
+    const tail = `${r.ran.length ? `ran ${r.ran.join(', ')}` : 'nothing ran'}${r.skipped.length ? `; unchanged since they passed: ${r.skipped.join(', ')}` : ''}${r.warnings && !opt.warnings ? `; ${r.warnings} warnings (--warnings)` : ''}`
+    if (r.failed.length) { console.log(`${args[0]}: ${r.lines.length} ${r.lines.length === 1 ? 'fault' : 'faults'} in ${r.failed.join(', ')} (${tail}; the full output: ${r.log})`); process.exitCode = 1 } else console.log(`${args[0]}: in order (${tail})`)
+  }],
+  look: [['pages, deck or site'], 20, ['accept', 'views', 'sheet', 'workers', 'config'], async () => {
+    const { look } = await import('../lib/look.mjs'), [kind, ...rest] = args
+    const r = await look(config(), kind, rest, { accept: !!opt.accept, views: opt.views, sheet: opt.sheet, workers: opt.workers ? Number(opt.workers) : undefined })
+    for (const l of r.lines) console.log(l)
+    const c = r.counts
+    console.log(`look ${args.join(' ')}: ${c.pictures} pictures; ${c.changed} changed, ${c.suspect} with faults, ${c.new} without an accepted picture${opt.accept ? '; all accepted' : ''}`)
+    if (r.sheet) console.log(`sheet: ${r.sheet}${r.more ? ` (the first 12; ${r.more} more in the list)` : ''}`)
+    if (!opt.accept && (c.changed || c.new)) console.log(`accept them: course look ${args.join(' ')} --accept`)
+    if (c.suspect) process.exitCode = 1
+  }],
+  publish: [[], 0, ['real', 'delete', 'no-build', 'config'], async () => {
+    const { publish } = await import('../lib/publish.mjs'), r = await publish(config(), { real: !!opt.real, delete: !!opt.delete, noBuild: !!opt['no-build'] })
+    if (!r.ok) process.exitCode = 1
+  }],
   'inspire sync': [['the references'], 0, ['out'], async () => {
     const refs = c.readRefs(read(args[0])), to = need(opt.out, '--out'), stamps = `${to}.json`
     const r = await c.sync(refs, { bib: existsSync(to) ? read(to) : '', stamps: existsSync(stamps) ? readJson(stamps) : {} })
@@ -88,6 +124,7 @@ const COMMANDS = {
   }],
 }
 
+const FLAGS = new Set(['all', 'warnings', 'accept', 'real', 'delete', 'no-build'])
 function command(argv) {
   const two = argv.slice(0, 2).join(' '), name = Object.hasOwn(COMMANDS, two) ? two : argv[0]
   if (!Object.hasOwn(COMMANDS, name)) throw new Usage(`no command "${two}"`)
@@ -96,6 +133,7 @@ function command(argv) {
     if (!rest[i].startsWith('--')) { args.push(rest[i]); continue }
     const [, k, v] = /^--([^=]*)(?:=([\s\S]*))?$/.exec(rest[i])
     if (!options.includes(k)) throw new Usage(`course ${name} has no option --${k}`)
+    if (FLAGS.has(k)) { if (v !== undefined) throw new Usage(`--${k} takes no value`); if (k in opt) throw new Usage(`--${k} is given twice`); opt[k] = true; continue }
     const values = v !== undefined ? [v] : []
     // --sources takes all files that follow
     while (v === undefined && i + 1 < rest.length && !rest[i + 1].startsWith('--') && (k === 'sources' || !values.length)) values.push(rest[++i])

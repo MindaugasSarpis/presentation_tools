@@ -122,8 +122,75 @@ in a build; commit `refs.bib` and `refs.bib.json` (when each record last changed
 - bibtex: '@misc{Lec, title = "Lecture notes"}'
 ```
 
+## One topic: brief, check, look, publish
+
+These read `course.yml`, found in the current folder or one above it (`--config <file>` names another). Paths in it are
+relative to its folder; `{id}` is the topic (`G2`), `{lower}` the same in small letters, `{dir}` its folder.
+
+```yaml
+# course.yml
+map: map/topics.yaml
+sources: map/sources                 # a file or a folder of them
+skeletons: map/skeletons/{id}.md     # the plan of a topic not yet written
+skeletonsFrom: origin/skeleton       # optional: a branch to read a skeleton from when it is not here
+topics: topics/{id}-*                # the folder of a written topic; its topic.yml lists the pages
+notation: registry/notation          # a file or a folder; each entry names its topic
+terms: registry/terms
+labels: [_src/labels.json]           # one or more; the first that has a label wins
+slot: render-slot                    # put before heavy steps, look and the build of publish, when on the PATH
+brief:
+  limit: 40000                       # characters
+  read: [docs/format.md]             # the project's rules, given in full while they fit
+  check: course check {id}           # how to check, in the project's words
+check:
+  steps:
+    - name: style
+      run: style-lint {changed}      # {changed}: the inputs changed since the step passed; {files}: all of them
+      inputs: ['{dir}/**/*.md']
+      exclude: ['{dir}/checks/**']
+    - name: build
+      run: node scripts/build.mjs {id}
+      heavy: true
+      inputs: ['{dir}/**/*', map/topics.yaml]
+    - name: pdf
+      optional: true                 # runs only with --with pdf
+      run: node scripts/pdf.mjs {id}
+      inputs: ['{dir}/**/*']
+look:
+  root: _build/html                  # the built site
+  base: ''                           # the folder it is served under, if its links carry one
+  topic: ['/{lower}/', '/{lower}/{page}/']   # the pages of a topic; {page} each page of topic.yml
+  site: [/, /about/]                 # look site: these, else every index.html
+  decks: '_out/{id}/slides-{n}'      # built Slidev decks; or give look deck a folder
+  views: [desktop, phone]            # each in light and dark; or desktop-dark, phone-light …
+  deckViews: [deck-light]
+  theme: { storage: 'site:theme' }   # a localStorage key the site reads for light and dark, besides the system's
+  offline: true                      # a request to another server is a fault
+publish:
+  build: node scripts/build.mjs --public {out}
+  out: _out/public
+  clone: ~/public-site               # a clone of the repository GitHub Pages serves; without it, the project's HEAD is pushed
+  repo: owner/name
+  branch: main
+  url: https://owner.github.io/name
+  test: [/, /about/]                 # asked on the live site; each must answer 200
+  private: [{ name: 'notes for the lecturer', pattern: 'Questions for the lecturer' }]
+  allow: ['noreply@github\.com']     # matches that are fine
+  check: python scripts/public-check.py {out}   # optional: the project's own checks of the built folder
+```
+
+| Command | What it gives |
+|--|--|
+| `course brief G2 [--limit n] [--out f]` | one text: the topic's place in the map, what it may assume (with what each needed topic teaches), the symbols and terms it owns and those it may use, the labels of the needed topics it may cite and its own, its sources, its pages and `##` headings with line numbers (or its skeleton), the files of `brief.read`, how to check. The size is printed after it. Over the limit, parts are shortened in this order, first to a short form (names only), then to a pointer to the file: own labels, terms available, labels to cite, sources, format rules, sections, symbols available, owned |
+| `course check G2 [--all] [--only a,b] [--with pdf] [--warnings] [--log f]` | runs each step of `check.steps` whose inputs changed since it last passed, or that failed then. Prints one line per fault, `file:line: what  [step]`, and a summary line; a step that fails without naming a place gives its last lines. Exit 1 on a fault. The full output of the last run is in `.course/check/G2.log`; what passed is remembered in `.course/check/G2.json` (`--all` forgets it) |
+| `course look pages G2` · `pages /about/ /` · `deck G2 [n]` · `deck <folder>` · `site` `[--views …] [--accept]` | pictures of each page in each view (decks: each slide, with all clicks shown, in hash or history routing), measured in the page: wider than the screen, a box whose content is cut at its edge and scrolls inside it (a long formula), text outside the slide, text below the WCAG contrast (4.5:1, 3:1 for large text), a picture not loaded, an error in the console, a file that answers 404, a request to another server (`offline`); on the picture: a blank band, an empty slide; and against the accepted picture: what changed and where. Prints one line per page and fault (views that agree are joined) and writes one contact sheet, `.course/look/sheet.png`, of at most 12 tiles cut to the fault. `--accept` takes the pictures as the new reference. Exit 1 on a fault |
+| `course publish [--real] [--delete] [--no-build]` | builds, reads every file of the built folder for a path of this computer, an e-mail address and the patterns of `private`, runs `check`, then lists what a copy into the clone adds, changes and what is gone from the build. With `--real`: copies (deletes nothing unless `--delete`), commits, pushes, waits until GitHub Pages reports a successful deployment of that commit (`gh`, at most 15 minutes, `wait:` in seconds), and asks each `test` address of the live site |
+
+`look` and `publish` need Playwright (`playwright-chromium` or `playwright-core` in the project) and `gh` for the
+deployment. Keep `.course/` out of git. Planned: `course feedback`, the reports of readers by topic.
+
 ## Tests
 
 `pnpm course:test` (no network: saved answers of INSPIRE, a built site of three pages, an excerpt of the PDG table) and
-`pnpm course:smoke` (the self-test in a browser). The fixtures are three pages of elementary geometry;
+`pnpm course:smoke` (the self-test and `course look` in a browser). The fixtures are three pages of elementary geometry;
 `test/fixtures/site` is the output of MyST 1.15.0 for `test/fixtures/site-src`.

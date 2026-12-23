@@ -1,0 +1,6 @@
+{
+ "eq-G1-pythagoras": { "kind": "equation", "number": "G1.1", "topic": "G1", "page": "Triangles", "url": "/g1/triangles#eq-g1-pythagoras", "tex": "a^2 + b^2 = c^2" },
+ "fig-G1-triangle": { "kind": "figure", "number": "G1.1", "topic": "G1", "page": "Triangles", "url": "/g1/triangles#fig-g1-triangle" },
+ "eq-G2-area": { "kind": "equation", "number": "G2.1", "topic": "G2", "page": "Circles", "url": "/g2/circles#eq-g2-area", "tex": "A = \\pi R^2" },
+ "eq-G3-area": { "kind": "equation", "number": "G3.1", "topic": "G3", "page": "Spheres", "url": "/g3/spheres#eq-g3-area", "tex": "A = 4 \\pi R^2" }
+}
