@@ -476,6 +476,20 @@ Not repeated from the bubble-chamber explainer (`packages/visuals/bubble-chamber
    source: aluminium_plate.stl and Foam_dryice.stl, https://zenodo.org/records/10955303
    derived: bounding boxes of the meshes. The files carry no unit; mm is inferred from the plate's 5 mm thickness. The groove's position was not measured.
 
+## Added after the second reading (2026-12-23)
+
+86. A muon of 4 GeV ionises about a third more than a minimum-ionising particle: 2.396 MeV g⁻¹ cm² in air against 1.815 at the minimum. That is about 2.89 keV per cm, about 85 ion pairs per cm, and about 0.1 MeV across the 35.6 cm box.
+   source: PDG, "Muons in air (dry, 1 atm)", table row at kinetic energy 4.000E+03 MeV, https://pdg.lbl.gov/2024/AtomicNuclearProperties/MUE/muE_air_dry_1_atm.pdf (text version: .../muE_air_dry_1_atm.txt)
+   quote: "4.000E+03 4.104E+03 2.396E+00 ..." and "2.572E+02 3.471E+02 1.815E+00 ... Minimum ionization"
+   derived: 2.396 × 1.205 × 10⁻³ g/cm³ = 2.887 keV/cm; ÷ 33.97 eV = 85 ion pairs per cm; × 35.6 cm = 103 keV. (This is the mean collision loss; some of it goes to delta rays.) It replaces items 48 and 49 in the text, which are for a minimum-ionising particle.
+
+87. Bubbles in a bubble chamber start where the particle heats the liquid ("hot track"), not on the ions themselves, as Glaser first thought.
+   source: Glaser lecture, p. 539, https://www.nobelprize.org/uploads/2017/05/glaser-lecture.pdf
+   quote: "Although I now have excellent reasons for believing the thermal or « hot track » theory of bubble nucleation is correct rather than the original electrostatic mechanism"
+   NOTE: the published bubble-chamber explainer's step "Bubbles grow on the ions" says the opposite (for its owner).
+
+88. ASTAR's ranges (item 40) are for air at 20 °C; the air near the plate is colder and denser, so real alpha tracks there are a little shorter. The text says so; how much shorter is not given, for want of a measured plate-air temperature.
+
 ## Not in the text, for want of a source
 
 - The size of the droplets in a track, and how fast they grow.

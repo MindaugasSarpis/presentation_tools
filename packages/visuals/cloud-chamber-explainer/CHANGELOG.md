@@ -1,0 +1,9 @@
+# cloud-chamber-explainer
+
+## 1.0.0 (23 Dec 2026)
+
+- New unit, kind `scienced`: how a cloud chamber shows the paths of charged particles, 14 steps. A tabletop diffusion chamber at the sizes of CERN S'Cool LAB's DIY manual and 3D files (box 35.6 × 23.4 × 22.8 cm, black plate 370 × 250 × 5 mm, foam box of dry ice, 260 mm LED rod lamp), the supersaturated layer about 1 cm above the plate, a magnified view of a fast particle making ions and droplets growing on them, a line of droplets lit from the side, thick short alpha tracks (4.2, 4.8 and 7.1 cm, NIST ASTAR), thin straight muon tracks, thin wandering electron tracks, the chamber in a magnet, Wilson's expansion chamber of 1912, Anderson's positron crossing a 6 mm lead plate (63 and 23 MeV, 1.5 T), Neddermeyer and Anderson's platinum plate of 1937, a cloud chamber beside a bubble chamber in one step, and S'Cool LAB's safety points with a link to its manual.
+- Made from the World of Particles core `cloud-chamber` (and `magnetic-tracks`) as a new unit; the cores are unchanged. Plain meshes only, no grain clouds (the released iPhone app has none): a track is two crossed ribbons whose alpha falls to nothing at their edges, plus its droplets as instances of one small mesh; it appears, spreads and fades in three stages switched by a clip and sinks a little.
+- Isolated objects on the model's own black backdrop (`scienced.stage`), no room and no floor (`ground: none`), no people. The tracks are seen against the black plate, so they read on the cream page of a viewer without the stage reader as well.
+- `facts.md` quotes the source for each claim of the text (85 items), lists what the model does not claim and which choices are the model's own. Corrections to common claims it records: the muon's evidence was published in 1937 (S'Cool LAB says 1936); liquid hydrogen is about 59 times denser than air, not 1000.
+- Not published: a preview for the owner.
