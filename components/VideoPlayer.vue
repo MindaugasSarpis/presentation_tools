@@ -72,7 +72,7 @@ import { useIsSlideActive, useNav, useSlideContext, configs } from '@slidev/clie
 import { getOverlay, announce, cutCovers, warmStrip, stripFrame, liveFrame, fitPicture, meanColor, isLit, firstLitFrame, loadFrameIndex } from './video-dust/bus.js'
 import { advanceGate } from './video-dust/advance.js'
 import { armTapToPlay } from './video-dust/tap.js'
-import { cdnBase, githubOn, sharedGithubOn, clipChain, remoteBases, isCdnUrl, sourceHung, noRemoteAfter } from './video-dust/sources.js'
+import { cdnBase, githubOn, sharedGithubOn, clipChain, remoteBases, isCdnUrl, sourceHung, watchLast } from './video-dust/sources.js'
 
 // Config resolution (headmatter beats env beats built-ins):
 //   videos:                       VITE_VIDEO_REPO
@@ -290,7 +290,8 @@ let heardAt = 0
 let hangTimer = 0
 function touchSource() { heardAt = Date.now() }
 // Not in a hidden page (a browser defers media there: the clock starts again when it shows), and never
-// for a CDN source with no remote after it (the deck's own copies may not exist in a deploy).
+// for a CDN source the watchdog may not leave (watchLast: no remote after it, or the own CDN tier with the
+// own release off).
 let gone = false
 function watchSource() {
   clearInterval(hangTimer); hangTimer = 0
@@ -301,7 +302,7 @@ function watchSource() {
     if (!v || switching) return
     if (v.readyState > 0 || !isCdnUrl(currentSrc.value, CDN)) { clearInterval(hangTimer); hangTimer = 0; return }
     if (typeof document !== 'undefined' && document.hidden) { heardAt = Date.now(); return }
-    if (sourceHung({ url: currentSrc.value, cdn: CDN, last: noRemoteAfter(fallbackChain.value, chainIndex.value),
+    if (sourceHung({ url: currentSrc.value, cdn: CDN, last: watchLast(fallbackChain.value, chainIndex.value, { cdn: CDN, own: OWN, github: GITHUB }),
       readyState: v.readyState, networkState: v.networkState, quietMs: Date.now() - heardAt })) {
       clearInterval(hangTimer); hangTimer = 0
       if (typeof console !== 'undefined') console.warn(`[slidev-addon-videos] ${currentSrc.value}: no answer, trying the next source`)

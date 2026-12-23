@@ -476,9 +476,13 @@ skipped; an object of the same size without a `sha256` and with a multipart
 ETag (uploaded by another tool) is "unknown" and left as it is. A local file
 goes up only when the release holds the same bytes under its name (else
 `--from-release`). Nothing overwrites, nothing deletes. The bucket is checked
-first; an S3 error is one line and exit 2. `r2-check` exits 1 when a file is
-missing, differs or is unknown, or when nothing was compared, and 2 when the
-release cannot be listed.
+first; an S3 error is one line and exit 2. `r2-publish` exits 1 when a file
+was refused (another object under its name; a local file the release does not
+hold, holds with other bytes or lists without a digest; a download whose
+SHA-256 is not the release's), 2 on a settings or S3 error. `r2-check` exits 1
+when a file is missing, differs or is unknown, a local file differs from the
+release, the public address answers wrongly, or nothing was compared, and 2
+when the release cannot be listed.
 
 Settings, first found wins: the environment, then the owner's file
 (`R2_CREDENTIALS_FILE`, by default `~/.config/slidev-videos/r2.env`), then
@@ -492,7 +496,9 @@ Settings, first found wins: the environment, then the owner's file
 The key and the secret come only from the environment or that file; the
 endpoint names the account, so it belongs there too, not in a repository
 (videos.toml's `r2_endpoint` and `r2_bucket` stay accepted). A file others can
-read, or one inside the project's git work tree, is refused. The commands
+read, one inside any git work tree (the home directory's own repository
+aside), and a named `R2_CREDENTIALS_FILE` that does not exist are refused, and
+so are a key without its secret and an endpoint without `https://`. The commands
 print which source they used, never the values or the endpoint. `cdn_base` in
 `[defaults]` (or `VIDEO_CDN`) is the public address in front of the bucket,
 for `r2-check --public`; the players get it at build time as `VITE_VIDEO_CDN`

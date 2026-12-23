@@ -91,3 +91,14 @@ export function sourceHung({ url, cdn, last, readyState, networkState, quietMs, 
 export function noRemoteAfter(chain, i) {
   return !(Array.isArray(chain) ? chain : []).slice(i + 1).some((u) => /^https?:\/\//.test(String(u)));
 }
+
+// (third look A) whether the watchdog may not leave chain[i]: nothing remote comes after it, or it is the deck's
+// own CDN tier while its own release is off. Then what follows is the shared library's tiers (an own clip
+// is not there: each would answer 404) and the deck's own copies, which a deploy may not have. A real error
+// (a 404 from the CDN) still moves on through the player's error path.
+export function watchLast(chain, i, { cdn = '', own = null, github = true } = {}) {
+  if (noRemoteAfter(chain, i)) return true;
+  if (github || !own || !cdn) return false;
+  const ownBase = cdnUrl(cdn, own.repo, own.tag);
+  return !!ownBase && String(chain?.[i] || '').startsWith(`${ownBase}/`);
+}

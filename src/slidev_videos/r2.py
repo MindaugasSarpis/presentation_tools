@@ -137,18 +137,21 @@ def settings(defaults: dict, project_root: Path | None = None) -> Settings:
 
     bucket, _ = pick("R2_BUCKET", "r2_bucket")
     endpoint, endpoint_from = pick("R2_ENDPOINT", "r2_endpoint")
+    endpoint = (endpoint or "").strip().rstrip("/") or None
+    if endpoint and not endpoint.split("://", 1)[-1].strip("/"):
+        endpoint = None   # "https://" alone
     missing = [k for k, v in (("R2_BUCKET", bucket), ("R2_ENDPOINT", endpoint)) if not v]
     if missing:
         raise R2Error("R2 is not configured: put " + " and ".join(missing)
                       + f" in {DEFAULT_CREDENTIALS} (or the environment)")
-    endpoint = str(endpoint).strip().rstrip("/")
+    endpoint = str(endpoint)
     instead = f"the endpoint from {endpoint_from}"
-    _HIDE[endpoint] = instead
     host = endpoint.split("://", 1)[-1].split("/", 1)[0]
-    if host:
-        _HIDE[host] = instead
+    for text in (endpoint, host):
+        if len(text) >= 4:
+            _HIDE[text] = instead
     if not endpoint.startswith(("https://", "http://")):
-        raise R2Error(f"R2_ENDPOINT ({instead}) is not an address: it reads https://<account id>.r2.cloudflarestorage.com")
+        raise R2Error(f"R2_ENDPOINT ({instead}) is not an address: it should read https://<account id>.r2.cloudflarestorage.com")
     return Settings(bucket=str(bucket), endpoint=endpoint, endpoint_from=endpoint_from)
 
 
@@ -184,7 +187,12 @@ def _parse_env_file(path: Path) -> dict[str, str]:
         key = key.strip()
         if key.startswith("export "):
             key = key[len("export "):].strip()
-        values[key] = value.strip().strip("'\"")
+        value = value.strip()
+        if value[:1] in ("'", '"') and value[1:].find(value[0]) >= 0:   # a quoted value: up to its closing quote
+            value = value[1:1 + value[1:].find(value[0])]
+        else:                                                           # bare: an inline " # …" is a comment
+            value = value.split(" #", 1)[0].split("\t#", 1)[0].strip()
+        values[key] = value
     return values
 
 
@@ -209,7 +217,7 @@ def owner_file(project_root: Path | None) -> tuple[str, dict[str, str]] | None:
             raise R2Error(f"refusing the credentials file {path}: it is inside the project ({root}); "
                           f"keep it outside any repository, e.g. {DEFAULT_CREDENTIALS}")
     own_top = _git_toplevel(path.parent)
-    if own_top is not None:
+    if own_top is not None and own_top != Path.home().resolve():   # a dotfiles repository at $HOME is not a project
         raise R2Error(f"refusing the credentials file {_shown(path)}: it is inside a git repository ({_shown(own_top)}); "
                       f"keep it outside any repository, e.g. {DEFAULT_CREDENTIALS}")
     mode = path.stat().st_mode
@@ -393,7 +401,7 @@ def cmd_r2_publish(args: argparse.Namespace) -> int:
         if really:
             raise
         s3, s = None, None
-        print(f"R2 not consulted ({e}); listing every file.")
+        print(f"R2 not consulted ({_hidden(str(e))}); listing every file.")
     if s3 is not None:
         print(where(s, source))
         check_bucket(s3, s.bucket)
@@ -550,10 +558,13 @@ def probe_public(url: str, name: str, origin: str = PROBE_ORIGIN) -> list[str]:
         if enc and enc != "identity":
             problems.append(f"Content-Encoding {enc} (a range request needs the bytes as stored)")
     status2, hdr2 = _get(url, origin)
+    ctype2 = hdr2.get("content-type", "").split(";")[0].strip()
     if status2 == 0:
         problems.append(f"no answer with Origin {origin} ({hdr2.get('error', '?')})")
-    elif status2 >= 400:
-        problems.append(f"HTTP {status2} with Origin {origin}")
+    elif status2 != 206:
+        problems.append(f"HTTP {status2} with Origin {origin}, not 206")
+    elif ctype2 != content_type(name):
+        problems.append(f"Content-Type {ctype2 or 'none'} with Origin {origin}, expected {content_type(name)}")
     elif hdr2.get("access-control-allow-origin", "").strip() not in ("*", origin):
         got = hdr2.get("access-control-allow-origin")
         problems.append(f"Access-Control-Allow-Origin {got!r} for Origin {origin}, after a request without one"
@@ -604,6 +615,7 @@ def cmd_r2_check(args: argparse.Namespace) -> int:
             size = local.stat().st_size
             sha, md5 = file_digests(local)
             against = "local (the release has no digest)" if asset else "local"
+            local_differs = bool(asset) and asset.get("size", -1) != size
         else:   # a release asset without a digest and no local file: the size alone proves nothing
             size, sha, md5 = asset.get("size", -1), None, None
             against = "release (no digest)"

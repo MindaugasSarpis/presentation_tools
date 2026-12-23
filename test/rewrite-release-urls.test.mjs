@@ -101,3 +101,10 @@ test('(second review 8) --repos matches the repository name in any case', () => 
   assert.equal(fn(out)('MindaugasSarpis/cern_outreach_talks', 't'), `${CDN}/cern_outreach_talks/t`);
   assert.equal(fn(out)('o/slidev-videos', 'v'), 'https://github.com/o/slidev-videos/releases/download/v');
 });
+
+test('(third look G) --repos with an empty list, a bad name, or given twice is refused', () => {
+  const d = site({ 'old.js': `export const i=${stage};` });
+  for (const v of [',', ' ', 'justaname']) assert.equal(cli(d, '--cdn', CDN, '--drop-github', '--repos', v).status, 2, v);
+  assert.equal(cli(d, '--cdn', CDN, '--drop-github', '--repos', 'o/a', '--repos', 'o/b').status, 2);
+  assert.equal(readFileSync(join(d, 'assets', 'old.js'), 'utf8'), `export const i=${stage};`);
+});

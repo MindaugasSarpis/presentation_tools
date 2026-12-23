@@ -114,14 +114,20 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const args = process.argv.slice(2);
   const opts = { cdn: '', repos: [], dropGithub: false, check: false };
   let dir = '';
+  const seen = new Set();
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--cdn' || a === '--repos') {
       const v = args[i + 1];
       if (!v || v.startsWith('--')) fail(`${a} needs a value`);
       i += 1;
+      if (seen.has(a)) fail(`${a} given twice`);
+      seen.add(a);
       if (a === '--cdn') opts.cdn = v.replace(/\/+$/, '');
-      else opts.repos = v.split(',').map((x) => x.trim()).filter(Boolean);
+      else {
+        opts.repos = v.split(',').map((x) => x.trim()).filter(Boolean);
+        if (!opts.repos.length || opts.repos.some((x) => !/^[^/\s]+\/[^/\s]+$/.test(x))) fail(`--repos takes owner/repo names, comma separated (got ${JSON.stringify(v)})`);
+      }
     } else if (a === '--drop-github') opts.dropGithub = true;
     else if (a === '--check') opts.check = true;
     else if (a.startsWith('--')) fail(`unknown option ${a}`);

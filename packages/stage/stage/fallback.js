@@ -310,14 +310,14 @@ export function plateRelease(cfg, videos, env) {
   return dl(repo, release);
 }
 
+// the player's reading of a switch (components/video-dust/sources.js): false, 0, '0', 'false', 'no', 'off'
+const switchedOff = (v) => v === false || v === 0 || ['0', 'false', 'no', 'off'].includes(String(v ?? '').trim().toLowerCase());
+
 // (Cloudflare) the bases the plates are tried from, in order: the CDN copy of the release
 // (headmatter videos.cdn, else VITE_VIDEO_CDN: <cdn>/<repo>/<tag>), then the release unless
 // videos.github is false or VITE_VIDEO_GITHUB=0 (a release that no longer answers). An explicit
 // stage.platesRelease URL stands alone; false: none. Same rule as the player's
 // (components/video-dust/sources.js), kept here so the stage has no import from the root addon.
-// the player's reading of a switch (components/video-dust/sources.js): false, 0, '0', 'false', 'no', 'off'
-const switchedOff = (v) => v === false || v === 0 || ['0', 'false', 'no', 'off'].includes(String(v ?? '').trim().toLowerCase());
-
 export function plateRemotes(cfg, videos, env) {
   const gh = plateRelease(cfg, videos, env);
   if (!gh) return [];

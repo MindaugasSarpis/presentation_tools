@@ -2,7 +2,7 @@
 // VITE_VIDEO_CDN=http://127.0.0.1:$CDN_PORT/media (pnpm build:example:cdn; CDN_PORT defaults to 47811:
 // give both the build and this script another one to run two side by side). Its one real clip,
 // clip_dust.webm on slide 4, has the chain: the CDN, the GitHub release, the local copy.
-// A stand-in CDN on 127.0.0.1:47811 answers in one of four ways, one browser context each:
+// A stand-in CDN on 127.0.0.1:$CDN_PORT answers in one of these ways, one browser context each:
 //   works    206 with CORS: the clip plays from the CDN, asked with crossorigin=anonymous;
 //            the release is never asked
 //   404      the player moves on to the release (served here by a route), which plays without CORS
@@ -10,6 +10,7 @@
 //   hang     accepts the connection and never answers: the watchdog (video-dust/sources.js
 //            sourceHung, HANG_MS) moves on to the release after about 6 s, not before 5 s
 //   slow     answers at once and sends a few bytes every half second: it is kept, never skipped
+//   hidden   hangs as above in a page that reads as hidden: the watchdog holds its clock, so no skip
 // Then the rewrite script (docs/cloudflare/rewrite-release-urls.mjs) must leave this CDN-aware
 // build alone, which also checks that its marker survives minification.
 import { createServer } from 'node:http'
@@ -75,11 +76,15 @@ await new Promise((r) => cdn.listen(CDN_PORT, '127.0.0.1', r))
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] })
 
-async function run(m, { holdMs = 0 } = {}) {
+async function run(m, { holdMs = 0, hidden = false } = {}) {
   mode = m
   cdnSeen.length = 0
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
   const page = await ctx.newPage()
+  if (hidden) await page.addInitScript(() => {
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => true })
+    Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => 'hidden' })
+  })
   const release = []
   await page.route('https://github.com/**', (route) => {
     release.push({ url: route.request().url(), at: Date.now() })
@@ -128,6 +133,13 @@ for (const m of ['404', 'no-cors']) {
   const { v, release, firstCdn } = await run('slow', { holdMs: 12000 })
   check('slow: the CDN was tried first', !!firstCdn)
   check('slow: a CDN that keeps sending is kept for 12 s, never skipped', release.length === 0 && v?.src.endsWith(CDN_PATH), JSON.stringify({ v, release: release.length }))
+}
+
+{
+  mode = 'hang'
+  const { release, firstCdn } = await run('hang', { holdMs: 12000, hidden: true })
+  check('hidden: the CDN was tried first', !!firstCdn)
+  check('hidden: a hung CDN in a hidden page is not skipped (the clock holds)', release.length === 0, `${release.length} release request(s)`)
 }
 
 // the rewrite script leaves a CDN-aware build alone

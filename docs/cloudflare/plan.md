@@ -134,10 +134,12 @@ slow release waits as it did before. The clock holds while the page is hidden
 (a browser defers media there), starts again for a new element or a revisited
 plate, and a CDN source with no remote source after it (the release switched
 off, no shared library) is never passed on: the deck's own copies after it may
-not exist in a deploy. A source passed on stays passed on for that player.
-`scripts/smoke-cdn.mjs` (CI) plays the example deck against a local stand-in
-CDN that works, answers 404, sends no CORS header, hangs, and sends slowly
-(kept).
+not exist in a deploy. In the player the same holds for the deck's own CDN
+source while its own release is off (`watchLast`): the shared library's tiers
+after it do not hold the deck's clips. A source passed on stays passed on for
+that player. `scripts/smoke-cdn.mjs` (CI) plays the example deck against a
+local stand-in CDN that works, answers 404, sends no CORS header, hangs, sends
+slowly (kept), and hangs in a hidden page (kept).
 
 ### Offline from the laptop
 

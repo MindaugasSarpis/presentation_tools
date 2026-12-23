@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { cdnUrl, cdnFromRelease, cdnBase, githubOn, clipChain, isCdnUrl, releaseUrl, sourceHung, HANG_MS, noRemoteAfter } from '../components/video-dust/sources.js';
 
 const own = { repo: 'MindaugasSarpis/cern_outreach_talks', tag: 'videos-2026-11-18-tokyo' };
@@ -66,7 +67,6 @@ test('(review 2) the watchdog: a CDN source that hangs moves on; a slow release 
 });
 
 test('(review 2) VideoPlayer runs the watchdog and passes a hung source on', async () => {
-  const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../components/VideoPlayer.vue', import.meta.url), 'utf8');
   assert.match(src, /sourceHung\(/);
   assert.match(src, /nextSource\(/);
@@ -79,4 +79,23 @@ test('(second review 2) the last remote is the one with no remote after it: a CD
   assert.equal(noRemoteAfter(['./videos/a.mp4', c], 1), true);
   for (const v of ['0', 'false', 'FALSE', 'no', 'off']) assert.equal(githubOn({}, { VITE_VIDEO_GITHUB: v }), false, v);
   for (const v of [false, 'false', 0]) assert.equal(githubOn({ github: v }, {}), false, String(v));
+});
+
+test('(third look A) with the own release off, the own CDN tier is the last one the watchdog may leave', async () => {
+  const { watchLast } = await import('../components/video-dust/sources.js');
+  const chain = clipChain('a.mp4', { own, shared, cdn: CDN, github: false, locals: ['/videos/a.mp4'] });
+  // [own CDN, shared CDN, shared release, local]
+  assert.equal(watchLast(chain, 0, { cdn: CDN, own, github: false }), true, 'an own clip is not handed to the shared library');
+  assert.equal(watchLast(chain, 1, { cdn: CDN, own, github: false }), false, 'a shared clip may still go on to its release');
+  const on = clipChain('a.mp4', { own, shared, cdn: CDN, locals: ['/videos/a.mp4'] });
+  assert.equal(watchLast(on, 0, { cdn: CDN, own, github: true }), false, 'with the release on, the release comes next');
+  assert.equal(watchLast([`${CDN}/cern_outreach_talks/videos-2026-11-18-tokyo/a.mp4`, '/videos/a.mp4'], 0, { cdn: CDN, own, github: true }), true);
+});
+
+test('(third look E) VideoPlayer holds the clock in a hidden page, asks watchLast, and starts nothing once unmounted', () => {
+  const src = readFileSync(new URL('../components/VideoPlayer.vue', import.meta.url), 'utf8');
+  assert.match(src, /if \(typeof document !== 'undefined' && document\.hidden\) \{ heardAt = Date\.now\(\); return \}/);
+  assert.match(src, /last: watchLast\(fallbackChain\.value, chainIndex\.value, \{ cdn: CDN, own: OWN, github: GITHUB \}\)/);
+  assert.match(src, /if \(gone \|\| !CDN/);
+  assert.match(src, /clearInterval\(hangTimer\); gone = true/);
 });

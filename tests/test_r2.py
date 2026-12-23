@@ -645,3 +645,63 @@ def test_only_one_of_key_and_secret_in_the_environment_is_an_error(tmp_path, s3,
     root = make_talk(tmp_path / "talk")
     assert run(root, "r2-check") == 2
     assert "both" in capsys.readouterr().err
+
+
+# --- third look -----------------------------------------------------------------------
+
+def test_a_dry_run_never_shows_the_endpoint(tmp_path, s3, monkeypatch, capsys):
+    _no_env_creds(monkeypatch)
+    monkeypatch.delenv("R2_ENDPOINT", raising=False)
+    monkeypatch.delenv("R2_BUCKET", raising=False)
+    f = tmp_path / "home" / ".config" / "slidev-videos" / "r2.env"
+    f.parent.mkdir(parents=True)
+    f.write_text("R2_ACCESS_KEY_ID=testing\nR2_SECRET_ACCESS_KEY=testing\n"
+                 "R2_ENDPOINT=abc123accountid.r2.cloudflarestorage.com\nR2_BUCKET=media\n", encoding="utf-8")
+    f.chmod(0o600)
+    root = make_talk(tmp_path / "talk", bucket_in_toml=False)
+    assert run(root, "r2-publish") == 0
+    cap = capsys.readouterr()
+    assert "abc123accountid" not in cap.out + cap.err and "R2 not consulted" in cap.out
+
+
+def test_an_inline_comment_in_r2_env_is_not_part_of_the_value(tmp_path, s3, endpoint, monkeypatch):
+    _no_env_creds(monkeypatch)
+    monkeypatch.delenv("R2_ENDPOINT", raising=False)
+    f = tmp_path / "home" / ".config" / "slidev-videos" / "r2.env"
+    f.parent.mkdir(parents=True)
+    f.write_text(f"R2_ACCESS_KEY_ID=testing\nR2_SECRET_ACCESS_KEY=testing\nR2_ENDPOINT={endpoint}  # mine\n", encoding="utf-8")
+    f.chmod(0o600)
+    assert r2.settings({"r2_bucket": BUCKET}).endpoint == endpoint
+
+
+@pytest.mark.parametrize("value", [" ", "/", "https://"])
+def test_a_blank_endpoint_is_not_configured_and_the_message_stays_short(tmp_path, s3, monkeypatch, capsys, value):
+    monkeypatch.setenv("R2_ENDPOINT", value)
+    root = make_talk(tmp_path / "talk")
+    assert run(root, "r2-check") == 2
+    err = capsys.readouterr().err
+    assert len(err) < 300 and "R2_ENDPOINT" in err
+
+
+def test_check_flags_a_local_file_whose_size_differs_from_a_digestless_release(tmp_path, s3, monkeypatch, capsys):
+    root = make_talk(tmp_path / "talk", files={"a.mp4": b"0123456789"}, names=("a.mp4",))
+    s3.put_object(Bucket=BUCKET, Key="talks_repo/videos-t/a.mp4", Body=b"0123456789")
+    monkeypatch.setattr(pipeline, "_remote_assets", lambda tag, repo=None: {"a.mp4": {"size": 4, "digest": ""}})
+    assert run(root, "r2-check", "--json") == 1
+    assert json.loads(capsys.readouterr().out)["local_differs"] == ["a.mp4"]
+
+
+@pytest.mark.parametrize("second", [(200, {"content-type": "video/mp4", "access-control-allow-origin": "*"}),
+                                    (206, {"content-type": "text/html", "access-control-allow-origin": "*"})])
+def test_probe_public_checks_the_second_answer_too(monkeypatch, second):
+    good = (206, {"content-type": "video/mp4", "content-range": "bytes 0-0/4"})
+    answers = iter([good, second])
+    monkeypatch.setattr(r2, "_get", lambda url, origin, timeout=15: next(answers))
+    assert r2.probe_public("https://m.example.org/r/t/a.mp4", "a.mp4") != []
+
+
+def test_a_git_repository_at_home_does_not_refuse_the_default_file(tmp_path, s3, monkeypatch):
+    _no_env_creds(monkeypatch)
+    subprocess.run(["git", "init", "-q", str(tmp_path / "home")], check=True)
+    _creds_file(tmp_path / "home" / ".config" / "slidev-videos" / "r2.env", 0o600)
+    assert r2.credentials(None)[2] == "~/.config/slidev-videos/r2.env"
