@@ -67,8 +67,8 @@ bkpi_p 2614.9, bkpi_E1 2661.1, bkpi_E2 2618.6, bjpsik_p 1683.0, dstar_p 39.36, d
 - B0 → K+ π− is a listed decay mode of the B0 (PDG).
 - The masses are in the table above.
 - Back to back: momentum conservation, as in step 1.
-- Choice of the model: the spheres' sizes. They grow with the cube root of the mass and are not to scale; the text
-  says so.
+- Choice of the model: the spheres' sizes. They grow with the cube root of the mass, up to 0.4 m (the Higgs boson's
+  in step 13), and are not to scale; the text says so.
 
 **3. same-momentum.** All numbers are computed.
 - p* = 2614.902 MeV/c for each daughter.
@@ -117,10 +117,11 @@ bkpi_p 2614.9, bkpi_E1 2661.1, bkpi_E2 2618.6, bjpsik_p 1683.0, dstar_p 39.36, d
 - Time dilation: PDG review, eq. 49.15 and the text before it.
 - Silicon planes near the collision: LHCb's vertex detector (LHCb detector performance, arXiv:1412.6352).
 - The model's choices, said in the text:
-  - the planes' places (20 to 80 mm) and their size
+  - the planes' places (15, 25, 35 and 45 mm) and their size (20 mm squares)
   - the B0's direction, 10° off the beam
-  - seven prompt tracks (seed 31) in random directions
+  - seven prompt tracks (seed 31) in random directions within 16° of the beam
 - Lengths are to scale.
+- A hit is drawn where a track crosses a plane inside its square, and nowhere else.
 - The tracks are straight lines; a magnetic field is not drawn.
 
 **9. invariant-mass.** Four decays (`MINV`). The B0 momenta are 0, 20, 50 and 120 GeV/c. Their directions and the kaon
@@ -185,7 +186,7 @@ angles are the model's choices. Each pair's invariant mass is computed and equal
 |---|---|---|
 | `rest`, `compare`, `jpsi`, `ee` | 1 m of scene a GeV/c | the arrows' lengths, from the origin to the tip of the cone |
 | `rest`, `compare`, `jpsi` | same | the scale bars (1 GeV/c) |
-| `energy` | 1 m a GeV (and a GeV/c) | each triangle: pc along the arrow, mc² up from its tip, E from the origin to the top |
+| `energy` | 1 m a GeV (and a GeV/c) | each triangle: pc along the arrow, mc² up from its tip, E from the arrow's start to the top |
 | `energy` | same | the bars: Mc² above; E_K and E_π end to end below it |
 | `iso` | 1 m a GeV/c | the radius of the sphere, p*. The directions are computed (seeded). |
 | `lab` | 0.05 m a GeV/c | the three arrows (B0, K+, π−), their angles, and the copy of the pion's arrow from the kaon's tip; the 10 GeV/c bar |
@@ -203,9 +204,11 @@ travelled is proportional to its speed β = p/E.
 - The colours.
 - The particles' spheres and glows: their sizes grow with the cube root of the mass and are not to scale.
 - The thickness of arrows and lines, and the cones' sizes.
-- The cart and spring shapes, the rail, the bench.
+- The cart and spring shapes, the rail, the bench, and how long the carts roll (1.4 s, at their speeds).
 - The camera of each step.
 - Where labels sit.
+- Where the pieces of a step stand: in `energy` the two triangles are one above the other, both drawn to the right from
+  one left edge, so that their equal pc sides line up (a diagram of sizes, not of directions).
 - The planes' size and their look in `det`.
 - The prompt tracks.
 - The clips' timing, and the trails.

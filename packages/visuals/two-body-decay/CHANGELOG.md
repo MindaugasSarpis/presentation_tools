@@ -29,4 +29,17 @@
   - Two builds give the same bytes.
   - Phone proxy (SwiftShader, 390×844, dark): median 2.1–11.8 ms a frame by step, 95th centile at most 15.6 ms (`any-direction`).
   - On the phone the wide steps are drawn small and some labels near the right edge are cut off: the visual pass should look at the cameras for a portrait screen.
-- Next: a visual pass by a separate helper (materials, glow, colour, composition). It may restyle `world.mjs` and must keep the quantities facts.md lists as drawn to scale.
+- Visual pass (23 Dec), for a portrait phone (390×844) as well as 1600×1000. Scienced's viewer fits the authored 16:10 frame to the screen's width and shows a label as a chip that grows to the right of its anchor, at one size in pixels on every screen. So:
+  - Every camera is closer: what a step draws now spans most of the frame's width. The cameras stand 1.1 to 1.7 times nearer than in the first build (step 6, whose sphere was cut off at 1600×1000, 0.8 times).
+  - Every label has room to its right at 390 px, with some to spare for the wider names to come. No chip is cut off, and none covers what it names. A scale bar's label sits to the right of its bar.
+  - Each picture stands above the middle of its frame, because the viewer lays the step's text over the lower part.
+  - `energy`: the two triangles are one above the other from one left edge, so the equal pc sides line up and the labels stand to their right. Lengths as before.
+  - `det`: four planes at 15 to 45 mm, 20 mm squares (were five at 20 to 80 mm, 52 mm squares), so the 8.6 mm flight is a seventh of the frame's width and no longer a twelfth. The prompt tracks stay within 16° of the beam. A hit is drawn only inside a plane's square. The decay point's label has a leader line.
+  - `carts`: larger carts (0.36 m), a shorter roll (1.4 s at the same speeds), a shorter rail and bench.
+  - `lab`: thinner arrows, which no longer cover each other at the small opening angle.
+  - `peak`: the histogram is lower (1.2 m at the highest bin). `higgs`: the photons fly closer to the horizontal; the Higgs boson's sphere is capped at 0.4 m.
+  - Thicker lines where the phone drew them under a pixel wide (the 240 decays, the tracks, the planes' edges, the spring).
+  - Nothing computed changed: `lib/kinematics.mjs`, `lib/decays.mjs` and the test are as they were, and so is every step's text.
+  - On a phone in the web viewer the step's text covers the lower half of the authored frame (in every explainer). What stands below the middle of a picture (the lower half of step 6's sphere, the scale bars, the axis of step 11) is under it there.
+  - The stills tool (`lib/scienced/journey.mjs`) draws a label at 16 px in a fallback font, the viewer at 12 px. The labels were placed to fit at both sizes.
+  - 0.93 MB as before (978 144 B, 91 912 triangles, 272 nodes).
