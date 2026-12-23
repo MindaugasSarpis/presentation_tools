@@ -1,6 +1,7 @@
 // course look pages|deck|site: pictures of the built pages or slides in each view (desktop and phone, light and dark),
-// what can be measured on them (wider than the screen, text outside its slide, low contrast, blank bands, errors in the
-// console, files that did not load), and a comparison with the pictures accepted last. The result is a short list and
+// what can be measured on them (wider than the screen, text outside its slide, low contrast, figure text too small as
+// shown, a figure on a box of its own, a side menu cutting a line, blank bands, errors in the console, files that did
+// not load), and a comparison with the pictures accepted last. The result is a short list and
 // one contact sheet of the pictures that changed or look wrong.
 import { cpSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
@@ -76,7 +77,103 @@ function measure({ deck, tolerance }) {
     const o = getComputedStyle(e).overflowX
     if ((o === 'auto' || o === 'scroll') && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && e.checkVisibility()) { const b = e.getBoundingClientRect(); out.cut.push({ text: name(e), by: e.scrollWidth - e.clientWidth, y: Math.round(b.top + scrollY), x: Math.round(b.left + scrollX) }) }
   }
+  // a side menu that scrolls and cuts a line through the middle at its lower edge
+  const menu = (e) => e.closest('nav,aside,[role=navigation]') || e.querySelector('nav,[role=navigation]')
+  if (!deck) for (const e of document.querySelectorAll('nav,aside,[role=navigation],nav *,aside *,:has(> nav)')) {
+    const o = getComputedStyle(e).overflowY
+    if (out.menu || !(o === 'auto' || o === 'scroll') || e.scrollHeight <= e.clientHeight + 2 || !e.checkVisibility() || !menu(e)) continue
+    const edge = Math.min(e.getBoundingClientRect().bottom, innerHeight), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT)
+    for (let t; (t = w.nextNode()) && !out.menu;) {
+      const q = document.createRange(); q.selectNodeContents(t)
+      for (const r of q.getClientRects()) if (r.height > 4 && r.top < edge && r.bottom > edge) { const seen = (edge - r.top) / r.height; if (seen > 0.2 && seen < 0.8) { out.menu = { text: t.data.replace(/\s+/g, ' ').trim().slice(0, 40), y: Math.round(edge + scrollY), x: Math.round(r.left + scrollX) }; break } }
+    }
+  }
   for (const i of (slide ?? document).querySelectorAll('img')) if (i.complete && !i.naturalWidth && i.checkVisibility()) out.images.push(i.getAttribute('src'))
+  return out
+}
+
+// figures: the smallest text of each figure at the size it is shown, and a background of its own that stands out
+// from the page behind it. Matplotlib writes its text as paths in groups text_N scaled by size/100; other SVG has <text>.
+async function figures({ deck, minText }) {
+  const out = { small: [], ground: [] }
+  const rgb = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return { r, g, b, a } }
+  const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
+  const hex = ({ r, g, b }) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
+  // CIE76 colour difference in Lab: about 2 is just seen side by side, above 4 a box shows at a glance
+  const lab = ({ r, g, b }) => {
+    const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }, [R, G, B] = [f(r), f(g), f(b)]
+    const t = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116), X = t((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047), Y = t(0.2126 * R + 0.7152 * G + 0.0722 * B), Z = t((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883)
+    return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]
+  }
+  const deltaE = (u, v) => { const a = lab(u), b = lab(v); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) }
+  const behind = (e) => {
+    for (let x = e.parentElement; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.backgroundImage !== 'none') return null; const c = rgb(s.backgroundColor); if (c && c.a > 0.9) return c }
+    const c = rgb(getComputedStyle(document.documentElement).backgroundColor); return c?.a ? c : { r: 255, g: 255, b: 255, a: 1 }
+  }
+  const slide = deck ? [...document.querySelectorAll('.slidev-page')].find((p) => p.offsetParent !== null && getComputedStyle(p).display !== 'none') : null
+  const scope = slide ?? document.body
+  const sizes = (svg, k) => {
+    const s = []
+    for (const t of svg.querySelectorAll('text')) { if (t.closest('defs')) continue; const f = parseFloat(t.getAttribute('font-size') ?? /font-size:\s*([\d.]+)/.exec(t.getAttribute('style') ?? '')?.[1] ?? t.closest('[font-size]')?.getAttribute('font-size') ?? 16); if (f) s.push(f * k) }
+    for (const g of svg.querySelectorAll('g[id^="text_"]')) { const m = /scale\(([\d.]+)/.exec(g.querySelector('[transform*="scale"]')?.getAttribute('transform') ?? ''); if (m) s.push(+m[1] * 100 * k) }
+    return s
+  }
+  const named = (e, src) => { const n = /^(?:Figure|Fig\.|Pav\.)\s*[\w.]+/i.exec(e.closest('figure')?.querySelector('figcaption')?.innerText?.trim() ?? '')?.[0]; const f = (e.getAttribute('data-canonical-url') ?? src ?? '').split(/[?#]/)[0].split('/').pop().replace(/-[0-9a-f]{16,}(?=\.)/, ''); return [n, f].filter(Boolean).join(' ') || e.tagName.toLowerCase() }
+  const where = (e) => { const b = e.getBoundingClientRect(); return { y: Math.round(b.top + scrollY), x: Math.round(b.left + scrollX) } }
+  // readable: at least two thirds of the size of the running text, unless the project names a size
+  const tally = new Map(); for (const e of [...scope.querySelectorAll('p')].slice(0, 60)) { const f = parseFloat(getComputedStyle(e).fontSize); tally.set(f, (tally.get(f) ?? 0) + 1) }
+  const body = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] || parseFloat(getComputedStyle(scope).fontSize) || 16
+  out.min = minText ? +minText : Math.round(body * 20 / 3) / 10
+  const cache = new Map()
+  for (const img of scope.querySelectorAll('img')) {
+    if (!img.naturalWidth || !img.checkVisibility() || img.clientWidth < 40) continue
+    const src = img.currentSrc || img.src
+    // text: in an SVG file, at the scale it is drawn
+    if (/\.svg(?:[?#]|$)/i.test(src)) {
+      if (!cache.has(src)) cache.set(src, await fetch(src).then((r) => r.text()).then((t) => new DOMParser().parseFromString(t, 'image/svg+xml').documentElement).catch(() => null))
+      const svg = cache.get(src)
+      if (svg?.tagName === 'svg') {
+        const vb = (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number), w = vb[2] || parseFloat(svg.getAttribute('width')), k = w ? img.clientWidth / w : 0
+        const s = k ? sizes(svg, k) : [], low = s.filter((v) => v < out.min - 0.05)
+        if (low.length) out.small.push({ text: named(img, src), px: Math.round(Math.min(...low) * 10) / 10, n: low.length, of: s.length, ...where(img) })
+      }
+    }
+    // a background of its own: drawn as the reader sees it (on the page's colour, through the page's filter, such as
+    // the invert of a dark theme), the largest connected area that is not the page's colour covers 40% of the picture
+    // and fills its bounding box: a box on the page, where lines and labels are thin
+    try {
+      const page = behind(img); if (!page) continue
+      const c = document.createElement('canvas'), N = 128; c.width = N; c.height = N
+      const g = c.getContext('2d', { willReadFrequently: true }), f = getComputedStyle(img).filter
+      g.fillStyle = hex(page); g.fillRect(0, 0, N, N); if (f && f !== 'none') g.filter = f; g.drawImage(img, 0, 0, N, N)
+      const p = g.getImageData(0, 0, N, N).data, off = new Uint8Array(N * N), seen = new Uint8Array(N * N)
+      for (let i = 0; i < N * N; i++) off[i] = Math.abs(p[4 * i] - page.r) + Math.abs(p[4 * i + 1] - page.g) + Math.abs(p[4 * i + 2] - page.b) > 15
+      let best = null
+      for (let i = 0; i < N * N; i++) {
+        if (!off[i] || seen[i]) continue
+        const stack = [i], part = { n: 0, x0: N, x1: 0, y0: N, y1: 0, edge: [0, 0, 0, 0] }; seen[i] = 1
+        while (stack.length) {
+          const j = stack.pop(), x = j % N, y = (j / N) | 0; part.n++
+          part.x0 = Math.min(part.x0, x); part.x1 = Math.max(part.x1, x); part.y0 = Math.min(part.y0, y); part.y1 = Math.max(part.y1, y)
+          for (const k of [x > 0 && j - 1, x < N - 1 && j + 1, y > 0 && j - N, y < N - 1 && j + N]) if (k !== false && off[k] && !seen[k]) { seen[k] = 1; stack.push(k) }
+        }
+        if (!best || part.n > best.n) best = part
+      }
+      const area = best ? (best.x1 - best.x0 + 1) * (best.y1 - best.y0 + 1) : 0
+      if (best && area >= 0.4 * N * N && best.n >= 0.7 * area) {
+        // and its rim, the outer two pixels of the area, is of one colour that differs from the page's by more than 4 in Lab
+        const rim = [[], [], []]
+        for (let y = best.y0; y <= best.y1; y++) for (let x = best.x0; x <= best.x1; x++) {
+          const i = y * N + x; if (!off[i] || Math.min(x - best.x0, best.x1 - x, y - best.y0, best.y1 - y) > 1) continue
+          for (let k = 0; k < 3; k++) rim[k].push(p[4 * i + k])
+        }
+        const mid = (v) => [...v].sort((a, b) => a - b)[v.length >> 1], own = { r: mid(rim[0]), g: mid(rim[1]), b: mid(rim[2]) }
+        // of one colour: most of the rim is near its median (hatching or a plot reaching the edge is not)
+        const even = rim[0].filter((r, i) => deltaE({ r, g: rim[1][i], b: rim[2][i] }, own) < 5).length / rim[0].length
+        if (even > 0.6 && deltaE(own, page) > 4) out.ground.push({ text: named(img, src), own: hex(own), page: hex(page), ...where(img) })
+      }
+    } catch {}
+  }
   return out
 }
 
@@ -214,12 +311,13 @@ export async function look(config, kind, args, opt = {}) {
           if (j.slide) await page.waitForSelector(`.slidev-page-${j.slide}`, { timeout: 8000 }).catch(() => bad.push('the slide did not show'))
           await page.evaluate(() => document.fonts?.ready).catch(() => {}); await page.waitForTimeout(lc.wait ?? 400)
           const m = await page.evaluate(measure, { deck: !!j.slide, tolerance: 6 }).catch((e) => ({ wide: 0, outside: [], contrast: [], images: [], cut: [], error: e.message }))
+          if (lc.figures !== false) Object.assign(m, await page.evaluate(figures, { deck: !!j.slide, minText: lc.figureText }).catch(() => ({})))
           const file = `${slug(`${j.name}`)}@${j.view}-${j.mode}.png`
           const height = j.slide ? j.viewport.height : await page.evaluate(() => document.documentElement.scrollHeight), width = j.slide ? j.viewport.width : await page.evaluate(() => document.documentElement.scrollWidth)
           const shot = j.slide ? {} : { fullPage: true, clip: { x: 0, y: 0, width, height: Math.min(height, MAX_HEIGHT) } }
           await page.screenshot({ path: join(now, file), ...shot, animations: 'disabled', timeout: 60000 }).catch((e) => bad.push(`picture: ${e.message.split('\n')[0]}`))
           // a finding below what the picture holds: a picture of the screen at it
-          const first = m.cut?.[0] ?? m.contrast?.[0]
+          const first = m.cut?.[0] ?? m.small?.[0] ?? m.ground?.[0] ?? m.contrast?.[0]
           if (first && first.y > MAX_HEIGHT - j.viewport.height) {
             const top = Math.max(0, first.y - Math.round(j.viewport.height / 3))
             await page.screenshot({ path: join(now, file.replace(/\.png$/, '.at.png')), fullPage: true, clip: { x: 0, y: top, width, height: Math.min(j.viewport.height, height - top) }, animations: 'disabled', timeout: 60000 }).catch(() => {})
@@ -248,6 +346,9 @@ export async function look(config, kind, args, opt = {}) {
           if (s.m.wide > 1) why.push(`${s.m.wide} px wider than the screen`)
           if (s.m.outside.length) why.push(`text outside the slide: "${s.m.outside[0]}"${s.m.outside.length > 1 ? ` and ${s.m.outside.length - 1} more` : ''}`)
           if (s.m.cut?.length) why.push(`${s.m.cut.length} ${s.m.cut.length === 1 ? 'box' : 'boxes'} cut at the edge, scrolling inside (${s.m.cut[0].by} px: "${s.m.cut[0].text}")`)
+          if (s.m.small?.length) why.push(`figure text ${s.m.small[0].px} px, below ${s.m.min}${lc.figureText ? '' : ' (2/3 of the text)'}: ${s.m.small[0].text} (${s.m.small[0].n} of ${s.m.small[0].of} labels)${s.m.small.length > 1 ? ` and ${s.m.small.length - 1} more ${s.m.small.length === 2 ? 'figure' : 'figures'}` : ''}`)
+          if (s.m.ground?.length) why.push(`figure on a background of its own, ${s.m.ground[0].own} on the page's ${s.m.ground[0].page}: ${s.m.ground[0].text}${s.m.ground.length > 1 ? ` and ${s.m.ground.length - 1} more` : ''}`)
+          if (s.m.menu) why.push(`side menu cuts a line at its lower edge: "${s.m.menu.text}"`)
           if (s.m.images.length) why.push(`picture not loaded: ${s.m.images.slice(0, 2).join(', ')}`)
           if (s.m.contrast.length) why.push(`low contrast ${s.m.contrast[0].ratio}:1 "${s.m.contrast[0].text}"${s.m.contrast.length > 1 ? ` and ${s.m.contrast.length - 1} more` : ''}`)
           if (s.p?.blank) why.push(`blank band ${s.p.blank.length} px at y ${s.p.blank.from}`)
@@ -271,9 +372,9 @@ export async function look(config, kind, args, opt = {}) {
       const groups = [...new Map(show.map((s) => [`${s.name}|${s.changed ? 'c' : ''}${s.why.map((w) => w.replace(/\d+/g, '')).join()}`, s])).values()]
       const tiles = groups.slice(0, MAX_TILES).map((s) => {
         const views = show.filter((x) => x.name === s.name && x.why.length === s.why.length && !!x.changed === !!s.changed).map((x) => `${x.view}-${x.mode}`).join(',')
-        const f = s.m.cut?.[0] ?? s.m.contrast?.[0], x = f && !s.changed ? Math.max(0, f.x - 60) : 0, w = f && !s.changed ? 760 : 0
+        const f = s.m.cut?.[0] ?? s.m.small?.[0] ?? s.m.ground?.[0] ?? s.m.menu ?? s.m.contrast?.[0], x = f && !s.changed ? Math.max(0, f.x - 60) : 0, w = f && !s.changed ? 760 : 0
         if (s.m.at !== undefined && !s.changed) return { src: `/__look/now/${s.file.replace(/\.png$/, '.at.png')}`, top: 0, left: x, width: w, height: s.viewport.height, mark: null, caption: `${s.name} · ${views} · ${s.why[0]}`.slice(0, 110) }
-        const h = s.viewport.height, y = s.changed ? Math.max(0, s.changed.top - 40) : s.m.cut?.[0] ? Math.max(0, s.m.cut[0].y - h / 3) : s.p?.blank ? Math.max(0, s.p.blank.from - h / 4) : s.m.contrast[0] ? Math.max(0, s.m.contrast[0].y - h / 3) : 0
+        const h = s.viewport.height, y = s.changed ? Math.max(0, s.changed.top - 40) : s.m.cut?.[0] ? Math.max(0, s.m.cut[0].y - h / 3) : f && f !== s.m.contrast?.[0] ? Math.max(0, f.y - h / 3) : s.p?.blank ? Math.max(0, s.p.blank.from - h / 4) : s.m.contrast[0] ? Math.max(0, s.m.contrast[0].y - h / 3) : 0
         return { src: `/__look/now/${s.file}`, top: Math.round(y), height: Math.round(Math.min(h * 1.2, s.changed ? Math.max(h / 2, s.changed.bottom - y + 40) : h)), mark: s.changed ? [s.changed.top, Math.min(s.changed.bottom, y + h * 1.2)] : s.p?.blank ? [s.p.blank.from, s.p.blank.from + s.p.blank.length] : null, left: x, width: w, caption: `${s.name} · ${views} · ${s.changed ? 'changed' : s.why[0]}`.slice(0, 110) }
       })
       const { server, url } = await serve(home, { pictures: home })

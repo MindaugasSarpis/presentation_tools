@@ -12,7 +12,8 @@ Four commands for the work on one topic, read from the project's `course.yml`:
 - `course check <topic>`: the project's steps, each only when its input files changed since it passed; one line per
   fault as file:line, one line when all is in order; the full output in `.course/check/<topic>.log`.
 - `course look pages|deck|site`: pictures in desktop and phone, light and dark; wider than the screen, boxes cut at
-  the edge, text outside the slide, low contrast, blank bands, errors in the console, files that did not load; the
+  the edge, text outside the slide, low contrast, figure text too small where it is shown, a figure on a box of its
+  own, a side menu cutting a line, blank bands, errors in the console, files that did not load; the
   comparison with the accepted pictures (`--accept`); one contact sheet of what changed or looks wrong.
 - `course publish`: build, read every file for private text, copy into the public clone without deleting (files gone
   from the build are listed; `--delete` removes them), commit, push, wait for GitHub Pages to deploy that commit, ask
