@@ -19,8 +19,9 @@ course equations slides <slides.md> --labels labels.json
 course equations freeze <folder with .tex> --labels labels.json [--site https://...]
 course selftest check|build <test.yml> [--site built site | --labels labels.json] [--notation f] [--out f]
 course selftest entry <map.yaml> <topic> <folder of tests> [--size 10] [--out f]
-course pdg <particle> <mass|width|lifetime> --file <PDG table>
+course pdg <particle> <mass|width|lifetime> --file <PDG table> [--mean-life f]   a lifetime: the PDG's mean life, else ħ/Γ
 course pdg diff <table> <newer table>
+course pdg lifetimes <pdg-YYYY.N.sqlite> [--out f]         the PDG's mean lives, from its API database, for --mean-life
 course inspire sync <refs.yml> --out refs.bib              asks INSPIRE; the stamps go to refs.bib.json
 
 These four read the project's course.yml (here or in a folder above; --config <file> for another):
@@ -90,7 +91,15 @@ const COMMANDS = {
     if (!test.questions.length) finish([`no questions for ${args[1]}`], []); else out(json(c.compile(test, { labels: opt.labels ? labels() : {}, macros: macros() })))
   }],
   'pdg diff': [['the table', 'the newer table'], 0, [], () => console.log(c.diffEditions(c.loadPdg(args[0]), c.loadPdg(args[1])).join('\n') || 'no value changed')],
-  pdg: [['the particle', 'the quantity'], 0, ['file'], () => { const r = c.lookup(c.loadPdg(need(opt.file, '--file')), args[0], args[1]); console.log(`${r.name} ${args[1]} ${r.full} ${r.unit}  (PDG ${r.edition})`) }],
+  'pdg lifetimes': [['the PDG API database'], 0, ['out'], async () => {
+    const { data, skipped } = await c.meanLivesFromSqlite(args[0])
+    for (const s of skipped) console.error(`left out: ${s}`)
+    out(json(data)); console.error(`${Object.keys(data.lifetimes).length} mean lives of the PDG ${data.edition}`)
+  }],
+  pdg: [['the particle', 'the quantity'], 0, ['file', 'mean-life'], () => {
+    const r = c.lookup(c.loadPdg(need(opt.file, '--file'), { meanLife: opt['mean-life'] }), args[0], args[1])
+    console.log(`${r.name} ${args[1]} ${r.full} ${r.unit}  (PDG ${r.edition}${r.source ? `, ${r.source}${r.pdgid ? ` ${r.pdgid}` : ''}` : ''})`)
+  }],
   brief: [['the topic'], 0, ['limit', 'out', 'config'], async () => {
     const { brief } = await import('../lib/brief.mjs'), limit = opt.limit === undefined ? undefined : Number(opt.limit)
     if (limit !== undefined && !(limit > 0)) throw new Usage(`--limit ${opt.limit} is no number of characters`)

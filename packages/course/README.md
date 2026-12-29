@@ -98,7 +98,8 @@ import { coursePlugin } from 'presentation-course/myst'
 export default coursePlugin({ pdg: 'data/mass_width_2026.txt', selftests: 'selftests', element: '../interactive/self-test.mjs', labels: 'labels.json' })
 ```
 
-- `` {pdg}`B0 mass` ``, `` {pdg}`B0 mass ±` ``, also `width` and `lifetime`. An unknown name stops the build.
+- `` {pdg}`B0 mass` ``, `` {pdg}`B0 mass ±` ``, also `width` and `lifetime` (the PDG's mean life; ħ/Γ for a particle listed with a
+  width only). An unknown name stops the build.
 - ```` ```{selftest} G1 ````: the self-test of `selftests/G1.yml`. Copy `selftest/element.mjs` to the address in `element`: MyST
   takes one file and does not follow imports. `labels` comes from the build before; without it a wrong answer shows no link.
 - ```` ```{interactive} name ````: an ES module of the folder `elements`, with `:still:` for the PDF. It gets no figure number.
@@ -108,7 +109,14 @@ export default coursePlugin({ pdg: 'data/mass_width_2026.txt', selftests: 'selft
 
 `course pdg B0 mass --file mass_width_2026.txt` reads the PDG's table from <https://pdg.lbl.gov/2026/mcdata/>. Values are
 kept as decimal text, so no digit is lost or added; errors that differ are printed as they are (`3.0 +1.5 −0.7`). A
-lifetime is ħ/Γ from the width in the table, so its last digit can differ from the lifetime the PDG prints. `course pdg diff <old> <new>` lists what an
+lifetime is the mean life the PDG lists (its summary table); only for a particle the PDG lists with a width and no mean life
+(a resonance: rho(770), J/psi, Z) it is ħ/Γ from the width. The output says which: `B0 lifetime 1.5113e-12 ± 0.0027e-12 s
+(PDG 2026, mean life (PDG) S042T)`, `rho(770)0 lifetime 4.465e-24 ± 0.024e-24 s  (PDG 2026, ħ/Γ from the width)`; `lookup()`
+returns it as `source`. The mean lives are not in the mass and width file: they come from the PDG API's database
+(`pdg-2026.0.sqlite` from <https://pdg.lbl.gov/2026/api/>), and the package keeps them for its editions in
+`data/pdg-mean-life-<edition>.json`. For another edition, `course pdg lifetimes pdg-<edition>.N.sqlite --out f` (Node 22.13 or
+later, for `node:sqlite`) writes the file, and `--mean-life f` (the plugin's option `meanLife`) reads it; without one a lifetime
+is refused. A mean life the PDG gives only as a limit (p, e) is refused with the limit. `course pdg diff <old> <new>` lists what an
 edition changed.
 
 `course inspire sync refs.yml --out refs.bib` asks INSPIRE for each record and writes the BibTeX. It runs on request, not

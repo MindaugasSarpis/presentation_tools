@@ -1,18 +1,27 @@
 // Masses, widths and lifetimes from the PDG's machine-readable table (mass_width_<edition>.txt, from
 // https://pdg.lbl.gov/<edition>/mcdata/). Values are kept as decimal text, so no digit is lost or added.
-import { Unreadable, readText } from './read.mjs'
+// A lifetime is the mean life the PDG lists (its summary table, from the PDG API's database pdg-<edition>.N.sqlite at
+// https://pdg.lbl.gov/<edition>/api/, kept as data/pdg-mean-life-<edition>.json); ħ/Γ from the width only for a particle
+// the PDG lists with a width and no mean life.
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { Unreadable, readJson, readText } from './read.mjs'
 
 const HBAR = 6.582119569e-22 // MeV s, exact by the definition of the SI (rounded to ten digits)
 
-/** GeV as printed in the table -> MeV as text with the same significant digits. */
-export function toMeV(s) {
+export const FROM_MEAN_LIFE = 'mean life (PDG)', FROM_WIDTH = 'ħ/Γ from the width'
+
+/** A decimal text times 10^shift, as text with the same significant digits. */
+function movePoint(s, shift) {
   const [, sign, int, frac = '', exp = '0'] = /^([+-]?)(\d+)\.?(\d*)(?:[Ee]([+-]?\d+))?$/.exec(s.trim())
-  let digits = int + frac, point = int.length + Number(exp) + 3
+  let digits = int + frac, point = int.length + Number(exp) + shift
   if (point <= 0) { digits = '0'.repeat(1 - point) + digits; point = 1 }
   if (point > digits.length) digits = digits.padEnd(point, '0')
   const whole = digits.slice(0, point).replace(/^0+(?=\d)/, ''), rest = digits.slice(point)
   return (sign === '-' ? '-' : '') + whole + (rest ? '.' + rest : '')
 }
+/** GeV as printed in the table -> MeV as text with the same significant digits. */
+export const toMeV = (s) => movePoint(s, 3)
 
 // The table pads each error to two digits (+8.0E-05); it is written to the decimals of its value, more only if they are not zero.
 function error(e, value) {
@@ -43,8 +52,50 @@ export function parsePdg(text) {
   }
   return { edition, particles, byId }
 }
-export function loadPdg(file) {
-  try { return parsePdg(readText(file)) } catch (e) { throw e.message.startsWith(file) ? e : new Unreadable(`${file}: ${e.message}`) }
+/** The mean lives the package keeps for an edition (made by meanLivesFromSqlite), or null. */
+export const bundledMeanLives = (edition) => { const f = fileURLToPath(new URL(`../data/pdg-mean-life-${edition}.json`, import.meta.url)); return existsSync(f) ? f : null }
+
+// A mean life as the PDG writes it: 1511.3+-2.7E-15, (2.6033+-0.0005)E-8, (7.3+0.8-0.7)E-20, 878.3+-0.4
+const PDG_VALUE = /^\(?(\d+(?:\.\d*)?)(?:\+-(\d+(?:\.\d*)?)|\+(\d+(?:\.\d*)?)-(\d+(?:\.\d*)?))\)?(?:E([+-]?\d+))?$/
+/** A PDG value text -> { value, text, plus, minus, errText, full } as mantissa e exponent, both errors written to the same power. */
+export function pdgValue(s) {
+  const m = PDG_VALUE.exec(s.replace(/\s+/g, ''))
+  if (!m) throw new Error(`"${s}" is not a PDG value with its error`)
+  const [, v, pm, plus = pm, minus = pm, exp = '0'] = m, [int, frac = ''] = v.split('.')
+  // the power of the first significant digit
+  const lead = /[1-9]/.test(int) ? int.replace(/^0+/, '').length - 1 : -(frac.match(/^0*/)[0].length + 1), e = Number(exp) + lead
+  const at = (x) => `${movePoint(x, -lead)}e${e}`, text = at(v)
+  return { value: Number(text), ...withErrors(text, at(plus), at(minus)) }
+}
+
+/** A file of mean lives: { edition, source, lives: Map of the positive Monte Carlo number -> { pdgid, particle, description, value | limit, unit, type } } */
+export function parseMeanLives(data, file = 'mean lives') {
+  if (!data || typeof data.edition !== 'string' || typeof data.lifetimes !== 'object') throw new Unreadable(`${file}: not a file of PDG mean lives (edition, lifetimes)`)
+  const lives = new Map()
+  for (const [id, l] of Object.entries(data.lifetimes)) {
+    if (!/^\d+$/.test(id) || !l?.pdgid || !(l.limit || l.value)) throw new Unreadable(`${file}: ${id}: an entry needs a Monte Carlo number, its pdgid and a value or a limit`)
+    if (l.value) { try { pdgValue(l.value) } catch (e) { throw new Unreadable(`${file}: ${id}: ${e.message}`) } }
+    if (l.value && l.unit !== 's') throw new Unreadable(`${file}: ${id}: a mean life in ${l.unit}, not s`)
+    lives.set(id, l)
+  }
+  return { edition: data.edition, source: data.source ?? '', lives }
+}
+export const loadMeanLives = (file) => parseMeanLives(readJson(file), file)
+
+/**
+ * The table of a mass_width file, with the PDG's mean lives of its edition: those the package keeps, or meanLife (a file
+ * made by course pdg lifetimes). With neither, a lifetime is refused: ħ/Γ would stand in for a mean life the PDG lists.
+ */
+export function loadPdg(file, { meanLife } = {}) {
+  let table
+  try { table = parsePdg(readText(file)) } catch (e) { throw e.message.startsWith(file) ? e : new Unreadable(`${file}: ${e.message}`) }
+  const f = meanLife ?? bundledMeanLives(table.edition)
+  if (f) {
+    const m = loadMeanLives(f)
+    if (m.edition !== table.edition) throw new Unreadable(`${f}: mean lives of the PDG ${m.edition}, but ${file} is the PDG ${table.edition}`)
+    table.meanLives = m
+  } else table.meanLives = { missing: `no mean lives of the PDG ${table.edition}: make them with course pdg lifetimes <pdg-${table.edition}.N.sqlite from https://pdg.lbl.gov/${table.edition}/api/> --out <file> and give that file (--mean-life)` }
+  return table
 }
 
 const flip = (n) => n.replace(/[+-]+$/, (s) => s.replace(/./g, (c) => (c === '+' ? '-' : '+')))
@@ -60,16 +111,26 @@ export function particle(table, name) {
   throw new Error(`"${name}" is not in the PDG ${table.edition} file${near.length ? `; did you mean ${near.join(', ')}?` : ''}`)
 }
 
-/** { value, text, plus, minus, errText, full, unit, edition, line }; mass in MeV (/c²), width in MeV, lifetime in s as ħ/Γ */
+/**
+ * { value, text, plus, minus, errText, full, unit, edition, line, source }; mass in MeV (/c²), width in MeV, lifetime in s.
+ * source says where a lifetime comes from: FROM_MEAN_LIFE (the PDG's mean life; also pdgid) or FROM_WIDTH (ħ/Γ, for a
+ * particle the PDG lists with a width only, or for a table read without its mean lives by parsePdg).
+ */
 export function lookup(table, name, quantity) {
   const p = particle(table, name)
-  if (!['mass', 'width', 'lifetime'].includes(quantity)) throw new Error(`"${quantity}": the file has mass and width; lifetime is computed from the width`)
-  const from = quantity === 'lifetime' ? 'width' : quantity, q = p[from]
-  if (!q) throw new Error(`${p.name} has no ${from} in the PDG ${table.edition} file`)
+  if (!['mass', 'width', 'lifetime'].includes(quantity)) throw new Error(`"${quantity}": the file has mass and width; lifetime is the PDG's mean life, or ħ/Γ from the width`)
   const base = { edition: table.edition, name: p.name, line: p.line }
+  if (quantity === 'lifetime') {
+    if (table.meanLives?.missing) throw new Error(`${p.name} lifetime: ${table.meanLives.missing}`)
+    const life = table.meanLives?.lives.get(p.id)
+    if (life?.limit) throw new Error(`${p.name}: the PDG ${table.edition} gives only a limit on the mean life (${life.limit}; ${life.pdgid})`)
+    if (life) return { ...base, ...pdgValue(life.value), unit: 's', source: FROM_MEAN_LIFE, pdgid: life.pdgid }
+  }
+  const from = quantity === 'lifetime' ? 'width' : quantity, q = p[from]
+  if (!q) throw new Error(`${p.name} has no ${from} in the PDG ${table.edition} file${quantity === 'lifetime' ? ' and the PDG lists no mean life' : ''}`)
   if (quantity !== 'lifetime') return { ...base, value: Number(q.text), ...q, unit: 'MeV' }
   const width = Number(q.text)
-  if (!(width > 0)) throw new Error(`${p.name} has no width in the PDG ${table.edition} file`)
+  if (!(width > 0)) throw new Error(`${p.name} has no width in the PDG ${table.edition} file and the PDG lists no mean life`)
   const value = HBAR / width
   // a larger width is a shorter life, so the errors change places; small ones are taken as linear
   const to = (e, sign) => (e === null ? null : Math.abs(HBAR / (width + sign * Number(e)) - value))
@@ -79,7 +140,47 @@ export function lookup(table, name, quantity) {
   // digits: to the second digit of the uncertainty
   const digits = Number.isFinite(least) ? Math.min(12, Math.max(1, Math.floor(Math.log10(value)) - Math.floor(Math.log10(least)) + 2)) : 3
   const [m, e] = value.toExponential(digits - 1).split('e'), at = (x) => (x > 0 && Number.isFinite(x) ? `${(x / 10 ** Number(e)).toFixed(digits - 1)}e${Number(e)}` : null)
-  return { ...base, value, ...withErrors(`${m}e${Number(e)}`, at(up), at(down)), unit: 's' }
+  return { ...base, value, ...withErrors(`${m}e${Number(e)}`, at(up), at(down)), unit: 's', source: FROM_WIDTH }
+}
+
+/**
+ * The mean lives of the PDG's summary tables, from the PDG API's database (pdg-<edition>.N.sqlite, https://pdg.lbl.gov/<edition>/api/),
+ * for data/pdg-mean-life-<edition>.json or --mean-life. One per particle, by its positive Monte Carlo number: the first value
+ * the summary table prints (K(S)0: the one assuming CPT); a limit (p, e) is kept as a limit. Needs node:sqlite (Node 22.13 or later).
+ */
+export async function meanLivesFromSqlite(file) {
+  const { DatabaseSync } = await import('node:sqlite')
+  if (!existsSync(file)) throw new Unreadable(`${file}: cannot be read (ENOENT)`)
+  let db
+  try { db = new DatabaseSync(file, { readOnly: true }); db.prepare('select 1 from pdgdata limit 1').get() } catch (e) { throw new Unreadable(`${file}: not the PDG API database (${e.message})`) }
+  const info = Object.fromEntries(db.prepare('select name, value from pdginfo').all().map((r) => [r.name, r.value]))
+  const parent = new Map(db.prepare('select pdgid, parent_pdgid from pdgid').all().map((r) => [r.pdgid, r.parent_pdgid]))
+  const ids = new Map(), names = new Map()
+  for (const r of db.prepare('select pdgid, name, mcid from pdgparticle where mcid is not null order by mcid desc').all()) {
+    ids.set(r.pdgid, [...(ids.get(r.pdgid) ?? []), Math.abs(Number(r.mcid))]); if (!names.has(r.pdgid)) names.set(r.pdgid, r.name)
+  }
+  const kinds = Object.fromEntries(db.prepare("select value, indicator from pdgdoc where table_name = 'PDGDATA' and column_name = 'VALUE_TYPE'").all().map((r) => [r.value, r.indicator]))
+  const rows = db.prepare(`select i.pdgid, i.description, d.value_type, d.value_text, d.value, d.error_positive, d.error_negative, d.unit_text, d.limit_type, d.comment
+    from pdgid i join pdgdata d on d.pdgid_id = i.id where i.data_type in ('T', 'g') and d.in_summary_table = 1 order by i.sort, i.data_type, d.sort`).all()
+  db.close()
+  const lifetimes = {}, skipped = []
+  for (const r of rows) {
+    let at = r.pdgid
+    for (let n = 0; at && !ids.has(at) && n < 6; n++) at = parent.get(at)
+    if (!ids.has(at)) { skipped.push(`${r.pdgid} ${r.description}: no particle with a Monte Carlo number`); continue }
+    let entry
+    if (r.limit_type) entry = { pdgid: r.pdgid, particle: names.get(at), description: r.description, limit: `${r.value_text} ${r.unit_text}` }
+    else {
+      if (r.unit_text !== 's') { skipped.push(`${r.pdgid} ${r.description}: in ${r.unit_text}`); continue }
+      const v = pdgValue(r.value_text), err = Math.max(r.error_positive ?? 0, r.error_negative ?? 0)
+      if (!(Math.abs(v.value - r.value) <= err)) throw new Error(`${file}: ${r.pdgid}: the text ${r.value_text} and the value ${r.value} differ`)
+      entry = { pdgid: r.pdgid, particle: names.get(at), description: r.description, value: r.value_text, unit: 's', type: kinds[r.value_type] || r.value_type, ...(r.comment ? { comment: r.comment } : {}) }
+    }
+    for (const id of ids.get(at)) if (!lifetimes[id]) lifetimes[id] = entry
+  }
+  const sorted = Object.fromEntries(Object.entries(lifetimes).sort(([a], [b]) => Number(a) - Number(b)))
+  const source = `${file.split(/[\\/]/).pop()}, the PDG API database (https://pdg.lbl.gov/${info.edition}/api/), released ${info.data_release_timestamp ?? '?'}; ${info.license ?? ''}; ${info.citation?.replace(/<[^>]+>/g, '') ?? ''}`
+  return { data: { edition: info.edition ?? '?', source, lifetimes: sorted }, skipped }
 }
 
 /** What differs between two editions, one line for each value. */

@@ -18,7 +18,7 @@
     "./package.json": "./package.json"
   },
   "bin": { "course": "bin/course.mjs" },
-  "files": ["bin", "lib", "myst", "selftest", "index.js", "README.md", "CHANGELOG.md"],
+  "files": ["bin", "lib", "data", "myst", "selftest", "index.js", "README.md", "CHANGELOG.md"],
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
     "smoke": "node scripts/smoke.mjs && node scripts/look-smoke.mjs"

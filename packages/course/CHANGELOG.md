@@ -2,6 +2,17 @@
 
 This package has its own version and tag (`course-vX.Y.Z`).
 
+## Unreleased
+
+- A lifetime is the mean life the PDG lists, not ħ/Γ from the width: `course pdg B0 lifetime` gave 1.5114e-12 s (ħ/Γ of the
+  width 4.355e-13 GeV) where the PDG 2026 lists 1.5113 ± 0.0027 ps (S042T). ħ/Γ stays only for a particle the PDG lists with a
+  width and no mean life (rho(770), J/psi, Z). The command line prints which it used (`mean life (PDG) S042T` or `ħ/Γ from the
+  width`), and `lookup()` returns it as `source` (with `pdgid`).
+- The mean lives of the PDG 2026 summary tables, from the PDG API's database `pdg-2026.0.sqlite`, in
+  `data/pdg-mean-life-2026.json` (32 particles). `course pdg lifetimes <pdg-YYYY.N.sqlite> --out f` writes such a file for
+  another edition; `--mean-life f` and the plugin's option `meanLife` read it. A lifetime of an edition without one is refused,
+  and so is one the PDG gives only as a limit (p, e).
+
 ## 0.2.0
 
 Four commands for the work on one topic, read from the project's `course.yml`:

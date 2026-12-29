@@ -1,24 +1,26 @@
 // The MyST plugin. In the project: plugin.mjs with
 //   import { coursePlugin } from 'presentation-course/myst'; export default coursePlugin({ pdg: 'data/mass_width_2026.txt' })
+// A lifetime is the PDG's mean life (kept in the package for its editions, or meanLife: a file of course pdg lifetimes),
+// ħ/Γ from the width only for a particle the PDG lists with a width alone.
 import { readJson, readYaml } from '../lib/read.mjs'
 import { loadPdg, lookup } from '../lib/pdg.mjs'
 import { compile } from '../lib/selftest.mjs'
 
 /**
- * @param {{pdg?: string, elements?: string, selftests?: string, element?: string, labels?: string, base?: string, macros?: object}} opt
- *   pdg: the PDG table; elements: folder of the interactive modules, as seen from a page; selftests: folder of <topic>.yml;
+ * @param {{pdg?: string, meanLife?: string, elements?: string, selftests?: string, element?: string, labels?: string, base?: string, macros?: object}} opt
+ *   pdg: the PDG table; meanLife: the PDG's mean lives of another edition (course pdg lifetimes); elements: folder of the interactive modules, as seen from a page; selftests: folder of <topic>.yml;
  *   element: address of selftest/element.mjs as seen from a page; labels: labels.json, for the links of a self-test;
  *   base: the site's subfolder
  */
 export function coursePlugin(opt = {}) {
   let table
   const pdg = {
-    name: 'pdg', doc: 'A mass or width from the PDG table: {pdg}`B0 mass`; with its uncertainty: {pdg}`B0 mass ±`.', body: { type: String, required: true },
+    name: 'pdg', doc: 'A mass, width or lifetime from the PDG: {pdg}`B0 mass`; with its uncertainty: {pdg}`B0 mass ±`. A lifetime is the PDG mean life, or ħ/Γ for a particle listed with a width only.', body: { type: String, required: true },
     run(data) {
       const m = /^(\S+)\s+(mass|width|lifetime)(\s+±)?$/.exec(data.body.trim())
       if (!m) throw new Error(`{pdg}\`${data.body}\`: write a name and a quantity, as in B0 mass`)
       if (!opt.pdg) throw new Error('{pdg}: the plugin has no PDG table (option pdg)')
-      const r = lookup((table ??= loadPdg(opt.pdg)), m[1], m[2]), unit = m[2] === 'mass' ? 'MeV/c²' : r.unit
+      const r = lookup((table ??= loadPdg(opt.pdg, { meanLife: opt.meanLife })), m[1], m[2]), unit = m[2] === 'mass' ? 'MeV/c²' : r.unit
       const plain = (s) => s.replace(/e(-?)(\d+)$/, (_, sign, d) => ` × 10${sign ? '⁻' : ''}${[...d].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('')}`)
       const power = /e-?\d+$/.exec(r.text)?.[0]
       const value = !m[3] || r.full === r.text ? plain(r.text) : power ? plain(`(${r.full.replaceAll(power, '')})${power}`) : r.errText ? r.full : `(${r.full})`

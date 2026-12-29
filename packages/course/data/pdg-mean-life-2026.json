@@ -1,0 +1,268 @@
+{
+ "edition": "2026",
+ "source": "pdg-2026.0.sqlite, the PDG API database (https://pdg.lbl.gov/2026/api/), released 2026-05-30 13:41:24 PDT; CC BY 4.0; F. Takahashi et al. (Particle Data Group), Int. J. Mod. Phys. A 41, 2630011 (2026)",
+ "lifetimes": {
+  "11": {
+   "pdgid": "S003T",
+   "particle": "e-",
+   "description": "e --> nu(e) gamma and astrophysical limits",
+   "limit": ">6.6 E28 yr"
+  },
+  "13": {
+   "pdgid": "S004T",
+   "particle": "mu-",
+   "description": "mu MEAN LIFE tau",
+   "value": "(2.1969811+-0.0000022)E-6",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "15": {
+   "pdgid": "S035T",
+   "particle": "tau-",
+   "description": "tau MEAN LIFE",
+   "value": "(2.903+-0.005)E-13",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "111": {
+   "pdgid": "S009T",
+   "particle": "pi0",
+   "description": "pi0 MEAN LIFE",
+   "value": "(8.43+-0.13)E-17",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "130": {
+   "pdgid": "S013T",
+   "particle": "K(L)0",
+   "description": "K(L)0 MEAN LIFE",
+   "value": "(5.116+-0.021)E-8",
+   "unit": "s",
+   "type": "OUR FIT"
+  },
+  "211": {
+   "pdgid": "S008T",
+   "particle": "pi+",
+   "description": "pi+- MEAN LIFE",
+   "value": "(2.6033+-0.0005)E-8",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "310": {
+   "pdgid": "S012T",
+   "particle": "K(S)0",
+   "description": "tau_s",
+   "value": "(8.954+-0.004)E-11",
+   "unit": "s",
+   "type": "OUR FIT",
+   "comment": "Assuming CPT"
+  },
+  "321": {
+   "pdgid": "S010T",
+   "particle": "K+",
+   "description": "K+- MEAN LIFE",
+   "value": "(1.2380+-0.0020)E-8",
+   "unit": "s",
+   "type": "OUR FIT"
+  },
+  "411": {
+   "pdgid": "S031T",
+   "particle": "D+",
+   "description": "D+- MEAN LIFE",
+   "value": "(1.033+-0.005)E-12",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "421": {
+   "pdgid": "S032T",
+   "particle": "D0",
+   "description": "D0 MEAN LIFE",
+   "value": "(4.103+-0.010)E-13",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "431": {
+   "pdgid": "S034T",
+   "particle": "D_s()+",
+   "description": "D_s+- MEAN LIFE",
+   "value": "(5.012+-0.022)E-13",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "511": {
+   "pdgid": "S042T",
+   "particle": "B0",
+   "description": "B0 MEAN LIFE",
+   "value": "1511.3+-2.7E-15",
+   "unit": "s",
+   "type": "OUR EVALUATION",
+   "comment": "(Produced by HFLAV)"
+  },
+  "521": {
+   "pdgid": "S041T",
+   "particle": "B+",
+   "description": "B+- MEAN LIFE",
+   "value": "1637+-4E-15",
+   "unit": "s",
+   "type": "OUR EVALUATION",
+   "comment": "(Produced by HFLAV)"
+  },
+  "531": {
+   "pdgid": "S086T",
+   "particle": "B_s()0",
+   "description": "B_s0 MEAN LIFE",
+   "value": "1.515+-0.006E-12",
+   "unit": "s",
+   "type": "OUR EVALUATION",
+   "comment": "(Produced by HFLAV)"
+  },
+  "541": {
+   "pdgid": "S091T",
+   "particle": "B_c()+",
+   "description": "B_c+ MEAN LIFE",
+   "value": "0.510+-0.009E-12",
+   "unit": "s",
+   "type": "OUR EVALUATION",
+   "comment": "(Produced by HFLAV)"
+  },
+  "2112": {
+   "pdgid": "S017T",
+   "particle": "n",
+   "description": "n MEAN LIFE",
+   "value": "878.3+-0.4",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "2212": {
+   "pdgid": "S016T",
+   "particle": "p",
+   "description": "p MEAN LIFE",
+   "limit": ">9 E29 years"
+  },
+  "3112": {
+   "pdgid": "S020T",
+   "particle": "Sigma-",
+   "description": "Sigma- MEAN LIFE",
+   "value": "(1.479+-0.011)E-10",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "3122": {
+   "pdgid": "S018T",
+   "particle": "Lambda0",
+   "description": "Lambda MEAN LIFE",
+   "value": "(2.617+-0.010)E-10",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "3212": {
+   "pdgid": "S021T",
+   "particle": "Sigma0",
+   "description": "Sigma0 MEAN LIFE",
+   "value": "74+-7E-21",
+   "unit": "s",
+   "type": "OUR EVALUATION",
+   "comment": "Using moment(Sigma Lambda) (see the above note)."
+  },
+  "3222": {
+   "pdgid": "S019T",
+   "particle": "Sigma+",
+   "description": "Sigma+ MEAN LIFE",
+   "value": "(8.018+-0.026)E-11",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "3312": {
+   "pdgid": "S022T",
+   "particle": "Xi-",
+   "description": "Xi- MEAN LIFE",
+   "value": "(1.639+-0.015)E-10",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "3322": {
+   "pdgid": "S023T",
+   "particle": "Xi0",
+   "description": "Xi0 MEAN LIFE",
+   "value": "(2.90+-0.09)E-10",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "3334": {
+   "pdgid": "S024T",
+   "particle": "Omega-",
+   "description": "Omega- MEAN LIFE",
+   "value": "(8.21+-0.11)E-11",
+   "unit": "s",
+   "type": "OUR FIT"
+  },
+  "4122": {
+   "pdgid": "S033T",
+   "particle": "Lambda_c()+",
+   "description": "Lambda_c+ MEAN LIFE",
+   "value": "(2.026+-0.010)E-13",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "4132": {
+   "pdgid": "S048T",
+   "particle": "Xi_c()0",
+   "description": "Xi_c0 MEAN LIFE",
+   "value": "(1.500+-0.017)E-13",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "4232": {
+   "pdgid": "S045T",
+   "particle": "Xi_c()+",
+   "description": "Xi_c+ MEAN LIFE",
+   "value": "(4.53+-0.05)E-13",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "4332": {
+   "pdgid": "S047T",
+   "particle": "Omega_c()0",
+   "description": "Omega_c0 MEAN LIFE",
+   "value": "(2.74+-0.10)E-13",
+   "unit": "s",
+   "type": "OUR AVERAGE"
+  },
+  "5122": {
+   "pdgid": "S040T",
+   "particle": "Lambda_b()0",
+   "description": "Lambda_b0 MEAN LIFE",
+   "value": "1.465+-0.009E-12",
+   "unit": "s",
+   "type": "OUR EVALUATION",
+   "comment": "(Produced by HFLAV)"
+  },
+  "5132": {
+   "pdgid": "S069T-",
+   "particle": "Xi_b()-",
+   "description": "Xi_b- MEAN LIFE",
+   "value": "1.575+-0.021E-12",
+   "unit": "s",
+   "type": "OUR EVALUATION",
+   "comment": "(Produced by HFLAV)"
+  },
+  "5232": {
+   "pdgid": "S070T0",
+   "particle": "Xi_b()0",
+   "description": "Xi_b0 MEAN LIFE",
+   "value": "1.472+-0.016E-12",
+   "unit": "s",
+   "type": "OUR EVALUATION",
+   "comment": "(Produced by HFLAV)"
+  },
+  "5332": {
+   "pdgid": "S063T",
+   "particle": "Omega_b()-",
+   "description": "Omega_b MEAN LIFE",
+   "value": "1.64+-0.16E-12",
+   "unit": "s",
+   "type": "OUR EVALUATION",
+   "comment": "(Produced by HFLAV)"
+  }
+ }
+}
