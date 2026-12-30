@@ -1,7 +1,7 @@
 {
   "unit": "timepix-chip",
-  "version": "1.1.0",
-  "at": "2026-12-22T01:09:32.906Z",
+  "version": "1.2.0",
+  "at": "2026-12-30T20:37:14.125Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -53,20 +53,12 @@
             42524
           ],
           "phoneProxyMs": {
-            "swiftshaderLight": [
-              16.8,
-              44.5
-            ],
             "swiftshaderDark": [
-              15.6,
-              48.4
-            ],
-            "d3d12": [
-              1.6,
-              3.5
+              4.6,
+              31.8
             ]
           },
-          "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench, 15 Dec 2026): SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
+          "notes": "237 instances are the row of bump bonds along the cut (EXT_mesh_gpu_instancing, used, not required); the bumps under the lifted sensor are the chip's texture. Phone proxy (390×844, vsync off, a pixel read back each frame, median per step; lib/scienced/journey.mjs --mode bench): 1.1.0, dark, 22 Dec 2026: SwiftShader 4.6–31.8 ms; 1.0.0, 15 Dec 2026: SwiftShader 16.8–44.5 ms light and 15.6–48.4 ms dark (the slowest: the cut seen close and the sensor's top filling the frame), d3d12 1.6–3.5 ms. Not measured on a phone."
         },
         "pins": "same",
         "problems": []
@@ -121,12 +113,20 @@
   "review": {
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/timepix-chip/CHANGELOG.md, packages/visuals/timepix-chip/scene.json, packages/visuals/timepix-chip/scene.lock.json, packages/visuals/timepix-chip/scene.yaml, packages/visuals/timepix-chip/visual.json): this run judged them, not b061dfb82a9a"
     ]
   },
   "git": {
-    "head": "f94022d03ac5e2a5f885d805247ee00327c0a28e",
-    "base": null
+    "head": "b061dfb82a9a07346920aefa8d2ee1bc52ea63d2",
+    "base": null,
+    "dirty": [
+      "packages/visuals/timepix-chip/CHANGELOG.md",
+      "packages/visuals/timepix-chip/scene.json",
+      "packages/visuals/timepix-chip/scene.lock.json",
+      "packages/visuals/timepix-chip/scene.yaml",
+      "packages/visuals/timepix-chip/visual.json"
+    ]
   },
   "render": true,
   "file": "gate.json"

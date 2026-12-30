@@ -1,7 +1,7 @@
 {
   "unit": "pet-scanner",
-  "version": "1.1.0",
-  "at": "2026-12-22T00:54:42.487Z",
+  "version": "1.2.0",
+  "at": "2026-12-30T20:44:50.286Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -52,7 +52,7 @@
             36504,
             68308
           ],
-          "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame): SwiftShader 18–45 ms light and dark, d3d12 1.6–3.6 ms."
+          "notes": "6720 crystals as 47 instances of one 140-crystal module mesh plus the story's module (EXT_mesh_gpu_instancing, used, not required). Phone proxy (390×844, vsync off, a pixel read back each frame; 1.1.0, dark, 22 Dec 2026): SwiftShader 7–37 ms a frame by step (p95 up to 44)."
         },
         "pins": "same",
         "problems": []
@@ -67,11 +67,11 @@
       "summary": "6 frame(s) within the tolerances",
       "details": {
         "lines": [
-          "pet-scanner/a-module.png: mean |Δluma| 0.10, 0.13 % of pixels off by > 24   ok",
-          "pet-scanner/many-lines.png: mean |Δluma| 0.01, 0.01 % of pixels off by > 24   ok",
+          "pet-scanner/a-module.png: mean |Δluma| 0.06, 0.06 % of pixels off by > 24   ok",
+          "pet-scanner/many-lines.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
           "pet-scanner/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "pet-scanner/pet-ct.png: mean |Δluma| 0.89, 0.74 % of pixels off by > 24   ok",
-          "pet-scanner/photodetector.png: mean |Δluma| 0.19, 0.31 % of pixels off by > 24   ok",
+          "pet-scanner/pet-ct.png: mean |Δluma| 0.83, 0.65 % of pixels off by > 24   ok",
+          "pet-scanner/photodetector.png: mean |Δluma| 0.15, 0.22 % of pixels off by > 24   ok",
           "pet-scanner/reconstruction.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
         ]
       }
@@ -107,12 +107,21 @@
   "review": {
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/pet-scanner/CHANGELOG.md, packages/visuals/pet-scanner/facts.md, packages/visuals/pet-scanner/scene.json, packages/visuals/pet-scanner/scene.lock.json, packages/visuals/pet-scanner/scene.yaml, packages/visuals/pet-scanner/visual.json): this run judged them, not 85e3cd5b63fb"
     ]
   },
   "git": {
-    "head": "a93c72e1777114279efe3cec5b4e943fa4354d66",
-    "base": null
+    "head": "85e3cd5b63fb9c21d3d4826f9dec047363b4d3e9",
+    "base": null,
+    "dirty": [
+      "packages/visuals/pet-scanner/CHANGELOG.md",
+      "packages/visuals/pet-scanner/facts.md",
+      "packages/visuals/pet-scanner/scene.json",
+      "packages/visuals/pet-scanner/scene.lock.json",
+      "packages/visuals/pet-scanner/scene.yaml",
+      "packages/visuals/pet-scanner/visual.json"
+    ]
   },
   "render": true,
   "file": "gate.json"

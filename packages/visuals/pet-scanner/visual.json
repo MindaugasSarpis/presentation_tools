@@ -1,11 +1,11 @@
 {
   "id": "pet-scanner",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "e1fd196bf1dca2d41264cd2960cd3b06a47c2e65da88b0d757317817e09cc086",
+  "source": "fd3d3bf302152929df904e8a036106f6fb31f76155b865eec38238fa10921b81",
   "title": "How a PET scanner builds a picture from pairs of photons: a Scienced explainer (15 steps), the body scene and World of Particles' pet-ring in one glb",
-  "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (body/facts.md quotes them). The patient is from Blender Studio's Human Base Meshes v1.4.1 (CC0): the realistic male body, laid down, its arms turned in, decimated and cut by bake/body.py.",
+  "licence": "Original model, code and text (MIT, as this repository). The ring is the owner's World of Particles scene pet-ring.js (outreach_talks talk/smarttech f20af9e, components/scenes/pet-ring.js); the facts are from the pages in the manifest's sources (facts.md quotes them). The patient is from Blender Studio's Human Base Meshes v1.4.1 (CC0): the realistic male body, laid down, its arms turned in, decimated and cut by bake/body.py.",
   "credit": "None needed: an original model, its text from the sources listed; the patient's base mesh is CC0",
   "inputs": [],
   "bake": {
@@ -32,15 +32,15 @@
   "data": {},
   "build": {
     "outputs": {
-      "pet-scanner-1.1.0.explainer.json": {
-        "sha256": "b6b16a300fdcc756a11e237e31d769895566062594e2cf1b60ea1ec87645b8df",
-        "size": 24759
+      "pet-scanner-1.2.0.explainer.json": {
+        "sha256": "03d2747c7ee24606bc696cfb1213259b563e14f6a0e51ba84034f952e1e0f1cb",
+        "size": 17361
       },
-      "pet-scanner-1.1.0.glb": {
+      "pet-scanner-1.2.0.glb": {
         "sha256": "3562e3cf86265e08d0882b2cd1312120938667bdbef26a6ee780d5c14d460a72",
         "size": 1255344
       },
-      "pet-scanner-1.1.0.stats.json": {
+      "pet-scanner-1.2.0.stats.json": {
         "sha256": "29e1449f911777157db424e2222bd8f6b03ec29e1b4bdb49e797410b36e7fb3c",
         "size": 1628
       }
@@ -78,8 +78,8 @@
         "draft": "overview"
       },
       "text": {
-        "title": "A camera for a tracer inside the body",
-        "body": "Positron emission tomography, PET, shows how organs and tissues are working rather than what they look like. A small amount of a radioactive tracer is injected, and the scanner records where in the body it goes.\n\nThe patient lies on a bed that slides into the gantry. Under the gantry's cover, round the opening, sits a ring of detectors. Most of this explainer takes place inside that ring.",
+        "title": "A PET scanner",
+        "body": "PET records where an injected radioactive tracer goes in the body. A ring of detectors sits inside the gantry.",
         "show": [
           "housing",
           "couch_out",
@@ -108,20 +108,12 @@
         "draft": "the-tracer"
       },
       "text": {
-        "title": "A sugar that carries fluorine-18",
-        "body": "The most common tracer is FDG, a molecule similar to glucose that carries an atom of radioactive fluorine-18. Cancer cells are more metabolically active and may absorb glucose at a higher rate, so a tumour can take up more of the tracer than the tissue round it and show as a hot spot.\n\nFluorine-18 is made in a cyclotron, by firing protons at water enriched in oxygen-18. Half of it has decayed after about 110 minutes, so the tracer is made shortly before it is used.",
+        "title": "The tracer, FDG",
+        "body": "FDG, a glucose-like molecule carrying fluorine-18, can collect in a tumour more than in the tissue round it.",
         "facts": [
-          {
-            "label": "Tracer",
-            "value": "FDG, with fluorine-18"
-          },
           {
             "label": "Half-life of fluorine-18",
             "value": "≈ 110 minutes"
-          },
-          {
-            "label": "Made by",
-            "value": "protons on oxygen-18 water"
           }
         ],
         "show": [
@@ -152,16 +144,12 @@
         "draft": "a-positron"
       },
       "text": {
-        "title": "A positron, and a very short path",
-        "body": "When a fluorine-18 nucleus decays it emits a positron: a particle with the mass of an electron and the opposite charge.\n\nThe positron travels only a short way through the tissue. For fluorine-18 the distance is typically less than 0.5 mm; the path here is drawn far larger than life. At its end the positron meets an electron and the two annihilate: both particles are gone, and their energy leaves as photons.",
+        "title": "A positron's short path",
+        "body": "A fluorine-18 nucleus emits a positron; after a short path, drawn far larger than life, it annihilates with an electron.",
         "facts": [
           {
-            "label": "Positron range, fluorine-18",
+            "label": "Range, fluorine-18",
             "value": "< 0.5 mm"
-          },
-          {
-            "label": "Other isotopes",
-            "value": "up to several mm"
           }
         ],
         "show": [
@@ -187,7 +175,7 @@
           },
           {
             "part": "track",
-            "text": "Under half a millimetre"
+            "text": "Positron path"
           },
           {
             "part": "electron",
@@ -216,7 +204,7 @@
       },
       "text": {
         "title": "Two photons, back to back",
-        "body": "The annihilation gives two photons of 511 keV each, flying apart in opposite directions. They leave the patient and cross the scanner: here from the tumour to two crystals on opposite sides of the detector ring, which flash as the photons stop in them.\n\nThe two are not exactly 180° apart. The angle spreads by about 0.2°, which blurs the image by about 1.8 mm in a ring 80 cm across. The photons are drawn as slow blue pulses; real ones cover about 30 cm in a nanosecond.",
+        "body": "The annihilation sends two photons, drawn slowed down, to crystals on opposite sides of the ring.",
         "facts": [
           {
             "label": "Energy of each photon",
@@ -225,10 +213,6 @@
           {
             "label": "Angle between them",
             "value": "180°, spread ≈ 0.2°"
-          },
-          {
-            "label": "Blur from that spread",
-            "value": "≈ 1.8 mm in an 80 cm ring"
           }
         ],
         "show": [
@@ -281,7 +265,7 @@
       },
       "text": {
         "title": "The detector ring",
-        "body": "The ring is built of flat detector modules standing side by side round the opening. This model has 48 modules and 6,720 scintillator crystals, their faces 82 cm apart across the ring, and it covers 15 cm of the body. Clinical scanners have rings 80–90 cm across that cover 15–30 cm, with smaller crystals and more of them: about 35,000 detector elements.\n\nThe patient is drawn cut at the plane of the ring, so the slice the ring looks at shows as a face with the tumour on it.",
+        "body": "Flat detector modules stand side by side round the opening. The patient is drawn cut at the ring's plane.",
         "facts": [
           {
             "label": "Modules in this model",
@@ -290,14 +274,6 @@
           {
             "label": "Crystals in this model",
             "value": "6,720"
-          },
-          {
-            "label": "Ring diameter, clinical",
-            "value": "80–90 cm"
-          },
-          {
-            "label": "Detector elements, clinical",
-            "value": "≈ 35,000"
           }
         ],
         "show": [
@@ -339,7 +315,7 @@
       },
       "text": {
         "title": "One module",
-        "body": "Taken out of the ring, one module shows its layers. In front, facing the patient, stand the scintillator crystals, in four blocks of 7 × 5. Behind each block lies a board of photodetectors, in this model one under each crystal, and behind the boards a plate that carries them.\n\nThis pair is the basic unit of almost every PET scanner: a dense crystal that stops a photon and gives off light, coupled to a detector that turns the light into an electrical pulse.",
+        "body": "Crystal blocks face the patient; behind each lies a board of photodetectors, and behind the boards a carrier plate.",
         "facts": [
           {
             "label": "Blocks in a module",
@@ -348,10 +324,6 @@
           {
             "label": "Crystals in a block",
             "value": "7 × 5"
-          },
-          {
-            "label": "Crystals in a module",
-            "value": "140"
           }
         ],
         "show": [
@@ -393,7 +365,7 @@
       },
       "text": {
         "title": "Scintillator crystals",
-        "body": "A scintillator gives off a short flash of visible light when it stops a photon. For photons of 511 keV the crystals are dense, narrow and deep. In this model each is 5.8 mm square and 24 mm deep, on a pitch of 7 mm; clinical scanners use crystals 3–4 mm on a side and 15–25 mm deep.\n\nThe usual materials are LSO and LYSO, which contain lutetium, and BGO, bismuth germanate.",
+        "body": "A scintillator crystal flashes when it stops a photon; for 511 keV photons the crystals are dense and deep.",
         "facts": [
           {
             "label": "Crystal in this model",
@@ -402,14 +374,6 @@
           {
             "label": "Clinical crystal, width",
             "value": "3–4 mm"
-          },
-          {
-            "label": "Clinical crystal, depth",
-            "value": "15–25 mm"
-          },
-          {
-            "label": "Materials",
-            "value": "LSO, LYSO, BGO"
           }
         ],
         "show": [
@@ -447,7 +411,7 @@
       },
       "text": {
         "title": "From a photon to a pulse",
-        "body": "A 511 keV photon enters a crystal and stops in it. The crystal answers with a flash of visible light, which travels through the clear bar to the photodetector at its back. The photodetector turns the light into an electrical pulse, and the pulse leaves along the board.\n\nIn most current scanners the photodetector is a silicon photomultiplier, SiPM; older systems use photomultiplier tubes. In LSO and LYSO the light fades in about 40 ns, in BGO in about 300 ns. The faster crystal times the hit better.",
+        "body": "The crystal's flash reaches the photodetector, which turns the light into an electrical pulse.",
         "facts": [
           {
             "label": "Light fades, LSO and LYSO",
@@ -456,10 +420,6 @@
           {
             "label": "Light fades, BGO",
             "value": "≈ 300 ns"
-          },
-          {
-            "label": "Photodetector",
-            "value": "SiPM; earlier, PMT"
           }
         ],
         "show": [
@@ -506,8 +466,8 @@
         "parent": "pet"
       },
       "text": {
-        "title": "Two hits at once make a line",
-        "body": "The scanner sees neither the tracer nor the decay, only pulses from crystals. When two crystals report a hit at nearly the same time, within about ±2 ns in clinical imaging, the two hits are taken as the two photons of one decay.\n\nThat decay happened somewhere on the straight line between the two crystals: the line of response. From here on the patient is left out, and the dark screen in the ring shows only what the scanner has recorded.",
+        "title": "Two hits at once",
+        "body": "Two hits at nearly the same time are taken as one decay, somewhere on the line between them.",
         "facts": [
           {
             "label": "Coincidence window, clinical",
@@ -553,14 +513,14 @@
       },
       "text": {
         "title": "Many lines",
-        "body": "One line says little: the decay could be anywhere along it. But every decay adds a line, and lines from the same place cross there. Drawn one over another, the lines are densest where the tracer is. A bright spot grows at the tumour, in a faint haze from the rest of the body.\n\nHere 6,000 lines make the picture; a scan collects on the order of 10 to 100 million decays. The counts on all the lines are kept in a table called a sinogram, because a single point traces a sine curve in it.",
+        "body": "Lines from many decays cross where the tracer is, and a bright spot grows at the tumour.",
         "facts": [
           {
             "label": "Lines drawn here",
             "value": "6,000"
           },
           {
-            "label": "Decays collected in a scan",
+            "label": "Decays in a scan",
             "value": "10–100 million"
           }
         ],
@@ -598,23 +558,15 @@
       },
       "text": {
         "title": "From the lines to a slice",
-        "body": "The plain sum of the lines is blurred, because each line spreads its decay along its whole length. Reconstruction removes that blur. Filtered back-projection is the most common analytic method; OSEM, an iterative method, is the most widely used in practice.\n\nThe picture changes between the plain sum and a filtered back-projection of four million simulated pairs from the same tracer. The hot spot shrinks to the tumour's size and the outline of the body shows. Modern clinical scanners resolve 3–5 mm.",
+        "body": "Filtered back-projection removes the plain sum's blur: the hot spot shrinks to the tumour's size and the body's outline shows.",
         "facts": [
           {
-            "label": "Analytic method",
-            "value": "filtered back-projection"
-          },
-          {
-            "label": "Most used in practice",
-            "value": "OSEM, iterative"
+            "label": "Pairs in this slice",
+            "value": "4 million, simulated"
           },
           {
             "label": "Resolution, clinical",
             "value": "3–5 mm"
-          },
-          {
-            "label": "Pairs in this slice",
-            "value": "4 million, simulated"
           }
         ],
         "show": [
@@ -657,16 +609,8 @@
       },
       "text": {
         "title": "Time of flight",
-        "body": "The two photons of a pair leave together, and the one with less far to go arrives first. Light covers about 30 cm in a nanosecond, so each centimetre the decay lies from the middle of the line changes the difference in arrival times by about 67 picoseconds.\n\nScanners with silicon photomultipliers time a pair to 215–250 ps. At 214 ps the decay is placed within about 3.2 cm, the bright stretch here, instead of anywhere on the line. The image still needs reconstruction, but each pair says more.",
+        "body": "The photon with less far to go arrives first; the time gap places the decay on a short stretch.",
         "facts": [
-          {
-            "label": "Light travels",
-            "value": "≈ 30 cm per nanosecond"
-          },
-          {
-            "label": "Per centimetre off the middle",
-            "value": "≈ 67 ps"
-          },
           {
             "label": "Timing, SiPM scanners",
             "value": "215–250 ps"
@@ -713,14 +657,14 @@
       },
       "text": {
         "title": "PET and CT in one scanner",
-        "body": "PET shows where the tracer is, not the anatomy round it. A PET/CT scanner has a CT ring on the same axis, with an X-ray tube that circles the patient, and the bed carries the patient through both.\n\nThe CT image gives the anatomy on which the PET image is laid. A map of how strongly the body absorbs 511 keV photons can be made from it too, and is used to correct the PET data. A whole-body PET/CT gives an effective dose of about 22.7 mSv, as much as about 7.6 years of natural background.",
+        "body": "A CT ring on the same axis gives the anatomy, and the PET image is laid on the CT image.",
         "facts": [
           {
             "label": "Dose, whole-body PET/CT",
             "value": "≈ 22.7 mSv"
           },
           {
-            "label": "Equal to natural background of",
+            "label": "Natural background, same dose",
             "value": "≈ 7.6 years"
           }
         ],
@@ -769,15 +713,11 @@
       },
       "text": {
         "title": "CERN, 1977: a mouse",
-        "body": "In early summer 1977 at CERN, Alan Jeavons and David Townsend made a PET image of a mouse that the radiobiologist Marilena Bianchi had injected with a tracer. Jeavons had developed the detector, based on a high-density avalanche chamber; Townsend wrote the software that reconstructed the image. The model shows the principle only: two detector planes, and a line of response between them.\n\nPET was not invented at CERN, but in CERN's own words this work made a major contribution to its development.",
+        "body": "At CERN, Alan Jeavons and David Townsend made a PET image of a mouse. The model shows only the principle.",
         "facts": [
           {
             "label": "First PET image at CERN",
             "value": "early summer 1977"
-          },
-          {
-            "label": "Shown at a conference",
-            "value": "October 1977"
           }
         ],
         "show": [
@@ -818,24 +758,16 @@
         "draft": "today"
       },
       "text": {
-        "title": "From the mouse to the whole body",
-        "body": "Townsend later saw the value of joining PET with CT. His team at the University of Pittsburgh developed the PET/CT scanner with Ronald Nutt of CTI PET Systems and showed the first clinical images in 1998; the first commercial one was installed in Pittsburgh by mid-2001.\n\nThe newest scanners surround the whole body. uEXPLORER, in use since August 2018, is 194 cm long and has 564,480 crystals read by silicon photomultipliers. It works as the ring shown here does: pairs of photons, pairs of hits, lines, and a picture rebuilt from the lines.",
+        "title": "PET/CT today",
+        "body": "Townsend's team developed PET/CT with Ronald Nutt of CTI; the newest scanners, such as uEXPLORER, surround the whole body.",
         "facts": [
           {
             "label": "First clinical PET/CT images",
             "value": "1998"
           },
           {
-            "label": "First commercial PET/CT",
-            "value": "by mid-2001"
-          },
-          {
             "label": "uEXPLORER, length",
             "value": "194 cm"
-          },
-          {
-            "label": "uEXPLORER, crystals",
-            "value": "564,480"
           }
         ],
         "show": [

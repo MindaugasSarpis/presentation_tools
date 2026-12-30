@@ -66,10 +66,12 @@ test('the words: Scienced\'s rules, every step sourced, no credits step', () => 
   assert.ok(TITLE.length >= 3 && TITLE.length <= 120 && SUMMARY.length >= 10 && SUMMARY.length <= 500);
   assert.deepEqual(STEPS.map((s) => s.id), Object.keys(unit.presets), 'a preset a step, in order');
   const facts = readFileSync(join(ROOT, 'timepix-chip', 'facts.md'), 'utf8');
+  // concise text (1.2.0, the owner's word of 30 Dec 2026): a body is one short sentence or two
+  assert.deepEqual(scene.scienced.words, [3, 20]);
   for (const s of STEPS) {
     assert.match(s.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     const words = s.body.split(/\s+/).filter(Boolean).length;
-    assert.ok(words >= 40 && words <= 110, `${s.id}: ${words} words`);
+    assert.ok(words >= 3 && words <= 20, `${s.id}: ${words} words`);
     assert.ok(s.labels.length >= 1 && s.labels.length <= 8 && s.facts.length <= 4, s.id);
     for (const l of s.labels) { assert.match(l.anchor, /^label_[a-z0-9_]+$/); assert.ok(!/µ|[0-9] ?[mun]m\b/.test(l.text), `${s.id}: a label spells its unit out (${l.text})`); }
     assert.ok(!/[!?]|\byou\b|TODO/i.test(s.title + s.body), `${s.id}: no exclamation, question, "you" or TODO`);

@@ -221,6 +221,8 @@ const UNITS = {
   'pet-scanner': {
     old: join(ROOT, 'pet-scanner', 'body', 'draft.json'), oldSha: '9001de76ed7a9b617f551a2d65a2eece72cd675a6b9187b98d688dac55cb91ea', builder: 'ring',
     first: '3576adf3b965c180415d27f9562520ea40b93e65157dad888740d674c4ab49df',   // the model published as version 1
+    // 1.2.0 (30 Dec 2026, concise text) is not published; Scienced's last version is still 1.1.0's model
+    version: '1.2.0', last: [2, '1.1.0', '3562e3cf86265e08d0882b2cd1312120938667bdbef26a6ee780d5c14d460a72'],
     // the patient and the mouse are world.mjs's meshes now, not capsules and balls
     removed: ['solid_torso', 'solid_head', 'solid_leg_l', 'solid_leg_r', 'solid_arm_l', 'solid_arm_r', 'glass_torso', 'glass_head', 'glass_leg_l', 'glass_leg_r', 'glass_arm_l', 'glass_arm_r',
       'scan_cut', 'scan_leg_l', 'scan_leg_r', 'mouse_head', 'mouse_ear_l', 'mouse_ear_r', 'mouse_tail'],
@@ -229,6 +231,7 @@ const UNITS = {
   },
   'timepix-chip': {
     old: join(ROOT, '..', '..', 'scienced', 'timepix-chip', 'draft.json'), oldSha: '64935685d0d50eb219908e51ef2dd269d6c12725f3de22e1be34c0790507e65b', builder: 'world', first: null,
+    version: '1.2.0', last: [1, '1.1.0', 'eb5cc81151cff38b2a1e248b20072dd8a704fb5106be339d538b676324adb812'],   // 1.2.0, concise text, not published
     removed: ['cap_stand'], changed: ['fam_plinth'], step: (s) => s,   // no stand under the capsule; the plinth a group (its label's place)
   },
 }
@@ -261,10 +264,10 @@ for (const [id, u] of Object.entries(UNITS)) {
   test(`${id}: a kind-scienced unit made from its spec, the old build retired, its escape counted as code`, () => {
     const v = loadVisuals(ROOT, { kind: 'scienced' }).find((x) => x.id === id)
     assert.equal(v.spec, 'scene.yaml')
-    assert.equal(v.version, '1.1.0')
+    assert.equal(v.version, u.version)
     assert.deepEqual(problems(v), [])
     assert.deepEqual(v.bake.cmd, ['node', '{dir}/../lib/engine/targets/scienced.mjs', '{dir}', '{outdir}'])
-    assert.deepEqual(Object.keys(v.build.outputs), ['explainer.json', 'glb', 'stats.json'].map((f) => `${id}-1.1.0.${f}`))
+    assert.deepEqual(Object.keys(v.build.outputs), ['explainer.json', 'glb', 'stats.json'].map((f) => `${id}-${u.version}.${f}`))
     for (const f of ['build.mjs', 'text.mjs', 'draft/make_draft.py', 'body/make_draft.py']) assert.ok(!existsSync(join(dir, f)), `${f} is gone (in git history)`)
     const res = compileScene(dir)
     const escape = res.scene.parts.filter((p) => p.form === 'gltf-builder')
@@ -284,6 +287,10 @@ for (const [id, u] of Object.entries(UNITS)) {
     assert.deepEqual(look.extras, { stageBackground: '#050507', fog: false }, 'the talks\' black, no fog')
     // what Scienced holds: version 1 was 1.0.0's model (pet-scanner); a record of this version is of these bytes
     if (u.first) assert.equal(v.scienced.published[0].model_sha256, u.first)
+    // the published entry still names its own version and bytes, and the current version is not published
+    const last = v.scienced.published.at(-1)
+    assert.deepEqual([last.version, last.visual, last.model_sha256], u.last)
+    assert.ok(!v.scienced.published.some((r) => r.visual === v.version), `${id} ${v.version} is not published`)
     for (const r of v.scienced.published || []) if (r.visual === v.version) assert.equal(r.model_sha256, sha(b.glb), `Scienced's version ${r.version}`)
   })
 }
