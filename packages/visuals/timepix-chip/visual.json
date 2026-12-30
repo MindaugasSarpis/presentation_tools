@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "e288d102a5d18e37ef9453849658852de8b05d90bc2d9fd6d5282a238e2f2dc6",
+  "source": "55e5afa472fc496c02dd19d74cb7a5e79c1260bc816edbd017b84dabf3d3ff23",
   "title": "How a Timepix chip sees single particles: a Scienced explainer (15 steps), World of Particles' timepix chip at 125 times life size with a cut through its layers, and the draft's diagrams, in one glb",
   "licence": "Original model, code and text (MIT, as this repository). The chip is the owner's World of Particles scene timepix.js (this package's timepix 1.0.0: outreach_talks talk/smarttech f20af9e, components/scenes/timepix.js); the facts are from the pages in the manifest's sources (facts.md quotes them). No third-party geometry.",
   "credit": "None needed: an original model, its text from the sources listed",
@@ -57,6 +57,16 @@
         "visibility": "public",
         "publisher": "the library's session, through the owner's agent token",
         "note": "the owner's word of 22 Dec 2026; 1.0.0 and 1.0.1 were never published"
+      },
+      {
+        "version": 2,
+        "date": "2026-12-31",
+        "visual": "1.2.0",
+        "route": "manifest + model (authored)",
+        "model_sha256": "eb5cc81151cff38b2a1e248b20072dd8a704fb5106be339d538b676324adb812",
+        "visibility": "public",
+        "publisher": "the explainers session, through the owner's agent token",
+        "note": "concise text"
       }
     ]
   },

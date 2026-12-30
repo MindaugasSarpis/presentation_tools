@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "kind": "scienced",
   "spec": "scene.yaml",
-  "source": "7379593fda4847eba3bb2f804c729f2a6742e4ede73c550b99f0ae7ac4488641",
+  "source": "75f2eb6e273fda9331ced380871c8963685debaf604a099b8ac8cc3baaa299ba",
   "title": "How a bubble chamber photographs particles: a Scienced explainer (14 steps, native meshes)",
   "licence": "Original model, code and text (MIT, as this repository). The facts are from the pages in scienced.sources (facts.md quotes them); no third-party geometry.",
   "credit": "None needed: an original model, its text from the sources listed",
@@ -65,6 +65,16 @@
         "visibility": "public",
         "publisher": "the library's session, through the owner's agent token",
         "note": "dark backdrop, no floor, no pedestal, a 2 m scale bar for the figure"
+      },
+      {
+        "version": 3,
+        "date": "2026-12-31",
+        "visual": "1.2.0",
+        "route": "manifest + model (authored)",
+        "model_sha256": "d8e780e7add2234f8ca8769f259131c4783edfb0993f2fda8806cd2d554e90d6",
+        "visibility": "public",
+        "publisher": "the explainers session, through the owner's agent token",
+        "note": "concise text"
       }
     ]
   },

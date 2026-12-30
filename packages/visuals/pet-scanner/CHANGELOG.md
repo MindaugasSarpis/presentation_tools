@@ -5,6 +5,7 @@
 - Concise text: bodies cut to one short sentence a step (3 to 20 words, `scienced.words: [3, 20]`; 1267 → 277 body words over the 15 steps), at most two facts a step, a shorter summary, plainer titles; the owner's word of 30 Dec 2026 ("make the explainers concise, not too much text"). Nothing is added: every sentence left is one the old text and the facts file supported. Not published.
 - The steps, their order, cameras, clips and the parts and anchors their labels name are 1.1.0's; scene.glb and stats.json are 1.1.0's bytes, explainer.json moves (pinned under 1.2.0's names). Scienced still serves 1.1.0.
 - `body/facts.md` is `facts.md` at the unit's root, where `visuals explainer gate` looks for it (its files check failed on it); its content is as it was.
+- Published on Scienced, 31 Dec 2026 (v3, public); the model is 1.1.0's bytes, only the manifest moved.
 
 ## 1.1.0 (22 Dec 2026)
 

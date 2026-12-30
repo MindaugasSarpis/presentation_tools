@@ -463,6 +463,7 @@ visual:
     url: https://scienced.org/@mindaugas/explainers/timepix-chip
     published:
       - { version: 1, date: "2026-12-22", visual: "1.1.0", route: "manifest + model (authored)", model_sha256: "eb5cc81151cff38b2a1e248b20072dd8a704fb5106be339d538b676324adb812", visibility: public, publisher: "the library's session, through the owner's agent token", note: "the owner's word of 22 Dec 2026; 1.0.0 and 1.0.1 were never published" }
+      - { version: 2, date: "2026-12-31", visual: "1.2.0", route: "manifest + model (authored)", model_sha256: "eb5cc81151cff38b2a1e248b20072dd8a704fb5106be339d538b676324adb812", visibility: public, publisher: "the explainers session, through the owner's agent token", note: "concise text" }
   goldens: [overview, pixels, a-particle-crosses, one-pixel, tracks, a-frame]
 
 usedBy:

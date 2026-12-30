@@ -2,9 +2,9 @@
 
 ## 1.2.0 (30 Dec 2026)
 
-- Concise text: bodies cut to one short sentence or two (12 to 20 words a step, was 58 to 81; 951 words in all, now 244), the owner's word of 30 Dec 2026; not published. The summary is two short sentences. Titles that read as slogans are plain ("A bubble chamber", "A liquid near its boiling point", "BEBC and the wire chambers", "Glaser's first chamber"). Facts down to 0 to 2 a step (those kept are 1.1.0's, word for word); a few labels left out ("Window", "Bubble track", "Camera ports"), one shorter ("First chamber"). Nothing new is said: every sentence left is the old text's, cut.
+- Concise text: bodies cut to one short sentence or two (12 to 20 words a step, was 58 to 81; 951 words in all, now 244), the owner's word of 30 Dec 2026; published on Scienced, 31 Dec 2026 (v3, public). The summary is two short sentences. Titles that read as slogans are plain ("A bubble chamber", "A liquid near its boiling point", "BEBC and the wire chambers", "Glaser's first chamber"). Facts down to 0 to 2 a step (those kept are 1.1.0's, word for word); a few labels left out ("Window", "Bubble track", "Camera ports"), one shorter ("First chamber"). Nothing new is said: every sentence left is the old text's, cut.
 - The parts, the tracks, the motions, the cameras, the show and play lists and the steps are 1.1.0's. `scienced.words` is not set: the schema allows it with the bare layout only.
-- The model's bytes move with the text (Scienced's compiler builds it from the whole draft): 1 125 172 B (1 125 380), sha256 d8e780e7…. Scienced's versions 1 and 2 stay as they were (1.0.0's and 1.1.0's models); this version is not published.
+- The model's bytes move with the text (Scienced's compiler builds it from the whole draft): 1 125 172 B (1 125 380), sha256 d8e780e7…. Scienced's versions 1 and 2 stay as they were (1.0.0's and 1.1.0's models); this version is published on Scienced as v3 (31 Dec 2026).
 
 ## 1.1.0 (22 Dec 2026)
 

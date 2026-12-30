@@ -554,6 +554,7 @@ visual:
     published:
       - { version: 1, date: "2026-12-14", visual: 1.0.0, route: "draft (the server compiles it)", model_sha256: "f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db", visibility: public, publisher: "the Scienced session, through the owner's agent token" }
       - { version: 2, date: "2026-12-22", visual: 1.1.0, route: "manifest + model (this build: the server's compile has no stage node)", model_sha256: "fe33594604977116223489294ab364ace8a5c5773eae0fc10b282d0fbc7bc221", visibility: public, publisher: "the library's session, through the owner's agent token", note: "dark backdrop, no floor, no pedestal, a 2 m scale bar for the figure" }
+      - { version: 3, date: "2026-12-31", visual: "1.2.0", route: "manifest + model (authored)", model_sha256: "d8e780e7add2234f8ca8769f259131c4783edfb0993f2fda8806cd2d554e90d6", visibility: public, publisher: "the explainers session, through the owner's agent token", note: "concise text" }
   goldens: [overview, magnetic-field, an-event, legacy]
 
 usedBy:

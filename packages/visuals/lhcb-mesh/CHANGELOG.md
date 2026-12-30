@@ -2,9 +2,9 @@
 
 ## 1.2.0 (30 Dec 2026)
 
-- Concise text in `input/explainer.json`: bodies cut to one short sentence or two (16 to 20 words a step, was 37 to 49), the owner's word of 30 Dec 2026; not published. Facts: side keeps length and height (width and weight out), scifi keeps fibre and layers (readout channels out). Titles, labels, the summary and the sources are 1.1.0's.
+- Concise text in `input/explainer.json`: bodies cut to one short sentence or two (16 to 20 words a step, was 37 to 49), the owner's word of 30 Dec 2026; published on Scienced, 31 Dec 2026 (v6, public). Facts: side keeps length and height (width and weight out), scifi keeps fibre and layers (readout channels out). Titles, labels, the summary and the sources are 1.1.0's.
 - explainer.json is only copied by the bake, so the decimated mesh and the model are 1.1.0's bytes (rebuilt with Blender to check).
-- Scienced's version 5 stays 1.1.0's model and text; this version is not published.
+- Scienced's version 5 stays 1.1.0's model and text; this version is published on Scienced as v6 (31 Dec 2026).
 
 ## 1.1.0 (22 Dec 2026)
 

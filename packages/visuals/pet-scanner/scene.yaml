@@ -465,6 +465,7 @@ visual:
     published:
       - { version: 1, date: "2026-12-15", visual: "1.0.0", route: "manifest + model (authored)", model_sha256: "3576adf3b965c180415d27f9562520ea40b93e65157dad888740d674c4ab49df", visibility: public, publisher: "the Scienced session, through the owner's agent token" }
       - { version: 2, date: "2026-12-22", visual: "1.1.0", route: "manifest + model (authored)", model_sha256: "3562e3cf86265e08d0882b2cd1312120938667bdbef26a6ee780d5c14d460a72", visibility: public, publisher: "the library's session, through the owner's agent token", note: "dark backdrop, no floor, a modelled patient and mouse" }
+      - { version: 3, date: "2026-12-31", visual: "1.2.0", route: "manifest + model (authored)", model_sha256: "3562e3cf86265e08d0882b2cd1312120938667bdbef26a6ee780d5c14d460a72", visibility: public, publisher: "the explainers session, through the owner's agent token", note: "concise text" }
   goldens: [overview, a-module, photodetector, many-lines, reconstruction, pet-ct]
 
 usedBy:

@@ -350,6 +350,7 @@ visual:
     url: https://scienced.org/@mindaugas/explainers/touch-screen
     published:
       - { version: 1, date: "2026-12-22", visual: "1.0.0", route: "manifest + model (authored)", model_sha256: "9f88870b8e97c974898f72beb05b21459ca1df6db98fda568e90c0a5196375a9", visibility: public, publisher: "the library's session, through the owner's agent token" }
+      - { version: 2, date: "2026-12-31", visual: "1.1.0", route: "manifest + model (authored)", model_sha256: "9592a226f117915941eb29c4519f91dc24bc5f6f9f7173b36a8da035227e27ee", visibility: public, publisher: "the explainers session, through the owner's agent token", note: "concise text" }
   goldens: [overview, a-capacitor, a-finger, detection, x-y-1977, finger-takes-field]
 
 usedBy:
