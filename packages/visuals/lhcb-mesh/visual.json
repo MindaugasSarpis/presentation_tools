@@ -1,6 +1,6 @@
 {
   "id": "lhcb-mesh",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "kind": "scienced",
   "title": "The LHCb detector as plain meshes: a Scienced explainer that every shipped Scienced viewer draws (3 steps)",
   "licence": "GPL-3.0 (the model: derived from LHCb's DD4hep geometry, (c) CERN for the benefit of the LHCb Collaboration, through HSF Phoenix's glTF, Apache-2.0; the person: Blender Human Base Meshes, CC0); see input/NOTICE.txt. The model is not committed or hosted here: Scienced stores the published one. Code: MIT.",
@@ -34,9 +34,9 @@
     {
       "name": "explainer.json",
       "path": "input/explainer.json",
-      "sha256": "5dac4c096e01314ca084394a5ae64c46180767671203dfcb3722c15665222208",
+      "sha256": "16b6415ec41d98365afe7c935a766d1593602b9d98a4c75fd7f415a583eefd26",
       "licence": "text: as the repository",
-      "provenance": "the v4 manifest as uploaded (Scienced branch explainers/sync-published f4936ec)"
+      "provenance": "the v4 manifest as uploaded (Scienced branch explainers/sync-published f4936ec), its text cut short in 1.2.0 (the owner's word of 30 Dec 2026)"
     },
     {
       "name": "NOTICE.txt",
@@ -69,15 +69,15 @@
   "data": {},
   "build": {
     "outputs": {
-      "lhcb-mesh-1.1.0.explainer.json": {
-        "sha256": "5dac4c096e01314ca084394a5ae64c46180767671203dfcb3722c15665222208",
-        "size": 5014
+      "lhcb-mesh-1.2.0.explainer.json": {
+        "sha256": "16b6415ec41d98365afe7c935a766d1593602b9d98a4c75fd7f415a583eefd26",
+        "size": 4322
       },
-      "lhcb-mesh-1.1.0.decimated.glb": {
+      "lhcb-mesh-1.2.0.decimated.glb": {
         "sha256": "4281faee127f02014f7ab7cb02cb8753a6751e93923716fadb37162c1f455a77",
         "size": 5878932
       },
-      "lhcb-mesh-1.1.0.glb": {
+      "lhcb-mesh-1.2.0.glb": {
         "sha256": "0b5cec88fd7ec437f226b45c85463a3562cb844e6a6fcbf0ecca4988cc71c64a",
         "size": 1284408
       }

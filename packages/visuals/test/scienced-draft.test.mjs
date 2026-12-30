@@ -91,6 +91,21 @@ test('bubble-chamber: its draft is make_draft.py 1.0.0\'s value for value and ke
     st.show = st.show.map((x) => (x === 'figure' ? 'scale_bar' : x))
     st.labels.push({ part: 'scale_bar_top', text: '2 metres' })
   }
+  // 1.2.0: the text cut short (the owner's word of 30 Dec 2026). The summary and each step's title, body and facts
+  // are 1.2.0's; its labels are labels of 1.0.0's on the same parts in the same order, some left out, some shorter.
+  const cur = JSON.parse(draftText(now))
+  was.summary = cur.summary
+  for (const st of was.steps) {
+    const c = cur.steps.find((x) => x.id === st.id)
+    st.title = c.title; st.body = c.body; st.facts = c.facts
+    let k = 0
+    for (const l of c.labels) {
+      while (k < st.labels.length && st.labels[k].part !== l.part) k++
+      assert.ok(k < st.labels.length, `${st.id}: a label on ${l.part}, one of 1.0.0's and in its order`)
+      k++
+    }
+    st.labels = c.labels
+  }
   const off = []
   const walk = (a, b, at) => {
     if (Array.isArray(a)) { assert.ok(Array.isArray(b) && b.length === a.length, `${at}: a list of ${a.length}`); a.forEach((x, i) => walk(x, b[i], `${at}[${i}]`)); return }
@@ -121,6 +136,11 @@ test('bubble-chamber: the draft text is the pinned draft.json, and visual.json i
   // Scienced's version 1 is 1.0.0's model; a record of this version is of the pinned bytes
   assert.equal(v.scienced.published[0].model_sha256, 'f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db')
   for (const r of v.scienced.published) if (r.visual === v.version) assert.equal(r.model_sha256, v.build.outputs[`bubble-chamber-${v.version}.glb`].sha256, `Scienced's version ${r.version}`)
+  // 1.2.0 (the concise text) is not published: Scienced's versions 1 and 2 still name 1.0.0's and 1.1.0's models
+  assert.deepEqual(v.scienced.published.map((r) => [r.version, r.visual, r.model_sha256]), [
+    [1, '1.0.0', 'f699f8df419d241dec8bbfd086a7d5017cae3e6487181e4bed72c76406de22db'],
+    [2, '1.1.0', 'fe33594604977116223489294ab364ace8a5c5773eae0fc10b282d0fbc7bc221'],
+  ])
 })
 
 test('bubble-chamber: the spec route gives the pinned scene.glb, explainer.json and draft.json', { skip: !hasScienced && 'no Scienced checkout at the pinned commit' }, () => {
@@ -142,7 +162,7 @@ test('gate: a Scienced-only unit is held to Scienced\'s limits, and its probe is
   assert.equal(g.checks.schema.status, 'pass')
   assert.equal(g.checks.compile.status, 'pass')
   assert.equal(g.checks.budget.status, hasScienced ? 'pass' : 'skipped', g.checks.budget.summary)
-  if (hasScienced) assert.deepEqual(g.checks.budget.details.used, { parts: 160, motions: 14, triangles: 79204, bytes: 1125380, steps: 14, toggles: 24 })
+  if (hasScienced) assert.deepEqual(g.checks.budget.details.used, { parts: 160, motions: 14, triangles: 79204, bytes: 1125172, steps: 14, toggles: 24 })   // 1.2.0's model (1.1.0's was 1 125 380 B)
   assert.notEqual(g.checks.lint.status, 'fail')
   if (hasScienced) {
     // over its own budget: the check says which number

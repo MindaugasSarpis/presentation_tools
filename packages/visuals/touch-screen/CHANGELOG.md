@@ -1,5 +1,11 @@
 # touch-screen
 
+## 1.1.0 (30 Dec 2026)
+
+- Concise text: bodies cut to one short sentence or two (15 to 20 words a step, was 76 to 109; 1484 words in all, now 282), the owner's word of 30 Dec 2026; not published. `scienced.words` is [3, 20]. The summary is one sentence. Plain titles where the old ones read as slogans ("CERN's touch screen of 1973", "The computer relabels the buttons", "CERN's screen and a phone panel"). Facts down to 1 or 2 a step (values kept from 1.0.0, a few shortened: "Signetics NE565"); labels shorter (1 to 3 words) on the same anchors. Nothing new is said: every sentence left is the old text's, cut, and the model's own choices are still named where the picture could mislead (the leads' routing, the legends, the colours of the two sets of lines, the field arcs as a sketch, the waves and the scan drawn slower).
+- The model's geometry, the clips, the cameras and the steps are 1.0.0's; the glb's bytes move with the text (600 436 B as before, sha256 9592a226…).
+- Scienced's version 1 stays 1.0.0's model; this version is not published.
+
 ## 1.0.0 (22 Dec 2026)
 
 - New unit, kind `scienced`: how a capacitive touch screen finds a finger, 15 steps. CERN's touch screen of 1973 (F. Beck and B. Stumpe, CERN 73-6) with one button's lines drawn one by one after the report's Fig. 1a, a cut through the lines, the detection (phase-locked loop, comparator, bit), the three SPS consoles of 1976, Stumpe's x-y proposal of 1977, and a phone-size panel of rows and columns with the layout Barrett and Omote give for the first iPhone (the scan, a finger at a crossing, the interpolated point, two fingers).

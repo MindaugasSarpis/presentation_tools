@@ -1,7 +1,7 @@
 {
   "unit": "bubble-chamber",
-  "version": "1.1.0",
-  "at": "2026-12-22T01:05:01.247Z",
+  "version": "1.2.0",
+  "at": "2026-12-30T20:21:02.564Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -24,14 +24,14 @@
     },
     "budget": {
       "status": "pass",
-      "summary": "within Scienced's limits and the budget: 160 parts (budget 160), 14 motions (budget 14), 79204 triangles (budget 79204), 1125380 bytes (budget 1125380), 14 steps, 24 toggles; the build is the pinned bytes",
+      "summary": "within Scienced's limits and the budget: 160 parts (budget 160), 14 motions (budget 14), 79204 triangles (budget 79204), 1125172 bytes (budget 1125380), 14 steps, 24 toggles; the build is the pinned bytes",
       "details": {
         "route": "draft",
         "used": {
           "parts": 160,
           "motions": 14,
           "triangles": 79204,
-          "bytes": 1125380,
+          "bytes": 1125172,
           "steps": 14,
           "toggles": 24
         },
@@ -40,7 +40,7 @@
           "motions": 14,
           "triangles": 79204,
           "bytes": 1125380,
-          "notes": "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×): 35–67 fps light and dark."
+          "notes": "Scienced draft limits: 160 parts (at the limit), 24 motions, 32 toggled (24). Phone-size proxy (390×844, SwiftShader, 1×; 1.1.0, dark, 22 Dec 2026): 9–32 ms a frame by step."
         },
         "pins": "same",
         "problems": []
@@ -55,10 +55,10 @@
       "summary": "4 frame(s) within the tolerances",
       "details": {
         "lines": [
-          "bubble-chamber/an-event.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "bubble-chamber/legacy.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "bubble-chamber/an-event.png: mean |Δluma| 0.01, 0.01 % of pixels off by > 24   ok",
+          "bubble-chamber/legacy.png: mean |Δluma| 0.20, 0.09 % of pixels off by > 24   ok",
           "bubble-chamber/magnetic-field.png: mean |Δluma| 0.00, 0.01 % of pixels off by > 24   ok",
-          "bubble-chamber/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+          "bubble-chamber/overview.png: mean |Δluma| 0.22, 0.18 % of pixels off by > 24   ok"
         ]
       }
     },
@@ -94,12 +94,20 @@
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
       "lint rule busy-behind-label not run: the spec has labels, but no golden/labels.json gives their boxes: the picture behind them is not judged",
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/bubble-chamber/CHANGELOG.md, packages/visuals/bubble-chamber/scene.json, packages/visuals/bubble-chamber/scene.lock.json, packages/visuals/bubble-chamber/scene.yaml, packages/visuals/bubble-chamber/visual.json): this run judged them, not b061dfb82a9a"
     ]
   },
   "git": {
-    "head": "f94022d03ac5e2a5f885d805247ee00327c0a28e",
-    "base": null
+    "head": "b061dfb82a9a07346920aefa8d2ee1bc52ea63d2",
+    "base": null,
+    "dirty": [
+      "packages/visuals/bubble-chamber/CHANGELOG.md",
+      "packages/visuals/bubble-chamber/scene.json",
+      "packages/visuals/bubble-chamber/scene.lock.json",
+      "packages/visuals/bubble-chamber/scene.yaml",
+      "packages/visuals/bubble-chamber/visual.json"
+    ]
   },
   "render": true,
   "file": "gate.json"

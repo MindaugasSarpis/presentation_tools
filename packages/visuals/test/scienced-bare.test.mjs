@@ -307,7 +307,8 @@ test('touch-screen: a kind-scienced unit from its spec (one draft part, one esca
   assert.deepEqual(readGlb(b.glb).json.nodes.find((n) => n.name === STAGE_NODE).extras, { stageBackground: '#050507', fog: false })
   // the hand's mesh is the committed bake's (bake/hand.py; the spec's bake.tools names its sha256)
   assert.match(v.bake.tools.blender, new RegExp(sha(readFileSync(join(dir, 'lib', 'hand.mesh')))))
-  assert.deepEqual(v.scienced.published.map((x) => [x.version, x.visual, x.model_sha256]), [[1, '1.0.0', sha(b.glb)]])
+  // version 1 is 1.0.0's model; 1.1.0 (the concise text, 30 Dec 2026) is not published
+  assert.deepEqual(v.scienced.published.map((x) => [x.version, x.visual, x.model_sha256]), [[1, '1.0.0', '9f88870b8e97c974898f72beb05b21459ca1df6db98fda568e90c0a5196375a9']])
 })
 
 test('timepix-chip: the counter reads the draft\'s pulse and clock (params.info, 1.0.0\'s draft.info.json)', () => {

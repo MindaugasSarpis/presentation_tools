@@ -23,7 +23,7 @@
     {
       "id": "side",
       "title": "A forward spectrometer",
-      "body": "LHCb records the particles thrown forward on one side of a proton collision. Its sub-detectors stand one behind another over about 20 metres, from the vertex locator at the collision point to the muon walls at the far end.\n\nThe figure on the right is a person, for scale.",
+      "body": "LHCb records particles thrown forward on one side of a proton collision. The figure on the right is a person.",
       "camera": {
         "position": "cam_side",
         "target": "look_side",
@@ -80,21 +80,13 @@
         {
           "label": "Height",
           "value": "10 m"
-        },
-        {
-          "label": "Width",
-          "value": "13 m"
-        },
-        {
-          "label": "Weight",
-          "value": "5600 tonnes"
         }
       ]
     },
     {
       "id": "side-approach",
       "title": "From the collision point",
-      "body": "Closer to the collision point. Protons collide inside the vertex locator, which finds where each collision happened and where short-lived particles decayed. RICH1 tells particle types apart by the Cherenkov light they give off, and the upstream tracker measures tracks before the magnet bends them.",
+      "body": "The vertex locator finds where collisions and decays happened; RICH1 tells particle types apart by their Cherenkov light.",
       "camera": {
         "position": "cam_side-approach",
         "target": "look_side-approach",
@@ -136,7 +128,7 @@
     {
       "id": "scifi",
       "title": "The SciFi tracker",
-      "body": "Behind the magnet, in orange, stand the three stations of the Scintillating Fibre tracker: 12 layers built from more than 11,000 km of plastic fibre 250 micrometres thick, about 8 to 9.3 m from the collision point.",
+      "body": "Behind the magnet, in orange: the Scintillating Fibre tracker, built from plastic fibre 250 micrometres thick.",
       "camera": {
         "position": "cam_scifi",
         "target": "look_scifi",
@@ -177,10 +169,6 @@
         {
           "label": "Layers",
           "value": "12 in 3 stations"
-        },
-        {
-          "label": "Readout channels",
-          "value": "524,288"
         }
       ]
     }

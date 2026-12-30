@@ -16,7 +16,7 @@
 #     frame must hold), its numbers as it wrote them; Scienced takes a lens of 15 to 90 degrees.
 spec: 1
 id: bubble-chamber
-version: 1.1.0
+version: 1.2.0
 title: "How a bubble chamber photographs particles: a Scienced explainer (14 steps, native meshes)"
 licence: "Original model, code and text (MIT, as this repository). The facts are from the pages in scienced.sources (facts.md quotes them); no third-party geometry."
 credit: "None needed: an original model, its text from the sources listed"
@@ -33,7 +33,7 @@ scienced:
   # the model's own backdrop: black, on the light page and the dark one
   stage: { background: "#050507", fog: false }
   title: "How a bubble chamber photographs particles"
-  summary: "A bubble chamber turns the path of a charged particle into a line of bubbles in a superheated liquid. A piston, a flash, cameras and a magnet together made the photographs from which physicists read each particle's charge and momentum, and in 1973 found the weak neutral current."
+  summary: "A bubble chamber turns the path of a charged particle into a line of bubbles in a superheated liquid. From its photographs physicists read each particle's charge and momentum."
   sources:
     - { title: "NobelPrize.org: The Nobel Prize in Physics 1960, presentation speech", url: "https://www.nobelprize.org/prizes/physics/1960/ceremony-speech/" }
     - { title: "NobelPrize.org: Donald A. Glaser, facts", url: "https://www.nobelprize.org/prizes/physics/1960/glaser/facts/" }
@@ -326,11 +326,9 @@ presets:
     note: "the machine whole, solid, from the front left: vessel, coils, cameras, beam pipe, drive"
     camera: { position: [-5.415259268265952, 3.4225288502054636, 9.94316307122349], target: [-0.7682310774976912, 1.2017041675252556, -0.4942331346115998], fov: 20 }
     text:
-      title: "A machine that makes particle paths visible"
+      title: "A bubble chamber"
       body: |-
-        A bubble chamber is a tank of liquid that turns the path of a charged particle into a line of tiny bubbles, which cameras photograph. From the 1950s to the mid-1980s more than 100 bubble chambers were built, and they took more than 100 million stereo pictures.
-
-        The model shows the main parts: the pressure vessel that holds the liquid, the magnet coils around it, cameras on the lid, a beam pipe that brings particles in, and the expansion drive below.
+        A bubble chamber turns the path of a charged particle into a line of bubbles in a liquid.
       facts:
         - { label: "Chambers built", value: "more than 100" }
         - { label: "Stereo pictures", value: "more than 100 million" }
@@ -340,17 +338,14 @@ presets:
         - { part: at_coil, text: "Magnet coils" }
         - { part: camera_2, text: "Cameras" }
         - { part: beam_pipe, text: "Beam pipe" }
-        - { part: window, text: "Window" }
         - { part: at_drive, text: "Expansion drive" }
   superheated:
     note: "the vessel see-through over the liquid on its piston, the arrow up: the liquid held under pressure"
     camera: { position: [3.9535012202696755, 5.724491287235584, 8.666835535405063], target: [-0.5838167709061687, 1.0106853309163133, 0.13338150770859925], fov: 24 }
     text:
-      title: "A liquid on the edge of boiling"
+      title: "A liquid near its boiling point"
       body: |-
-        The vessel holds a liquid kept under pressure close to its boiling point. In the large hydrogen chambers the liquid is hydrogen, held about 20 degrees above absolute zero, which gives incoming particles a target of pure protons.
-
-        As long as the pressure stays high the liquid stays quiet. A piston forms the floor of the liquid; moving it changes the pressure in the whole volume at once.
+        Under pressure, the liquid stays close to its boiling point without boiling.
       facts:
         - { label: "Liquid hydrogen", value: "≈ 20 K (−253 °C)" }
       show: [machine, liquid, rims, beam_magnet, vessel_glass, top_gear, mark_up]
@@ -364,26 +359,19 @@ presets:
     text:
       title: "The piston makes it superheated"
       body: |-
-        Just before particles arrive, the piston drops and the pressure falls. The liquid is now superheated: hotter than its boiling point at the new pressure, but not yet boiling. In this unstable state the smallest disturbance can start a bubble.
-
-        The model's piston moves much farther than a real one. In BEBC, the largest chamber at CERN, a piston weighing 2 tonnes drove each expansion.
-      facts:
-        - { label: "BEBC piston", value: "2 tonnes" }
+        The pressure falls: the liquid is now above its boiling point but not yet boiling. The piston's travel is exaggerated.
       show: [machine, liquid, rims, beam_magnet, vessel_glass, mark_down]
       play: [piston_drops]
       labels:
         - { part: piston, text: "Piston" }
         - { part: at_drive, text: "Expansion drive" }
-        - { part: at_liquid, text: "Liquid hydrogen" }
   the-beam:
     note: "from above the beam line: beads ride the pipe into the liquid"
     camera: { position: [-6.474414001363008, 6.995138127607727, 5.256717476270347], target: [-0.9263151355756545, 0.86501745332399, -0.2913813895170075], fov: 28 }
     text:
       title: "Particles enter"
       body: |-
-        While the liquid is superheated, a pulse of particles from an accelerator enters through a thin window in the side of the vessel. Most pass straight through; a few collide with a proton in the liquid and produce new particles.
-
-        Every charged particle, incoming or newly made, ionises the atoms along its path: it knocks electrons out of them and leaves a trail of charged ions behind.
+        A pulse of particles from an accelerator enters the liquid. Each charged particle leaves a trail of ions.
       show: [machine, liquid, rims, beam_magnet, vessel_glass, beam_1, beam_mid]
       play: [beam_arrives]
       labels:
@@ -396,9 +384,7 @@ presets:
     text:
       title: "Bubbles grow on the ions"
       body: |-
-        The ions along a particle's path act as seeds. Within a few milliseconds bubbles grow on them, and the path appears as a fine line of bubbles in the clear liquid.
-
-        The model draws the bubbles far too large and far apart; real tracks look like thin threads. The coloured lines in this explainer stand for these threads. The bubbles themselves have no colour.
+        Bubbles grow on the ions along the path. The model draws them far too large and far apart.
       facts:
         - { label: "Bubbles form", value: "within a few milliseconds" }
       show: [machine, liquid, beam_1, bubbles, particle]
@@ -412,25 +398,20 @@ presets:
     text:
       title: "A flash and several cameras"
       body: |-
-        A flash lights the chamber and the bubbles are photographed at once, before they grow and the track blurs. Several cameras look into the chamber from slightly different angles.
-
-        With pictures from more than one direction each track can be rebuilt in three dimensions, the way two eyes judge depth. The model has three cameras; real chambers differed.
+        A flash lights the bubbles and cameras photograph them from different angles, so tracks can be rebuilt in three dimensions.
       show: [machine, liquid, rims, beam_magnet, vessel_glass, top_gear, beam_1, bubbles, sight_1]
       play: [flash_fires]
       labels:
         - { part: camera_1, text: "Camera" }
         - { part: film_2, text: "Film" }
         - { part: flash_lamp, text: "Flash lamp" }
-        - { part: bubble_11, text: "Bubble track" }
   recompress:
     note: "low, from the back: the piston rises and the bubbles collapse"
     camera: { position: [-2.009902284324819, 2.004540293695584, 11.374959423411951], target: [0.010168014444615108, 0.9867740663601097, -0.08142853634885909], fov: 15 }
     text:
       title: "Reset for the next pulse"
       body: |-
-        After the photograph the piston rises and the pressure returns. The bubbles collapse, the liquid is no longer superheated, and the chamber is ready for the next expansion.
-
-        Expansion, flash and recompression repeat for every pulse of particles. Each cycle gives one set of pictures, so bubble chambers collected data slowly. Late chambers used electronic triggers to fire the flash only for interesting events.
+        The piston rises, the bubbles collapse and the chamber is ready for the next pulse.
       show: [machine, liquid, rims, beam_magnet, vessel_glass, bubbles, mark_up]
       play: [piston_recompresses, bubbles_collapse_a, bubbles_collapse_b]
       labels:
@@ -442,11 +423,7 @@ presets:
     text:
       title: "A magnet bends the tracks"
       body: |-
-        Magnet coils around the chamber send a magnetic field through the liquid. A charged particle moving through the field is pushed sideways, so its track curves.
-
-        The sense of the curve depends on the sign of the charge: positive particles bend one way and negative particles the other. Here vermilion marks positive tracks and cobalt marks negative ones. BEBC's superconducting magnet gave 3.5 tesla.
-      facts:
-        - { label: "BEBC field", value: "3.5 T" }
+        The field pushes a moving charged particle sideways. Positive tracks (vermilion) bend one way, negative ones (cobalt) the other.
       show: [machine, liquid, rims, beam_magnet, beam_in, field_arrow]
       play: [pair_flies]
       labels:
@@ -461,9 +438,7 @@ presets:
     text:
       title: "The curve gives the momentum"
       body: |-
-        How tightly a track curves gives the particle's momentum. Particles with high momentum travel in almost straight lines; those with very little curl into tight spirals.
-
-        The beam particles cross the chamber nearly straight. The particles made in the collision curve more, and a slow electron spirals inward as it loses energy in the liquid. Measuring each track's radius on the photographs gives its momentum.
+        Measuring a track's radius gives its momentum: the tighter the curve, the lower the momentum.
       show: [machine, liquid, rims, plan_magnet, beam_in, electron, beam_1]
       play: [pair_flies, electron_spirals]
       labels:
@@ -476,9 +451,7 @@ presets:
     text:
       title: "Neutral particles leave no track"
       body: |-
-        A particle without electric charge does not ionise the liquid, so it leaves no bubbles. It shows itself only through the charged particles it sets moving.
-
-        Here a neutral particle travels unseen from the collision, marked by a dashed guide, and decays into one positive and one negative particle. Their tracks start in empty liquid and open into a V that points back to the collision.
+        A neutral particle travels unseen, then decays into two charged particles whose tracks open into a V.
       show: [machine, liquid, beam_in, vee_pos]
       play: [pair_flies, vee_decays]
       labels:
@@ -491,9 +464,7 @@ presets:
     text:
       title: "Reading a whole event"
       body: |-
-        One photograph holds the whole event: the incoming beam particle, the collision point, the curved tracks of new particles, the V of a neutral decay, a knock-on electron and the two opposite spirals of an electron and a positron.
-
-        People searched such pictures by eye and measured every track to work out which particles had been made. In 1964 a team at Brookhaven found the omega-minus particle this way, in the 80-inch chamber.
+        One photograph holds the whole event. People searched such pictures by eye and measured every track.
       facts:
         - { label: "Omega-minus found", value: "1964, Brookhaven" }
       show: [machine, liquid, rims, plan_magnet, beam_in, vee_pos, electron, pair_electron, beam_1]
@@ -511,20 +482,15 @@ presets:
     text:
       title: "Gargamelle and the neutral current"
       body: |-
-        Gargamelle, at CERN, was 4.8 metres long and held nearly 12 cubic metres of freon, a heavy liquid in which neutrinos interact more often than in hydrogen. Neutrinos have no charge and leave no tracks; the freon showed the charged particles they set moving.
-
-        In July 1973 the Gargamelle team presented the first direct evidence of the weak neutral current: neutrinos that interact without turning into a muon. One event showed a lone electron set in motion.
+        In 1973 Gargamelle gave the first direct evidence of the weak neutral current: neutrinos interacting without turning into a muon.
       facts:
         - { label: "Length", value: "4.8 m" }
         - { label: "Freon", value: "≈ 12 m³" }
-        - { label: "Weight", value: "1000 tonnes" }
-        - { label: "Neutral currents", value: "July 1973" }
       show: [gargamelle, scale_bar]
       play: [garg_electron_winds]
       labels:
         - { part: at_freon, text: "Freon" }
         - { part: garg_coil_front, text: "Magnet coil" }
-        - { part: garg_port_2, text: "Camera ports" }
         - { part: neutrino_beam, text: "Neutrinos" }
         - { part: garg_electron, text: "Electron" }
         - { part: scale_bar_top, text: "2 metres" }
@@ -532,14 +498,11 @@ presets:
     note: "BEBC beside a 2 m scale bar, and the wire chambers that followed (Scienced frames it)"
     camera: { focus: [], view: three-quarter, orbit: -8, zoom: 1 }
     text:
-      title: "BEBC and the end of an era"
+      title: "BEBC and the wire chambers"
       body: |-
-        BEBC, the Big European Bubble Chamber, was 3.7 metres across and held 35 cubic metres of liquid inside the largest superconducting magnet of its day. From 1973 to 1984 it took 6.3 million photographs on 3000 kilometres of film.
-
-        By the mid-1980s electronic detectors had taken over. Georges Charpak's multiwire chamber, published at CERN in 1968, sent signals straight to a computer and recorded tracks about a thousand times faster.
+        BEBC is the Big European Bubble Chamber. By the mid-1980s electronic detectors such as Charpak's multiwire chamber had taken over.
       facts:
         - { label: "Photographs", value: "6.3 million" }
-        - { label: "Film", value: "3000 km" }
         - { label: "In use", value: "1973–1984" }
       show: [bebc, scale_bar]
       play: [wire_chamber_hit]
@@ -553,18 +516,16 @@ presets:
     note: "the machine with an event, beside Glaser's first chamber, enlarged"
     camera: { position: [7.304080806859905, 2.681830537767995, 7.225461519425595], target: [0.4872314936452439, 1.1913760266942504, -0.898543139771349], fov: 24 }
     text:
-      title: "From a glass vial to giant chambers"
+      title: "Glaser's first chamber"
       body: |-
-        Donald Glaser built the first bubble chamber in 1952: a glass vessel a few centimetres across, filled with ether, shown here enlarged. Berkeley Lab's history tells that the idea took shape in a saloon, when someone noticed that a stream of beer bubbles made a nice track.
-
-        Glaser received the 1960 Nobel Prize in Physics. Luis Alvarez's liquid-hydrogen chambers followed, and for three decades bubble chambers led particle physics.
+        Donald Glaser's first chamber was a glass vessel of ether a few centimetres across, drawn enlarged.
       facts:
         - { label: "Invented", value: "1952" }
         - { label: "Nobel Prize", value: "1960" }
       show: [machine, liquid, rims, beam_magnet, vessel_glass, top_gear, beam_in, vee_pos, electron, pair_electron, beam_1, glaser]
       play: [pair_flies, vee_decays, electron_spirals]
       labels:
-        - { part: vial, text: "First chamber, 1952" }
+        - { part: vial, text: "First chamber" }
         - { part: at_vessel, text: "Bubble chamber" }
         - { part: camera_1, text: "Cameras" }
         - { part: at_coil, text: "Magnet coils" }
@@ -584,9 +545,9 @@ visual:
     note: "The engine's Scienced target writes the draft from scene.yaml; Scienced's compiler turns it into explainer.json and scene.glb. Deterministic: two builds give the same bytes."
   build:
     outputs:
-      bubble-chamber-1.1.0.draft.json: { sha256: "d3c276b95a335717786d2cbf48d6287ed87d35195a4b4f6bfd2f9dac873c35ea", size: 87332 }
-      bubble-chamber-1.1.0.explainer.json: { sha256: "e437dc15b9a8702be5f0fc9bef393c4ff73f09266e28f442e9a7346af313c4fc", size: 22480 }
-      bubble-chamber-1.1.0.glb: { sha256: "fe33594604977116223489294ab364ace8a5c5773eae0fc10b282d0fbc7bc221", size: 1125380 }
+      bubble-chamber-1.2.0.draft.json: { sha256: "624960746abb37324c0e1dfb48d3ef98a670da94815afe64a473582a522a7261", size: 82357 }
+      bubble-chamber-1.2.0.explainer.json: { sha256: "d6f5c13a10b8b3d61da4de2f43c598c9f1713214ebcfe8110bbb7f9b18420348", size: 17305 }
+      bubble-chamber-1.2.0.glb: { sha256: "d8e780e7add2234f8ca8769f259131c4783edfb0993f2fda8806cd2d554e90d6", size: 1125172 }
   scienced:
     slug: bubble-chamber
     url: https://scienced.org/@mindaugas/explainers/bubble-chamber

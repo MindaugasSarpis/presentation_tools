@@ -1,7 +1,7 @@
 {
   "unit": "touch-screen",
-  "version": "1.0.0",
-  "at": "2026-12-22T00:24:28.791Z",
+  "version": "1.1.0",
+  "at": "2026-12-30T20:21:41.406Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -67,12 +67,12 @@
       "summary": "6 frame(s) within the tolerances",
       "details": {
         "lines": [
-          "touch-screen/a-capacitor.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "touch-screen/a-finger.png: mean |Δluma| 0.35, 0.15 % of pixels off by > 24   ok",
-          "touch-screen/detection.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "touch-screen/finger-takes-field.png: mean |Δluma| 0.12, 0.17 % of pixels off by > 24   ok",
-          "touch-screen/overview.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
-          "touch-screen/x-y-1977.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+          "touch-screen/a-capacitor.png: mean |Δluma| 0.30, 0.22 % of pixels off by > 24   ok",
+          "touch-screen/a-finger.png: mean |Δluma| 0.59, 0.34 % of pixels off by > 24   ok",
+          "touch-screen/detection.png: mean |Δluma| 0.56, 0.32 % of pixels off by > 24   ok",
+          "touch-screen/finger-takes-field.png: mean |Δluma| 0.06, 0.10 % of pixels off by > 24   ok",
+          "touch-screen/overview.png: mean |Δluma| 1.22, 0.70 % of pixels off by > 24   ok",
+          "touch-screen/x-y-1977.png: mean |Δluma| 0.90, 0.55 % of pixels off by > 24   ok"
         ]
       }
     },
@@ -101,24 +101,18 @@
     "reasons": [
       "probe skipped: a Scienced-only spec: the stage does not draw it, and Scienced's runtime has no frame probe here",
       "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/lib/engine/targets/scienced.mjs, packages/visuals/touch-screen/CHANGELOG.md, packages/visuals/touch-screen/bake/hand.py, packages/visuals/touch-screen/facts.md, packages/visuals/touch-screen/lib/font5x7.mjs, packages/visuals/touch-screen/lib/hand.mesh, packages/visuals/touch-screen/scene.json, packages/visuals/touch-screen/scene.lock.json, packages/visuals/touch-screen/scene.yaml, packages/visuals/touch-screen/visual.json, packages/visuals/touch-screen/world.mjs): this run judged them, not dce13047e465"
+      "the tree has changes not committed (packages/visuals/touch-screen/CHANGELOG.md, packages/visuals/touch-screen/scene.json, packages/visuals/touch-screen/scene.lock.json, packages/visuals/touch-screen/scene.yaml, packages/visuals/touch-screen/visual.json): this run judged them, not b061dfb82a9a"
     ]
   },
   "git": {
-    "head": "dce13047e465f2cd0ae0e1df55ad8c9ab408f3c8",
+    "head": "b061dfb82a9a07346920aefa8d2ee1bc52ea63d2",
     "base": null,
     "dirty": [
-      "packages/visuals/lib/engine/targets/scienced.mjs",
       "packages/visuals/touch-screen/CHANGELOG.md",
-      "packages/visuals/touch-screen/bake/hand.py",
-      "packages/visuals/touch-screen/facts.md",
-      "packages/visuals/touch-screen/lib/font5x7.mjs",
-      "packages/visuals/touch-screen/lib/hand.mesh",
       "packages/visuals/touch-screen/scene.json",
       "packages/visuals/touch-screen/scene.lock.json",
       "packages/visuals/touch-screen/scene.yaml",
-      "packages/visuals/touch-screen/visual.json",
-      "packages/visuals/touch-screen/world.mjs"
+      "packages/visuals/touch-screen/visual.json"
     ]
   },
   "render": true,

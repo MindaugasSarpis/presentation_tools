@@ -1,5 +1,11 @@
 # lhcb-mesh
 
+## 1.2.0 (30 Dec 2026)
+
+- Concise text in `input/explainer.json`: bodies cut to one short sentence or two (16 to 20 words a step, was 37 to 49), the owner's word of 30 Dec 2026; not published. Facts: side keeps length and height (width and weight out), scifi keeps fibre and layers (readout channels out). Titles, labels, the summary and the sources are 1.1.0's.
+- explainer.json is only copied by the bake, so the decimated mesh and the model are 1.1.0's bytes (rebuilt with Blender to check).
+- Scienced's version 5 stays 1.1.0's model and text; this version is not published.
+
 ## 1.1.0 (22 Dec 2026)
 
 - Dark mode (the owner, 22 Dec 2026): `build_mesh.py` adds a top-level node `stage_look` whose extras (`stageBackground: #050507`, `fog: false`) Scienced's viewer reads, so the detector is drawn on black on the light page and the dark one. A viewer without that reader draws the page's colour, as before. gltfpack keeps the node and its extras (`-kn -ke`).
