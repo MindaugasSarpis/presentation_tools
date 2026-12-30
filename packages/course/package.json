@@ -1,6 +1,6 @@
 {
   "name": "presentation-course",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "Tools for a set of lectures written as MyST notes with slides: the topic map, dependency and notation checks, equation numbers on the web, in the PDF and on slides, self-tests, the PDG lookup and the INSPIRE sync; for one topic its brief, its check, pictures of its pages, and the publication of the site",
   "repository": {

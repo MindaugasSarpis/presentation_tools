@@ -2,7 +2,7 @@
 
 This package has its own version and tag (`course-vX.Y.Z`).
 
-## Unreleased
+## 0.2.1
 
 - A lifetime is the mean life the PDG lists, not ħ/Γ from the width: `course pdg B0 lifetime` gave 1.5114e-12 s (ħ/Γ of the
   width 4.355e-13 GeV) where the PDG 2026 lists 1.5113 ± 0.0027 ps (S042T). ħ/Γ stays only for a particle the PDG lists with a
