@@ -395,3 +395,43 @@ test('the painter reuses its paths, writes an attribute only when it changes, an
   assert.equal(g.children[1].style.display, '');
   assert.deepEqual(g.children[1].attrs, { d: 'M2 2', fill: 'green' });
 });
+
+// ---- axis names over every view (review of 31 Dec 2026, S15) -------------------------------
+test('axis names at every view: set along the edge read from the left, clear of their own tick labels, never NaN', async () => {
+  const { geometry: G } = await import('../engine/axes.js');
+  const { LOOK } = await import('../engine/palette.js');
+  const named = bowl({ axes: [
+    { label: 'slope a (°C per decade)', lo: -1, hi: 1, len: 1, ticks: [-1, 0, 1] },
+    { label: 'intercept b (°C)', lo: -1, hi: 1, len: 1, ticks: [-1, 0, 1] },
+    { label: 'S (°C²)', lo: 0, hi: 1, len: 1, ticks: [0, 0.5, 1], decimals: 1 },
+  ] });
+  const scene = prepareScene(named.spec, named.data);
+  let views = 0;
+  for (let elev = 0; elev <= 75; elev += 15) {
+    for (let azim = -180; azim < 180; azim += 10) {
+      const f = drawFrame(scene, { azim, elev }, SIZE);
+      for (const a of f.axes) {
+        const at = `azim ${azim}, elev ${elev}, axis ${a.k}`;
+        assert.ok(Number.isFinite(a.name.x) && Number.isFinite(a.name.y), `${at}: the name has a place`);
+        if (a.name.rotate !== undefined) assert.ok(a.name.rotate >= -90 && a.name.rotate < 90, `${at}: rotate ${a.name.rotate} reads from the left`);
+        const q = G.nameQuad(a.name, G.textWidth(a.name.text, LOOK.name), G.NAME_H * LOOK.name);
+        const rects = a.ticks.map((t) => G.rectOf(t.lx, t.ly, a.anchor, G.textWidth(t.text, LOOK.tick), G.TICK_H * LOOK.tick));
+        const gap = Math.min(Infinity, ...rects.map((r) => G.quadGap(r, q)));
+        assert.ok(gap >= G.GAP - 0.5, `${at}: the name is ${gap.toFixed(1)} px from its tick labels`);
+      }
+      views++;
+    }
+  }
+  assert.equal(views, 6 * 36);
+});
+
+test('axis names: empty, missing or numeric labels give no NaN; no height name, no room kept for it above the box', () => {
+  for (const label of ['', undefined, 42]) {
+    const b = bowl();
+    b.spec.axes = b.spec.axes.map((a) => ({ ...a, label }));
+    const f = drawFrame(prepareScene(b.spec, b.data), {}, SIZE);
+    for (const a of f.axes) assert.ok(Number.isFinite(a.name.x) && Number.isFinite(a.name.y) && !Number.isNaN(a.name.rotate), `label ${label}: axis ${a.k}`);
+  }
+  const plotTop = (z) => { const b = bowl(); b.spec.axes[2] = { ...b.spec.axes[2], label: z }; return drawFrame(prepareScene(b.spec, b.data), {}, SIZE).plot.y; };
+  assert.equal(plotTop('z') - plotTop(''), 20, 'a height name keeps 20 px above the box; none keeps none');
+});

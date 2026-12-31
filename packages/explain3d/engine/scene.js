@@ -191,7 +191,8 @@ export function drawFrame(scene, view = {}, size, opts = {}) {
   const active = state.u < 0.5 ? state.a : state.b;
   const cam = makeCamera(azim, elev, scene.view.dist);
   const left = PAD.l + (opts.left || 0);
-  const plot = { x: left, y: PAD.t + NAME_T, w: Math.max(40, size.width - left - PAD.r - (scene.key ? KEY_W : 0)), h: Math.max(40, size.height - PAD.t - NAME_T - PAD.b) };
+  const nameT = scene.axes[2]?.label ? NAME_T : 0;   // the room for the height axis's name, only when it has one
+  const plot = { x: left, y: PAD.t + nameT, w: Math.max(40, size.width - left - PAD.r - (scene.key ? KEY_W : 0)), h: Math.max(40, size.height - PAD.t - nameT - PAD.b) };
   // the scale: the box over a whole turn at this tilt; seen from above, the box as it lies
   const bk = elev.toFixed(1);
   if (!scene.bounds.has(bk)) { if (scene.bounds.size > 400) scene.bounds.clear(); scene.bounds.set(bk, turnBounds(scene.lens, elev, scene.view.dist)); }

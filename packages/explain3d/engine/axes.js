@@ -74,6 +74,9 @@ function quadGap(P, Q) {
  * name upright beyond one end of the edge. A name that still lies on a label
  * of another axis moves further out.
  */
+/** The geometry boxFrame keeps names clear with, for the tests. */
+export const geometry = { quadGap, nameQuad, rectOf, textWidth, TICK_H, NAME_H, GAP };
+
 export function boxFrame(axes, cam, vp, size) {
   const lens = axes.map((a) => a.len);
   const corners = boxCorners(lens);
