@@ -102,7 +102,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
       - run: pnpm course:test    # the tools for lecture notes, on a small built site; no network
-      - run: pnpm course:smoke   # the self-test in a browser
+      - run: pnpm course:smoke   # the self-test in a browser; the example course built and opened (slides verbs, style theme, slidev-addon-course)
   style:
     runs-on: ubuntu-24.04
     steps:
