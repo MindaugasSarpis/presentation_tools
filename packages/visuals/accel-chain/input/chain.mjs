@@ -44,8 +44,8 @@ const stages = [
   { id: 'source', name: 'Ion source', short: 'Source', particle: 'H⁻ ion', energy: '45 keV', given: 'kinetic', MeV: 0.045, m: M.h, digits: 3, size: '' },
   { id: 'linac4', name: 'Linac4', short: 'Linac4', particle: 'H⁻ ion', energy: '160 MeV', given: 'kinetic', MeV: 160, m: M.h, digits: 0, size: '86 m long' },
   { id: 'psb', name: 'Proton Synchrotron Booster', short: 'PSB', particle: 'proton', energy: '2 GeV', given: 'kinetic', MeV: 2000, m: M.p, digits: 1, size: '157 m around' },
-  { id: 'ps', name: 'Proton Synchrotron', short: 'PS', particle: 'proton', energy: '26 GeV', given: 'momentum', MeV: 26000, m: M.p, digits: 3, size: '628 m around' },
-  { id: 'sps', name: 'Super Proton Synchrotron', short: 'SPS', particle: 'proton', energy: '450 GeV', given: 'momentum', MeV: 450000, m: M.p, digits: 5, size: 'nearly 7 km around' },
+  { id: 'ps', name: 'Proton Synchrotron', short: 'PS', particle: 'proton', energy: '26 GeV/c', given: 'momentum', MeV: 26000, m: M.p, digits: 3, size: '628 m around' },
+  { id: 'sps', name: 'Super Proton Synchrotron', short: 'SPS', particle: 'proton', energy: '450 GeV/c', given: 'momentum', MeV: 450000, m: M.p, digits: 5, size: 'nearly 7 km around' },
   { id: 'lhc', name: 'Large Hadron Collider', short: 'LHC', particle: 'proton', energy: '6.8 TeV', given: 'energy', MeV: 6800000, m: M.p, digits: 8, size: '26.7 km around' },
 ].map(({ m, digits, ...s }) => { const b = BETA[s.given](s.MeV, m); return { ...s, beta: b, speed: pct(b, digits) } })
 

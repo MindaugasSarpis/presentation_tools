@@ -27,7 +27,7 @@ defaultStep: 7
 inputs:
   chain:
     path: input/chain.json
-    sha256: b73bda70c834cf07669e57166e60045a994e946a5403f0a5296cc851033b7f54
+    sha256: 254318a67ada7be7994cf034e20aacd453909f39d966c268812dfca54b974530
     licence: CC0 (the unit's own layout; the energies are facts from CERN's public pages)
     provenance: "written by input/chain.mjs (31 Dec 2026): the machines' places (a schematic, not to scale; the transfer lines are the rings' tangents) and, for each machine, the energy its beam leaves it with (home.cern/science/accelerators, the pages in the file's `sources`) and the speed worked out from it (the file's `how`: the source's, Linac4's and the Booster's figures are kinetic energies, the PS's 26 GeV and the SPS's 450 GeV momenta, the LHC's 6.8 TeV the beam's energy; the proton's mass, the H- ion's for the source and Linac4)."
 

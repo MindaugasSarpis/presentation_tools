@@ -56,7 +56,7 @@ test('accel-chain: the numbers: each speed follows from its energy; the labels c
   assert.deepEqual(chain.stages.map((s) => s.speed), ['0.979%', '52%', '94.8%', '99.935%', '99.99978%', '99.99999905%'])
   // the speeds rise along the chain and stay under the speed of light
   for (let i = 1; i < chain.stages.length; i++) assert.ok(chain.stages[i].beta > chain.stages[i - 1].beta && chain.stages[i].beta < 1)
-  assert.deepEqual(chain.stages.map((s) => s.energy), ['45 keV', '160 MeV', '2 GeV', '26 GeV', '450 GeV', '6.8 TeV'])
+  assert.deepEqual(chain.stages.map((s) => s.energy), ['45 keV', '160 MeV', '2 GeV', '26 GeV/c', '450 GeV/c', '6.8 TeV'])
   const model = labelsOf(resolve(compileScene(UNIT).scene))
   assert.deepEqual(model.labels.map((l) => l.text), chain.stages.map((s) => `${s.short} ${s.energy} ${s.speed} of c`))
   assert.deepEqual(model.labels.map((l) => l.anchor), ['source', 'linac4', 'psb', 'ps', 'sps', 'lhc'])
