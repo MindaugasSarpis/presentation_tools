@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import * as c from '../index.js'
 import { Unreadable, readJson, readText as read, readYaml } from '../lib/read.mjs'
 import { loadConfig } from '../lib/config.mjs'
+import { HELP as SLIDES_HELP, run, verbOf } from '../slides/verbs.mjs'
 
 const HELP = `course map check <map.yaml> [--sources <file> ...]          the map: loops, unknown ids, missing fields, sources
 course map route <map.yaml> <name> | --topics "G1-3" [--assumes "N1-2"]   hours of a route, and what it misses
@@ -157,7 +158,9 @@ function command(argv) {
 
 const argv = process.argv.slice(2)
 try {
-  if (!argv.length || argv[0] === 'help' || argv.includes('--help')) process.stdout.write(HELP)
+  const verb = verbOf(argv)
+  if (verb) process.exitCode = run(verb, argv)
+  else if (!argv.length || argv[0] === 'help' || argv.includes('--help')) process.stdout.write(HELP + SLIDES_HELP)
   else await command(argv)()
 } catch (e) {
   console.error(e.message + (e instanceof Usage ? '\ncourse help lists the commands' : ''))

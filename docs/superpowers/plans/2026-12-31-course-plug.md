@@ -156,6 +156,11 @@ stripped. A difference is fixed in the package, not in the course.
   `addons:` the package addons, `look: course-2027`); `theme/`, `global-top.vue`, `setup/`, `vite.config.mts`,
   generic components and `components/demo/` deleted; the lecture demos' imports of the kit rewritten in one mechanical
   commit (`./demo/x.js` → `slidev-addon-course/demo/x`). Screenshot comparison: zero changed slides.
+- b2 checklist (Home, 31 Dec): `scripts/fidelity-allow.json` moves whole to `config/fidelity-allow.json` (`slides.config`),
+  with the L1 seminar's five deck-01 photographs (`figures/s01/zoom_first.jpg`, `hero_next.jpg`, `hero_stumpe.jpg`,
+  `hero_hadron.jpg`, `hero_pet.jpg`); `addresses-2026.json`, `archive-2026.sha256` and the new `ff2026.sha256` beside it.
+  `seminar01/styles/index.css` (about 20 lines undoing the stage kit's global rules on other slides) stays until the
+  harvest session's per-slide way out is released, then goes.
 - b3. `patches/` deleted; `pnpm-workspace.yaml` keeps `allowBuilds` only.
 - b4. `scripts/` replaced by `course` verbs; `package.json` scripts keep their names and call the CLI (`"qa": "course
   slides qa"`), so `pnpm qa`, `pnpm review 7`, `pnpm timing:check` keep working. Figures: `style.py` and `build.py`

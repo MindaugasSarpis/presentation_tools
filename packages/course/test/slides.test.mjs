@@ -1,0 +1,66 @@
+// `course slides …` on a small course (test/fixtures/slides-course): the paths and settings of course.yml reach the
+// generated entries, and the edition filter keeps an old deck out of the gates.
+import test from 'node:test'; import assert from 'node:assert/strict'
+import { cpSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'; import { fix } from './util.mjs'
+
+const BIN = join(import.meta.dirname, '..', 'bin', 'course.mjs')
+const copy = () => { const d = mkdtempSync(join(tmpdir(), 'slides-')); cpSync(fix('slides-course'), d, { recursive: true }); return d }
+const course = (cwd, ...args) => spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
+
+test('slides entries: theme, addons, look, title template, a deck\'s head and addons, from course.yml and decks.json', () => {
+  const d = copy(), r = course(d, 'slides', 'entries')
+  assert.equal(r.status, 0, r.stderr)
+  const e1 = readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
+  assert.match(e1, /^---\ntheme: \.\/node_modules\/presentation-style\/slidev\nrouterMode: hash\ncolorSchema: dark\naddons:\n  - slidev-addon-course\n  - slidev-addon-python-runner\n  - slidev-addon-stage\ntitleTemplate: "%s · A Course"\nfavicon: "\/favicon.svg"\ntitle: "The First"\nduration: \d+min\ncourseTerm: "Autumn 2027"\ncourseWeek: 1\nlook: course-2027\ncourse: "A Course"\ncourseLectures: 2\nstage: seminar01\nsrc: \.\/slides\/01_First\.md\n---/)
+  const e2 = readFileSync(join(d, 'content', 'deck.02-second.md'), 'utf8')
+  assert.match(e2, /src: \.\/slides\/02b_More\.md/); assert.doesNotMatch(e2, /stage:/)
+  assert.match(r.stderr + r.stdout, /aim "wishful-thinking" is not one of reproducibility, automation/)
+  const menu = JSON.parse(readFileSync(join(d, 'content', 'public', 'lectures.json'), 'utf8'))
+  assert.deepEqual(menu.decks.map((x) => [x.slug, x.seminar]), [['01-first', 1], ['02-second', null], ['old-one', null]])
+})
+
+test('slides entries: an addons block in a head file replaces the addons', () => {
+  const d = copy(); writeFileSync(join(d, 'content', 'slides', '01_First.head.yaml'), '# own addons\naddons:\n  - slidev-addon-seminar01\nstage: x\n')
+  assert.equal(course(d, 'slides', 'entries').status, 0)
+  const e1 = readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
+  assert.equal(e1.match(/^addons:/gm).length, 1); assert.match(e1, /addons:\n  - slidev-addon-seminar01\nstage: x\nsrc:/)
+})
+
+test('slides entries: aims as a map give the cover their words', () => {
+  const d = copy(), f = join(d, 'content', 'decks.json'), m = JSON.parse(readFileSync(f, 'utf8'))
+  m.aims = { reproducibility: 'reproducibility', automation: 'automation of the work' }; m.presenter = 'A. Lecturer'; writeFileSync(f, JSON.stringify(m))
+  const r = course(d, 'slides', 'entries'); assert.equal(r.status, 0, r.stderr)
+  const e1 = readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
+  assert.match(e1, /speaker: "A\. Lecturer"\ncourseLectures: 2\naimNames: \{"reproducibility":"reproducibility","automation":"automation of the work"\}/)
+  assert.match(r.stderr + r.stdout, /aim "wishful-thinking" is not one of reproducibility, automation/)
+})
+
+test('slides entries: a head file that is missing stops the run', () => {
+  const d = copy(); cpSync(fix('slides-course/content/decks.json'), join(d, 'content', 'decks.json'))
+  const m = JSON.parse(readFileSync(join(d, 'content', 'decks.json'), 'utf8')); m.decks[0].head = 'none.head.yaml'
+  require_write(join(d, 'content', 'decks.json'), JSON.stringify(m))
+  const r = course(d, 'slides', 'entries'); assert.notEqual(r.status, 0); assert.match(r.stderr, /names head none\.head\.yaml, which does not exist/)
+})
+
+test('slides.editions: an old deck is not timed', () => {
+  const d = copy(); course(d, 'slides', 'entries')
+  const r = course(d, 'timing'); assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /01_First/); assert.doesNotMatch(r.stdout, /old_One/)
+})
+
+test('without course.yml the defaults are the data analysis course\'s layout', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'bare-'))
+  const r = spawnSync(process.execPath, ['-e', "import('" + join(import.meta.dirname, '..', 'slides', 'root.mjs') + "').then((m) => console.log(JSON.stringify([m.CONTENT, m.THEME, m.ADDONS, m.LOOK, m.EDITIONS, m.SITE.frozen])))"], { cwd: d, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
+  const [content, theme, addons, look, editions, frozen] = JSON.parse(r.stdout)
+  assert.equal(content, join(d, 'lectures', 'content')); assert.equal(theme, './theme'); assert.deepEqual(addons, ['slidev-addon-python-runner', 'slidev-addon-explain3d'])
+  assert.equal(look, null); assert.equal(editions, null); assert.deepEqual(frozen, [])
+})
+
+test('course help lists the slide verbs; a verb runs from the course root found above the folder', () => {
+  const r = course(fix('slides-course'), 'help'); assert.match(r.stdout, /course slides qa/); assert.match(r.stdout, /course site build/)
+  const d = copy(), sub = join(d, 'content', 'slides'), r2 = course(sub, 'slides', 'entries')
+  assert.equal(r2.status, 0, r2.stderr); assert.ok(existsSync(join(d, 'content', 'deck.01-first.md')))
+})
+
+import { writeFileSync as require_write } from 'node:fs'
