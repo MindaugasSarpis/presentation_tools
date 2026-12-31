@@ -6,9 +6,11 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
-## Unreleased
+## 1.0.0-rc.12 — 2026-12-31
 
-Proposed as v1.0.0-rc.12 with visuals-v0.14.0 (the visuals package's own notes: `packages/visuals/CHANGELOG.md`). What the talks built for themselves and a lecture now needs from the packages: the CERN course's Lecture 1 is rebuilt as a public seminar on the toolkit, and the course repo keeps content and thin configuration only. Harvested from the talks (MasterTalk, Smart Tech from CERN, LPPM and the shared `lhc-opening`); the talks are untouched and keep their pins.
+slidev-videos 1.0.0-rc.12 · slidev-addon-stage 1.0.0-rc.12 · slidev-addon-videos 1.0.0-rc.12 · slidev-addon-explain3d 1.0.0-rc.12
+
+v1.0.0-rc.12 with visuals-v0.14.0 (the visuals package's own notes: `packages/visuals/CHANGELOG.md`). What the talks built for themselves and a lecture now needs from the packages: the CERN course's Lecture 1 is rebuilt as a public seminar on the toolkit, and the course repo keeps content and thin configuration only. Harvested from the talks (MasterTalk, Smart Tech from CERN, LPPM and the shared `lhc-opening`); the talks are untouched and keep their pins.
 
 - **`<StageVideoPlayer>`** (videos addon): the player under a second name, for a deck whose own `VideoPlayer.vue` shadows the addon's. Every prop, attribute, slot and exposed method passes through to `<VideoPlayer>`. The CLI's scans (`pipeline.py`, `pptx.py`) and the visuals catalogue read both tags.
 - **`<StagePose>`** (stage; MasterTalk's `ClickPose`): a camera move on a click, `<StagePose :at="1" pose="hlt2" :flight="3.5" />`: from click `at` on the camera flies to `pose` (a named pose, a station, a record or `[x, y, z]`, with `dist`, `yaw`, `pitch` if given). `Stage.vue`'s pose step asks the click poses first (`stage/click-pose.js`), in place of the talk's 40 ms timer; it applies again only when the pose that holds changes, so a flight under way is not restarted. It adds no clicks (the slide needs `clicks:` or a `v-click`). A click is a move within the slide (`setPose(…, { withinSlide })`): it does not re-arm the slide's dip or restart its ramps, and a click back brings the slide's settled pose; a dip slide whose `<StagePose>` already holds on arrival keeps its dip, the same in both windows; `:at="0"` applies on arrival also on a slide without `space`. A deck without a `<StagePose>` is as before (tested).
