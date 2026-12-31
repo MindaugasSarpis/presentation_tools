@@ -45,7 +45,7 @@ theme (parity fixture `ff2027-2c8f433`); the course's theme has moved on since.
 | `theme/layouts/{cover,quote,section}.vue` | differ from the package | style `slidev/layouts/` (the 2027 cover reads `courseTerm`, `courseWeek`, `aims`; section draws the axis) |
 | `theme/layouts/{center-bkg,fact,intro,statement}.vue`, `layoutHelper.ts` | IN TOOLS (same) | delete |
 | `theme/styles/{layouts,custom-slides,code,monaco,mermaid-styles,animations}.css` | IN TOOLS, check for drift | style |
-| `theme/styles/tokens.css` | IN TOOLS (generated from `tokens.json`; only comments differ) | delete |
+| `theme/styles/tokens.css` | IN TOOLS (generated from `tokens.json`; the package's has 13 more custom properties, which the course's landing.css gains) | delete |
 | `theme/styles/fonts.css`, `fonts/` (21 files), `fonts-2027-faces.css`, `fonts-2027-signs.css` | partly in tools (`signs/`) | style `slidev/styles/fonts/` |
 | `theme/styles/course-2027.css` (550 lines) | TOOL | style `slidev/looks/course-2027.css`: a **look**, chosen by `look: course-2027` in the headmatter (today a `courseWeek` sniff in global-top.vue). S2's new look becomes the next file beside it |
 | `theme/fit.ts` (1070 lines: the per-slide text fit), `theme/axis.ts` (the lecture axis) | TOOL | style `slidev/` runtime, started by the theme's own `global-top.vue` |
@@ -114,7 +114,7 @@ is content.
    verbs; `course.yml` `slides:` block; ports keep their tests (`check-style.test.mjs`) and get golden tests.
 5. **CI**: a reusable `course-site.yml`; `test:all` gains the new package's tests and a smoke build of a two-deck
    example course (`packages/course/example-course/`).
-6. Slidev: tools' devDependency moves from ^52.1 to ^53 (the course runs 53.0.0).
+6. Slidev: the root's devDependency stays ^52.1 (the talks); `slidev-addon-course` and the example course have 53.0.0 of their own (the course runs 53.0.0).
 
 Sequencing with the harvest session (release 1 = rc.12 + visuals-v0.14.0; release 2 = photo kit and big-number CSS in
 style, publicUrl/useAudienceView, SoundBed, cover-collision loop, histogram + fit): this plan does not touch stage or
@@ -161,6 +161,21 @@ stripped. A difference is fixed in the package, not in the course.
   `hero_hadron.jpg`, `hero_pet.jpg`); `addresses-2026.json`, `archive-2026.sha256` and the new `ff2026.sha256` beside it.
   `seminar01/styles/index.css` (about 20 lines undoing the stage kit's global rules on other slides) stays until the
   harvest session's per-slide way out is released, then goes.
+- b2 checklist from the review of 31 Dec (fixed or added in feat/course-plug-2):
+  - `slides.headmatter: { courseData: data2027 }` in course.yml in place of head lines in each deck.
+  - The L1 head file's `addons:` block now adds to the course's addons (M3); it no longer needs to list
+    `slidev-addon-course`.
+  - decks.json keeps `aims` (without it the 2027 covers show the slug and the aims warning goes silent) and keeps
+    `showPrevious: false`; course.yml's ff2026 frozen part gets `hideWithPrevious: true`. The ff2026 asset stays built
+    without the noindex line: the site build adds it.
+  - `lectures/workbook/docs/stylesheets/course.css` and `docs/javascripts/steps.js` are written by every build: untrack
+    and gitignore them (S17).
+  - `landing/src/style.css` imports `theme/styles/tokens.css` and `fonts-2027-*.css`, and `scripts/build-ff2026.py:493`
+    reads tokens.css: repoint them to `presentation-style/slidev/styles/tokens.css` and
+    `looks/course-2027/fonts-2027-*.css` before `theme/` goes (S19).
+  - The check-slides fonts fix (a fresh page waits up to 30 s) is in the package; the course's own copy has Home's
+    two-line patch until b4.
+  - package.json lists `slidev-addon-python-runner` (a deck names it in `slides.addons`).
 - b3. `patches/` deleted; `pnpm-workspace.yaml` keeps `allowBuilds` only.
 - b4. `scripts/` replaced by `course` verbs; `package.json` scripts keep their names and call the CLI (`"qa": "course
   slides qa"`), so `pnpm qa`, `pnpm review 7`, `pnpm timing:check` keep working. Figures: `style.py` and `build.py`
@@ -194,10 +209,12 @@ through Home so the sessions rebase.
 - a1 explain3d: the axis-name patch in the engine; four goldens regenerated; 52 of 52 tests.
 - a2 style 0.2.0: the theme at blocks-2027 1114e767 (with the L14 rule
   `.course-2027 .slidev-vclick-target { transition-property: … }` and a test: 72 refits at rest without it, 0 with it);
-  looks in `slidev/looks/` (`look:` headmatter, the course look is `course-2027`, a second look sits beside it);
+  looks in `slidev/looks/` (`look:` headmatter, the course look is `course-2027`; a second look would sit beside it, none yet);
   fit and axis started by the theme's global-top for a look; MkDocs CSS from tokens; `presentation-style figures build`
   (647 SVGs of five families byte-identical). 1180 slides of 14 decks compared: the only differences are on slides that
-  differ between two runs of the same build (06, 09, 11, 14).
+  differ between two runs of the same build (06, 09, 11, 14). (Review M1, M6: the comparison ran through workspace
+  links, where neither the lost scoped CSS of cover/quote/section nor the doubled figure-look CSS shows; both fixed in
+  feat/course-plug-2, and the packed build is compared again before the tag.)
 - a3 `slidev-addon-course` (`packages/course-slides`): the components, the demo kit, the menu, setup, the Vite config;
   the course's two pnpm patches as build-time text replacements that fail on any other version. Three decks
   (247 slides) built with the course's own files and with the addon: 0 slides changed at threshold 0 beyond run-to-run
@@ -228,7 +245,8 @@ Open after phase a:
 - Loading `packages/style/slidev/vite.config.ts` prints Vite's warning on loading ES modules from CommonJS.
 
 Course steps for b2 that come from a3: `look: course-2027` and `courseData: data2027` in the 2027 entries (course.yml
-`slides.look`; the head lines), `slidev-addon-course` in place of `slidev-addon-python-runner` in `slides.addons`, the two
+`slides.look`; the head lines), `slidev-addon-course` beside `slidev-addon-python-runner` in `slides.addons` (the addon no longer brings the runner as a
+nested addon: review S16), the two
 patch lines out of `pnpm-workspace.yaml`. From a4: `decks.json` gains `redirects`, the 26 entries of
 `scripts/gen-landing.mjs` `REDIRECTS` (`["slug"]` becomes `"slug"`, `["slug", true]` stays); the course's 404 page was
 compared with them there: the same bytes.
