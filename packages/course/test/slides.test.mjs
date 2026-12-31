@@ -12,7 +12,7 @@ test('slides entries: theme, addons, look, title template, a deck\'s head and ad
   const d = copy(), r = course(d, 'slides', 'entries')
   assert.equal(r.status, 0, r.stderr)
   const e1 = readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
-  assert.match(e1, /^---\ntheme: \.\/node_modules\/presentation-style\/slidev\nrouterMode: hash\ncolorSchema: dark\naddons:\n  - slidev-addon-course\n  - slidev-addon-python-runner\n  - slidev-addon-stage\ntitleTemplate: "%s · A Course"\nfavicon: "\/favicon.svg"\ntitle: "The First"\nduration: \d+min\ncourseTerm: "Autumn 2027"\ncourseWeek: 1\nlook: course-2027\nstage: seminar01\nsrc: \.\/slides\/01_First\.md\n---/)
+  assert.match(e1, /^---\ntheme: \.\/node_modules\/presentation-style\/slidev\nrouterMode: hash\ncolorSchema: dark\naddons:\n  - slidev-addon-course\n  - slidev-addon-python-runner\n  - slidev-addon-stage\ntitleTemplate: "%s · A Course"\nfavicon: "\/favicon.svg"\ntitle: "The First"\nduration: \d+min\ncourseTerm: "Autumn 2027"\ncourseWeek: 1\nlook: course-2027\ncourse: "A Course"\ncourseLectures: 2\nstage: seminar01\nsrc: \.\/slides\/01_First\.md\n---/)
   const e2 = readFileSync(join(d, 'content', 'deck.02-second.md'), 'utf8')
   assert.match(e2, /src: \.\/slides\/02b_More\.md/); assert.doesNotMatch(e2, /stage:/)
   assert.match(r.stderr + r.stdout, /aim "wishful-thinking" is not one of reproducibility, automation/)
@@ -25,6 +25,15 @@ test('slides entries: an addons block in a head file replaces the addons', () =>
   assert.equal(course(d, 'slides', 'entries').status, 0)
   const e1 = readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
   assert.equal(e1.match(/^addons:/gm).length, 1); assert.match(e1, /addons:\n  - slidev-addon-seminar01\nstage: x\nsrc:/)
+})
+
+test('slides entries: aims as a map give the cover their words', () => {
+  const d = copy(), f = join(d, 'content', 'decks.json'), m = JSON.parse(readFileSync(f, 'utf8'))
+  m.aims = { reproducibility: 'reproducibility', automation: 'automation of the work' }; m.presenter = 'A. Lecturer'; writeFileSync(f, JSON.stringify(m))
+  const r = course(d, 'slides', 'entries'); assert.equal(r.status, 0, r.stderr)
+  const e1 = readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
+  assert.match(e1, /speaker: "A\. Lecturer"\ncourseLectures: 2\naimNames: \{"reproducibility":"reproducibility","automation":"automation of the work"\}/)
+  assert.match(r.stderr + r.stdout, /aim "wishful-thinking" is not one of reproducibility, automation/)
 })
 
 test('slides entries: a head file that is missing stops the run', () => {
