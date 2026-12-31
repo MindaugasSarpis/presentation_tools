@@ -44,7 +44,7 @@ This package has its own version and tag (`course-vX.Y.Z`).
 - `serve-local` serves byte ranges (the videos seek); `changed-decks` and `review --since` follow course.yml's folders;
   `contact-sheets` runs from the course's root; the 404 page has no report-folder line without `reportDir`.
 - The smoke builds the example course from the packed package (`pnpm pack`), with its workbook (MkDocs; required on CI),
-  and checks the cover's scoped CSS, the block names and the plain landing.
+  and checks that the layouts' scoped CSS is in the build, the block names and the plain landing.
 - The slide gate (`course slides overflow`, check-slides) waits up to 30 s for the fonts on the first slide of a page, 4 s
   on the later ones (`slides/fonts-wait.mjs`, with a test): a fresh page of a stage deck keeps its fonts loading for
   13–18 s, so with 4 s the first slide of each shard (23, 45, 67, 89, 111 of deck 01) was measured in one face and

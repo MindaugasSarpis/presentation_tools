@@ -7,7 +7,7 @@
 // The workbook needs MkDocs with mkdocs-material ($MKDOCS or mkdocs on PATH): required on CI, else left out.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize } from 'node:path'
@@ -38,6 +38,12 @@ for (const slug of ['01-numbers', '02-files']) {
   assert.match(entry, /^ {2}- slidev-addon-course$/m)
 }
 cli('slides', 'build', '--edition', '2027', '--out', out, '--base', BASE)
+// the layouts' scoped CSS is in the build (review M1: through a node_modules link it was dropped). On the 2027 look the
+// unscoped rules override it on the page, so the CSS text is what shows it: cover, quote and section of the base look.
+{
+  const css = readdirSync(join(out, '02-files'), { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(out, '02-files', f), 'utf8')).join('\n')  // deck 02 has all three layouts
+  for (const cls of ['cover-root', 'quote-hero', 'section-hero']) assert.match(css, new RegExp(`\\.${cls}\\[data-v-[0-9a-f]+\\]`), `the scoped CSS of .${cls} is in the build`)
+}
 // the package's plain list page (no landing/ app here) passes the landing check: its sound passes are skipped (review S4)
 cli('landing', 'build', '--out', join(out, '.landing-check'))
 cli('landing', 'check', join(out, '.landing-check'))
@@ -73,8 +79,6 @@ try {
   await page.locator('.slidev-layout.cover').first().waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('course-2027')), 'the 2027 look is on')
   assert.match(await page.locator('.slidev-layout.cover').first().innerText(), /Numbers in a Computer/)
-  // the cover's scoped CSS made it into the build (`.cover-root { display: flex; padding: 2.4rem 4rem }`)
-  assert.deepEqual(await page.locator('.cover-root').first().evaluate((e) => { const c = getComputedStyle(e), rem = parseFloat(getComputedStyle(document.documentElement).fontSize); return [c.display, parseFloat(c.paddingLeft) / rem] }), ['flex', 4])
   await page.goto(`${at}${BASE}/01-numbers/#/2`)
   await page.locator('.slidev-page-2 .fs-now').first().waitFor({ state: 'attached' })  // FormulaSteps: the first step shown
   assert.match(await page.locator('.slidev-page-2').innerText(), /0\.1\s*\+\s*0\.2/)
