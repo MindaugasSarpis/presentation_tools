@@ -1,0 +1,11 @@
+{
+  "course": "A Course",
+  "term": "Autumn 2027",
+  "aims": ["reproducibility", "automation"],
+  "blocks": [{ "id": "A", "title": "First" }],
+  "decks": [
+    { "slug": "01-first", "title": "The First", "block": "A", "srcs": ["01_First.md"], "edition": 2027, "head": "heads/01.yml", "addons": ["slidev-addon-stage"] },
+    { "slug": "02-second", "title": "The Second", "block": "A", "srcs": ["02_Second.md", "02b_More.md"], "edition": 2027, "seminar": null },
+    { "slug": "old-one", "title": "An Old One", "block": "A", "srcs": ["old_One.md"] }
+  ]
+}

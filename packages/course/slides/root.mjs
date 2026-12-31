@@ -67,3 +67,40 @@ export function builtManifest(text) {
   const m = JSON.parse(text)
   return EDITIONS ? { ...m, decks: m.decks.filter(isBuilt) } : m
 }
+
+// The deployed site (course.yml `site:`): the edition built from the tree under /<edition>/, and the frozen parts,
+// each a release asset of the course's repository, checked by its SHA-256 and copied in as it is:
+//
+//   site:
+//     repo: owner/name                    # where the releases are
+//     base: /name                         # the folder GitHub Pages serves the site under
+//     edition: '2027'                     # built here, under /2027/
+//     maxGB: 0.9                          # the site unpacked may not be larger
+//     frozen:
+//       - edition: '2026'                 # the earlier edition, at the site's root (at: '')
+//         release: edition-2026
+//         asset: edition-2026.tar.gz
+//         sha256: config/archive-2026.sha256
+//         addresses: config/addresses-2026.json   # every address of it, with title and anchors
+//       - name: ff2026                    # a frozen folder of its own
+//         at: ff2026
+//         release: ff2026
+//         asset: ff2026.tar.gz
+//         sha256: config/ff2026.sha256
+//     switch:                             # decks.json `front` names a newer edition than the root part's
+//       landingLine: '<p class="sub">… {base} … {front} …</p>'   # put under the first line of the old front pages
+//       workbookLine: '<div class="admonition info">…</div>'     # put on top of each old workbook page
+const T = data.site ?? {}
+const part = (p) => ({ ...p, name: p.name ?? p.release ?? p.edition, at: p.at ?? '', sha256: at(p.sha256), addresses: p.addresses ? at(p.addresses) : null })
+export const SITE = {
+  repo: T.repo ?? null,
+  base: T.base ?? null,
+  edition: String(T.edition ?? '2027'),
+  maxGB: T.maxGB ?? 0.9,
+  frozen: (T.frozen ?? []).map(part),
+  switch: T.switch ?? {},
+}
+/** The frozen part at the site's root: the earlier edition. */
+export const ROOT_PART = SITE.frozen.find((p) => !p.at) ?? null
+/** The frozen parts in folders of their own (ff2026). */
+export const SUB_PARTS = SITE.frozen.filter((p) => p.at)

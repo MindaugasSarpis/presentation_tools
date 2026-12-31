@@ -22,9 +22,9 @@ import { existsSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONF } from './root.mjs';
+import { ROOT_PART, SUB_PARTS, CONFIG } from './root.mjs';
 
-const LIST = join(CONF, 'addresses-2026.json');
+const LIST = ROOT_PART?.addresses;
 const argv = process.argv.slice(2);
 const opt = (n) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : null; };
 const UA = { 'user-agent': 'course-site-address-check' };
@@ -38,7 +38,8 @@ const titleOf = (html) => {
 const anchorsOf = (html) => [...new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))].sort();
 // href/src values (and srcset's first URL), raw
 const linksOf = (html) => [...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
-const kindOf = (p) => (p.startsWith('/workbook/') ? 'workbook' : p.startsWith('/ff2026/') ? 'ff2026' : 'site');
+// a frozen folder of its own (ff2026) keeps its kind: its pages were once built on every deploy, so no SHA-256 is kept
+const kindOf = (p) => (p.startsWith('/workbook/') ? 'workbook' : SUB_PARTS.find((s) => p.startsWith(`/${s.at}/`))?.at ?? 'site');
 
 async function collect(site) {
   site = site.replace(/\/$/, '');
@@ -56,7 +57,7 @@ async function collect(site) {
   const add = (p, follow) => { if (!seen.has(p)) { seen.set(p, null); queue.push([p, follow]); } };
 
   // the starting points
-  for (const p of ['/', '/all/', '/ataskaita/', '/404.html', '/workbook/', '/ff2026/']) add(p, true);
+  for (const p of ['/', '/all/', ...(CONFIG.slides?.reportDir ? [`/${CONFIG.slides.reportDir}/`] : []), '/404.html', '/workbook/', ...SUB_PARTS.map((s) => `/${s.at}/`)]) add(p, true);
   const sm = await (await fetch(`${site}/workbook/sitemap.xml`, { headers: UA })).text();
   add('/workbook/sitemap.xml', false);
   for (const m of sm.matchAll(/<loc>([^<]+)<\/loc>/g)) { const p = toPath(m[1], '/'); if (p) add(p, true); }
@@ -127,7 +128,7 @@ export async function checkAddresses({ dir, url, withSha = false, skip = [], mov
         if (lost.length) fails.push(`anchors   ${e.path}: lost #${lost.slice(0, 5).join(' #')}${lost.length > 5 ? ` (+${lost.length - 5})` : ''}`);
       }
     }
-    if (withSha && e.kind !== 'ff2026' && e.sha256 && sha(buf) !== e.sha256) fails.push(`bytes     ${e.path}`);
+    if (withSha && (e.kind === 'site' || e.kind === 'workbook') && e.sha256 && sha(buf) !== e.sha256) fails.push(`bytes     ${e.path}`);
   };
   for (let i = 0; i < list.length; i += 16) await Promise.all(list.slice(i, i + 16).map(one));
   return { fails: fails.sort(), count: list.length };
@@ -137,10 +138,10 @@ async function check({ dir, url, withSha }) {
   const { fails, count } = await checkAddresses({ dir, url, withSha });
   const list = { length: count };
   if (fails.length) {
-    console.error(`✗ ${fails.length} of ${list.length} 2026 addresses fail:\n  ${fails.join('\n  ')}`);
+    console.error(`✗ ${fails.length} of ${list.length} ${ROOT_PART.edition} addresses fail:\n  ${fails.join('\n  ')}`);
     process.exit(1);
   }
-  console.log(`✓ all ${list.length} 2026 addresses stand${dir ? ` in ${dir}` : ` at ${url}`} (title, anchors${withSha ? ', bytes' : ''})`);
+  console.log(`✓ all ${list.length} ${ROOT_PART.edition} addresses stand${dir ? ` in ${dir}` : ` at ${url}`} (title, anchors${withSha ? ', bytes' : ''})`);
 }
 
 if (import.meta.url !== `file://${process.argv[1]}`) { /* imported: checkAddresses() only */ }

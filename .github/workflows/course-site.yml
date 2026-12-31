@@ -1,0 +1,132 @@
+name: course site (reusable)
+
+# The gates and the deploy of a course of Slidev decks (packages/course, `course slides …`), called from the course's
+# own workflow at a tag of this repository:
+#
+#   jobs:
+#     site:
+#       uses: MindaugasSarpis/presentation_tools/.github/workflows/course-site.yml@<tag>
+#       permissions: { contents: read, actions: read, pages: write, id-token: write }
+#       with: { workflow-file: qa.yml }
+#
+# qa:     install, the workbook (MkDocs, strict), `course timing --check`, `course slides qa` on the decks a change
+#         touches (a pull request against its base, a push to the deploy branch against the newest green run of
+#         the course's workflow; a manual run: every deck).
+# build:  `course site build`: the frozen parts from their release assets, the edition built here, the checks. Not on
+#         pull requests.
+# deploy: GitHub Pages, from the deploy branch only. A red job deploys nothing; the site stays as it was.
+on:
+  workflow_call:
+    inputs:
+      workflow-file:
+        description: the course's workflow file that calls this one (its green runs give the QA base)
+        type: string
+        default: qa.yml
+      deploy-branch:
+        type: string
+        default: main
+      python-version:
+        type: string
+        default: '3.14'
+      workbook:
+        description: build the MkDocs workbook (mkdocs-material)
+        type: boolean
+        default: true
+      pip:
+        description: more Python packages the build needs, one pip argument string
+        type: string
+        default: ''
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # --changed-since needs the base commit's history
+      - uses: pnpm/action-setup@v6   # the version of package.json `packageManager`
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # the browser itself, not only its libraries: a warm pnpm store can skip playwright's postinstall
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Workbook builds strictly (MkDocs)
+        if: inputs.workbook
+        run: |
+          pip install 'mkdocs<2' mkdocs-material ${{ inputs.pip }}
+          pnpm exec course slides workbook-check
+      - name: Timing gate
+        run: pnpm exec course timing --check
+      - name: Pick the QA base
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            ref="${{ github.event.pull_request.base.sha }}"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            ref="$(gh run list --workflow '${{ inputs.workflow-file }}' --branch '${{ inputs.deploy-branch }}' --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)"
+          else
+            ref=""
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "QA base: ${ref:-<none: every deck>}"
+      - name: Gates on the changed decks
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+          QA_BASE: ${{ steps.base.outputs.ref }}
+        run: |
+          if [ -n "$QA_BASE" ]; then pnpm exec course slides qa --changed-since "$QA_BASE"; else pnpm exec course slides qa; fi
+
+  build:
+    needs: qa
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Install MkDocs
+        if: inputs.workbook
+        run: pip install 'mkdocs<2' mkdocs-material ${{ inputs.pip }}
+      - name: Build the site and check it
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm exec course site build --out dist --base "/${{ github.event.repository.name }}"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: github.ref == format('refs/heads/{0}', inputs.deploy-branch)
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

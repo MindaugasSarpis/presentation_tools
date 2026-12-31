@@ -33,6 +33,7 @@ import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLanding } from './build-landing.mjs';
+import { prepareWorkbook } from './workbook.mjs';
 import { genLanding } from './gen-landing.mjs';
 import { pruneDeck } from './prune-figures.mjs';
 import { ROOT, CONTENT, WORKBOOK, script, builtManifest } from './root.mjs';
@@ -117,6 +118,7 @@ for (const { deck, base, outDir } of jobs) {
 // Workbook (MkDocs) → <out>/workbook/. Built when `mkdocs` is on PATH (or
 // $MKDOCS points at one); CI installs it. Skipped in flat-base/QA mode.
 if (!FLAT) {
+  prepareWorkbook();
   const mk = process.env.MKDOCS || 'mkdocs';
   const wb = spawnSync(mk, ['build', '--strict', '-q', '-f', join(WORKBOOK, 'mkdocs.yml'), '-d', join(OUT, 'workbook')], { stdio: 'inherit' });
   if (wb.error) console.log('— workbook skipped (mkdocs not found; set $MKDOCS or install mkdocs + mkdocs-material)');

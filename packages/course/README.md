@@ -206,6 +206,63 @@ publish:
 `look` and `publish` need Playwright (`playwright-chromium` or `playwright-core` in the project) and `gh` for the
 deployment. Keep `.course/` out of git. Planned: `course feedback`, the reports of readers by topic.
 
+## A course of decks
+
+A course of Slidev decks, one deck per lecture, with a list page, a workbook (MkDocs Material) and gates; the course
+repository holds only content. The commands come from the data analysis course (`CERN_lessons_on_data_analysis`), whose
+layout is the default. They run from the course's root (the folder of its `course.yml`, found from the current folder
+upwards) and pass their options on to one script each; `course help` lists them.
+
+```yaml
+# course.yml
+slides:
+  content: lectures/content        # decks.json, slides/, components/, public/, glossary/; the generated entries go here
+  workbook: lectures/workbook      # mkdocs.yml and docs/ (seminar pages in docs/seminars)
+  landing: landing                 # the list page's own scene: vite.config.mjs, og.png (optional)
+  config: config                   # the gates' data: fidelity-allow.json
+  theme: ./node_modules/presentation-style/slidev
+  look: course-2027                # the theme's look, written as `look:` into each deck of the 2027 edition
+  addons: [slidev-addon-course, slidev-addon-python-runner, slidev-addon-explain3d, slidev-addon-videos]
+  titleTemplate: '%s · Best Research and Data Analysis Practices from CERN'
+  favicon: /favicon.svg
+  editions: ['2027']               # only these decks are built, gated and timed (an older edition is frozen)
+  reportDir: ataskaita             # a folder of old copies: a 404 there sends on to the deck
+site:
+  repo: owner/name                 # where the frozen parts are release assets
+  base: /name
+  edition: '2027'                  # built from the tree, under /2027/
+  maxGB: 0.9
+  frozen:                          # copied in as they are, each checked by its SHA-256
+    - { edition: '2026', release: edition-2026, asset: edition-2026.tar.gz, sha256: config/archive-2026.sha256, addresses: config/addresses-2026.json }
+    - { name: ff2026, at: ff2026, release: ff2026, asset: ff2026.tar.gz, sha256: config/ff2026.sha256 }
+  switch:                          # decks.json `front` newer than the frozen edition: lines put on its pages
+    landingLine: '<p class="sub">… <a href="{base}/">autumn {front}</a></p>'
+    workbookLine: '<div class="admonition info">…</div>'
+```
+
+`decks.json` (in `content`) is the manifest: `decks[]` of `{ slug, title, block, srcs[], edition, draft, allOnly, seminar,
+split, timing, style, week, term, head, addons }` in delivery order, and `blocks`, `term`, `aims`, `front`, `site`. A deck's
+`head` names a file beside `decks.json` with headmatter lines of its own (a stage scene's settings); `addons` adds Slidev
+addons to that deck. `aims` lists the course's aims: an aim on a cover outside them is a warning.
+
+| Command | What it does |
+|--|--|
+| `course slides entries` | writes `deck.<slug>.md` for each deck (all deck-level settings live there), `public/lectures.json` (the ☰ menu), the glossary slides and the workbook's A–Z page |
+| `course slides dev <n>` | dev-serves one deck: a number, a slug or a part of its title |
+| `course slides build [--flat-base] [--edition 2027] [--only a,b] [--all <dir>]` | the decks, the list page and the workbook into `dist/`; prunes each deck's figures to those it names |
+| `course slides qa [--only a,b] [--changed-since <ref>] [--shots]` | every gate: overflow of the rendered slides, figure fidelity, slide style, fonts, overview cost, list page |
+| `course slides review <n> [--since prev\|<dir>\|<ref>]` | one deck: build, overflow, screenshots, contact sheets, timing, what changed |
+| `course slides style`, `words <n> --max 25`, `fidelity`, `fonts`, `demos`, `runners`, `overflow`, `overview` | one gate alone |
+| `course slides workbook-check` | `mkdocs build --strict`, after copying in the step view (`mkdocs/steps.js`) and the look (`presentation-style/mkdocs/course.css`) |
+| `course timing [--check]` | minutes per deck and seminar against the slot; `--check` fails a deck under its band |
+| `course glossary`, `course curriculum [--check]`, `course figures measure` | the glossary alone; the curriculum map; the size each figure is shown at |
+| `course landing build\|check\|banner\|gif` | the list page with the course's scene; its browser check; stills and a GIF of the scene |
+| `course site build [--out dist] [--base /name]` | the deploy build: the frozen parts from their release assets, the edition built here under `/<edition>/`, the front-page switch, then `site check` |
+| `course site check <dist>\|<url>` | every address of the frozen edition with its title and anchors, every frozen file's bytes, nothing new outside the edition and the frozen folders, each deck and workbook page of the edition, the size |
+| `course site archive [--part <name>] pack\|fetch\|verify` | makes, fetches or checks a frozen part |
+
+The `package.json` of the course keeps its own script names and calls these (`"qa": "course slides qa"`).
+
 ## Tests
 
 `pnpm course:test` (no network: saved answers of INSPIRE, a built site of three pages, an excerpt of the PDG table) and

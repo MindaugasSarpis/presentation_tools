@@ -31,17 +31,20 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expected2026, added2026, SWITCHED, FRONT } from './edition-switch.mjs';
-import { ROOT, CONF } from './root.mjs';
-
-const SUMFILE = join(CONF, 'archive-2026.sha256');
-const ASSET = 'edition-2026.tar.gz';
-const RELEASE = 'edition-2026';
-const REPO = 'MindaugasSarpis/CERN_lessons_on_data_analysis';
-export const VIDEO_BASE_2026 = `https://github.com/${REPO}/releases/download/videos`;
+import { expected2026, added2026, SWITCHED, FRONT, OLD } from './edition-switch.mjs';
+import { ROOT, SITE, ROOT_PART } from './root.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : d; };
+// the frozen part (course.yml site.frozen): --part <name>, else the one at the site's root
+const PART = opt('--part', '') ? SITE.frozen.find((p) => p.name === opt('--part') || p.edition === opt('--part')) : ROOT_PART;
+if (!PART) { console.error(`no frozen part ${opt('--part', '(at the root)')} in course.yml site.frozen`); process.exit(2); }
+const SUMFILE = PART.sha256;
+const ASSET = PART.asset;
+const RELEASE = PART.release;
+const REPO = SITE.repo;
+const LABEL = PART.edition ? `the ${PART.edition} archive` : `the archive of /${PART.at}/`;
+export const VIDEO_BASE_2026 = `https://github.com/${REPO}/releases/download/videos`;
 const run = (cmd, args, o = {}) => {
   const r = spawnSync(cmd, args, { stdio: 'inherit', ...o });
   if (r.status !== 0) { console.error(`✗ ${cmd} ${args.join(' ')}`); process.exit(1); }
@@ -90,13 +93,15 @@ async function fetchArchive(dest, file) {
     if (!existsSync(file)) run('gh', ['release', 'download', RELEASE, '-R', REPO, '-p', ASSET, '-D', dirname(file), '--clobber']);
   }
   const got = await fileSha(file);
-  if (got !== want) { console.error(`✗ ${file}: sha256 ${got}, scripts/archive-2026.sha256 says ${want}`); process.exit(1); }
+  if (got !== want) { console.error(`✗ ${file}: sha256 ${got}, ${relative(ROOT, SUMFILE)} says ${want}`); process.exit(1); }
   mkdirSync(dest, { recursive: true });
   run('tar', ['-xzf', file, '-C', dest]);
-  console.log(`✓ the 2026 archive (sha256 ${want.slice(0, 12)}…) unpacked into ${dest}`);
+  console.log(`✓ ${LABEL} (sha256 ${want.slice(0, 12)}…) unpacked into ${dest}`);
 }
 
 async function verify(site, archive, own) {
+  if (PART.at) site = join(site, PART.at);
+  const sw = !PART.at;  // the switch of the front page touches the root part only
   const fails = [];
   let n = 0, switched = 0;
   const inArchive = new Set();
@@ -106,7 +111,7 @@ async function verify(site, archive, own) {
     n++;
     const g = join(site, rel);
     if (!existsSync(g)) { fails.push(`missing  /${rel}`); continue; }
-    if (rel.endsWith('.html')) {
+    if (sw && rel.endsWith('.html')) {
       // an HTML page: the bytes of the archive, or what the switch of the front page makes of them
       const orig = await readFile(f);
       const want = expected2026(rel, orig, site);
@@ -118,28 +123,28 @@ async function verify(site, archive, own) {
     if (a.size !== b.size || await fileSha(f) !== await fileSha(g)) fails.push(`changed  /${rel}`);
   }
   // the files the switch adds (the 2026 front page at /2026/), byte for byte
-  const added = added2026(archive);
+  const added = sw ? added2026(archive) : {};
   for (const [rel, want] of Object.entries(added)) {
     const g = join(site, rel);
     if (!existsSync(g)) fails.push(`missing  /${rel}`);
-    else if (!want.equals(await readFile(g))) fails.push(`changed  /${rel} (not the 2026 front page as the switch makes it)`);
+    else if (!want.equals(await readFile(g))) fails.push(`changed  /${rel} (not the old front page as the switch makes it)`);
   }
   let extra = 0;
   for await (const f of walk(site)) {
     const rel = relative(site, f);
     if (inArchive.has(rel) || rel in added) continue;
     extra++;
-    if (!own.includes(rel.split('/')[0])) fails.push(`outside  /${rel} (not in the archive, not under ${own.map((o) => `/${o}/`).join(' or ')})`);
+    if (PART.at || !own.includes(rel.split('/')[0])) fails.push(`outside  /${rel} (not in the archive, not under ${own.map((o) => `/${o}/`).join(' or ')})`);
   }
   if (fails.length) {
-    console.error(`✗ ${fails.length} differences from the 2026 archive:\n  ${fails.slice(0, 200).join('\n  ')}${fails.length > 200 ? `\n  … ${fails.length - 200} more` : ''}`);
+    console.error(`✗ ${fails.length} differences from ${LABEL}:\n  ${fails.slice(0, 200).join('\n  ')}${fails.length > 200 ? `\n  … ${fails.length - 200} more` : ''}`);
     process.exit(1);
   }
-  console.log(`✓ all ${n} files of the 2026 archive stand in ${site}: ${n - switched} unchanged${SWITCHED ? `, ${switched} as the switch of the front page to ${FRONT} makes them (/, /all/, the workbook's line), and /2026/ the 2026 front page` : ''}; the ${extra} other files are under ${own.map((o) => `/${o}/`).join(', ')}`);
+  console.log(`✓ all ${n} files of ${LABEL} stand in ${site}: ${n - switched} unchanged${sw && SWITCHED ? `, ${switched} as the switch of the front page to ${FRONT} makes them (/, /all/, the workbook's line), and /${OLD}/ the ${OLD} front page` : ''}; the ${extra} other files are under ${own.map((o) => `/${o}/`).join(', ')}`);
 }
 
 const [cmd, a, b] = argv.filter((x, i) => !x.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--')));
 if (cmd === 'pack' && a) await pack(resolve(a), resolve(opt('--out', ASSET)), opt('--video-base', ''));
 else if (cmd === 'fetch' && a) await fetchArchive(resolve(a), opt('--file', '') && resolve(opt('--file')));
-else if (cmd === 'verify' && a && b) await verify(resolve(a), resolve(b), opt('--own', '2027,ff2026').split(','));
-else { console.error('usage: pack <site> [--out f] [--video-base url] | fetch <dest> [--file f] | verify <site> <archive> [--own a,b]'); process.exit(2); }
+else if (cmd === 'verify' && a && b) await verify(resolve(a), resolve(b), opt('--own', [SITE.edition, ...SITE.frozen.filter((p) => p.at).map((p) => p.at)].join(',')).split(','));
+else { console.error('usage: [--part name] pack <site> [--out f] [--video-base url] | fetch <dest> [--file f] | verify <site> <archive> [--own a,b]'); process.exit(2); }

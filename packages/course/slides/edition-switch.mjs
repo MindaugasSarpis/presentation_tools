@@ -17,22 +17,27 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MANIFEST } from './root.mjs';
+import { MANIFEST, ROOT_PART, SITE as SITE_CFG } from './root.mjs';
 
 const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
 export const SITE = manifest.site.url.replace(/\/$/, '');
 export const BASE = new URL(SITE + '/').pathname.replace(/\/$/, ''); // /CERN_lessons_on_data_analysis
 /** The edition on the front page: 2026 until the switch. */
-export const FRONT = String(manifest.front || 2026);
-export const SWITCHED = FRONT !== '2026';
-export const OLD = '2026';
+// The frozen edition at the site's root (course.yml site.frozen, the part without `at`); none: nothing to switch.
+export const OLD = ROOT_PART?.edition ? String(ROOT_PART.edition) : null;
+export const FRONT = String(manifest.front || OLD || SITE_CFG.edition);
+export const SWITCHED = !!OLD && FRONT !== OLD;
 
 const shown = SITE.replace(/^https?:\/\//, '');
 // the landing pages of 2026 (front page, all lectures): one more line under the hero's first line
 // (the link styled inline as the footer's links: the archive's landing.css has no rule for it)
-const LANDING_LINE = `<p class="sub">The autumn 2026 edition. The present course: <a href="${BASE}/" style="color:var(--accent);text-decoration:none;border-bottom:1px solid var(--hair)">autumn ${FRONT} &#8594;</a></p>`;
+// The two lines are the course's words: course.yml site.switch.landingLine and .workbookLine, with {base} the site's
+// folder, {front} the edition on the front page, {old} the frozen one, {shown} the site's address without https://.
+const fill = (t) => String(t ?? '').replace(/\{(base|front|old|shown)\}/g, (a, k) => ({ base: BASE, front: FRONT, old: OLD, shown }[k]));
+export const LANDING_LINE = fill(SITE_CFG.switch.landingLine);
 // the workbook pages of 2026: mkdocs-material's own admonition, on top of the page text
-const WORKBOOK_LINE = `<div class="admonition info"><p class="admonition-title">The autumn 2026 edition</p><p>The present course: <a href="${BASE}/">autumn ${FRONT}</a>, ${shown}</p></div>`;
+const WORKBOOK_LINE = fill(SITE_CFG.switch.workbookLine);
+if (SWITCHED && (!LANDING_LINE || !WORKBOOK_LINE)) throw new Error('edition-switch: decks.json `front` names a newer edition, but course.yml site.switch has no landingLine and workbookLine');
 const ARTICLE = '<article class="md-content__inner md-typeset">';
 
 const once = (s, marker, add, where) => {
@@ -50,7 +55,7 @@ const afterFirstSub = (html, where) => {
 export function page2026(archiveIndex) {
   const s = archiveIndex.toString('utf8')
     .replace('href="./assets/', 'href="../assets/').replace('src="./assets/', 'src="../assets/');
-  return Buffer.from(afterFirstSub(s, '/2026/'));
+  return Buffer.from(afterFirstSub(s, `/${OLD}/`));
 }
 
 /** The 2027 list as it stands at /: /2027/index.html with its assets read from /2027/assets/. */
