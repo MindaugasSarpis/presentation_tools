@@ -117,14 +117,28 @@ function headLines(deck) {
 }
 
 // The 2027 cover's term and week (see the header).
-// The course's aims (`aims` in decks.json): a cover's aim outside them is a warning.
-const AIMS = manifest.aims ?? [];
+// The course's aims (`aims` in decks.json, a list, or a map from the short name a cover writes to its words): a
+// cover's aim outside them is a warning.
+const AIM_WORDS = manifest.aims && !Array.isArray(manifest.aims) ? manifest.aims : null;
+const AIMS = AIM_WORDS ? Object.keys(AIM_WORDS) : manifest.aims ?? [];
+// With a look (course.yml slides.look), the theme's cover draws the course from the headmatter: its name, the
+// presenter, the number of lectures of the edition and the aims' words (presentation-style, layouts/cover.vue).
+const lectureCount = (edition) => manifest.decks.filter((d) => d.edition === edition).length;
+function lookConfig(deck) {
+  if (!LOOK) return [];
+  return [
+    ...(manifest.course ? [`course: ${JSON.stringify(manifest.course)}`] : []),
+    ...(manifest.presenter ? [`speaker: ${JSON.stringify(manifest.presenter)}`] : []),
+    `courseLectures: ${lectureCount(deck.edition)}`,
+    ...(AIM_WORDS ? [`aimNames: ${JSON.stringify(AIM_WORDS)}`] : []),
+  ];
+}
 function edition2027Config(deck) {
   if (deck.edition !== 2027) return [];
   const term = deck.term ?? manifest.term;
   const week = deck.week ?? Number(deck.slug.slice(0, 2));
   if (!term) console.warn(`⚠ decks.json: no "term" for the 2027 deck ${deck.slug}`);
-  return [`courseTerm: ${JSON.stringify(term ?? '')}`, `courseWeek: ${week}`, ...(LOOK ? [`look: ${LOOK}`] : [])];
+  return [`courseTerm: ${JSON.stringify(term ?? '')}`, `courseWeek: ${week}`, ...(LOOK ? [`look: ${LOOK}`] : []), ...lookConfig(deck)];
 }
 
 function entryContent(deck, minutes) {
