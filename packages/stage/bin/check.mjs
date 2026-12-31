@@ -70,6 +70,9 @@
 //                       watchdog off for the whole talk: hold is for rehearsal, ?stage-guard=hold)
 //   unknown-component   (warning) a <Count> tag, and no Count the deck registers itself:
 //                       the addon's counter is <StageCount> (a talk's own Count.vue removed, a tag not renamed)
+//   shadowed-component  (warning) a component the deck has of its own (registered in setup/, or its components/<Name>.vue)
+//                       whose name one of its addons' components/ also ships: Slidev compiles the tag to the addon's
+//                       (a setup/ registration is never reached; of two files the first found wins)
 //   absolute-look-target (warning) a station whose look.target, an offset from its pos, reads as a place. The
 //                       target is read both ways: as the engine reads it (pos + target, the relative reading) and
 //                       as a place (the absolute one). Where the relative reading stands farther than REACH (30)
@@ -468,21 +471,53 @@ export function addonTypes(dir, addons) {
   }
   return out;
 }
-// an addon's package.json → { name, json } (name: the package's for a name, the path as written for a path), or null
+// an addon's package.json → { name, json, root } (name: the package's for a name, the path as written for a path;
+// root: its directory), or null
 function addonPackage(dir, a) {
   const read = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
   if (/^(\.{1,2}(\/|$)|\/)/.test(a)) {
     const json = read(join(resolve(dir, a), 'package.json'));
-    return json ? { name: a, json } : null;
+    return json ? { name: a, json, root: resolve(dir, a) } : null;
   }
   const names = a.startsWith('slidev-addon-') || a.startsWith('@') ? [a] : [a, `slidev-addon-${a}`];
   for (let d = resolve(dir); ; d = dirname(d)) {
     for (const n of names) {
       const f = join(d, 'node_modules', n, 'package.json');
-      if (existsSync(f)) { const json = read(f); if (json) return { name: n, json }; }
+      if (existsSync(f)) { const json = read(f); if (json) return { name: n, json, root: join(d, 'node_modules', n) }; }
     }
     if (dirname(d) === d) return null;
   }
+}
+
+// A component name the deck has of its own that one of its addons also ships (the addon's components/<Name>.vue).
+// Slidev resolves a tag at build time over the components/ folders of its builtins, the theme, the addons and the
+// deck (unplugin-vue-components), and compiles the tag to an import of the file it finds, so:
+//   - a name the deck registers in setup/ (app.component('<Name>', …)) is the addon's in every slide: the runtime
+//     registration is never reached;
+//   - a deck's own components/<Name>.vue and the addon's are two files of one name: the first one found is used and
+//     the other ignored (with a console warning at build), and which comes first depends on where the files lie.
+// → [{ code: 'shadowed-component', level: 'warning', msg }]. A deck keeps its own by giving it another name.
+export function shadowedComponents(dir, setupSources, addons) {
+  const list = Array.isArray(addons) ? addons : typeof addons === 'string' ? [addons] : [];
+  const shipped = {};
+  for (const a of list.map(String)) {
+    const pkg = addonPackage(dir, a);
+    const comps = pkg && join(pkg.root, 'components');
+    if (!comps || !existsSync(comps)) continue;
+    for (const f of readdirSync(comps)) if (/\.vue$/.test(f)) shipped[f.slice(0, -4)] ??= pkg.name;
+  }
+  const out = [];
+  const registered = new Set();
+  // a registration commented out (`// app.component('X', …)`, `/* … */`) is not one
+  const uncommented = (src) => String(src).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+  for (const src of [].concat(setupSources)) for (const m of uncommented(src).matchAll(/\.component\(\s*(['"])([\w-]+)\1\s*,/g)) registered.add(m[2]);
+  for (const n of [...registered].sort()) if (shipped[n]) out.push({ code: 'shadowed-component', level: 'warning', msg: `<${n}>: the deck registers its own in setup/, and ${shipped[n]} ships one of that name: Slidev compiles the tag to the addon's, and the deck's registration is never used. Rename the deck's component (and its tags) to keep it, or delete it to take the addon's` });
+  const own = join(dir, 'components');
+  if (existsSync(own)) for (const f of readdirSync(own).sort()) {
+    const n = f.replace(/\.vue$/, '');
+    if (f.endsWith('.vue') && shipped[n] && !registered.has(n)) out.push({ code: 'shadowed-component', level: 'warning', msg: `<${n}>: the deck's components/${f} and ${shipped[n]}'s have one name: Slidev uses whichever it finds first (which depends on where the files lie) and ignores the other. Rename the deck's component (and its tags) to keep it, or delete it to take the addon's` });
+  }
+  return out;
 }
 
 export function readSetup(dir) {
@@ -977,6 +1012,7 @@ export function main(argv = process.argv.slice(2)) {
   const r = checkStage({ space, records, loaded, plugins, extraTypes: args.types, deckOwn: { ...addons.types, ...own.types }, deckRegistered: Object.keys(own.types), deckEnterable: [...addons.enterable, ...own.enterable], deckClocks: deckClocks(setup), palettes: own.palettes, publicDir, components: deckComponents(setup, dir), tier: args.tier,
     fileBytes: (p) => { try { return statSync(join(publicDir, String(p).replace(/^\//, ''))).size; } catch { return null; } } });
   for (const why of addons.unread) { const p = { code: 'addon-types', level: 'warning', msg: `an addon's builder types could not be read: ${why}` }; r.issues.push(p); r.warnings.push(p.msg); }
+  for (const p of shadowedComponents(dir, setup, loaded.head.addons)) { r.issues.push(p); r.warnings.push(p.msg); }
   const stats = { stations: r.stations, objects: r.objects, places: r.places, poses: r.poses, stops: r.stops, slides: r.slides, grains: r.grains, tier: r.tier, uncounted: r.uncounted, deckTypes: Object.keys(own.types), addonTypes: addons.from };
   // the grain figure is a floor where the deck's own types say no `grains`
   const grainLine = `grains: at most ~${Math.round(r.grains / 1000)}k lit on a slide at tier ${r.tier} (budget ${Math.round(GRAIN_BUDGET[r.tier] / 1000)}k)${r.uncounted?.length ? `, not counting ${r.uncounted.join(', ')} (give their objects \`grains\` to count them)` : ''}`;

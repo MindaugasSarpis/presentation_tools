@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkStage, addonTypes, main as checkMain, REACH, viewHalfAngle } from '../bin/check.mjs';
+import { checkStage, addonTypes, shadowedComponents, main as checkMain, REACH, viewHalfAngle } from '../bin/check.mjs';
 
 const warned = (r, code) => r.issues.filter((p) => p.code === code);
 
@@ -246,6 +246,48 @@ test('addonTypes: by name (slidev-addon-<name> too), by path; a missing addon or
     assert.deepEqual(a.unread, ['./addons/bad: a type without a name', './addons/bad: x: fields is not a list of names']);
     assert.deepEqual(addonTypes(dir, null), { types: {}, enterable: [], from: {}, unread: [] });
     assert.deepEqual(addonTypes(dir, 'visuals').from, { globe: 'slidev-addon-visuals', 'hex-board': 'slidev-addon-visuals' });   // one addon written as a word
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---- S2 (rc.12 review): a deck's own component under a name an addon ships ----------------------------------
+// MasterTalk registers AtClip, ClipLoop, EndDrift and ClipCue in setup/main.ts; slidev-addon-visuals ships all four
+test('shadowed-component: a name the deck registers in setup/ or keeps in components/ that an addon\'s components/ ships', () => {
+  const dir = deckDir(['slidev-addon-stage', 'visuals']);
+  try {
+    mkdirSync(join(dir, 'node_modules/slidev-addon-visuals/components'));
+    for (const n of ['AtClip', 'ClipLoop', 'EndDrift', 'ClipCue', 'BeatCue']) writeFileSync(join(dir, `node_modules/slidev-addon-visuals/components/${n}.vue`), '<template><i /></template>');
+    mkdirSync(join(dir, 'setup'));
+    writeFileSync(join(dir, 'setup/main.ts'), `import { defineAppSetup } from '@slidev/types'
+import AtClip from './AtClip.vue'
+export default defineAppSetup(({ app }) => {
+  app.component('AtClip', AtClip)
+  app.component("ClipLoop", ClipLoop)
+  app.component('Crossing', Crossing)
+})
+`);
+    mkdirSync(join(dir, 'components'));
+    writeFileSync(join(dir, 'components/ClipCue.vue'), '<template><b /></template>');
+    writeFileSync(join(dir, 'components/Finale.vue'), '<template><b /></template>');
+    const { code, r } = runJson([dir]);
+    assert.equal(code, 0, 'a warning: the check still passes');
+    const w = r.problems.filter((p) => p.code === 'shadowed-component');
+    assert.deepEqual(w.map((p) => p.msg.match(/^<(\w+)>/)[1]), ['AtClip', 'ClipLoop', 'ClipCue'], 'the two setup/ registrations, then the components/ file; not Crossing or Finale');
+    assert.ok(w.every((p) => p.level === 'warning'));
+    assert.match(w[0].msg, /registers its own in setup\/, and slidev-addon-visuals ships one of that name: .*never used\. Rename/);
+    assert.match(w[2].msg, /components\/ClipCue\.vue and slidev-addon-visuals's have one name: .*first.*Rename/);
+    // the deck without the addon: nothing to warn about
+    assert.deepEqual(shadowedComponents(dir, ["app.component('AtClip', A)"], ['slidev-addon-stage']), []);
+    // an addon by path, its components beside its package.json
+    mkdirSync(join(dir, 'addons/local/components'));
+    writeFileSync(join(dir, 'addons/local/components/Crossing.vue'), '<template><i /></template>');
+    assert.deepEqual(shadowedComponents(dir, ["app.component('Crossing', C)"], ['./addons/local']).map((p) => p.msg.match(/^<(\w+)>/)[1]), ['Crossing']);
+    // no setup, no components, no addons: none
+    assert.deepEqual(shadowedComponents(dir, [], null), []);
+    // a registration commented out, by line or by block, is not one; one after a URL on the same line still is
+    const names = (src) => shadowedComponents(dir, [src], ['visuals']).filter((p) => /setup\//.test(p.msg)).map((p) => p.msg.match(/^<(\w+)>/)[1]);
+    assert.deepEqual(names(`  // app.component('AtClip', AtClip)\n  app.component('EndDrift', E) // app.component('BeatCue', B)`), ['EndDrift']);
+    assert.deepEqual(names(`/* app.component('AtClip', A)\n   app.component('ClipLoop', L) */\napp.component('ClipCue', C) /* app.component('BeatCue', B) */`), ['ClipCue']);
+    assert.deepEqual(names(`const u = 'https://x.org/a'; app.component('AtClip', A)`), ['AtClip']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

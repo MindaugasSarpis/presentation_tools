@@ -14,7 +14,10 @@ import { whenEntered } from '../stage/slide-hooks.js'
 // a start at a world time, with no poll, no music and no fallback timer. Leaving the slide
 // first drops those still to come; entering it again schedules them again.
 // :at-click="0" (with :at): the timed steps belong to that click, as MasterTalk's <StepLater> had it: scheduled only
-// on an entry at that click; a click away from it drops those still to come; back at it, they land at once.
+// on an entry at that click; a click away from it drops those still to come; back at it, they land at once. Reached
+// by a click back after entering at a later click (stepping back into the slide), they land at once too: the click
+// stands in the state the forward run settles in. A forward click onto it, the slide entered at an earlier click,
+// runs nothing.
 // (From the talks' setup/Grains.vue, Oct 2026.)
 const props = defineProps({
   set: { type: Object, default: () => ({}) },
@@ -51,10 +54,10 @@ whenEntered(active, () => {   // once per entry; a click within the slide is the
   if (e.schedule) schedule()
   else drop()
 })
-watch($clicks, (k) => {
+watch($clicks, (k, old) => {
   if (!active.value) return
   apply()
-  const move = atClickMove(props.atClick, k, armed)
+  const move = atClickMove(props.atClick, k, armed, old)
   if (move === 'drop') drop()
   else if (move === 'land' && ['slide', 'presenter'].includes($renderContext?.value)) { drop(); setSteps(atStepsAll(props.at)) }
 })

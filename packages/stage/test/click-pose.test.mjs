@@ -111,13 +111,21 @@ test('stageAudio: the rule <Stage> sets, null without one, and exported', () => 
 test('StageSteps :at-click: timed steps that belong to one click, as StepLater had them', async () => {
   const { atClickMove, atStepsAll } = await import('../stage/steps.js');
   assert.equal(atClickMove(null, 1, true), 'keep', 'no at-click: rc.10\'s rule, the steps stay pending across clicks');
-  assert.equal(atClickMove(0, 1, false), 'keep', 'entered at a later click: never armed, nothing set');
+  assert.equal(atClickMove(0, 1, false), 'keep', 'entered at a later click: never armed, nothing set at that click');
+  assert.equal(atClickMove(0, 0, false, 1), 'land', 'entered at a later click and clicked back to click 0: landed, the state the forward run settles in');
+  assert.equal(atClickMove('2', 2, false, 3), 'land', 'a click back onto it, not armed: landed');
+  assert.equal(atClickMove('2', 2, false, 1), 'keep', 'entered at click 0 or 1 and clicked forward onto it: nothing runs (as rc.11)');
+  assert.equal(atClickMove('2', 2, false), 'keep', 'not armed, no previous click known: nothing runs');
+  assert.equal(atClickMove('2', 2, true, 3), 'land', 'armed (entered at it), back at it from either side: landed');
+  assert.equal(atClickMove('2', 2, true, 1), 'land');
+  assert.equal(atClickMove(0, 2, false), 'keep', 'not armed, away from the click: nothing to drop');
   assert.equal(atClickMove(0, 1, true), 'drop', 'a click before the time cancels them');
   assert.equal(atClickMove(0, 0, true), 'land', 'back at click 0: at once');
   assert.equal(atClickMove('2', 2, true), 'land');
   assert.deepEqual(atStepsAll({ 6: { grid: 3 }, 4.5: { grid: 2, sites: 1 }, x: { bad: 1 }, '-1': { bad: 1 } }), { grid: 3, sites: 1 }, 'the later time wins');
   assert.deepEqual(atStepsAll(null), {});
   const src = read('../components/StageSteps.vue');
+  assert.match(src, /watch\(\$clicks, \(k, old\) => \{[\s\S]*atClickMove\(props\.atClick, k, armed, old\)/, 'the click it came from');
   assert.match(src, /if \(move === 'drop'\) drop\(\)\n\s+else if \(move === 'land' && \['slide', 'presenter'\]\.includes\(\$renderContext\?\.value\)\) \{ drop\(\); setSteps\(atStepsAll\(props\.at\)\) \}/);
 });
 

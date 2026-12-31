@@ -74,11 +74,16 @@ export function setStepAt(name, step, t) {
 }
 // <StageSteps :at :at-click="n"> (from MasterTalk's <StepLater>, 7 Dec 2026): timed steps that belong to click n. They
 // are scheduled only on an entry at that click (`armed`); a click away from it drops those still to come, and coming
-// back to it lands them all at once (the click's <StageSteps> base has just been put back).
+// back to it lands them all at once (the click's <StageSteps> base has just been put back). Coming to it by a click
+// back after an entry at a later click (stepping back into the slide) lands them too, so the click stands in the
+// state the forward run settles in. A forward click onto it after an entry at an earlier click runs nothing (the
+// steps were never scheduled: they belong to an entry at that click).
 //   atClickOf(v)                   → the prop as a click number (`at-click="0"` is the string '0'), or null
 //   atClickEntry(atClick, k)       → { armed, schedule }: on entry at click k, whether the timed steps are the slide's
 //                                    and whether to schedule them (no at-click: always, rc.10's rule)
-//   atClickMove(atClick, k, armed) → 'keep' (no at-click, or not armed) | 'drop' | 'land'
+//   atClickMove(atClick, k, armed, prev) → 'land' (at that click: armed, or not armed and come down from a later
+//                                    click `prev`) | 'drop' (away from it, armed) | 'keep' (no at-click; not armed and
+//                                    away from it, or come up onto it from an earlier click)
 //   atStepsAll(at)                 → every step of `at` merged, the later times over the earlier
 export function atClickOf(v) {
   if (v == null || v === '' || typeof v === 'boolean') return null;
@@ -91,10 +96,11 @@ export function atClickEntry(atClick, k) {
   const armed = (Number(k) || 0) === c;
   return { armed, schedule: armed };
 }
-export function atClickMove(atClick, k, armed) {
+export function atClickMove(atClick, k, armed, prev = null) {
   const c = atClickOf(atClick);
-  if (c == null || !armed) return 'keep';
-  return (Number(k) || 0) === c ? 'land' : 'drop';
+  if (c == null) return 'keep';
+  if ((Number(k) || 0) === c) return armed || (prev != null && Number(prev) > c) ? 'land' : 'keep';
+  return armed ? 'drop' : 'keep';
 }
 export function atStepsAll(at) {
   const out = {};
