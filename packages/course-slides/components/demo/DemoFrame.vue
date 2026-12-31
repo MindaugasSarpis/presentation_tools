@@ -21,7 +21,8 @@
   tabular figures; colours from the tokens only (demo.css).
 -->
 <script setup>
-import 'presentation-style/slidev/figure-look/figure-look.css'
+// figure-look.css comes with the theme (presentation-style, styles/index.ts), before these rules: a second import
+// here was a second copy after them, which won the ties (review M6: deck 02 slide 68's labels turned white)
 import '../../demo/demo.css'
 
 defineProps({

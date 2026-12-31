@@ -16,6 +16,14 @@ import { extname, join, normalize } from 'node:path'
 import { chromium } from 'playwright-chromium'
 
 const DIST = new URL('../example/dist', import.meta.url).pathname
+// figure-look.css once in the build (the theme's copy; a second one after the demo kit's rules won their ties: review M6)
+{
+  const { readdirSync, readFileSync } = await import('node:fs')
+  const css = readdirSync(DIST, { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(DIST, f), 'utf8')).join('\n')
+  const copies = css.split('.ixf-tl{').length - 1
+  if (copies !== 1) { console.error(`✗ figure-look.css is in the build ${copies} times, not once`); process.exit(1) }
+  console.log('✓ figure-look.css once in the build')
+}
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm' }
 const server = createServer(async (req, res) => {
   // the deck is served at /example/, as one deck of a course (the ⌂ link is then /, and the ☰ menu marks "example")
