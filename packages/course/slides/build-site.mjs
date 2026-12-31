@@ -5,7 +5,7 @@
  * (docs/site-editions.md; plan 2026-12-22-course-2027-site-switch-plan.md).
  *
  *   node scripts/build-site.mjs [--out dist] [--base /CERN_lessons_on_data_analysis]
- *                               [--archive-file edition-2026.tar.gz] [--no-ff2026]
+ *                               [--archive-file edition-2026.tar.gz] [--part-file ff2026=ff2026.tar.gz]
  *
  *   1. <out>/: the release asset edition-2026.tar.gz, its SHA-256 checked against
  *      scripts/archive-2026.sha256 (archive-2026.mjs): /, /0N-…/, /all/, /workbook/,
@@ -90,7 +90,9 @@ if (SWITCHED && ARCHIVE) {
 for (const p of SUB_PARTS) {
   const dir = join(CACHE, p.name);
   await rm(dir, { recursive: true, force: true });
-  step(`/${p.at}/: the archive`, process.execPath, [script('archive.mjs'), '--part', p.name, 'fetch', dir]);
+  // --part-file <name>=<tar.gz>: a local copy of the asset (offline, or before its release exists)
+  const local = argv.flatMap((a, i) => (argv[i - 1] === '--part-file' && a.startsWith(`${p.name}=`) ? [resolve(a.slice(p.name.length + 1))] : []))[0];
+  step(`/${p.at}/: the archive`, process.execPath, [script('archive.mjs'), '--part', p.name, 'fetch', dir, ...(local ? ['--file', local] : [])]);
   await cp(dir, join(OUT, p.at), { recursive: true });
 }
 
