@@ -6,6 +6,10 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased
+
+- **explain3d: axis names clear of the tick labels** (`engine/axes.js`, `scene.js`, `svg.js`, `Explain3D.vue`). A floor axis's name is set along its edge (`name.rotate`), placed from an estimate of its tick labels' width in the figures' serif face, so it no longer lies on them at any view; the height axis's name stands above the box (20 px more room at the top of the plot). This was a patch in the data analysis course (`patches/slidev-addon-explain3d@0.1.1.patch`); the course drops it with this release. The four explainers' `golden.svg` are regenerated: their pictures move (a deck pinned to rc.11 or earlier is unchanged).
+
 ## 1.0.0-rc.11 — 2026-12-23
 
 slidev-videos 1.0.0-rc.11 · slidev-addon-stage 1.0.0-rc.11 · slidev-addon-videos 1.0.0-rc.11 · slidev-addon-explain3d 1.0.0-rc.11

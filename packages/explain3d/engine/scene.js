@@ -13,6 +13,7 @@ export const LAYER_TYPES = ['surface', 'bars', 'line', 'points', 'marker'];
 const DEFAULT_VIEW = { azim: -55, elev: 25, dist: 5, turn: 40, elevRange: [5, 85] };
 const KEY_W = 92;                 // room for a colour key at the right
 const PAD = { l: 44, r: 22, t: 12, b: 44 };
+const NAME_T = 20;                // above the box: the name of the height axis, over its highest tick label
 const SEAM = 0.45;                // px each corner of an opaque polygon is pushed outwards: no seam shows
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -190,7 +191,7 @@ export function drawFrame(scene, view = {}, size, opts = {}) {
   const active = state.u < 0.5 ? state.a : state.b;
   const cam = makeCamera(azim, elev, scene.view.dist);
   const left = PAD.l + (opts.left || 0);
-  const plot = { x: left, y: PAD.t, w: Math.max(40, size.width - left - PAD.r - (scene.key ? KEY_W : 0)), h: Math.max(40, size.height - PAD.t - PAD.b) };
+  const plot = { x: left, y: PAD.t + NAME_T, w: Math.max(40, size.width - left - PAD.r - (scene.key ? KEY_W : 0)), h: Math.max(40, size.height - PAD.t - NAME_T - PAD.b) };
   // the scale: the box over a whole turn at this tilt; seen from above, the box as it lies
   const bk = elev.toFixed(1);
   if (!scene.bounds.has(bk)) { if (scene.bounds.size > 400) scene.bounds.clear(); scene.bounds.set(bk, turnBounds(scene.lens, elev, scene.view.dist)); }
