@@ -30,8 +30,10 @@ files); a file's name table keeps the copyright notice and says what it is.
 
     python mpl/web_fonts.py [--superscripts <folder>]    (fontTools with brotli: pip install brotli)
 
-The theme of this package declares no superscript files: its base look takes the
-raised signs from slidev/styles/signs/, the look course-2027 from Lecture Sans.
+The theme loads them from slidev/styles/superscripts/ (written with --superscripts
+there), after the signs of slidev/styles/signs/, so Space Grotesk and Space Mono draw
+their own exponents on the base look and in Mermaid's labels; the look course-2027
+takes its text's exponents from Lecture Sans.
 
 The output is byte-identical from run to run (the source's timestamps).
 """

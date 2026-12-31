@@ -5,6 +5,12 @@
 The theme and the figure style of the data analysis course at `blocks-2027` d270e0df, so that the course holds only its
 content. A deck or a figure that uses none of the new keys is drawn as with 0.1.3: the package's example deck and two decks
 of the particle physics path, built with 0.1.3 and with this version, give the same screenshots byte for byte.
+One exception, by design: the superscripts below.
+
+- Slides: the superscripts ⁰ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ⁺ ⁻ ⁿ of Space Grotesk and Space Mono in the faces' own design
+  (`slidev/styles/superscripts/`, six WOFF2 files of the course's theme, loaded after the signs). With 0.1.3 they came
+  from the signs font (Noto), so a base-look deck with 10⁴ in its text now draws the 4 as Space Grotesk draws its ²;
+  the look course-2027 draws its text in Lecture Sans and is unchanged, except Mermaid labels, which keep Space Grotesk.
 
 - Slides: looks. `look: <name>` in the headmatter puts the class `<name>` on `<html>`; the rules of
   `slidev/looks/<name>.css` all start with it. A new look is a file there (and `looks/<name>/fonts.css` for its faces).

@@ -1,0 +1,53 @@
+/* The superscripts ⁰ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ⁺ ⁻ ⁿ of Space Grotesk and Space Mono, in their own design (the course's
+   theme, blocks-2027): fontsource's files stop at Latin-1, which has ¹ ² ³ only, so the 4 of 10⁴ came from
+   another font than the 2 of 10². One file per weight the theme loads, written by mpl/web_fonts.py
+   --superscripts from mpl/fonts/; SIL Open Font License 1.1 (OFL-*.txt). Loaded after signs/signs.css, so in
+   these code points they, not the signs, draw the two faces: the base look, and Mermaid's labels on any look. */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./SpaceGrotesk-Superscripts-400.woff2') format('woff2');
+  unicode-range: U+2070, U+2074-207B, U+207F;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('./SpaceGrotesk-Superscripts-500.woff2') format('woff2');
+  unicode-range: U+2070, U+2074-207B, U+207F;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('./SpaceGrotesk-Superscripts-600.woff2') format('woff2');
+  unicode-range: U+2070, U+2074-207B, U+207F;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('./SpaceGrotesk-Superscripts-700.woff2') format('woff2');
+  unicode-range: U+2070, U+2074-207B, U+207F;
+}
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./SpaceMono-Superscripts-400.woff2') format('woff2');
+  unicode-range: U+2070, U+2074-207B, U+207F;
+}
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('./SpaceMono-Superscripts-700.woff2') format('woff2');
+  unicode-range: U+2070, U+2074-207B, U+207F;
+}
