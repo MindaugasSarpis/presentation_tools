@@ -1,7 +1,7 @@
 {
   "unit": "accel-chain",
   "version": "1.0.0",
-  "at": "2026-12-31T19:16:53.185Z",
+  "at": "2026-12-31T23:08:03.482Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -62,7 +62,7 @@
     },
     "probe": {
       "status": "pass",
-      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, arrival worst 20.9 ms; strong 3 ms) · weak pass (mean 53.17 ms, arrival worst 82.3 ms, not gated; proxy 69 ms, estimate 3 ms, not gated)",
+      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, arrival worst 20.9 ms; strong 3 ms) · weak pass (mean 46.1 ms, arrival worst 69.6 ms, not gated; proxy 69 ms, estimate 3 ms, not gated)",
       "details": {
         "status": "pass",
         "legs": {
@@ -89,11 +89,11 @@
                 "worstMs": null,
                 "arrivalWorstMs": 16.8,
                 "capped": true,
-                "fps": 59.99,
+                "fps": 59.98,
                 "frames": {
                   "arrivalWorstMs": 16.8,
-                  "worstMs": 19.2,
-                  "worstAt": 95,
+                  "worstMs": 17.2,
+                  "worstAt": 83,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 30,
@@ -106,13 +106,13 @@
               "linac4": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 19.6,
+                "arrivalWorstMs": 16.9,
                 "capped": true,
-                "fps": 60,
+                "fps": 59.99,
                 "frames": {
-                  "arrivalWorstMs": 19.6,
-                  "worstMs": 19.6,
-                  "worstAt": 95,
+                  "arrivalWorstMs": 16.9,
+                  "worstMs": 16.9,
+                  "worstAt": 84,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 108,
@@ -128,13 +128,13 @@
               "psb": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 16.9,
+                "arrivalWorstMs": 17.5,
                 "capped": true,
                 "fps": 59.99,
                 "frames": {
-                  "arrivalWorstMs": 16.9,
-                  "worstMs": 16.9,
-                  "worstAt": 95,
+                  "arrivalWorstMs": 17.5,
+                  "worstMs": 17.5,
+                  "worstAt": 31,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 85,
@@ -150,13 +150,13 @@
               "ps": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 17.8,
+                "arrivalWorstMs": 16.9,
                 "capped": true,
                 "fps": 59.99,
                 "frames": {
-                  "arrivalWorstMs": 17.8,
-                  "worstMs": 17.8,
-                  "worstAt": 31,
+                  "arrivalWorstMs": 16.9,
+                  "worstMs": 16.9,
+                  "worstAt": 55,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 112,
@@ -172,12 +172,12 @@
               "sps": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 19.9,
+                "arrivalWorstMs": 20.9,
                 "capped": true,
-                "fps": 59.99,
+                "fps": 60,
                 "frames": {
-                  "arrivalWorstMs": 19.9,
-                  "worstMs": 19.9,
+                  "arrivalWorstMs": 20.9,
+                  "worstMs": 20.9,
                   "worstAt": 4,
                   "p95Ms": 16.8,
                   "n": 169,
@@ -194,13 +194,13 @@
               "lhc": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 20.9,
+                "arrivalWorstMs": 17.1,
                 "capped": true,
                 "fps": 59.99,
                 "frames": {
-                  "arrivalWorstMs": 20.9,
-                  "worstMs": 20.9,
-                  "worstAt": 89,
+                  "arrivalWorstMs": 17.1,
+                  "worstMs": 17.1,
+                  "worstAt": 31,
                   "p95Ms": 16.8,
                   "n": 251,
                   "arrivalN": 251,
@@ -216,13 +216,13 @@
               "whole": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 17.5,
+                "arrivalWorstMs": 16.9,
                 "capped": true,
-                "fps": 59.98,
+                "fps": 59.99,
                 "frames": {
-                  "arrivalWorstMs": 17.5,
-                  "worstMs": 17.5,
-                  "worstAt": 31,
+                  "arrivalWorstMs": 16.9,
+                  "worstMs": 16.9,
+                  "worstAt": 72,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 85,
@@ -251,23 +251,23 @@
               "budget.frameMs.weak 3 ms is the estimate for a weak laptop GPU: reported, not gated"
             ],
             "worstMs": null,
-            "arrivalWorstMs": 82.3,
-            "meanMs": 53.17,
-            "measuredMs": 67.29,
+            "arrivalWorstMs": 69.6,
+            "meanMs": 46.1,
+            "measuredMs": 52.71,
             "hang": "not gated",
             "presets": {
               "source": {
-                "meanMs": 49.55,
+                "meanMs": 40.9,
                 "worstMs": null,
-                "arrivalWorstMs": 61,
+                "arrivalWorstMs": 55,
                 "capped": false,
-                "fps": 20.18,
+                "fps": 24.45,
                 "frames": {
-                  "arrivalWorstMs": 61,
-                  "worstMs": 86.3,
-                  "worstAt": 51,
-                  "p95Ms": 64.3,
-                  "n": 60,
+                  "arrivalWorstMs": 55,
+                  "worstMs": 55,
+                  "worstAt": 4,
+                  "p95Ms": 54.1,
+                  "n": 69,
                   "arrivalN": 30,
                   "landedFrame": 3,
                   "from": null,
@@ -276,19 +276,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "linac4": {
-                "meanMs": 46.88,
+                "meanMs": 41.89,
                 "worstMs": null,
-                "arrivalWorstMs": 59.7,
+                "arrivalWorstMs": 52.4,
                 "capped": false,
-                "fps": 21.33,
+                "fps": 23.87,
                 "frames": {
-                  "arrivalWorstMs": 59.7,
-                  "worstMs": 64.2,
-                  "worstAt": 50,
-                  "p95Ms": 56.7,
-                  "n": 61,
-                  "arrivalN": 37,
-                  "landedFrame": 37,
+                  "arrivalWorstMs": 52.4,
+                  "worstMs": 52.4,
+                  "worstAt": 3,
+                  "p95Ms": 46.1,
+                  "n": 67,
+                  "arrivalN": 42,
+                  "landedFrame": 42,
                   "from": {
                     "slide": 1,
                     "clicks": 0
@@ -298,19 +298,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "psb": {
-                "meanMs": 48.33,
+                "meanMs": 43.07,
                 "worstMs": null,
-                "arrivalWorstMs": 56.4,
+                "arrivalWorstMs": 49.5,
                 "capped": false,
-                "fps": 20.69,
+                "fps": 23.22,
                 "frames": {
-                  "arrivalWorstMs": 56.4,
-                  "worstMs": 56.4,
-                  "worstAt": 12,
-                  "p95Ms": 55.2,
-                  "n": 59,
-                  "arrivalN": 30,
-                  "landedFrame": 28,
+                  "arrivalWorstMs": 49.5,
+                  "worstMs": 49.5,
+                  "worstAt": 8,
+                  "p95Ms": 48.3,
+                  "n": 66,
+                  "arrivalN": 31,
+                  "landedFrame": 31,
                   "from": {
                     "slide": 2,
                     "clicks": 0
@@ -320,19 +320,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "ps": {
-                "meanMs": 49.8,
+                "meanMs": 44.98,
                 "worstMs": null,
-                "arrivalWorstMs": 59.5,
+                "arrivalWorstMs": 50.2,
                 "capped": false,
-                "fps": 20.08,
+                "fps": 22.23,
                 "frames": {
-                  "arrivalWorstMs": 59.5,
-                  "worstMs": 59.5,
-                  "worstAt": 12,
-                  "p95Ms": 56.5,
-                  "n": 58,
-                  "arrivalN": 36,
-                  "landedFrame": 36,
+                  "arrivalWorstMs": 50.2,
+                  "worstMs": 50.2,
+                  "worstAt": 5,
+                  "p95Ms": 49.9,
+                  "n": 62,
+                  "arrivalN": 41,
+                  "landedFrame": 41,
                   "from": {
                     "slide": 3,
                     "clicks": 0
@@ -342,19 +342,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "sps": {
-                "meanMs": 53.65,
+                "meanMs": 48.61,
                 "worstMs": null,
-                "arrivalWorstMs": 61.4,
+                "arrivalWorstMs": 58.7,
                 "capped": false,
-                "fps": 18.64,
+                "fps": 20.57,
                 "frames": {
-                  "arrivalWorstMs": 61.4,
-                  "worstMs": 61.4,
+                  "arrivalWorstMs": 58.7,
+                  "worstMs": 58.7,
                   "worstAt": 4,
-                  "p95Ms": 58.9,
-                  "n": 55,
-                  "arrivalN": 47,
-                  "landedFrame": 47,
+                  "p95Ms": 52.4,
+                  "n": 59,
+                  "arrivalN": 51,
+                  "landedFrame": 51,
                   "from": {
                     "slide": 4,
                     "clicks": 0
@@ -364,19 +364,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "lhc": {
-                "meanMs": 56.66,
+                "meanMs": 52.71,
                 "worstMs": null,
-                "arrivalWorstMs": 75.7,
+                "arrivalWorstMs": 69.6,
                 "capped": false,
-                "fps": 17.65,
+                "fps": 18.97,
                 "frames": {
-                  "arrivalWorstMs": 75.7,
-                  "worstMs": 75.7,
-                  "worstAt": 6,
-                  "p95Ms": 71.4,
-                  "n": 74,
-                  "arrivalN": 74,
-                  "landedFrame": 74,
+                  "arrivalWorstMs": 69.6,
+                  "worstMs": 69.6,
+                  "worstAt": 11,
+                  "p95Ms": 60.2,
+                  "n": 79,
+                  "arrivalN": 79,
+                  "landedFrame": 79,
                   "from": {
                     "slide": 5,
                     "clicks": 0
@@ -386,19 +386,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "whole": {
-                "meanMs": 67.29,
+                "meanMs": 50.51,
                 "worstMs": null,
-                "arrivalWorstMs": 82.3,
+                "arrivalWorstMs": 56.5,
                 "capped": false,
-                "fps": 14.86,
+                "fps": 19.8,
                 "frames": {
-                  "arrivalWorstMs": 82.3,
-                  "worstMs": 90.5,
-                  "worstAt": 36,
-                  "p95Ms": 82.3,
-                  "n": 46,
+                  "arrivalWorstMs": 56.5,
+                  "worstMs": 56.5,
+                  "worstAt": 9,
+                  "p95Ms": 54.1,
+                  "n": 57,
                   "arrivalN": 30,
-                  "landedFrame": 24,
+                  "landedFrame": 28,
                   "from": {
                     "slide": 6,
                     "clicks": 0
@@ -452,7 +452,7 @@
     ]
   },
   "git": {
-    "head": "238049f97c0372ca99d59b584f0b90838c0d51f8",
+    "head": "6842fb12939ee78ce3838ff1df1a8bba425b63bd",
     "base": null
   },
   "render": true,
