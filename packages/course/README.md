@@ -227,6 +227,10 @@ slides:
   favicon: /favicon.svg
   editions: ['2027']               # only these decks are built, gated and timed (an older edition is frozen)
   reportDir: ataskaita             # a folder of old copies: a 404 there sends on to the deck
+  landingText:                     # the list page's words: {n} decks, {blocks}, {edition}, {previous}
+    description: 'Lecture slides: {n} lectures in {blocks} blocks.'
+    term: 'Autumn {edition}'
+    editionLine: 'The autumn {edition} edition: every lecture is open now.'
 site:
   repo: owner/name                 # where the frozen parts are release assets
   base: /name
