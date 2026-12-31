@@ -10,7 +10,6 @@ import './monaco.css'
 // The figures' face and sizes: interactive parts read --font-figure. A deck that draws no such figure loads no font file.
 import '../figure-look/figure-look.css'
 import './signs/signs.css'
-import './superscripts/superscripts.css'
 // Sliders and checkboxes of the browser in a dark deck: WebKit drew them black on black.
 import './scheme.css'
 // The looks (../looks/): each is scoped to the class a deck names with `look:`, so a deck without one is drawn as before.

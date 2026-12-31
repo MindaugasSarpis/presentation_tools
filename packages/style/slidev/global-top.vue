@@ -4,7 +4,10 @@
      - `look: <name>` in the deck's headmatter: the class <name> on <html>. The rules of the look (looks/<name>.css) all
        start with it, so a deck without a look is drawn in the base look.
      - The text fit of each slide (fit.ts) and the lecture's axis at the foot of a plain slide (axis.ts): for the look
-       course-2027, or with `fit: true` and `axis: true` in the headmatter. -->
+       course-2027, or with `fit: true` and `axis: true` in the headmatter.
+     - The superscripts of Space Grotesk and Space Mono in their own design (styles/superscripts/): for the look
+       course-2027 (its Mermaid labels are Space Grotesk), or with `superscripts: true`; `superscripts: false` leaves
+       them out. Without them the base look draws ⁰ ⁴–⁹ ⁺ ⁻ ⁿ from the signs (styles/signs/), as before. -->
 <script setup>
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useSlideContext } from '@slidev/client'
@@ -17,6 +20,8 @@ const look = String(configs.look ?? '').trim()
 if (look) document.documentElement.classList.add(look)
 const fitOn = look === 'course-2027' || configs.fit === true
 const axisOn = look === 'course-2027' || configs.axis === true
+// loaded after the signs (styles/index.ts), so in these code points the two faces draw their own exponents
+if (configs.superscripts ?? look === 'course-2027') import('./styles/superscripts/superscripts.css')
 
 // The lecture's axis: the slides from first to last, a tick where each part begins, the part being taught in the accent up
 // to the slide that is shown. Not on the cover, a section slide (it draws the axis with the parts' names), the quote or a

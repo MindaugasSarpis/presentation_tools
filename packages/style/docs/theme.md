@@ -13,8 +13,9 @@ the 2026 decks and the parts both editions share.
 
 ## The 2027 decks
 
-A deck of the 2027 edition has `courseWeek` in its generated headmatter, and
-`global-top.vue` then puts the class `course-2027` on `<html>`. Every rule of
+A deck of the 2027 edition has `look: course-2027` in its generated headmatter
+(course.yml `slides.look`), and `global-top.vue` then puts the class
+`course-2027` on `<html>`. Every rule of
 the 2027 look starts with that class, so a 2026 deck is drawn as before. The
 classes a slide uses (`card`, `grid-2`, `note-text`, `table-compact`, `fig`,
 `fig-fill`, …) are the same in both: a deck needs no edit to take the look.

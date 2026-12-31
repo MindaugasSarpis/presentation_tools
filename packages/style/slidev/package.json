@@ -2,6 +2,7 @@
   "name": "slidev-theme-presentation-style",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "The Slidev theme of presentation-style",
   "keywords": ["slidev-theme", "slidev"],
   "engines": { "node": ">=20", "slidev": ">=52.0.0" },

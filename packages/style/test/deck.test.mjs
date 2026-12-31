@@ -36,6 +36,8 @@ test('a built deck', { timeout: 240000 }, async (t) => {
 
   await open('1')
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains('course-2027')), false, 'no look: no class of a look')
+  const superscripts = () => page.evaluate(() => [...document.fonts].some((f) => /Space (Grotesk|Mono)/.test(f.family) && f.unicodeRange === 'U+2070, U+2074-207B, U+207F'))  // the faces of styles/superscripts/ (inlined as data: URLs)
+  assert.equal(await superscripts(), false, 'the base look keeps the exponents of the signs (no superscripts: true)')
   assert.equal(await page.locator('.lecture-axis').count(), 0)
   const cover = await shown('.cover-root').innerText()
   assert.match(cover, /Example lectures\s+P2 Kinematics/i); assert.match(cover, /energy · momentum/); assert.match(cover, /Draft/i)
@@ -91,6 +93,8 @@ test('a deck in the look course-2027', { timeout: 240000 }, async (t) => {
 
   await open('1')
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains('course-2027')), true)
+  const superscripts = () => page.evaluate(() => [...document.fonts].some((f) => /Space (Grotesk|Mono)/.test(f.family) && f.unicodeRange === 'U+2070, U+2074-207B, U+207F'))  // the faces of styles/superscripts/ (inlined as data: URLs)
+  assert.equal(await superscripts(), true, 'the look course-2027 loads the superscripts of Space Grotesk and Space Mono')
   const cover = (await shown('.cover-2027').innerText()).replace(/\s+/g, ' ')
   assert.match(cover, /^Example course Autumn 2027 Lecture 3 Describing Data Aims: reproducibility, efficient work with data and files/)
   assert.match(cover, /Example lecturer$/)

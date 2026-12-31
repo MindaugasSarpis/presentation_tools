@@ -1,8 +1,9 @@
 /* The superscripts ⁰ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ⁺ ⁻ ⁿ of Space Grotesk and Space Mono, in their own design (the course's
    theme, blocks-2027): fontsource's files stop at Latin-1, which has ¹ ² ³ only, so the 4 of 10⁴ came from
    another font than the 2 of 10². One file per weight the theme loads, written by mpl/web_fonts.py
-   --superscripts from mpl/fonts/; SIL Open Font License 1.1 (OFL-*.txt). Loaded after signs/signs.css, so in
-   these code points they, not the signs, draw the two faces: the base look, and Mermaid's labels on any look. */
+   --superscripts from mpl/fonts/; SIL Open Font License 1.1 (OFL-*.txt). Loaded by global-top.vue for the look
+   course-2027 or with `superscripts: true` (after signs/signs.css, so in these code points they, not the signs, draw
+   the two faces); a deck without either keeps the signs' exponents. */
 @font-face {
   font-family: 'Space Grotesk';
   font-style: normal;
