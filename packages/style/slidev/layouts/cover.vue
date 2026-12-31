@@ -10,13 +10,37 @@ import { useSlideContext } from '@slidev/client'
 //   status        top right; sectionLabel: bottom right
 // Without `speaker` and `course`, and on every later slide with this layout, the slide's own markdown is shown
 // (# speaker, # course, ## title, ##### aims).
-const { $slidev, $page } = useSlideContext()
+//
+// In the look course-2027 (`look: course-2027`) every cover has no markdown body and is drawn from the headmatter:
+//   course, courseTerm   the top line (course links to courseHome, else to the folder above the deck)
+//   courseWeek           "Lecture N"
+//   title                set as it is written, at a size chosen by its length
+//   aims                 of the cover's own frontmatter, as words; aimNames maps a short name to its words
+//   courseLectures       the number of lectures: the course drawn as an axis, this one marked
+//   speaker              under the axis
+const { $slidev, $page, $frontmatter } = useSlideContext()
 const c = computed(() => ($slidev?.configs ?? {}) as Record<string, any>)
 const text = (k: string) => computed(() => String(c.value[k] ?? '').trim())
 const speaker = text('speaker'), course = text('course'), home = text('courseHome'), status = text('status'), sectionLabel = text('sectionLabel')
 const drawn = computed(() => $page.value === 1 && Boolean(speaker.value || course.value))
 const aims = computed(() => (Array.isArray(c.value.aims) ? c.value.aims : String(c.value.aims ?? '').split(',')).map((a: any) => String(a).trim()).filter(Boolean))
 const heroWords = computed(() => String(c.value.title ?? '').trim().split(/\s+/).filter(Boolean))
+
+const is2027 = computed(() => c.value.look === 'course-2027')
+const aimNames = computed(() => (c.value.aimNames && typeof c.value.aimNames === 'object' ? c.value.aimNames : {}) as Record<string, string>)
+const aims2027 = computed(() => {
+  const raw = ($frontmatter as any)?.aims ?? []
+  const list = Array.isArray(raw) ? raw : String(raw).split(',')
+  return list.map((a: string) => aimNames.value[String(a).trim()] ?? String(a).trim()).filter(Boolean)
+})
+const heroTitle = computed(() => String(c.value.title ?? '').trim())
+const heroSize = computed(() => {
+  const n = heroTitle.value.length
+  return n <= 18 ? 'xl' : n <= 30 ? 'lg' : n <= 44 ? 'md' : 'sm'
+})
+const lectureCount = computed(() => Math.max(0, Math.floor(Number(c.value.courseLectures) || 0)))
+const lectureNo = computed(() => Number(c.value.courseWeek))
+const courseHome2027 = computed(() => home.value || (import.meta.env.BASE_URL || '/').replace(/[^/]+\/$/, '') || '/')
 const coverRoot = ref<HTMLElement | null>(null)
 const mounted = ref(false)
 
@@ -50,7 +74,27 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="slidev-layout cover cover-root" :class="{ 'is-mounted': mounted }" ref="coverRoot">
+  <div v-if="is2027" class="slidev-layout cover cover-2027">
+    <div class="c27-top">
+      <a class="c27-course" :href="courseHome2027" title="Course home">{{ course }}</a>
+      <span>{{ c.courseTerm }}</span>
+    </div>
+    <div class="c27-main">
+      <div class="c27-no">Lecture {{ lectureNo }}</div>
+      <h1 class="c27-title" :class="'c27-' + heroSize">{{ heroTitle }}</h1>
+      <p v-if="aims2027.length" class="c27-aims">Aims: {{ aims2027.join(', ') }}</p>
+    </div>
+    <div class="c27-foot">
+      <div v-if="lectureCount > 1" class="c27-axis" aria-hidden="true">
+        <span
+          v-for="i in lectureCount" :key="i" class="c27-tick"
+          :class="{ now: i === lectureNo, past: i < lectureNo }"
+        ><i></i>{{ i }}</span>
+      </div>
+      <div class="c27-who">{{ speaker }}</div>
+    </div>
+  </div>
+  <div v-else class="slidev-layout cover cover-root" :class="{ 'is-mounted': mounted }" ref="coverRoot">
     <div v-if="drawn && status" class="corner corner-tr">{{ status }}</div>
     <div v-if="drawn && sectionLabel" class="corner corner-br">{{ sectionLabel }}</div>
 
@@ -191,4 +235,70 @@ onMounted(() => {
   .cover-root :deep(.cover-content h5),
   .cover-root :deep(.cover-content p) { transition: none; }
 }
+</style>
+
+<style>
+/* The cover of a 2027 deck. Every rule names .cover-2027. */
+.course-2027 .slidev-layout.cover-2027 {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  padding: 1.85rem 3.25rem 1.6rem;
+  background: var(--bg);
+  color: var(--fg);
+}
+.course-2027 .cover-2027 .c27-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-right: 4.2rem;                 /* the menu's two buttons */
+  font-size: 1rem;
+  color: var(--fg-2);
+}
+.course-2027 .cover-2027 .c27-course { color: var(--fg-2); border: none; text-decoration: none; }
+.course-2027 .cover-2027 .c27-course:hover,
+.course-2027 .cover-2027 .c27-course:focus-visible { color: var(--accent); outline: none; }
+.course-2027 .cover-2027 .c27-main { align-self: center; padding-bottom: 0.4rem; }
+.course-2027 .cover-2027 .c27-no { font-size: 1.5rem; font-weight: 600; color: var(--accent); margin-bottom: 0.7rem; }
+.course-2027 .cover-2027 .c27-title {
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.032em;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.course-2027 .cover-2027 .c27-xl { font-size: 6rem; }
+.course-2027 .cover-2027 .c27-lg { font-size: 5rem; }
+.course-2027 .cover-2027 .c27-md { font-size: 4rem; }
+.course-2027 .cover-2027 .c27-sm { font-size: 3.2rem; line-height: 1.06; }
+.course-2027 .cover-2027 .c27-aims { margin: 1.3rem 0 0; font-size: 1.25rem; line-height: 1.3; color: var(--fg-2); }
+/* The course as an axis: one tick a lecture, the lectures given filled, this one marked. */
+.course-2027 .cover-2027 .c27-axis {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-top: 1.5px solid var(--hair-strong);
+}
+.course-2027 .cover-2027 .c27-tick {
+  position: relative;
+  padding-top: 0.75rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--dim);
+}
+.course-2027 .cover-2027 .c27-tick i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.5px;
+  height: 0.5rem;
+  background: var(--hair-strong);
+}
+.course-2027 .cover-2027 .c27-tick.past i { background: var(--dim); }
+.course-2027 .cover-2027 .c27-tick.now { color: var(--accent); font-weight: 700; }
+.course-2027 .cover-2027 .c27-tick.now i { width: 100%; height: 0.3rem; top: -1.5px; background: var(--accent); }
+.course-2027 .cover-2027 .c27-who { margin-top: 0.9rem; font-size: 1rem; color: var(--fg-2); }
 </style>
