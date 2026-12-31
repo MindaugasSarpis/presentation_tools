@@ -17,6 +17,7 @@
 // they lose the thump.
 
 import { soundLevel, onSoundLevel } from './sound-level.js';
+import { shared } from './shared.js';
 
 // the master control's mute (stage/master-sound.js masterMuted, read off its page slot: that module imports this one)
 const masterMuted = () => !!globalThis[Symbol.for('slidev-stage/master-sound')]?.muted?.();
@@ -167,6 +168,21 @@ export function stageOut(level) {
   if (!out) { try { out = ac.createGain(); out.connect(ac.destination); } catch { out = null; return null; } }
   out.gain.value = outGain();
   return out;
+}
+// What a builder's ctx.audio() gives, for code that has no builder's ctx (slidev-addon-visuals' kit/sfx.js):
+// `{ context, out }` (the effects context and stageOut, so a voice follows the level, the mute and an output
+// change), or null before a press has unlocked audio, in the presenter's window, with `stage.sound: false`, and
+// with no <Stage> mounted. effectsContext() and stageOut() alone say none of that: the music makes the context on
+// its own (warmAudio), in the presenter's window too, and stageOut() makes one when there is none. <Stage> sets the
+// rule (setStageAudio, its own `audio` for createSpace); one slot a page, whichever copy of the package reads it. The
+// off() setStageAudio returns clears the slot only while it still holds that stage's rule (print mounts one a page).
+const audioSlot = shared('stage-audio', () => ({ fn: null }));
+export function setStageAudio(fn) {
+  audioSlot.fn = typeof fn === 'function' ? fn : null;
+  return () => { if (audioSlot.fn === fn) audioSlot.fn = null; };
+}
+export function stageAudio() {
+  try { return audioSlot.fn ? audioSlot.fn() || null : null; } catch { return null; }
 }
 const dest = (ac) => stageOut() || ac.destination;
 

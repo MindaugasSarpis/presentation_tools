@@ -1,0 +1,13 @@
+{
+  "stations": [
+    {
+      "id": "hub",
+      "pos": [0, 0, 0],
+      "look": { "dist": 12 },
+      "objects": [
+        { "type": "ring", "id": "r1", "pos": [5, 0, 0], "radius": 2 },
+        { "type": "ring", "id": "r2", "pos": [-5, 0, 0], "radius": 2 }
+      ]
+    }
+  ]
+}

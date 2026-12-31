@@ -72,6 +72,36 @@ export function setStepAt(name, step, t) {
   pending.add(p);
   return () => pending.delete(p);
 }
+// <StageSteps :at :at-click="n"> (from MasterTalk's <StepLater>, 7 Dec 2026): timed steps that belong to click n. They
+// are scheduled only on an entry at that click (`armed`); a click away from it drops those still to come, and coming
+// back to it lands them all at once (the click's <StageSteps> base has just been put back).
+//   atClickOf(v)                   → the prop as a click number (`at-click="0"` is the string '0'), or null
+//   atClickEntry(atClick, k)       → { armed, schedule }: on entry at click k, whether the timed steps are the slide's
+//                                    and whether to schedule them (no at-click: always, rc.10's rule)
+//   atClickMove(atClick, k, armed) → 'keep' (no at-click, or not armed) | 'drop' | 'land'
+//   atStepsAll(at)                 → every step of `at` merged, the later times over the earlier
+export function atClickOf(v) {
+  if (v == null || v === '' || typeof v === 'boolean') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+export function atClickEntry(atClick, k) {
+  const c = atClickOf(atClick);
+  if (c == null) return { armed: false, schedule: true };
+  const armed = (Number(k) || 0) === c;
+  return { armed, schedule: armed };
+}
+export function atClickMove(atClick, k, armed) {
+  const c = atClickOf(atClick);
+  if (c == null || !armed) return 'keep';
+  return (Number(k) || 0) === c ? 'land' : 'drop';
+}
+export function atStepsAll(at) {
+  const out = {};
+  const times = Object.keys(at || {}).filter((s) => Number.isFinite(Number(s)) && Number(s) >= 0).sort((a, b) => Number(a) - Number(b));
+  for (const s of times) Object.assign(out, at[s] || {});
+  return out;
+}
 export function tickSteps(t) {
   clock.t = t;
   for (const p of [...pending].sort((a, b) => a.at - b.at)) if (t >= p.at) { pending.delete(p); setStep(p.name, p.step, { at: p.at }); }

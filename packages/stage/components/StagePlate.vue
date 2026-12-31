@@ -284,7 +284,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="plate" aria-hidden="true">
+  <div class="plate stage-fallback-plate" aria-hidden="true">
     <video v-for="s in slots" :key="s.key" :ref="(el) => bind(s.key, el)" :data-slide="s.no" :data-click="s.k" :data-current="s.key === currentKey ? '' : null"
       :class="{ next: s.no === slide + 1, ahead: s.no === slide && currentK != null && s.k > currentK, away: from != null && s.key !== currentKey }"
       :src="srcOf(s)" muted playsinline preload="auto" disablepictureinpicture
@@ -300,4 +300,12 @@ onUnmounted(() => {
 .plate video.next, .plate video.ahead { visibility: hidden; }
 /* over a running world (`from`) the world is the frame before: only the current plate shows */
 .plate video.away { visibility: hidden; }
+</style>
+
+<style>
+/* The plate's ground, as the CSS kit's `.plate` rule (styles/index.css, a diagram's translucent ground) always gave
+   it: that rule follows a slide's stage-plain / stage-kit, and the plate stands in the stage's layer, outside every
+   slide, so it carries the same declarations itself, under stage.kit: opt-in as without it. Unscoped: Vue's scoped
+   :global() would drop the class; (0,3,1) wins over the kit's (0,2,1) and a deck's `html[data-stage] .plate`. */
+html[data-stage] .plate.stage-fallback-plate { padding: 10px 14px 6px; border-radius: 10px; background: var(--stage-card); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 </style>

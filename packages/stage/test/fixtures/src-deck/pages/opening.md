@@ -1,0 +1,5 @@
+---
+space: { at: hub }
+---
+
+# Opening

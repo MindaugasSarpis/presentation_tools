@@ -5,6 +5,7 @@ import '@fontsource/space-grotesk/700.css'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted, inject } from 'vue'
 import { useNav, configs } from '@slidev/client'
 import { createSpace, usePlugin, resolvePalette, resolveLook, liftGround, paletteVars, warmAudio, startHum, stopHum, humProbe, playWhoosh, playRise, stageOut } from '../index.js'
+import { setStageAudio } from '../stage/sound.js'
 import StagePanel from './StagePanel.vue'
 import StageLiving from './StageLiving.vue'
 import StagePlate from './StagePlate.vue'
@@ -22,6 +23,7 @@ import { heaviestSlide, checkInAddress } from '../stage/check-run.js'
 import { setSteps, stepsAt, allSteps, deferSteps, releaseSteps, discardSteps, leaveDeferred } from '../stage/steps.js'
 import { emitEvent, stageEvents, clearEvents, setEventWhere } from '../stage/event-log.js'
 import { dipOf } from '../stage/dip.js'
+import { clickPoseAt, clickPosesOf, onClickPoses, clickPlan, arrivalApply } from '../stage/click-pose.js'
 import { restOf, restClaimed, onRestChange, restReady, REST_AFTER_S } from '../stage/rest.js'
 
 // The persistent 3D world under a whole deck. The addon mounts it from its
@@ -482,6 +484,10 @@ watch(() => nav.currentSlideNo.value, (n, was) => {
 // the engine time of the last pose or step change, for the probes' settle
 let changedAt = 0
 
+let lastClickPose = null   // the <StagePose> entry apply() set last, or null
+let appliedSlide = null    // the slide apply() set a pose for on this visit (null since the slide changed)
+let clickVisit = false     // a <StagePose> applied on this visit of the slide
+watch(() => nav.currentSlideNo.value, () => { appliedSlide = null; clickVisit = false }, { flush: 'sync' })
 function apply(immediate = false) {
   if (!space) return
   if (immediate) applyPlaces(true)
@@ -489,9 +495,23 @@ function apply(immediate = false) {
   const sp = frontmatterSpace.value
   // `clock: music`: the world keeps the playing <StageSoundtrack>'s pace (a long frame cannot leave it behind)
   space.setClockSource(sp && sp.clock === 'music' ? () => musicClock() : null)
+  const k = clicks.value
+  const no = nav.currentSlideNo.value
+  // a <StagePose> of this slide (stage/click-pose.js): its place over the slide's own `space` from its click on, the
+  // slide's settled pose on the way back; null: the slide's own pose, as on a slide without one
+  const plan = clickPlan({ space: sp, entries: clickPosesOf(no), k, visited: clickVisit, arrived: appliedSlide === no })
+  appliedSlide = no
+  lastClickPose = plan?.entry ?? null
+  if (plan) {
+    if (plan.entry) clickVisit = true
+    stopId.value = null
+    space.setStop(null)
+    space.setPose(plan.pose, { immediate, key: no, withinSlide: plan.withinSlide })
+    updateHum()
+    return
+  }
   if (!sp) { stopId.value = null; space.setStop(null); space.setRate(1); space.setSteady(false); updateHum(); return }
   const stops = Array.isArray(sp.stops) ? sp.stops : null
-  const k = clicks.value
   if (stops && stops.length && k >= 1) {
     const id = stops[Math.min(k, stops.length) - 1]
     stopId.value = id
@@ -512,6 +532,10 @@ function apply(immediate = false) {
 // not under a playing clip, and never in the presenter window, so an audience
 // window and a presenter window do not hum twice.
 let audioUnlocked = false
+// the stage's audio for a builder (ctx.audio()) and for code without a builder's ctx (stageAudio(), stage/sound.js):
+// the context and the output once a press has unlocked it, never in the presenter's window or with `sound: false`
+const audioNow = () => (soundOn.value && audioUnlocked && !nav.isPresenter?.value ? { context: warmAudio(), out: stageOut(VOICES.level) } : null)
+let offStageAudio = null
 function updateHum() {
   if (!soundOn.value) return
   const on = VOICES.hum !== false && audioUnlocked && !!space && !document.hidden && !covered.value && !nav.isPresenter?.value && frontmatterSpace.value?.hum !== false && (humEverywhere || humAt.has(space.atStation))
@@ -521,6 +545,16 @@ function updateHum() {
 }
 
 watch([frontmatterSpace, clicks], () => apply(false))
+// a <StagePose> mounted or changed on the current slide: applied again only when it changes the pose that holds
+// (a slide's poses register as it mounts, often after its entry: the flight under way is not started over)
+const offClickPoses = onClickPoses((page) => {
+  if (page !== nav.currentSlideNo.value) return
+  if (clickPoseAt(clickPosesOf(page), clicks.value) !== lastClickPose) apply(false)
+})
+// a slide with <StagePose>s whose arrival set no pose (no `space` here nor on the slide before, no click change)
+watch(() => nav.currentSlideNo.value, (n) => {
+  if (arrivalApply({ entries: clickPosesOf(n), slide: n, appliedSlide })) apply(false)
+}, { flush: 'post' })
 // While a stop is active the slide's own cards fade (the CSS kit keys on
 // this), so the record and its figure have the screen.
 watch(stopId, (id) => {
@@ -616,7 +650,7 @@ async function boot() {
       options: { ...OPTIONS, hero: CFG.hero, tier, ...(OVERRIDES.post === false ? { post: false } : {}), ...(OVERRIDES.targets ? { targets: OVERRIDES.targets } : {}), ...(OVERRIDES.frameDelay ? { frameDelay: OVERRIDES.frameDelay } : {}), ...(OVERRIDES.guard !== undefined ? { guard: OVERRIDES.guard } : {}), ...(forced === 'stall' && !stallHeld ? { stallHold: STALL_HOLD_MS, stallHoldAfter: STALL.graceMs + 500 } : {}) },
       asset,
       // a builder's ctx.audio(): the stage's context and output once a gesture has unlocked it
-      audio: () => (soundOn.value && audioUnlocked && !nav.isPresenter?.value ? { context: warmAudio(), out: stageOut(VOICES.level) } : null),
+      audio: audioNow,
       onArrive: (target) => {
         arrived.value = true
         // for whoever waits on the camera (StagePhoto's arrive="camera")
@@ -1108,11 +1142,13 @@ const stageProbe = {
 onMounted(() => {
   const html = document.documentElement
   window.__stage = stageProbe
+  offStageAudio = setStageAudio(audioNow)
   setEventWhere(() => ({ slide: nav.currentSlideNo.value, click: clicks.value }))
   html.dataset.stage = '1'
   // Print mounts one stage per page; the page-wide marks stay while any is up
   html.dataset.stageMounts = String((Number(html.dataset.stageMounts) || 0) + 1)
   if (LOOK) html.dataset.stageLook = LOOK    // the CSS kit keys on html[data-stage-look]
+  if (CFG.kit === 'opt-in') html.dataset.stageKit = 'opt-in'   // the CSS kit's look only on slides with class stage-kit
   for (const [k, v] of Object.entries(paletteVars(palette))) html.style.setProperty(k, v)
   // a print page (its container, html.print, ?print, or the print route): no world, its still
   printing.value = inPrint(root.value) || printRoute()
@@ -1143,6 +1179,8 @@ onMounted(() => {
   boot()
 })
 onUnmounted(() => {
+  offStageAudio?.()
+  offClickPoses()
   offMode()
   offRest()
   clearInterval(restTimer)
@@ -1177,6 +1215,7 @@ onUnmounted(() => {
     delete html.dataset.stageMounts
     delete html.dataset.stage
     delete html.dataset.stageLook
+    delete html.dataset.stageKit
     delete html.dataset.spaceStop
     delete html.dataset.stageLayer
   }

@@ -86,7 +86,10 @@ function frame(now) {
   // during a stop the slide's cards are faded out — halo only the HUD panels then
   const stop = document.documentElement.dataset.spaceStop === '1'
   const page = `.slidev-page[data-slidev-no="${no}"]`
-  const els = document.querySelectorAll(stop ? PANELS : `${SELECTORS.map((s) => `${page} ${s}`).join(', ')}, ${PANELS}`)
+  // a slide outside the CSS kit (class stage-plain, or no class stage-kit under stage.kit: opt-in) keeps its cards' own edges
+  const optIn = document.documentElement.dataset.stageKit === 'opt-in'
+  const els = [...document.querySelectorAll(stop ? PANELS : `${SELECTORS.map((s) => `${page} ${s}`).join(', ')}, ${PANELS}`)]
+    .filter((el) => el.matches(PANELS) || !(el.closest('.stage-plain') || (optIn && !el.closest('.stage-kit'))))
   if (!els.length) return
   const scale = rr.width / 980            // slide px → screen px
   const k = dpr                            // screen px → canvas px

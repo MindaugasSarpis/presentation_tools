@@ -65,7 +65,8 @@ test('StageSteps :at schedules steps in world seconds from the slide’s entry, 
   const src = read('../components/StageSteps.vue');
   assert.match(src, /at: \{ type: Object, default: \(\) => \(\{\}\) \}/);
   assert.match(src, /later\.push\(setStepLater\(name, step, t\)\)/);
-  assert.match(src, /whenEntered\(active, \(\) => \{ apply\(\); schedule\(\) \}\)/);
+  // scheduled on every entry when no at-click is given (rc.10's rule)
+  assert.match(src, /whenEntered\(active, \(\) => \{[^\n]*\n\s+apply\(\)\n\s+const e = atClickEntry\(props\.atClick, \$clicks\.value\)\n\s+armed = e\.armed\n\s+if \(e\.schedule\) schedule\(\)/);
   assert.match(src, /onSlideLeave\(drop\)/);
 });
 

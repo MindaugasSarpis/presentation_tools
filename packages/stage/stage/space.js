@@ -22,6 +22,7 @@ import { buildStation, helpers } from './builders.js';
 import { shell } from './materials.js';
 import { resolvePalette, hexToRgb } from './palette.js';
 import { rampKeys, rampAt, rampLeft, pathAt, readPath, BUDGETS, stepReal } from './clock.js';
+import { poseFresh } from './click-pose.js';
 import { pageBusy } from './busy.js';
 import { twinkleUniform, twinkleAt } from './twinkle.js';
 import { createWatchdog } from './watchdog.js';
@@ -252,7 +253,7 @@ export function createSpace(canvas, container, { space, records = [], palette, o
   // the clocks: real seconds (clamped as every frame is), the camera's, the rates and their ramps
   let realT = 0, camT = 0, worldRate = 1, camRate = 1;
   let rateKeys = [[0, 1]], rateT0 = 0, camKeys = null, camT0 = 0;
-  let pathKeys = null, pathT0 = 0, pathDone = true, clockSig = null;
+  let pathKeys = null, pathT0 = 0, pathDone = true, clockSig = null, clockKey = null;
   let ambKeys = [[0, 1]], ambT0 = 0, ambient = 1, ambShown = 1;   // the ambient world (ground, nebula, dust field, halo), 0..1
   let steadyKeys = [[0, 0]], steadyT0 = 0, steadyNow = 0;          // a slide's calm (`steady`): 1 stills every grain's twinkle (stage/twinkle.js)
   const twinkleBase = Math.max(0, num(opt.twinkle, 1));
@@ -872,17 +873,18 @@ export function createSpace(canvas, container, { space, records = [], palette, o
     state(id) { return byId.get(String(id)) || null; },   // Startertalk's name for record()
     // pose: { at: <station id | record id | named pose | [x,y,z]>, dist?, yaw?, pitch?, sway? }
     // key: the slide's own (Stage passes its number); the rates and the path start
-    // over when it, or what they say, changes, and not on a click within the slide
-    setPose(p, { immediate = false, key } = {}) {
+    // over when it, or what they say, changes, and not on a click within the slide; `withinSlide` (a <StagePose>'s
+    // pose after the slide's first, stage/click-pose.js): never, for the same key
+    setPose(p, { immediate = false, key, withinSlide = false } = {}) {
       p = p || {};
       const sig = JSON.stringify([key ?? null, p.rate ?? null, p.rateEase ?? null, p.cameraRate ?? null, p.path ?? null, p.ambient ?? null, !!p.steady]);
-      const fresh = sig !== clockSig;
+      const fresh = poseFresh(sig, clockSig, { withinSlide, key: key ?? null, clockKey });
       // a dip on the slide's arrival (not on a click within it, nor when the pose is placed at once)
       const dip = fresh && !(immediate || firstFrame) ? dipOf(p.dip) : null;
       if (dip) { dipHeld = true; dipBound = performance.now() + (dip.down + dip.hold) * 1000; }
       else if (fresh || immediate) dipHeld = false;
       if (fresh) {
-        clockSig = sig; setClock(p.rate ?? 1, num(p.rateEase, 1), p.cameraRate ?? null);
+        clockSig = sig; clockKey = key ?? null; setClock(p.rate ?? 1, num(p.rateEase, 1), p.cameraRate ?? null);
         ambKeys = rampKeys(p.ambient ?? 1, ambient, num(p.rateEase, 1)).map(([t, v]) => [t, Math.min(1, v)]); ambT0 = realT;
         setSteadyRamp(!!p.steady, immediate || firstFrame ? 0 : 0.6);
       }

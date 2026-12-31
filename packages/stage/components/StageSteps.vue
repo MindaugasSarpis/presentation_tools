@@ -1,7 +1,7 @@
 <script setup>
 import { watch, onUnmounted } from 'vue'
 import { useIsSlideActive, useSlideContext, onSlideLeave } from '@slidev/client'
-import { setSteps, setStepLater } from '../stage/steps.js'
+import { setSteps, setStepLater, atClickEntry, atClickMove, atStepsAll } from '../stage/steps.js'
 import { whenEntered } from '../stage/slide-hooks.js'
 
 // <StageSteps :set="{ det: 1, ltFlag: 0 }" />: when its slide becomes the current
@@ -13,11 +13,14 @@ import { whenEntered } from '../stage/slide-hooks.js'
 // first frame at or past its time and carrying it (a detector's front starts at that instant):
 // a start at a world time, with no poll, no music and no fallback timer. Leaving the slide
 // first drops those still to come; entering it again schedules them again.
+// :at-click="0" (with :at): the timed steps belong to that click, as MasterTalk's <StepLater> had it: scheduled only
+// on an entry at that click; a click away from it drops those still to come; back at it, they land at once.
 // (From the talks' setup/Grains.vue, Oct 2026.)
 const props = defineProps({
   set: { type: Object, default: () => ({}) },
   clicks: { type: Object, default: () => ({}) },
   at: { type: Object, default: () => ({}) },
+  atClick: { type: [Number, String], default: null },   // `:at-click="0"` or `at-click="0"`: steps.js atClickOf
 })
 const { $clicks, $renderContext } = useSlideContext()
 const active = useIsSlideActive()
@@ -40,8 +43,21 @@ const schedule = () => {
     for (const [name, step] of Object.entries(part || {})) later.push(setStepLater(name, step, t))
   }
 }
-whenEntered(active, () => { apply(); schedule() })   // once per entry; a click within the slide is the watch below's
-watch($clicks, () => { if (active.value) apply() })
+let armed = false   // with atClick: entered at that click, so its timed steps are the slide's
+whenEntered(active, () => {   // once per entry; a click within the slide is the watch below's
+  apply()
+  const e = atClickEntry(props.atClick, $clicks.value)
+  armed = e.armed
+  if (e.schedule) schedule()
+  else drop()
+})
+watch($clicks, (k) => {
+  if (!active.value) return
+  apply()
+  const move = atClickMove(props.atClick, k, armed)
+  if (move === 'drop') drop()
+  else if (move === 'land' && ['slide', 'presenter'].includes($renderContext?.value)) { drop(); setSteps(atStepsAll(props.at)) }
+})
 onSlideLeave(drop)
 onUnmounted(drop)
 </script>

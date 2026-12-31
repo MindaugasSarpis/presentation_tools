@@ -5,9 +5,12 @@
 //   slidev-stage-check [deck-dir] [--deck deck.md] [--space data/space.json]
 //                      [--records data/records.json] [--plugins hadron] [--types beacon,arc] [--json]
 //
+// The slides are read as Slidev loads them (loadDeck): a slide with
+// `src: ./pages/x.md` stands for the slides of that file (relative to the file
+// that includes it, nested, `#2-4` for some of them), its frontmatter merged
+// over theirs, so a generated entry of `src:` lines is checked whole.
 // StagePhoto places (`<StagePhoto mode="place">`, in the deck and the pages it
-// pulls in with `src: ./pages/x.md`) are pose targets too: a slide's
-// `space: { at: <place-id> }` flies to one.
+// pulls in) are pose targets too: a slide's `space: { at: <place-id> }` flies to one.
 //
 // Without flags it reads the headmatter's `stage:` block, and finds the
 // object types the deck registers itself in its setup/*.{js,ts,mjs,mts}:
@@ -20,8 +23,14 @@
 // needing `pos` only).
 //
 // A problem names its slide when it has one (slides counted as Slidev counts
-// them: hidden ones are not) and carries a code:
+// them: hidden ones are not; `file` in --json when the slide is in an included
+// page) and carries a code:
 //
+//   no-slides           the deck, its includes followed, holds no slide (every one hidden, or an include that did not load)
+//   missing-page        a slide's `src:` names no file
+//   page-loop           a `src:` that includes a file already including it
+//   kit-class           (warning) a slide on Slidev's two-cols or two-cols-header layout with class: stage-plain or
+//                       stage-kit and not the same in layoutClass: (those layouts put class: on their columns)
 //   unknown-type        an object whose type has no builder: core, plugin or the deck's own
 //   missing-field       an object without a field its type needs
 //   bad-vector          a pos or look.target that is not [x, y, z]
@@ -84,7 +93,7 @@
 // Exit 1 on any error; warnings do not fail. --json prints
 // { ok, problems: [{ slide?, line?, station?, code, level, msg }], stats } to stdout.
 import { readFileSync, existsSync, realpathSync, readdirSync, statSync } from 'node:fs';
-import { join, resolve, dirname } from 'node:path';
+import { join, resolve, dirname, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CORE_TYPES, PLUGIN_TYPES, STAGE_KEYS, OPTION_KEYS, SPACE_KEYS, ENTERABLE, anchorIds } from '../stage/types.js';
 import { PALETTES, DEFAULT_PALETTE, resolveLook } from '../stage/palette.js';
@@ -206,13 +215,20 @@ const unquote = (s) => String(s).replace(/^(['"])(.*)\1$/s, '$2');
 // The deck's slides as Slidev's parser cuts them (@slidev/parser parse()): a
 // `---` line ends a slide, and opens a frontmatter when the next line has
 // text; fenced code and HTML comments are skipped. Hidden and disabled
-// slides take no number. → [{ no, line, fm, body }], `line` the 1-based line of
-// the slide's first `---` (or of its first line), `body` its text after the frontmatter.
+// slides (any true `hide` or `disabled`, as Slidev reads it) take no number. → [{ no, line, fm, body, bodyLine }],
+// `line` the 1-based line of the slide's first `---` (or of its first line), `body` its text after the
+// frontmatter, `bodyLine` the 1-based line that text starts on.
 export function deckSlides(deck) {
+  const out = [];
+  for (const r of fileSlides(deck)) if (!r.hidden) out.push({ no: out.length + 1, line: r.line, fm: r.fm, body: r.body, bodyLine: r.bodyLine });
+  return out;
+}
+// every slide of one file, hidden ones too (a `src:` range counts them): [{ line, fm, body, bodyLine, hidden }]
+function fileSlides(deck) {
   const lines = String(deck ?? '').split(/\r?\n/);
   const raw = [];
   let start = 0, fm = null, fmLine = 0, bodyFrom = 0, inComment = false;
-  const slice = (end) => { if (start === end) return; raw.push({ line: (fm != null ? fmLine : start) + 1, fm, body: lines.slice(fm != null ? bodyFrom : start, end).join('\n') }); start = end + 1; fm = null; };
+  const slice = (end) => { if (start === end) return; raw.push({ line: (fm != null ? fmLine : start) + 1, fm, body: lines.slice(fm != null ? bodyFrom : start, end).join('\n'), bodyLine: (fm != null ? bodyFrom : start) + 1 }); start = end + 1; fm = null; };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trimEnd();
     if (inComment) { inComment = commentOpen(lines[i], true); continue; }
@@ -233,15 +249,62 @@ export function deckSlides(deck) {
     } else inComment = commentOpen(lines[i], false);
   }
   if (start <= lines.length - 1) slice(lines.length);
-  const out = [];
-  for (const r of raw) {
+  return raw.map((r) => {
     let parsed = null;
     try { parsed = r.fm != null ? readYaml(r.fm) : null; } catch { parsed = null; }
     const f = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-    if (f.hide === true || f.disabled === true) continue;
-    out.push({ no: out.length + 1, line: r.line, fm: f, body: r.body });
+    return { line: r.line, fm: f, body: r.body, bodyLine: r.bodyLine, hidden: !!(f.hide || f.disabled) };
+  });
+}
+
+// The deck's slides as Slidev loads them from its entry file (@slidev/parser fs.ts load()): a slide whose
+// frontmatter has `src:` is replaced by the slides of that file, read relative to the file that includes it
+// (`/pages/x.md` from the entry's directory; `x.md#2-4` takes slides 2 to 4 of it, hidden ones counted), with
+// the including slide's frontmatter merged over each included slide's (the outermost wins); includes nest.
+// Hidden and disabled slides are dropped, an including one with all it would pull in. The headmatter is the
+// entry's first slide's own frontmatter (`headLine` its line in the entry). → { slides: [{ no, line, file, fm, body, bodyLine }], head, headLine,
+// files: [{ file, text }], errors: [{ code, file, line, msg }] }; `file` is the path from the entry's
+// directory, null for the entry itself; `errors` are includes Slidev cannot load (a missing file, a loop).
+export function loadDeck(entry, { root = dirname(resolve(entry)) } = {}) {
+  const top = resolve(entry);
+  const slides = [], files = [], errors = [], cache = new Map();
+  const rel = (p) => (p === top ? null : relative(root, p) || p);
+  const parsed = (p) => {
+    if (!cache.has(p)) { const text = readFileSync(p, 'utf8'); cache.set(p, fileSlides(text)); files.push({ file: rel(p), text }); }
+    return cache.get(p);
+  };
+  const load = (p, range, over, chain) => {
+    const all = parsed(p);
+    for (const i of slideRange(all.length, range)) {
+      const s = all[i - 1];
+      if (s.hidden) continue;
+      const src = s.fm.src;
+      if (!src) { slides.push({ no: slides.length + 1, line: s.line, file: rel(p), fm: { ...s.fm, ...over }, body: s.body, bodyLine: s.bodyLine }); continue; }
+      const where = { file: rel(p), line: s.line }, name = rel(p) ?? 'the deck';
+      const [raw, r] = String(src).split('#');
+      const to = raw.startsWith('/') ? resolve(root, raw.slice(1)) : resolve(dirname(p), raw);
+      const next = { ...s.fm, ...over };
+      delete next.src;
+      if (to === p || chain.includes(to)) errors.push({ code: 'page-loop', ...where, msg: `${name}, line ${s.line}: src: ${src} includes a file that includes it (${[...chain, p, to].map((f) => rel(f) ?? 'the deck').join(' → ')})` });
+      else if (!existsSync(to) || !statSync(to).isFile()) errors.push({ code: 'missing-page', ...where, msg: `${name}, line ${s.line}: src: ${src} names no file (${relative(root, to) || to}): Slidev cannot load the slides it stands for` });
+      else load(to, r, next, [...chain, p]);
+    }
+  };
+  load(top, undefined, {}, []);
+  return { slides, head: parsed(top)[0]?.fm ?? {}, headLine: parsed(top)[0]?.line ?? 1, files, errors };
+}
+// the slides of a file a `src: x.md#range` takes, 1-based (@slidev/parser parseRangeString)
+function slideRange(total, spec) {
+  const all = Array.from({ length: total }, (_, i) => i + 1);
+  if (!spec || spec === 'all' || spec === '*') return all;
+  if (spec === 'none') return [];
+  const out = new Set();
+  for (const part of spec.split(/[,;]/g)) {
+    if (!part.includes('-')) { out.add(+part); continue; }
+    const [a, b] = part.split('-', 2);
+    for (let i = +a; i < (b ? +b + 1 : total + 1); i++) out.add(i);
   }
-  return out;
+  return [...out].filter((i) => i >= 1 && i <= total).sort((x, y) => x - y);
 }
 function commentOpen(line, open) {
   let at = 0;
@@ -436,22 +499,42 @@ const POSE = { dist: 9, yaw: -20, pitch: 6 };   // space.js DEFAULTS.pose
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const COLOUR_KEYS = Object.keys(DEFAULT_PALETTE);
 
-export function checkStage({ space, records = null, deck = '', pages = [], plugins = null, extraTypes = [], deckOwn = {}, deckRegistered = [], deckEnterable = [], deckClocks: clocks = [], palettes = [], publicDir = null, components = null, tier = null, fileBytes = null } = {}) {
+// `loaded`: the deck as loadDeck() read it, its `src:` includes followed; without it the deck is `deck`'s text
+// alone and `pages` the texts of what it includes.
+export function checkStage({ space, records = null, deck = '', pages = [], loaded = null, plugins = null, extraTypes = [], deckOwn = {}, deckRegistered = [], deckEnterable = [], deckClocks: clocks = [], palettes = [], publicDir = null, components = null, tier = null, fileBytes = null } = {}) {
   const issues = [];
   const add = (code, msg, where = {}, level = 'error') => issues.push({ ...where, code, level, msg });
   const types = { ...CORE_TYPES };
-  const slides = deckSlides(deck);
-  const cfg = (slides[0]?.fm?.stage && typeof slides[0].fm.stage === 'object') ? slides[0].fm.stage : {};
+  const slides = loaded ? loaded.slides : deckSlides(deck);
+  const head = (loaded ? loaded.head : slides[0]?.fm) || {};
+  const texts = loaded ? loaded.files.map((f) => f.text) : [deck, ...pages];
+  const slideAt = (s) => ({ slide: s.no, line: s.line, ...(s.file ? { file: s.file } : {}) });
+  if (loaded) {
+    for (const e of loaded.errors) add(e.code, e.msg, { file: e.file ?? undefined, line: e.line });
+    if (!slides.length) add('no-slides', `the deck holds no slide${loaded.errors.length ? ' (its includes did not load)' : ''}: nothing to check, and Slidev would show nothing`);
+  }
+  const cfg = (head.stage && typeof head.stage === 'object') ? head.stage : {};
   for (const p of plugins ?? [].concat(cfg.plugins || []).map(String)) {
     if (PLUGIN_TYPES[p]) Object.assign(types, PLUGIN_TYPES[p]);
     else add('unknown-plugin', `unknown plugin: ${p} (shipped: ${Object.keys(PLUGIN_TYPES).join(', ')})`);
   }
   for (const [t, fields] of Object.entries(deckOwn)) types[t] = fields;
   for (const t of extraTypes) types[t] ??= ['pos'];
-  checkConfig(cfg, palettes, add, { slide: 1, line: slides[0]?.line ?? 1 });
-  if (components) checkCount(deck, slides, components, add);
-  checkTakeover(deck, slides, add);
-  for (const pg of pages) checkTakeover(pg, null, add);
+  // the headmatter is the entry's own first slide, whatever that slide pulls in
+  checkConfig(cfg, palettes, add, { slide: 1, line: loaded ? loaded.headLine : (slides[0]?.line ?? 1) });
+  checkKitClass(slides, add, slideAt);
+  if (loaded) {
+    // each slide's tags, from its own text: a page included twice is read twice, under each slide it makes, and
+    // what Slidev never shows (a slide a `#range` leaves out, a hidden one, the text of a slide that is a `src:`) not at all
+    for (const s of slides) {
+      if (components) checkCount(s.body, null, components, add, s);
+      checkTakeover(s.body, null, add, s);
+    }
+  } else {
+    if (components) checkCount(deck, slides, components, add);
+    checkTakeover(deck, slides, add);
+    for (const pg of pages) checkTakeover(pg, null, add);
+  }
 
   const recordIds = new Set(((records && (records.records || records.states)) || []).map((r) => String(r.id)));
   if (!space || !Array.isArray(space.stations) || !space.stations.length) {
@@ -504,7 +587,7 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
   }
   const used = new Set(space.stations.flatMap((st) => (st.objects || []).map((o) => o.type)));
   // a type the deck's setup/ registers and nothing uses (deckRegistered: its own registrations, not an addon's)
-  const named = [deck, ...pages].join('\n');
+  const named = texts.join('\n');
   for (const t of new Set(deckRegistered)) {
     if (used.has(t) || new RegExp(`\\btype\\s*[:=]\\s*['"]?${t.replace(/[-$]/g, '\\$&')}(?![\\w-])`).test(named)) continue;
     add('unused-type', `the deck's setup/ registers type ${t} and no station's object or slide uses it: drop the registration and its builder, or use it`, {}, 'warning');
@@ -525,13 +608,15 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
   // resolve() and applyPose(), without the idle sway
   const names = [...stations.keys()].map((n) => [n, 'station']).concat([...anchors.keys()].map((n) => [n, 'anchor']), Object.keys(poses).map((n) => [n, 'pose']));
   // StagePhoto places, from the deck and its pages: pose targets as well
-  const placeItems = deckPlaceList(deck, ...pages), placeList = placeItems.map((p) => p.id);
+  const placeItems = deckPlaceList(...texts), placeList = placeItems.map((p) => p.id);
   const places = new Set(placeList), knownGroups = new Set(placeItems.map((p) => p.group).filter(Boolean));
   for (const id of places) {
     if (placeList.indexOf(id) !== placeList.lastIndexOf(id)) add('duplicate-place', `StagePhoto place-id used twice: ${id} (the second replaces the first)`);
     if (stations.has(id)) add('place-is-station', `StagePhoto place-id is also a station id: ${id}`);
   }
-  for (const g of deckPlaceGroups(deck, ...pages)) {
+  // the groups slides name, from each slide's frontmatter as Slidev merges it
+  const groups = loaded ? [...new Set(slides.flatMap((s) => Object.keys(placesDecl(s.fm.places) || {})))] : deckPlaceGroups(deck, ...pages);
+  for (const g of groups) {
     if (!knownGroups.has(g)) add('unknown-group', `places: no StagePhoto place in group ${g}${knownGroups.size ? ` (groups: ${[...knownGroups].join(', ')})` : ''}`);
   }
   for (const id of places) if (!stations.has(id)) names.push([id, 'place']);
@@ -572,7 +657,7 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
       ends[s.no - 1] = lastEnd;
     }
     if (sp == null) continue;
-    const where = { slide: s.no, line: s.line };
+    const where = slideAt(s);
     if (typeof sp !== 'object' || Array.isArray(sp)) { add('bad-pose', `slide ${s.no}: space must be a map ({ at: …, dist: … })`, where); continue; }
     for (const k of Object.keys(sp)) if (!SPACE_KEYS.includes(k)) add('unknown-key', `slide ${s.no}: space.${k} is read by nothing (space keys: ${SPACE_KEYS.join(', ')})`, where, 'warning');
     for (const msg of badSlideValues(sp)) add('bad-value', `slide ${s.no}: ${msg}`, where, 'warning');
@@ -639,10 +724,10 @@ export function checkStage({ space, records = null, deck = '', pages = [], plugi
     if (lit.total > GRAIN_BUDGET[T]) {
       const top = lit.top.slice(0, 4).map((p) => `${p.name} ${grainCount(p.grains)}`).join(', ');
       const not = lit.uncounted.length ? `; not counted: ${[...new Set(lit.uncounted)].join(', ')} (no \`grains\`)` : '';
-      add('grain-budget', `slide ${s.no}: ~${grainCount(lit.total)} grains lit at tier ${T}, over the ${grainCount(GRAIN_BUDGET[T])} budget (${top}${not}): a laptop's GPU goes white under them; thin a form, let one go, or record the slide (space.recorded)`, { slide: s.no, line: s.line }, 'warning');
+      add('grain-budget', `slide ${s.no}: ~${grainCount(lit.total)} grains lit at tier ${T}, over the ${grainCount(GRAIN_BUDGET[T])} budget (${top}${not}): a laptop's GPU goes white under them; thin a form, let one go, or record the slide (space.recorded)`, slideAt(s), 'warning');
     }
   });
-  checkStepsLeftOn({ slides, steps, stepped, stations, ends, add, half: viewHalfAngle(cfg.options?.fov, slides[0]?.fm?.aspectRatio) });
+  checkStepsLeftOn({ slides, steps, stepped, stations, ends, add, half: viewHalfAngle(cfg.options?.fov, head.aspectRatio) });
   return result(issues, { stations: stations.size, objects, places: places.size, poses: nPoses, stops: nStops, slides: slides.length, grains, tier: T, uncounted: [...uncounted] });
 }
 
@@ -688,20 +773,22 @@ function checkStepsLeftOn({ slides, steps, stepped, stations, ends, add, half = 
   });
   for (const w of said.values()) {
     const also = w.later.length ? ` (also on slide${w.later.length > 1 ? 's' : ''} ${w.later.join(', ')})` : '';
-    add('step-left-on', `slide ${w.slide.no}: steps.${w.key} is ${w.step} since slide ${w.from}: its ${w.f.type} at station ${w.f.station} stands ${round(w.d)} from where the camera looks${w.nearer ? ` (the nearest station there is ${w.nearer.id}, ${round(w.nearer.d)} from it)` : ''}, ${Math.round(w.deg)}° off the view's axis, inside the far plane: it is drawn in this slide's world. If it should be gone, set ${w.key}: 0 on slide ${w.slide.no}${also}`, { slide: w.slide.no, line: w.slide.line }, 'warning');
+    add('step-left-on', `slide ${w.slide.no}: steps.${w.key} is ${w.step} since slide ${w.from}: its ${w.f.type} at station ${w.f.station} stands ${round(w.d)} from where the camera looks${w.nearer ? ` (the nearest station there is ${w.nearer.id}, ${round(w.nearer.d)} from it)` : ''}, ${Math.round(w.deg)}° off the view's axis, inside the far plane: it is drawn in this slide's world. If it should be gone, set ${w.key}: 0 on slide ${w.slide.no}${also}`, { slide: w.slide.no, line: w.slide.line, ...(w.slide.file ? { file: w.slide.file } : {}) }, 'warning');
   }
 }
 
 // A deck that dropped its own Count.vue for the addon's <StageCount> and kept
 // a <Count> tag: Vue resolves it to nothing, and the number is gone. (A tag
 // quoted in backticks, as in a deck's `info:`, is prose.)
-function checkCount(deck, slides, components, add) {
+// `one`: the slide `deck` is the body of (its lines counted from its bodyLine, in its file), else `slides` name them.
+function checkCount(deck, slides, components, add, one = null) {
   if (components.includes('Count')) return;
   const lines = String(deck).split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     if (!/(^|[^`])<Count[\s/>]/.test(lines[i])) continue;
-    const s = slides.filter((x) => x.line <= i + 1).at(-1);
-    add('unknown-component', `slide ${s?.no ?? 1}: <Count> is registered nowhere in the deck (no app.component('Count', …) in setup/, no components/Count.vue); the addon's counter is <StageCount>: rename the tag`, { slide: s?.no ?? 1, line: i + 1 }, 'warning');
+    const s = one ?? slides.filter((x) => x.line <= i + 1).at(-1);
+    const where = { slide: s?.no ?? 1, line: one ? one.bodyLine + i : i + 1, ...(one?.file ? { file: one.file } : {}) };
+    add('unknown-component', `slide ${s?.no ?? 1}: <Count> is registered nowhere in the deck (no app.component('Count', …) in setup/, no components/Count.vue); the addon's counter is <StageCount>: rename the tag`, where, 'warning');
   }
 }
 
@@ -709,10 +796,29 @@ function checkCount(deck, slides, components, add) {
 // take 'overlay', which is not the look the talk asked for. And an `n` the check cannot read as a number (a bound
 // expression): the grain budget then counts the default. `slides`: the deck's (to name the slide), null for a page.
 // Each tag is read whole (stage/budget.js takeoverTags: over lines, a `>` inside an attribute).
-function checkTakeover(src, slides, add) {
+// kit-class: Slidev's two-cols and two-cols-header layouts put a slide's `class:` on their columns and only its
+// `layoutClass:` on the layout's root (@slidev/client layouts/two-cols.vue), so `class: stage-plain` leaves the root
+// (its face and colour, and the header of two-cols-header) to the CSS kit, and `class: stage-kit` under
+// stage.kit: opt-in gives the root none of it. These layouts take the kit's class as `layoutClass:`.
+export const COLUMN_LAYOUTS = ['two-cols', 'two-cols-header'];
+const KIT_CLASSES = ['stage-plain', 'stage-kit'];
+function checkKitClass(slides, add, slideAt) {
+  const words = (v) => (typeof v === 'string' ? v.split(/\s+/).filter(Boolean) : Array.isArray(v) ? v.map(String) : []);
+  for (const s of slides) {
+    if (!COLUMN_LAYOUTS.includes(s.fm.layout)) continue;
+    const cls = words(s.fm.class), root = words(s.fm.layoutClass);
+    for (const k of KIT_CLASSES) {
+      if (cls.includes(k) && !root.includes(k)) add('kit-class', `slide ${s.no}: layout ${s.fm.layout} puts class: on its columns, not on the layout, so ${k} does not reach the slide's root${s.fm.layout === 'two-cols-header' ? ' or its header' : ''}: write layoutClass: ${k}`, slideAt(s), 'warning');
+    }
+  }
+}
+
+// `one`: the slide `src` is the body of, as in checkCount.
+function checkTakeover(src, slides, add, one = null) {
   for (const t of takeoverTags(src)) {
-    const s = slides ? slides.filter((x) => x.line <= t.line).at(-1) : null;
-    const where = s ? { slide: s.no, line: t.line } : { line: t.line }, at = s ? `slide ${s.no}: ` : '';
+    const s = one ?? (slides ? slides.filter((x) => x.line <= t.line).at(-1) : null);
+    const line = one ? one.bodyLine - 1 + t.line : t.line;
+    const where = s ? { slide: s.no, line, ...(one?.file ? { file: one.file } : {}) } : { line }, at = s ? `slide ${s.no}: ` : '';
     if (t.look != null) {
       try { takeoverLook(t.look); } catch (e) { add('bad-prop', `${at}<StageTakeover>: ${e.message.replace(/^takeover: /, '')}`, where); }
     }
@@ -722,6 +828,7 @@ function checkTakeover(src, slides, add) {
 
 function checkConfig(cfg, palettes, add, head) {
   for (const k of Object.keys(cfg)) if (!STAGE_KEYS.includes(k)) add('unknown-key', `stage.${k} is read by nothing (stage keys: ${STAGE_KEYS.join(', ')})`, head, 'warning');
+  if (cfg.kit != null && cfg.kit !== 'opt-in' && cfg.kit !== 'all') add('bad-value', `stage.kit is ${JSON.stringify(cfg.kit)}: the stage reads opt-in (the CSS kit's look only on slides with class stage-kit) or all (every slide, the default), and takes all`, head, 'warning');
   const known = new Set([...Object.keys(PALETTES), ...palettes]);
   const named = (n, what) => { if (!known.has(n)) add('unknown-palette', `${what} is no palette: ${n} (palettes: ${[...known].join(', ')}; a deck adds its own with definePalette in setup/)`, head); };
   const p = cfg.palette;
@@ -850,8 +957,9 @@ export function main(argv = process.argv.slice(2)) {
   const dir = resolve(args.dir);
   const deckFile = args.deck ? resolve(dir, args.deck) : DECK_NAMES.map((n) => join(dir, n)).find(existsSync);
   if (!deckFile || !existsSync(deckFile)) return fail(`no deck found in ${dir} (looked for ${DECK_NAMES.join(', ')})`);
-  const deck = readFileSync(deckFile, 'utf8');
-  const cfg = readStageConfig(deck) || {};
+  // the deck as Slidev loads it: its `src:` includes followed (a generated entry holds little but those)
+  const loaded = loadDeck(deckFile);
+  const cfg = (loaded.head.stage && typeof loaded.head.stage === 'object' && !Array.isArray(loaded.head.stage)) ? loaded.head.stage : {};
   const publicDir = join(dir, 'public');
   const spacePath = join(publicDir, args.space || (typeof cfg.space === 'string' ? cfg.space : 'data/space.json'));
   const recordsRel = args.records || (typeof cfg.records === 'string' ? cfg.records : null);
@@ -864,10 +972,9 @@ export function main(argv = process.argv.slice(2)) {
   const setup = readSetup(dir);
   const own = deckTypes(setup);
   // the types the deck's addons declare (their package.json); the deck's own setup/ wins a name both have
-  const addons = addonTypes(dir, deckSlides(deck)[0]?.fm?.addons);
-  // the pages the deck pulls in: their StagePhoto places are pose targets too
-  const pages = deckPages(deck).map((p) => { try { return readFileSync(resolve(dir, p), 'utf8'); } catch { return ''; } });
-  const r = checkStage({ space, records, deck, pages, plugins, extraTypes: args.types, deckOwn: { ...addons.types, ...own.types }, deckRegistered: Object.keys(own.types), deckEnterable: [...addons.enterable, ...own.enterable], deckClocks: deckClocks(setup), palettes: own.palettes, publicDir, components: deckComponents(setup, dir), tier: args.tier,
+  const addons = addonTypes(dir, loaded.head.addons);
+  // the pages the deck pulls in are read with it (loadDeck): their slides' poses, and their StagePhoto places as pose targets
+  const r = checkStage({ space, records, loaded, plugins, extraTypes: args.types, deckOwn: { ...addons.types, ...own.types }, deckRegistered: Object.keys(own.types), deckEnterable: [...addons.enterable, ...own.enterable], deckClocks: deckClocks(setup), palettes: own.palettes, publicDir, components: deckComponents(setup, dir), tier: args.tier,
     fileBytes: (p) => { try { return statSync(join(publicDir, String(p).replace(/^\//, ''))).size; } catch { return null; } } });
   for (const why of addons.unread) { const p = { code: 'addon-types', level: 'warning', msg: `an addon's builder types could not be read: ${why}` }; r.issues.push(p); r.warnings.push(p.msg); }
   const stats = { stations: r.stations, objects: r.objects, places: r.places, poses: r.poses, stops: r.stops, slides: r.slides, grains: r.grains, tier: r.tier, uncounted: r.uncounted, deckTypes: Object.keys(own.types), addonTypes: addons.from };
@@ -886,7 +993,7 @@ export function main(argv = process.argv.slice(2)) {
   }
   const own_ = (stats.deckTypes.length ? `; the deck's own types: ${stats.deckTypes.join(', ')}` : '') + (Object.keys(addons.from).length ? `; its addons' types: ${Object.keys(addons.from).join(', ')}` : '');
   const places_ = r.places ? `, ${r.places} StagePhoto place(s)` : '';
-  console.log(`stage ok: ${r.stations} station(s), ${r.objects} object(s)${places_}; ${r.poses} pose(s) and ${r.stops} stop(s) in the deck resolve${own_}`);
+  console.log(`stage ok: ${r.stations} station(s), ${r.objects} object(s)${places_}; ${r.poses} pose(s) and ${r.stops} stop(s) in the deck's ${r.slides} slide(s) resolve${own_}`);
   return 0;
 }
 
