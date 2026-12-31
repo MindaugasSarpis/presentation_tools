@@ -2,7 +2,7 @@
    COURSE 2027 — the look of the 2027 decks, in one file
    ============================================
    Every rule starts with `.course-2027`, the class global-top.vue puts on
-   <html> for a deck with `look: course-2027` in its headmatter, so
+   <html> for a deck of the 2027 edition (`courseWeek` in its headmatter), so
    the decks of 2026 keep the look they were given in. The class names a slide
    uses (card, grid-2, note-text, table-compact, fig, fig-fill, …) are those
    of custom-slides.css: a deck needs no edit to take this look.

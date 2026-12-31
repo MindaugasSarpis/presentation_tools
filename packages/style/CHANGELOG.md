@@ -11,7 +11,9 @@ of the particle physics path, built with 0.1.3 and with this version, give the s
   course-2027 (its Mermaid labels are Space Grotesk) or with `superscripts: true` in the headmatter. A deck with
   neither keeps the exponents of the signs font (Noto), as with 0.1.3.
 - `slidev/package.json` says `"type": "module"`: Vite no longer warns that it loads the theme's ES modules as CommonJS.
-- The look's header and `docs/theme.md` name `look: course-2027` as what turns the look on (they still said `courseWeek`).
+- `docs/theme.md` names `look: course-2027` as what turns the look on (it still said `courseWeek`). The look's own header
+  still says `courseWeek`: the file stays byte-identical to the course's copy until the course deletes it (the parity
+  test).
 
 - Slides: looks. `look: <name>` in the headmatter puts the class `<name>` on `<html>`; the rules of
   `slidev/looks/<name>.css` all start with it. A new look is a file there (and `looks/<name>/fonts.css` for its faces).

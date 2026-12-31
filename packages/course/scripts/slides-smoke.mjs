@@ -39,8 +39,8 @@ for (const slug of ['01-numbers', '02-files']) {
 }
 cli('slides', 'build', '--edition', '2027', '--out', out, '--base', BASE)
 // the package's plain list page (no landing/ app here) passes the landing check: its sound passes are skipped (review S4)
-cli('slides', 'landing', 'build', '--out', join(out, '.landing-check'))
-cli('slides', 'landing', 'check', join(out, '.landing-check'))
+cli('landing', 'build', '--out', join(out, '.landing-check'))
+cli('landing', 'check', join(out, '.landing-check'))
 if (hasMkdocs) {
   for (const f of ['index.html', 'javascripts/steps.js', 'stylesheets/course.css']) assert.ok(existsSync(join(out, 'workbook', f)), `workbook/${f} not built`)
   cli('slides', 'workbook-check')
