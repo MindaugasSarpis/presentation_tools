@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.2.0)
+## 0.2.0 — 2027-01-01
 
 The theme and the figure style of the data analysis course at `blocks-2027` d270e0df, so that the course holds only its
 content. A deck or a figure that uses none of the new keys is drawn as with 0.1.3: the package's example deck and two decks

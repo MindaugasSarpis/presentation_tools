@@ -2,7 +2,7 @@
 
 This package has its own version and tag (`course-vX.Y.Z`).
 
-## Unreleased (0.3.0)
+## 0.3.0 — 2027-01-01
 
 - **A course of decks** (`slides/`, README "A course of decks"): the build, gates and deploy of the data analysis
   course as commands, so the course repository holds only content. `course slides entries|dev|build|preview|qa|review|
