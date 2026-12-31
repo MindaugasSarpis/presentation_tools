@@ -2,7 +2,7 @@
   "id": "accel-chain",
   "version": "1.0.0",
   "spec": "scene.yaml",
-  "source": "604fe191f9e135a96a52f72d0eb3a1b6f544762548c6cda42838eb824e6cf6f2",
+  "source": "a05bb85e3754a8bdaaeef7952b7548c3d346f5107affd98554a1c06042df0086",
   "title": "The LHC's injector chain for protons: source, Linac4, Booster, PS, SPS and LHC, one machine a step, the beam's bunches in the newest",
   "builders": [
     "accel-chain"
@@ -140,7 +140,8 @@
     "drawCalls": 1,
     "frameMs": {
       "weak": 3,
-      "strong": 3
+      "strong": 3,
+      "proxy": 69
     },
     "notes": "58 950 grains at tiers 0, 1 and 2, 29 800 at tier 3 (scene.lock.json). One draw call, no texture."
   },

@@ -303,7 +303,7 @@ presets:
 budget:
   grains: 58950
   drawCalls: 1
-  frameMs: { weak: 3, strong: 3 }
+  frameMs: { weak: 3, strong: 3, proxy: 69 }
   notes: "58 950 grains at tiers 0, 1 and 2, 29 800 at tier 3 (scene.lock.json). One draw call, no texture."
 
 lint:

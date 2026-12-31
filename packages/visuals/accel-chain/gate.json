@@ -1,0 +1,468 @@
+{
+  "unit": "accel-chain",
+  "version": "1.0.0",
+  "at": "2026-12-31T19:15:27.653Z",
+  "checks": {
+    "schema": {
+      "status": "pass",
+      "summary": "scene.yaml valid",
+      "details": {
+        "spec": []
+      }
+    },
+    "compile": {
+      "status": "fail",
+      "summary": "the committed scene.json is not what the compiler gives (visuals compile, then look at the difference); the committed scene.lock.json is not what the compiler gives (visuals compile, then look at the difference); the committed visual.json is not what the compiler gives (visuals compile, then look at the difference)",
+      "details": {
+        "problems": [
+          "the committed scene.json is not what the compiler gives (visuals compile, then look at the difference)",
+          "the committed scene.lock.json is not what the compiler gives (visuals compile, then look at the difference)",
+          "the committed visual.json is not what the compiler gives (visuals compile, then look at the difference)"
+        ],
+        "files": {
+          "scene.json": "differs",
+          "scene.lock.json": "differs",
+          "visual.json": "differs"
+        }
+      }
+    },
+    "budget": {
+      "status": "pass",
+      "summary": "tier 0 58950 of 58950 grains; 1 of 1 draw call(s)",
+      "details": {
+        "status": "pass",
+        "problems": [],
+        "notes": [],
+        "tiers": {
+          "0": {
+            "total": 58950,
+            "budget": 300000
+          },
+          "1": {
+            "total": 58950,
+            "budget": 160000
+          },
+          "2": {
+            "total": 58950,
+            "budget": 60000
+          },
+          "3": {
+            "total": 29800,
+            "budget": 30000
+          }
+        },
+        "grains": {
+          "tier0": 58950,
+          "budget": 58950
+        },
+        "drawCalls": {
+          "used": 1,
+          "budget": 1,
+          "looks": [
+            "grains"
+          ]
+        }
+      }
+    },
+    "probe": {
+      "status": "pass",
+      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, arrival worst 21.7 ms; strong 3 ms) · weak pass (mean 49.22 ms, arrival worst 73.9 ms, not gated; proxy 69 ms, estimate 3 ms, not gated)",
+      "details": {
+        "status": "pass",
+        "legs": {
+          "strong": {
+            "gl": "d3d12",
+            "tier": 0,
+            "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+            "backend": "d3d12",
+            "key": "strong",
+            "budgetMs": 3,
+            "status": "pass",
+            "problems": [],
+            "notes": [
+              "at the display's 60 fps cap the stage's probe says only ≤ 16.7 ms; the budget 3 ms is below what it resolves: passed as drawn at the display's rate"
+            ],
+            "worstMs": null,
+            "arrivalWorstMs": 21.7,
+            "meanMs": 16.67,
+            "measuredMs": 16.68,
+            "hang": "pass",
+            "presets": {
+              "source": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "arrivalWorstMs": 16.8,
+                "capped": true,
+                "fps": 59.99,
+                "frames": {
+                  "arrivalWorstMs": 16.8,
+                  "worstMs": 18,
+                  "worstAt": 69,
+                  "p95Ms": 16.8,
+                  "n": 169,
+                  "arrivalN": 30,
+                  "landedFrame": 3,
+                  "from": null,
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "linac4": {
+                "meanMs": 16.68,
+                "worstMs": null,
+                "arrivalWorstMs": 16.9,
+                "capped": true,
+                "fps": 59.94,
+                "frames": {
+                  "arrivalWorstMs": 16.9,
+                  "worstMs": 16.9,
+                  "worstAt": 66,
+                  "p95Ms": 16.8,
+                  "n": 169,
+                  "arrivalN": 108,
+                  "landedFrame": 108,
+                  "from": {
+                    "slide": 1,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "psb": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "arrivalWorstMs": 21.2,
+                "capped": true,
+                "fps": 59.99,
+                "frames": {
+                  "arrivalWorstMs": 21.2,
+                  "worstMs": 21.2,
+                  "worstAt": 38,
+                  "p95Ms": 16.8,
+                  "n": 169,
+                  "arrivalN": 85,
+                  "landedFrame": 85,
+                  "from": {
+                    "slide": 2,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "ps": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "arrivalWorstMs": 18.4,
+                "capped": true,
+                "fps": 59.99,
+                "frames": {
+                  "arrivalWorstMs": 18.4,
+                  "worstMs": 18.4,
+                  "worstAt": 2,
+                  "p95Ms": 16.8,
+                  "n": 169,
+                  "arrivalN": 112,
+                  "landedFrame": 112,
+                  "from": {
+                    "slide": 3,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "sps": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "arrivalWorstMs": 21.7,
+                "capped": true,
+                "fps": 60,
+                "frames": {
+                  "arrivalWorstMs": 21.7,
+                  "worstMs": 21.7,
+                  "worstAt": 10,
+                  "p95Ms": 16.8,
+                  "n": 169,
+                  "arrivalN": 149,
+                  "landedFrame": 149,
+                  "from": {
+                    "slide": 4,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "lhc": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "arrivalWorstMs": 16.9,
+                "capped": true,
+                "fps": 59.99,
+                "frames": {
+                  "arrivalWorstMs": 16.9,
+                  "worstMs": 16.9,
+                  "worstAt": 5,
+                  "p95Ms": 16.8,
+                  "n": 251,
+                  "arrivalN": 251,
+                  "landedFrame": 251,
+                  "from": {
+                    "slide": 5,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "whole": {
+                "meanMs": 16.67,
+                "worstMs": null,
+                "arrivalWorstMs": 16.9,
+                "capped": true,
+                "fps": 59.99,
+                "frames": {
+                  "arrivalWorstMs": 16.9,
+                  "worstMs": 16.9,
+                  "worstAt": 51,
+                  "p95Ms": 16.8,
+                  "n": 169,
+                  "arrivalN": 84,
+                  "landedFrame": 84,
+                  "from": {
+                    "slide": 6,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              }
+            }
+          },
+          "weak": {
+            "gl": "llvmpipe",
+            "tier": 2,
+            "renderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.8 256 bits), OpenGL 4.5)",
+            "backend": "llvmpipe",
+            "key": "proxy",
+            "budgetMs": 69,
+            "estimateMs": 3,
+            "status": "pass",
+            "problems": [],
+            "notes": [
+              "budget.frameMs.weak 3 ms is the estimate for a weak laptop GPU: reported, not gated"
+            ],
+            "worstMs": null,
+            "arrivalWorstMs": 73.9,
+            "meanMs": 49.22,
+            "measuredMs": 54.44,
+            "hang": "not gated",
+            "presets": {
+              "source": {
+                "meanMs": 45.05,
+                "worstMs": null,
+                "arrivalWorstMs": 61.1,
+                "capped": false,
+                "fps": 22.2,
+                "frames": {
+                  "arrivalWorstMs": 61.1,
+                  "worstMs": 61.1,
+                  "worstAt": 0,
+                  "p95Ms": 56.9,
+                  "n": 63,
+                  "arrivalN": 30,
+                  "landedFrame": 3,
+                  "from": null,
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "linac4": {
+                "meanMs": 44.82,
+                "worstMs": null,
+                "arrivalWorstMs": 52.9,
+                "capped": false,
+                "fps": 22.31,
+                "frames": {
+                  "arrivalWorstMs": 52.9,
+                  "worstMs": 52.9,
+                  "worstAt": 13,
+                  "p95Ms": 51.1,
+                  "n": 63,
+                  "arrivalN": 39,
+                  "landedFrame": 39,
+                  "from": {
+                    "slide": 1,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "psb": {
+                "meanMs": 46.38,
+                "worstMs": null,
+                "arrivalWorstMs": 59.2,
+                "capped": false,
+                "fps": 21.56,
+                "frames": {
+                  "arrivalWorstMs": 59.2,
+                  "worstMs": 59.2,
+                  "worstAt": 4,
+                  "p95Ms": 52.3,
+                  "n": 62,
+                  "arrivalN": 30,
+                  "landedFrame": 29,
+                  "from": {
+                    "slide": 2,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "ps": {
+                "meanMs": 48.97,
+                "worstMs": null,
+                "arrivalWorstMs": 57.5,
+                "capped": false,
+                "fps": 20.42,
+                "frames": {
+                  "arrivalWorstMs": 57.5,
+                  "worstMs": 57.5,
+                  "worstAt": 12,
+                  "p95Ms": 56.4,
+                  "n": 57,
+                  "arrivalN": 36,
+                  "landedFrame": 36,
+                  "from": {
+                    "slide": 3,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "sps": {
+                "meanMs": 52.77,
+                "worstMs": null,
+                "arrivalWorstMs": 57.9,
+                "capped": false,
+                "fps": 18.95,
+                "frames": {
+                  "arrivalWorstMs": 57.9,
+                  "worstMs": 57.9,
+                  "worstAt": 33,
+                  "p95Ms": 57.6,
+                  "n": 55,
+                  "arrivalN": 47,
+                  "landedFrame": 47,
+                  "from": {
+                    "slide": 4,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "lhc": {
+                "meanMs": 54.44,
+                "worstMs": null,
+                "arrivalWorstMs": 73.9,
+                "capped": false,
+                "fps": 18.37,
+                "frames": {
+                  "arrivalWorstMs": 73.9,
+                  "worstMs": 73.9,
+                  "worstAt": 4,
+                  "p95Ms": 61.7,
+                  "n": 77,
+                  "arrivalN": 77,
+                  "landedFrame": 77,
+                  "from": {
+                    "slide": 5,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              },
+              "whole": {
+                "meanMs": 52.14,
+                "worstMs": null,
+                "arrivalWorstMs": 59.2,
+                "capped": false,
+                "fps": 19.18,
+                "frames": {
+                  "arrivalWorstMs": 59.2,
+                  "worstMs": 59.2,
+                  "worstAt": 5,
+                  "p95Ms": 58.1,
+                  "n": 56,
+                  "arrivalN": 30,
+                  "landedFrame": 27,
+                  "from": {
+                    "slide": 6,
+                    "clicks": 0
+                  },
+                  "sync": true
+                },
+                "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
+              }
+            }
+          }
+        },
+        "notRun": []
+      }
+    },
+    "golden": {
+      "status": "pass",
+      "summary": "7 frame(s) within the tolerances",
+      "details": {
+        "lines": [
+          "accel-chain/lhc.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "accel-chain/linac4.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "accel-chain/ps.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "accel-chain/psb.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "accel-chain/source.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "accel-chain/sps.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok",
+          "accel-chain/whole.png: mean |Δluma| 0.00, 0.00 % of pixels off by > 24   ok"
+        ]
+      }
+    },
+    "lint": {
+      "status": "pass",
+      "summary": "0 error(s), 0 warning(s), 1 allowed",
+      "details": {
+        "findings": [
+          {
+            "rule": "part-count",
+            "level": "warning",
+            "message": "14 parts, over 12: a schematic shows few things",
+            "allowed": true,
+            "why": "six machines, each a trace and its beam (the source is one part), and three transfer lines: 14 parts, each shown by a step's list"
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "fail",
+  "needsReview": true,
+  "review": {
+    "reasons": [
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
+      "the tree has changes not committed (packages/visuals/accel-chain/scene.yaml): this run judged them, not f001508aa88a"
+    ]
+  },
+  "git": {
+    "head": "f001508aa88a3e20df32818d7c8850466dc475b5",
+    "base": null,
+    "dirty": [
+      "packages/visuals/accel-chain/scene.yaml"
+    ]
+  },
+  "render": true,
+  "file": "gate.json"
+}
