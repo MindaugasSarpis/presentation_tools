@@ -12,7 +12,7 @@ import pytest
 from slidev_videos import config, pipeline
 from slidev_videos.deck import tag_attrs
 from slidev_videos.pipeline import (
-    VIDEO_REF_RE, dust_refs_in, frames_plan, frames_tile_size, hq_refs_in,
+    dust_refs_in, frames_plan, frames_tile_size, hq_refs_in, video_refs,
 )
 
 HAVE_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
@@ -110,13 +110,13 @@ def test_a_slide_transition_is_not_a_video_transition():
 
 def test_refs_found_in_any_attribute_position():
     text = '<VideoPlayer muted loop src="a.mp4" />\n<VideoPlayer\n  :volume="0.5"\n  src="b.webm"\n/>'
-    assert VIDEO_REF_RE.findall(text) == ["a.mp4", "b.webm"]
+    assert video_refs(text) == ["a.mp4", "b.webm"]
 
 
 def test_the_second_name_is_read_too():
     # <StageVideoPlayer> is the addon's player under a second name (a deck's own VideoPlayer.vue shadows the first)
     text = '<StageVideoPlayer src="a.mp4" transition="dust" />\n<VideoPlayer src="b.mp4" />\n<MyVideoPlayer src="c.mp4" />'
-    assert VIDEO_REF_RE.findall(text) == ["a.mp4", "b.mp4"]
+    assert video_refs(text) == ["a.mp4", "b.mp4"]
     assert dust_refs_in(text) == {"a.mp4"}
 
 
@@ -137,7 +137,7 @@ def test_a_credit_does_not_break_the_tag(credit):
         after = f'<{name} src="a.mp4" :autoplay="false" credit="{credit}"\n  transition="dust" />\n<{name} src="b.mp4" />'
         single = f"<{name} credit='{credit.replace(chr(39), chr(8217))} \"quoted\"' src=\"a.mp4\" transition=\"dust\" />\n<{name} src=\"b.mp4\" />"
         for text in (before, after, single):
-            assert VIDEO_REF_RE.findall(text) == ["a.mp4", "b.mp4"], text
+            assert video_refs(text) == ["a.mp4", "b.mp4"], text
             assert dust_refs_in(text) == {"a.mp4"}, text
             # a word in the credit is no attribute: neither clip is hq
             assert hq_refs_in(text) == {"a.mp4": False, "b.mp4": False}, text
@@ -150,9 +150,43 @@ def test_tag_attrs_reads_one_attribute_at_a_time():
     }
 
 
+def test_a_stray_quote_fails_its_own_tag_only():
+    # an unquoted value with an apostrophe, and slides later an "It's": the first tag must not run on to it
+    text = ("<VideoPlayer src=\"a.mp4\" credit=l'anneau hq />\n\n---\n\nIt's the next slide.\n\n"
+            "<VideoPlayer src=\"b.mp4\" hq />\n<VideoPlayer src=\"c.mp4\" />\n")
+    for read in (video_refs, lambda t: sorted(hq_refs_in(t)), lambda t: sorted(dust_refs_in("---\nvideos:\n  transition: dust\n---\n" + t))):
+        assert read(text) == ["b.mp4", "c.mp4"], read
+    assert hq_refs_in(text) == {"b.mp4": True, "c.mp4": False}
+
+
+def test_a_failing_tag_fails_at_once():
+    # one reading a character: a 400 kB line, and an unbalanced quote with 400 kB after it, read in well under a second
+    big = "x" * 400_000
+    for text in (f'<VideoPlayer src="a.mp4" credit="{big}" />', f'<VideoPlayer src="a.mp4" credit="{big} />\n',
+                 f"<VideoPlayer credit='{big} src=\"a.mp4\" />", "<VideoPlayer " + "a=b " * 100_000 + "/>",
+                 "<VideoPlayer " + "=" * 400_000, '<VideoPlayer credit="' + "<VideoPlayer " * 30_000,
+                 "<VideoPlayer " * 30_000, '<VideoPlayer a="' + '<VideoPlayer b="x" ' * 20_000):
+        t0 = time.perf_counter()
+        video_refs(text); hq_refs_in(text); dust_refs_in(text)
+        assert time.perf_counter() - t0 < 1.0, text[:60]
+
+
+@pytest.mark.parametrize("spelling", ['src="a.mp4"', "src='a.mp4'", 'src = "a.mp4"', "src=a.mp4", 'src=\n  "a.mp4"'])
+def test_every_reader_reads_the_same_src(spelling):
+    from slidev_videos import pptx
+    text = f'<VideoPlayer muted {spelling} transition="dust" hq />'
+    assert video_refs(text) == ["a.mp4"]
+    assert hq_refs_in(text) == {"a.mp4": True}
+    assert dust_refs_in(text) == {"a.mp4"}
+    assert pptx.deck_sound(text) == (True, 0)
+    # a bound src is nobody's file, in every reader
+    bound = text.replace(spelling, ':src="clip"')
+    assert video_refs(bound) == [] and hq_refs_in(bound) == {} and dust_refs_in(bound) == set()
+
+
 def test_bound_src_is_not_a_file_name():
-    assert VIDEO_REF_RE.findall('<VideoPlayer :src="clip" />') == []
-    assert VIDEO_REF_RE.findall('<VideoPlayer v-bind:src="clip" />') == []
+    assert video_refs('<VideoPlayer :src="clip" />') == []
+    assert video_refs('<VideoPlayer v-bind:src="clip" />') == []
 
 
 # --- end to end -------------------------------------------------------------------

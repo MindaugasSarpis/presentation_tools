@@ -21,8 +21,12 @@ _CLICK = re.compile(r"\[click(?::(\d+))?\]")
 # A tag's inside, read a quoted value at a time: a value may hold anything but
 # its own quote (a `credit="…"` with a `>`, a colon, an em dash, a ©), so the
 # tag ends only at a `>` outside the quotes, and nothing inside a value is read
-# as an attribute.
-TAG_BODY = r'''(?:[^>"']|"[^"]*"|'[^']*')'''
+# as an attribute. A quote opens a value only right after `=`: a stray one (an
+# unquoted `credit=l'anneau`) fails that one tag, and does not run on through
+# the slides after it to the next quote. Each character has one reading (a
+# quote is never a plain character), and a `<` outside the quotes ends the
+# try (it is the next tag), so a tag that fails, fails at once.
+TAG_BODY = r'''(?:[^<>"'=]|=\s*"[^"]*"|=\s*'[^']*'|=)'''
 
 # One attribute: a name, and maybe `=` and a value (double or single quotes, or bare).
 TAG_ATTR_RE = re.compile(r'''([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?''')

@@ -6,19 +6,19 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { parseToml, collect, search, loadAccepted, mergeAccepted, indexProblems, talkClips, oneLine, detail } from '../lib/catalogue.mjs';
+import { parseToml, collect, search, loadAccepted, mergeAccepted, indexProblems, talkClips, oneLine, detail, playerSrcs, tagAttrs } from '../lib/catalogue.mjs';
 import { html, counts } from '../lib/catalogue-build.mjs';
 import { ROOT, loadVisuals } from '../lib/manifest.mjs';
 
 const sh = (cwd, ...a) => { const r = spawnSync('git', ['-C', cwd, ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
-function fakeTalks() {
+function fakeTalks(deck = '<VideoPlayer src="lib_clip.mp4" />\n<VideoPlayer src="finale_x.mp4" />\n') {
   const repo = mkdtempSync(join(tmpdir(), 'cat-'));
   sh(repo, 'init', '-q', '-b', 'main');
   const d = join(repo, 'talks', '2026_01_01_Demo');
   mkdirSync(join(d, 'videos'), { recursive: true });
   writeFileSync(join(d, 'videos.toml'), '[defaults]\nrelease_tag = "videos-2026-01-01-demo"\n');
   writeFileSync(join(d, 'videos', 'manifest.toml'), `# c\n[defaults]\n[[videos]]\nname = "finale_x.mp4"\nprofile = "remux"\nused_in = ["deck"]\nnotes = """\\\nA finale,\\\n 12 s. © Someone."""\n\n[[videos]]\nname = "01-plate.mp4"\nnotes = "a plate"\n`);
-  writeFileSync(join(d, 'deck.md'), '<VideoPlayer src="lib_clip.mp4" />\n<VideoPlayer src="finale_x.mp4" />\n');
+  writeFileSync(join(d, 'deck.md'), deck);
   sh(repo, 'add', '-A'); sh(repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'x');
   sh(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
   return repo;
@@ -38,6 +38,27 @@ test('clips: manifest entries with release and talks, library clips from the dec
   assert.deepEqual(f.talks, ['2026_01_01_Demo']); assert.equal(f.releases[0].tag, 'videos-2026-01-01-demo');
   assert.match(f.notes, /A finale,\s*12 s/);
   assert.equal(clips[1].library, true); assert.equal(clips[1].releases[0].tag, 'videos-shared');
+});
+
+test('a deck\'s player tags: a credit with a `>` before src, the attribute named src only, a stray quote', () => {
+  const credit = 'credit="CERN > ATLAS — © «Le LHC» : l’anneau, Vilniaus universitetas"';
+  assert.deepEqual(playerSrcs(`<VideoPlayer ${credit} src="a.mp4" />\n<StageVideoPlayer src='b.mp4' ${credit} />\n<VideoPlayer src=c.mp4 />`), ['a.mp4', 'b.mp4', 'c.mp4']);
+  // `:src` and `data-src` are not the file; a src="…" inside another value is text
+  assert.deepEqual(playerSrcs('<VideoPlayer :src="clip" /><VideoPlayer data-src="x.mp4" /><VideoPlayer credit=\'see src="y.mp4"\' />'), []);
+  // an unquoted value with an apostrophe fails its own tag, not the slides after it
+  assert.deepEqual(playerSrcs(`<VideoPlayer src="a.mp4" credit=l'anneau />\n\n---\n\nIt's next.\n\n<VideoPlayer src="b.mp4" />`), ['b.mp4']);
+  assert.deepEqual(playerSrcs('<MyVideoPlayer src="z.mp4" />'), []);
+  assert.deepEqual(tagAttrs('<VideoPlayer src="a.mp4" hq :volume="0.4" credit="A > B" loop/>'), { src: 'a.mp4', hq: null, ':volume': '0.4', credit: 'A > B', loop: null });
+  // one reading a character: an unclosed tag and an unclosed quote over a long deck come back at once
+  const t0 = performance.now();
+  playerSrcs('<VideoPlayer credit="' + '<VideoPlayer '.repeat(30000)); playerSrcs('<VideoPlayer '.repeat(30000)); playerSrcs(`<VideoPlayer src="a.mp4" credit="${'x'.repeat(400000)} />`);
+  assert.ok(performance.now() - t0 < 1000);
+});
+
+test('clips: a library clip whose tag has a credit with a `>` before its src is found', () => {
+  const { clips } = talkClips(fakeTalks('<VideoPlayer credit="CERN > ATLAS" src="lib_clip.mp4" />\n<VideoPlayer :src="bound" data-src="no.mp4" />\n'), 'origin/main');
+  assert.deepEqual(clips.map((c) => c.name), ['finale_x.mp4', 'lib_clip.mp4']);
+  assert.equal(clips[1].library, true);
 });
 
 const index = collect({ talks: false });

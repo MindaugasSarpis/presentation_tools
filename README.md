@@ -67,10 +67,13 @@ small line of text at the lower left of the picture: who made the clip, its
 title, year or address. It is text as written (any characters; no markup). It
 shows only while the clip's own picture is up: not over the loading or error
 line, not before a `fade` or `dust` clip has arrived, not in the overview,
-print or export (the poster or the placeholder stands there). It goes while the
+print or export (the poster or the placeholder stands there); on a `fade` or
+`dust` clip it dissolves in and out with the picture. It goes at once while the
 control bar shows, which takes the same strip (so with `autoHideControls`
 off and `controls` on it never shows). Under `fit: contain` it sits on the
-letterboxed picture, not on the bars round it. It takes no pointer: a press
+letterboxed picture, not on the bars round it; under any other `fit` (one
+the player does not know) it sits at the corner of the player's box, as under
+`cover`. It takes no pointer: a press
 there reaches the clip and the page as before. Its size is in `rem`, so it
 scales with the slide; the colour and typeface are the deck's `--fg-2` and
 `--font-sans` where a theme sets them (else `#c3ccd8` and the slide's font).

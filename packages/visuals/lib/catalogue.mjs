@@ -139,6 +139,25 @@ function folderEntries(root, folder, file, type) {
 }
 
 // ---- clips of the talks ------------------------------------------------------------------------------
+// A deck's player tags, read as the CLI reads them (src/slidev_videos/deck.py, TAG_BODY and tag_attrs): the tag
+// ends at a `>` outside its quoted values (a `credit="…"` may hold one), a quote opens a value only right after `=`
+// (a stray one fails that tag, not the slides after it), and `src` is the attribute of that name only (not `:src`,
+// `data-src`, or a word in another value), in either quotes or none.
+const PLAYER_TAG = /<(?:Stage)?VideoPlayer\b(?:[^<>"'=]|=\s*"[^"]*"|=\s*'[^']*'|=)*>/g;
+const TAG_ATTR = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+export function tagAttrs(tag) {
+  const body = tag.trim().replace(/^<[\w-]+/, '').replace(/\/?>$/, '');
+  const out = {};
+  for (const m of body.matchAll(TAG_ATTR)) if (!(m[1] in out)) out[m[1]] = m[2] ?? m[3] ?? m[4] ?? null;
+  return out;
+}
+// the `src` of every player tag in a deck, in order
+export function playerSrcs(text) {
+  const out = [];
+  for (const [tag] of String(text || '').matchAll(PLAYER_TAG)) { const src = tagAttrs(tag).src; if (src) out.push(src); }
+  return out;
+}
+
 const PLATE = /^(\d+-plate|.*-venue)\.(mp4|zip)$/;
 export function talkClips(repo = TALKS_REPO, ref = TALKS_REF) {
   const tree = git(repo, ['ls-tree', '--name-only', ref, 'talks/']);
@@ -163,9 +182,9 @@ export function talkClips(repo = TALKS_REPO, ref = TALKS_REF) {
     }
     // library clips go by name in the deck, never in a manifest
     const deck = gitShow(repo, ref, `${d}/deck.md`) || '';
-    for (const m of deck.matchAll(/<(?:Stage)?VideoPlayer\b[^>]*\bsrc="([\w.-]+\.mp4)"/g)) {
-      if (declared.has(m[1]) || PLATE.test(m[1])) continue;
-      const c = get(m[1]);
+    for (const src of playerSrcs(deck)) {
+      if (!/^[\w.-]+\.mp4$/.test(src) || declared.has(src) || PLATE.test(src)) continue;
+      const c = get(src);
       c.library = true;
       if (!c.talks.includes(talk)) c.talks.push(talk);
     }

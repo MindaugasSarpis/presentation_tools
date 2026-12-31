@@ -171,8 +171,9 @@ const props = defineProps({
   // (the maker, the title, the year, the address). Shown only while the clip's
   // own picture is up (not over a placeholder, a loading or error line, or what
   // shows before a fade or dust arrives), and not while the control bar is
-  // shown, which takes the same strip. Empty (default) = no line, and nothing
-  // in the page for it.
+  // shown, which takes the same strip; it comes and goes with the picture (a
+  // fade's or dust's dissolve). Empty (default) = no line, and nothing in the
+  // page for it.
   credit:   { type: String, default: '' },
 })
 const effHq     = computed(() => props.hq === undefined ? (CFG.hq ?? false) : props.hq)
@@ -899,7 +900,7 @@ watch(cutCovering, (covered) => {
     </video>
     <div v-if="credit" class="video-credit-frame" :class="{ 'video-credit-contain': effFit === 'contain' && picAspect > 0 }" :style="effFit === 'contain' && picAspect > 0 ? { '--video-credit-ar': picAspect } : null">
       <div class="video-credit-picture">
-        <div v-show="status === 'ready' && revealed && !showControls" class="video-credit">{{ credit }}</div>
+        <div v-show="!showControls" class="video-credit" :class="{ 'video-credit-up': status === 'ready' && revealed }">{{ credit }}</div>
       </div>
     </div>
     <Transition name="volume-badge">
@@ -1011,6 +1012,19 @@ watch(cutCovering, (covered) => {
   font-size: 0.72rem;
   line-height: 1.3;
   pointer-events: none;
+  opacity: 0;
+}
+/* the line comes and goes with the picture: at once on a cut, over the
+   picture's own dissolve on a fade or dust (and its 0.2 s under a sheet) */
+.video-credit.video-credit-up {
+  opacity: 1;
+}
+.video-player.video-fade .video-credit,
+.video-player.video-dust .video-credit {
+  transition: opacity 0.45s ease;
+}
+.video-player.video-instant .video-credit {
+  transition: opacity 0.2s linear;
 }
 .volume-badge {
   position: absolute;

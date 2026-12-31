@@ -330,7 +330,7 @@ if (HAVE_CLIP) {
     if (!wrap) return null
     const pr = wrap.getBoundingClientRect(), cr = el?.getBoundingClientRect()
     const scale = pr.width / wrap.offsetWidth
-    const shown = !!el && getComputedStyle(el).display !== 'none' && cr.width > 0
+    const shown = !!el && getComputedStyle(el).display !== 'none' && Number(getComputedStyle(el).opacity) === 1 && cr.width > 0
     // what a press there reaches, top first (Slidev's own nav buttons may float over that corner)
     const hits = shown ? document.elementsFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2) : []
     return {

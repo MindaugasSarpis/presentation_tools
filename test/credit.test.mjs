@@ -44,15 +44,18 @@ async function draw(state, tpl = template('VideoPlayer.vue')) {
   app.config.warnHandler = (msg) => { throw new Error(msg); };
   return V.ssr.renderToString(app);
 }
-const creditLine = (html) => html.match(/<div class="video-credit"([^>]*)>([^<]*)<\/div>/);
-const shown = (html) => { const m = creditLine(html); return !!m && !/display:\s*none/.test(m[1]); };
+const creditLine = (html) => html.match(/<div class="(video-credit(?: [\w-]+)*)"([^>]*)>([^<]*)<\/div>/);
+// up with the picture (the class its opacity follows), and not put away for the control bar (v-show)
+const up = (html) => { const m = creditLine(html); return !!m && m[1].split(' ').includes('video-credit-up'); };
+const barFree = (html) => { const m = creditLine(html); return !!m && !/display:\s*none/.test(m[2]); };
+const shown = (html) => up(html) && barFree(html);
 
 test('credit: the line is drawn with the prop, inside the player, over the clip', { skip }, async () => {
   const credit = 'Branch Education, ‘The $200M Machine that Prints Microchips’ (30 August 2025), excerpt';
   const html = await draw({ credit });
   const m = creditLine(html);
   assert.ok(m, 'the line is there');
-  assert.equal(m[2], credit);
+  assert.equal(m[3], credit);
   assert.ok(shown(html));
   // after the <video>, in its own frame that takes no pointer (the CSS below)
   assert.ok(html.indexOf('class="video-credit-frame"') > html.indexOf('</video>'));
@@ -79,8 +82,11 @@ test('credit: hidden while the clip\'s own picture is not up, and while the cont
   const credit = 'CERN';
   assert.ok(shown(await draw({ credit })));
   for (const status of ['idle', 'loading', 'error']) assert.equal(shown(await draw({ credit, status })), false, status);
+  for (const status of ['idle', 'loading', 'error']) assert.ok(barFree(await draw({ credit, status })), `${status}: by its opacity, not v-show`);
   assert.equal(shown(await draw({ credit, revealed: false, effTransition: 'fade' })), false, 'a fade or dust still arriving');
-  assert.equal(shown(await draw({ credit, showControls: true })), false, 'the bar takes the strip');
+  // the bar: put away at once (v-show), whatever the picture does
+  const bar = await draw({ credit, showControls: true });
+  assert.ok(up(bar) && !barFree(bar), 'the bar takes the strip');
   // print, export, the overview: the poster or the placeholder, never the line
   for (const posterSrc of ['', '/video-frames/a.jpg']) {
     assert.doesNotMatch(await draw({ credit, isLive: false, posterSrc }), /video-credit/, `placeholder ${posterSrc || 'icon'}`);
@@ -101,7 +107,7 @@ test('credit: the text is text (no markup from the prop), with any characters', 
   const credit = 'Cinémathèque — © CERN, „Didysis hadronų priešpriešinių srautų greitintuvas“ <b>x</b> & "q"';
   const m = creditLine(await draw({ credit }));
   assert.ok(m);
-  assert.equal(m[2], 'Cinémathèque — © CERN, „Didysis hadronų priešpriešinių srautų greitintuvas“ &lt;b&gt;x&lt;/b&gt; &amp; &quot;q&quot;');
+  assert.equal(m[3], 'Cinémathèque — © CERN, „Didysis hadronų priešpriešinių srautų greitintuvas“ &lt;b&gt;x&lt;/b&gt; &amp; &quot;q&quot;');
 });
 
 test('credit: the prop, the state it reads and its CSS', () => {
@@ -117,6 +123,14 @@ test('credit: the prop, the state it reads and its CSS', () => {
     'border-radius: 4px;', 'background: rgba(5, 5, 7, 0.62);', 'font-size: 0.72rem;', 'line-height: 1.3;', 'pointer-events: none;']) {
     assert.ok(line.includes(d), `.video-credit ${d}`);
   }
+  assert.ok(line.includes('opacity: 0;'), 'down until the picture is up');
+  assert.match(rule('.video-credit.video-credit-up'), /opacity: 1;/);
+  // the picture's own timings: 0.45 s on a fade or dust (FADE_MS), 0.2 s under a sheet; none on a cut
+  const dissolve = (sel) => css.match(new RegExp(`${sel.replace(/[.]/g, '\\.')} \\{\\s*transition: ([^;]+);`))?.[1];
+  assert.equal(dissolve('.video-player.video-fade video,\n.video-player.video-dust video'), 'opacity 0.45s ease');
+  assert.equal(dissolve('.video-player.video-fade .video-credit,\n.video-player.video-dust .video-credit'), 'opacity 0.45s ease');
+  assert.equal(dissolve('.video-player.video-instant video'), 'opacity 0.2s linear');
+  assert.equal(dissolve('.video-player.video-instant .video-credit'), 'opacity 0.2s linear');
   assert.match(rule('.video-credit-frame'), /inset: 0;[\s\S]*pointer-events: none;[\s\S]*container-type: size;/);
   assert.match(rule('.video-credit-contain .video-credit-picture'), /width: min\(100cqw, 100cqh \* var\(--video-credit-ar\)\);\s*height: min\(100cqh, 100cqw \/ var\(--video-credit-ar\)\);/);
 });

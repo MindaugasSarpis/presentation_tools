@@ -1369,9 +1369,21 @@ def cmd_pull_hq(args: argparse.Namespace) -> int:
 # check — sanity: orphans, missing, slide refs
 # ---------------------------------------------------------------------------
 
-# `src` may stand anywhere in the tag; a bound `:src` / `v-bind:src` is an
-# expression, not a file name, and is left alone.
-VIDEO_REF_RE = re.compile(r'<(?:Stage)?VideoPlayer\b' + TAG_BODY + r'*?(?<![:\w-])src="([^"]+)"', re.S)
+# One player tag, `>` and all (deck.TAG_BODY).
+VIDEO_TAG_RE = re.compile(r'<(?:Stage)?VideoPlayer\b' + TAG_BODY + r'*>', re.S)
+
+
+def video_refs(text: str) -> list[str]:
+    """The clips one deck file plays, in order: each player tag's `src`, read
+    as every other scan reads it (deck.tag_attrs: anywhere in the tag, in
+    either quotes or none). A bound `:src` / `v-bind:src` is an expression,
+    not a file name, and is left alone."""
+    out: list[str] = []
+    for tag in VIDEO_TAG_RE.findall(text):
+        src = tag_attrs(tag).get("src")
+        if src:
+            out.append(src)
+    return out
 
 
 # Directories whose .md files are never slides (deps, build output).
@@ -1394,8 +1406,8 @@ def _slide_references() -> dict[str, list[str]]:
             text = md.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        for m in VIDEO_REF_RE.finditer(text):
-            refs.setdefault(m.group(1), []).append(md.name)
+        for name in video_refs(text):
+            refs.setdefault(name, []).append(md.name)
     return refs
 
 
@@ -1584,9 +1596,9 @@ def cmd_shared_check(_: argparse.Namespace) -> int:
                 text = md.read_text(encoding="utf-8", errors="ignore")
             except OSError:
                 continue
-            for m in VIDEO_REF_RE.finditer(text):
-                if m.group(1) in shared_names:
-                    used_in_talks.setdefault(m.group(1), []).append(talk_dir.name)
+            for name in video_refs(text):
+                if name in shared_names:
+                    used_in_talks.setdefault(name, []).append(talk_dir.name)
 
     unused = sorted(shared_names - set(used_in_talks))
     for name in unused:
@@ -2253,7 +2265,6 @@ def manifest_posters() -> dict[str, str]:
     return out
 
 DUST_HEADMATTER_RE = re.compile(r"^videos:[ \t]*\n(?:[ \t]+.*\n|[ \t]*\n)*?[ \t]+transition:[ \t]*[\"']?dust\b", re.M)
-VIDEO_TAG_RE = re.compile(r'<(?:Stage)?VideoPlayer\b' + TAG_BODY + r'*>', re.S)
 
 
 def dust_refs_in(text: str) -> set[str]:
