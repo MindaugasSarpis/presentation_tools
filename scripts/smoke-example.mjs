@@ -15,7 +15,11 @@
 //      clip was not generated (no ffmpeg);
 //   7. a `cut` clip says it covers its slide (slidev-videos:cover) once it
 //      has loaded, and gives it back when left; stepping between two cut
-//      clips, the slide stays covered (the stage keeps the last word).
+//      clips, the slide stays covered (the stage keeps the last word);
+//   8. `credit`: a player without it has no credit element; with it, the line
+//      shows at the lower left of the picture, scaled with the slide, takes no
+//      pointer, goes while the control bar shows, and under fit contain sits on
+//      the letterboxed picture.
 // Media requests are aborted so the missing clips never stall the run.
 // No fixed sleeps: every assertion polls for the state it expects (`until`),
 // so a slow CI runner only makes the run slower, not flaky.
@@ -314,6 +318,67 @@ if (HAVE_CLIP) {
   await goto(5)
   c = await lastCover(false)
   check('cut: leaving it gives the slide back', c.at(-1) === false, c.slice(-4).join(','))
+}
+
+// --- credit ---------------------------------------------------------------------
+if (HAVE_CLIP) {
+  const credit = (n) => page.evaluate((n) => {
+    const pg = document.querySelector(`.slidev-page[data-slidev-no="${n}"]`)
+    const wrap = pg?.querySelector('.video-player')
+    const el = pg?.querySelector('.video-credit')
+    const v = pg?.querySelector('video')
+    if (!wrap) return null
+    const pr = wrap.getBoundingClientRect(), cr = el?.getBoundingClientRect()
+    const scale = pr.width / wrap.offsetWidth
+    const shown = !!el && getComputedStyle(el).display !== 'none' && cr.width > 0
+    // what a press there reaches, top first (Slidev's own nav buttons may float over that corner)
+    const hits = shown ? document.elementsFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2) : []
+    return {
+      any: !!pg.querySelector('[class*="video-credit"]'), shown, text: el?.textContent ?? null,
+      ready: !!v?.classList.contains('video-ready'), controls: !!v?.controls,
+      left: cr ? (cr.left - pr.left) / scale : null, bottom: cr ? (pr.bottom - cr.bottom) / scale : null,
+      font: el ? parseFloat(getComputedStyle(el).fontSize) : null, scale,
+      through: hits.includes(v) && !hits.some((h) => h.closest('.video-credit-frame')),
+    }
+  }, n)
+  await goto(7)
+  await lastCover(true)
+  let k = await credit(7)
+  check('credit: none on a player without it', k && !k.any, JSON.stringify(k))
+  await goto(8)
+  await lastCover(true)
+  const deadline = Date.now() + 10000
+  k = await credit(8)
+  while (!(k?.ready && k.shown) && Date.now() < deadline) { await page.waitForTimeout(25); k = await credit(8) }
+  check('credit: the line shows once the clip is up', k.ready && k.shown && k.text === 'Example credit — © «Le clip», Vilniaus universitetas: 2026', JSON.stringify(k))
+  // 1rem / 0.7rem / 0.72rem in the slide's own pixels: it scales with the slide
+  check('credit: at the lower left of the picture, scaled with the slide', Math.abs(k.left - 16) < 1.5 && Math.abs(k.bottom - 11.2) < 1.5 && Math.abs(k.font - 11.52) < 0.1 && k.scale > 1, JSON.stringify(k))
+  check('credit: takes no pointer (a press there goes through it to the <video>)', k.through, JSON.stringify(k))
+  // the pointer in the bottom strip brings the control bar up: the line goes, and comes back with the bar gone
+  const box = await page.evaluate(() => { const r = document.querySelector('.slidev-page[data-slidev-no="8"] .video-player').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 20, top: r.top + 40 } })
+  await page.mouse.move(box.x, box.y)
+  await page.waitForFunction(() => document.querySelector('.slidev-page[data-slidev-no="8"] video')?.controls, null, { timeout: 5000 }).catch(() => {})
+  k = await credit(8)
+  check('credit: hidden while the control bar shows', k.controls && !k.shown, JSON.stringify(k))
+  await page.mouse.move(box.x, box.top)
+  await page.waitForFunction(() => !document.querySelector('.slidev-page[data-slidev-no="8"] video')?.controls, null, { timeout: 5000 }).catch(() => {})
+  k = await credit(8)
+  check('credit: back once the bar has gone', !k.controls && k.shown, JSON.stringify(k))
+  // fit contain, as the player marks it for a 4:3 clip: the picture box is the pillarboxed picture
+  const pic = await page.evaluate(() => {
+    const pg = document.querySelector('.slidev-page[data-slidev-no="8"]')
+    const wrap = pg.querySelector('.video-player'), frame = pg.querySelector('.video-credit-frame'), box = pg.querySelector('.video-credit-picture')
+    frame.classList.add('video-credit-contain'); frame.style.setProperty('--video-credit-ar', String(4 / 3))
+    const s = wrap.getBoundingClientRect().width / wrap.offsetWidth
+    const w = wrap.offsetWidth, h = wrap.offsetHeight, b = box.getBoundingClientRect(), p = wrap.getBoundingClientRect()
+    const out = { w, h, bw: b.width / s, bh: b.height / s, bl: (b.left - p.left) / s, bt: (b.top - p.top) / s }
+    frame.classList.remove('video-credit-contain'); frame.style.removeProperty('--video-credit-ar')
+    return out
+  })
+  const pw = pic.h * 4 / 3
+  check('credit: under fit contain it sits on the letterboxed picture', Math.abs(pic.bw - pw) < 1 && Math.abs(pic.bh - pic.h) < 1 && Math.abs(pic.bl - (pic.w - pw) / 2) < 1 && Math.abs(pic.bt) < 1, JSON.stringify(pic))
+  await goto(5)
+  await lastCover(false)
 }
 
 await browser.close()

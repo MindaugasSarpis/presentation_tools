@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { NAV_KEYS, navPress } from './video-dust/advance.js'
 import { videoHasBuffer, BUFFERING_ATTR, SETTLE_CAP_MS, SUSPEND_HOLD_MS, clipSettled, pageSettled } from './video-dust/buffer.js'
 import { watchAudience } from './video-dust/sound-owner.js'
+import { readStoredVolume, storeVolume } from './video-dust/volume.js'
 
 // ---- session volume ---------------------------------------------------------
 // `+` / `-` set a presenter-chosen level that sticks for every later clip in
@@ -12,18 +13,13 @@ import { watchAudience } from './video-dust/sound-owner.js'
 // key is pressed each clip uses its `volume` prop / `videos.volume` config.
 // Venue lesson: a Mac over HDMI ignores keyboard and room volume controls
 // (digital output), so the in-page level is the only handle the presenter has.
-const VOLUME_KEY = 'slidev-addon-videos:volume'
+// Kept under `slidev-addon-videos:volume`; a browser with none there takes the
+// course decks' old `video-player:volume` (video-dust/volume.js).
 const VOLUME_STEP = 0.1
 const sessionVolume = ref(readStoredVolume())
-function readStoredVolume() {
-  try {
-    const v = parseFloat(localStorage.getItem(VOLUME_KEY))
-    return Number.isFinite(v) && v >= 0 && v <= 1 ? v : null
-  } catch { return null }
-}
 function setSessionVolume(v) {
   sessionVolume.value = v
-  try { localStorage.setItem(VOLUME_KEY, String(v)) } catch {}
+  storeVolume(v)
 }
 
 // ---- one window owns the clips' sound (video-dust/sound-owner.js) -----------------
@@ -171,6 +167,13 @@ const props = defineProps({
   exitMs:   { type: Number, default: 1200 },
   exitHold: { type: Number, default: 600 },
   exitLift: { type: Number, default: 500 },
+  // Who made the clip, as one small line at the lower left of the picture
+  // (the maker, the title, the year, the address). Shown only while the clip's
+  // own picture is up (not over a placeholder, a loading or error line, or what
+  // shows before a fade or dust arrives), and not while the control bar is
+  // shown, which takes the same strip. Empty (default) = no line, and nothing
+  // in the page for it.
+  credit:   { type: String, default: '' },
 })
 const effHq     = computed(() => props.hq === undefined ? (CFG.hq ?? false) : props.hq)
 const effFit    = computed(() => props.fit || CFG.fit || 'cover')
@@ -214,6 +217,9 @@ const fallbackChain = computed(() => {
 
 const videoRef = ref(null)
 const sourceRef = ref(null)
+// the clip's own aspect (width / height), once it has a frame: a `credit` under
+// fit contain sits on the letterboxed picture, not on the bars round it
+const picAspect = ref(0)
 const chainIndex = ref(0)
 const currentSrc = computed(() => fallbackChain.value[chainIndex.value] || '')
 const status = ref('idle')
@@ -546,6 +552,8 @@ watch(isActive, syncPlayback, { immediate: true })
 
 function onLoaded() {
   status.value = 'ready'
+  const v = videoRef.value
+  picAspect.value = v?.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 0
   syncPlayback()
   checkBuffer()
 }
@@ -889,6 +897,11 @@ watch(cutCovering, (covered) => {
     >
       <source ref="sourceRef" :src="attached ? currentSrc : ''" :type="mimeType" />
     </video>
+    <div v-if="credit" class="video-credit-frame" :class="{ 'video-credit-contain': effFit === 'contain' && picAspect > 0 }" :style="effFit === 'contain' && picAspect > 0 ? { '--video-credit-ar': picAspect } : null">
+      <div class="video-credit-picture">
+        <div v-show="status === 'ready' && revealed && !showControls" class="video-credit">{{ credit }}</div>
+      </div>
+    </div>
     <Transition name="volume-badge">
       <div v-if="volumeBadge !== null" class="volume-badge" aria-live="polite">
         {{ volumeBadge === 0 ? '🔇' : '🔊' }} {{ volumeBadge }}%
@@ -962,6 +975,42 @@ watch(cutCovering, (covered) => {
   width: 4rem;
   height: 4rem;
   opacity: 0.6;
+}
+/* `credit`: the course decks' line (the CERN course's own player, 2026), at the
+   lower left of the picture. The frame is the player's box; the picture box in
+   it is the frame (cover) or the letterboxed picture (contain, sized from the
+   clip's aspect in container units; a browser without them keeps the frame).
+   Nothing in it takes a pointer: presses reach the <video> and the page. */
+.video-credit-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: size;
+}
+.video-credit-picture {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+}
+.video-credit-contain .video-credit-picture {
+  width: min(100cqw, 100cqh * var(--video-credit-ar));
+  height: min(100cqh, 100cqw / var(--video-credit-ar));
+}
+.video-credit {
+  position: absolute;
+  left: 1rem;
+  bottom: 0.7rem;
+  max-width: 75%;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: rgba(5, 5, 7, 0.62);
+  color: var(--fg-2, #c3ccd8);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  pointer-events: none;
 }
 .volume-badge {
   position: absolute;

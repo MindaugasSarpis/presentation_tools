@@ -66,6 +66,7 @@ from pathlib import Path
 # resolves them via config.load_project() and binds these before dispatch.
 from . import config as _config
 from . import tools as _tools_mod
+from .deck import TAG_BODY, tag_attrs
 
 TALK: Path = None          # project root
 MANIFEST: Path = None
@@ -1370,7 +1371,8 @@ def cmd_pull_hq(args: argparse.Namespace) -> int:
 
 # `src` may stand anywhere in the tag; a bound `:src` / `v-bind:src` is an
 # expression, not a file name, and is left alone.
-VIDEO_REF_RE = re.compile(r'<(?:Stage)?VideoPlayer\b[^>]*?(?<![:\w-])src="([^"]+)"', re.S)
+VIDEO_REF_RE = re.compile(r'<(?:Stage)?VideoPlayer\b' + TAG_BODY + r'*?(?<![:\w-])src="([^"]+)"', re.S)
+
 
 # Directories whose .md files are never slides (deps, build output).
 SKIP_SCAN_DIRS = {"node_modules", "dist", "dist-portable", ".git"}
@@ -1858,19 +1860,17 @@ def cmd_clean(args: argparse.Namespace) -> int:
 CHAIN_MODES = ("local-first", "remote-first")
 
 HQ_HEADMATTER_RE = re.compile(r"^videos:[ \t]*\n(?:[ \t]+.*\n|[ \t]*\n)*?[ \t]+hq:[ \t]*true\b", re.M)
-TAG_HQ_RE = re.compile(r'(?<=\s)(:|v-bind:)?hq(?:="([^"]*)")?(?=[\s/>])')
 
 
 def _tag_hq(tag: str) -> bool | None:
     """A tag's own `hq`: None when it has none (the headmatter decides)."""
-    m = TAG_HQ_RE.search(tag)
-    if not m:
-        return None
-    if m.group(1):   # :hq="..." is an expression
-        return {"true": True, "false": False}.get((m.group(2) or "").strip())
+    attrs = tag_attrs(tag)
+    for bound in (":hq", "v-bind:hq"):   # :hq="..." is an expression
+        if bound in attrs:
+            return {"true": True, "false": False}.get((attrs[bound] or "").strip())
     # Vue casts a present Boolean attribute to true, and keeps any other
     # static value as a (truthy) string: hq, hq="", hq="false" all mean on.
-    return True
+    return True if "hq" in attrs else None
 
 
 def hq_refs_in(text: str) -> dict[str, bool]:
@@ -1878,11 +1878,11 @@ def hq_refs_in(text: str) -> dict[str, bool]:
     deck_wide = bool(HQ_HEADMATTER_RE.search(text))
     out: dict[str, bool] = {}
     for tag in VIDEO_TAG_RE.findall(text):
-        src = TAG_SRC_RE.search(tag)
+        src = tag_attrs(tag).get("src")
         if not src:
             continue
         own = _tag_hq(tag)
-        out[src.group(1)] = out.get(src.group(1), False) or (deck_wide if own is None else own)
+        out[src] = out.get(src, False) or (deck_wide if own is None else own)
     return out
 
 
@@ -2253,10 +2253,7 @@ def manifest_posters() -> dict[str, str]:
     return out
 
 DUST_HEADMATTER_RE = re.compile(r"^videos:[ \t]*\n(?:[ \t]+.*\n|[ \t]*\n)*?[ \t]+transition:[ \t]*[\"']?dust\b", re.M)
-DUST_TAG_RE = re.compile(r'<(?:Stage)?VideoPlayer\b[^>]*?(?<![:\w-])transition="dust"[^>]*>', re.S)
-VIDEO_TAG_RE = re.compile(r'<(?:Stage)?VideoPlayer\b[^>]*>', re.S)
-TAG_SRC_RE = re.compile(r'(?<![:\w-])src="([^"]+)"')
-TAG_TRANSITION_RE = re.compile(r'(?<![:\w-])transition="([^"]+)"')
+VIDEO_TAG_RE = re.compile(r'<(?:Stage)?VideoPlayer\b' + TAG_BODY + r'*>', re.S)
 
 
 def dust_refs_in(text: str) -> set[str]:
@@ -2266,12 +2263,12 @@ def dust_refs_in(text: str) -> set[str]:
     deck_wide = bool(DUST_HEADMATTER_RE.search(text))
     out: set[str] = set()
     for tag in VIDEO_TAG_RE.findall(text):
-        src = TAG_SRC_RE.search(tag)
-        if not src:
+        attrs = tag_attrs(tag)
+        if not attrs.get("src"):
             continue
-        own = TAG_TRANSITION_RE.search(tag)
-        if (own.group(1) == "dust") if own else deck_wide:
-            out.add(src.group(1))
+        own = attrs.get("transition")
+        if (own == "dust") if own else deck_wide:
+            out.add(attrs["src"])
     return out
 
 

@@ -132,6 +132,11 @@ def test_a_clip_that_never_played_in_the_sample_takes_its_sound_from_the_deck():
     assert P.deck_sound('<VideoPlayer src="a.mp4" />', head) == (False, 0.8)       # videos.volume
     assert P.deck_sound('<VideoPlayer src="a.mp4" :muted="false" />', "") == (False, 1)
     assert P.deck_sound("# no player", "") == (False, 1)
+    # a credit is text: its words are no attributes, and a `>` in it does not end the tag
+    credit = 'credit="CERN > ATLAS, muted excerpt, volume=0.1 — © «Le LHC» : l’anneau"'
+    assert P.deck_sound(f'<VideoPlayer src="a.mp4" {credit} />', "") == (False, 1)
+    assert P.deck_sound(f'<StageVideoPlayer {credit} src="a.mp4" volume="0.3" />', "") == (False, 0.3)
+    assert P.deck_sound(f'<StageVideoPlayer {credit} src="a.mp4" muted />', "") == (True, 0)
 
 
 def test_an_embedded_slide_carries_all_its_notes():

@@ -224,7 +224,8 @@ def fetch_clip(url: str, into: Path) -> tuple[Path | None, str | None]:
     return out, None
 
 
-_PLAYER = re.compile(r"<(?:Stage)?VideoPlayer\b([^>]*?)/?>", re.S)
+# the tag ends at a `>` outside its quoted values (a `credit="…"` may hold one): deck.TAG_BODY
+_PLAYER = re.compile(r"<(?:Stage)?VideoPlayer\b" + _deck.TAG_BODY + r"*>", re.S)
 
 
 def deck_sound(content: str, headmatter: str = "") -> tuple[bool, float]:
@@ -232,10 +233,13 @@ def deck_sound(content: str, headmatter: str = "") -> tuple[bool, float]:
     `:volume` / `volume`, else the headmatter's `videos.volume`, else 1. For a clip the recorder
     did not hear (autoplay off: the player holds every clip muted until it plays)."""
     m = _PLAYER.search(content or "")
-    attrs = m.group(1) if m else ""
-    if re.search(r"(?<![:\w-])muted(?![\w-])(?!\s*=\s*[\"']false)", attrs) or re.search(r":muted\s*=\s*[\"']true", attrs):
+    # read an attribute at a time, so a `credit="… muted excerpt"` is no `muted`
+    attrs = _deck.tag_attrs(m.group(0)) if m else {}
+    bound = attrs.get(":muted", attrs.get("v-bind:muted"))
+    if ("muted" in attrs and not (attrs["muted"] or "").strip().startswith("false")) or (bound or "").strip().startswith("true"):
         return True, 0
-    v = re.search(r"(?<![\w-]):?volume\s*=\s*[\"']\s*([\d.]+)\s*[\"']", attrs)
+    raw = next((attrs[k] for k in ("volume", ":volume", "v-bind:volume") if attrs.get(k) is not None), None)
+    v = re.fullmatch(r"\s*([\d.]+)\s*", raw) if raw is not None else None
     if v is None:
         block = re.search(r"^videos:\s*\n((?:[ \t]+.*\n?)*)", headmatter or "", re.M)
         v = re.search(r"^[ \t]+volume:\s*([\d.]+)", block.group(1), re.M) if block else None

@@ -81,7 +81,8 @@ hideInToc: true
 hideInToc: true
 ---
 
-<VideoPlayer src="clip_dust.webm" />
+<VideoPlayer src="clip_dust.webm" credit="Example credit — © «Le clip», Vilniaus universitetas: 2026" />
 
 <!-- and a cut clip right after it: stepping between the two, the slide stays
-     covered -->
+     covered. Its credit line shows at the lower left of the picture once the
+     clip is up, takes no pointer, and goes while the control bar shows -->

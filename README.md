@@ -59,8 +59,22 @@ own-release step), `autoplay` (default `true`; `false` = the presenter starts
 the clip by hand, it still preloads), `loop`, `muted`, `controls` (default
 `true`), `autoHideControls` (default `true`: the native bar appears only while
 the pointer is over the bottom strip or for a few seconds after a click/tap),
-`hq`, `volume`, `fit`, `transition`, `dust`, `dustStyle`, `advanceOnEnd`. Prop beats headmatter beats env
+`hq`, `volume`, `fit`, `transition`, `dust`, `dustStyle`, `advanceOnEnd`, `credit`. Prop beats headmatter beats env
 beats built-in.
+
+**Credit:** `<VideoPlayer src="atlas.mp4" credit="CERN / ATLAS" />` puts one
+small line of text at the lower left of the picture: who made the clip, its
+title, year or address. It is text as written (any characters; no markup). It
+shows only while the clip's own picture is up: not over the loading or error
+line, not before a `fade` or `dust` clip has arrived, not in the overview,
+print or export (the poster or the placeholder stands there). It goes while the
+control bar shows, which takes the same strip (so with `autoHideControls`
+off and `controls` on it never shows). Under `fit: contain` it sits on the
+letterboxed picture, not on the bars round it. It takes no pointer: a press
+there reaches the clip and the page as before. Its size is in `rem`, so it
+scales with the slide; the colour and typeface are the deck's `--fg-2` and
+`--font-sans` where a theme sets them (else `#c3ccd8` and the slide's font).
+Without `credit` nothing is added. `<StageVideoPlayer>` passes it through.
 
 **Second name:** `<StageVideoPlayer src="clip_name.mp4" />` is the same player,
 with every prop, attribute, listener and slot passed through. Use it in a deck
@@ -314,14 +328,17 @@ shows the strip's first lit tile, without a strip a play icon.
 | `-` (also `_`) | volume down 10% |
 
 The level set with `+` / `-` sticks for every later clip in the browser
-(shared across players, kept in `localStorage`), so one adjustment at the
-venue carries through the whole talk. A small `🔊 NN%` badge confirms the
+(shared across players, kept in `localStorage` under
+`slidev-addon-videos:volume`), so one adjustment at the venue carries through
+the whole talk. When that key is absent, the player reads the course decks'
+old `video-player:volume` (a level from 0 to 1, else none) and from the next
+key press on writes only its own key; the old key is left in place. A small `🔊 NN%` badge confirms the
 level for about a second. Rationale: a Mac over HDMI ignores keyboard and room
 volume controls (digital output), so the in-page level is the only handle.
 
 Smoke test: `pnpm make:clip && pnpm build:example && pnpm smoke` (Playwright,
 headless) checks the headmatter reaches the chain, the fallback order,
-`videos.volume`, the three keys and the sticky level, and watches the `dust`
+`videos.volume`, the three keys and the sticky level, the `credit` line, and watches the `dust`
 transition end to end on a generated clip (`make:clip` needs ffmpeg; without
 the clip those checks are skipped with a note). `pnpm test:all` runs this and
 the stage's tests.

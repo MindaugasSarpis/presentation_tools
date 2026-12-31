@@ -10,8 +10,9 @@ import time
 import pytest
 
 from slidev_videos import config, pipeline
+from slidev_videos.deck import tag_attrs
 from slidev_videos.pipeline import (
-    VIDEO_REF_RE, dust_refs_in, frames_plan, frames_tile_size,
+    VIDEO_REF_RE, dust_refs_in, frames_plan, frames_tile_size, hq_refs_in,
 )
 
 HAVE_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
@@ -117,6 +118,36 @@ def test_the_second_name_is_read_too():
     text = '<StageVideoPlayer src="a.mp4" transition="dust" />\n<VideoPlayer src="b.mp4" />\n<MyVideoPlayer src="c.mp4" />'
     assert VIDEO_REF_RE.findall(text) == ["a.mp4", "b.mp4"]
     assert dust_refs_in(text) == {"a.mp4"}
+
+
+# `credit="…"`: a line of text, with spaces, quotes, colons, a `>`, accents, an em dash, a © (the course decks' credits)
+CREDITS = [
+    "Branch Education, ‘The $200M Machine that Prints Microchips: The EUV Photolithography System’ (30 August 2025), excerpt",
+    "NVIDIA, Mythbusters Demo GPU versus CPU (2009), youtube.com/watch?v=1vXFxEzozcE, excerpt",
+    "© CERN — Cinémathèque, « Le LHC » : vue aérienne, l'anneau",
+    "Vilniaus universitetas, „Šviesos greičio matavimas“ — ištrauka, 2024 m.",
+    "CERN / ATLAS > muted excerpt, hq transition=dust src=b.mp4",
+]
+
+
+@pytest.mark.parametrize("credit", CREDITS)
+def test_a_credit_does_not_break_the_tag(credit):
+    for name in ("VideoPlayer", "StageVideoPlayer"):
+        before = f'<{name} credit="{credit}" src="a.mp4" transition="dust" />\n<{name} src="b.mp4" />'
+        after = f'<{name} src="a.mp4" :autoplay="false" credit="{credit}"\n  transition="dust" />\n<{name} src="b.mp4" />'
+        single = f"<{name} credit='{credit.replace(chr(39), chr(8217))} \"quoted\"' src=\"a.mp4\" transition=\"dust\" />\n<{name} src=\"b.mp4\" />"
+        for text in (before, after, single):
+            assert VIDEO_REF_RE.findall(text) == ["a.mp4", "b.mp4"], text
+            assert dust_refs_in(text) == {"a.mp4"}, text
+            # a word in the credit is no attribute: neither clip is hq
+            assert hq_refs_in(text) == {"a.mp4": False, "b.mp4": False}, text
+
+
+def test_tag_attrs_reads_one_attribute_at_a_time():
+    tag = '<VideoPlayer src="a.mp4" hq :volume="0.4" credit="A > B: «c» — ©, hq muted" muted=\'false\' loop/>'
+    assert tag_attrs(tag) == {
+        "src": "a.mp4", "hq": None, ":volume": "0.4", "credit": "A > B: «c» — ©, hq muted", "muted": "false", "loop": None,
+    }
 
 
 def test_bound_src_is_not_a_file_name():

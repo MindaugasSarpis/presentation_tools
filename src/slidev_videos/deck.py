@@ -18,6 +18,28 @@ _COMMENT = re.compile(r"<!--([\s\S]*?)-->")
 _HIDDEN = re.compile(r"^(hide|disabled)\s*:\s*(true|yes|on)\s*(#.*)?$", re.M | re.I)
 _CLICK = re.compile(r"\[click(?::(\d+))?\]")
 
+# A tag's inside, read a quoted value at a time: a value may hold anything but
+# its own quote (a `credit="…"` with a `>`, a colon, an em dash, a ©), so the
+# tag ends only at a `>` outside the quotes, and nothing inside a value is read
+# as an attribute.
+TAG_BODY = r'''(?:[^>"']|"[^"]*"|'[^']*')'''
+
+# One attribute: a name, and maybe `=` and a value (double or single quotes, or bare).
+TAG_ATTR_RE = re.compile(r'''([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?''')
+
+
+def tag_attrs(tag: str) -> dict[str, str | None]:
+    """{name: value} of one `<VideoPlayer …>` tag, as written (`:src` and `src`
+    apart); a bare attribute (`hq`, `muted`) has the value None. The first of a
+    name that stands twice wins."""
+    body = re.sub(r'^<[\w-]+', '', tag.strip())
+    body = re.sub(r'/?>$', '', body)
+    out: dict[str, str | None] = {}
+    for m in TAG_ATTR_RE.finditer(body):
+        value = next((g for g in m.groups()[1:] if g is not None), None)
+        out.setdefault(m.group(1), value)
+    return out
+
 
 @dataclass
 class Slide:

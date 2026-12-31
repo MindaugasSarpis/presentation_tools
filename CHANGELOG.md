@@ -6,6 +6,11 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased
+
+- **`credit` on the player** (videos addon; the CERN course's own player had it, and the course now takes the addon's): `<VideoPlayer src="…" credit="CERN / ATLAS" />` shows one small line at the lower left of the picture, in the course player's look (0.72rem on a dark strip, `--fg-2` and `--font-sans` where the theme sets them). It shows only while the clip's own picture is up (not over the loading or error line, before a `fade` or `dust` arrival, or in the overview, print and export), goes while the control bar shows, sits on the letterboxed picture under `fit: contain`, and takes no pointer. Without the prop nothing is added (an empty `v-if` anchor). `<StageVideoPlayer>` passes it through. The `+`/`-` level is read from the course player's old `video-player:volume` when `slidev-addon-videos:volume` is absent (a value from 0 to 1, else none); only the new key is written and the old one is kept (`components/video-dust/volume.js`). The CLI's tag readers (`pipeline.py`'s `check`, `frames`, `preflight` scans; `pptx.py`'s clip sound) read a tag one quoted value at a time (`deck.tag_attrs`), so a credit with a `>`, quotes, colons or words such as `muted` or `hq` breaks neither the `src` nor the other attributes.
+- Tests: `test/credit.test.mjs`, `test/volume.test.mjs`, a case in `tests/test_pptx.py`, and the credit checks in the player smoke.
+
 ## 1.0.0-rc.12 — 2026-12-31
 
 slidev-videos 1.0.0-rc.12 · slidev-addon-stage 1.0.0-rc.12 · slidev-addon-videos 1.0.0-rc.12 · slidev-addon-explain3d 1.0.0-rc.12
