@@ -87,6 +87,9 @@ jobs:
       - run: pnpm explain3d:test      # the engine, and every explainer's data, golden picture and numbers
       - run: pnpm explain3d:build
       - run: pnpm explain3d:smoke     # live, drag, views, states, two windows, the watchdog, the fallbacks
+      - run: pnpm course-slides:test  # slidev-addon-course: the two build-time fixes on the pinned files, the import map
+      - run: pnpm course-slides:build
+      - run: pnpm course-slides:smoke # every slide form, the demo kit, Mermaid, the runner, the menu
   course:
     runs-on: ubuntu-24.04
     steps:

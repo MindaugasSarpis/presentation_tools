@@ -35,7 +35,7 @@ def test_init_matches_pyproject():
 
 
 def test_readme_install_lines_name_this_version():
-    for rel in ("README.md", "packages/stage/README.md", "packages/explain3d/README.md"):
+    for rel in ("README.md", "packages/stage/README.md", "packages/explain3d/README.md", "packages/course-slides/README.md"):
         tags = re.findall(rf"slidev-videos[@#]v({VERSION_PART})", (ROOT / rel).read_text(encoding="utf-8"))
         assert tags, f"{rel} has no install line"
         assert set(tags) == {version()}, rel
@@ -70,7 +70,8 @@ _spec.loader.exec_module(check_version)
 
 def _tree(tmp_path, version="1.0.0-rc.11", dated=True):
     for rel in ("pyproject.toml", "package.json", "src/slidev_videos/__init__.py", "packages/stage/package.json",
-                "packages/explain3d/package.json", "README.md", "packages/stage/README.md", "packages/explain3d/README.md"):
+                "packages/explain3d/package.json", "packages/course-slides/package.json", "README.md",
+                "packages/stage/README.md", "packages/explain3d/README.md", "packages/course-slides/README.md"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, tmp_path / rel)
     now = check_version.sites(ROOT)["pyproject.toml"][0]

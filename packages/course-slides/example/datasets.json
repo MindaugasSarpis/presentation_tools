@@ -1,0 +1,20 @@
+{
+ "_about": "The example deck's datasets registry (slidev-addon-course: <DataCard> reads <deck folder>/datasets.json).",
+ "five-points": {
+  "common": {
+   "maker": "the example deck of slidev-addon-course",
+   "address": "https://github.com/MindaugasSarpis/presentation_tools, file packages/course-slides/example/data/line.json",
+   "licence": "MIT, as the repository",
+   "size": "5 rows × 2 columns",
+   "mark": "nothing is missing"
+  },
+  "decks": {
+   "example": {
+    "what": "five points that lie close to a straight line",
+    "columns_used": "`x`, `y`",
+    "row_verbatim": "x,y\n1,2.1",
+    "row_reading": "the first point: x = 1, y = 2.1"
+   }
+  }
+ }
+}
