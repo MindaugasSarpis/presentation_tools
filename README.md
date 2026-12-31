@@ -62,6 +62,13 @@ the pointer is over the bottom strip or for a few seconds after a click/tap),
 `hq`, `volume`, `fit`, `transition`, `dust`, `dustStyle`, `advanceOnEnd`. Prop beats headmatter beats env
 beats built-in.
 
+**Second name:** `<StageVideoPlayer src="clip_name.mp4" />` is the same player,
+with every prop, attribute, listener and slot passed through. Use it in a deck
+whose own `components/VideoPlayer.vue` shadows the addon's: the stage and the
+cue components find clips through this player (`.video-player`, its media
+events), and the CLI's deck scans (`sync`, `encode`, `preflight`, `pptx`) read
+both tags.
+
 **Tap to play (rc.10):** a clip slide opened straight on a phone, with no
 gesture yet on the page, may be refused its start (iOS refuses a play() without
 one, muted too in Low Power Mode; Chromium pauses a muted clip the moment its

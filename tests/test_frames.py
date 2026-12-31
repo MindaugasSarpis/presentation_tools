@@ -112,6 +112,13 @@ def test_refs_found_in_any_attribute_position():
     assert VIDEO_REF_RE.findall(text) == ["a.mp4", "b.webm"]
 
 
+def test_the_second_name_is_read_too():
+    # <StageVideoPlayer> is the addon's player under a second name (a deck's own VideoPlayer.vue shadows the first)
+    text = '<StageVideoPlayer src="a.mp4" transition="dust" />\n<VideoPlayer src="b.mp4" />\n<MyVideoPlayer src="c.mp4" />'
+    assert VIDEO_REF_RE.findall(text) == ["a.mp4", "b.mp4"]
+    assert dust_refs_in(text) == {"a.mp4"}
+
+
 def test_bound_src_is_not_a_file_name():
     assert VIDEO_REF_RE.findall('<VideoPlayer :src="clip" />') == []
     assert VIDEO_REF_RE.findall('<VideoPlayer v-bind:src="clip" />') == []

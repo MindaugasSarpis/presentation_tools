@@ -163,7 +163,7 @@ export function talkClips(repo = TALKS_REPO, ref = TALKS_REF) {
     }
     // library clips go by name in the deck, never in a manifest
     const deck = gitShow(repo, ref, `${d}/deck.md`) || '';
-    for (const m of deck.matchAll(/<VideoPlayer[^>]*\bsrc="([\w.-]+\.mp4)"/g)) {
+    for (const m of deck.matchAll(/<(?:Stage)?VideoPlayer\b[^>]*\bsrc="([\w.-]+\.mp4)"/g)) {
       if (declared.has(m[1]) || PLATE.test(m[1])) continue;
       const c = get(m[1]);
       c.library = true;

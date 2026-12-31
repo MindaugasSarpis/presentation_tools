@@ -224,7 +224,7 @@ def fetch_clip(url: str, into: Path) -> tuple[Path | None, str | None]:
     return out, None
 
 
-_PLAYER = re.compile(r"<VideoPlayer\b([^>]*?)/?>", re.S)
+_PLAYER = re.compile(r"<(?:Stage)?VideoPlayer\b([^>]*?)/?>", re.S)
 
 
 def deck_sound(content: str, headmatter: str = "") -> tuple[bool, float]:

@@ -1370,7 +1370,7 @@ def cmd_pull_hq(args: argparse.Namespace) -> int:
 
 # `src` may stand anywhere in the tag; a bound `:src` / `v-bind:src` is an
 # expression, not a file name, and is left alone.
-VIDEO_REF_RE = re.compile(r'<VideoPlayer\b[^>]*?(?<![:\w-])src="([^"]+)"', re.S)
+VIDEO_REF_RE = re.compile(r'<(?:Stage)?VideoPlayer\b[^>]*?(?<![:\w-])src="([^"]+)"', re.S)
 
 # Directories whose .md files are never slides (deps, build output).
 SKIP_SCAN_DIRS = {"node_modules", "dist", "dist-portable", ".git"}
@@ -2253,8 +2253,8 @@ def manifest_posters() -> dict[str, str]:
     return out
 
 DUST_HEADMATTER_RE = re.compile(r"^videos:[ \t]*\n(?:[ \t]+.*\n|[ \t]*\n)*?[ \t]+transition:[ \t]*[\"']?dust\b", re.M)
-DUST_TAG_RE = re.compile(r'<VideoPlayer\b[^>]*?(?<![:\w-])transition="dust"[^>]*>', re.S)
-VIDEO_TAG_RE = re.compile(r'<VideoPlayer\b[^>]*>', re.S)
+DUST_TAG_RE = re.compile(r'<(?:Stage)?VideoPlayer\b[^>]*?(?<![:\w-])transition="dust"[^>]*>', re.S)
+VIDEO_TAG_RE = re.compile(r'<(?:Stage)?VideoPlayer\b[^>]*>', re.S)
 TAG_SRC_RE = re.compile(r'(?<![:\w-])src="([^"]+)"')
 TAG_TRANSITION_RE = re.compile(r'(?<![:\w-])transition="([^"]+)"')
 
