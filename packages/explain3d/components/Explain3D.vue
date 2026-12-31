@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
             <line :x1="t.x" :y1="t.y" :x2="t.x2" :y2="t.y2" />
             <text :x="t.lx" :y="t.ly" :text-anchor="ax.anchor" dominant-baseline="central">{{ t.text }}</text>
           </g>
-          <text class="x3d-name" :x="ax.name.x" :y="ax.name.y" :text-anchor="ax.name.anchor" dominant-baseline="central">{{ ax.name.text }}</text>
+          <text class="x3d-name" :x="ax.name.x" :y="ax.name.y" :text-anchor="ax.name.anchor" :transform="ax.name.rotate ? `rotate(${ax.name.rotate} ${ax.name.x} ${ax.name.y})` : undefined" dominant-baseline="central">{{ ax.name.text }}</text>
         </g>
         <text v-for="(l, i) in frame.labels" :key="'l' + i" class="x3d-label" :x="l.x" :y="l.y" :text-anchor="l.anchor" :fill="l.fill" dominant-baseline="central">{{ l.text }}</text>
         <g v-if="frame.key" class="x3d-key">

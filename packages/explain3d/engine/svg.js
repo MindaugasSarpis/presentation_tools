@@ -29,7 +29,7 @@ export function toSVG(frame, size, { label = '', id = 'x3d' } = {}) {
       o.push(`<line x1="${t.x}" y1="${t.y}" x2="${t.x2}" y2="${t.y2}" stroke="${fg}" stroke-width="1"/>`);
       o.push(`<text x="${t.lx}" y="${t.ly}" text-anchor="${ax.anchor}" dominant-baseline="central">${esc(t.text)}</text>`);
     }
-    o.push(`<text x="${ax.name.x}" y="${ax.name.y}" text-anchor="${ax.name.anchor}" dominant-baseline="central" font-size="${LOOK.name}">${esc(ax.name.text)}</text>`);
+    o.push(`<text x="${ax.name.x}" y="${ax.name.y}" text-anchor="${ax.name.anchor}"${ax.name.rotate ? ` transform="rotate(${ax.name.rotate} ${ax.name.x} ${ax.name.y})"` : ''} dominant-baseline="central" font-size="${LOOK.name}">${esc(ax.name.text)}</text>`);
     o.push('</g>');
   }
   for (const l of frame.labels) {
