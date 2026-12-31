@@ -1,0 +1,1 @@
+{"blocks": {"A": "The example block"}, "decks": [{"slug": "example", "n": 1, "title": "slidev-addon-course example", "block": "A", "draft": false, "optional": false, "seminar": null}, {"slug": "next", "n": 2, "title": "A deck not out yet", "block": "A", "draft": true, "optional": false, "seminar": null}]}

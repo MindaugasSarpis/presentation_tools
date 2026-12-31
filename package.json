@@ -26,13 +26,16 @@
     "explain3d:test": "pnpm --filter slidev-addon-explain3d test",
     "explain3d:build": "pnpm --filter slidev-addon-explain3d build:example",
     "explain3d:smoke": "pnpm --filter slidev-addon-explain3d smoke",
+    "course-slides:test": "pnpm --filter slidev-addon-course test",
+    "course-slides:build": "pnpm --filter slidev-addon-course build:example",
+    "course-slides:smoke": "pnpm --filter slidev-addon-course smoke",
     "visuals": "node packages/visuals/bin/visuals.mjs",
     "visuals:test": "pnpm --filter slidev-addon-visuals test",
     "visuals:preview": "pnpm --filter slidev-addon-visuals preview:dev",
     "course:test": "pnpm --filter presentation-course test",
     "course:smoke": "pnpm --filter presentation-course smoke",
     "style:test": "pnpm --filter presentation-style test",
-    "test:all": "pnpm test && pnpm make:clip && pnpm build:example && pnpm smoke && pnpm build:example:file && pnpm smoke:file && pnpm stage:test && pnpm stage:build && pnpm stage:build:venue && pnpm stage:venue && pnpm stage:build:fidelity && pnpm stage:fidelity && pnpm stage:smoke && pnpm stage:smoke:dev && pnpm explain3d:test && pnpm explain3d:build && pnpm explain3d:smoke && pnpm visuals:test && pnpm course:test && pnpm course:smoke && pnpm style:test"
+    "test:all": "pnpm test && pnpm make:clip && pnpm build:example && pnpm smoke && pnpm build:example:file && pnpm smoke:file && pnpm stage:test && pnpm stage:build && pnpm stage:build:venue && pnpm stage:venue && pnpm stage:build:fidelity && pnpm stage:fidelity && pnpm stage:smoke && pnpm stage:smoke:dev && pnpm explain3d:test && pnpm explain3d:build && pnpm explain3d:smoke && pnpm course-slides:test && pnpm course-slides:build && pnpm course-slides:smoke && pnpm visuals:test && pnpm course:test && pnpm course:smoke && pnpm style:test"
   },
   "devDependencies": {
     "@slidev/cli": "^52.1.0",
