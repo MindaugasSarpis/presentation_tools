@@ -1,7 +1,7 @@
 {
   "unit": "accel-chain",
   "version": "1.0.0",
-  "at": "2026-12-31T19:15:27.653Z",
+  "at": "2026-12-31T19:16:53.185Z",
   "checks": {
     "schema": {
       "status": "pass",
@@ -11,18 +11,14 @@
       }
     },
     "compile": {
-      "status": "fail",
-      "summary": "the committed scene.json is not what the compiler gives (visuals compile, then look at the difference); the committed scene.lock.json is not what the compiler gives (visuals compile, then look at the difference); the committed visual.json is not what the compiler gives (visuals compile, then look at the difference)",
+      "status": "pass",
+      "summary": "deterministic, and equal to the committed scene.json, scene.lock.json, visual.json",
       "details": {
-        "problems": [
-          "the committed scene.json is not what the compiler gives (visuals compile, then look at the difference)",
-          "the committed scene.lock.json is not what the compiler gives (visuals compile, then look at the difference)",
-          "the committed visual.json is not what the compiler gives (visuals compile, then look at the difference)"
-        ],
+        "problems": [],
         "files": {
-          "scene.json": "differs",
-          "scene.lock.json": "differs",
-          "visual.json": "differs"
+          "scene.json": "same",
+          "scene.lock.json": "same",
+          "visual.json": "same"
         }
       }
     },
@@ -66,7 +62,7 @@
     },
     "probe": {
       "status": "pass",
-      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, arrival worst 21.7 ms; strong 3 ms) · weak pass (mean 49.22 ms, arrival worst 73.9 ms, not gated; proxy 69 ms, estimate 3 ms, not gated)",
+      "summary": "strong pass (mean 16.67 ms, at the display's 60 fps cap, so ≤ 16.7 ms is all it resolves, arrival worst 20.9 ms; strong 3 ms) · weak pass (mean 53.17 ms, arrival worst 82.3 ms, not gated; proxy 69 ms, estimate 3 ms, not gated)",
       "details": {
         "status": "pass",
         "legs": {
@@ -83,9 +79,9 @@
               "at the display's 60 fps cap the stage's probe says only ≤ 16.7 ms; the budget 3 ms is below what it resolves: passed as drawn at the display's rate"
             ],
             "worstMs": null,
-            "arrivalWorstMs": 21.7,
+            "arrivalWorstMs": 20.9,
             "meanMs": 16.67,
-            "measuredMs": 16.68,
+            "measuredMs": 16.67,
             "hang": "pass",
             "presets": {
               "source": {
@@ -96,8 +92,8 @@
                 "fps": 59.99,
                 "frames": {
                   "arrivalWorstMs": 16.8,
-                  "worstMs": 18,
-                  "worstAt": 69,
+                  "worstMs": 19.2,
+                  "worstAt": 95,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 30,
@@ -108,15 +104,15 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "linac4": {
-                "meanMs": 16.68,
+                "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 16.9,
+                "arrivalWorstMs": 19.6,
                 "capped": true,
-                "fps": 59.94,
+                "fps": 60,
                 "frames": {
-                  "arrivalWorstMs": 16.9,
-                  "worstMs": 16.9,
-                  "worstAt": 66,
+                  "arrivalWorstMs": 19.6,
+                  "worstMs": 19.6,
+                  "worstAt": 95,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 108,
@@ -132,13 +128,13 @@
               "psb": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 21.2,
+                "arrivalWorstMs": 16.9,
                 "capped": true,
                 "fps": 59.99,
                 "frames": {
-                  "arrivalWorstMs": 21.2,
-                  "worstMs": 21.2,
-                  "worstAt": 38,
+                  "arrivalWorstMs": 16.9,
+                  "worstMs": 16.9,
+                  "worstAt": 95,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 85,
@@ -154,13 +150,13 @@
               "ps": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 18.4,
+                "arrivalWorstMs": 17.8,
                 "capped": true,
                 "fps": 59.99,
                 "frames": {
-                  "arrivalWorstMs": 18.4,
-                  "worstMs": 18.4,
-                  "worstAt": 2,
+                  "arrivalWorstMs": 17.8,
+                  "worstMs": 17.8,
+                  "worstAt": 31,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 112,
@@ -176,13 +172,13 @@
               "sps": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 21.7,
+                "arrivalWorstMs": 19.9,
                 "capped": true,
-                "fps": 60,
+                "fps": 59.99,
                 "frames": {
-                  "arrivalWorstMs": 21.7,
-                  "worstMs": 21.7,
-                  "worstAt": 10,
+                  "arrivalWorstMs": 19.9,
+                  "worstMs": 19.9,
+                  "worstAt": 4,
                   "p95Ms": 16.8,
                   "n": 169,
                   "arrivalN": 149,
@@ -198,13 +194,13 @@
               "lhc": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 16.9,
+                "arrivalWorstMs": 20.9,
                 "capped": true,
                 "fps": 59.99,
                 "frames": {
-                  "arrivalWorstMs": 16.9,
-                  "worstMs": 16.9,
-                  "worstAt": 5,
+                  "arrivalWorstMs": 20.9,
+                  "worstMs": 20.9,
+                  "worstAt": 89,
                   "p95Ms": 16.8,
                   "n": 251,
                   "arrivalN": 251,
@@ -220,17 +216,17 @@
               "whole": {
                 "meanMs": 16.67,
                 "worstMs": null,
-                "arrivalWorstMs": 16.9,
+                "arrivalWorstMs": 17.5,
                 "capped": true,
-                "fps": 59.99,
+                "fps": 59.98,
                 "frames": {
-                  "arrivalWorstMs": 16.9,
-                  "worstMs": 16.9,
-                  "worstAt": 51,
+                  "arrivalWorstMs": 17.5,
+                  "worstMs": 17.5,
+                  "worstAt": 31,
                   "p95Ms": 16.8,
                   "n": 169,
-                  "arrivalN": 84,
-                  "landedFrame": 84,
+                  "arrivalN": 85,
+                  "landedFrame": 85,
                   "from": {
                     "slide": 6,
                     "clicks": 0
@@ -255,23 +251,23 @@
               "budget.frameMs.weak 3 ms is the estimate for a weak laptop GPU: reported, not gated"
             ],
             "worstMs": null,
-            "arrivalWorstMs": 73.9,
-            "meanMs": 49.22,
-            "measuredMs": 54.44,
+            "arrivalWorstMs": 82.3,
+            "meanMs": 53.17,
+            "measuredMs": 67.29,
             "hang": "not gated",
             "presets": {
               "source": {
-                "meanMs": 45.05,
+                "meanMs": 49.55,
                 "worstMs": null,
-                "arrivalWorstMs": 61.1,
+                "arrivalWorstMs": 61,
                 "capped": false,
-                "fps": 22.2,
+                "fps": 20.18,
                 "frames": {
-                  "arrivalWorstMs": 61.1,
-                  "worstMs": 61.1,
-                  "worstAt": 0,
-                  "p95Ms": 56.9,
-                  "n": 63,
+                  "arrivalWorstMs": 61,
+                  "worstMs": 86.3,
+                  "worstAt": 51,
+                  "p95Ms": 64.3,
+                  "n": 60,
                   "arrivalN": 30,
                   "landedFrame": 3,
                   "from": null,
@@ -280,19 +276,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "linac4": {
-                "meanMs": 44.82,
+                "meanMs": 46.88,
                 "worstMs": null,
-                "arrivalWorstMs": 52.9,
+                "arrivalWorstMs": 59.7,
                 "capped": false,
-                "fps": 22.31,
+                "fps": 21.33,
                 "frames": {
-                  "arrivalWorstMs": 52.9,
-                  "worstMs": 52.9,
-                  "worstAt": 13,
-                  "p95Ms": 51.1,
-                  "n": 63,
-                  "arrivalN": 39,
-                  "landedFrame": 39,
+                  "arrivalWorstMs": 59.7,
+                  "worstMs": 64.2,
+                  "worstAt": 50,
+                  "p95Ms": 56.7,
+                  "n": 61,
+                  "arrivalN": 37,
+                  "landedFrame": 37,
                   "from": {
                     "slide": 1,
                     "clicks": 0
@@ -302,19 +298,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "psb": {
-                "meanMs": 46.38,
+                "meanMs": 48.33,
                 "worstMs": null,
-                "arrivalWorstMs": 59.2,
+                "arrivalWorstMs": 56.4,
                 "capped": false,
-                "fps": 21.56,
+                "fps": 20.69,
                 "frames": {
-                  "arrivalWorstMs": 59.2,
-                  "worstMs": 59.2,
-                  "worstAt": 4,
-                  "p95Ms": 52.3,
-                  "n": 62,
+                  "arrivalWorstMs": 56.4,
+                  "worstMs": 56.4,
+                  "worstAt": 12,
+                  "p95Ms": 55.2,
+                  "n": 59,
                   "arrivalN": 30,
-                  "landedFrame": 29,
+                  "landedFrame": 28,
                   "from": {
                     "slide": 2,
                     "clicks": 0
@@ -324,17 +320,17 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "ps": {
-                "meanMs": 48.97,
+                "meanMs": 49.8,
                 "worstMs": null,
-                "arrivalWorstMs": 57.5,
+                "arrivalWorstMs": 59.5,
                 "capped": false,
-                "fps": 20.42,
+                "fps": 20.08,
                 "frames": {
-                  "arrivalWorstMs": 57.5,
-                  "worstMs": 57.5,
+                  "arrivalWorstMs": 59.5,
+                  "worstMs": 59.5,
                   "worstAt": 12,
-                  "p95Ms": 56.4,
-                  "n": 57,
+                  "p95Ms": 56.5,
+                  "n": 58,
                   "arrivalN": 36,
                   "landedFrame": 36,
                   "from": {
@@ -346,16 +342,16 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "sps": {
-                "meanMs": 52.77,
+                "meanMs": 53.65,
                 "worstMs": null,
-                "arrivalWorstMs": 57.9,
+                "arrivalWorstMs": 61.4,
                 "capped": false,
-                "fps": 18.95,
+                "fps": 18.64,
                 "frames": {
-                  "arrivalWorstMs": 57.9,
-                  "worstMs": 57.9,
-                  "worstAt": 33,
-                  "p95Ms": 57.6,
+                  "arrivalWorstMs": 61.4,
+                  "worstMs": 61.4,
+                  "worstAt": 4,
+                  "p95Ms": 58.9,
                   "n": 55,
                   "arrivalN": 47,
                   "landedFrame": 47,
@@ -368,19 +364,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "lhc": {
-                "meanMs": 54.44,
+                "meanMs": 56.66,
                 "worstMs": null,
-                "arrivalWorstMs": 73.9,
+                "arrivalWorstMs": 75.7,
                 "capped": false,
-                "fps": 18.37,
+                "fps": 17.65,
                 "frames": {
-                  "arrivalWorstMs": 73.9,
-                  "worstMs": 73.9,
-                  "worstAt": 4,
-                  "p95Ms": 61.7,
-                  "n": 77,
-                  "arrivalN": 77,
-                  "landedFrame": 77,
+                  "arrivalWorstMs": 75.7,
+                  "worstMs": 75.7,
+                  "worstAt": 6,
+                  "p95Ms": 71.4,
+                  "n": 74,
+                  "arrivalN": 74,
+                  "landedFrame": 74,
                   "from": {
                     "slide": 5,
                     "clicks": 0
@@ -390,19 +386,19 @@
                 "source": "stage: 1000 / fps over 2 s; probe.frames, every frame from the change on"
               },
               "whole": {
-                "meanMs": 52.14,
+                "meanMs": 67.29,
                 "worstMs": null,
-                "arrivalWorstMs": 59.2,
+                "arrivalWorstMs": 82.3,
                 "capped": false,
-                "fps": 19.18,
+                "fps": 14.86,
                 "frames": {
-                  "arrivalWorstMs": 59.2,
-                  "worstMs": 59.2,
-                  "worstAt": 5,
-                  "p95Ms": 58.1,
-                  "n": 56,
+                  "arrivalWorstMs": 82.3,
+                  "worstMs": 90.5,
+                  "worstAt": 36,
+                  "p95Ms": 82.3,
+                  "n": 46,
                   "arrivalN": 30,
-                  "landedFrame": 27,
+                  "landedFrame": 24,
                   "from": {
                     "slide": 6,
                     "clicks": 0
@@ -448,20 +444,16 @@
       }
     }
   },
-  "verdict": "fail",
+  "verdict": "pass",
   "needsReview": true,
   "review": {
     "reasons": [
-      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)",
-      "the tree has changes not committed (packages/visuals/accel-chain/scene.yaml): this run judged them, not f001508aa88a"
+      "no earlier gate records a reviewed commit (visuals gate ID --reviewed --by <role> --why <text> after the review)"
     ]
   },
   "git": {
-    "head": "f001508aa88a3e20df32818d7c8850466dc475b5",
-    "base": null,
-    "dirty": [
-      "packages/visuals/accel-chain/scene.yaml"
-    ]
+    "head": "238049f97c0372ca99d59b584f0b90838c0d51f8",
+    "base": null
   },
   "render": true,
   "file": "gate.json"
