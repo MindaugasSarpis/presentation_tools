@@ -63,12 +63,13 @@
  * Tests: node scripts/check-style.test.mjs
  */
 import { readFile } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { splitSlides } from './timing-model.mjs';
 import { loadNotation, makeLookup, mathSources, texTokens, firstWeek, deckWeek } from './notation.mjs';
-import { CONTENT, builtManifest } from './root.mjs';
+import { CONTENT, PKG, ROOT, builtManifest } from './root.mjs';
+import { createRequire } from 'node:module';
 
 const argv = process.argv.slice(2);
 const opt = (n) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : null; };
@@ -78,7 +79,11 @@ const MAX_WORDS = 25;
 
 /** The LaTeX commands FormulaSteps.vue draws, read from its tables and branches. */
 const FORMULA_COMMANDS = (() => {
-  const vue = readFileSync(join(CONTENT, 'components', 'FormulaSteps.vue'), 'utf8');
+  // the course's own copy, else the one of slidev-addon-course (installed in the course, or beside this package)
+  let file = [join(CONTENT, 'components', 'FormulaSteps.vue'), join(PKG, '..', '..', 'course-slides', 'components', 'FormulaSteps.vue')].find(existsSync);
+  try { file ??= createRequire(join(ROOT, 'package.json')).resolve('slidev-addon-course/components/FormulaSteps.vue'); } catch {}
+  if (!file) return null;  // no FormulaSteps: its rule is not checked
+  const vue = readFileSync(file, 'utf8');
   const known = new Set([...vue.matchAll(/name === '([A-Za-z]+)'/g)].map((m) => m[1]));
   for (const t of vue.matchAll(/const (?:GREEK|BIG|REL|BIN|ORD|SPACE) = \{([\s\S]*?)\n?\}\n/g)) for (const k of t[1].matchAll(/(?:^|[\s,{])([A-Za-z]+):\s*'/g)) known.add(k[1]);
   for (const m of (vue.match(/const UPRIGHT = new Set\(\[([^\]]*)\]/) || [, ''])[1].matchAll(/'([a-z]+)'/g)) known.add(m[1]);
@@ -230,7 +235,7 @@ export function checkDeck(slides, opts = {}) {
       }
     }
     for (const m of c.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<FormulaSteps\b[\s\S]*?\/>/g)) {
-      for (const k of m[0].matchAll(/\\+([A-Za-z]+)/g)) if (!FORMULA_COMMANDS.has(k[1])) add(n, 'formula-command', `\\${k[1]}`);
+      for (const k of m[0].matchAll(/\\+([A-Za-z]+)/g)) if (FORMULA_COMMANDS && !FORMULA_COMMANDS.has(k[1])) add(n, 'formula-command', `\\${k[1]}`);
     }
     if (!offPath && /\$\$/.test(c.replace(/<!--[\s\S]*?-->/g, ''))) {
       const body = c.replace(/<!--[\s\S]*?-->/g, '');

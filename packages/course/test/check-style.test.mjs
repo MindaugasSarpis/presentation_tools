@@ -8,8 +8,10 @@
  * in one place and expects the rule it breaks, at its level (fail or warn);
  * GOOD itself must give no finding at all. Exit 1 on any failed case.
  */
-import { checkDeck, sourceSlides } from './check-style.mjs';
-import { loadNotation } from './notation.mjs';
+// The fixture course: the data analysis course's notation registry and FormulaSteps (copied at d270e0df).
+process.env.COURSE_CONFIG = new URL('./fixtures/style-course/course.yml', import.meta.url).pathname;
+const { checkDeck, sourceSlides } = await import('../slides/check-style.mjs');
+const { loadNotation } = await import('../slides/notation.mjs');
 
 const notation = loadNotation();
 

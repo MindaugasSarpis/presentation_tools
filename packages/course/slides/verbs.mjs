@@ -23,6 +23,7 @@ export const VERBS = {
   'slides fonts': ['check-fonts.mjs', 'every glyph on a slide in the faces the deck loads'],
   'slides overview': ['check-overview.mjs', 'the cost of the quick overview of a built deck'],
   'slides serve': ['serve-local.mjs', 'serve a folder with byte ranges (videos)'],
+  'slides workbook-check': ['workbook.mjs', 'the workbook builds with mkdocs --strict (the packages\' files copied in first)'],
   'slides release': ['release.mjs', 'decks 01–N live, the rest draft (`all`: all live; no argument: show)'],
   timing: ['timing-report.mjs', 'minutes per deck and seminar against the slot (--check: exit 1 under the band)'],
   glossary: ['gen-glossary.mjs', 'the glossary slides of each deck and the workbook\'s A–Z page'],
@@ -35,7 +36,7 @@ export const VERBS = {
   'site build': ['build-site.mjs', 'the deploy build: the frozen editions, the edition built here, the checks'],
   'site check': ['check-site.mjs', 'a built site or the live address: every frozen address, its bytes, the new edition'],
   'site serve': ['serve-site.mjs', 'serve a built site under its prefix, as GitHub Pages does'],
-  'site archive': ['archive-2026.mjs', 'a frozen edition: fetch, make, verify'],
+  'site archive': ['archive.mjs', 'a frozen part (--part name): pack, fetch, verify'],
 }
 
 export const HELP = `\nA course of Slidev decks (course.yml \`slides:\`; README, "A course of decks"); options go to the script:\n` +

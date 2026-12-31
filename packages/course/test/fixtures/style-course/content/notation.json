@@ -1,0 +1,728 @@
+{
+ "_about": "The notation registry of the 2027 edition (design 2026-12-17, section 4, with the changes of the 2027 briefs). One row per symbol: symbol as printed, tex (KaTeX for the Symbols slide and the workbook page), tokens (what scripts/notation.mjs finds in a slide's KaTeX), read (aloud), meaning, first (the weeks it appears in, as the page prints them), week (the first week the symbol may stand on a main path), rule. retired: tokens a 2027 deck may not use (where: main = on the main path only). budget: new symbols per deck on the main path, at most. Written as words, never letters: sigmoid, softmax, loss, speed-up, efficiency. Everything but source, budget's keys and this line is printed for students (docs/symbols.md, the Symbols slides): weeks as \"week 9\", no brief, no design. The keys P1 to P14 of budget and budget_notes are the weeks of now; in source, \"P6 brief\" is the name of a brief, in the order before Algorithms moved to week 12.",
+ "words": [
+  "sigmoid",
+  "softmax",
+  "loss",
+  "speed-up",
+  "efficiency"
+ ],
+ "symbols": [
+  {
+   "id": "power",
+   "symbol": "2^k, 10^k",
+   "tex": "2^k,\\ 10^k",
+   "tokens": [
+    "k"
+   ],
+   "read": "two to the k",
+   "meaning": "k doublings, k tenfold steps; k also counts bits, halvings, rounds and looks (repeats)",
+   "first": "Lecture 1",
+   "week": 1,
+   "rule": "k is never cores or a class"
+  },
+  {
+   "id": "approx",
+   "symbol": "≈",
+   "tex": "\\approx",
+   "tokens": [
+    "\\approx"
+   ],
+   "read": "is about",
+   "meaning": "equal after rounding",
+   "first": "Lecture 1",
+   "week": 1,
+   "source": "P1 brief, slide 30"
+  },
+  {
+   "id": "N",
+   "symbol": "N",
+   "tex": "N",
+   "tokens": [
+    "N"
+   ],
+   "read": "N",
+   "meaning": "how many values (rows, items)",
+   "first": "Lecture 1 in words, Lecture 7 as a symbol",
+   "week": 7,
+   "rule": "never cores, never a count of events"
+  },
+  {
+   "id": "at-most",
+   "symbol": "≤",
+   "tex": "\\le",
+   "tokens": [
+    "\\le",
+    "\\leq"
+   ],
+   "read": "at most",
+   "meaning": "the left side is smaller than or equal to the right",
+   "first": "Lecture 10 (\"<\" in Lecture 4, as code)",
+   "week": 10,
+   "source": "P6 brief, slide 45"
+  },
+  {
+   "id": "log2",
+   "symbol": "log₂ N",
+   "tex": "\\log_2 N",
+   "tokens": [
+    "\\log_2"
+   ],
+   "read": "log two of N",
+   "meaning": "how many halvings bring N down to 1",
+   "first": "Lecture 12",
+   "week": 12,
+   "rule": "the base is always written"
+  },
+  {
+   "id": "big-o",
+   "symbol": "O(N)",
+   "tex": "O(N)",
+   "tokens": [
+    "O"
+   ],
+   "read": "order N",
+   "meaning": "how a cost grows with N, constant factors dropped",
+   "first": "Lecture 12, For the Curious",
+   "week": 12,
+   "rule": "For the Curious only",
+   "source": "P6 brief, For the Curious 5"
+  },
+  {
+   "id": "log10",
+   "symbol": "log₁₀",
+   "tex": "\\log_{10}",
+   "tokens": [
+    "\\log_10"
+   ],
+   "read": "log ten",
+   "meaning": "tenfold steps; the log axis",
+   "first": "Lecture 2 as a picture, Lecture 6 again, Lecture 9 used",
+   "week": 6,
+   "rule": "the base is always written"
+  },
+  {
+   "id": "r",
+   "symbol": "r",
+   "tex": "r",
+   "tokens": [
+    "r"
+   ],
+   "read": "r",
+   "meaning": "correlation coefficient",
+   "first": "Lecture 6 read, Lecture 7 with its number; its formula in Lecture 7, For the Curious",
+   "week": 6,
+   "rule": "never a residual"
+  },
+  {
+   "id": "i",
+   "symbol": "i",
+   "tex": "i",
+   "tokens": [
+    "i"
+   ],
+   "read": "i",
+   "meaning": "which row, 1 … N",
+   "first": "Lecture 7",
+   "week": 7,
+   "rule": "Python counts from 0"
+  },
+  {
+   "id": "x_i",
+   "symbol": "xᵢ",
+   "tex": "x_i",
+   "tokens": [
+    "x"
+   ],
+   "read": "x i",
+   "meaning": "the i-th value",
+   "first": "Lecture 7",
+   "week": 7
+  },
+  {
+   "id": "sum",
+   "symbol": "Σ",
+   "tex": "\\Sigma",
+   "tokens": [
+    "\\Sigma",
+    "\\sum"
+   ],
+   "read": "sum",
+   "meaning": "add over all rows: add xᵢ once for each i from 1 to N",
+   "first": "Lecture 4 as a loop, Lecture 7 as a sign",
+   "week": 7
+  },
+  {
+   "id": "mean",
+   "symbol": "x̄",
+   "tex": "\\bar{x}",
+   "tokens": [
+    "\\bar{x}",
+    "\\bar{y}"
+   ],
+   "read": "x bar",
+   "meaning": "the mean of the data: the sum divided by the count; x̄₁, x̄₂ two means compared",
+   "first": "Lecture 1 in words, Lecture 4 as code, Lecture 7 as a symbol",
+   "week": 7
+  },
+  {
+   "id": "s",
+   "symbol": "s², s",
+   "tex": "s^2,\\ s",
+   "tokens": [
+    "s"
+   ],
+   "read": "s squared, s",
+   "meaning": "variance and standard deviation from data, with N − 1",
+   "first": "Lecture 7",
+   "week": 7,
+   "rule": "units through every step"
+  },
+  {
+   "id": "root",
+   "symbol": "√",
+   "tex": "\\sqrt{\\ }",
+   "tokens": [
+    "\\sqrt"
+   ],
+   "read": "root",
+   "meaning": "the side of a square with that area",
+   "first": "Lecture 6 in words, Lecture 7 as a symbol",
+   "week": 7
+  },
+  {
+   "id": "prob",
+   "symbol": "P(A), P(A | B)",
+   "tex": "P(A),\\ P(A \\mid B)",
+   "tokens": [
+    "P",
+    "A",
+    "B"
+   ],
+   "read": "P of A; P of A given B",
+   "meaning": "probability; A is a statement true or false for each row; the bar reads “given”: only the rows where B is true are counted",
+   "first": "Lecture 7",
+   "week": 7,
+   "rule": "\"and\", \"or\", \"not\" as words; no ∩, ∪"
+  },
+  {
+   "id": "p",
+   "symbol": "p",
+   "tex": "p",
+   "tokens": [
+    "p"
+   ],
+   "read": "p",
+   "meaning": "one probability as a number (one look, a tail area: the p-value)",
+   "first": "Lectures 7 and 10",
+   "week": 7,
+   "rule": "never a share of work"
+  },
+  {
+   "id": "n",
+   "symbol": "n, nᵢ",
+   "tex": "n,\\ n_i",
+   "tokens": [
+    "n"
+   ],
+   "read": "n, n i",
+   "meaning": "a counted number of events (in a bin, an interval, rows that pass)",
+   "first": "Lecture 6 as a picture, Lecture 8 as a symbol",
+   "week": 8,
+   "rule": "always n ± √n"
+  },
+  {
+   "id": "pm",
+   "symbol": "±",
+   "tex": "\\pm",
+   "tokens": [
+    "\\pm"
+   ],
+   "read": "plus or minus",
+   "meaning": "one standard error unless the slide says otherwise",
+   "first": "Lecture 6 read, Lecture 8 defined",
+   "week": 8,
+   "rule": "two significant digits"
+  },
+  {
+   "id": "mu-sigma",
+   "symbol": "μ, σ",
+   "tex": "\\mu,\\ \\sigma",
+   "tokens": [
+    "\\mu",
+    "\\sigma"
+   ],
+   "read": "mu, sigma",
+   "meaning": "μ the centre of a model: the one number of a constant model, or a Gaussian's centre; σ the width of a Gaussian",
+   "first": "Lecture 8",
+   "week": 8,
+   "rule": "Greek for the curve, Latin for the data; bare σ only as a Gaussian width"
+  },
+  {
+   "id": "sigma-sub",
+   "symbol": "σ_x̄, σᵢ, σₐ, σ₁, σ₂, σ_stat, σ_syst",
+   "tex": "\\sigma_{\\bar{x}},\\ \\sigma_i,\\ \\sigma_1,\\ \\sigma_\\text{stat}",
+   "tokens": [
+    "\\sigma_"
+   ],
+   "read": "sigma of …",
+   "meaning": "the uncertainty of that thing: σ<sub>x̄</sub> = s/√N, σᵢ, σₐ; σ₁, σ₂ two independent uncertainties; σ<sub>stat</sub>, σ<sub>syst</sub>",
+   "first": "Lectures 8 and 9",
+   "week": 8
+  },
+  {
+   "id": "e",
+   "symbol": "e",
+   "tex": "e",
+   "tokens": [
+    "e"
+   ],
+   "read": "e",
+   "meaning": "2.718…",
+   "first": "Lecture 8",
+   "week": 8
+  },
+  {
+   "id": "pi",
+   "symbol": "π",
+   "tex": "\\pi",
+   "tokens": [
+    "\\pi"
+   ],
+   "read": "pi",
+   "meaning": "3.14…, known from school; in the Gaussian's height",
+   "first": "Lecture 8",
+   "week": 8,
+   "source": "P9 brief"
+  },
+  {
+   "id": "abs",
+   "symbol": "| |",
+   "tex": "\\lvert z \\rvert",
+   "tokens": [],
+   "read": "the size of",
+   "meaning": "the size of a number, its sign dropped",
+   "first": "Lecture 8",
+   "week": 8,
+   "rule": "a and b stay the line's",
+   "source": "P9 brief: replaces |a − b|"
+  },
+  {
+   "id": "z",
+   "symbol": "z, zᵢ",
+   "tex": "z,\\ z_i",
+   "tokens": [
+    "z"
+   ],
+   "read": "z",
+   "meaning": "a distance counted in uncertainties, (value − reference) / uncertainty; “pull” for a point against a fit, “significance” for a yield, spoken “five sigma”",
+   "first": "Lectures 8, 9 and 10",
+   "week": 8,
+   "rule": "keeps its sign; never the neuron's sum; one letter in all three lectures; a peak's own (m − μ) ÷ σ is not called z"
+  },
+  {
+   "id": "c",
+   "symbol": "c",
+   "tex": "c",
+   "tokens": [
+    "c"
+   ],
+   "read": "c",
+   "meaning": "speed of light",
+   "first": "Lecture 8",
+   "week": 8,
+   "rule": "never a threshold: a threshold is \"the cut\""
+  },
+  {
+   "id": "y_i",
+   "symbol": "yᵢ",
+   "tex": "y_i",
+   "tokens": [
+    "y"
+   ],
+   "read": "y i",
+   "meaning": "the measured value of the pair (xᵢ, yᵢ)",
+   "first": "Lectures 7 and 9",
+   "week": 7,
+   "rule": "used from Lecture 9 on"
+  },
+  {
+   "id": "h",
+   "symbol": "h",
+   "tex": "h",
+   "tokens": [
+    "h"
+   ],
+   "read": "h",
+   "meaning": "a small nudge of an input",
+   "first": "Lecture 8, For the Curious; Lecture 9",
+   "week": 9
+  },
+  {
+   "id": "line",
+   "symbol": "f(x) = a x + b",
+   "tex": "f(x) = a x + b",
+   "tokens": [
+    "f",
+    "a",
+    "b"
+   ],
+   "read": "f of x",
+   "meaning": "slope a (unit of y per unit of x), constant term b; in a neuron b is the bias",
+   "first": "Lecture 4 as a rate in words, Lecture 9",
+   "week": 9,
+   "rule": "axes named in words where a letter would clash (Lecture 9's planets)"
+  },
+  {
+   "id": "hat",
+   "symbol": "μ̂, â, ŷ",
+   "tex": "\\hat{\\mu},\\ \\hat{a},\\ \\hat{y}",
+   "tokens": [
+    "\\hat"
+   ],
+   "read": "mu hat",
+   "meaning": "computed from the fit or the model, not measured",
+   "first": "Lectures 9 and 14",
+   "week": 9
+  },
+  {
+   "id": "miss",
+   "symbol": "dᵢ",
+   "tex": "d_i",
+   "tokens": [
+    "d_"
+   ],
+   "read": "d i",
+   "meaning": "the miss, yᵢ − f(xᵢ): data minus model",
+   "first": "Lecture 9",
+   "week": 9,
+   "rule": "one sign everywhere"
+  },
+  {
+   "id": "S",
+   "symbol": "S",
+   "tex": "S",
+   "tokens": [
+    "S"
+   ],
+   "read": "S",
+   "meaning": "the sum of the squared misses, Σ dᵢ²",
+   "first": "Lecture 9",
+   "week": 9,
+   "rule": "never a speed-up or a signal"
+  },
+  {
+   "id": "deriv",
+   "symbol": "dS/dμ",
+   "tex": "\\frac{dS}{d\\mu}",
+   "tokens": [
+    "d"
+   ],
+   "read": "d S by d mu",
+   "meaning": "the slope of S in μ: how fast S changes",
+   "first": "Lecture 9",
+   "week": 9,
+   "rule": "written stacked"
+  },
+  {
+   "id": "partial",
+   "symbol": "∂S/∂a",
+   "tex": "\\frac{\\partial S}{\\partial a}",
+   "tokens": [
+    "\\partial"
+   ],
+   "read": "partial S by partial a",
+   "meaning": "the slope of S in a with the others held: the partial derivative",
+   "first": "Lecture 9",
+   "week": 9,
+   "rule": "no ∇, no bold vectors"
+  },
+  {
+   "id": "eta",
+   "symbol": "η",
+   "tex": "\\eta",
+   "tokens": [
+    "\\eta"
+   ],
+   "read": "eta",
+   "meaning": "the step size",
+   "first": "Lectures 9 and 14",
+   "week": 9
+  },
+  {
+   "id": "update",
+   "symbol": "←",
+   "tex": "\\leftarrow",
+   "tokens": [
+    "\\leftarrow",
+    "\\gets"
+   ],
+   "read": "becomes",
+   "meaning": "the update: the left side takes the value of the right",
+   "first": "Lectures 9 and 14",
+   "week": 9
+  },
+  {
+   "id": "chi2",
+   "symbol": "χ²",
+   "tex": "\\chi^2",
+   "tokens": [
+    "\\chi^2",
+    "\\chi"
+   ],
+   "read": "chi squared",
+   "meaning": "the sum of the squared pulls, Σ zᵢ²",
+   "first": "Lecture 9 (Lecture 6 in words only)",
+   "week": 9
+  },
+  {
+   "id": "delta",
+   "symbol": "Δ",
+   "tex": "\\Delta",
+   "tokens": [
+    "\\Delta"
+   ],
+   "read": "change in",
+   "meaning": "the change of what follows it; Δχ² = 1 marks the ± of a fitted parameter",
+   "first": "Lecture 9",
+   "week": 9
+  },
+  {
+   "id": "m",
+   "symbol": "m",
+   "tex": "m",
+   "tokens": [
+    "m"
+   ],
+   "read": "m",
+   "meaning": "invariant mass: the mass of the pair, computed from the two momenta",
+   "first": "Lecture 10",
+   "week": 10
+  },
+  {
+   "id": "pair-kinematics",
+   "symbol": "E_K, E_π, p_K, p_π",
+   "tex": "E_K,\\ E_\\pi,\\ p_K,\\ p_\\pi",
+   "tokens": [
+    "E_",
+    "K"
+   ],
+   "read": "E of the kaon, p of the pion",
+   "meaning": "the energy E and momentum p of the kaon (K) and the pion (π) of a pair, in MeV with c = 1",
+   "first": "Lecture 10, For the Curious",
+   "week": 10,
+   "rule": "only in For the Curious: there p is a momentum, not a probability, and π the pion, not 3.14"
+  },
+  {
+   "id": "yields",
+   "symbol": "N_sig, N_bkg",
+   "tex": "N_\\text{sig},\\ N_\\text{bkg}",
+   "tokens": [
+    "N_{sig}",
+    "N_{bkg}"
+   ],
+   "read": "N sig, N background",
+   "meaning": "yields of signal and background: the numbers of signal and of background candidates",
+   "first": "Lecture 10",
+   "week": 10,
+   "rule": "not S and B"
+  },
+  {
+   "id": "f-share",
+   "symbol": "f",
+   "tex": "f",
+   "tokens": [
+    "f"
+   ],
+   "read": "f",
+   "meaning": "the share of the work that splits",
+   "first": "Lecture 13",
+   "week": 13,
+   "rule": "cores written as a word in the formula"
+  },
+  {
+   "id": "x12-w",
+   "symbol": "x₁, x₂; w₁, w₂",
+   "tex": "x_1,\\ x_2;\\ w_1,\\ w_2",
+   "tokens": [
+    "w"
+   ],
+   "read": "x one, x two; w one, w two",
+   "meaning": "two inputs of a neuron and their weights: two columns of one row, or the two numbers of a word",
+   "first": "Lecture 14",
+   "week": 14,
+   "rule": "here the small number is the column; in xᵢ of Lecture 7 it is the row"
+  },
+  {
+   "id": "j",
+   "symbol": "j",
+   "tex": "j",
+   "tokens": [
+    "j"
+   ],
+   "read": "j",
+   "meaning": "which column, feature or parameter",
+   "first": "Lecture 14",
+   "week": 14,
+   "rule": "For the Curious only in Lecture 14"
+  },
+  {
+   "id": "u",
+   "symbol": "u",
+   "tex": "u",
+   "tokens": [
+    "u"
+   ],
+   "read": "u",
+   "meaning": "the score, w₁x₁ + w₂x₂ + b",
+   "first": "Lecture 14",
+   "week": 14,
+   "rule": "not z"
+  },
+  {
+   "id": "ln",
+   "symbol": "ln",
+   "tex": "\\ln",
+   "tokens": [
+    "\\ln"
+   ],
+   "read": "natural log",
+   "meaning": "the power of e that gives the number after it",
+   "first": "Lecture 9, For the Curious; Lecture 14",
+   "week": 14
+  },
+  {
+   "id": "T",
+   "symbol": "T",
+   "tex": "T",
+   "tokens": [
+    "T"
+   ],
+   "read": "T",
+   "meaning": "softmax temperature",
+   "first": "Lecture 14",
+   "week": 14,
+   "rule": "nothing else"
+  }
+ ],
+ "retired": [
+  {
+   "token": "\\theta",
+   "symbol": "θ",
+   "why": "parameters are named (a, b, μ)"
+  },
+  {
+   "token": "r_",
+   "symbol": "rᵢ",
+   "why": "r is the correlation coefficient; a miss is dᵢ"
+  },
+  {
+   "token": "S(N)",
+   "symbol": "S(N)",
+   "why": "S is the sum of squared misses; the speed-up is a word"
+  },
+  {
+   "token": "L",
+   "symbol": "L",
+   "why": "the loss is a word"
+  },
+  {
+   "token": "\\sigma(",
+   "symbol": "σ( )",
+   "why": "the sigmoid is a word; bare σ is a Gaussian's width"
+  },
+  {
+   "token": "\\propto",
+   "symbol": "∝",
+   "why": "written as a factor with its number"
+  },
+  {
+   "token": "\\lambda",
+   "symbol": "λ",
+   "why": "Poisson's expression is written with n and x̄",
+   "where": "main"
+  },
+  {
+   "token": "k!",
+   "symbol": "k!",
+   "why": "Poisson's expression is written with n and x̄",
+   "where": "main"
+  },
+  {
+   "token": "Z",
+   "symbol": "capital Z",
+   "why": "z is the one letter for a distance in uncertainties"
+  },
+  {
+   "token": "\\cap",
+   "symbol": "∩",
+   "why": "\"and\" as a word"
+  },
+  {
+   "token": "\\cup",
+   "symbol": "∪",
+   "why": "\"or\" as a word"
+  },
+  {
+   "token": "\\nabla",
+   "symbol": "∇",
+   "why": "partial derivatives one at a time"
+  },
+  {
+   "token": "\\mathbf",
+   "symbol": "bold vectors",
+   "why": "no vectors: each component named"
+  },
+  {
+   "token": "\\boldsymbol",
+   "symbol": "bold vectors",
+   "why": "no vectors: each component named"
+  },
+  {
+   "token": "\\vec",
+   "symbol": "vector arrows",
+   "why": "no vectors: each component named"
+  },
+  {
+   "token": "\\log",
+   "symbol": "log without a base",
+   "why": "the base is always written: log₂, log₁₀, ln"
+  },
+  {
+   "token": null,
+   "symbol": "p and s as shares of work",
+   "why": "p is a probability, s a standard deviation; the share of work is f"
+  },
+  {
+   "token": null,
+   "symbol": "letters for a float's parts",
+   "why": "sign × digits × 10^power in words"
+  }
+ ],
+ "budget": {
+  "P1": 2,
+  "P2": 0,
+  "P3": 0,
+  "P4": 0,
+  "P5": 0,
+  "P6": 0,
+  "P7": 9,
+  "P8": 8,
+  "P9": 11,
+  "P10": 5,
+  "P11": 0,
+  "P12": 1,
+  "P13": 1,
+  "P14": 8
+ },
+ "budget_notes": {
+  "P1": "2^k and ≈; the fraction bar is explained here too",
+  "P7": "N, i, xᵢ, Σ, x̄, s² and s, √, P(A) and P(A | B), p; yᵢ is named here and used from Lecture 9 on",
+  "P8": "n, z, e, μ and σ, σ with a subscript, ±, c, | |; π is known from school",
+  "P9": "dᵢ, S, h, dS/dμ, the hat, ←, η, f(x) = a x + b, ∂, χ², Δ",
+  "P10": "m, N<sub>bkg</sub>, N<sub>sig</sub>, p as a tail area, ≤ (\"at most\", in a table)",
+  "P12": "log₂ N",
+  "P13": "f",
+  "P14": "x₁, x₂, w₁, w₂, u, ln, T"
+ }
+}

@@ -537,7 +537,7 @@ export async function genGlossary(manifest) {
     if (f.startsWith('glossary.') && f.endsWith('.md') && ![...made.values()].includes(f)) await unlink(join(CONTENT, f));
   }
   await writeIfChanged(PAGE, workbookPage(entries));
-  await writeIfChanged(SYMBOLS_PAGE, symbolsPage(notation));
+  if (notation.symbols.length) await writeIfChanged(SYMBOLS_PAGE, symbolsPage(notation));  // no notation.json: no symbols page
   return made;
 }
 

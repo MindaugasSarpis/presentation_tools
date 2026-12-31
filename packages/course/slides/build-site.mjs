@@ -28,15 +28,16 @@ import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expected2026, added2026, SWITCHED, FRONT, OLD } from './edition-switch.mjs';
-import { ROOT, script } from './root.mjs';
+import { ROOT, script, SITE, ROOT_PART, SUB_PARTS } from './root.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : d; };
 const OUT = resolve(ROOT, opt('--out', 'dist'));
-const BASE = opt('--base', '/CERN_lessons_on_data_analysis').replace(/\/$/, '');
-const EDITION = '2027';
+const BASE = opt('--base', SITE.base ?? '').replace(/\/$/, '');
+const EDITION = SITE.edition;
 const CACHE = join(ROOT, '.site-cache');
-const ARCHIVE = join(CACHE, 'edition-2026');
+// the frozen part at the root (the earlier edition) and the frozen folders (course.yml site.frozen)
+const ARCHIVE = ROOT_PART ? join(CACHE, ROOT_PART.name) : null;
 
 async function htmlUnder(dir, rel) {
   const { readdir } = await import('node:fs/promises');
@@ -55,12 +56,14 @@ const step = (title, cmd, args, env = {}) => {
 };
 
 // 1. the 2026 edition, unpacked once into the cache, copied into <out>
-await rm(ARCHIVE, { recursive: true, force: true });
-const file = opt('--archive-file', '');
-step('2026: the archive', process.execPath, [script('archive-2026.mjs'), 'fetch', ARCHIVE, ...(file ? ['--file', resolve(file)] : [])]);
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
-await cp(ARCHIVE, OUT, { recursive: true });
+if (ROOT_PART) {
+  await rm(ARCHIVE, { recursive: true, force: true });
+  const file = opt('--archive-file', '');
+  step(`${ROOT_PART.edition}: the archive`, process.execPath, [script('archive.mjs'), 'fetch', ARCHIVE, ...(file ? ['--file', resolve(file)] : [])]);
+  await cp(ARCHIVE, OUT, { recursive: true });
+}
 
 // 2. the 2027 edition under /2027/ (build-all empties its own --out only)
 step(`${EDITION}: decks, list, workbook`, process.execPath,
@@ -72,7 +75,7 @@ spawnSync(process.execPath, [script('gen-entries.mjs')], { cwd: ROOT, stdio: 'ig
 
 // 2b. the switch of the front page (decks.json `front`; edition-switch.mjs): / the 2027
 //     list, /2026/ the 2026 front page, the line on the 2026 pages naming the present course
-if (SWITCHED) {
+if (SWITCHED && ARCHIVE) {
   let n = 0;
   for (const rel of ['index.html', 'all/index.html', ...await htmlUnder(join(ARCHIVE, 'workbook'), 'workbook')]) {
     const orig = await readFile(join(ARCHIVE, rel));
@@ -80,15 +83,17 @@ if (SWITCHED) {
     if (want !== orig) { await writeFile(join(OUT, rel), want); n++; }
   }
   for (const [rel, buf] of Object.entries(added2026(ARCHIVE))) { await mkdir(dirname(join(OUT, rel)), { recursive: true }); await writeFile(join(OUT, rel), buf); }
-  console.log(`\n━━ the front page: ${FRONT}; ${n} files of 2026 changed by the switch, the 2026 front page at /${OLD}/`);
+  console.log(`\n━━ the front page: ${FRONT}; ${n} files of ${OLD} changed by the switch, the ${OLD} front page at /${OLD}/`);
 }
 
-// 3. the student projects of autumn 2026, built from their pinned commit
-if (!argv.includes('--no-ff2026')) {
-  step('ff2026: the student projects', process.env.FF2026_PYTHON || 'python3',
-    [script('build-ff2026.py'), '--out', join(OUT, 'ff2026'), '--base', BASE]);
+// 3. the frozen folders (the student projects of autumn 2026 at /ff2026/): each its archive, as it is
+for (const p of SUB_PARTS) {
+  const dir = join(CACHE, p.name);
+  await rm(dir, { recursive: true, force: true });
+  step(`/${p.at}/: the archive`, process.execPath, [script('archive.mjs'), '--part', p.name, 'fetch', dir]);
+  await cp(dir, join(OUT, p.at), { recursive: true });
 }
 
 // 4. the checks
-step('checks', process.execPath, [script('check-site.mjs'), OUT, '--archive', ARCHIVE, ...(argv.includes('--no-ff2026') ? ['--no-ff2026'] : [])]);
+step('checks', process.execPath, [script('check-site.mjs'), OUT, ...(ARCHIVE ? ['--archive', ARCHIVE] : [])]);
 console.log(`\n✅ site → ${OUT}`);

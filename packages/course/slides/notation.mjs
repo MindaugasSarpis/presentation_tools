@@ -17,7 +17,7 @@
  *
  * Lookup falls back from the specific to the general: `N_{sig}` → `N_` → `N`.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONTENT } from './root.mjs';
@@ -39,7 +39,9 @@ const STRUCTURAL = new Set(`
 /** Commands whose argument is words, not symbols. */
 const TEXTLIKE = /\\(?:text|mathrm|textrm|textbf|textit|textsf|texttt|operatorname|mathit|mathsf|rm|unit|mbox|hbox)\s*\{[^{}]*\}/g;
 
+/** The registry; a course without notation.json has an empty one. */
 export function loadNotation(file = NOTATION_FILE) {
+  if (!existsSync(file)) return { symbols: [], retired: [] };
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 

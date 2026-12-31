@@ -26,17 +26,17 @@ import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkAddresses } from './addresses-2026.mjs';
+import { checkAddresses } from './addresses.mjs';
 import { reportSize } from './prune-figures.mjs';
-import { SWITCHED, FRONT, OLD } from './edition-switch.mjs';
-import { MANIFEST, script } from './root.mjs';
+import { SWITCHED, FRONT, OLD, LANDING_LINE } from './edition-switch.mjs';
+import { MANIFEST, ROOT, script, SITE, ROOT_PART, SUB_PARTS } from './root.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (n) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : null; };
 const target = argv[0];
-if (!target) { console.error('usage: check-site.mjs <dist> [--archive dir] [--no-ff2026] | <site-url>'); process.exit(2); }
+if (!target) { console.error('usage: course site check <dist> [--archive dir] | <site-url>'); process.exit(2); }
 const LIVE = /^https?:\/\//.test(target);
-const EDITION = '2027';
+const EDITION = SITE.edition;
 const UA = { 'user-agent': 'course-site-address-check' };
 let failed = 0;
 const report = (name, fails, okText) => {
@@ -56,17 +56,24 @@ async function get(path) {
 const titleOf = (html) => (html.match(/<title>([\s\S]*?)<\/title>/i) || [, null])[1]?.trim()
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
-// 1. the 2026 addresses
-{
-  const skip = argv.includes('--no-ff2026') ? ['ff2026'] : [];
+// 1. the addresses of the frozen edition
+if (ROOT_PART?.addresses) {
+  const skip = [];
   const moved = SWITCHED ? { '/': `/${OLD}/` } : {};
   const { fails, count } = await checkAddresses(LIVE ? { url: target, moved } : { dir: resolve(target), skip, moved });
-  report('2026 addresses', fails, `all ${count} stand (title, anchors${LIVE ? ', 200' : ''})${SWITCHED ? `; the 2026 front page at /${OLD}/, / is the ${FRONT} list` : ''}`);
+  report(`${ROOT_PART.edition} addresses`, fails, `all ${count} stand (title, anchors${LIVE ? ', 200' : ''})${SWITCHED ? `; the ${OLD} front page at /${OLD}/, / is the ${FRONT} list` : ''}`);
 }
 
 // 2. the archive, byte for byte, and nothing new outside /2027/ and /ff2026/
 if (!LIVE && opt('--archive')) {
-  const r = spawnSync(process.execPath, [script('archive-2026.mjs'), 'verify', resolve(target), resolve(opt('--archive')), '--own', `${EDITION},ff2026`], { stdio: 'inherit' });
+  const r = spawnSync(process.execPath, [script('archive.mjs'), 'verify', resolve(target), resolve(opt('--archive')), '--own', [EDITION, ...SUB_PARTS.map((p) => p.at)].join(',')], { stdio: 'inherit' });
+  if (r.status !== 0) failed++;
+}
+// 2b. each frozen folder, byte for byte against its archive (unpacked by site build into .site-cache/<name>)
+if (!LIVE) for (const p of SUB_PARTS) {
+  const dir = join(ROOT, '.site-cache', p.name);
+  if (!existsSync(dir)) { console.log(`– /${p.at}/: no archive in ${dir} (course site archive --part ${p.name} fetch ${dir})`); continue; }
+  const r = spawnSync(process.execPath, [script('archive.mjs'), '--part', p.name, 'verify', resolve(target), dir], { stdio: 'inherit' });
   if (r.status !== 0) failed++;
 }
 
@@ -132,7 +139,7 @@ if (!LIVE && opt('--archive')) {
     const decksOf = (h) => [...h.matchAll(/class="row" href="([^"]+)"/g)].map((m) => m[1]).join();
     if (decksOf(front) !== decksOf(list) || !decksOf(front)) fails.push(`/ does not link the decks of /${FRONT}/`);
     if (!front.includes(`href="${base}/${OLD}/"`)) fails.push(`/ does not link /${OLD}/`);
-    for (const p of [`/${OLD}/`, '/all/']) if (texts[p] && !texts[p].includes(`The autumn 2026 edition. The present course: <a href="${base}/"`)) fails.push(`${p} lacks the line naming the present course`);
+    for (const p of [`/${OLD}/`, '/all/']) if (texts[p] && !texts[p].includes(LANDING_LINE)) fails.push(`${p} lacks the line naming the present course`);
   }
   if (!SWITCHED && /href="[^"]*\/2027\//.test(texts['/'] || '')) fails.push('/ links 2027 before the switch');
   let links = 0;
@@ -154,7 +161,7 @@ if (!LIVE && opt('--archive')) {
 }
 
 // 4. the size
-if (!LIVE && !(await reportSize(resolve(target), 0.9))) failed++;
+if (!LIVE && !(await reportSize(resolve(target), SITE.maxGB))) failed++;
 
 if (failed) { console.error(`\n❌ the site fails ${failed} check(s)`); process.exit(1); }
 console.log(`\n✅ the site passes${LIVE ? ` at ${target}` : ''}`);

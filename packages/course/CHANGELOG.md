@@ -2,6 +2,25 @@
 
 This package has its own version and tag (`course-vX.Y.Z`).
 
+## Unreleased (0.3.0)
+
+- **A course of decks** (`slides/`, README "A course of decks"): the build, gates and deploy of the data analysis
+  course as commands, so the course repository holds only content. `course slides entries|dev|build|preview|qa|review|
+  style|words|…`, `course timing`, `course glossary`, `course curriculum`, `course figures measure`, `course landing …`,
+  `course site build|check|archive`. Each runs one script, ported from the course at d270e0df with its paths and
+  settings read from `course.yml` (`slides:`, `site:`); the defaults are that course's layout. Checked on a copy of the
+  course: the entries, the glossary page, the ☰ menu file, timing, the style gate and the curriculum check give the same
+  output, and deck 02 builds to the same bytes through `course slides qa`.
+- `slides.editions` keeps the decks of an older edition out of builds, gates and timing; `site.frozen` lists the parts
+  of the site served from release assets (the 2026 edition at the root, `/ff2026/` in its folder), each checked by its
+  SHA-256 and byte for byte after the build. The lines the front-page switch puts on the old pages come from
+  `site.switch` (they were text in the script).
+- A deck's own headmatter lines (`head` in `decks.json`) and addons (`addons`), and the course's `aims` in `decks.json`.
+- The workbook's step view (`mkdocs/steps.js`) is copied into the workbook before every MkDocs run, with the look from
+  `presentation-style`.
+- Not ported: the 2026 report page (`gen-review`), the student projects build (`build-ff2026.py`, now a frozen part),
+  `week` (2026 only), the video scripts (the `slidev-videos` CLI does that).
+
 ## 0.2.1
 
 - A lifetime is the mean life the PDG lists, not ħ/Γ from the width: `course pdg B0 lifetime` gave 1.5114e-12 s (ħ/Γ of the
