@@ -390,9 +390,9 @@ function workbookPage(entries) {
     '',
     'The words of the lectures, A–Z. The last column names the lecture and the slide where a word first appears, with a link to that lecture\'s page, then the later lectures that explain it again.',
     '',
-    '"(2026)" marks a lecture of autumn 2026, which had other numbers; its pages are not in this workbook.',
-    '',
   ];
+  // only while the glossaries still name decks of the edition before (the course's 2026 decks)
+  if (sorted.some((e) => !e.edition2027)) out.push('"(2026)" marks a lecture of autumn 2026, which had other numbers; its pages are not in this workbook.', '');
   if (!sorted.length) out.push('No lecture has a glossary yet.', '');
   for (const g of order) {
     out.push(`## ${g}`, '', '| Term | Meaning | First on |', '| --- | --- | --- |');
@@ -536,13 +536,15 @@ export async function genGlossary(manifest) {
   for (const f of await readdir(CONTENT)) {
     if (f.startsWith('glossary.') && f.endsWith('.md') && ![...made.values()].includes(f)) await unlink(join(CONTENT, f));
   }
-  await writeIfChanged(PAGE, workbookPage(entries));
-  if (notation.symbols.length) await writeIfChanged(SYMBOLS_PAGE, symbolsPage(notation));  // no notation.json: no symbols page
+  if (existsSync(WORKBOOK_DOCS)) {  // a course without a workbook: the deck glossaries only
+    await writeIfChanged(PAGE, workbookPage(entries));
+    if (notation.symbols.length) await writeIfChanged(SYMBOLS_PAGE, symbolsPage(notation));  // no notation.json: no symbols page
+  }
   return made;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const manifest = JSON.parse(await readFile(join(CONTENT, 'decks.json'), 'utf8'));
   const made = await genGlossary(manifest);
-  console.log(`Glossary: ${made.size} deck(s) → lectures/content/glossary.<slug>.md + lectures/workbook/docs/glossary.md`);
+  console.log(`Glossary: ${made.size} deck(s) → glossary.<slug>.md beside the decks${existsSync(WORKBOOK_DOCS) ? ' + the workbook glossary page' : ''}`);
 }

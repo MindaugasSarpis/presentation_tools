@@ -247,7 +247,13 @@ site:
 `decks.json` (in `content`) is the manifest: `decks[]` of `{ slug, title, block, srcs[], edition, draft, allOnly, seminar,
 split, timing, style, week, term, head, addons }` in delivery order, and `blocks`, `term`, `aims`, `front`, `site`. A deck's
 `head` names a file beside `decks.json` with headmatter lines of its own (a stage scene's settings); `addons` adds Slidev
-addons to that deck. `aims` lists the course's aims: an aim on a cover outside them is a warning.
+addons to that deck. `aims` lists the course's aims: an aim on a cover outside them is a warning. `redirects` sends old
+deck addresses on from the 404 page: `{ "<old slug>": "<slug>" }`, or `["<slug>", true]` to keep the slide number.
+
+A course needs no `landing/` and no workbook: without `landing/vite.config.mjs` the list page uses the package's plain
+one (`slides/landing-default/`, no scene, no web fonts), and without `mkdocs.yml` in the workbook folder the build and the
+glossary leave the workbook out. `example-course/` is the smallest course: two decks on the `course-2027` look, built and
+opened in Chromium by `pnpm course:smoke`.
 
 | Command | What it does |
 |--|--|

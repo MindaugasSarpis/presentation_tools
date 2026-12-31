@@ -10,12 +10,13 @@
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { join, resolve, extname, normalize } from 'node:path';
+import { SITE } from './root.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : d; };
 const DIR = resolve(argv.find((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--'))) || '.site-dist');
 const PORT = Number(opt('--port', '4830'));
-const BASE = opt('--base', '/CERN_lessons_on_data_analysis').replace(/\/$/, '');
+const BASE = opt('--base', SITE.base ?? '').replace(/\/$/, '');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',

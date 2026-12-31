@@ -160,51 +160,23 @@ export async function genLanding(manifest, outDir, prefix = '', opts = {}) {
   return join(dir, 'index.html');
 }
 
-// Old deck addresses (every slug decks.json has carried, from its git
-// history and the parked decks' README) → the deck that holds that content
-// now. `true` keeps the slide number: the same deck under a new name. A
-// parked deck goes to the closest current deck. Root-level addresses of
-// `allOnly` decks (`/<slug>/`) are added below and go to `all/<slug>/`.
-const REDIRECTS = {
-  '02-cern': ['01-orientation'],
-  '03-command-line-and-files': ['04-command-line-and-files'],
-  '04-how-computers-work': ['03-how-computers-work'],
-  '05-markdown-and-vscode': ['02-intro-to-data'],
-  '05-version-control': ['06-version-control'],
-  '06-python-foundations': ['05-python-foundations'],
-  '07-python': ['05-python-foundations'],
-  '07-python-foundations': ['05-python-foundations'],
-  '07-python-for-data-and-numpy': ['05-python-foundations'],
-  '08-python-for-data': ['05-python-foundations'],
-  '08-python-for-data-and-numpy': ['05-python-foundations'],
-  '08-data-visualisation': ['07-data-visualisation'],
-  '09-data-visualisation': ['07-data-visualisation'],
-  '10-data-visualisation': ['07-data-visualisation'],
-  '09-probability-and-statistics': ['08-data-quality-and-uncertainty'],
-  '10-probability-and-statistics': ['08-data-quality-and-uncertainty'],
-  '11-probability-and-statistics': ['08-data-quality-and-uncertainty'],
-  '12-pandas-and-data-cleaning': ['08-data-quality-and-uncertainty'],
-  '13-numpy-and-pandas': ['08-data-quality-and-uncertainty'],
-  '09-parameter-estimation-and-fitting': ['09-hardware-fitting-reproducibility', true],
-  '10-data-fitting': ['09-hardware-fitting-reproducibility'],
-  '12-data-fitting': ['09-hardware-fitting-reproducibility'],
-  '11-the-perceptron': ['10-classification-and-the-perceptron'],
-  '08-concepts-of-data-analysis': ['14-concepts-of-data-analysis'],
-  '09-concepts-of-data-analysis': ['14-concepts-of-data-analysis'],
-  '14-reproducible-workflows': ['13-reproducible-workflows'],
-};
+// Old deck addresses → the deck that holds that content now: decks.json `redirects`,
+// { "<old slug>": "<slug>" } or { "<old slug>": ["<slug>", true] }, where `true` keeps the
+// slide number (the same deck under a new name). Root-level addresses of `allOnly` decks
+// (`/<slug>/`) are added below and go to `all/<slug>/`.
 
 // Root-level 404.html — the only 404 page GitHub Pages honors (per-deck copies
 // in subdirectories are ignored). Decks use hash routing, but links shared
 // before the switch look like `<base>/<slug>/5`; rewrite those to
 // `<base>/<slug>/#/5` so they keep working. Old slugs and root-level allOnly
-// slugs are sent on (REDIRECTS). Anything else (including a not-yet-released
+// slugs are sent on (decks.json `redirects`). Anything else (including a not-yet-released
 // draft deck) gets a link home.
 function gen404(manifest, base, allDir) {
   const slugs = manifest.decks.filter((d) => !d.draft).map((d) => d.slug);
   const where = new Map(manifest.decks.map((d) => [d.slug, d.allOnly ? `${allDir}/${d.slug}` : d.draft ? null : d.slug]));
   const map = {};
-  for (const [from, [to, keep]] of Object.entries(REDIRECTS)) {
+  for (const [from, value] of Object.entries(manifest.redirects ?? {})) {
+    const [to, keep] = [].concat(value);
     if (!where.has(to)) throw new Error(`gen-landing: redirect ${from} → ${to}, but ${to} is not in decks.json`);
     if (where.get(to)) map[from] = [where.get(to), !!keep];
   }

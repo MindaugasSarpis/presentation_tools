@@ -188,3 +188,47 @@ through Home so the sessions rebase.
   checked); its three build scripts and the Python requirements then leave the tree and CI.
 - Q4. The landing's 3D world into `slidev-addon-visuals` as a unit (after the harvest session's release 2), or it stays
   in the course as its scene.
+
+## 5. Phase a as built (31 Dec 2026)
+
+- a1 explain3d: the axis-name patch in the engine; four goldens regenerated; 52 of 52 tests.
+- a2 style 0.2.0: the theme at blocks-2027 1114e767 (with the L14 rule
+  `.course-2027 .slidev-vclick-target { transition-property: … }` and a test: 72 refits at rest without it, 0 with it);
+  looks in `slidev/looks/` (`look:` headmatter, the course look is `course-2027`, a second look sits beside it);
+  fit and axis started by the theme's global-top for a look; MkDocs CSS from tokens; `presentation-style figures build`
+  (647 SVGs of five families byte-identical). 1180 slides of 14 decks compared: the only differences are on slides that
+  differ between two runs of the same build (06, 09, 11, 14).
+- a3 `slidev-addon-course` (`packages/course-slides`): the components, the demo kit, the menu, setup, the Vite config;
+  the course's two pnpm patches as build-time text replacements that fail on any other version. Three decks
+  (247 slides) built with the course's own files and with the addon: 0 slides changed at threshold 0 beyond run-to-run
+  noise; `check-demos` the same on both. `docs/import-map.json` (29 files) and the bin `course-slides-imports` do the
+  b2 rewrite.
+- a4 the `course slides …`, `course site …`, `timing`, `glossary`, `curriculum`, `figures`, `landing` verbs, from the
+  course scripts at d270e0df plus the later d1cb8b59 (head file, seminar form) and 77a0bc77 (slide-words counts).
+  Entries, glossaries, lectures.json, the timing and style gates and a full site build compared with the course's
+  scripts: identical (two decks differ only in the minifier's names in the CodeRunner chunk, which differ between two
+  runs too).
+- Added on the way, so that a course without the 2026 history works: the old deck addresses from `gen-landing`'s
+  list to `decks.json` `redirects`; a course with no `landing/vite.config.mjs` gets
+  the package's plain list of lectures (`slides/landing-default/`, no 3D, no web fonts); a course with no
+  `mkdocs.yml` in its workbook folder builds without a workbook. `example-course/` (two decks, theme + addon, look
+  `course-2027`) is built and opened in Chromium by `course:smoke` (`scripts/slides-smoke.mjs`).
+
+Open after phase a:
+
+- `course site build` keeps the course's layout: the edition under `/<edition>/`, the root from a frozen part or the
+  front switch, a workbook required. A course with one edition at `/` needs a `site.at` key (and check-site to follow
+  it); not needed by this course, so not built yet.
+- `VideoPlayer.vue` stays in the course until `slidev-addon-videos` has a `credit` line (9 course clips use it); then
+  `videos: { repo, volume: 0.2, shared: false }` in the course's headmatter. The stored `+`/`-` level key differs, so a
+  level set before is not read after the switch.
+- `ScriptRun.vue` is lecture-specific (its switches and defaults name one lecture's script): it stays as content.
+- The addon build drops three UnoCSS attributify rules (`[blur=""]`, `[shadow=""]`, `[transition=""]`) that no element
+  uses; no slide changes, the cause is not fully explained.
+- Loading `packages/style/slidev/vite.config.ts` prints Vite's warning on loading ES modules from CommonJS.
+
+Course steps for b2 that come from a3: `look: course-2027` and `courseData: data2027` in the 2027 entries (course.yml
+`slides.look`; the head lines), `slidev-addon-course` in place of `slidev-addon-python-runner` in `slides.addons`, the two
+patch lines out of `pnpm-workspace.yaml`. From a4: `decks.json` gains `redirects`, the 26 entries of
+`scripts/gen-landing.mjs` `REDIRECTS` (`["slug"]` becomes `"slug"`, `["slug", true]` stays); the course's 404 page was
+compared with them there: the same bytes.

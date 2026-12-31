@@ -1,0 +1,12 @@
+{
+  "course": "An Example Course",
+  "term": "Autumn 2027",
+  "presenter": "A. Lecturer",
+  "front": 2027,
+  "aims": { "reproducibility": "reproducibility", "automation": "automation" },
+  "blocks": [{ "id": "A", "title": "Basics" }],
+  "decks": [
+    { "slug": "01-numbers", "title": "Numbers in a Computer", "block": "A", "srcs": ["01_Numbers.md"], "edition": 2027 },
+    { "slug": "02-files", "title": "Files and Folders", "block": "A", "srcs": ["02_Files.md"], "edition": 2027 }
+  ]
+}

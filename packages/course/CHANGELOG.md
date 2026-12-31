@@ -18,6 +18,14 @@ This package has its own version and tag (`course-vX.Y.Z`).
 - A deck's own headmatter lines (`head` in `decks.json`) and addons (`addons`), and the course's `aims` in `decks.json`.
 - The workbook's step view (`mkdocs/steps.js`) is copied into the workbook before every MkDocs run, with the look from
   `presentation-style`.
+- The course's old deck addresses moved out of `gen-landing` into `decks.json` `redirects` (26 entries in the course; the
+  404 page is the same bytes with them there). The "(2026)" note of the glossary page is written only while a glossary
+  names a deck of another edition.
+- A course without the course's history: the list page falls back to a plain one in the package when the course has no
+  `landing/vite.config.mjs`; no workbook folder, no workbook (build and glossary). `example-course/` (a workspace package:
+  two decks, the style theme, `slidev-addon-course`, the `course-2027` look) is built with `course slides build` and
+  opened in Chromium in `course:smoke` (`scripts/slides-smoke.mjs`).
+- `slide-words` has the course's later count (77a0bc77): table cells, components' visible props, DataCard fields.
 - Not ported: the 2026 report page (`gen-review`), the student projects build (`build-ff2026.py`, now a frozen part),
   `week` (2026 only), the video scripts (the `slidev-videos` CLI does that).
 

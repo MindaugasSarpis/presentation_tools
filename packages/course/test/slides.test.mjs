@@ -64,3 +64,17 @@ test('course help lists the slide verbs; a verb runs from the course root found 
 })
 
 import { writeFileSync as require_write } from 'node:fs'
+
+test('decks.json redirects: old addresses in the 404 page, a target that is not a deck stops the build', () => {
+  const d = copy(), out = mkdtempSync(join(tmpdir(), 'landing-')), f = join(d, 'content', 'decks.json'), m = JSON.parse(readFileSync(f, 'utf8'))
+  const gen = (manifest) => spawnSync(process.execPath, ['--input-type=module', '-e',
+    `const { genLanding } = await import(${JSON.stringify(join(import.meta.dirname, '..', 'slides', 'gen-landing.mjs'))}); await genLanding(${JSON.stringify(manifest)}, ${JSON.stringify(out)}, '/c')`],
+  { cwd: d, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
+  let r = gen(m); assert.equal(r.status, 0, r.stderr)
+  assert.doesNotMatch(readFileSync(join(out, '404.html'), 'utf8'), /"01-old"/)
+  r = gen({ ...m, redirects: { '01-old': '01-first', '02-renamed': ['02-second', true] } }); assert.equal(r.status, 0, r.stderr)
+  const page = readFileSync(join(out, '404.html'), 'utf8')
+  assert.match(page, /"01-old":\["01-first",false\]/); assert.match(page, /"02-renamed":\["02-second",true\]/)
+  r = gen({ ...m, redirects: { '01-old': '99-gone' } })
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /redirect 01-old → 99-gone, but 99-gone is not in decks\.json/)
+})
