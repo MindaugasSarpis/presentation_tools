@@ -7,7 +7,8 @@
 // From MasterTalk's setup/ClipLoop.vue (talks/2026_00_00_MasterTalk, Act 4, 4 Dec 2026), a copy of
 // talks/2026_11_18_Tokyo/setup/ClipLoop.vue (238c22d). What changed: the talk's copy looked for the clip and its end on
 // a 40 ms timer; this one hears the player's media events caught on the slide's page (lib/clip-time.js watchClipLoop,
-// on lib/clip-end.js's end rule), and a refused play() is tried again on the clip's next event.
+// on lib/clip-end.js's end rule), and a refused play() is tried again on the clip's next event; a loop file that
+// fails to load is not tried again on the timer.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useIsSlideActive, useNav, useSlideContext } from '@slidev/client'
 import { watchClipLoop } from '../lib/clip-time.js'
@@ -44,6 +45,7 @@ function arm() {
       return v.play().then(() => { on.value = true })
     },
     find: () => page?.querySelector('.video-player video') || null,
+    broken: () => !!loop.value?.error,   // the loop's file failed (missing from the zip): no retry every 0.1 s
   })
 }
 onMounted(() => watch([active, live], arm, { immediate: true, flush: 'post' }))

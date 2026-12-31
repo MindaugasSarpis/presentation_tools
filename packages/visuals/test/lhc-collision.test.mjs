@@ -85,7 +85,7 @@ test('loadEvent: the three events by name, the other two as their own files', as
   assert.equal(await loadEvent(), EVENT)
   const dijet = await loadEvent('dijet')
   assert.equal(dijet.source.record, 'https://opendata.cern.ch/record/24506')
-  assert.equal(dijet.source.license, undefined, 'record 24506\'s file states no licence: the manifest says so')
+  assert.equal(dijet.source.license, undefined, 'record 24506\'s file carries no licence line (its sha256 is pinned): the manifest says whose CC0 it is')
   const tr = trajectories(dijet)
   assert.equal(tr.tracks.length, 237)
   assert.equal(tr.pvs.length, 2)
@@ -96,11 +96,19 @@ test('loadEvent: the three events by name, the other two as their own files', as
   await assert.rejects(loadEvent('atlas'), /no event 'atlas'/)
 })
 
-test('the manifest says each event file\'s licence as the file does, and names the one that states none', () => {
+test('the manifest: every event CC0-1.0, the LHCb ones on their record page and the portal\'s terms, with the DOI to cite', () => {
   const by = Object.fromEntries(meta.inputs.map((i) => [i.name, i]))
-  assert.match(by['lhcb-record-28040.json'].licence, /^CC0-1\.0/)
-  assert.match(by['cms-record-300.json'].licence, /^CC0-1\.0/)
-  assert.match(by['lhcb-record-24506.json'].licence, /^Not stated/)
+  for (const i of meta.inputs) assert.match(i.licence, /^CC0-1\.0/, i.name)
+  assert.doesNotMatch(JSON.stringify(meta), /Not stated|to be confirmed|states no licence/i)
+  const terms = 'https://opendata.cern.ch/docs/terms-of-use'
+  for (const [name, rec, doi] of [['lhcb-record-28040.json', 28040, '10.7483/OPENDATA.LHCB.ZN7A.YH1D'], ['lhcb-record-24506.json', 24506, '10.7483/OPENDATA.LHCB.VEDM.2GOZ']]) {
+    const l = by[name].licence
+    assert.ok(l.includes(`https://opendata.cern.ch/record/${rec}`), `${name}: the record page`)
+    assert.ok(l.includes(terms) && /term 2/.test(l), `${name}: the portal's terms, term 2`)
+    assert.ok(l.includes(doi) && by[name].provenance.includes(doi), `${name}: the DOI kept`)
+  }
+  assert.match(by['lhcb-record-24506.json'].licence, /file itself carries no licence line/, 'the file is not edited: the manifest says so')
+  assert.match(meta.licence, /^The events are CERN open data, CC0-1\.0\./)
   for (const i of meta.inputs) assert.match(i.provenance, /CERN Open Data record \d+/)
   // every preset's object is one of the manifest's, and every step name is listed (the preview deck zeroes them all)
   const names = [meta.name, ...meta.companions.map((c) => c.name)]
@@ -802,4 +810,11 @@ test('the two components compile, name no talk, and reuse the library\'s cue plu
   const cue = readFileSync(join(ROOT, 'components/CollisionCue.vue'), 'utf8')
   assert.match(cue, /track: \{ type: String, required: true \}/)
   assert.match(cue, /bars: \{ type: String, required: true \}/)
+  // a world that never comes (no WebGL2, reduced motion): the cue gives up after 20 s; the run polls each frame for
+  // 20 s and then once a second until the slide is left, so a world that boots late still gets its run moved
+  assert.match(cue, /performance\.now\(\) - t0 > 20000\) return resolve\(null\)/)
+  const run = readFileSync(join(ROOT, 'components/CollisionRun.vue'), 'utf8')
+  assert.match(run, /const WAIT_MS = 20000/); assert.match(run, /const SLOW_MS = 1000/)
+  assert.match(run, /if \(!run\) \{ if \(performance\.now\(\) - t0 < WAIT_MS\) requestAnimationFrame\(go\); else setTimeout\(go, SLOW_MS\); return \}/)
+  assert.match(run, /if \(id !== wait\) return/, 'a leave or a newer entry ends the poll')
 })

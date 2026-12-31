@@ -21,7 +21,8 @@
         "drawCalls": 1,
         "frameMs": {
           "weak": 3,
-          "strong": 3
+          "strong": 3,
+          "proxy": 69
         }
       },
       "usedBy": [
@@ -330,7 +331,7 @@
         "2026_00_00_MasterTalk",
         "CERN course 2027, Lecture 1"
       ],
-      "licence": "The events are CERN open data. Two of the three event files state CC0-1.0 in their own source notes (LHCb record 28040, CMS record 300). The third (LHCb record 24506) states no licence in its file, and the record's metadata on opendata.cern.ch has no licence field (read 31 Dec 2026): see its input entry. Code: MIT.",
+      "licence": "The events are CERN open data, CC0-1.0. The portal's terms of use, term 2 (https://opendata.cern.ch/docs/terms-of-use), put every dataset on the portal under the CC0 waiver. The record pages of LHCb records 28040 and 24506 (https://opendata.cern.ch/record/28040, https://opendata.cern.ch/record/24506) say CC0-1.0 (read 31 Dec 2026), and the files of records 28040 and CMS 300 say it in their own `source.license`; record 24506's file carries no licence line (see its input entry). The portal asks that the data be cited: each input entry gives its record's DOI. Code: MIT.",
       "credit": "Event data: LHCb Collaboration and CMS Collaboration, CERN Open Data Portal (records 28040, 24506 and 300)",
       "tags": [
         "stage",

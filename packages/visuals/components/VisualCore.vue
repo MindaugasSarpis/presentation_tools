@@ -8,10 +8,13 @@
 // off the live views (overview, print, the presenter's next-slide preview), without WebGL2 (or float targets where
 // the core needs them), under prefers-reduced-motion, when the core throws as it is made, and after a lost context.
 // `options` go to create<Name>Scene over the core's defaults (each core's header lists its options; `onLost` is this
-// component's). `sound`: false silences the cores that sound (timepix, touch, trigger, web; pet-ring's ticks).
+// component's). `sound`: false silences the cores that sound (timepix, touch, trigger, web; pet-ring's ticks). The
+// presenter's window is always silent, as the stage's own sound is (stageAudio, the music): there the core is made
+// with `sound: false`, read when its module loads, and a deck's own `sound` or `onHit` in `options` is dropped there,
+// so the audience's window alone sounds.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useIsSlideActive, useNav, useSlideContext } from '@slidev/client'
-import { mountCore, assetPath, browserChecks, LIVE_CONTEXTS } from '../lib/core/mount.js'
+import { mountCore, assetPath, browserChecks, coreSound, coreOptions, LIVE_CONTEXTS } from '../lib/core/mount.js'
 import { coreOf } from '../lib/core/registry.js'
 
 const props = defineProps({
@@ -22,7 +25,7 @@ const props = defineProps({
   dim: { type: Number, default: 0.55 },
 })
 const core = coreOf(props.id)
-const { isPrintMode } = useNav()
+const { isPrintMode, isPresenter } = useNav()
 const { $renderContext } = useSlideContext()
 const active = useIsSlideActive()
 const live = computed(() => LIVE_CONTEXTS.includes($renderContext?.value) && !isPrintMode?.value)
@@ -38,10 +41,10 @@ const onVisibility = () => m?.hidden(document.hidden)
 onMounted(() => {
   m = mountCore({
     id: props.id,
-    load: () => core.load({ sound: props.sound }),
+    load: () => core.load({ sound: coreSound(props.sound, { presenter: isPresenter?.value }) }),
     canvas: canvas.value,
     container: root.value,
-    options: { ...(core.veil ? { veil: veil.value } : {}), ...props.options },
+    options: coreOptions({ ...(core.veil ? { veil: veil.value } : {}), ...props.options }, { presenter: isPresenter?.value }),
     needs: { float: core.float },
     live: () => live.value,
     checks: browserChecks(),

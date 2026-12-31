@@ -8,7 +8,8 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { slideClipOf, clipSecond, inWindow, nextEdge, watchClipTime, loopSrc, watchClipLoop, watchClipEnded, clipOn, driftFrames } from '../lib/clip-time.js'
+import { slideClipOf, clipSecond, inWindow, nextEdge, watchClipTime, loopSrc, watchClipLoop, watchClipEnded, clipOn, driftFrames, driftHeld } from '../lib/clip-time.js'
+import { browserChecks } from '../lib/core/mount.js'
 import { loadBars, heard, nextDownbeat, barOf } from '../lib/bars.js'
 import { cueRate, planClipCue, runClipCue, nudgeClip, beatTimes, planBeatCue, runBeatCue, cueRecord, RATE_LIMIT } from '../lib/cues.js'
 
@@ -336,7 +337,7 @@ test('BeatCue: the beats after entry, the bed ducked a beat before the first and
   const mu = fakeMusic(7), rec = {}
   const beats = [], set = []
   let bed = 0.3
-  const stop = runBeatCue({ bars: G, clock: mu.clock, accent: mu.accent, after: 4, gaps: [2, 2, 4], level: 0.3, duck: 0.18, levelNow: () => bed, setLevel: (v) => { bed = v; set.push([mu.t, v]) }, beat: (i) => beats.push([i, mu.t]), record: rec })
+  const stop = runBeatCue({ bars: G, clock: mu.clock, accent: mu.accent, timers: fakeTimers(), after: 4, gaps: [2, 2, 4], level: 0.3, duck: 0.18, levelNow: () => bed, setLevel: (v) => { bed = v; set.push([mu.t, v]) }, beat: (i) => beats.push([i, mu.t]), record: rec })
   assert.equal(rec.mode, 'music'); assert.deepEqual(rec.beats, [12, 13.5, 15, 18])
   assert.equal(mu.accents.filter((a) => a.level != null).length, 0, 'no level accent: the stage keeps one a track, and a second drops the first')
   for (const t of [11.25, 12, 13.5, 15, 18, 19.5]) mu.to(t)
@@ -348,25 +349,25 @@ test('BeatCue: the beats after entry, the bed ducked a beat before the first and
   assert.equal(set.length, 2, 'restored already: nothing more on leaving')
   // no level given: back to the bed's level at entry, the duck 0.6 of it; with no level known, no duck
   const m2 = fakeMusic(7), s2 = []
-  runBeatCue({ bars: G, clock: m2.clock, accent: m2.accent, levelNow: () => 0.5, setLevel: (v) => s2.push(v), beat: () => {} })
+  runBeatCue({ bars: G, clock: m2.clock, accent: m2.accent, timers: fakeTimers(), levelNow: () => 0.5, setLevel: (v) => s2.push(v), beat: () => {} })
   m2.to(30); assert.deepEqual(s2, [0.3, 0.5])
   const m3 = fakeMusic(7), r3 = {}
-  runBeatCue({ bars: G, clock: m3.clock, accent: m3.accent, levelNow: () => null, setLevel: () => assert.fail('no duck'), beat: () => {}, record: r3 })
+  runBeatCue({ bars: G, clock: m3.clock, accent: m3.accent, timers: fakeTimers(), levelNow: () => null, setLevel: () => assert.fail('no duck'), beat: () => {}, record: r3 })
   m3.to(30); assert.equal(r3.duck, null)
   // left mid-run, ducked: the bed back at its level; left after the next slide set the bed: left alone
   const m5 = fakeMusic(7)
   let b5 = 0.3
-  const stop5 = runBeatCue({ bars: G, clock: m5.clock, accent: m5.accent, level: 0.3, levelNow: () => b5, setLevel: (v) => { b5 = v }, beat: () => {} })
+  const stop5 = runBeatCue({ bars: G, clock: m5.clock, accent: m5.accent, timers: fakeTimers(), level: 0.3, levelNow: () => b5, setLevel: (v) => { b5 = v }, beat: () => {} })
   m5.to(12.5); assert.equal(b5, 0.18)
   stop5(); assert.equal(b5, 0.3)
   const m6 = fakeMusic(7)
   let b6 = 0.3
-  const stop6 = runBeatCue({ bars: G, clock: m6.clock, accent: m6.accent, level: 0.3, levelNow: () => b6, setLevel: (v) => { b6 = v }, beat: () => {} })
+  const stop6 = runBeatCue({ bars: G, clock: m6.clock, accent: m6.accent, timers: fakeTimers(), level: 0.3, levelNow: () => b6, setLevel: (v) => { b6 = v }, beat: () => {} })
   m6.to(12.5); b6 = 0.7   // the next slide's <StageSoundtrack> came first
   stop6(); assert.equal(b6, 0.7)
   // a held or restarted track: a beat whose accent comes with the clock far short of it is skipped
   const m4 = fakeMusic(7), b4 = []
-  runBeatCue({ bars: G, clock: m4.clock, accent: m4.accent, level: 0.3, beat: (i) => b4.push(i) })
+  runBeatCue({ bars: G, clock: m4.clock, accent: m4.accent, timers: fakeTimers(), level: 0.3, beat: (i) => b4.push(i) })
   m4.accents.find((a) => a.at === 12).call.call(null)
   assert.deepEqual(b4, [], '7 s on the clock at the 12 s beat: skipped')
 })
@@ -390,10 +391,12 @@ test('BeatCue: no music, the same run on timers from entry, no duck; leaving can
 
 // ---- sfx -------------------------------------------------------------------------------------------------------
 function fakeAudio() {
-  const edges = []
+  const edges = [], made = []
   const param = (v = 0) => ({ value: v, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} })
   const node = (kind, extra = {}) => {
-    const n = { kind, connect(to) { edges.push([n, to]); return to }, disconnect() {}, ...extra }
+    const n = { kind, connect(to) { edges.push([n, to]); return to }, disconnect() { n.gone = true }, ...extra }
+    if (n.stop) n.stop = () => { n.stopped = true }
+    made.push(n)
     return n
   }
   const ac = {
@@ -406,7 +409,7 @@ function fakeAudio() {
     createBuffer: (ch, n, rate) => ({ sampleRate: rate, getChannelData: () => new Float32Array(n) }),
   }
   const out = node('stage-out')
-  return { ac, out, edges, into: () => edges.filter(([, to]) => to === out).map(([n]) => n) }
+  return { ac, out, edges, made, into: () => edges.filter(([, to]) => to === out).map(([n]) => n) }
 }
 
 test('sfx: every voice goes to the stage\'s output and nowhere else; nothing sounds when the stage gives none', async () => {
@@ -564,4 +567,222 @@ test('BeatCue timers mode: the bar from the `bar` prop when the bars file gives 
   const r2 = {}
   runBeatCue({ bars: { downbeats: [], heard: [], bar: null }, clock: () => null, accent: () => {}, beat: () => {}, timers: tm, record: r2 })
   assert.deepEqual(r2.beats, [4, 5, 6, 8], 'the default, 2 s a bar')
+})
+
+// ---- the watchdogs: a music that stops after the plan ------------------------------------------------------------
+test('ClipCue watchdog: an accent that never calls, the clip plays `late` s past its planned start', () => {
+  const tm = fakeTimers(), rec = {}, cancelled = []
+  let played = 0
+  // the music's clock stands at 1 s and its accents never call back (a held, stalled or stopped track)
+  const never = (at) => { const a = { at }; return () => cancelled.push(a.at) }
+  const stop = runClipCue({ bars: G, clock: () => 1, accent: never, hit: 10.65, lead: 0.6, play: () => played++, onDownbeat: () => assert.fail('no downbeat check'), timers: tm, record: rec })
+  assert.equal(rec.mode, 'music'); assert.equal(rec.start, 15 - 10.65)
+  // the start is 3.35 s of music away: the watchdog 0.5 s after it
+  assert.deepEqual(tm.pending.map(Math.round), [3850])
+  tm.run(3849); assert.equal(played, 0)
+  tm.run(3850); assert.equal(played, 1)
+  assert.equal(rec.mode, 'timers'); assert.deepEqual(rec.fellBack, { clock: 1, downbeat: 15 })
+  assert.equal(rec.downbeat, null, 'no nudge aims at a downbeat the music is not bringing')
+  assert.deepEqual(cancelled.sort(), [4.35, 15].sort(), 'both accents let go')
+  stop()
+  // `late` is the component's to set
+  const t2 = fakeTimers()
+  runClipCue({ bars: G, clock: () => 1, accent: never, hit: 10.65, late: 1.2, play: () => {}, timers: t2 })
+  assert.deepEqual(t2.pending.map(Math.round), [4550])
+  // the music brings the start: the watchdog finds nothing to do, and the downbeat check still comes
+  const mu = fakeMusic(1), t3 = fakeTimers(), r3 = {}
+  let p3 = 0, d3 = null
+  runClipCue({ bars: G, clock: mu.clock, accent: mu.accent, hit: 10.65, play: () => p3++, onDownbeat: (d) => { d3 = d }, timers: t3, record: r3 })
+  mu.to(4.36); t3.run(3850); mu.to(15)
+  assert.equal(p3, 1); assert.equal(r3.mode, 'music'); assert.equal(r3.fellBack, undefined); assert.equal(d3, 15)
+  // planned again (a restarted track): the old watchdog goes with the old plan
+  const m4 = fakeMusic(1), t4 = fakeTimers(), r4 = {}
+  runClipCue({ bars: G, clock: m4.clock, accent: m4.accent, hit: 10.65, play: () => {}, timers: t4, record: r4 })
+  m4.t = 0.2; m4.accents.find((a) => a.live).call()
+  assert.equal(r4.downbeat, 12); assert.deepEqual(t4.pending.map(Math.round), [Math.round((12 - 10.65 - 0.2) * 1000 + 500)])
+  // left before the watchdog: cancelled with the rest
+  const t5 = fakeTimers()
+  let p5 = 0
+  const stop5 = runClipCue({ bars: G, clock: () => 1, accent: never, hit: 10.65, play: () => p5++, timers: t5 })
+  stop5(); assert.deepEqual(t5.pending, []); t5.run(20000); assert.equal(p5, 0)
+  const src = read('components/ClipCue.vue')
+  assert.ok(src.includes('late: { type: Number, default: 0.5 }')); assert.match(src, /late: props\.late/)
+})
+
+test('BeatCue watchdog: accents that never call, the dip, the beats and the return still come on timers', () => {
+  const tm = fakeTimers(), rec = {}, beats = [], set = []
+  let bed = 0.3
+  // planned from 7 s: the dip at 11.25, beats at 12, 13.5, 15, 18, the return at 19.5 (music seconds)
+  const stop = runBeatCue({ bars: G, clock: () => 7, accent: () => () => {}, level: 0.3, duck: 0.18, levelNow: () => bed, setLevel: (v) => { bed = v; set.push([tm.now(), v]) }, beat: (i) => beats.push([i, tm.now()]), timers: tm, record: rec })
+  assert.equal(rec.mode, 'music')
+  tm.run(4749); assert.deepEqual(set, [])
+  tm.run(30000)
+  assert.equal(rec.mode, 'timers'); assert.deepEqual(rec.fellBack, { step: 'duck', clock: 7 })
+  // the dip 0.5 s late (4.75 s), the rest at their distances from it
+  assert.deepEqual(set, [[4750, 0.18], [13000, 0.3]])
+  assert.deepEqual(beats, [[0, 5500], [1, 7000], [2, 8500], [3, 11500]])
+  assert.equal(bed, 0.3, 'the bed back at its level')
+  stop()
+  // the music brings the dip and the first beat, then stops: the second beat falls back, the rest follow it
+  const mu = fakeMusic(7), t2 = fakeTimers(), r2 = {}, b2 = []
+  let l2 = 0.3
+  runBeatCue({ bars: G, clock: mu.clock, accent: mu.accent, level: 0.3, levelNow: () => l2, setLevel: (v) => { l2 = v }, beat: (i) => b2.push([i, t2.now()]), timers: t2, record: r2 })
+  mu.to(11.25); mu.to(12)
+  t2.run(7000)   // the second beat (13.5 s of music) was due 6.5 s after entry: its watchdog at 7 s
+  assert.deepEqual(r2.fellBack, { step: 'beat 1', clock: 12 }); assert.equal(r2.mode, 'timers')
+  t2.run(30000)
+  assert.deepEqual(b2, [[0, 0], [1, 7000], [2, 8500], [3, 11500]]); assert.equal(l2, 0.3)
+  mu.to(30); assert.equal(b2.length, 4, 'the music coming back runs nothing twice')
+  // every step on the music: no fall-back
+  const m3 = fakeMusic(7), t3 = fakeTimers(), r3 = {}
+  runBeatCue({ bars: G, clock: m3.clock, accent: m3.accent, level: 0.3, levelNow: () => 0.3, setLevel: () => {}, beat: () => {}, timers: t3, record: r3 })
+  for (const t of [11.25, 12, 13.5, 15, 18, 19.5]) m3.to(t)
+  t3.run(30000); assert.equal(r3.mode, 'music'); assert.equal(r3.fellBack, undefined)
+  // left before any watchdog: none runs
+  const t4 = fakeTimers()
+  const stop4 = runBeatCue({ bars: G, clock: () => 7, accent: () => () => {}, level: 0.3, levelNow: () => 0.3, setLevel: () => assert.fail('left'), beat: () => assert.fail('left'), timers: t4 })
+  stop4(); assert.deepEqual(t4.pending, []); t4.run(30000)
+  const src = read('components/BeatCue.vue')
+  assert.ok(src.includes('late: { type: Number, default: 0.5 }')); assert.match(src, /late: props\.late/)
+})
+
+// As the collision cue's case in test/lhc-collision.test.mjs: the stage's own music, with a context whose clock is
+// set by hand and an element that plays when told; both run on at the wall's pace while the track plays.
+async function stageBed() {
+  const { createMusic } = await import('slidev-addon-stage')
+  const ctx = { currentTime: 100, state: 'running', destination: {}, createGain() { return { gain: { value: 1 }, connect() {} } } }
+  const el = () => { const e = { currentTime: 0, paused: true, ended: false, volume: 1, src: '', on: {}, dataset: {} }; e.play = () => { e.paused = false; return Promise.resolve() }; e.pause = () => { e.paused = true }; e.load = () => {}; e.removeAttribute = () => {}; e.addEventListener = (k, f) => { (e.on[k] ||= []).push(f) }; e.fire = (k) => { for (const f of [...(e.on[k] || [])]) f() }; return e }
+  // quiet: the stall watch stands down (it would hold node's process open)
+  const m = createMusic({ context: () => ctx, audio: () => el(), level: () => 1, quiet: () => true })
+  const src = 'audio/bed.m4a'
+  const t = m.begin(src, 0.3)
+  t.e.currentTime = 10
+  const b = { m, t, src, playing: false, w0: 0, w: 0 }
+  b.sound = () => { t.e.paused = false; t.e.fire('playing'); m.set(t, 0.3); b.playing = true; b.w0 = performance.now() - (t.e.currentTime - 10) * 1000 }
+  b.pause = () => { b.playing = false; t.e.paused = true; t.e.fire('pause') }
+  b.clock = () => m.musicClock(src)
+  b.accent = (at, o) => m.accent(src, at, o)
+  b.since = () => +((performance.now() - b.w) / 1000).toFixed(2)
+  // wall seconds since entry (b.w); stops early once done() holds
+  b.until = async (wallEnd, done = () => false) => { while ((performance.now() - b.w) / 1000 < wallEnd && !done()) { if (b.playing) { const s = (performance.now() - b.w0) / 1000; ctx.currentTime = 100 + s; t.e.currentTime = 10 + s } await new Promise((r) => setTimeout(r, 5)) } }
+  b.sound(); b.w = performance.now()
+  return b
+}
+// a downbeat at 10.9 s: with hit 0.3 and lead 0.3 from 10 s the clip's start is at 10.6 s, 0.6 s after entry
+const SHORT = { downbeats: [10.9], heard: [[10, 12]], bar: 0.4 }
+
+// each cue's stop() is called after its test, pass or fail: a cue left running keeps the stage's accent re-arming
+// every 40 ms, and a regression would hang the file instead of failing it
+const stops = (t) => { const fs = []; t.after(() => { for (const f of fs) { try { f() } catch { /* stopped */ } } }); return (f) => { fs.push(f); return f } }
+
+test('ClipCue on the stage\'s music: paused before the start, the clip still plays, `late` s after it', async (t) => {
+  const keep = stops(t)
+  const b = await stageBed(), rec = {}, at = []
+  keep(runClipCue({ bars: SHORT, clock: b.clock, accent: b.accent, hit: 0.3, lead: 0.3, late: 0.15, play: () => at.push(b.since()), record: rec }))
+  assert.equal(rec.mode, 'music'); assert.equal(+rec.start.toFixed(6), 10.6)
+  await b.until(0.3); b.pause()
+  await b.until(0.65)
+  assert.deepEqual(at, [], 'the stage\'s accent waits for a paused track')
+  await b.until(2.0, () => at.length > 0)
+  assert.equal(at.length, 1); assert.ok(at[0] > 0.68 && at[0] < 1.2, `played at ${at[0]} s, wanted 0.75`)
+  assert.equal(rec.mode, 'timers'); assert.deepEqual(rec.fellBack, { clock: null, downbeat: 10.9 })
+  // the music comes back: the clip is not started again
+  b.sound(); await b.until(b.since() + 0.4)
+  assert.equal(at.length, 1)
+  // the music plays through: the clip starts on it, the watchdog finds nothing to do
+  const b2 = await stageBed(), r2 = {}, at2 = []
+  keep(runClipCue({ bars: SHORT, clock: b2.clock, accent: b2.accent, hit: 0.3, lead: 0.3, late: 0.15, play: () => at2.push(b2.clock()), record: r2 }))
+  await b2.until(1.3)
+  assert.equal(at2.length, 1); assert.ok(at2[0] >= 10.6 && at2[0] < 10.75, `played at ${at2[0]} s of music`)
+  assert.equal(r2.mode, 'music'); assert.equal(r2.fellBack, undefined)
+  // paused and left before the watchdog: nothing plays
+  const b3 = await stageBed(), at3 = []
+  const stop3 = keep(runClipCue({ bars: SHORT, clock: b3.clock, accent: b3.accent, hit: 0.3, lead: 0.3, late: 0.15, play: () => at3.push(1) }))
+  await b3.until(0.3); b3.pause(); await b3.until(0.6); stop3()
+  await b3.until(1.3); assert.deepEqual(at3, [])
+})
+
+test('BeatCue on the stage\'s music: paused before the dip, the beats still sound and the bed comes back', async (t) => {
+  const keep = stops(t)
+  const b = await stageBed(), rec = {}, beats = []
+  // a downbeat at 10.8 s, a bar of 0.4 s: the dip at 10.7, beats at 10.8, 11.0, 11.2, 11.6, the return at 11.8
+  const bars = { downbeats: [10.8], heard: [[10, 11]], bar: 0.4 }
+  keep(runBeatCue({ bars, clock: b.clock, accent: b.accent, after: 0.3, level: 0.3, duck: 0.12, late: 0.15,
+    levelNow: () => b.t.level, setLevel: (v) => b.m.set(b.t, v), beat: (i) => beats.push([i, b.t.level, b.since()]), record: rec }))
+  assert.equal(rec.mode, 'music'); assert.deepEqual(rec.beats, [10.8, 11, 11.2, 11.6])
+  await b.until(0.4); b.pause()
+  await b.until(3.0, () => beats.length === 4 && b.t.level === 0.3)
+  assert.equal(rec.mode, 'timers'); assert.deepEqual(rec.fellBack, { step: 'duck', clock: null })
+  assert.deepEqual(beats.map((x) => x.slice(0, 2)), [[0, 0.12], [1, 0.12], [2, 0.12], [3, 0.12]], 'under the dip')
+  // the dip was due at 0.7 s: run 0.15 s late, the beats 0.1, 0.3, 0.5 and 0.9 s after it
+  for (const [k, want] of [0.95, 1.15, 1.35, 1.75].entries()) assert.ok(beats[k][2] > want - 0.08 && beats[k][2] < want + 0.45, `beat ${k} at ${beats[k][2]} s, wanted ${want}`)
+  assert.equal(b.t.level, 0.3, 'the bed\'s level is back for when it sounds again')
+})
+
+test('EndDrift under prefers-reduced-motion: held still, as the stage\'s own still; `stage.motion: floor` drifts', () => {
+  const at = (search = '', hash = '') => ({ search, hash })
+  assert.equal(driftHeld({ reduced: false, loc: at() }), false, 'no reduced motion: it drifts')
+  assert.equal(driftHeld({ reduced: true, loc: at() }), true, 'reduced motion, the stage\'s default (respect): still')
+  assert.equal(driftHeld({ reduced: true, stage: { motion: 'respect' }, loc: at() }), true)
+  assert.equal(driftHeld({ reduced: true, stage: { motion: 'floor' }, loc: at() }), false, 'the deck asks for motion all the same')
+  assert.equal(driftHeld({ reduced: true, stage: { motion: 'floor' }, loc: at('?stage-motion=respect') }), true, 'the URL over the deck, as the stage reads it')
+  assert.equal(driftHeld({ reduced: true, loc: at('', '#/4?stage-motion=floor') }), false, 'a query after the hash')
+  assert.equal(driftHeld({ reduced: false, loc: at('?stage-force=reduced-motion') }), true, 'the stage\'s rehearsal of reduced motion')
+  assert.equal(driftHeld({ reduced: true, loc: null }), true, 'no location (node): the media query alone')
+  // the media query, through the same check <VisualCore> uses
+  const win = (on) => ({ matchMedia: (q) => ({ matches: on && q === '(prefers-reduced-motion: reduce)' }) })
+  assert.equal(driftHeld({ reduced: browserChecks(win(true)).reducedMotion(), loc: at() }), true)
+  assert.equal(driftHeld({ reduced: browserChecks(win(false)).reducedMotion(), loc: at() }), false)
+  // the component asks before it listens for the clip's end, so no animation is ever made
+  const src = read('components/EndDrift.vue')
+  const arm = src.slice(src.indexOf('function arm()'), src.indexOf('onMounted('))
+  assert.match(arm, /if \(driftHeld\(\{ reduced: browserChecks\(\)\.reducedMotion\(\), stage: configs\?\.stage \}\)\) return/)
+  assert.ok(arm.indexOf('driftHeld(') < arm.indexOf('watchClipEnded('), 'held before it listens')
+})
+
+test('ClipLoop: a loop that cannot play (NotSupportedError, or its element in error) is not tried again on the timer', async () => {
+  const flush = () => new Promise((r) => setTimeout(r, 0))
+  const tm = fakeTimers(), page = fakePage(), clip = fakeClip({ duration: 20, src: '/v/a.mp4' })
+  let tries = 0
+  const unsupported = () => { tries++; const e = new Error('no source'); e.name = 'NotSupportedError'; return Promise.reject(e) }
+  const off = watchClipLoop(page, { file: 'loop.mp4', load: () => {}, start: unsupported, timers: tm, retryMs: 100 })
+  clip.currentTime = 20; clip.ended = true; page.send('ended', clip); await flush()
+  assert.equal(tries, 1); assert.deepEqual(tm.pending, [], 'no retry timer')
+  tm.run(5000); await flush(); assert.equal(tries, 1)
+  page.send('seeked', clip); await flush()
+  assert.equal(tries, 2, 'a later event of the clip\'s tries once more')
+  off()
+  // a generic refusal, the loop's element in error (a 404 from the zip): no retry either
+  const p2 = fakePage(), c2 = fakeClip({ duration: 20, src: '/v/a.mp4' })
+  let t2 = 0, broken = true
+  const off2 = watchClipLoop(p2, { file: 'loop.mp4', load: () => {}, start: () => { t2++; return Promise.reject(new Error('x')) }, broken: () => broken, timers: tm, retryMs: 100 })
+  c2.ended = true; p2.send('ended', c2); await flush()
+  assert.equal(t2, 1); assert.deepEqual(tm.pending, [])
+  // not broken (a refusal for want of a press): tried again as before
+  broken = false; p2.send('seeked', c2); await flush()
+  assert.equal(t2, 2); assert.deepEqual(tm.pending.length, 1)
+  off2()
+  assert.match(read('components/ClipLoop.vue'), /broken: \(\) => !!loop\.value\?\.error/)
+})
+
+test('sfx drone(): on a new context (the output changed) the old drone is stopped and let go, the new one built there', async () => {
+  const sfx = await import('../kit/sfx.js')
+  const slot = globalThis[Symbol.for('slidev-addon-stage/stage-audio')]
+  await new Promise((r) => setTimeout(r, 20))   // an earlier test's droneOff(…, 0) has run
+  const a = fakeAudio(), b = fakeAudio()
+  let given = { context: a.ac, out: a.out }
+  slot.fn = () => given
+  try {
+    assert.equal(sfx.drone(), true)
+    const old = a.made.filter((n) => n.kind !== 'stage-out')
+    assert.ok(old.length > 0 && old.every((n) => !n.gone && !n.stopped), 'the first drone sounds')
+    given = { context: b.ac, out: b.out }
+    assert.equal(sfx.drone(), true)
+    assert.ok(old.every((n) => n.gone), 'every node of the old drone disconnected')
+    assert.ok(old.filter((n) => n.kind === 'osc' || n.kind === 'source').every((n) => n.stopped), 'its oscillators and noise stopped')
+    assert.ok(b.into().length === 1, 'the new drone on the new context\'s output')
+    // the same context again: only its level moves, nothing more is built or let go
+    const n = b.edges.length; sfx.drone(0.3); assert.equal(b.edges.length, n)
+    assert.ok(b.made.every((x) => !x.gone))
+  } finally { sfx.droneOff(0.1, 0); await new Promise((r) => setTimeout(r, 20)); slot.fn = null }
 })

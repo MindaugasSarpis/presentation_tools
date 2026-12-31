@@ -176,6 +176,8 @@ export function drone(level = 0.22, fadeIn = 3) {
   const a = audio(); if (!a) return false
   const ac = a.context, t = ac.currentTime
   if (D && D.ac === ac) { D.out.gain.cancelScheduledValues(t); D.out.gain.setValueAtTime(D.out.gain.value, t); D.out.gain.linearRampToValueAtTime(level, t + 1); return true }
+  // the stage made a new context (the output changed): the old drone's nodes are stopped and let go, not left sounding
+  if (D) { for (const nd of D.nodes) { try { nd.stop?.() } catch { /* stopped */ } try { nd.disconnect() } catch { /* gone */ } } D = null }
   const out = ac.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(level, t + fadeIn)
   out.connect(a.out)
   const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 0.7; lp.connect(out)

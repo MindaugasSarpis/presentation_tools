@@ -5,28 +5,28 @@
   "builders": [
     "lhc-collision"
   ],
-  "licence": "The events are CERN open data. Two of the three event files state CC0-1.0 in their own source notes (LHCb record 28040, CMS record 300). The third (LHCb record 24506) states no licence in its file, and the record's metadata on opendata.cern.ch has no licence field (read 31 Dec 2026): see its input entry. Code: MIT.",
+  "licence": "The events are CERN open data, CC0-1.0. The portal's terms of use, term 2 (https://opendata.cern.ch/docs/terms-of-use), put every dataset on the portal under the CC0 waiver. The record pages of LHCb records 28040 and 24506 (https://opendata.cern.ch/record/28040, https://opendata.cern.ch/record/24506) say CC0-1.0 (read 31 Dec 2026), and the files of records 28040 and CMS 300 say it in their own `source.license`; record 24506's file carries no licence line (see its input entry). The portal asks that the data be cited: each input entry gives its record's DOI. Code: MIT.",
   "credit": "Event data: LHCb Collaboration and CMS Collaboration, CERN Open Data Portal (records 28040, 24506 and 300)",
   "inputs": [
     {
       "name": "lhcb-record-28040.json",
       "sha256": "29a1f40c99025687f6be0512b24f9fcb52dec4a63c0d9a0f19910a3ef90185bb",
       "path": "input/lhcb-record-28040.json",
-      "licence": "CC0-1.0, as the file's own `source.license` states",
+      "licence": "CC0-1.0: the record page (https://opendata.cern.ch/record/28040) and the portal's terms of use, term 2 (https://opendata.cern.ch/docs/terms-of-use: \"All metadata and datasets in the CERN Open Data Portal are made available under the terms of the CC0 waiver\"); the file's own `source.license` says CC0-1.0 too. Cite DOI 10.7483/OPENDATA.LHCB.ZN7A.YH1D, as the portal asks.",
       "provenance": "The default event ('lb'). LHCb 2012 proton-proton data at 8 TeV, CERN Open Data record 28040 (https://opendata.cern.ch/record/28040, DOI 10.7483/OPENDATA.LHCB.ZN7A.YH1D, DIMUON stream, Stripping21): file 00041836_00036071_1.dimuon.dst, entry 36026, run 124143, event 39463039, 29 Jul 2012 03:10:40 UTC. An anti-Lambda_b0 -> J/psi anti-p K+ candidate: 65 good tracks of 92, one primary vertex. The compact event as outreach_talks talks/2026_00_00_MasterTalk/setup/data/event-lb.json @ cbe00c5 (18 Oct 2026), byte for byte."
     },
     {
       "name": "lhcb-record-28040.candidate.json",
       "sha256": "e4fc02aa5af56101f44d703a155e244359fee22541ddda5fd6be71dcb500eb12",
       "path": "input/lhcb-record-28040.candidate.json",
-      "licence": "The file carries no licence line of its own. It is the talk's selection run on the same file of record 28040, whose event file states CC0-1.0.",
+      "licence": "CC0-1.0, as record 28040 (https://opendata.cern.ch/record/28040; the portal's terms of use, term 2, https://opendata.cern.ch/docs/terms-of-use). The file carries no licence line of its own: it is the talk's selection run on the same file of the record.",
       "provenance": "The candidate of the default event, from the same file of CERN Open Data record 28040: which tracks are its two muons, antiproton and kaon (indices 3, 15, 12, 10), its decay vertex, masses and the selection that found it. outreach_talks talks/2026_00_00_MasterTalk/setup/data/candidate-lb.json @ cbe00c5 (18 Oct 2026), byte for byte."
     },
     {
       "name": "lhcb-record-24506.json",
       "sha256": "0002bf6aaf644e98a365044362a0caa5360ac6a50f146bdf7bad9653dbda8285",
       "path": "input/lhcb-record-24506.json",
-      "licence": "Not stated: the file's `source` names the record and no licence, and the record's metadata (https://opendata.cern.ch/api/records/24506, read 31 Dec 2026) has no licence field. To be confirmed against the portal's terms before a use that depends on it.",
+      "licence": "CC0-1.0: the record page (https://opendata.cern.ch/record/24506: \"These open data are released under the Creative Commons Zero v1.0 Universal license\") and the portal's terms of use, term 2 (https://opendata.cern.ch/docs/terms-of-use: \"All metadata and datasets in the CERN Open Data Portal are made available under the terms of the CC0 waiver\"), read 31 Dec 2026. Cite DOI 10.7483/OPENDATA.LHCB.VEDM.2GOZ, as the portal asks. The file itself carries no licence line (its `source` names the record only; it is kept byte for byte, its sha256 pinned), and the record's API metadata (https://opendata.cern.ch/api/records/24506) has no licence field either: the licence is the record page's and the portal's.",
       "provenance": "The talks' opening event ('dijet'). LHCb 2012 proton-proton data at 8 TeV, CERN Open Data record 24506 (https://opendata.cern.ch/record/24506, DOI 10.7483/OPENDATA.LHCB.VEDM.2GOZ, EW stream, Stripping21): file 00041836_00076811_1.ew.dst, entry 2178, run 133488, event 2028034058, 1 Dec 2012 14:59:38 UTC. A dijet event: 237 good tracks of 352, two primary vertices. outreach_talks components/lhc-opening/event.json @ 80237ff (21 Oct 2026), byte for byte."
     },
     {

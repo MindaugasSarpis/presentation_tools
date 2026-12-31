@@ -3,14 +3,18 @@
 // everything laid over it (the clip, its <ClipLoop>, the words of each <AtClipEnd>) go on moving together: a slow zoom
 // towards `at` (per cent of the frame) and a gentle turn to and fro about the upright axis, as a camera drifting round
 // a flat thing. One transform, the same on each layer, so words stay on the places they name. Undone when the slide is
-// left. Off the live slide (print, the overview, a preview) it does nothing.
+// left. Off the live slide (print, the overview, a preview) it does nothing. Under prefers-reduced-motion it holds
+// still, as the stage's own still does (`stage.motion: respect`, the default); a deck with `stage.motion: floor` (or
+// the URL's `stage-motion=floor`) drifts all the same (lib/clip-time.js driftHeld).
 // From MasterTalk's setup/EndDrift.vue (talks/2026_00_00_MasterTalk, Act 4, 4 Dec 2026), a copy of
 // talks/2026_11_18_Tokyo/setup/EndDrift.vue (238c22d). What changed: the talk's copy looked at the clip's `ended` on a
 // 200 ms timer; this one hears the clip's `ended` event caught on the slide's page (lib/clip-time.js watchClipEnded),
-// and the layers it moves are a prop (`layers`, a selector within the slide's page; the clip's <video> always moves).
+// and the layers it moves are a prop (`layers`, a selector within the slide's page; the clip's <video> always moves);
+// it holds still under prefers-reduced-motion (Web Animations are not reached by the kit's reduced-motion CSS).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useIsSlideActive, useNav, useSlideContext } from '@slidev/client'
-import { watchClipEnded, driftFrames } from '../lib/clip-time.js'
+import { configs, useIsSlideActive, useNav, useSlideContext } from '@slidev/client'
+import { watchClipEnded, driftFrames, driftHeld } from '../lib/clip-time.js'
+import { browserChecks } from '../lib/core/mount.js'
 
 const props = defineProps({
   at: { type: Array, default: () => [50, 50] },   // the zoom's origin, per cent of the frame
@@ -43,6 +47,7 @@ function stop() { off?.(); off = null; for (const a of anims) { try { a.cancel()
 function arm() {
   stop()
   if (!active.value || !live.value) return
+  if (driftHeld({ reduced: browserChecks().reducedMotion(), stage: configs?.stage })) return   // reduced motion: still
   const page = root.value?.closest('.slidev-page') || root.value?.parentElement
   // only an `ended` heard on this entry starts it: a clip that ended on an earlier visit is not read
   off = watchClipEnded(page, { ended: () => drift(page) })

@@ -28,6 +28,8 @@ const page = () => $page?.value ?? $page
 const live = () => $renderContext?.value === 'slide' && !nav.isPresenter?.value && !nav.isPrintMode?.value
 const from = slideFrom(() => nav.currentSlideNo?.value)
 let wait = 0   // a newer entry or a leave ends an older one's wait
+const WAIT_MS = 20000   // s of polling each frame for a world still booting, then once every SLOW_MS
+const SLOW_MS = 1000
 const end = () => { wait++ }
 
 function enter() {
@@ -39,13 +41,14 @@ function enter() {
   const now = collisionRunOf(props.name)
   // a run that is live is moved without its sound starting again (unless `start` asks for the run from its beginning)
   if (now) { now.restart(lead, { quiet: !props.start && now.started() }); if (!(stepOf(props.name) > 0)) setStep(props.name, 1); return }
-  // a world still booting has no run yet (its builder starts it from the step once built): wait for it, with no
-  // frame cap, until the run is there or the slide is left
-  const id = wait
+  // a world still booting has no run yet (its builder starts it from the step once built): wait for it until the run
+  // is there or the slide is left, each frame for the first 20 s, then once a second (a machine with no world, no
+  // WebGL2 or reduced motion, never builds one; a world that boots late still gets its run moved)
+  const id = wait, t0 = performance.now()
   const go = () => {
     if (id !== wait) return
     const run = collisionRunOf(props.name)
-    if (!run) { requestAnimationFrame(go); return }
+    if (!run) { if (performance.now() - t0 < WAIT_MS) requestAnimationFrame(go); else setTimeout(go, SLOW_MS); return }
     // the builder's microtask has started it from the step (with its sound): moved `lead` s in quietly; not yet
     // started, it starts there
     if (lead > 0 || !run.started()) run.restart(lead, { quiet: run.started() })

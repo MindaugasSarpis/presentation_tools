@@ -181,7 +181,7 @@ clicks, the camera pulling back as the chain grows (the presets `source`, `linac
 ```
 
 `<VisualLabels>` writes each machine's short name, the energy its beam leaves it with and its speed as a share of the
-speed of light (the unit's `input/chain.json`; the energies are CERN's, the speeds worked out from them), each coming
+speed of light (the unit's `input/chain.json`; the figures are CERN's, the PS's and the SPS's as momenta, 26 GeV/c and 450 GeV/c; the speeds are worked out from them), each coming
 up with its machine; `step` keeps the fallback's picture to the machines of that click. A deck that writes its own
 words pins them instead: `<VisualPin of="chain" anchor="sps">` (anchors `source`, `linac4`, `psb`, `ps`, `sps`,
 `lhc`). The object's fields: `scale` (1), `color` (the traces), `beam` (the bunches), `pace` (1: the bunches' speed).
@@ -429,25 +429,48 @@ music cue keeps its last run in `window.__visualsCues[name]`.
 - `<AtClip :at="56" :until="61">…</AtClip>`: shown while the clip is between `at` (required) and `until` seconds of
   its own time, a 0.6 s fade out after `until`; no `until`: it stays once shown. `still`: off the live slide, one with
   `until` shows too (without it only one without `until` does). Paused, seeked (`[` `]`) or late clips keep the right
-  state; with no clip that has a frame, the time since entry less 3 s stands in.
+  state; with no clip that has a frame, the time since entry less 3 s stands in. The clip's end counts as past every
+  second: with `until` beyond the clip's length, it fades out when the clip ends, not at `until`.
 - `<ClipLoop src="finale_loop.mp4" :lead="0.12" />`: when the clip is within `lead` s of its end, a muted looping clip
   (`src`, the file beside the clip's, on the same address) takes over. A timer set from the clip's time and rate
   catches the edge between `timeupdate` events; a refused play after `ended` is tried again every 0.1 s while the
   slide is live.
 - `<EndDrift :at="[52, 46]" :zoom="1.14" :sway="2.6" :period="24" :seconds="90" :delay="1.5" layers=".clip-loop, .at-clip-end" />`:
   after the clip's `ended`, the clip and the `layers` over it zoom towards `at` (per cent of the frame) and turn to and
-  fro, one transform for all.
+  fro, one transform for all. Under prefers-reduced-motion it holds still, as the stage's own still does; with the
+  deck's `stage.motion: floor` (or `?stage-motion=floor`) it drifts all the same.
 - `<ClipCue :hit="10.65" track="bed.m4a" bars="audio/bed.bars.json" :lead="0.6" :max-wait="6.6" name="clip-cue" />`:
   the clip (give its player `:autoplay="false"`) starts so that its hit, `hit` s in, lands on the first heard downbeat
   at least `hit` + `lead` s ahead (the grid's next one past `maxWait`); its rate is nudged within ±6 % and back to 1 at
-  the downbeat. Without music sounding it plays `lead` s after entry. `hit`, `track`, `bars` are required.
+  the downbeat. Without music sounding it plays `lead` s after entry. If the music stops after the cue has planned
+  (paused, stalled, ended, stopped by the machine), the clip plays `late` s (0.5) after its planned start without it,
+  with no nudge (`mode: 'timers'`, `fellBack` in the record). `hit`, `track`, `bars` are required.
 - `<BeatCue track="bed.m4a" bars="audio/bed.bars.json" :after="4" :gaps="[2, 2, 4]" :level="0.3" :duck="0.18" :max-wait="6.6" sound="heartbeat" :gain="0.8" name="beat-cue" @beat="…" />`:
   a sound on the first heard downbeat at least `after` s after entry and `gaps` beats (quarter bars) after each; the
   bed at `duck` (default 0.6 of `level`) from a beat before the first to two after the last, then `level` (default its
   level at entry). `sound`: `heartbeat`, `swell`, `settle`, `glint`, a function of the beat's index, or `false`;
   each beat emits `beat` (`{ index, clock }`). The dip and the way back are set on the music's clock; leaving the
   slide mid-run puts the level back. Without music, or when the bars file does not load: the same run on timers, no
-  dip, with a bar of `bar` s (default 2, 120 bpm in 4/4; MasterTalk passes `:bar="3.0005"`).
+  dip, with a bar of `bar` s (default 2, 120 bpm in 4/4; MasterTalk passes `:bar="3.0005"`). If the music stops after
+  the cue has planned, a step (the dip, a beat, the way back) not brought `late` s (0.5) after its time runs then and
+  the rest follow on timers, so the beats still sound and the bed comes back (`fellBack` names the step).
+
+**A deck's own components of these names.** The package's components are found by Slidev as files: it resolves each
+tag at build time over the `components/` folders of its builtins, the theme, the addons and the deck
+(unplugin-vue-components), and compiles the tag to an import of that file. Once a deck lists `slidev-addon-visuals`
+in `addons:`, a component the deck registers in `setup/` under one of the package's names (`app.component('ClipLoop',
+…)`) is never used: every `<ClipLoop>` is the package's. That holds for `AtClip`, `ClipLoop`, `EndDrift`, `ClipCue`,
+`BeatCue`, `CollisionRun`, `CollisionCue`, `VisualCore` and the older `AtClipEnd`, `VisualLabels`, `VisualPin`,
+`VisualAfterClip`, `ShotCues`, `AugustasLabels`, `PentaquarkChannelLabels` (in their `setup/`: MasterTalk registers `AtClip`,
+`AtClipEnd`, `ClipCue`, `ClipLoop` and `EndDrift`; Tokyo and Licėjus `AtClipEnd`, `ClipLoop` and `EndDrift`;
+Užsikrauk karjerai `ClipCue`; LPPM `AtClipEnd`; of these only LPPM lists this addon, pinned to 0.8.1, which has no
+`AtClipEnd`). A file of the same name in the deck's own `components/` does not settle it either: of two files of one
+name the first found is used and the other ignored (with a console warning at build), and which comes first depends
+on where the files lie (with the addon in the deck's own `node_modules`, the deck's came first; with a workspace's
+`node_modules` above the deck's folder, the addon's: unplugin-vue-components 32.1, Slidev 52.19). To keep its own, a
+deck renames it, file, registration and tags (`TalkClipCue`); to take the package's, it deletes its copy and checks
+the props (the package's `<ClipCue>` and `<BeatCue>` require `track` and `bars`). `slidev-stage-check` warns of each
+such name (`shadowed-component`).
 
 A bars file is JSON: `downbeats` (the music file's seconds), `heard` (`[[from, to], …]`, where the downbeats can be
 heard) and `bar` (seconds; else worked out from the downbeats).
@@ -503,7 +526,7 @@ A core is a module, not a stage type. A slide shows one with the addon's `<Visua
 | `id` | one of the ten cores (`CORES` in `index.js`); another id fails with the list |
 | `fallback` | a picture under the deck's `public/`, written `/…`; the deck's base URL is put in front |
 | `options` | given to `create<Name>Scene` over the core's defaults (each module's header lists its options); `onLost` stays the component's |
-| `sound` | default true; false silences timepix, touch, trigger, web (their `sound` option) and pet-ring's ticks (its `onHit`) |
+| `sound` | default true; false silences timepix, touch, trigger, web (their `sound` option) and pet-ring's ticks (its `onHit`). The presenter's window is always silent (the core is loaded there with `sound: false`), as the stage's own sound is |
 | `dim` | the fallback's opacity, default 0.55 |
 
 Each core is its own chunk (`lib/core/registry.js`), so a deck carries only the cores its slides show. The module

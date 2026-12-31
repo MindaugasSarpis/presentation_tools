@@ -12,9 +12,13 @@
 //   nextEdge(t, at, until?)            → the next second after t at which inWindow changes, or null
 //   watchClipTime(el, { at, until, onChange, find, fallbackAfter, timers }) → off()
 //   loopSrc(clipSrc, file)             → the clip's address with its file name changed to `file`
-//   watchClipLoop(el, { lead, file, load, start, find, timers, retryMs }) → off()
+//   watchClipLoop(el, { lead, file, load, start, find, broken, timers, retryMs }) → off()
 //   watchClipEnded(el, { ended, find })                  → off()
 //   clipOn(el, { find, timeout, timers })                → Promise<the slide's clip, or null>
+//   driftHeld({ reduced, stage, loc })                   → whether <EndDrift> holds still: under prefers-reduced-motion
+//                                        (`reduced`, or the URL's stage-force=reduced-motion) unless the stage's
+//                                        motion is 'floor' (the URL's stage-motion, else the deck's `stage.motion`),
+//                                        the rule the stage's own still follows (StageLiving: 'respect' stops it)
 //
 // watchClipTime: onChange(true/false) as the clip enters and leaves [at, until). It reads the clip on its events
 // (timeupdate, seeked, play, pause, ratechange, ended, …) and, while the clip plays, sets one timer for the next edge
@@ -103,7 +107,10 @@ export const loopSrc = (clipSrc, file) => String(clipSrc).replace(/[^/?#]+(?=($|
 // timer is set for that edge at the clip's own rate (a timeupdate comes every 15–250 ms, and a lead of 0.12 s would
 // often fall between two); it reads the clip again when it fires. start() may return a promise: a refused play() is
 // tried again every `retryMs` while the watch stands and the clip is at its end (no more events come once it ended).
-export function watchClipLoop(el, { lead = 0.12, file, load, start, find = null, timers = TIMERS, retryMs = 100 } = {}) {
+// A loop that cannot play (the play's error a NotSupportedError, or `broken()` true: the loop's element has an `error`,
+// a file missing from the zip) is not tried again on the timer: the clip holds its last frame. A later event of the
+// clip's (a seek back, a new address) tries once more.
+export function watchClipLoop(el, { lead = 0.12, file, load, start, find = null, broken = () => false, timers = TIMERS, retryMs = 100 } = {}) {
   const leadOf = fnOf(lead), fileOf = fnOf(file)
   let armed = '', started = false, done = false, timer = 0, clip = null
   const clear = () => { if (timer) timers.clear(timer); timer = 0 }
@@ -111,7 +118,13 @@ export function watchClipLoop(el, { lead = 0.12, file, load, start, find = null,
   const go = () => {
     started = true
     clear()
-    Promise.resolve().then(() => start?.()).catch(() => { started = false; if (!done) again(retryMs) })
+    Promise.resolve().then(() => start?.()).catch((err) => {
+      started = false
+      if (done) return
+      let gone = err?.name === 'NotSupportedError'
+      try { gone ||= !!broken?.() } catch { /* the element's */ }
+      if (!gone) again(retryMs)
+    })
   }
   function check(m) {
     if (done || !m) return
@@ -157,6 +170,17 @@ export function watchClipEnded(el, { ended, find = null } = {}) {
 
 // <EndDrift>'s keyframes: a zoom towards the origin (1 → zoom, easing out) and a turn to and fro about the upright
 // axis (sway degrees each way, one to and fro every `period` s, coming in over the first 6 s), one key every 2 s
+export function driftHeld({ reduced = false, stage = null, loc = globalThis.location } = {}) {
+  // the URL as the stage reads it (stage/diagnose.js stageOverrides): the query, and a query after the hash
+  let q
+  try { q = new URLSearchParams([loc?.search || '', (loc?.hash || '').split('?').slice(1).join('?')].map((x) => x.replace(/^\?/, '')).filter(Boolean).join('&')) } catch { q = new URLSearchParams() }
+  const forced = (q.get('stage-force') || '').trim().toLowerCase() === 'reduced-motion'
+  if (!reduced && !forced) return false
+  const m = (q.get('stage-motion') || '').trim().toLowerCase()
+  const motion = m === 'floor' || m === 'respect' ? m : (stage?.motion === 'floor' ? 'floor' : 'respect')
+  return motion !== 'floor'
+}
+
 export function driftFrames({ seconds = 90, zoom = 1.12, sway = 2.5, period = 24 } = {}) {
   const n = Math.max(1, Math.round(seconds / 2)), out = []
   for (let i = 0; i <= n; i++) {

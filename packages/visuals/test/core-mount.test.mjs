@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { ROOT, loadVisuals } from '../lib/manifest.mjs'
-import { mountCore, browserChecks, assetPath, LIVE_CONTEXTS } from '../lib/core/mount.js'
+import { mountCore, browserChecks, assetPath, coreSound, coreOptions, LIVE_CONTEXTS } from '../lib/core/mount.js'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
 register(url('test/helpers/stage-hooks.mjs'), { data: { stub: url('test/helpers/stage-stub.mjs'), three: import.meta.resolve('three') } })
@@ -226,7 +226,9 @@ test('VisualCore.vue: its props, the live contexts as AtClipEnd has them, the mo
   assert.match(src, /mountCore\(\{/)
   assert.match(src, /\n  m\.preload\(\)/, 'the module loads as the component mounts')
   assert.ok(src.indexOf('m.preload()') < src.indexOf('watch([active, live]'), 'before the first entry')
-  assert.match(src, /load: \(\) => core\.load\(\{ sound: props\.sound \}\)/)
+  assert.match(src, /load: \(\) => core\.load\(\{ sound: coreSound\(props\.sound, \{ presenter: isPresenter\?\.value \}\) \}\)/, 'silent in the presenter\'s window')
+  assert.match(src, /const \{ isPrintMode, isPresenter \} = useNav\(\)/)
+  assert.match(src, /options: coreOptions\(\{ \.\.\.\(core\.veil \? \{ veil: veil\.value \} : \{\}\), \.\.\.props\.options \}, \{ presenter: isPresenter\?\.value \}\)/)
   assert.match(src, /needs: \{ float: core\.float \}/)
   assert.match(src, /watch\(\[active, live\], \(\[on, isLive\]\) => \(on && isLive \? m\.enter\(\) : m\.leave\(\)\), \{ immediate: true \}\)/)
   assert.match(src, /addEventListener\('visibilitychange', onVisibility\)/)
@@ -244,4 +246,38 @@ test('VisualCore.vue: its props, the live contexts as AtClipEnd has them, the mo
   const script = compileScript(descriptor, { id: 'vc', inlineTemplate: true })
   assert.match(script.content, /props: \{/)
   assert.deepEqual(compileTemplate({ source: descriptor.template.content, filename: 'VisualCore.vue', id: 'vc' }).errors, [])
+})
+
+test('VisualCore in the presenter\'s window: every core that sounds is loaded silent there, as the stage\'s own sound', async () => {
+  assert.equal(coreSound(true), true, 'the audience\'s window: the deck\'s sound')
+  assert.equal(coreSound(true, { presenter: false }), true)
+  assert.equal(coreSound(false, { presenter: false }), false, 'sound: false is silent everywhere')
+  assert.equal(coreSound(true, { presenter: true }), false, 'the presenter\'s window: silent')
+  assert.equal(coreSound(false, { presenter: true }), false)
+  // what the component then loads: the cores that take `sound` get false, pet-ring no tick (onHit)
+  for (const id of CORE_IDS) {
+    const c = coreOf(id)
+    if (!c.sound) continue
+    const presenter = (await c.load({ sound: coreSound(true, { presenter: true }) })).defaults
+    const audience = (await c.load({ sound: coreSound(true, { presenter: false }) })).defaults
+    if (id === 'pet-ring') { assert.deepEqual(presenter, {}, 'pet-ring: no onHit'); assert.equal(typeof audience.onHit, 'function') }
+    else { assert.deepEqual(presenter, { sound: false }, id); assert.deepEqual(audience, { sound: true }, id) }
+  }
+})
+
+test('VisualCore in the presenter\'s window: a deck\'s own `sound: true` or `onHit` in options does not win over the silence', async () => {
+  const hit = () => {}
+  assert.deepEqual(coreOptions({ sound: true, a: 1 }, { presenter: false }), { sound: true, a: 1 }, 'the audience\'s window: as given')
+  assert.deepEqual(coreOptions({ sound: true, a: 1 }, { presenter: true }), { sound: false, a: 1 })
+  assert.deepEqual(coreOptions({ onHit: hit, veil: 'v' }, { presenter: true }), { veil: 'v' }, 'no onHit, and no sound key added')
+  assert.deepEqual(coreOptions(undefined, { presenter: true }), {})
+  // through the mount's merge ({ ...defaults, ...options }): the core is made silent
+  for (const [defaults, options] of [[{ sound: false }, { sound: true }], [{}, { onHit: hit }]]) {
+    const core = fakeCore()
+    const m = mountCore({ id: 'fake', load: async () => ({ create: core.create, defaults }), canvas: {}, container: {}, checks: OK, options: coreOptions(options, { presenter: true }) })
+    m.preload(); await flush(); m.enter(); await flush()
+    const opts = core.made[0].opts
+    assert.notEqual(opts.sound, true); assert.equal(opts.onHit, undefined)
+    m.dispose()
+  }
 })

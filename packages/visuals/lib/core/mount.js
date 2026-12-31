@@ -20,8 +20,21 @@
 // every later entry; leave() pauses it; hidden(true) pauses it while the tab is hidden; dispose() ends it. An entry
 // before the module is in (no preload, or a slow line) makes the scene when it comes in, if the slide is still
 // active; a dispose before then leaves nothing.
+//
+//   coreSound(sound, { presenter }) → the `sound` a core is loaded with: the deck's `sound`, and never in the
+//               presenter's window (the stage's rule for its own sound: stageAudio, the music). Both windows make
+//               the core; each core's kit/sound.js opens its own context, and the presenter's presses would sound it.
+//   coreOptions(options, { presenter }) → the deck's options as the core gets them: in the presenter's window without
+//               `onHit` and with `sound: false` when it names `sound`, so a deck's `{ sound: true }` or `{ onHit }` does
+//               not win over coreSound in the merge ({ ...defaults, ...options })
 
 export const LIVE_CONTEXTS = ['slide', 'presenter']
+export const coreSound = (sound, { presenter = false } = {}) => !!sound && !presenter
+export function coreOptions(options = {}, { presenter = false } = {}) {
+  if (!presenter) return options
+  const { onHit, ...rest } = options || {}
+  return 'sound' in rest ? { ...rest, sound: false } : rest
+}
 
 export function mountCore({ id = 'core', load, canvas, container, options = {}, needs = {}, live = () => true, checks = browserChecks(), onFallback = () => {} } = {}) {
   let scene = null, failed = false, disposed = false, active = false, isHidden = false, loading = null, got = null, checked = false
