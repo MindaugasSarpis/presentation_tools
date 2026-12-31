@@ -1,0 +1,3 @@
+/* The faces of the look course-2027, signs first: fonts-2027-signs.css says why the order matters. */
+@import './fonts-2027-signs.css';
+@import './fonts-2027-faces.css';

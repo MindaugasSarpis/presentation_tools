@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 import fs from 'node:fs'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { files, ROOT } from '../gen/index.mjs'
 import { lint } from '../lint/style-lint.mjs'
 
 const HELP = `presentation-style build [--out <dir>] [--check]   write the generated files (into the package, or below <dir>);
                                                  --check writes nothing and fails when a file is out of date
 presentation-style lint <files...>              colours outside the tokens, a hyphen for a minus, a missing space
-                                                 before a unit, filler words, emoji; exit 1 on a finding`
+                                                 before a unit, filler words, emoji; exit 1 on a finding
+presentation-style figures build [--only a,b] [--src figures/src] [--out <dir>] [--root .] [--slides <dir>] [--python <path>]
+                                                 the figure families of a course, from its root (mpl/build.py);
+                                                 Python: --python, else $PYTHON, else python3`
 const [cmd, ...args] = process.argv.slice(2)
 const fail = (m, code = 2) => { console.error(m); process.exit(code) }
 
@@ -27,6 +31,15 @@ if (cmd === 'build') {
   }
   console.log(old.length ? `${check ? 'out of date' : 'written'}: ${old.join(', ')}` : 'all generated files are up to date')
   if (check && old.length) process.exit(1)
+} else if (cmd === 'figures') {
+  const [verb, ...rest] = args
+  if (verb !== 'build') fail(HELP)
+  let python = process.env.PYTHON || 'python3'
+  const i = rest.indexOf('--python')
+  if (i > -1) { python = rest[i + 1]; if (!python || python.startsWith('--')) fail(HELP); rest.splice(i, 2) }
+  const r = spawnSync(python, [path.join(ROOT, 'mpl', 'build.py'), ...rest], { stdio: 'inherit' })
+  if (r.error) fail(`${python}: ${r.error.message}`)
+  process.exit(r.status ?? 1)
 } else if (cmd === 'lint') {
   if (!args.length) fail(HELP)
   let n = 0

@@ -12,3 +12,5 @@ import '../figure-look/figure-look.css'
 import './signs/signs.css'
 // Sliders and checkboxes of the browser in a dark deck: WebKit drew them black on black.
 import './scheme.css'
+// The looks (../looks/): each is scoped to the class a deck names with `look:`, so a deck without one is drawn as before.
+import '../looks/index.ts'

@@ -35,6 +35,8 @@ test('a built deck', { timeout: 240000 }, async (t) => {
   const shown = (sel) => page.locator(`.slidev-page:visible ${sel}`)
 
   await open('1')
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains('course-2027')), false, 'no look: no class of a look')
+  assert.equal(await page.locator('.lecture-axis').count(), 0)
   const cover = await shown('.cover-root').innerText()
   assert.match(cover, /Example lectures\s+P2 Kinematics/i); assert.match(cover, /energy · momentum/); assert.match(cover, /Draft/i)
   assert.doesNotMatch(cover, /true|Not shown/i)
@@ -65,5 +67,57 @@ test('a built deck', { timeout: 240000 }, async (t) => {
   await page.goto(`http://127.0.0.1:${server.address().port}/presenter/1`); await page.waitForTimeout(1500)
   assert.ok(await page.locator('.grid-container').count() > 0, 'the presenter view opens')
   assert.match(page.url(), /\/presenter\/1/)
+  assert.deepEqual(errors, [])
+})
+
+test('a deck in the look course-2027', { timeout: 240000 }, async (t) => {
+  const repo = path.join(ROOT, '../..'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'style-look-'))
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }))
+  const b = spawnSync(path.join(repo, 'node_modules/.bin/slidev'), ['build', 'course-2027.md', '--out', out, '--base', '/'], { cwd: `${ROOT}/example`, encoding: 'utf8' })
+  assert.equal(b.status, 0, b.stdout + b.stderr)
+  const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
+  const server = http.createServer((q, r) => {
+    const f = path.join(out, decodeURIComponent(new URL(q.url, 'http://x').pathname)), hit = fs.existsSync(f) && fs.statSync(f).isFile() ? f : path.join(out, 'index.html')
+    r.writeHead(200, { 'content-type': TYPE[path.extname(hit)] ?? 'application/octet-stream' }); r.end(fs.readFileSync(hit))
+  })
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
+  const { chromium } = createRequire(path.join(repo, 'package.json'))('playwright-chromium')
+  const browser = await chromium.launch()
+  t.after(async () => { await browser.close(); server.close() })
+  const page = await browser.newPage({ viewport: { width: 980, height: 552 } }), errors = []
+  page.on('pageerror', (e) => { if (!/Wake Lock/.test(e.message)) errors.push(e.message) })
+  const open = async (at) => { await page.goto(`http://127.0.0.1:${server.address().port}/${at}`); await page.waitForSelector('.slidev-page:visible'); await page.waitForTimeout(800) }
+  const shown = (sel) => page.locator(`.slidev-page:visible ${sel}`)
+
+  await open('1')
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains('course-2027')), true)
+  const cover = (await shown('.cover-2027').innerText()).replace(/\s+/g, ' ')
+  assert.match(cover, /^Example course Autumn 2027 Lecture 3 Describing Data Aims: reproducibility, efficient work with data and files/)
+  assert.match(cover, /Example lecturer$/)
+  assert.equal(await shown('.c27-tick').count(), 5)
+  assert.equal(await shown('.c27-tick.now').innerText(), '3')
+  assert.equal(await shown('.c27-tick.past').count(), 2)
+  assert.equal(await page.locator('.lecture-axis').count(), 0, 'no axis at the foot of the cover')
+  await open('2')
+  assert.match((await shown('.section-2027 .s27-head').innerText()).replace(/\s+/g, ' '), /^Lecture 3 Describing Data$/)
+  assert.deepEqual(await shown('.s27-name').allTextContents(), ['Mean', 'Spread'])
+  await open('3')
+  assert.equal(await page.locator('.lecture-axis').count(), 1, 'the axis of the lecture at the foot of a plain slide')
+  const fit = await shown('.slidev-layout').evaluate((e) => e.style.getPropertyValue('--fit'))
+  assert.ok(Number(fit) > 1, `the text of a slide with two short cards is enlarged (--fit ${fit})`)
+  assert.equal(await shown('.slidev-layout').evaluate((e) => getComputedStyle(e).fontFamily.split(',')[0].trim()), '"Lecture Sans"')
+
+  // A part shown on a click: once it has faded in, the fit is at rest (a size still moving refitted the slide every frame).
+  await open('4')
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(800)
+  await page.setViewportSize({ width: 1280, height: 720 }); await page.waitForTimeout(1500)   // a second fit, at another size
+  const layout = shown('.slidev-layout')
+  const watched = await layout.evaluate((e) => new Promise((done) => {
+    let n = 0; const before = e.style.getPropertyValue('--fit')
+    const o = new MutationObserver(() => n++); o.observe(e, { attributes: true, attributeFilter: ['style'], subtree: true })
+    setTimeout(() => { o.disconnect(); done({ n, before, after: e.style.getPropertyValue('--fit') }) }, 1200)
+  }))
+  assert.ok(Number(watched.before) >= 1, `the quick check is fitted (--fit ${watched.before})`)
+  assert.equal(watched.after, watched.before); assert.equal(watched.n, 0, `${watched.n} changes of the fit in 1.2 s at rest`)
   assert.deepEqual(errors, [])
 })
