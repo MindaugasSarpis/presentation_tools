@@ -50,7 +50,8 @@ const glossaries = await genGlossary(manifest);
 // headmatter block itself, so the lecture's own cover becomes slide 1 —
 // otherwise the headmatter block renders as an empty slide 1 and the cover
 // slips to slide 2.
-function headmatter(title, firstSrc, minutes, extra = [], deckAddons = []) {
+function headmatter(title, firstSrc, minutes, extra = [], deckAddons = [], head = []) {
+  const ownAddons = head.some((l) => /^addons:/.test(l));
   return [
     '---',
     `theme: ${THEME}`,
@@ -68,10 +69,9 @@ function headmatter(title, firstSrc, minutes, extra = [], deckAddons = []) {
     // No `mermaid:` key either — it is not a Slidev config option; mermaid
     // fences render natively.
     'colorSchema: dark',
-    'addons:',
     // the deck's addons: course.yml `slides.addons` (default: the Python runner and the 3D explainers), then the
-    // deck's own (`addons` in decks.json)
-    ...[...ADDONS, ...(deckAddons ?? [])].map((a) => `  - ${a}`),
+    // deck's own (`addons` in decks.json); an `addons:` block in its head file replaces them
+    ...(ownAddons ? [] : ['addons:', ...[...ADDONS, ...(deckAddons ?? [])].map((a) => `  - ${a}`)]),
     // No `defaults: preload: false` here (the combined 500-slide authoring
     // deck needs it; these per-deck builds don't): it stops Slidev from
     // pre-rendering prev/next (and, after 3s, all) slides, so every FIRST
@@ -87,6 +87,7 @@ function headmatter(title, firstSrc, minutes, extra = [], deckAddons = []) {
     // nothing reads it (Slidev 53; no slide, layout or component uses it).
     `duration: ${minutes}min`,
     ...extra,
+    ...head,
     `src: ./slides/${firstSrc}`,
     '---',
   ].join('\n');
@@ -103,14 +104,16 @@ async function plannedMinutes(deck) {
   return minutes;
 }
 
-// A deck's own headmatter lines (`head` in decks.json: a file beside decks.json holding YAML lines, e.g. the
-// settings of a stage scene), put before its `src:`. Deck-level keys only: they also land on every slide of the
-// first src (see headmatter()).
+// A deck's head file (`"head": "NN_Title.head.yaml"` in decks.json, a file beside its slides): YAML lines of
+// deck-level config for that deck alone (Lecture 1 of 2027: the stage engine's `stage:` block and the clips' `videos:`
+// block), written into the entry's headmatter after the keys every deck gets. An `addons:` block in it replaces the
+// default addons. Comment lines and blank lines are left out. Deck-level keys only: they also land on every slide of
+// the first src (see headmatter()).
 function headLines(deck) {
   if (!deck.head) return [];
-  const file = join(CONTENT, deck.head);
+  const file = join(CONTENT, 'slides', deck.head);
   if (!existsSync(file)) throw new Error(`decks.json: ${deck.slug} names head ${deck.head}, which does not exist`);
-  return readFileSync(file, 'utf8').replace(/^---\r?\n|\r?\n---\s*$/g, '').split(/\r?\n/).filter((l) => l.trim() && !l.trimStart().startsWith('#'));
+  return readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => l.trim() && !/^\s*#/.test(l));
 }
 
 // The 2027 cover's term and week (see the header).
@@ -130,7 +133,7 @@ function entryContent(deck, minutes) {
   const more = [...rest.map((s) => `./slides/${s}`), ...(glossary ? [`./${glossary}`] : [])]
     .map((p) => `\n---\nsrc: ${p}\n---\n`)
     .join('');
-  return `${headmatter(deck.title, first, minutes, [...edition2027Config(deck), ...headLines(deck)], deck.addons)}\n${more}`;
+  return `${headmatter(deck.title, first, minutes, edition2027Config(deck), deck.addons, headLines(deck))}\n${more}`;
 }
 
 // Clean out stale generated entries (only deck.*.md — never the hand-authored ones).

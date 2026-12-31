@@ -1,7 +1,7 @@
 // `course slides …` on a small course (test/fixtures/slides-course): the paths and settings of course.yml reach the
 // generated entries, and the edition filter keeps an old deck out of the gates.
 import test from 'node:test'; import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, readFileSync, existsSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
+import { cpSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'; import { fix } from './util.mjs'
 
 const BIN = join(import.meta.dirname, '..', 'bin', 'course.mjs')
@@ -20,11 +20,18 @@ test('slides entries: theme, addons, look, title template, a deck\'s head and ad
   assert.deepEqual(menu.decks.map((x) => [x.slug, x.seminar]), [['01-first', 1], ['02-second', null], ['old-one', null]])
 })
 
+test('slides entries: an addons block in a head file replaces the addons', () => {
+  const d = copy(); writeFileSync(join(d, 'content', 'slides', '01_First.head.yaml'), '# own addons\naddons:\n  - slidev-addon-seminar01\nstage: x\n')
+  assert.equal(course(d, 'slides', 'entries').status, 0)
+  const e1 = readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
+  assert.equal(e1.match(/^addons:/gm).length, 1); assert.match(e1, /addons:\n  - slidev-addon-seminar01\nstage: x\nsrc:/)
+})
+
 test('slides entries: a head file that is missing stops the run', () => {
   const d = copy(); cpSync(fix('slides-course/content/decks.json'), join(d, 'content', 'decks.json'))
-  const m = JSON.parse(readFileSync(join(d, 'content', 'decks.json'), 'utf8')); m.decks[0].head = 'heads/none.yml'
+  const m = JSON.parse(readFileSync(join(d, 'content', 'decks.json'), 'utf8')); m.decks[0].head = 'none.head.yaml'
   require_write(join(d, 'content', 'decks.json'), JSON.stringify(m))
-  const r = course(d, 'slides', 'entries'); assert.notEqual(r.status, 0); assert.match(r.stderr, /names head heads\/none\.yml, which does not exist/)
+  const r = course(d, 'slides', 'entries'); assert.notEqual(r.status, 0); assert.match(r.stderr, /names head none\.head\.yaml, which does not exist/)
 })
 
 test('slides.editions: an old deck is not timed', () => {
