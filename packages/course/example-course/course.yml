@@ -1,0 +1,13 @@
+# A course of two decks on the 2027 look: the smoke of `course slides …` and `course site …`
+# (scripts/slides-smoke.mjs). Only content lives here; the theme, the addon and every
+# script come from the packages.
+slides:
+  content: content
+  theme: ../node_modules/presentation-style/slidev
+  look: course-2027
+  addons: [slidev-addon-course]
+  titleTemplate: '%s · An Example Course'
+site:
+  repo: example/example-course
+  base: /example-course
+  edition: '2027'

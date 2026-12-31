@@ -1,0 +1,18 @@
+{
+  "name": "example-course",
+  "private": true,
+  "type": "module",
+  "description": "A course of two decks, content only: the smoke of presentation-course's slides verbs (scripts/slides-smoke.mjs)",
+  "scripts": {
+    "entries": "course slides entries",
+    "build": "course slides build --edition 2027",
+    "dev": "course slides dev"
+  },
+  "devDependencies": {
+    "@slidev/cli": "53.0.0",
+    "presentation-course": "workspace:*",
+    "presentation-style": "workspace:*",
+    "slidev-addon-course": "workspace:*",
+    "vue": "3.5.42"
+  }
+}

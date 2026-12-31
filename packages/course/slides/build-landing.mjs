@@ -15,13 +15,20 @@ import { genLanding } from './gen-landing.mjs';
 import { ROOT, MANIFEST, LANDING } from './root.mjs';
 
 
+// A course without landing/vite.config.mjs gets the package's plain list (no build step).
+const DEFAULT_ASSETS = join(dirname(fileURLToPath(import.meta.url)), 'landing-default');
+
 export async function buildLanding(outDir, prefix = '') {
-  const r = spawnSync('pnpm', ['exec', 'vite', 'build', '--config', join(LANDING, 'vite.config.mjs')],
-    { cwd: ROOT, stdio: 'inherit' });
-  if (r.status !== 0) throw new Error('vite build (landing) failed');
   await mkdir(join(outDir, 'assets'), { recursive: true });
-  await cp(join(LANDING, 'dist-assets', 'assets'), join(outDir, 'assets'),
-    { recursive: true, filter: (src) => !src.endsWith('.woff') });
+  if (existsSync(join(LANDING, 'vite.config.mjs'))) {
+    const r = spawnSync('pnpm', ['exec', 'vite', 'build', '--config', join(LANDING, 'vite.config.mjs')],
+      { cwd: ROOT, stdio: 'inherit' });
+    if (r.status !== 0) throw new Error('vite build (landing) failed');
+    await cp(join(LANDING, 'dist-assets', 'assets'), join(outDir, 'assets'),
+      { recursive: true, filter: (src) => !src.endsWith('.woff') });
+  } else {
+    await cp(DEFAULT_ASSETS, join(outDir, 'assets'), { recursive: true });
+  }
   // Social-preview image (committed, generated from a hero screenshot).
   const og = join(LANDING, 'og.png');
   if (existsSync(og)) await cp(og, join(outDir, 'assets', 'og.png'));

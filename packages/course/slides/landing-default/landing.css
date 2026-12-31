@@ -1,0 +1,165 @@
+/* The default list of lectures (presentation-course): used when the course has no
+   landing/vite.config.mjs of its own. Plain CSS, no build step, no web fonts. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0c10;
+  --fg: #f6f8fa;
+  --fg-2: #d5dbe3;
+  --dim: #9ca7b6;
+  --hair: #2b323e;
+  --hair-strong: #4c5666;
+  --accent: #7dd3fc;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --backdrop: radial-gradient(1100px 700px at 78% -8%, rgba(125, 211, 252, 0.07), transparent 62%),
+    radial-gradient(900px 600px at -12% 108%, rgba(125, 211, 252, 0.05), transparent 60%),
+    var(--bg);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--fg); scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  /* Ambient gradient is ALWAYS present: it is the no-JS/static backdrop, and
+     the additive particle canvas draws over it. */
+  background: var(--backdrop);
+}
+.static-bg body { background-attachment: fixed; }
+
+/* Layers: canvas 0 → content 1. */
+#field {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+  opacity: 0; transition: opacity 1.2s ease;
+}
+.field-on #field { opacity: 1; }
+.static-bg #field { display: none; }
+.grain { display: none; }
+
+.wrap {
+  position: relative; z-index: 1;
+  max-width: 1200px; margin: 0 auto;
+  padding: 0 clamp(1.25rem, 5vw, 4rem) 6rem;
+}
+
+/* ---------- hero ---------- */
+.hero {
+  min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: clamp(2rem, 6vh, 5rem) 0 3rem;
+  position: relative;
+}
+/* Labels are set in sentence case at a size a phone shows. */
+.kicker { font-size: 1rem; color: var(--accent); margin: 0 0 1.4rem; font-weight: 500; }
+.title {
+  margin: 0; font-weight: 600;
+  font-size: clamp(2.4rem, 6.6vw, 5.8rem);
+  line-height: 1.02; letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.line-wrap { display: block; overflow: hidden; }
+.line { display: block; }
+.js .line {
+  transform: translateY(112%);
+  animation: line-in 0.9s var(--ease) forwards;
+  animation-delay: calc(0.15s + var(--i) * 0.11s);
+}
+@keyframes line-in { to { transform: translateY(0); } }
+.sub {
+  color: var(--fg-2); font-size: 1.05rem;
+  max-width: 56ch; margin: 1.6rem 0 0; line-height: 1.5;
+}
+.sub + .sub { margin-top: 0.5rem; }
+.scroll-hint {
+  position: absolute; bottom: 2.2rem; left: 0;
+  display: flex; align-items: center; gap: 0.8rem; color: var(--dim);
+}
+.corner {
+  position: absolute; right: 0; color: var(--dim);
+  font-size: 0.9rem; font-weight: 500;
+}
+.corner-tr { top: 2.2rem; }
+.corner-br { bottom: 2.2rem; }
+.shline { display: block; width: 1px; height: 56px; background: var(--dim); transform-origin: top; }
+.js .shline { animation: sh 2.4s var(--ease) infinite; }
+@keyframes sh { 0% { transform: scaleY(0); } 45% { transform: scaleY(1); transform-origin: top; }
+  55% { transform: scaleY(1); transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+.shlabel { font-size: 0.85rem; }
+
+/* ---------- blocks & rows ---------- */
+.block { margin: clamp(3.5rem, 9vh, 6.5rem) 0 0; }
+.block-head {
+  display: flex; align-items: baseline; gap: 1.1rem; flex-wrap: wrap;
+  font-size: 1rem; font-weight: 500; color: var(--fg-2);
+  margin: 0 0 0.4rem; padding-bottom: 0.9rem;
+}
+.block-key { color: var(--accent); }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { border-top: 1px solid var(--hair); display: flex; align-items: baseline; }
+.rows li > .row { flex: 1 1 auto; min-width: 0; }
+.rows li > .sem {
+  flex: 0 0 auto; margin-left: clamp(0.6rem, 2vw, 1.4rem);
+  font-size: 0.85rem; font-weight: 500;
+  color: var(--dim); text-decoration: none; border-bottom: 1px solid transparent;
+  transition: color 0.35s var(--ease), border-color 0.35s var(--ease);
+}
+.rows li > .sem:hover, .rows li > .sem:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+.rows li:last-child { border-bottom: 1px solid var(--hair); }
+.row {
+  display: grid; grid-template-columns: 3.2ch 1fr auto auto;
+  align-items: baseline; gap: clamp(0.8rem, 2.5vw, 1.6rem);
+  padding: clamp(0.95rem, 2.2vh, 1.35rem) 0.2rem;
+  text-decoration: none; color: inherit;
+}
+.num { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 0.95rem; transition: color 0.35s var(--ease); }
+.rt {
+  font-size: clamp(1.35rem, 2.6vw, 2.15rem); font-weight: 500; line-height: 1.15;
+  color: var(--fg); opacity: 1;
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), color 0.35s var(--ease);
+}
+.arrow {
+  font-size: clamp(1.1rem, 2vw, 1.6rem); color: var(--accent);
+  opacity: 0; transform: translateX(-14px);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+}
+a.row:hover .rt, a.row:focus-visible .rt { opacity: 1; transform: translateX(6px); }
+a.row:hover .num, a.row:focus-visible .num { color: var(--accent); }
+a.row:hover .arrow, a.row:focus-visible .arrow { opacity: 1; transform: translateX(0); }
+a.row.opt .rt { opacity: 0.62; }
+.row.soon { cursor: default; }
+.row.soon .rt, .row.soon .num { opacity: 0.35; }
+.tag {
+  font-size: 0.8rem; font-weight: 500; color: var(--dim);
+  border: 1px solid var(--hair-strong); border-radius: 4px; padding: 0.14rem 0.55rem;
+  align-self: center; white-space: nowrap;
+}
+
+/* ---------- scroll reveal ---------- */
+/* Visible by default (no-JS). JS opts elements into the hidden pre-state. */
+.js .reveal { opacity: 0; transform: translateY(26px); }
+.js .reveal.in {
+  opacity: 1; transform: none;
+  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+  transition-delay: calc(var(--i) * 60ms);
+}
+
+/* ---------- exit transition (row click → fade out → navigate) ---------- */
+.wrap { transition: opacity 0.3s ease; }
+.leaving .wrap { opacity: 0; }
+.leaving #field { opacity: 0; transition: opacity 0.3s ease; } /* after .field-on in cascade, so it wins */
+
+/* ---------- footer ---------- */
+.foot { margin-top: 5rem; border-top: 1px solid var(--hair); padding-top: 1.4rem; }
+.foot p { color: var(--fg-2); font-size: 0.95rem; line-height: 1.5; max-width: 72ch; }
+.foot a, .sub a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--hair-strong); }
+.foot a:hover, .foot a:focus-visible, .sub a:hover, .sub a:focus-visible { border-bottom-color: var(--accent); }
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .line { transform: none; animation: none; }
+  .js .shline { animation: none; }
+  .js .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .row, .rt, .num, .arrow { transition: none !important; }
+}

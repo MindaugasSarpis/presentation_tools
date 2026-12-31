@@ -32,13 +32,13 @@
  * frontmatter; an aim outside the course's four is a warning.
  */
 import { existsSync } from 'node:fs';
-import { readFile, writeFile, readdir, unlink } from 'node:fs/promises';
+import { readFile, writeFile, readdir, unlink, mkdir } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { genGlossary } from './gen-glossary.mjs';
 import { estimateDeck } from './timing-model.mjs';
-import { CONTENT, SEMINARS, THEME, ADDONS, LOOK, TITLE_TEMPLATE, FAVICON } from './root.mjs';
+import { ROOT, CONTENT, WORKBOOK_DOCS, SEMINARS, THEME, ADDONS, LOOK, TITLE_TEMPLATE, FAVICON } from './root.mjs';
 
 
 const manifest = JSON.parse(await readFile(join(CONTENT, 'decks.json'), 'utf8'));
@@ -223,10 +223,11 @@ const lectureIndex = EDITION ? manifest.decks.filter((d) => String(d.edition) ==
   seminar: seminarOf(d, i + 1),
   allOnly: !!d.allOnly,
 })).filter((d) => !d.allOnly).map(({ allOnly, ...d }) => d);  // the ☰ menu lists the course's decks only
+await mkdir(join(CONTENT, 'public'), { recursive: true });
 await writeFile(
   join(CONTENT, 'public', 'lectures.json'),
   JSON.stringify({ blocks: manifest.blocks, decks: lectureIndex }),
   'utf8',
 );
 
-console.log(`Generated ${manifest.decks.length} entry files (lectures/content/deck.*.md) + public/lectures.json, ${glossaries.size} glossary file(s) + the workbook's glossary page`);
+console.log(`Generated ${manifest.decks.length} entry files (${relative(ROOT, CONTENT) || '.'}/deck.*.md) + public/lectures.json, ${glossaries.size} glossary file(s)${existsSync(WORKBOOK_DOCS) ? " + the workbook's glossary page" : ''}`);

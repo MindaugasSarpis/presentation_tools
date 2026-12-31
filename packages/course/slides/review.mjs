@@ -36,7 +36,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir, tmpdir } from 'node:os';
-import { ROOT, CONTENT, script } from './root.mjs';
+import { ROOT, CONTENT, WORKBOOK_DOCS, script } from './root.mjs';
 
 const rel = (p) => { const r = relative(ROOT, p); return r.startsWith('..') ? p : r || '.'; };
 
@@ -229,7 +229,7 @@ process.exit(check.code === 0 ? 0 : 1);
 async function shootRef({ sha, ref, dir }) {
   const tmp = await mkdtemp(join(tmpdir(), `review-${slug}-`));
   try {
-    const paths = ['lectures/content', 'lectures/workbook/docs/seminars', 'scripts', 'package.json']
+    const paths = [relative(ROOT, CONTENT), relative(ROOT, join(WORKBOOK_DOCS, 'seminars')), 'scripts', 'course.yml', 'package.json']
       .filter((p) => spawnSync('git', ['cat-file', '-e', `${sha}:${p}`], { cwd: ROOT }).status === 0);
     const exported = await new Promise((done) => {
       const tar = spawn('tar', ['-x', '-C', tmp], { stdio: ['pipe', 'inherit', 'inherit'] });

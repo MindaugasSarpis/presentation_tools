@@ -38,7 +38,7 @@
   ],
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
-    "smoke": "node scripts/smoke.mjs && node scripts/look-smoke.mjs"
+    "smoke": "node scripts/smoke.mjs && node scripts/look-smoke.mjs && node scripts/slides-smoke.mjs"
   },
   "dependencies": {
     "katex": "0.16.22",

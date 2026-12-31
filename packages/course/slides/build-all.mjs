@@ -29,6 +29,7 @@
  *   Exit non-zero if any deck build fails.
  */
 import { readFile, writeFile, rm, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -117,7 +118,8 @@ for (const { deck, base, outDir } of jobs) {
 
 // Workbook (MkDocs) → <out>/workbook/. Built when `mkdocs` is on PATH (or
 // $MKDOCS points at one); CI installs it. Skipped in flat-base/QA mode.
-if (!FLAT) {
+if (!FLAT && !existsSync(join(WORKBOOK, 'mkdocs.yml'))) console.log('— no workbook (no mkdocs.yml in the workbook folder)');
+else if (!FLAT) {
   prepareWorkbook();
   const mk = process.env.MKDOCS || 'mkdocs';
   const wb = spawnSync(mk, ['build', '--strict', '-q', '-f', join(WORKBOOK, 'mkdocs.yml'), '-d', join(OUT, 'workbook')], { stdio: 'inherit' });
