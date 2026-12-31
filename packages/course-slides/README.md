@@ -12,14 +12,17 @@ its content.
 
 The look (layouts, tokens, the 2027 look, the text fit, the lecture axis, the
 figures' face) is the theme's: `presentation-style` (`packages/style`). The
-addon's parts read its tokens (`--fg`, `--dim`, `--accent`, `--hair`, …) and
-`demo.css` its look class `.course-2027`.
+addon's parts read its tokens (`--fg`, `--dim`, `--accent`, `--hair`, …),
+`demo.css` the look's class on `<html>` (`.course-2027`), and `FormulaSteps`
+and the menu the headmatter's `look`. The theme's own `global-top.vue` sets
+the class and starts the fit and the axis; the addon's draws only the menu.
 
 ```md
 ---
 theme: <presentation-style's slidev theme>
 addons:
   - slidev-addon-course
+look: course-2027             # the theme's look; FormulaSteps' hats and the menu's ink on a section key on it
 courseData: data2027          # optional: the demos' data folder (default "data")
 courseDatasets: datasets.json # optional: DataCard's registry (this is the default)
 ---
