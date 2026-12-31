@@ -4,9 +4,10 @@ colorSchema: dark
 routerMode: hash
 aspectRatio: 16/9
 # The package directory is the addon (Slidev resolves a relative addon against
-# the parent of the deck's directory); it brings slidev-addon-python-runner.
+# the parent of the deck's directory); a deck lists the Python runner beside it.
 addons:
   - ./
+  - slidev-addon-python-runner
 title: slidev-addon-course example
 ---
 

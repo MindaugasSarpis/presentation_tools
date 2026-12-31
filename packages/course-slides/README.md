@@ -22,6 +22,7 @@ the class and starts the fit and the axis; the addon's draws only the menu.
 theme: <presentation-style's slidev theme>
 addons:
   - slidev-addon-course
+  - slidev-addon-python-runner
 look: course-2027             # the theme's look; FormulaSteps' hats and the menu's ink on a section key on it
 courseData: data2027          # optional: the demos' data folder (default "data")
 courseDatasets: datasets.json # optional: DataCard's registry (this is the default)
@@ -32,8 +33,10 @@ courseDatasets: datasets.json # optional: DataCard's registry (this is the defau
 "slidev-addon-course": "github:MindaugasSarpis/slidev-videos#v1.0.0-rc.11&path:/packages/course-slides"
 ```
 
-The addon brings `slidev-addon-python-runner` as an addon of its own
-(`slidev.addons` in its package.json): a deck does not list it. It needs
+A deck lists `slidev-addon-python-runner` beside the addon and has it in its
+own dependencies. The addon does not bring it as an addon of its own: Slidev
+resolves nested addons in a race, and two builds then differ in the order of
+the addons' files. It needs
 `@slidev/cli` 53 (the course runs 53.0.0) and `presentation-style`; the 3D
 demo part (`DemoScene3D`) needs `slidev-addon-explain3d`.
 

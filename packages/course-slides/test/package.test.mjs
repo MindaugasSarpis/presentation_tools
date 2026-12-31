@@ -14,7 +14,8 @@ test('the version is the repository\'s', () => assert.equal(pkg.version, root.ve
 test('a Slidev addon on Slidev 53, with the python runner as its own addon', () => {
   assert.ok(pkg.keywords.includes('slidev-addon'))
   assert.equal(pkg.peerDependencies['@slidev/cli'], '>=53')
-  assert.deepEqual(pkg.slidev.addons, ['slidev-addon-python-runner'])
+  // no nested addons: Slidev resolves them in a race (Promise.all), and the order of the roots changes the build (review S16)
+  assert.equal(pkg.slidev?.addons, undefined)
   assert.ok(pkg.dependencies['slidev-addon-python-runner'])
   for (const f of pkg.files) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f)
 })
