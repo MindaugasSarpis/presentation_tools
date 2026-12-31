@@ -9,8 +9,9 @@ this before `git tag -a vX.Y.Z…` (and CI runs it with --head):
 
 It reads, never imports, the version sites: pyproject.toml, package.json,
 src/slidev_videos/__init__.py, packages/stage/package.json,
-packages/explain3d/package.json and the install lines of README.md,
-packages/stage/README.md and packages/explain3d/README.md. All must name one
+packages/explain3d/package.json, packages/course-slides/package.json and the
+install lines of README.md, packages/stage/README.md,
+packages/explain3d/README.md and packages/course-slides/README.md. All must name one
 version, and with a TAG that version is the tag's (less its "v"), and
 CHANGELOG.md has its dated section (`## 1.0.0-rc.11 — YYYY-MM-DD`, or
 `## v1.2.0 — YYYY-MM-DD` for a release).
@@ -33,8 +34,8 @@ ROOT = Path(__file__).resolve().parent.parent
 VERSION = r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?"
 TAG = re.compile(rf"^v({VERSION})$")
 INSTALL_LINE = re.compile(rf"slidev-videos[@#]v({VERSION})")
-INSTALL_DOCS = ("README.md", "packages/stage/README.md", "packages/explain3d/README.md")
-PACKAGES = ("package.json", "packages/stage/package.json", "packages/explain3d/package.json")
+INSTALL_DOCS = ("README.md", "packages/stage/README.md", "packages/explain3d/README.md", "packages/course-slides/README.md")
+PACKAGES = ("package.json", "packages/stage/package.json", "packages/explain3d/package.json", "packages/course-slides/package.json")
 
 
 def sites(root: Path = ROOT) -> dict[str, list[str]]:

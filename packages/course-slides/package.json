@@ -1,0 +1,72 @@
+{
+  "name": "slidev-addon-course",
+  "version": "1.0.0-rc.11",
+  "type": "module",
+  "description": "Slidev addon for lecture decks: slide forms (FormulaSteps, QuickCheck, MCQ, MachineCheck, DataCard, TracebackSteps, ShellLine), the demo kit, the lecture menu, the Shiki/Mermaid/Monaco/runner setup, the Vite chunk split and figure hashes, and two build-time fixes of Slidev 53.0.0 and slidev-addon-python-runner 0.1.3",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MindaugasSarpis/presentation_tools.git",
+    "directory": "packages/course-slides"
+  },
+  "license": "MIT",
+  "keywords": [
+    "slidev-addon",
+    "lecture",
+    "course",
+    "presentation"
+  ],
+  "slidev": {
+    "addons": [
+      "slidev-addon-python-runner"
+    ]
+  },
+  "exports": {
+    ".": "./index.js",
+    "./components/*": "./components/*",
+    "./demo/*": "./demo/*",
+    "./lib/*": "./lib/*",
+    "./vite": "./lib/vite/index.mjs",
+    "./docs/import-map.json": "./docs/import-map.json",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "course-slides-imports": "bin/apply-import-map.mjs"
+  },
+  "files": [
+    "bin",
+    "components",
+    "demo",
+    "docs",
+    "lib",
+    "setup",
+    "global-top.vue",
+    "index.js",
+    "vite.config.mjs",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "build:example": "slidev build example/slides.md --out dist --base /example/",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "slidev-addon-python-runner": "^0.1.3"
+  },
+  "peerDependencies": {
+    "@slidev/cli": ">=53",
+    "presentation-style": ">=0.1.3",
+    "slidev-addon-explain3d": ">=0.1.1"
+  },
+  "peerDependenciesMeta": {
+    "slidev-addon-explain3d": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@slidev/cli": "53.0.0",
+    "playwright-chromium": "~1.59.1",
+    "presentation-style": "workspace:*",
+    "slidev-addon-explain3d": "workspace:*",
+    "vue": "3.5.42"
+  }
+}
