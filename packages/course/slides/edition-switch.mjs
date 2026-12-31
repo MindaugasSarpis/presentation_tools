@@ -15,6 +15,7 @@
  * 2026 undoes it all at the next deploy (nothing of the archive is moved).
  */
 import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MANIFEST, ROOT_PART, SITE as SITE_CFG } from './root.mjs';
@@ -27,8 +28,12 @@ export const BASE = new URL(SITE + '/').pathname.replace(/\/$/, ''); // /CERN_le
 export const OLD = ROOT_PART?.edition ? String(ROOT_PART.edition) : null;
 export const FRONT = String(manifest.front || OLD || SITE_CFG.edition);
 export const SWITCHED = !!OLD && FRONT !== OLD;
-// course.yml site.switch.linkPrevious: the new edition's list names the old one; off unless the course asks
-export const LINK_PREVIOUS = SITE_CFG.switch.linkPrevious === true;
+// decks.json `showPrevious` (the course, 31 Dec 2026): unset or false, the new edition's pages name no address of the
+// old one (no line on its list, no old places on the workbook's A–Z page), and every old page keeps its address with
+// <meta name="robots" content="noindex"> in its head; the old workbook's sitemap lists no page. `true`: the list links
+// the old edition and the old files stand as they are. Off unless a course asks.
+export const SHOW_OLD = manifest.showPrevious === true;
+const HIDE_OLD = SWITCHED && !SHOW_OLD;
 
 const shown = SITE.replace(/^https?:\/\//, '');
 // the landing pages of 2026 (front page, all lectures): one more line under the hero's first line
@@ -53,11 +58,26 @@ const afterFirstSub = (html, where) => {
   return html.replace(m[0], m[0] + '\n      ' + LANDING_LINE);
 };
 
+// a hidden old page: out of search engines' indexes, its text unchanged; a page that has a robots line already keeps
+// its own
+const NOINDEX = '\n<meta name="robots" content="noindex">';
+const noindex = (s, where) => (!HIDE_OLD || /<meta name="robots"/.test(s) ? s : once(s, '<head>', NOINDEX, where));
+// the hidden old workbook's sitemap: the file stays, it lists no page
+const EMPTY_SITEMAP = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>\n';
+
+/** A page of a frozen folder hidden with the old edition (course.yml site.frozen[].hideWithPrevious): noindex in its
+ *  head (after a <head> with or without attributes), unless it has a robots line or no head. */
+export function hiddenFolderPage(buf) {
+  const html = buf.toString('utf8');
+  if (!HIDE_OLD || /<meta name="robots"/.test(html) || !/<head(\s[^>]*)?>/.test(html)) return buf;
+  return Buffer.from(html.replace(/<head(\s[^>]*)?>/, (h) => `${h}${NOINDEX}`));
+}
+
 /** The 2026 front page as it stands at /2026/. */
 export function page2026(archiveIndex) {
   const s = archiveIndex.toString('utf8')
     .replace('href="./assets/', 'href="../assets/').replace('src="./assets/', 'src="../assets/');
-  return Buffer.from(afterFirstSub(s, `/${OLD}/`));
+  return Buffer.from(noindex(afterFirstSub(s, `/${OLD}/`), `/${OLD}/`));
 }
 
 /** The 2027 list as it stands at /: /2027/index.html with its assets read from /2027/assets/. */
@@ -73,12 +93,14 @@ export function frontPage(list2027) {
 export function expected2026(rel, buf, site) {
   if (!SWITCHED) return buf;
   if (rel === 'index.html') return frontPage(readFileSync(join(site, FRONT, 'index.html')));
-  if (rel === 'all/index.html') return Buffer.from(afterFirstSub(buf.toString('utf8'), '/all/'));
-  if (rel.startsWith('workbook/') && rel.endsWith('.html')) {
-    const s = buf.toString('utf8');
-    if (s.includes(ARTICLE)) return Buffer.from(once(s, ARTICLE, WORKBOOK_LINE, `/${rel}`));
-  }
-  return buf;
+  if (HIDE_OLD && rel === 'workbook/sitemap.xml') return Buffer.from(EMPTY_SITEMAP);
+  if (HIDE_OLD && rel === 'workbook/sitemap.xml.gz') return gzipSync(Buffer.from(EMPTY_SITEMAP), { level: 9 });
+  if (!rel.endsWith('.html')) return buf;
+  let s = buf.toString('utf8');
+  if (rel === 'all/index.html') s = afterFirstSub(s, '/all/');
+  else if (rel.startsWith('workbook/') && s.includes(ARTICLE)) s = once(s, ARTICLE, WORKBOOK_LINE, `/${rel}`);
+  const out = noindex(s, `/${rel}`);
+  return out === buf.toString('utf8') ? buf : Buffer.from(out);
 }
 
 /** Files the switch adds outside the archive: path → bytes. */

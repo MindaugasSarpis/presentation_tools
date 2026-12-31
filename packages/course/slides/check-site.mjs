@@ -28,7 +28,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkAddresses } from './addresses.mjs';
 import { reportSize } from './prune-figures.mjs';
-import { SWITCHED, FRONT, OLD, LANDING_LINE, LINK_PREVIOUS } from './edition-switch.mjs';
+import { SWITCHED, SHOW_OLD, FRONT, OLD, LANDING_LINE } from './edition-switch.mjs';
 import { MANIFEST, ROOT, script, SITE, ROOT_PART, SUB_PARTS } from './root.mjs';
 
 const argv = process.argv.slice(2);
@@ -138,9 +138,7 @@ if (!LIVE) for (const p of SUB_PARTS) {
     if (titleOf(front) !== titleOf(list)) fails.push(`/: title "${titleOf(front)}", not the ${FRONT} list's "${titleOf(list)}"`);
     const decksOf = (h) => [...h.matchAll(/class="row" href="([^"]+)"/g)].map((m) => m[1]).join();
     if (decksOf(front) !== decksOf(list) || !decksOf(front)) fails.push(`/ does not link the decks of /${FRONT}/`);
-    const linksOld = front.includes(`href="${base}/${OLD}/"`);
-    if (LINK_PREVIOUS && !linksOld) fails.push(`/ does not link /${OLD}/`);
-    if (!LINK_PREVIOUS && linksOld) fails.push(`/ links /${OLD}/, and course.yml site.switch.linkPrevious is not on`);
+    if (SHOW_OLD && !front.includes(`href="${base}/${OLD}/"`)) fails.push(`/ does not link /${OLD}/`);
     for (const p of [`/${OLD}/`, '/all/']) if (texts[p] && !texts[p].includes(LANDING_LINE)) fails.push(`${p} lacks the line naming the present course`);
   }
   if (!SWITCHED && OLD && new RegExp(`href="[^"]*/${EDITION}/`).test(texts['/'] || '')) fails.push(`/ links ${EDITION} before the switch`);
@@ -159,7 +157,40 @@ if (!LIVE) for (const p of SUB_PARTS) {
       if (r.status !== 200) fails.push(`${r.status} ${q} (linked from ${p})`);
     }
   }
-  report('front pages', fails, `${Object.keys(texts).join(' ')}: ${links} links and files answer${SWITCHED ? `; / is the ${FRONT} list${LINK_PREVIOUS ? ` and names /${OLD}/` : ''}` : ''}`);
+  report('front pages', fails, `${Object.keys(texts).join(' ')}: ${links} links and files answer${SWITCHED ? `; / is the ${FRONT} list${SHOW_OLD ? ` and names /${OLD}/` : ''}` : ''}`);
+}
+
+// 3c. the old edition hidden (decks.json `showPrevious` off): the pages of the edition link no old address and name no
+//     old edition: /, /<edition>/, each deck of the edition and each page of its workbook's sitemap
+if (SWITCHED && !SHOW_OLD) {
+  const fails = [];
+  const m = JSON.parse(await readFile(MANIFEST, 'utf8'));
+  const site = new URL(m.site.url.replace(/\/$/, '') + '/');
+  const base = site.pathname.replace(/\/$/, '');
+  const pages = ['/', `/${EDITION}/`, ...m.decks.filter((d) => String(d.edition) === EDITION).map((d) => `/${EDITION}/${d.slug}/`)];
+  const sm = await get(`/${EDITION}/workbook/sitemap.xml`);
+  if (sm.status !== 200) fails.push(`${sm.status} /${EDITION}/workbook/sitemap.xml`);
+  else for (const x of sm.text.matchAll(/<loc>([^<]+)<\/loc>/g)) pages.push(decodeURI(new URL(x[1]).pathname.slice(base.length)));
+  // "the 2026 edition", "autumn 2026 edition", the glossary's "Lecture 3 (2026)"
+  const NAMES = new RegExp(`\\b${OLD} edition\\b|Lecture \\d+ \\(${OLD}\\)`, 'i');
+  let n = 0;
+  for (const p of pages) {
+    const r = await get(p);
+    if (r.status !== 200) { fails.push(`${r.status} ${p}`); continue; }
+    n++;
+    for (const x of r.text.matchAll(/\s(?:href|src)="([^"#]+)/g)) {
+      let u;
+      try { u = new URL(x[1].replace(/&amp;/g, '&'), `https://x${base}${p}`); } catch { continue; }
+      if (u.host === site.host) u = new URL(u.pathname, 'https://x'); // a full address of the site itself
+      if (u.host !== 'x' || !u.pathname.startsWith(base + '/')) continue;
+      const q = decodeURI(u.pathname.slice(base.length));
+      if (q === '/' || q === '/index.html' || q.startsWith(`/${EDITION}/`)) continue;
+      fails.push(`${p} links ${q}, outside /${EDITION}/`);
+    }
+    const t = r.text.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').match(NAMES);
+    if (t) fails.push(`${p} names the ${OLD} edition: "${t[0]}"`);
+  }
+  report(`${OLD} hidden`, fails, `${n} pages of ${EDITION} (/, /${EDITION}/, its decks, its workbook) link nothing outside /${EDITION}/ and name no ${OLD} edition`);
 }
 
 // 4. the size

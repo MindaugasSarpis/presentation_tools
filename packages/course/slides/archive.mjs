@@ -1,29 +1,26 @@
 #!/usr/bin/env node
 /**
- * archive-2026.mjs — the 2026 edition of the site as one archive, built once
- * (plan 2026-12-22-course-2027-site-switch-plan.md, section 3).
+ * archive.mjs (`course site archive`): a frozen part of the site (course.yml
+ * site.frozen) as one archive, built once: the part at the root (an old edition)
+ * or one at a folder (`at:`). Each part names its release, its asset and the
+ * file with its SHA-256 (`release`, `asset`, `sha256`). How the course made its
+ * 2026 archive: its docs/site-editions.md.
  *
- * How the archive of 23 December 2026 was made (docs/site-editions.md):
- *   the Pages artifact of the deploy of 81fee1b (tag `edition-2026`; run 51149194348,
- *   the site live until 2027 was added), unpacked; ff2026/ taken out (it is built on
- *   every deploy from its pinned commit); the figures each deck does not name deleted
- *   (prune-figures.mjs); packed by `pack`. Its SHA-256 is scripts/archive-2026.sha256;
- *   the file is the asset edition-2026.tar.gz of the GitHub release `edition-2026`.
- *
- *   node scripts/archive-2026.mjs pack <site-dir> [--out edition-2026.tar.gz] [--video-base <url>]
+ *   course site archive pack <site-dir> [--part <name>] [--out <asset>] [--video-base <url>]
  *       a reproducible tar.gz of <site-dir> (sorted names, time 0, owner 0), its SHA-256
- *       written to scripts/archive-2026.sha256. --video-base <url> first replaces the
- *       address of the videos (the release `videos`) in every file of <site-dir>, for
- *       a move of the videos: a new archive, a new checksum, a new release asset.
- *   node scripts/archive-2026.mjs fetch <dest-dir> [--file <tar.gz>]
- *       download the release asset (gh, or --file a local copy), check its SHA-256
- *       against scripts/archive-2026.sha256, unpack it into <dest-dir>.
- *   node scripts/archive-2026.mjs verify <site-dir> <archive-dir> [--own 2027,ff2026]
+ *       written to the part's sha256 file. --video-base <url> first replaces the
+ *       address of the videos in every file of <site-dir>, for a move of the videos:
+ *       a new archive, a new checksum, a new release asset.
+ *   course site archive fetch <dest-dir> [--part <name>] [--file <tar.gz>]
+ *       download the release asset (gh, or --file a local copy), check its SHA-256,
+ *       unpack it into <dest-dir>.
+ *   course site archive verify <site-dir> <archive-dir> [--part <name>] [--own …]
  *       every file of the archive stands in the built site with the same bytes, and no
- *       file of the site outside the archive lies outside the folders --own names
- *       (default 2027 and ff2026). After the switch of the front page (decks.json `front`,
- *       edition-switch.mjs) the files it changes must have the bytes it gives them.
- *       Exit 1 on the first difference, listing them all.
+ *       file of the site outside the archive lies outside the folders --own names.
+ *       After the switch of the front page (decks.json `front`, edition-switch.mjs) the
+ *       files it changes must have the bytes it gives them, and with the old edition
+ *       hidden (decks.json `showPrevious` not true) a part with `hideWithPrevious`
+ *       has its pages marked noindex. Exit 1 on the first difference, listing them all.
  */
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
 import { existsSync, mkdirSync, createReadStream } from 'node:fs';
@@ -31,7 +28,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expected2026, added2026, SWITCHED, FRONT, OLD } from './edition-switch.mjs';
+import { expected2026, added2026, hiddenFolderPage, SWITCHED, FRONT, OLD } from './edition-switch.mjs';
 import { ROOT, SITE, ROOT_PART } from './root.mjs';
 
 const argv = process.argv.slice(2);
@@ -112,10 +109,12 @@ async function verify(site, archive, own) {
     n++;
     const g = join(site, rel);
     if (!existsSync(g)) { fails.push(`missing  ${P}/${rel}`); continue; }
-    if (sw && rel.endsWith('.html')) {
-      // an HTML page: the bytes of the archive, or what the switch of the front page makes of them
+    const hidden = !sw && PART.hideWithPrevious && rel.endsWith('.html');
+    if ((sw && (rel.endsWith('.html') || /^workbook\/sitemap\.xml(\.gz)?$/.test(rel))) || hidden) {
+      // an HTML page (or the old workbook's sitemap, emptied while the old edition is hidden): the bytes of the
+      // archive, or what the switch of the front page (or the hiding of a frozen folder) makes of them
       const orig = await readFile(f);
-      const want = expected2026(rel, orig, site);
+      const want = sw ? expected2026(rel, orig, site) : hiddenFolderPage(orig);
       if (want !== orig) switched++;
       if (!want.equals(await readFile(g))) fails.push(`changed  ${P}/${rel}${want !== orig ? ' (not as the switch makes it)' : ''}`);
       continue;
@@ -141,7 +140,7 @@ async function verify(site, archive, own) {
     console.error(`✗ ${fails.length} differences from ${LABEL}:\n  ${fails.slice(0, 200).join('\n  ')}${fails.length > 200 ? `\n  … ${fails.length - 200} more` : ''}`);
     process.exit(1);
   }
-  console.log(`✓ all ${n} files of ${LABEL} stand in ${site}: ${n - switched} unchanged${sw && SWITCHED ? `, ${switched} as the switch of the front page to ${FRONT} makes them (/, /all/, the workbook's line), and /${OLD}/ the ${OLD} front page` : ''}; the ${extra} other files are under ${own.map((o) => `/${o}/`).join(', ')}`);
+  console.log(`✓ all ${n} files of ${LABEL} stand in ${site}: ${n - switched} unchanged${!sw && switched ? `, ${switched} pages marked noindex (hidden with ${OLD})` : ''}${sw && SWITCHED ? `, ${switched} as the switch of the front page to ${FRONT} makes them (/, /all/, the workbook's line), and /${OLD}/ the ${OLD} front page` : ''}; the ${extra} other files are under ${own.map((o) => `/${o}/`).join(', ')}`);
 }
 
 const [cmd, a, b] = argv.filter((x, i) => !x.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--')));

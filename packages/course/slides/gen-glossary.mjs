@@ -537,7 +537,9 @@ export async function genGlossary(manifest) {
     if (f.startsWith('glossary.') && f.endsWith('.md') && ![...made.values()].includes(f)) await unlink(join(CONTENT, f));
   }
   if (existsSync(WORKBOOK_DOCS)) {  // a course without a workbook: the deck glossaries only
-    await writeIfChanged(PAGE, workbookPage(entries));
+    // the old edition hidden (decks.json `showPrevious` off): the A–Z page of the new workbook names no old lecture
+    const hideOld = manifest.showPrevious !== true && entries.some((e) => e.edition2027);
+    await writeIfChanged(PAGE, workbookPage(hideOld ? entries.filter((e) => e.edition2027) : entries));
     if (notation.symbols.length) await writeIfChanged(SYMBOLS_PAGE, symbolsPage(notation));  // no notation.json: no symbols page
   }
   return made;
