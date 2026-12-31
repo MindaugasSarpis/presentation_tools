@@ -1,10 +1,13 @@
 // The example course (example-course/: two decks, content only) built by `course slides build`
 // with the style theme and slidev-addon-course, then opened in Chromium: the list of
 // lectures links both decks, each deck shows its cover on the 2027 look and its slides,
-// the addon's components render, and no page throws or asks another host.
+// the addon's components render, the workbook has the step view and the look, and no page throws
+// or asks another host. The commands run from the packed package (pnpm pack, unpacked into
+// example-course/.packed/), so a file the package does not ship fails here and not only in a course.
+// The workbook needs MkDocs with mkdocs-material ($MKDOCS or mkdocs on PATH): required on CI, else left out.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize } from 'node:path'
@@ -13,18 +16,35 @@ import { chromium } from 'playwright-chromium'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..'), course = join(pkg, 'example-course')
 const out = mkdtempSync(join(tmpdir(), 'course-example-')), BASE = '/example-course'
+const packed = join(course, '.packed'), MKDOCS = process.env.MKDOCS || 'mkdocs'
+rmSync(packed, { recursive: true, force: true })
+const tgz = mkdtempSync(join(tmpdir(), 'course-pack-'))
+assert.equal(spawnSync('pnpm', ['pack', '--pack-destination', tgz], { cwd: pkg, stdio: 'ignore' }).status, 0, 'pnpm pack failed')
+mkdirSync(packed)
+assert.equal(spawnSync('sh', ['-c', `tar -xzf "${tgz}"/*.tgz -C "${packed}"`]).status, 0, 'unpacking the package failed')
+const hasMkdocs = !spawnSync(MKDOCS, ['--version'], { stdio: 'ignore' }).error
+if (!hasMkdocs && process.env.CI) throw new Error(`no MkDocs (${MKDOCS}) on CI: the workbook would be left out`)
+if (!hasMkdocs) console.log(`— no MkDocs (${MKDOCS}): the workbook is left out of this run`)
 const cli = (...args) => {
-  const r = spawnSync('node', [join(pkg, 'bin/course.mjs'), ...args], { cwd: course, stdio: 'inherit', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
+  const r = spawnSync('node', [join(packed, 'package', 'bin', 'course.mjs'), ...args], { cwd: course, stdio: 'inherit', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '', CI: process.env.CI ?? '' } })
   assert.equal(r.status, 0, `course ${args.join(' ')} failed`)
 }
 cli('slides', 'entries')
 for (const slug of ['01-numbers', '02-files']) {
   const entry = readFileSync(join(course, 'content', `deck.${slug}.md`), 'utf8')
-  assert.match(entry, /^theme: \.\.\/node_modules\/presentation-style\/slidev$/m)
+  // the theme's real folder, not the node_modules link (a build drops the layouts' scoped CSS through the link)
+  assert.match(entry, /^theme: \.\.\/(\.\.\/)*style\/slidev$/m)
   assert.match(entry, /^look: course-2027$/m)
   assert.match(entry, /^ {2}- slidev-addon-course$/m)
 }
 cli('slides', 'build', '--edition', '2027', '--out', out, '--base', BASE)
+// the package's plain list page (no landing/ app here) passes the landing check: its sound passes are skipped (review S4)
+cli('slides', 'landing', 'build', '--out', join(out, '.landing-check'))
+cli('slides', 'landing', 'check', join(out, '.landing-check'))
+if (hasMkdocs) {
+  for (const f of ['index.html', 'javascripts/steps.js', 'stylesheets/course.css']) assert.ok(existsSync(join(out, 'workbook', f)), `workbook/${f} not built`)
+  cli('slides', 'workbook-check')
+}
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' }
 const server = http.createServer((q, r) => {
@@ -46,11 +66,15 @@ try {
   const rows = await page.locator('a.row').evaluateAll((as) => as.map((a) => new URL(a.href).pathname))
   assert.deepEqual(rows, [`${BASE}/01-numbers/`, `${BASE}/02-files/`])
   assert.match(await page.locator('body').innerText(), /Numbers in a Computer[\s\S]*Files and Folders/)
+  assert.deepEqual(await page.locator('.block-name').allInnerTexts(), ['Basics'], 'the block named from decks.json blocks')
+  assert.doesNotMatch(await page.locator('body').innerText(), /undefined/)
 
   await page.goto(`${at}${BASE}/01-numbers/#/1`)
   await page.locator('.slidev-layout.cover').first().waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('course-2027')), 'the 2027 look is on')
   assert.match(await page.locator('.slidev-layout.cover').first().innerText(), /Numbers in a Computer/)
+  // the cover's scoped CSS made it into the build (`.cover-root { display: flex; padding: 2.4rem 4rem }`)
+  assert.deepEqual(await page.locator('.cover-root').first().evaluate((e) => { const c = getComputedStyle(e), rem = parseFloat(getComputedStyle(document.documentElement).fontSize); return [c.display, parseFloat(c.paddingLeft) / rem] }), ['flex', 4])
   await page.goto(`${at}${BASE}/01-numbers/#/2`)
   await page.locator('.slidev-page-2 .fs-now').first().waitFor({ state: 'attached' })  // FormulaSteps: the first step shown
   assert.match(await page.locator('.slidev-page-2').innerText(), /0\.1\s*\+\s*0\.2/)
@@ -59,7 +83,12 @@ try {
   await page.goto(`${at}${BASE}/02-files/#/2`)
   await page.locator('.slidev-page-2 pre.shiki').first().waitFor()  // the code block, highlighted
   assert.match(await page.locator('.slidev-page-2').innerText(), /ls data\/2027\//)
+  if (hasMkdocs) {
+    await page.goto(`${at}${BASE}/workbook/`)
+    assert.match(await page.locator('article').innerText(), /why 0\.1 \+ 0\.2 is not 0\.3/)
+    assert.ok(await page.evaluate(() => [...document.scripts].some((x) => x.src.endsWith('/javascripts/steps.js'))), 'the step view is on the page')
+  }
   await page.waitForTimeout(500)
   assert.deepEqual(faults, [])
-  console.log('example course: the list of lectures and both decks in order')
-} catch (e) { console.error(faults.join('\n')); throw e } finally { await browser.close(); server.close(); rmSync(out, { recursive: true, force: true }) }
+  console.log(`example course, from the packed package: the list of lectures, both decks${hasMkdocs ? ' and the workbook' : ''} in order`)
+} catch (e) { console.error(faults.join('\n')); throw e } finally { await browser.close(); server.close(); rmSync(out, { recursive: true, force: true }); rmSync(tgz, { recursive: true, force: true }) }

@@ -101,6 +101,7 @@ jobs:
       - run: .github/ci/apt-sources.sh
       - run: pnpm install --frozen-lockfile
       - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
+      - run: pip install --user --break-system-packages 'mkdocs<2' mkdocs-material   # the example course's workbook (the smoke needs it on CI)
       - run: pnpm course:test    # the tools for lecture notes, on a small built site; no network
       - run: pnpm course:smoke   # the self-test in a browser; the example course built and opened (slides verbs, style theme, slidev-addon-course)
   style:

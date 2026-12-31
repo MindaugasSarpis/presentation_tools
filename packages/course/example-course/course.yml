@@ -3,9 +3,10 @@
 # script come from the packages.
 slides:
   content: content
+  workbook: workbook
   theme: ../node_modules/presentation-style/slidev
   look: course-2027
-  addons: [slidev-addon-course]
+  addons: [slidev-addon-course, slidev-addon-python-runner]
   titleTemplate: '%s · An Example Course'
 site:
   repo: example/example-course

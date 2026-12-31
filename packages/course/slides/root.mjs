@@ -54,6 +54,8 @@ export const THEME = S.theme ?? './theme'
 /** `titleTemplate` and `favicon` of every entry (course.yml `slides.titleTemplate`, `slides.favicon`). */
 export const TITLE_TEMPLATE = S.titleTemplate ?? null
 export const FAVICON = S.favicon ?? null
+// slides.headmatter: deck-level keys written into every entry (after the course's own, before a deck's head file)
+export const HEADMATTER = S.headmatter ?? {}
 /** A script of this package, to run with node from the course's root. */
 export const script = (name) => join(PKG, name)
 
@@ -87,10 +89,10 @@ export function builtManifest(text) {
 //         release: ff2026
 //         asset: ff2026.tar.gz
 //         sha256: config/ff2026.sha256
+//         hideWithPrevious: true          # noindex on its pages while decks.json `showPrevious` is off
 //     switch:                             # decks.json `front` names a newer edition than the root part's
 //       landingLine: '<p class="sub">… {base} … {front} …</p>'   # put under the first line of the old front pages
 //       workbookLine: '<div class="admonition info">…</div>'     # put on top of each old workbook page
-//       linkPrevious: true                # the new list names the old edition (default: no link to it)
 const T = data.site ?? {}
 const part = (p) => ({ ...p, name: p.name ?? p.release ?? p.edition, at: p.at ?? '', sha256: at(p.sha256), addresses: p.addresses ? at(p.addresses) : null })
 export const SITE = {

@@ -26,8 +26,25 @@ This package has its own version and tag (`course-vX.Y.Z`).
   two decks, the style theme, `slidev-addon-course`, the `course-2027` look) is built with `course slides build` and
   opened in Chromium in `course:smoke` (`scripts/slides-smoke.mjs`).
 - `slide-words` has the course's later count (77a0bc77): table cells, components' visible props, DataCard fields.
-- `site.switch.linkPrevious`: after the front-page switch, the new edition's list links the old edition only when this is
-  on (the course's scripts always linked it). Off, `course site check` fails if `/` links the old edition.
+- The old edition hidden (the course's e021cc58, 31 Dec 2026): `decks.json` `showPrevious`, off unless set. Off, after
+  the front-page switch: the new list names no old address, every old page gets `<meta name="robots" content="noindex">`,
+  the old workbook's sitemap lists no page, a frozen folder with `hideWithPrevious` gets the noindex line (the archive
+  check expects it), the workbook's A–Z page lists the new terms only, and `course site check` (3c) fails if a page of
+  the new edition links an address outside it or names the old edition. On: as before.
+- A deck's head `addons:` adds to the course's addons instead of replacing them, so `slides.addons` (the course's own
+  addon) always load.
+- `presentation-course` ships `mkdocs/` (`steps.js`, which the workbook build copies in): the packed package lacked it.
+- `course slides fonts` reads the faces of the look `course-2027` from presentation-style when the course has no
+  theme folder of its own.
+- `course slides entries` writes a path theme as its real folder (a theme named through a `node_modules` link lost the
+  scoped CSS of its cover, quote and section in a build), and course.yml `slides.headmatter` adds deck-level keys to
+  every entry.
+- `course slides qa`: a fresh page waits up to 30 s for its fonts (4 s after the first slide), and says so when they
+  are still loading; the landing check skips its sound passes when the course has no landing app.
+- `serve-local` serves byte ranges (the videos seek); `changed-decks` and `review --since` follow course.yml's folders;
+  `contact-sheets` runs from the course's root; the 404 page has no report-folder line without `reportDir`.
+- The smoke builds the example course from the packed package (`pnpm pack`), with its workbook (MkDocs; required on CI),
+  and checks the cover's scoped CSS, the block names and the plain landing.
 - The slide gate (`course slides overflow`, check-slides) waits up to 30 s for the fonts on the first slide of a page, 4 s
   on the later ones (`slides/fonts-wait.mjs`, with a test): a fresh page of a stage deck keeps its fonts loading for
   13–18 s, so with 4 s the first slide of each shard (23, 45, 67, 89, 111 of deck 01) was measured in one face and

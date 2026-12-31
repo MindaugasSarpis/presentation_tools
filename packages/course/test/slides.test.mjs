@@ -1,7 +1,7 @@
 // `course slides …` on a small course (test/fixtures/slides-course): the paths and settings of course.yml reach the
 // generated entries, and the edition filter keeps an old deck out of the gates.
 import test from 'node:test'; import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, existsSync, symlinkSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'; import { fix } from './util.mjs'
 
 const BIN = join(import.meta.dirname, '..', 'bin', 'course.mjs')
@@ -20,11 +20,16 @@ test('slides entries: theme, addons, look, title template, a deck\'s head and ad
   assert.deepEqual(menu.decks.map((x) => [x.slug, x.seminar]), [['01-first', 1], ['02-second', null], ['old-one', null]])
 })
 
-test('slides entries: an addons block in a head file replaces the addons', () => {
-  const d = copy(); writeFileSync(join(d, 'content', 'slides', '01_First.head.yaml'), '# own addons\naddons:\n  - slidev-addon-seminar01\nstage: x\n')
+test('slides entries: an addons block in a head file adds to the course\'s addons, each once', () => {
+  const d = copy(); writeFileSync(join(d, 'content', 'slides', '01_First.head.yaml'), '# own addons\naddons:\n  - slidev-addon-python-runner\n  - slidev-addon-seminar01\nstage: x\n')
   assert.equal(course(d, 'slides', 'entries').status, 0)
   const e1 = readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
-  assert.equal(e1.match(/^addons:/gm).length, 1); assert.match(e1, /addons:\n  - slidev-addon-seminar01\nstage: x\nsrc:/)
+  assert.equal(e1.match(/^addons:/gm).length, 1)
+  assert.match(e1, /addons:\n  - slidev-addon-course\n  - slidev-addon-python-runner\n  - slidev-addon-stage\n  - slidev-addon-seminar01\n/)
+  assert.match(e1, /\nstage: x\nsrc:/)
+  writeFileSync(join(d, 'content', 'slides', '01_First.head.yaml'), 'addons: [slidev-addon-seminar01, "slidev-addon-course"]\n')
+  assert.equal(course(d, 'slides', 'entries').status, 0)
+  assert.match(readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8'), /addons:\n  - slidev-addon-course\n  - slidev-addon-python-runner\n  - slidev-addon-stage\n  - slidev-addon-seminar01\ntitleTemplate/)
 })
 
 test('slides entries: aims as a map give the cover their words', () => {
@@ -77,4 +82,19 @@ test('decks.json redirects: old addresses in the 404 page, a target that is not 
   assert.match(page, /"01-old":\["01-first",false\]/); assert.match(page, /"02-renamed":\["02-second",true\]/)
   r = gen({ ...m, redirects: { '01-old': '99-gone' } })
   assert.notEqual(r.status, 0); assert.match(r.stderr, /redirect 01-old → 99-gone, but 99-gone is not in decks\.json/)
+})
+
+test('slides entries: slides.headmatter in every entry; a theme named through a symlink is written as its real folder', () => {
+  const d = copy(), yml = join(d, 'course.yml')
+  mkdirSync(join(d, 'style-real', 'slidev'), { recursive: true }); mkdirSync(join(d, 'content', 'node_modules'))
+  symlinkSync(join(d, 'style-real'), join(d, 'content', 'node_modules', 'presentation-style'), 'dir')
+  writeFileSync(yml, readFileSync(yml, 'utf8').replace('slides:\n', 'slides:\n  headmatter: { courseData: data2027, superscripts: true }\n'))
+  assert.equal(course(d, 'slides', 'entries').status, 0)
+  for (const slug of ['01-first', '02-second']) {
+    const e = readFileSync(join(d, 'content', `deck.${slug}.md`), 'utf8')
+    assert.match(e, /\ncourseData: "data2027"\nsuperscripts: true\n/)
+    assert.match(e, /^theme: \.\.\/style-real\/slidev$/m, 'the real folder, not node_modules/presentation-style')
+  }
+  // the head file's lines come after the course's
+  assert.match(readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8'), /superscripts: true\nstage: seminar01\nsrc:/)
 })

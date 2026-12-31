@@ -28,20 +28,26 @@
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { join, dirname, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { builtManifest, MANIFEST } from './root.mjs';
+import { builtManifest, MANIFEST, ROOT, CONTENT, WORKBOOK } from './root.mjs';
 
+// The course's folders from course.yml (slides.content, slides.workbook), relative to its root.
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const C = esc(relative(ROOT, CONTENT).split(sep).join('/')), WB = esc(relative(ROOT, WORKBOOK).split(sep).join('/'));
+const under = (dir) => (p) => p === dir || p.startsWith(`${dir}/`);
 const IGNORE = [
-  /^docs\//, /^lectures\/workbook\//, /^videos\//, /^misc\//, /^figures\/src\//,
+  new RegExp(`^${WB}/`), /^videos\//, /^misc\//, /^figures\/src\//,
   /^scripts\/(videos\.py|timing-report\.mjs|release\.mjs|check-runners\.mjs)$/,
   /^\.agents\//, /^\.claude\//, /^\.vscode\//, /^\.gitignore$/, /^LICENSE/,
   /^[^/]+\.md$/,
+  // the course's docs/, unless the slides live under it
+  ...(under('docs')(relative(ROOT, CONTENT).split(sep).join('/')) ? [] : [/^docs\//]),
 ];
-const SLIDE = /^lectures\/content\/slides\/([^/]+)$/;
-const GLOSSARY = /^lectures\/content\/glossary\/(\d\d)\.md$/;
-const GLOSSARY_2027 = /^lectures\/content\/glossary\/2027\/(\d\d)\.md$/;
-const REGISTRY_2027 = /^lectures\/content\/(datasets|notation|terms)\.json$/;
+const SLIDE = new RegExp(`^${C}/slides/([^/]+)$`);
+const GLOSSARY = new RegExp(`^${C}/glossary/(\\d\\d)\\.md$`);
+const GLOSSARY_2027 = new RegExp(`^${C}/glossary/2027/(\\d\\d)\\.md$`);
+const REGISTRY_2027 = new RegExp(`^${C}/(datasets|notation|terms)\\.json$`);
 
 /** @returns {{ all: boolean, slugs: string[], reason: string }} */
 export function selectDecks(changed, decks) {

@@ -19,7 +19,11 @@ import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-chromium';
-import { MANIFEST } from './root.mjs';
+import { existsSync } from 'node:fs';
+import { MANIFEST, LANDING } from './root.mjs';
+
+// The sound passes (5–7) test the course's own landing app; the package's plain list (no landing/vite.config.mjs) has no sound.
+const SOUND = existsSync(join(LANDING, 'vite.config.mjs'));
 
 const argv = process.argv.slice(2);
 const distDir = argv[0];
@@ -272,6 +276,8 @@ try {
       if (ctx) await ctx.close().catch(() => {});
     }
   }
+  if (!SOUND) console.log('— passes 5–7 skipped: no landing app (landing/vite.config.mjs), so no sound —');
+  else {
   console.log('— pass 5: row click → swoosh + fade-out + navigation (?qa) —');
   {
     let ctx;
@@ -362,6 +368,7 @@ try {
     } finally {
       if (ctx) await ctx.close().catch(() => {});
     }
+  }
   }
 } finally {
   await browser.close().catch(() => {});

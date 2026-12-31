@@ -31,14 +31,14 @@
  * slide of the first src). The cover's `aims:` stay in the cover's own
  * frontmatter; an aim outside the course's four is a warning.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { readFile, writeFile, readdir, unlink, mkdir } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
-import { join, dirname, relative } from 'node:path';
+import { join, dirname, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { genGlossary } from './gen-glossary.mjs';
 import { estimateDeck } from './timing-model.mjs';
-import { ROOT, CONTENT, WORKBOOK_DOCS, SEMINARS, THEME, ADDONS, LOOK, TITLE_TEMPLATE, FAVICON } from './root.mjs';
+import { ROOT, CONTENT, WORKBOOK_DOCS, SEMINARS, THEME, ADDONS, LOOK, TITLE_TEMPLATE, FAVICON, HEADMATTER } from './root.mjs';
 
 
 const manifest = JSON.parse(await readFile(join(CONTENT, 'decks.json'), 'utf8'));
@@ -46,15 +46,28 @@ const manifest = JSON.parse(await readFile(join(CONTENT, 'decks.json'), 'utf8'))
 // slug → generated glossary slides file, for the decks that have a glossary
 const glossaries = await genGlossary(manifest);
 
+// The theme as the entry names it. A path (./…, ../…, /…) is written as the real folder, relative to the entries: named
+// through a node_modules symlink, `slidev build` (Vite 8, @vitejs/plugin-vue) drops the scoped CSS of the theme's layouts
+// (cover, quote, section) while `slidev dev` keeps it (review of 31 Dec 2026, M1). The entries are generated and not
+// committed, so a path of this machine is fine. A package name is written as it is.
+const THEME_PATH = (() => {
+  if (!/^(\.{1,2}\/|\/)/.test(THEME)) return THEME;
+  const at = resolve(CONTENT, THEME);
+  if (!existsSync(at)) return THEME;  // Slidev says what is missing
+  const rel = relative(CONTENT, realpathSync(at));
+  return rel.startsWith('..') || isAbsolute(rel) ? rel : `./${rel}`;
+})();
+
 // Deck-level headmatter. The FIRST lecture is imported via `src:` inside the
 // headmatter block itself, so the lecture's own cover becomes slide 1 —
 // otherwise the headmatter block renders as an empty slide 1 and the cover
 // slips to slide 2.
-function headmatter(title, firstSrc, minutes, extra = [], deckAddons = [], head = []) {
-  const ownAddons = head.some((l) => /^addons:/.test(l));
+function headmatter(title, firstSrc, minutes, extra = [], deckAddons = [], headAll = []) {
+  const { head, addons: headAddons } = splitAddons(headAll);
+  const addons = [...new Set([...ADDONS, ...(deckAddons ?? []), ...headAddons])];
   return [
     '---',
-    `theme: ${THEME}`,
+    `theme: ${THEME_PATH}`,
     // Hash router: GitHub Pages has no SPA rewrites, so history-mode slide
     // URLs (/<slug>/5) 404 on reload. Hash routes (/<slug>/#/5) always hit
     // the deck's real index.html.
@@ -69,9 +82,9 @@ function headmatter(title, firstSrc, minutes, extra = [], deckAddons = [], head 
     // No `mermaid:` key either — it is not a Slidev config option; mermaid
     // fences render natively.
     'colorSchema: dark',
-    // the deck's addons: course.yml `slides.addons` (default: the Python runner and the 3D explainers), then the
-    // deck's own (`addons` in decks.json); an `addons:` block in its head file replaces them
-    ...(ownAddons ? [] : ['addons:', ...[...ADDONS, ...(deckAddons ?? [])].map((a) => `  - ${a}`)]),
+    // the deck's addons: course.yml `slides.addons` (default: the Python runner and the 3D explainers), always, then
+    // the deck's own (`addons` in decks.json) and those of an `addons:` block in its head file, each once
+    'addons:', ...addons.map((a) => `  - ${a}`),
     // No `defaults: preload: false` here (the combined 500-slide authoring
     // deck needs it; these per-deck builds don't): it stops Slidev from
     // pre-rendering prev/next (and, after 3s, all) slides, so every FIRST
@@ -87,6 +100,8 @@ function headmatter(title, firstSrc, minutes, extra = [], deckAddons = [], head 
     // nothing reads it (Slidev 53; no slide, layout or component uses it).
     `duration: ${minutes}min`,
     ...extra,
+    // course.yml slides.headmatter: the same keys in every deck (JSON is YAML)
+    ...Object.entries(HEADMATTER).map(([k, v]) => `${k}: ${JSON.stringify(v)}`),
     ...head,
     `src: ./slides/${firstSrc}`,
     '---',
@@ -106,14 +121,27 @@ async function plannedMinutes(deck) {
 
 // A deck's head file (`"head": "NN_Title.head.yaml"` in decks.json, a file beside its slides): YAML lines of
 // deck-level config for that deck alone (Lecture 1 of 2027: the stage engine's `stage:` block and the clips' `videos:`
-// block), written into the entry's headmatter after the keys every deck gets. An `addons:` block in it replaces the
-// default addons. Comment lines and blank lines are left out. Deck-level keys only: they also land on every slide of
+// block), written into the entry's headmatter after the keys every deck gets. An `addons:` block in it adds to the
+// course's addons (it does not replace them: the course's own addon always loads). Comment lines and blank lines are
+// left out. Deck-level keys only: they also land on every slide of
 // the first src (see headmatter()).
 function headLines(deck) {
   if (!deck.head) return [];
   const file = join(CONTENT, 'slides', deck.head);
   if (!existsSync(file)) throw new Error(`decks.json: ${deck.slug} names head ${deck.head}, which does not exist`);
   return readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => l.trim() && !/^\s*#/.test(l));
+}
+
+// A head's `addons:` block (`addons: [a, b]` or a list of `  - a` lines): its names, and the other lines.
+function splitAddons(lines) {
+  const head = [], addons = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^addons:\s*(.*)$/);
+    if (!m) { head.push(lines[i]); continue; }
+    if (m[1].trim()) addons.push(...m[1].replace(/^\[|\]\s*$/g, '').split(',').map((a) => a.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
+    while (i + 1 < lines.length && /^\s+-\s/.test(lines[i + 1])) addons.push(lines[++i].replace(/^\s+-\s+/, '').trim().replace(/^['"]|['"]$/g, ''));
+  }
+  return { head, addons };
 }
 
 // The 2027 cover's term and week (see the header).

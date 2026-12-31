@@ -1,0 +1,16 @@
+# The example course's workbook: the step view and the look are copied in by `course slides build` /
+# `course slides workbook-check` (presentation-course mkdocs/steps.js, presentation-style mkdocs/course.css).
+site_name: An Example Course
+theme:
+  name: material
+  palette:
+    scheme: slate
+  font: false   # no request to Google Fonts
+extra_css:
+  - stylesheets/course.css
+extra_javascript:
+  - javascripts/steps.js
+markdown_extensions:
+  - admonition
+nav:
+  - Start: index.md

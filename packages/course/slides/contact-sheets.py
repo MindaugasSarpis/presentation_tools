@@ -18,7 +18,10 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-ROOT = Path(__file__).resolve().parent.parent
+import os
+
+# the course's root (course.yml): COURSE_ROOT from `course slides review`, else the working folder
+ROOT = Path(os.environ.get("COURSE_ROOT") or os.getcwd()).resolve()
 TILE = (640, 360)          # half of the 1280x720 screenshots
 PER_SHEET = 4              # a 2 x 2 grid
 

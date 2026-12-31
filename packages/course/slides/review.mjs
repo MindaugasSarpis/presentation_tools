@@ -240,17 +240,22 @@ async function shootRef({ sha, ref, dir }) {
       Promise.all([exit(ga), exit(tar)]).then(([g, t]) => done(g === 0 && t === 0));
     });
     if (!exported) return `git archive of ${ref} failed`;
-    const old = JSON.parse(await readFile(join(tmp, 'lectures', 'content', 'decks.json'), 'utf8'));
+    const tc = join(tmp, relative(ROOT, CONTENT));  // the content folder in the export
+    const old = JSON.parse(await readFile(join(tc, 'decks.json'), 'utf8'));
     if (!old.decks.some((d) => d.slug === slug)) return `${ref} has no deck ${slug} in decks.json (compare with a folder instead: --since <dir>)`;
     // The checkout's node_modules, linked read-only. Never run pnpm in the
     // export (its build-all.mjs calls `pnpm exec`): pnpm would find a project
     // without its lockfile and "install" through the link into the checkout's
     // own node_modules. So: the export's gen-entries.mjs, then Slidev's binary.
     await symlink(join(ROOT, 'node_modules'), join(tmp, 'node_modules'), 'dir');
-    const gen = await run('node', [join(tmp, 'scripts', 'gen-entries.mjs')], { cwd: tmp, capture: true, quiet: true });
+    // the ref's own gen-entries.mjs while the course had its scripts/, else this package's, on the export
+    const own = join(tmp, 'scripts', 'gen-entries.mjs');
+    const gen = existsSync(own)
+      ? await run('node', [own], { cwd: tmp, capture: true, quiet: true })
+      : await run('node', [script('gen-entries.mjs')], { cwd: tmp, capture: true, quiet: true, env: { ...process.env, COURSE_ROOT: tmp, COURSE_CONFIG: '' } });
     if (gen.code !== 0) return `gen-entries.mjs fails at ${ref}`;
     const b = await run(join(ROOT, 'node_modules', '.bin', 'slidev'),
-      ['build', join(tmp, 'lectures', 'content', `deck.${slug}.md`), '--out', join(tmp, '.qa-dist', slug), '--base', '/'],
+      ['build', join(tc, `deck.${slug}.md`), '--out', join(tmp, '.qa-dist', slug), '--base', '/'],
       { cwd: tmp, capture: true, quiet: true, env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=4096' } });
     if (b.code !== 0) return `the deck at ${ref} does not build`;
     await rm(dir, { recursive: true, force: true });

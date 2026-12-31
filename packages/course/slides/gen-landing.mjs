@@ -194,9 +194,9 @@ function gen404(manifest, base, allDir) {
   var path = location.pathname;
   if (base && path.indexOf(base) === 0) path = path.slice(base.length);
   var m = path.match(/^\\/([^/]+)\\/?(.*)$/);
-  // the report page once kept its own copies of the drafts: ataskaita/<slug>/
+${REVIEW_DIR ? `  // the report page once kept its own copies of the drafts: ${REVIEW_DIR}/<slug>/
   if (m && m[1] === ${JSON.stringify(REVIEW_DIR)} && m[2]) m = ('/' + m[2]).match(/^\\/([^/]+)\\/?(.*)$/);
-  if (m && slugs.indexOf(m[1]) !== -1) {
+` : ''}  if (m && slugs.indexOf(m[1]) !== -1) {
     if (!m[2]) return;                 // the deck itself is missing: no loop, show the link home
     var rest = '#/' + m[2];
     location.replace(base + '/' + m[1] + '/' + location.search + rest);

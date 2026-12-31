@@ -238,22 +238,32 @@ site:
   maxGB: 0.9
   frozen:                          # copied in as they are, each checked by its SHA-256
     - { edition: '2026', release: edition-2026, asset: edition-2026.tar.gz, sha256: config/archive-2026.sha256, addresses: config/addresses-2026.json }
-    - { name: ff2026, at: ff2026, release: ff2026, asset: ff2026.tar.gz, sha256: config/ff2026.sha256 }
+    - { name: ff2026, at: ff2026, release: ff2026, asset: ff2026.tar.gz, sha256: config/ff2026.sha256, hideWithPrevious: true }
   switch:                          # decks.json `front` newer than the frozen edition: lines put on its pages
     landingLine: '<p class="sub">… <a href="{base}/">autumn {front}</a></p>'
     workbookLine: '<div class="admonition info">…</div>'
-    linkPrevious: true             # the new list links the old edition (default: it does not)
 ```
 
 `decks.json` (in `content`) is the manifest: `decks[]` of `{ slug, title, block, srcs[], edition, draft, allOnly, seminar,
-split, timing, style, week, term, head, addons }` in delivery order, and `blocks`, `term`, `aims`, `front`, `site`. A deck's
-`head` names a file beside `decks.json` with headmatter lines of its own (a stage scene's settings); `addons` adds Slidev
-addons to that deck. `aims` lists the course's aims: an aim on a cover outside them is a warning. `redirects` sends old
+split, timing, style, week, term, head, addons }` in delivery order, and `blocks`, `term`, `aims`, `front`, `showPrevious`,
+`site`. `blocks` maps a block's key to its name (`{ "A": "Basics" }`); a deck's `block` is a key. A deck's `head` names a file
+in `slides/` (beside the decks' sources) with headmatter lines of its own (a stage scene's settings); its
+`addons:` block and the deck's `addons` add Slidev addons to the course's (`slides.addons` always load). `aims` lists the course's aims: an aim on a cover outside them is a warning. `redirects` sends old
 deck addresses on from the 404 page: `{ "<old slug>": "<slug>" }`, or `["<slug>", true]` to keep the slide number.
+
+After the front-page switch (`front` newer than the frozen edition at the root), `showPrevious` says whether the old
+edition is shown. Unset or false: the new pages name no old address (no line on the list, the workbook's A–Z page
+lists the new terms only), every old page keeps its address with `<meta name="robots" content="noindex">`, the old
+workbook's sitemap lists no page, and a frozen folder with `hideWithPrevious` gets the noindex line too; `course site
+check` then fails if a page of the new edition links an old address or names the old edition. `true`: the list links
+the old edition, and the old files stand as they are.
 
 A course needs no `landing/` and no workbook: without `landing/vite.config.mjs` the list page uses the package's plain
 one (`slides/landing-default/`, no scene, no web fonts), and without `mkdocs.yml` in the workbook folder the build and the
-glossary leave the workbook out. `example-course/` is the smallest course: two decks on the `course-2027` look, built and
+glossary leave the workbook out (`course slides build`; the landing check skips its sound passes). The site verbs
+(`course site build`, `check`, `preview`, `course timing --check`) still expect a course of two editions with a
+workbook and decks.json `site.url`; a one-edition course without a workbook builds its decks with `course slides build`
+(open after the tag: `site.at`, an optional workbook in the site verbs). `example-course/` is the smallest course: two decks on the `course-2027` look, built and
 opened in Chromium by `pnpm course:smoke`.
 
 | Command | What it does |

@@ -31,10 +31,15 @@ import { readFile, stat } from 'node:fs/promises';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { chromium } from 'playwright-chromium';
 import { ROOT, CONTENT, builtManifest } from './root.mjs';
 
-const STYLES = join(CONTENT, 'theme', 'styles');
+// The faces of the look course-2027: presentation-style's (slidev/looks/course-2027/), resolved from the course;
+// a course that still has its own theme folder (before the move to the package) is read there.
+const OWN = join(CONTENT, 'theme', 'styles');
+const STYLES = existsSync(join(OWN, 'fonts-2027-faces.css')) ? OWN
+  : dirname(createRequire(join(ROOT, 'package.json')).resolve('presentation-style/slidev/looks/course-2027/fonts-2027-faces.css'));
 const argv = process.argv.slice(2);
 const opt = (name, def) => { const i = argv.indexOf(name); return i > -1 ? argv[i + 1] : def; };
 const only = argv.includes('--only') ? opt('--only').split(',') : null;
