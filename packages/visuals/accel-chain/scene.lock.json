@@ -1,0 +1,81 @@
+{
+  "source": "604fe191f9e135a96a52f72d0eb3a1b6f544762548c6cda42838eb824e6cf6f2",
+  "tiers": {
+    "0": {
+      "total": 58950,
+      "parts": {
+        "source": { "grains": 650, "sha256": "0247769aa72529c2757694f5936d0e9dd02ba5d214375f3861a6da9bf369db93" },
+        "linac": { "grains": 2400, "sha256": "12516bbf2628dc7351279442f6753899a1a4065aeaa1e670836775a367b06436" },
+        "linac_beam": { "grains": 1900, "sha256": "abe1789ddba83dcc28410e8c049f3f6f8a44622b2b08f3e93611495bd2b23e93" },
+        "psb": { "grains": 4200, "sha256": "8c2e59616e4057e29bffeecc8856146bbb4a5535cf9e4f318af7f40097c00fc6" },
+        "psb_beam": { "grains": 1300, "sha256": "d0d7f5717093046017de513730cdf48b158b533009e52ddbde6fbf0239381dab" },
+        "ps_in": { "grains": 1100, "sha256": "4d8f7ef8b65818b4af227d0f86763753829b7c41d6bfbfa92f545cd287e0e44c" },
+        "ps": { "grains": 4200, "sha256": "65dae0583d56684b0fb8988008494c247b0a09919f1e63284025e23bf50473ae" },
+        "ps_beam": { "grains": 2100, "sha256": "a49acefe768ef194440be1042321d7b066af3fa4945d456194b2b4b619db3d8b" },
+        "sps_in": { "grains": 1900, "sha256": "b1cdcc61d1b2961c8a3120ddf662a311a454742f7f59e56687a800654f587176" },
+        "sps": { "grains": 7000, "sha256": "ac06d2ed7f92a2f5fce60a256d6f80082e533dd35322b3082965aa8835e6e9ad" },
+        "sps_beam": { "grains": 3600, "sha256": "88f04fb80d3f2a36b9083dfa7297ef7e87675d9d5b94bcbc0812121ff1b81438" },
+        "lhc_in": { "grains": 4600, "sha256": "ea68fcf303e32bf1be57598a754c38951a163270807b29400c0b6ce234cbf50b" },
+        "lhc": { "grains": 13000, "sha256": "7f2cc0d2267a67f683e4f0210db0685e0de83406a4fb712001385ae3d27014bc" },
+        "lhc_beam": { "grains": 11000, "sha256": "6fa09d1bdf5b09000e520af225689d4c5198a2282116eb5857fc9f88fb96d52f" }
+      }
+    },
+    "1": {
+      "total": 58950,
+      "parts": {
+        "source": { "grains": 650, "sha256": "0247769aa72529c2757694f5936d0e9dd02ba5d214375f3861a6da9bf369db93" },
+        "linac": { "grains": 2400, "sha256": "12516bbf2628dc7351279442f6753899a1a4065aeaa1e670836775a367b06436" },
+        "linac_beam": { "grains": 1900, "sha256": "abe1789ddba83dcc28410e8c049f3f6f8a44622b2b08f3e93611495bd2b23e93" },
+        "psb": { "grains": 4200, "sha256": "8c2e59616e4057e29bffeecc8856146bbb4a5535cf9e4f318af7f40097c00fc6" },
+        "psb_beam": { "grains": 1300, "sha256": "d0d7f5717093046017de513730cdf48b158b533009e52ddbde6fbf0239381dab" },
+        "ps_in": { "grains": 1100, "sha256": "4d8f7ef8b65818b4af227d0f86763753829b7c41d6bfbfa92f545cd287e0e44c" },
+        "ps": { "grains": 4200, "sha256": "65dae0583d56684b0fb8988008494c247b0a09919f1e63284025e23bf50473ae" },
+        "ps_beam": { "grains": 2100, "sha256": "a49acefe768ef194440be1042321d7b066af3fa4945d456194b2b4b619db3d8b" },
+        "sps_in": { "grains": 1900, "sha256": "b1cdcc61d1b2961c8a3120ddf662a311a454742f7f59e56687a800654f587176" },
+        "sps": { "grains": 7000, "sha256": "ac06d2ed7f92a2f5fce60a256d6f80082e533dd35322b3082965aa8835e6e9ad" },
+        "sps_beam": { "grains": 3600, "sha256": "88f04fb80d3f2a36b9083dfa7297ef7e87675d9d5b94bcbc0812121ff1b81438" },
+        "lhc_in": { "grains": 4600, "sha256": "ea68fcf303e32bf1be57598a754c38951a163270807b29400c0b6ce234cbf50b" },
+        "lhc": { "grains": 13000, "sha256": "7f2cc0d2267a67f683e4f0210db0685e0de83406a4fb712001385ae3d27014bc" },
+        "lhc_beam": { "grains": 11000, "sha256": "6fa09d1bdf5b09000e520af225689d4c5198a2282116eb5857fc9f88fb96d52f" }
+      }
+    },
+    "2": {
+      "total": 58950,
+      "parts": {
+        "source": { "grains": 650, "sha256": "0247769aa72529c2757694f5936d0e9dd02ba5d214375f3861a6da9bf369db93" },
+        "linac": { "grains": 2400, "sha256": "12516bbf2628dc7351279442f6753899a1a4065aeaa1e670836775a367b06436" },
+        "linac_beam": { "grains": 1900, "sha256": "abe1789ddba83dcc28410e8c049f3f6f8a44622b2b08f3e93611495bd2b23e93" },
+        "psb": { "grains": 4200, "sha256": "8c2e59616e4057e29bffeecc8856146bbb4a5535cf9e4f318af7f40097c00fc6" },
+        "psb_beam": { "grains": 1300, "sha256": "d0d7f5717093046017de513730cdf48b158b533009e52ddbde6fbf0239381dab" },
+        "ps_in": { "grains": 1100, "sha256": "4d8f7ef8b65818b4af227d0f86763753829b7c41d6bfbfa92f545cd287e0e44c" },
+        "ps": { "grains": 4200, "sha256": "65dae0583d56684b0fb8988008494c247b0a09919f1e63284025e23bf50473ae" },
+        "ps_beam": { "grains": 2100, "sha256": "a49acefe768ef194440be1042321d7b066af3fa4945d456194b2b4b619db3d8b" },
+        "sps_in": { "grains": 1900, "sha256": "b1cdcc61d1b2961c8a3120ddf662a311a454742f7f59e56687a800654f587176" },
+        "sps": { "grains": 7000, "sha256": "ac06d2ed7f92a2f5fce60a256d6f80082e533dd35322b3082965aa8835e6e9ad" },
+        "sps_beam": { "grains": 3600, "sha256": "88f04fb80d3f2a36b9083dfa7297ef7e87675d9d5b94bcbc0812121ff1b81438" },
+        "lhc_in": { "grains": 4600, "sha256": "ea68fcf303e32bf1be57598a754c38951a163270807b29400c0b6ce234cbf50b" },
+        "lhc": { "grains": 13000, "sha256": "7f2cc0d2267a67f683e4f0210db0685e0de83406a4fb712001385ae3d27014bc" },
+        "lhc_beam": { "grains": 11000, "sha256": "6fa09d1bdf5b09000e520af225689d4c5198a2282116eb5857fc9f88fb96d52f" }
+      }
+    },
+    "3": {
+      "total": 29800,
+      "parts": {
+        "source": { "grains": 650, "sha256": "0247769aa72529c2757694f5936d0e9dd02ba5d214375f3861a6da9bf369db93" },
+        "linac": { "grains": 1200, "sha256": "0b1e1ed21dcd6793e0bacfd636c93e9bfa4eddde2468e9415a2d7752c117a416" },
+        "linac_beam": { "grains": 950, "sha256": "3b3209e2df3a28dd6db173330e090f05b88a38965fae22b496a1c09ff7e43a76" },
+        "psb": { "grains": 2100, "sha256": "fa6703af82d66f85ad1131230b735ade1dea85988720be1f92cb4288648f4bc9" },
+        "psb_beam": { "grains": 650, "sha256": "d63865d3616c924d0b2640ff65a223878a676436c4531ca870f410a854dd5969" },
+        "ps_in": { "grains": 550, "sha256": "891a5284794bdc9e1235455fcdbd60bddac75e6948d9d47aa9a826c8583bb1db" },
+        "ps": { "grains": 2100, "sha256": "152294710769a15776af44443626eddaad4ea62f3e1b8bee184969b3dee60d05" },
+        "ps_beam": { "grains": 1050, "sha256": "55a1e853288cd2a11942080410269190e319f1ea05ed1a1c11e023fa314c5362" },
+        "sps_in": { "grains": 950, "sha256": "ad992e9931898644e86578d5697714701c6d5bbc4ec0eb765d927ca2ef3dae91" },
+        "sps": { "grains": 3500, "sha256": "b080258f491b07b68654315575e87eac56cdb3a1fca124816c2ca3f312473fcc" },
+        "sps_beam": { "grains": 1800, "sha256": "3af8e8032704c9da53d4eba019779d7e0ade42a3fdba09a34b0ad7d440b9e198" },
+        "lhc_in": { "grains": 2300, "sha256": "11f33fe54f06f8b4e200704dce6d891394c3ffdde146a9e9f84d811e2ab0801d" },
+        "lhc": { "grains": 6500, "sha256": "01e69f520cc49ad035d364698e41bcf44c4b8e8c167781ebeab259730d3c33df" },
+        "lhc_beam": { "grains": 5500, "sha256": "125f64e56df8e6caa5b621eb901f51c97884dd670ff72e4a97ca4ff13ad7c3b9" }
+      }
+    }
+  }
+}

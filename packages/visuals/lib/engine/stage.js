@@ -12,7 +12,8 @@
 // vertical through its pivot) or, on a sphere frame, its turn (uRot = Rz(roll) · Rx(tilt) · Ry(−lon), the pins with it).
 // It warms for its first three frames once its data is in, shown or not, so its programs and buffers are made before
 // its slide. The pins (lib/pins.js) go as `<name>` as the first look draws, while m.pinned(), with the labels' `levels`
-// (labels.js) when one rises with its part; on a flat frame they are also stops (`<name>-<anchor>`). busy: the
+// (labels.js) when one rises with its part (a part with a timeline: the timeline's levels; any other: its own level);
+// on a flat frame they are also stops (`<name>-<anchor>`). busy: the
 // machine's, or while its step shows it and its data is out; after FETCH.timeoutMs (20 s) without it, one warning and
 // busy goes false; a file that comes later is drawn then (a forming sequence starts then, whole).
 // A unit's builder.js is then:
@@ -106,7 +107,13 @@ export function specUnit(scene, { looks = LOOKS, machine = machineOf } = {}) {
       // the labels' levels (labels.js), as each rises with its part; scaled by the part's own level as it goes
       const words = hasLabels(scene) ? labelsOf(R) : null
       const rising = words?.rising.length ? R.parts.findIndex((p) => p.id === words.rising[0]) : -1
-      const extra = rising < 0 ? null : () => ({ levels: words.levels(m.out.t0 == null ? Infinity : now - m.out.t0, m.raw(rising)) })
+      // a label of a part with no timeline (labels.js `follow`) takes that part's own linear level
+      const follow = (words?.follow || []).map((id) => [id, R.parts.findIndex((p) => p.id === id)])
+      const extra = rising < 0 && !follow.length ? null : () => {
+        const levels = rising < 0 ? { ids: {} } : words.levels(m.out.t0 == null ? Infinity : now - m.out.t0, m.raw(rising))
+        for (const [id, i] of follow) levels[id] = m.raw(i)
+        return { levels }
+      }
       if (!first) return
       pinEvents(first, g, name, pins, () => m.pinned(), extra)
       if (sph) { const pin = first.onBeforeRender; first.onBeforeRender = (r, sc, c) => onDraw(r, sc, c, pin) }

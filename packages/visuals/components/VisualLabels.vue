@@ -1,5 +1,7 @@
 <script setup>
 // <VisualLabels of="channels" unit="pentaquark-channels" :pose="{ at: [-0.75, 0, 1.45], dist: 12.8, yaw: 8, pitch: 52 }" :shown="$clicks > 0" />
+// <VisualLabels :scene="scene" … />: a deck's own spec (its compiled scene.json, imported in the slide's script);
+// `scene` is read before `unit`, and `unit` may then be left out.
 // A spec unit's words (its scene.yaml `labels`, compiled into scene.json; lib/engine/labels.js): each label at its
 // anchor, a row's name at its row, the legend in the corner. Each follows its anchor on screen (the builder's pins,
 // `slidev-visuals:pin` of the object named `of`) and comes up with what it names (the pin event's `levels`: a channel
@@ -9,6 +11,8 @@
 // plate's camera while it plays: with a moving path they are a little off until it has come to rest.
 // Turned on by `shown` with no frame drawn, they come up in the timeline's order by the clock (the plate plays the
 // same order); shown from the start (print, a slide opened at its last click) they all stand at once.
+// `step`: the bus value the slide stands at, for a unit whose labels each come up with a part a step shows
+// (accel-chain: a machine a step): with no frame drawn, only the labels of the parts shown at that step stand.
 // `legend`: false leaves the legend out. `shown`: false hides them all (a slide's click turns them on).
 // `object`: the deck's own fields of the object (pitch, timing, …), so the fallback's places and turns match.
 // `aspect`: the slide's width over its height (16/9; 9/5 on an LED wall). `fov`: the stage camera's (50°).
@@ -16,11 +20,12 @@
 // gate's lint (golden/labels.json), with the picture untouched.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { resolve } from '../lib/engine/scene.js'
-import { labelsOf, levelOf, project } from '../lib/engine/labels.js'
+import { labelsOf, levelOf, project, followLevels } from '../lib/engine/labels.js'
 
 const props = defineProps({
   of: { type: String, default: null },
-  unit: { type: String, required: true },
+  unit: { type: String, default: null },
+  scene: { type: Object, default: null },
   pose: { type: Object, default: null },
   legend: { type: Boolean, default: true },
   shown: { type: Boolean, default: true },
@@ -28,19 +33,26 @@ const props = defineProps({
   aspect: { type: Number, default: 16 / 9 },
   fov: { type: Number, default: 50 },
   measure: { type: Boolean, default: false },
+  step: { type: Number, default: null },
 })
 const SCENES = import.meta.glob('../*/scene.json', { eager: true, import: 'default' })
-const scene = SCENES[`../${props.unit}/scene.json`]
-if (!scene) throw new Error(`<VisualLabels>: no spec unit '${props.unit}' (a folder with a scene.json)`)
-const R = resolve(scene, props.object || {})
+// a deck's own compiled scene (`:scene`, its scene.json imported) before a unit of this package (`unit`)
+const spec = props.scene || (props.unit ? SCENES[`../${props.unit}/scene.json`] : null)
+if (!spec) throw new Error(props.unit ? `<VisualLabels>: no spec unit '${props.unit}' (a folder with a scene.json)` : '<VisualLabels>: give :scene (a compiled scene.json) or unit (a spec unit of the package)')
+const R = resolve(spec, props.object || {})
 const model = labelsOf(R)
-const name = props.of || props.object?.name || scene.name
+const name = props.of || props.object?.name || spec.name
 const SIDE = { below: 'vl-below', left: 'vl-left', right: 'vl-right', above: 'vl-above' }
 
 const still = {}
 for (const l of model.labels) still[l.anchor] = R.anchors[l.anchor] ? project(R.anchors[l.anchor], props.pose, { aspect: props.aspect, fov: props.fov }) : null
 const pins = reactive({ ...still })
-const ALL = () => ({ ...model.levels(Infinity), ids: {} })
+// with no frame drawn: the timeline done, and the parts the labels follow whole, or (given `step`) those that step shows
+const atStep = () => (props.step == null ? Object.fromEntries(model.follow.map((id) => [id, 1])) : followLevels(R, model.follow, props.step))
+const ALL = () => ({ ...model.levels(Infinity), ...atStep(), ids: {} })
+const FOLLOW = new Set(model.follow)
+// a label whose part is not shown is not laid out (no box off the frame for a machine that is not there yet)
+const gone = (l) => l.level && FOLLOW.has(l.level.part) && levelOf(levels, l.level) <= 0.002
 const levels = reactive(ALL())
 const live = ref(false)
 let quiet = 0, clock = 0
@@ -67,15 +79,16 @@ watch(() => props.shown, (on) => {
   }
   tick()
 })
+watch(() => props.step, () => { if (!live.value) Object.assign(levels, atStep()) })
 onMounted(() => window.addEventListener('slidev-visuals:pin', onPin))
 onBeforeUnmount(() => { window.removeEventListener('slidev-visuals:pin', onPin); clearTimeout(quiet); cancelAnimationFrame(clock) })
-const place = (id) => { const p = pins[id]; return p ? { left: `${(p[0] * 100).toFixed(2)}%`, top: `${(p[1] * 100).toFixed(2)}%` } : { display: 'none' } }
+const place = (id, l) => { const p = pins[id]; return p && !(l && gone(l)) ? { left: `${(p[0] * 100).toFixed(2)}%`, top: `${(p[1] * 100).toFixed(2)}%` } : { display: 'none' } }
 const legendLevel = computed(() => (model.legend ? levelOf(levels, model.legend.level) : 1))
 </script>
 
 <template>
   <div class="vl" :class="{ on: shown, 'vl-measure': measure }">
-    <div v-for="l in model.labels" :key="l.key" class="vl-label" :class="[SIDE[l.side], l.class && `vl-${l.class}`]" :style="{ ...l.style, ...place(l.anchor), opacity: levelOf(levels, l.level) }" v-html="l.html" />
+    <div v-for="l in model.labels" :key="l.key" class="vl-label" :class="[SIDE[l.side], l.class && `vl-${l.class}`]" :style="{ ...l.style, ...place(l.anchor, l), opacity: levelOf(levels, l.level) }" v-html="l.html" />
     <div v-if="legend && model.legend" class="vl-legend" :style="{ ...model.legend.style, opacity: legendLevel }">
       <div v-for="(e, k) in model.legend.entries" :key="k" :class="e.class && `vl-${e.class}`" :style="e.style"><i :style="e.swatch" /><span v-html="e.html" /></div>
       <div v-if="model.legend.note" class="vl-note" v-html="model.legend.note" />

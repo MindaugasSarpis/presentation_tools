@@ -1,0 +1,28 @@
+{
+  "id": "packet-stream",
+  "version": "1.0.0",
+  "when": "2026-12-31T17:30:00.135Z",
+  "gl": "d3d12",
+  "frames": {
+    "first-gate.png": {
+      "sha256": "639f43a2c5e70ed496538052b7e32c0564e384dee7d0ad75902558f8866929cb",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "look.png": {
+      "sha256": "fcd647efdfad6b0a1235790960e0097fb2503f79173cc8fc588d43990f197f34",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "run.png": {
+      "sha256": "8e505a985d31fdb24814f73961a0660d1d2c05a6e6872ed64cf00b8426a55ed5",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "second-gate.png": {
+      "sha256": "b6b533266867358c855aba30eeca46912b16124263967994be56370c15dc7950",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    }
+  }
+}

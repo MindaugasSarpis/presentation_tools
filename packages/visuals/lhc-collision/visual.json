@@ -1,0 +1,184 @@
+{
+  "id": "lhc-collision",
+  "version": "1.0.0",
+  "title": "One real proton-proton crossing at the LHC as grains: two bunches run in along the beam pipe, cross, and the event's measured particles fly out (LHCb or CMS open data)",
+  "builders": [
+    "lhc-collision"
+  ],
+  "licence": "The events are CERN open data. Two of the three event files state CC0-1.0 in their own source notes (LHCb record 28040, CMS record 300). The third (LHCb record 24506) states no licence in its file, and the record's metadata on opendata.cern.ch has no licence field (read 31 Dec 2026): see its input entry. Code: MIT.",
+  "credit": "Event data: LHCb Collaboration and CMS Collaboration, CERN Open Data Portal (records 28040, 24506 and 300)",
+  "inputs": [
+    {
+      "name": "lhcb-record-28040.json",
+      "sha256": "29a1f40c99025687f6be0512b24f9fcb52dec4a63c0d9a0f19910a3ef90185bb",
+      "path": "input/lhcb-record-28040.json",
+      "licence": "CC0-1.0, as the file's own `source.license` states",
+      "provenance": "The default event ('lb'). LHCb 2012 proton-proton data at 8 TeV, CERN Open Data record 28040 (https://opendata.cern.ch/record/28040, DOI 10.7483/OPENDATA.LHCB.ZN7A.YH1D, DIMUON stream, Stripping21): file 00041836_00036071_1.dimuon.dst, entry 36026, run 124143, event 39463039, 29 Jul 2012 03:10:40 UTC. An anti-Lambda_b0 -> J/psi anti-p K+ candidate: 65 good tracks of 92, one primary vertex. The compact event as outreach_talks talks/2026_00_00_MasterTalk/setup/data/event-lb.json @ cbe00c5 (18 Oct 2026), byte for byte."
+    },
+    {
+      "name": "lhcb-record-28040.candidate.json",
+      "sha256": "e4fc02aa5af56101f44d703a155e244359fee22541ddda5fd6be71dcb500eb12",
+      "path": "input/lhcb-record-28040.candidate.json",
+      "licence": "The file carries no licence line of its own. It is the talk's selection run on the same file of record 28040, whose event file states CC0-1.0.",
+      "provenance": "The candidate of the default event, from the same file of CERN Open Data record 28040: which tracks are its two muons, antiproton and kaon (indices 3, 15, 12, 10), its decay vertex, masses and the selection that found it. outreach_talks talks/2026_00_00_MasterTalk/setup/data/candidate-lb.json @ cbe00c5 (18 Oct 2026), byte for byte."
+    },
+    {
+      "name": "lhcb-record-24506.json",
+      "sha256": "0002bf6aaf644e98a365044362a0caa5360ac6a50f146bdf7bad9653dbda8285",
+      "path": "input/lhcb-record-24506.json",
+      "licence": "Not stated: the file's `source` names the record and no licence, and the record's metadata (https://opendata.cern.ch/api/records/24506, read 31 Dec 2026) has no licence field. To be confirmed against the portal's terms before a use that depends on it.",
+      "provenance": "The talks' opening event ('dijet'). LHCb 2012 proton-proton data at 8 TeV, CERN Open Data record 24506 (https://opendata.cern.ch/record/24506, DOI 10.7483/OPENDATA.LHCB.VEDM.2GOZ, EW stream, Stripping21): file 00041836_00076811_1.ew.dst, entry 2178, run 133488, event 2028034058, 1 Dec 2012 14:59:38 UTC. A dijet event: 237 good tracks of 352, two primary vertices. outreach_talks components/lhc-opening/event.json @ 80237ff (21 Oct 2026), byte for byte."
+    },
+    {
+      "name": "cms-record-300.json",
+      "sha256": "85b62c8cb5e2fe0ebe9b0204eafea59ca4955f2130b23a2b1cce7747223d732b",
+      "path": "input/cms-record-300.json",
+      "licence": "CC0-1.0, as the file's own `source.license` states",
+      "provenance": "The CMS event ('cms'). CMS 2012 proton-proton data at 8 TeV, CERN Open Data record 300 (https://opendata.cern.ch/record/300, DOI 10.7483/OPENDATA.CMS.N9MJ.QEEC, 'Higgs candidate events for use in education and outreach'): 4lepton.ig, run 195099, event 137440354, 27 May 2012 23:35:47 UTC. A Higgs -> 4 leptons candidate: 290 tracks drawn of 523. outreach_talks components/lhc-opening/event-cms.json @ 80237ff (21 Oct 2026), byte for byte."
+    }
+  ],
+  "bake": {
+    "cmd": [],
+    "note": "Nothing to bake: the grains are laid along each particle's path at build, from a seeded generator (seed 20121201 for LHCb, 20120527 for CMS). The paths come from the event's measured track states and the dipole's kick (lib/lhcb-event.js) or from each track's helix in CMS's solenoid (cms.js)."
+  },
+  "data": {},
+  "object": {
+    "type": "lhc-collision"
+  },
+  "name": "crossing",
+  "companions": [
+    {
+      "type": "lhc-collision",
+      "name": "crossing-in",
+      "sound": false,
+      "hold": 3.05
+    },
+    {
+      "type": "lhc-collision",
+      "name": "crossing-at",
+      "sound": false,
+      "hold": 3.5
+    },
+    {
+      "type": "lhc-collision",
+      "name": "crossing-out",
+      "sound": false,
+      "lead": 18
+    },
+    {
+      "type": "lhc-collision",
+      "name": "crossing-dijet",
+      "event": "dijet",
+      "sound": false,
+      "lead": 18
+    },
+    {
+      "type": "lhc-collision",
+      "name": "crossing-cms",
+      "event": "cms",
+      "sound": false,
+      "lead": 18
+    }
+  ],
+  "steps": {
+    "crossing": 0,
+    "crossing-in": 0,
+    "crossing-at": 0,
+    "crossing-out": 0,
+    "crossing-dijet": 0,
+    "crossing-cms": 0
+  },
+  "presets": {
+    "look": {
+      "at": [
+        4.0,
+        0,
+        0
+      ],
+      "dist": 11,
+      "yaw": -32,
+      "pitch": 13,
+      "steps": {
+        "crossing-out": 1
+      },
+      "note": "the default event (record 28040) after the crossing, every particle stopped: the trails that stay, from the vertex through the magnet's bend to where each stopped; the whole event in the frame"
+    },
+    "run-in": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 6.5,
+      "yaw": 14,
+      "pitch": 5,
+      "steps": {
+        "crossing-in": 1
+      },
+      "note": "held 0.27 engine-s short of the crossing (`hold: 3.05`): the two bunches as needles of light in the beam pipe, its wall lit where they pass"
+    },
+    "crossing": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 3.2,
+      "yaw": -24,
+      "pitch": 13,
+      "steps": {
+        "crossing-at": 1
+      },
+      "note": "held 0.18 engine-s past the crossing (`hold: 3.5`): the vertex's flash and the first particles leaving it, forward into LHCb and the few that go backward"
+    },
+    "dijet": {
+      "at": [
+        4.0,
+        0,
+        0
+      ],
+      "dist": 11,
+      "yaw": -32,
+      "pitch": 13,
+      "steps": {
+        "crossing-dijet": 1
+      },
+      "note": "`event: dijet` (record 24506, the talks' opening): 237 tracks from two vertices, every particle stopped"
+    },
+    "cms": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 12,
+      "yaw": 2,
+      "pitch": 26,
+      "steps": {
+        "crossing-cms": 1
+      },
+      "note": "`event: cms` (record 300): the helices in CMS's solenoid, the calorimeter cells and the four leptons, from where the talks' CMS path settles"
+    }
+  },
+  "budget": {
+    "grains": 60929,
+    "drawCalls": 1,
+    "frameMs": 4,
+    "notes": "One draw call an object, no texture, additive. The default event (record 28040): 60 929 grains at a budget of 300 000, 32 501 at 160 000, 12 184 at 60 000, 7 316 at 30 000. `event: dijet`: 135 068, 72 040, 27 032, 16 222. `event: cms`: 196 466, 105 241, 41 159, 26 621. An object whose step is 0 draws nothing (every grain is clipped in the vertex shader). The 4 ms is a budget, not a measurement: no frame time was measured for 1.0.0. The talks' note stands for LHCb's drawing: close to the vertex its soft sprites are large and cost fill; the CMS drawing uses hard grains of about two pixels for that reason."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_00_00_MasterTalk",
+      "branch": "talk/mastertalk-rc11",
+      "how": "beat 3.3, the crossing on the music's downbeat (its own copy: components/lhc-opening with setup/Crossing.vue and CrossingCue.vue); the library's unit is the lift",
+      "pin": "its own copy"
+    },
+    {
+      "talk": "CERN course 2027, Lecture 1",
+      "branch": "blocks-2027",
+      "how": "the live crossing (to come)",
+      "pin": "visuals-v0.14.0 (to come)"
+    }
+  ],
+  "provenance": "outreach_talks components/lhc-opening @ 80237ff (21 Oct 2026): index.js, collision.js, collision-cms.js, cms.js, sound.js, bus.js (lib/bus.js), event.js (lib/lhcb-event.js). The run's library changes: run.js. The Lithuanian captions (captions.js) and LhcOpening.vue stay talk content."
+}

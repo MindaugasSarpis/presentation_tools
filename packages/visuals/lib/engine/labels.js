@@ -3,7 +3,7 @@
 // fades the words, the shot writer (bin/visuals.mjs) finds their boxes.
 //
 //   labelsOf(R) → { labels: [{ key, anchor, html, text, side, class, style, level }], legend: { entries, note, style,
-//                   level } | null, levels(e, out?) → levels, span, rising }
+//                   level } | null, levels(e, out?) → levels, span, rising, follow }
 //
 // A spec's `labels` entries take three shapes:
 //   { anchor, text, side?, class?, rise-with?, style? }                one label at an anchor
@@ -21,7 +21,11 @@
 // group's entry, carry `labels: { lag, over }`: a label comes up from lag s after its item (or the part) starts, over
 // `over` s. levels(e) → { <part>: …, <group name>: … (its items' least), ids: { <item id>: … } }, 0..1 each, e s after
 // the timeline began; `out` (0..1, the part going away) scales them all. `span`: s until the timeline is done.
+// A part with no timeline of its own (a ring, a line: shown by a step's list) gives its labels its own level:
+// `follow` lists those parts; the stage target adds each one's linear level to the pins' levels (stage.js), and
+// where no frame is drawn followLevels(R, step) says which stand at a step (<VisualLabels :step>).
 import { evaluate } from './expr.js'
+import { stateAt, shows } from './steps.js'
 
 export const STYLE_KEYS = ['font-size', 'font-weight', 'color', 'background', 'height', 'width', 'vertical-align', 'border-color', 'border-style', 'line-height', 'margin-top', 'opacity']
 export const SIDES = ['below', 'left', 'right', 'above']
@@ -107,7 +111,15 @@ export function labelsOf(R) {
     const st = R.steps[p.reveal.step]
     span = Math.max(span, Math.max(...st.timeline.map((e) => e.end)) + (st.hold ?? 0))
   }
-  return { labels, legend, levels, span, rising: timed.map((p) => p.id) }
+  const follow = [...rising].filter((id) => parts.get(id) && !parts.get(id).reveal)
+  return { labels, legend, levels, span, rising: timed.map((p) => p.id), follow }
+}
+
+// The levels of the parts whose labels follow them (labelsOf's `follow`) at a bus step, with no frame drawn: 1 where
+// the step's state shows the part, 0 where it does not. → { <part>: 0 | 1 }
+export function followLevels(R, follow, step) {
+  const hit = stateAt(R.steps || {}, step), byId = new Map(R.parts.map((p) => [p.id, p]))
+  return Object.fromEntries(follow.map((id) => [id, hit && byId.get(id) && shows(hit.st, hit.at, byId.get(id)) ? 1 : 0]))
 }
 
 // A label's level in a levels object (an item: its own, else its group's, else its part's).

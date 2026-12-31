@@ -6,9 +6,12 @@
 //     grains: count = round(grains · thin · factor); alpha: min(1, alpha · factor)
 //   duty: 0.5                        the share of each dash that has grains
 //   size: 2, y: 0
+//   motion: { flow: { lap (s for a bunch to run a line), trains: 1 (bunches on a line at once), length: 0.35 (the
+//                     share of the spacing a bunch lights), dir: 1 (-1: from the last point to the first) } }
+//     light running along the lines (motions/flow.js): the grains stand, their alpha follows the bunches
 // Per grain: f = random() (a dash: (floor(f · dash) + random() · duty) / dash), the point at f of the line's length,
 // then gauss() · width across in u and in v.
-import { writer } from '../grainset.js'
+import { writer, MOTION } from '../grainset.js'
 import { rgb } from '../color.js'
 
 const per = (line, spec, dflt) => {
@@ -22,6 +25,9 @@ export default function polylines(p, { random, gauss }, env) {
   const lines = p.from
   if (!Array.isArray(lines)) throw new Error('polylines: `from` is not a list of lines')
   const y = p.y ?? 0, duty = p.duty ?? 0.5, size = p.size ?? 2
+  const flow = p.motion?.flow || null
+  if (flow && !(flow.lap > 0)) throw new Error('polylines: motion flow needs a lap of more than 0 s')
+  const fl = flow && { lap: flow.lap, trains: flow.trains ?? 1, length: flow.length ?? 0.35, dir: flow.dir ?? 1 }
   const plan = []
   for (const l of lines) {
     const pts = l.pts || []
@@ -43,8 +49,10 @@ export default function polylines(p, { random, gauss }, env) {
       const k = seg[j] ? s / seg[j] : 0, A = pts[j], B = pts[j + 1]
       const u = A[0] + (B[0] - A[0]) * k + (w ? gauss() * w : 0)
       const v = A[1] + (B[1] - A[1]) * k + (w ? gauss() * w : 0)
-      out.put(env.place(u, v, y), c, size, a)
+      if (fl) out.put(env.place(u, v, y), c, size, a, MOTION.flow, [f, fl.trains, fl.dir * fl.trains / fl.lap, fl.length])
+      else out.put(env.place(u, v, y), c, size, a)
     }
   }
+  if (fl) { const set = out.done(); set.flow = fl; return set }
   return out.done()
 }

@@ -8,10 +8,17 @@ import { install as globe, VERSION as globeVersion } from './globe/builder.js'
 import { install as lhcbShaded, VERSION as lhcbShadedVersion } from './lhcb-shaded/builder.js'
 import { install as pentaquark, VERSION as pentaquarkVersion } from './pentaquark/builder.js'
 import { install as pentaquarkInteriors, VERSION as pentaquarkInteriorsVersion } from './pentaquark-interiors/builder.js'
+import { install as accelChain, VERSION as accelChainVersion } from './accel-chain/builder.js'
 import { install as lhcFccRings, VERSION as lhcFccRingsVersion } from './lhc-fcc-rings/builder.js'
 import { install as pentaquarkChannels, VERSION as pentaquarkChannelsVersion } from './pentaquark-channels/builder.js'
 import { install as augustasFlow, VERSION as augustasFlowVersion } from './augustas-flow/builder.js'
+import { install as cosmos, VERSION as cosmosVersion } from './cosmos/builder.js'
 import { install as hexBoard, VERSION as hexBoardVersion } from './hex-board/builder.js'
+import { install as lhcCollision, VERSION as lhcCollisionVersion } from './lhc-collision/builder.js'
+import { install as packetStream, VERSION as packetStreamVersion } from './packet-stream/builder.js'
+import { install as siteThreads, VERSION as siteThreadsVersion } from './site-threads/builder.js'
+import { install as spark, VERSION as sparkVersion } from './spark/builder.js'
+import { install as piles, VERSION as pilesVersion } from './piles/builder.js'
 
 export const VISUALS = {
   'lis-module': { install: lisModule, version: lisModuleVersion },
@@ -19,16 +26,24 @@ export const VISUALS = {
   'lhcb-shaded': { install: lhcbShaded, version: lhcbShadedVersion },
   pentaquark: { install: pentaquark, version: pentaquarkVersion },
   'pentaquark-interiors': { install: pentaquarkInteriors, version: pentaquarkInteriorsVersion },
+  'accel-chain': { install: accelChain, version: accelChainVersion },
   'lhc-fcc-rings': { install: lhcFccRings, version: lhcFccRingsVersion },
   'pentaquark-channels': { install: pentaquarkChannels, version: pentaquarkChannelsVersion },
   'augustas-flow': { install: augustasFlow, version: augustasFlowVersion },
+  'cosmos': { install: cosmos, version: cosmosVersion },
   'hex-board': { install: hexBoard, version: hexBoardVersion },
+  'lhc-collision': { install: lhcCollision, version: lhcCollisionVersion },
+  'packet-stream': { install: packetStream, version: packetStreamVersion },
+  'site-threads': { install: siteThreads, version: siteThreadsVersion },
+  spark: { install: spark, version: sparkVersion },
+  piles: { install: piles, version: pilesVersion },
 }
 
 // The scene cores (`kind: "core"` in their visual.json): the talks' framework-free 3D explainers, each a
 // module with create<Name>Scene(canvas, container, opts) → { setPaused, restart, dispose }. They are not
 // stage builders: nothing here imports them or registers them with the stage, so a deck that does not use one
-// carries none. A talk imports the one it shows by its path, e.g.
+// carries none. A slide mounts one with <VisualCore id="pet-ring" fallback="…" /> (components/VisualCore.vue; its
+// lib/core/registry.js loads the module lazily by the entry named here), or a talk imports it by its path, e.g.
 //   import { createPetScene } from 'slidev-addon-visuals/pet-ring'
 // and mounts it in its own wrapper (the talk's <PetScene>). Their sounds come from 'slidev-addon-visuals/kit/sound'.
 export const CORES = {

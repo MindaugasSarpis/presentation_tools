@@ -1,0 +1,101 @@
+{
+  "id": "site-threads",
+  "version": "1.0.0",
+  "title": "A store of data and the sites it goes out to: a ball of grains, a site at the end of each bowed thread from it, one thread lit to a marked site",
+  "builders": [
+    "site-threads"
+  ],
+  "licence": "Procedural (no data): every grain is made in the builder from the object's fields and its seed. Code: MIT.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [],
+    "note": "procedural at run time: nothing to bake. The sites' places and the grains come from a seeded generator (lib/form.js); test/route.test.mjs holds the plan."
+  },
+  "data": {},
+  "object": {
+    "type": "site-threads",
+    "store": 3.0,
+    "storeGrains": 7000,
+    "sites": 42,
+    "radius": 16,
+    "flat": 0.26,
+    "mark": {
+      "at": [
+        12,
+        2,
+        6
+      ],
+      "name": "mark"
+    },
+    "thread": 160,
+    "cloud": 120,
+    "color": "#9cc4ff",
+    "hot": "#ffffff",
+    "size": 1,
+    "seed": 42
+  },
+  "name": "sites",
+  "steps": {
+    "sites": 3
+  },
+  "presets": {
+    "store": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 16,
+      "yaw": -30,
+      "pitch": 18,
+      "steps": {
+        "sites": 1
+      },
+      "note": "step 1: the store, gathered"
+    },
+    "sites": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 27,
+      "yaw": -30,
+      "pitch": 18,
+      "steps": {
+        "sites": 2
+      },
+      "note": "step 2, MasterTalk's look: the 42 sites lit, grains running out along their threads"
+    },
+    "look": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 27,
+      "yaw": -30,
+      "pitch": 18,
+      "steps": {
+        "sites": 3
+      },
+      "note": "step 3: the thread to the marked site and the site itself in the hot colour"
+    }
+  },
+  "budget": {
+    "grains": 18760,
+    "drawCalls": 1,
+    "frameMs": 2,
+    "notes": "18 760 grains with the preview's object: the store's 7 000 and, for each of 42 sites, a cloud of 120 and a thread of 160. One draw call, no texture. Over the stage's budget for a form at a tier, all three counts are thinned by one share. frameMs is an estimate: MasterTalk ran it at 60 fps on the RTX 5080; not measured on a weak laptop GPU."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_00_00_MasterTalk",
+      "branch": "talk/mastertalk-rc11",
+      "how": "its own setup/route.js (`grid`): the data centre, the grid's 42 sites, the thread to Vilnius",
+      "pin": "slidev-videos#v1.0.0-rc.11"
+    }
+  ],
+  "provenance": "outreach_talks talks/2026_00_00_MasterTalk/setup/route.js @ d98d0a04d59efe85d1fe01636e32b59192ebae31 (7 Dec 2026), the `grid` builder: its shader as it is but for a uniform's name; the type renamed (the stage has a `grid`), the marked site the deck's (`mark`, the talk's `vilnius`), the random numbers seeded (site-threads/builder.js, header)."
+}

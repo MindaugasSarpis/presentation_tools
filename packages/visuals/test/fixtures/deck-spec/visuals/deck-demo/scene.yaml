@@ -1,0 +1,24 @@
+# A deck's own spec, outside the package's units (test/deck-spec.test.mjs copies this folder to a temp deck and
+# compiles it there): a Gaussian knot inside a ring, one label.
+spec: 1
+id: deck-demo
+version: 0.1.0
+title: A deck's own spec
+licence: CC0
+credit: none
+type: deck-demo
+name: demo
+seed: 3
+inputs:
+  pts: { data: { c: [1, 2], r: 4 }, licence: CC0, provenance: made up for the test }
+params: { size: 2 }
+parts:
+  - { id: core, role: principle, form: cluster, at: pts.c, sigma: 0.2, count: 500, size: $size, color: '#ffffff' }
+  - { id: rim, role: context, form: ring, centre: pts.c, radius: pts.r, count: 800, color: '#88aaff', alpha: 0.4 }
+anchors: { mid: { map: pts.c, y: 0 } }
+labels:
+  - { anchor: mid, text: Middle }
+steps: { 0: { show: none }, 1: { show: all } }
+presets:
+  look: { at: [0, 0, 0], dist: 20, yaw: 10, pitch: 20, note: the look }
+budget: { grains: 1300, drawCalls: 1, frameMs: 2 }

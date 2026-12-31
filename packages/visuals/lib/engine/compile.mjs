@@ -124,6 +124,8 @@ function semantic(spec) {
   const ids = spec.parts.map((x) => x.id), known = new Set(ids)
   for (const [i, id] of ids.entries()) if (ids.indexOf(id) !== i) p.push(`parts[${i}]: the id '${id}' is used twice`)
   for (const part of spec.parts) if (part.motion?.orbit && part.form !== 'ring') p.push(`parts (${part.id}): motion orbit is for form ring (round a ring, by lane)`)
+  for (const part of spec.parts) if (part.motion?.flow && part.form !== 'polylines') p.push(`parts (${part.id}): motion flow is for form polylines (light along its lines)`)
+  if ((spec.targets || []).includes('scienced')) for (const part of spec.parts) if (part.motion?.flow) p.push(`parts (${part.id}): motion flow is the stage's: the Scienced target does not carry it (targets: [stage])`)
   // a part that rises in its order is drawn by the tower look (its light); one such part a look (one set of rise uniforms)
   const risers = new Map()
   for (const part of spec.parts.filter((x) => FORMS[x.form]?.reveal)) {

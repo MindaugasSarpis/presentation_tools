@@ -1,6 +1,7 @@
 // The grain looks' program (grains, tower: a look whose `header` defines place(p, size, alpha, color, seed)): the
 // vertex shader written round the header for the motions its parts use, a branch each, chosen by aMotion when there
-// are more than one: still; orbit (motions/orbit.js); rise (motions/rise.js, one rising part a look). A motion: { kind
+// are more than one: still; orbit (motions/orbit.js); rise (motions/rise.js, one rising part a look); flow
+// (motions/flow.js). A motion: { kind
 // (grainset.js MOTION), attributes: { name: GLSL type }, head (uniform lines), code (sets p and a, may scale size),
 // init (starts from the grain's place and alpha), sized (sets size), uniforms(), arrays(parts)?, frame(u, out)? }.
 //   grainProgram(look, parts, env) → the look's program (looks.js)
@@ -8,6 +9,7 @@
 import { MOTION } from '../grainset.js'
 import * as orbit from '../motions/orbit.js'
 import * as rise from '../motions/rise.js'
+import * as flow from '../motions/flow.js'
 
 const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return;'
 export const STILL = { kind: MOTION.still, code: ['p = position; a = aAlpha;'] }
@@ -42,7 +44,8 @@ export function vertexShader(header, motions, n = 0) {
 export function grainProgram(look, parts, env) {
   const orbits = parts.filter((p) => p.set.orbit), risers = parts.filter((p) => p.set.rise)
   if (risers.length > 1) throw new Error(`${env.what} draws ${risers.map((p) => p.id).join(' and ')}, each rising in its order: one such part a look`)
-  const motions = [parts.some((p) => !p.set.orbit && !p.set.rise) && STILL, orbits.length && orbit.motion(orbits), risers.length && rise.motion(risers[0])].filter(Boolean)
+  const flows = parts.some((p) => p.set.flow)
+  const motions = [parts.some((p) => !p.set.orbit && !p.set.rise && !p.set.flow) && STILL, orbits.length && orbit.motion(orbits), risers.length && rise.motion(risers[0]), flows && flow.motion()].filter(Boolean)
   const n = env.perPart ? parts.length : 0
   const uniforms = { uTime: env.shared.uTime, uPixelRatio: env.shared.uPixelRatio, ...(n ? { uLevel: env.channels.uLevel } : { uShow: env.show }) }
   for (const m of motions) Object.assign(uniforms, m.uniforms?.())

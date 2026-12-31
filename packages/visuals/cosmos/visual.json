@@ -1,0 +1,158 @@
+{
+  "id": "cosmos",
+  "version": "1.0.0",
+  "title": "The cosmic web as grains round the view a picture was made from: nodes, bowed filaments, knots, haze and warm gas, in the picture's colours; a flare runs out through the strands",
+  "builders": [
+    "cosmos"
+  ],
+  "licence": "Procedural (no data): the web is made at run time from a seed. Code: MIT. A deck's own picture (`src`) is the deck's.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [],
+    "note": "procedural at run time: nothing to bake. The web comes from a seeded generator (layout.js mulberry, `seed`): the same grains for the same fields and colours; test/cosmos.test.mjs pins them."
+  },
+  "data": {},
+  "object": {
+    "type": "cosmos",
+    "pose": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 18,
+      "yaw": 0,
+      "pitch": 0
+    },
+    "hub": [
+      0.5,
+      0.8,
+      -34
+    ],
+    "box": [
+      [
+        -110,
+        90
+      ],
+      [
+        -62,
+        62
+      ],
+      [
+        -190,
+        30
+      ]
+    ],
+    "spacing": 24,
+    "seed": 7,
+    "n": 280000,
+    "size": 1.35,
+    "gain": 2.2,
+    "leave": {
+      "dist": 6,
+      "angle": 0.15
+    },
+    "flare": {
+      "speed": 40,
+      "rise": 0.6,
+      "fall": 6,
+      "gain": 0.6
+    }
+  },
+  "name": "cosmos",
+  "steps": {
+    "cosmos": 2
+  },
+  "presets": {
+    "look": {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dist": 18,
+      "yaw": 0,
+      "pitch": 0,
+      "note": "the camera the picture was made from (the object's `pose`): the web whole at step 2, its own knot ahead. At step 1 nothing is drawn from here: the picture stays the picture."
+    },
+    "knot": {
+      "at": [
+        0.5,
+        0.8,
+        -16
+      ],
+      "dist": 26,
+      "yaw": 28,
+      "pitch": 10,
+      "note": "beside the picture's knot (the hub), the strands leaving it"
+    },
+    "through": {
+      "at": [
+        0.5,
+        0.8,
+        -16
+      ],
+      "dist": 20,
+      "yaw": 34,
+      "pitch": 7,
+      "path": [
+        [
+          0,
+          {
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "dist": 18,
+            "yaw": 0,
+            "pitch": 0
+          }
+        ],
+        [
+          20,
+          {
+            "at": [
+              0.5,
+              0.8,
+              -16
+            ],
+            "dist": 24,
+            "yaw": 10,
+            "pitch": 3
+          }
+        ],
+        [
+          60,
+          {
+            "at": [
+              0.5,
+              0.8,
+              -16
+            ],
+            "dist": 20,
+            "yaw": 34,
+            "pitch": 7
+          }
+        ]
+      ],
+      "note": "from the picture's view into the web and round its knot, over a minute: the flight a slide that talks over it holds. The shot is the path's end."
+    }
+  },
+  "budget": {
+    "grains": 280000,
+    "drawCalls": 1,
+    "frameMs": 4,
+    "notes": "One draw call, no texture. Tier 0: 280 000 grains; tier 1: 160 000; tier 2: 60 000; tier 3: 30 000 (the stage's budget a builder; each grain larger by 1/sqrt of the share drawn)."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_00_00_MasterTalk",
+      "branch": "talk/mastertalk-rc11",
+      "how": "setup/cosmos.js (`cosmos`, station `web`): the web round its zoom's last frame, Act 1 and Act 2",
+      "pin": "slidev-videos#v1.0.0-rc.11"
+    }
+  ],
+  "provenance": "MasterTalk's setup/cosmos.js @ outreach_talks e7647a8 (7 Dec 2026), itself Užsikrauk karjerai's setup/takeover.js lines 141-414 @ 9ee4187 (24 Oct 2026). The web's generator is the talk's, the same random stream (layout.js); the builder is the talk's without its funnel morph and sound (builder.js header: what changed)."
+}

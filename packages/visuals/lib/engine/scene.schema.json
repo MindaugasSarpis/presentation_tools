@@ -236,13 +236,24 @@
         "flicker": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" }, "description": "[base, gain]: a grain's alpha × (base + gain · hash(seed))" }
       }
     },
+    "flow": {
+      "type": "object", "additionalProperties": false, "required": ["lap"],
+      "description": "light running along a polylines part's lines: bunches from each line's first point to its last",
+      "properties": {
+        "lap": { "$ref": "#/$defs/num", "description": "seconds for a bunch to run a line (more than 0)" },
+        "trains": { "type": "integer", "minimum": 1, "description": "bunches on a line at once (1)" },
+        "length": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "the share of the spacing a bunch lights (0.35)" },
+        "dir": { "enum": [1, -1], "description": "-1: from the last point to the first" }
+      }
+    },
     "jitter": { "type": "object", "additionalProperties": false, "properties": { "radial": { "$ref": "#/$defs/num" }, "y": { "$ref": "#/$defs/num" } } },
     "motion": {
       "anyOf": [
         { "const": "still" },
-        { "type": "object", "additionalProperties": false, "required": ["orbit"], "properties": { "orbit": { "$ref": "#/$defs/orbit" } } }
+        { "type": "object", "additionalProperties": false, "required": ["orbit"], "properties": { "orbit": { "$ref": "#/$defs/orbit" } } },
+        { "type": "object", "additionalProperties": false, "required": ["flow"], "properties": { "flow": { "$ref": "#/$defs/flow" } } }
       ],
-      "description": "still (the default), or { orbit: { lap, lanes, … } } (form ring only)"
+      "description": "still (the default), { orbit: { lap, lanes, … } } (form ring only), or { flow: { lap, trains, … } } (form polylines only)"
     },
     "look": { "enum": ["grains", "tower", "crisp", "glow"], "description": "a look: grains, tower, crisp or glow (lib/engine/looks.js)" },
     "use": {

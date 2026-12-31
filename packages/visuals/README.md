@@ -17,13 +17,20 @@ The design, the inventory and the decisions are in
 
 | visual | version | builders | what |
 |---|---|---|---|
-| `lis-module` | 1.2.0 | `lis-module`, `lis-module-pulse` | the end of a SciFi module, shaded grains, and the light injection system's packets (LDFK, LPPM) |
-| `globe` | 2.0.0 | `globe` | the Earth in grains with relief, LHCb's institutes lighting from CERN outward with Vilnius last, Lithuania outlined, the projects as light travelling out of Vilnius (LPPM's slides 6 and 9) |
-| `lhcb-shaded` | 1.1.1 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
-| `pentaquark` | 1.1.0 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the skin; it gathers out of a cloud as the camera comes in (Tokyo's form, canonical; LPPM's cover) |
-| `pentaquark-interiors` | 2.0.0 | `pentaquark-interior` | molecule, compact, hadroquarkonium, told apart at a glance: two bodies circling and exchanging, five in one tight skin, a c c̄ core in a wide cloud (Tokyo's forms in the cover's vocabulary; LPPM's results slide) |
+| `lis-module` | 1.2.1 | `lis-module`, `lis-module-pulse` | the end of a SciFi module, shaded grains, and the light injection system's packets (LDFK, LPPM) |
+| `globe` | 2.0.1 | `globe` | the Earth in grains with relief, LHCb's institutes lighting from CERN outward with Vilnius last, Lithuania outlined, the projects as light travelling out of Vilnius (LPPM's slides 6 and 9) |
+| `lhcb-shaded` | 1.1.3 | `lhcb-shaded` | LHCb's Run 3 geometry, shaded grains with a person for scale (Innoday's, LPPM's `idetector`) |
+| `pentaquark` | 1.1.1 | `pentaquark-colour` | the cover's pentaquark: five quarks in colour, gluon strings, the sea, the skin; it gathers out of a cloud as the camera comes in (Tokyo's form, canonical; LPPM's cover) |
+| `pentaquark-interiors` | 2.0.1 | `pentaquark-interior` | molecule, compact, hadroquarkonium, told apart at a glance: two bodies circling and exchanging, five in one tight skin, a c c̄ core in a wide cloud (Tokyo's forms in the cover's vocabulary; LPPM's results slide) |
+| `accel-chain` | 1.0.0 | `accel-chain` | the LHC's injector chain for protons, one machine a step (source, Linac4, Booster, PS, SPS, LHC), the beam's bunches in the newest; labels with each machine's energy and speed; a scene spec (`scene.yaml`) |
+| `cosmos` | 1.0.0 | `cosmos` | the cosmic web round the view a picture was made from, in the picture's colours; hands over from a clip's last frame; a flare through the strands (MasterTalk's) |
+| `lhc-collision` | 1.0.0 | `lhc-collision` | one real proton-proton crossing as grains: two bunches run in, cross, and the event's tracks fly out; LHCb record 28040 by default, `event: dijet` (LHCb record 24506) or `event: cms` (CMS record 300); started by a step, landed on a downbeat by `<CollisionCue>` (the talks' components/lhc-opening) |
+| `packet-stream` | 1.0.0 | `packet-stream` | data as packets of grains along a lane through up to two gates, each keeping its share; a buffer disc where kept packets wait; one packet of the deck's own in the hot colour (MasterTalk's `stream`) |
+| `site-threads` | 1.0.0 | `site-threads` | a store of data, the sites it goes out to on bowed threads, one thread lit to a marked site (MasterTalk's `grid`) |
+| `spark` | 1.0.0 | `spark` | one white dot with a soft glow, at a place a step (MasterTalk's) |
+| `piles` | 1.0.0 | `piles` | amounts as piles of one polished sphere, side by side, with labels (OpenData's and MasterTalk's `lineup`) |
 | `lhc-fcc-rings` | 1.0.1 | `lhc-fcc-rings` | the LHC and the proposed FCC under the land round Geneva, to go on live after the clip lhcb_to_fcc2.mp4 (Karjera's `accel`); a scene spec (`scene.yaml`) |
-| `pentaquark-channels` | 1.0.0 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
+| `pentaquark-channels` | 1.0.1 | `pentaquark-channels` | the b-hadron decay channels for hidden-charm pentaquark searches as a field of towers, height and colour by status (27 sourced channels; LPPM's slide 10) |
 | `augustas-flow` | 1.1.0 | `augustas-flow` | AUGUSTAS, the architecture of the owner's ERC proposal, at work: physics tools, the agent's loop, the physicists' four gates, the provenance log; on a click its output pours into `pentaquark-channels`' field (LPPM's slide 10) |
 | `hex-board` | 1.0.1 | `hex-board`, `photo-panel` | a group of people as a honeycomb of photo tiles, year by year and by what they work on, and photographs standing in the world; drawn after the stage's post-processing, so a face keeps its photograph's colours (LPPM's slides 7 and 8) |
 
@@ -135,7 +142,7 @@ types to the talk's `stage:check` script; `pnpm talk check` reads them from
 there:
 
 ```json
-"stage:check": "slidev-stage-check . --types augustas-flow,globe,hex-board,photo-panel,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,pentaquark-colour,pentaquark-channels,pentaquark-interior"
+"stage:check": "slidev-stage-check . --types accel-chain,augustas-flow,cosmos,globe,hex-board,photo-panel,lhc-collision,lhc-fcc-rings,lhcb-shaded,lis-module,lis-module-pulse,packet-stream,pentaquark-colour,pentaquark-channels,pentaquark-interior,piles,site-threads,spark"
 ```
 
 `visuals types` prints the list. Without it, `talk check`, `review` and
@@ -161,6 +168,115 @@ so the word stays with its part while the camera or the form moves:
 `of` is the object's `name`, `dx` and `dy` are slide pixels off the anchor, and `left`, `top` are where it stands
 when no frame is drawn (the fallback's plates and stills, print). Put it straight in the slide (or in a full-frame
 wrapper), not inside a card: it is placed within its offset parent. A pose can name an anchor too: `at: lis-block`.
+
+**A machine a click (accel-chain).** The chain's steps go on its name (`chain`): 0 hidden, 1 the source, 2 Linac4,
+3 the Booster, 4 the PS, 5 the SPS, 6 the LHC (a beam each way), 7 every machine with its beam. One slide with six
+clicks, the camera pulling back as the chain grows (the presets `source`, `linac4`, `psb`, `ps`, `sps`, `lhc`, `whole`;
+`visuals pose accel-chain <preset> --origin x,y,z` prints each for the deck's station):
+
+```html
+<StageSteps :set="{ chain: 1 }" :clicks="{ 1: { chain: 2 }, 2: { chain: 3 }, 3: { chain: 4 }, 4: { chain: 5 }, 5: { chain: 6 } }" />
+<StagePose :at="1" pose="chain-linac4" /> <StagePose :at="2" pose="chain-psb" /> <!-- … one a click: the deck's named poses -->
+<VisualLabels of="chain" unit="accel-chain" :step="$clicks + 1" :pose="{ at: [3.4, 0, -10.8], dist: 61, yaw: 0, pitch: 40 }" />
+```
+
+`<VisualLabels>` writes each machine's short name, the energy its beam leaves it with and its speed as a share of the
+speed of light (the unit's `input/chain.json`; the energies are CERN's, the speeds worked out from them), each coming
+up with its machine; `step` keeps the fallback's picture to the machines of that click. A deck that writes its own
+words pins them instead: `<VisualPin of="chain" anchor="sps">` (anchors `source`, `linac4`, `psb`, `ps`, `sps`,
+`lhc`). The object's fields: `scale` (1), `color` (the traces), `beam` (the bunches), `pace` (1: the bunches' speed).
+The drawing is a schematic: the rings' sizes and places are not to scale (the true sizes are in the input's `size`).
+
+**Data on its way, and amounts side by side (packet-stream, site-threads, spark, piles).** Four units lifted from
+MasterTalk's and OpenData's own builders. The places are the deck's; each takes `pos` and a `name`, and its steps go
+on the name (set them back to 0 on the slide after):
+
+```json
+{ "type": "packet-stream", "name": "stream", "pos": [0, 0, 0], "from": -27, "to": 75, "gates": [-10, 20], "keep": [0.034, 0.06], "ours": [-27, -26, -8.5, 22] }
+{ "type": "site-threads", "name": "sites", "pos": [0, 0, 0], "sites": 42, "radius": 16, "mark": { "at": [12, 2, 6], "name": "vilnius" } }
+{ "type": "spark", "name": "spark", "pos": [0, 0, 0], "steps": [null, { "at": [0, 0, 0] }, { "at": [3, 1.2, 0], "glide": 2.5 }] }
+{ "type": "piles", "name": "piles", "pos": [0, 0, 0], "anchor": 1, "gaps": [0.6, 1.6], "balls": [{ "n": 1, "label": "1 TB" }, { "n": 800, "color": "#f2c14e", "label": "800 TB" }, { "n": 60000, "color": "#7fa9ff", "label": "60 000 TB" }] }
+```
+
+- `packet-stream`: packets of grains run from `from` to `to` (x along the lane); `gates` are one or two places and
+  `keep` the share each lets through (1/30 where not given); `ours` is where the deck's own packet stands at each
+  step (none: no such packet); `buffer: { at, r, grains, depth, slow, hold, from }` is a disc where kept packets wait.
+  Steps 0 hidden, 1 runs, 2 the first gate on, 3 the second. Look: `packets` 320, `grains` 22, `speed` 7, `lane` 1.1,
+  `glide` 3.5, `color`, `hot`, `alpha`, `size`, `seed`. Anchors `<name>-from`, `-to`, `-gate-1`, `-gate-2`, `-buffer`;
+  the pins are the same ids and a moving `ours`.
+- `site-threads`: `sites` is a count (42) or a list of places, `radius` 24, `flat` 0.32; `mark: { at, name }` is the
+  marked site (without one step 3 is step 2). Steps 0 hidden, 1 the store gathers, 2 the sites and their threads, 3
+  the marked thread lit. Anchors `<name>-store` and `<name>-<mark.name>`; pins `store`, `<mark.name>`, `site-<k>`.
+- `spark`: `steps: [null | { at, from?, glide? }]`, one entry a step; the pin `at` follows the dot.
+- `piles`: `balls: [{ n, color?, label?, above?, at?, grain?, merge? }]`, at most 8; `gaps` between piles, `anchor`
+  (the pile that stands at `pos`), `unit` 0.1 (one sphere's size). Step 0 shows nothing, step k the piles 0 … k − 1,
+  a list exactly those; `<name>:labels` 1 shows each pile's label. Anchors `<name>-pile-<k>`; pins `pile-<k>`,
+  `under-<k>`, `over-<k>`. The talks' `lineup` showed the piles 0 … k at step k, so its step 0 already showed the first
+  pile; `piles` shows 0 … k − 1 and nothing at step 0. A deck moving over adds 1 to each step number; a step given as a
+  list of piles stays as it is.
+- Limits, whatever a deck asks for: each keeps to the stage's budget for a form at its tier. `packet-stream`: `to`
+  greater than `from`, at most 5 000 packets of 200 grains and 100 000 in the buffer; its `grains` is a packet's, not
+  the object's total, so `slidev-stage-check` undercounts it. `site-threads`: at most 400 sites; `mark.name` may not be
+  `store` or `site-<k>`. A field that is not a finite number takes its default.
+
+A deck's own words stand on a pin: `<VisualPin of="sites" anchor="vilnius">`, `<VisualPin of="piles" anchor="under-1">`.
+
+**A real crossing, live (lhc-collision, lhcb-event).** `lhc-collision` draws one recorded proton-proton crossing:
+two bunches run in along the beam pipe, cross, and the event's measured tracks grow out of the vertex. The event is
+CERN open data: LHCb record 28040 by default, `event: 'dijet'` (LHCb record 24506) or `event: 'cms'` (CMS record
+300). The same event lights the detectors: `lhcb-shaded` through `install`'s `event`, the stage's own detector
+through its plugin.
+
+```ts
+// setup/main.ts
+import { registerBuilder } from 'slidev-addon-stage'
+import { setLhcbTracks } from 'slidev-addon-stage/plugins/lhcb'
+import { installVisuals } from 'slidev-addon-visuals'
+import { EVENT, trajectories } from 'slidev-addon-visuals/lhcb-event'
+export default () => {
+  installVisuals(registerBuilder, { options: { 'lhcb-shaded': { event: EVENT } } })
+  setLhcbTracks(trajectories(EVENT).tracks.map((t) => t.pts))   // the stage's detector: tracks as lists of [x, y, z] in metres
+}
+```
+
+```json
+{ "type": "lhc-collision", "name": "crossing", "pos": [0, 0, 0] },
+{ "type": "lhcb-shaded", "name": "det", "pos": [0, 0, 0], "pulse": "crossing" }
+```
+
+- Steps on the object's name: over 0 starts the run, 0 fades it. One slide without music: `steps: { crossing: 1 }`
+  with `space: { rate: [[0, 1.4], [2.0, 1.4], [2.7, 0.03], [5.6, 0.03], [6.4, 2.2], [8.5, 1]], cameraRate: 1 }` (the
+  talks' recipe: the world nearly stops at the crossing, then the debris flies out).
+- With music, over several slides:
+
+  ```html
+  <CollisionRun name="crossing" start />        <!-- the run-in slide -->
+  <!-- the next slide holds the world at once: space: { rate: [[0, 0]] } -->
+  <CollisionCue name="crossing" track="bed.m4a" bars="audio/bed.bars.json" />
+  <CollisionRun name="crossing" :lead="40" />   <!-- later slides: the settled debris when one is opened directly -->
+  <CollisionRun name="crossing" stop />
+  ```
+
+  `<CollisionCue>` lands the crossing on a downbeat of the playing track (`bars`: the track's bars file, as
+  `<BeatCue>` reads it) and without music runs the same on timers, `lead` s in. Its props: `run-in` 1.5, `lead` 2.4,
+  `left` 0.27, `freeze` 0.03, `burst` 2.2, `burst-after` 3.5, `settle-after` 7, `camera-rate` 1, `level`, `duck`,
+  `max-wait` 6.6, `late` 0.5; it emits `release` and `cross`. It changes the world's rate and the music's level and
+  never moves the deck. If the music stops after the cue has planned (paused, the track stopped by the machine), the
+  crossing still comes: a step the music has not brought `late` s after its time runs then and the rest follow on
+  timers. Opened directly or reloaded, the cue starts the run and stands it `left` s short of the crossing. Write `rate: [[0, 0]]` on the held slide, not `rate: 0`: the latter eases down, and a slide opened directly
+  runs past the crossing.
+- A still moment for a fallback slide or a plate: `hold: 3.05` (the bunches short of each other), `hold: 3.5` (the
+  crossing), `lead: 18` (the settled debris). `hold` stands the run without slowing the world until its step goes to
+  another value over 0 (it goes on), to 0 (it fades) or `collisionRunOf(name).release()`. Held short of the crossing
+  it says no `start` or `cross` on the bus, so a `pulse` detector stays dark; held past it, the detector's front
+  stands at the same moment.
+- The object's fields: `event`, `approach` 3.32 (s to the crossing), `lead`, `hold`, `sound` (true; through the
+  stage's audio), `level` 0.32, `light`, `scale`, `stretch`, `seed`, the colours `tone`, `muonTone`, `bunchColor`.
+  `collisionRunOf(name)` (from `slidev-addon-visuals/lhc-collision`) hands a deck's code the run: `started()`,
+  `elapsed()`, `toCrossing()`, `held()`, `dead()`, `restart(lead, { quiet })`, `standShort(left, { force })`,
+  `crossIn(s)`, `release()`.
+- `slidev-addon-visuals/lhcb-event`: `EVENT`, `CANDIDATE` (the candidate's own tracks), `EVENTS`, `loadEvent(name)`
+  (a promise; `'lb'`, `'dijet'`, `'cms'`), `trajectories(event)`, `readEvent`, `kick`, `MAG`.
 
 **The channels' names.** `pentaquark-channels` draws towers; their words are its spec's `labels`, drawn by
 `<VisualLabels of="channels" unit="pentaquark-channels">` (below, "Scenes as specs"). `<PentaquarkChannelLabels>` is
@@ -304,6 +420,45 @@ the presenter's next-slide preview) it shows at once.
 <AtClipEnd :lead="1.5" style="transition-delay: 2.5s"><div class="thanks">…</div></AtClipEnd>
 ```
 
+**Clip and music cues.** From MasterTalk (Dec 2026). The clip ones hear the player's media events on the slide's
+page (`lib/clip-time.js`); the music ones set their times on the audio clock with the stage's `music.accent`
+(`lib/cues.js`, `lib/bars.js`). None moves the deck or changes its clicks. Off the live slide (print, the overview,
+the previews) only `<AtClip>` shows anything; `<ClipCue>` and `<BeatCue>` run in the audience's window alone. Each
+music cue keeps its last run in `window.__visualsCues[name]`.
+
+- `<AtClip :at="56" :until="61">…</AtClip>`: shown while the clip is between `at` (required) and `until` seconds of
+  its own time, a 0.6 s fade out after `until`; no `until`: it stays once shown. `still`: off the live slide, one with
+  `until` shows too (without it only one without `until` does). Paused, seeked (`[` `]`) or late clips keep the right
+  state; with no clip that has a frame, the time since entry less 3 s stands in.
+- `<ClipLoop src="finale_loop.mp4" :lead="0.12" />`: when the clip is within `lead` s of its end, a muted looping clip
+  (`src`, the file beside the clip's, on the same address) takes over. A timer set from the clip's time and rate
+  catches the edge between `timeupdate` events; a refused play after `ended` is tried again every 0.1 s while the
+  slide is live.
+- `<EndDrift :at="[52, 46]" :zoom="1.14" :sway="2.6" :period="24" :seconds="90" :delay="1.5" layers=".clip-loop, .at-clip-end" />`:
+  after the clip's `ended`, the clip and the `layers` over it zoom towards `at` (per cent of the frame) and turn to and
+  fro, one transform for all.
+- `<ClipCue :hit="10.65" track="bed.m4a" bars="audio/bed.bars.json" :lead="0.6" :max-wait="6.6" name="clip-cue" />`:
+  the clip (give its player `:autoplay="false"`) starts so that its hit, `hit` s in, lands on the first heard downbeat
+  at least `hit` + `lead` s ahead (the grid's next one past `maxWait`); its rate is nudged within ±6 % and back to 1 at
+  the downbeat. Without music sounding it plays `lead` s after entry. `hit`, `track`, `bars` are required.
+- `<BeatCue track="bed.m4a" bars="audio/bed.bars.json" :after="4" :gaps="[2, 2, 4]" :level="0.3" :duck="0.18" :max-wait="6.6" sound="heartbeat" :gain="0.8" name="beat-cue" @beat="…" />`:
+  a sound on the first heard downbeat at least `after` s after entry and `gaps` beats (quarter bars) after each; the
+  bed at `duck` (default 0.6 of `level`) from a beat before the first to two after the last, then `level` (default its
+  level at entry). `sound`: `heartbeat`, `swell`, `settle`, `glint`, a function of the beat's index, or `false`;
+  each beat emits `beat` (`{ index, clock }`). The dip and the way back are set on the music's clock; leaving the
+  slide mid-run puts the level back. Without music, or when the bars file does not load: the same run on timers, no
+  dip, with a bar of `bar` s (default 2, 120 bpm in 4/4; MasterTalk passes `:bar="3.0005"`).
+
+A bars file is JSON: `downbeats` (the music file's seconds), `heard` (`[[from, to], …]`, where the downbeats can be
+heard) and `bar` (seconds; else worked out from the downbeats).
+
+**Sound effects on the stage's output.** `import { heartbeat, swell, settle, converge, tick, glint, drone, droneOff } from 'slidev-addon-visuals/kit/sfx'`:
+Web Audio voices that go out through the stage's own output (`stageAudio()` of `slidev-addon-stage`, what a
+builder's `ctx.audio()` gives), so they follow `stage.sound.level`, the presenter's `+` `-` `0` and a change of output,
+and make no sound (returning `false`) before a press, in the presenter's window, with `sound: false` or without a
+`<Stage>`. `useStageAudio(ctx)` takes a builder's ctx as the source instead. `kit/sound.js` is the older scene-core
+kit with its own context; the two are separate.
+
 **Upgrading:**
 
 1. Move the tag.
@@ -336,9 +491,36 @@ setup: `installVisuals(registerBuilder, { only: ['lhcb-shaded'], options: {
 
 ## A scene core in a talk
 
-A core is a module, not a stage type. The talk keeps its own thin wrapper (outreach_talks
-`components/<Name>Scene.vue`: it pauses the scene off its slide, restarts it on entry, shows a still without
-WebGL2 or under reduced motion) and imports the core from the package:
+A core is a module, not a stage type. A slide shows one with the addon's `<VisualCore>`
+(`components/VisualCore.vue`), full frame:
+
+```md
+<VisualCore id="trigger" fallback="/figures/lhcb-cavern.jpg" />
+```
+
+| prop | what |
+|---|---|
+| `id` | one of the ten cores (`CORES` in `index.js`); another id fails with the list |
+| `fallback` | a picture under the deck's `public/`, written `/…`; the deck's base URL is put in front |
+| `options` | given to `create<Name>Scene` over the core's defaults (each module's header lists its options); `onLost` stays the component's |
+| `sound` | default true; false silences timepix, touch, trigger, web (their `sound` option) and pet-ring's ticks (its `onHit`) |
+| `dim` | the fallback's opacity, default 0.55 |
+
+Each core is its own chunk (`lib/core/registry.js`), so a deck carries only the cores its slides show. The module
+starts loading as the component mounts, which Slidev does for the slides next to the current one, so it is in before
+the slide is entered and stays in if the network drops later (a venue PC opening the web deck); a load that fails
+shows the fallback. The lifecycle is the talk wrappers' (`lib/core/mount.js`): the scene is made on the first
+entry in the live slide or the presenter view, restarted on each entry, paused off its slide and while the tab is
+hidden, disposed on unmount. The registry holds what the wrappers gave each core: pet-ring's tick and its check for
+float targets, timepix's veil element. The root keeps `data-scene="<id>"` (with `data-full-bleed`), which a talk's
+`<SoundBed>` looks for.
+
+**The projector fallback.** The `fallback` picture, dimmed, stands in for the canvas off the live views (overview,
+print, the presenter's next-slide preview), without WebGL2 (or float targets for pet-ring), under
+`prefers-reduced-motion: reduce`, when the core throws as it is made, and after a lost context. Where the world
+cannot run, the deck needs nothing else.
+
+A talk that wants its own wrapper imports the core from the package instead:
 
 ```js
 import { createPetScene } from 'slidev-addon-visuals/pet-ring'
@@ -352,6 +534,9 @@ import { tick } from 'slidev-addon-visuals/kit/sound'
   `slidev-addon-visuals/kit/sound` too, not their own copy.
 - `CORES` in `index.js` lists each core's version and entry. It imports nothing: a deck carries only the cores
   it imports.
+- **From a talk's wrapper to `<VisualCore>`:** `<PetScene fallback="…" />` becomes
+  `<VisualCore id="pet-ring" fallback="…" />`, and the wrapper and its `scenes/<id>.js` can go. `data-scene` is now
+  the core's id, so PetScene's `pet` reads `pet-ring` and BraggScene's `bragg` reads `bragg-peak`.
 - **Moving a talk's copy to the library:** point the wrapper's import at `slidev-addon-visuals/<id>` (and
   the kit's sound, above), delete `components/scenes/<id>.js`, look at the slide. 1.0.0 is the talk's file at
   f20af9e byte for byte (pet-ring and timepix: plus a marked block, the parked Scienced port's capture hook,
@@ -522,7 +707,7 @@ form's own fields:
 
 | form | grains | fields |
 |---|---|---|
-| `polylines` | along an input's lines, dashed or not, jittered across | `from`, `grains`, `color`, `alpha`, `width`, `dash` (each a value or `{ per: <line field>, default, factor }`), `duty`, `size`, `y` |
+| `polylines` | along an input's lines, dashed or not, jittered across; with `motion: { flow }` light runs along them | `from`, `grains`, `color`, `alpha`, `width`, `dash` (each a value or `{ per: <line field>, default, factor }`), `duty`, `size`, `y` |
 | `disc-fill` | a flat disc, even or Gaussian | `centre`, `radius`, `count`, `y`, `spread`, `color`, `alpha`, `size` |
 | `ring` | a circle, dashed, jittered; with `motion: { orbit }` going round in lanes | `centre`, `radius`, `count`, `y`, `dash: { count, duty }`, `jitter: { radial, y }`, `color`, `alpha`, `size` |
 | `column` | vertical shafts | `at` (a point or a list) or `around: { centre, radius, count, phase }`, `depth`, `top`, `count` (each), `jitter`, `taper: [a, b]`, `color`, `alpha`, `size` |
@@ -551,6 +736,7 @@ recipes give the same grains (`test/recipes-globe.test.mjs`).
 |---|---|
 | `still` | the default |
 | `orbit` | `{ lap, lanes: [{ dir, color, offset }], trains, bunched, spread, jitter, alpha, flicker }`: round a `ring` in its frame's xz plane |
+| `flow` | `{ lap, trains, length, dir }`: bunches of light along a `polylines` part's lines, from each line's first point to its last (`dir: -1`: the other way), `trains` on a line at once, one running the line in `lap` s, each lighting `length` of the spacing; the grains stand, their alpha follows the bunches (`lib/engine/motions/flow.js`) |
 | `rise` | the grains of a `tower-field` (`lib/engine/motions/rise.js`): tiles fly in from `from` and land, towers grow in their group's turn, a class without a height stirs; timed by the step's timeline |
 
 **Steps.** A bus value picks the state with the largest key at or below
@@ -675,14 +861,52 @@ overline. `style`, `styles` (by class) and `swatch` are CSS properties.
 `rise-with: <part>`: an item's label comes up with its own tower, a row's,
 the legend and a single label with the part (the timeline's `labels`); the
 builder sends the levels with its pins (`levels: { <part>, <group>…, ids }`).
+A label that rises with a part that has no timeline (a ring, a line: shown
+by a step's `show` list) takes that part's own level: it comes up and goes
+as the part does (accel-chain: a machine's name with its machine), and is
+not laid out while its part is hidden.
 `side` is `below` (each), `left`, `right` (one) or `above`. The component's
-props: `of`, `unit`, `pose` (where the words stand with no frame drawn),
+props: `of`, `unit`, `scene` (a compiled scene object, read before `unit`:
+a deck's own spec, below), `pose` (where the words stand with no frame drawn),
 `legend`, `shown`, `object` (the deck's fields), `aspect`, `fov`, `measure`
-(laid out, not drawn: the preview's shots use it). `visuals shot` writes the
+(laid out, not drawn: the preview's shots use it), `step` (the bus value the
+slide stands at: with no frame drawn, only the labels of the parts that
+step shows stand; without it they all do). `visuals shot` writes the
 words' boxes in each frame to `golden/labels.json` (the gate's lint).
 
 A new form, look or motion is engine code: a module in `lib/engine/`, its
 fields in the schema, a row in the tables above and a test.
+
+**A deck's own spec.** A deck can keep a spec in its own folder,
+`<deck>/visuals/<id>/scene.yaml`, and compile it with the installed bin:
+
+```sh
+pnpm exec visuals compile --root visuals <id>         # → scene.json, scene.lock.json, visual.json beside it
+pnpm exec visuals compile --root visuals --all --check
+pnpm exec visuals --root visuals validate
+```
+
+`--root DIR` (or `$SLIDEV_VISUALS_ROOT`) makes the verbs see that folder's units only; commit the three JSON files
+with the yaml, as in the package. In Node the compiler is `slidev-addon-visuals/compile` (`lib/engine/compile.mjs`:
+`compileScene(dir)`, `validateSpec(spec)`, `CompileError`). At run time the deck registers the scene from its
+`setup/main.ts` through `slidev-addon-visuals/spec`:
+
+```ts
+import { registerBuilder } from 'slidev-addon-stage'
+import { installSpec } from 'slidev-addon-visuals/spec'
+import scene from '../visuals/<id>/scene.json'
+export default () => { installSpec(registerBuilder, scene) }
+```
+
+`installSpec(registerBuilder, scene, opts?)` registers one builder under the scene's `type`, fields `['pos',
+'name']`, and returns `{ VERSION, layout }`. The entry also exports `specUnit`, `resolve`, `labelsOf`, `FETCH`,
+`LOOKS` and `machineOf` (its header says what each is). Its words: import the same `scene.json` in the slide's
+script and give it as `<VisualLabels of="<name>" :scene="scene" />`. An input written into `scene.json` (`data`, or
+a `path` up to 256 KB) needs nothing more; the stage fetches a data file on a release from its `src` (default
+`visual-data/<file>`, which the package's vite config serves for its own units only), so give it a `src` the deck
+serves. `slidev-stage-check` finds a type in `setup/` only where
+`registerBuilder('<type>', …)` is written out, so add the spec's type to the deck's `stage:check` script:
+`slidev-stage-check . --types <type>` (`visuals --root visuals types` prints it).
 
 **The Scienced target.** A spec whose `targets` include `scienced`
 exports to a Scienced explainer folder (`lib/engine/targets/scienced.mjs`;

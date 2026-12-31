@@ -3,7 +3,8 @@
 // bbc3b18), itself Innoday's setup/detector.js @ c1a826e with LPPM's changes marked "LPPM". Library
 // changes, marked "library": registered as `lhcb-shaded`; the data default to this version's files at
 // visual-data/; the bus is lib/bus.js; an event's tracks come with install(registerBuilder, { event,
-// trajectories }) (the talks' components/lhc-opening/event.js), none by default, as in LPPM.
+// trajectories }) (the talks' components/lhc-opening/event.js; with an `event` and no `trajectories`, the package's
+// own, lib/lhcb-event.js), none by default, as in LPPM.
 import meta from './visual.json'
 import { withDefaults } from '../lib/defaults.js'
 // Lifted 2026-12-08 from talks/2026_10_23_Innoday/setup/detector.js @ c1a826e as `idetector` (LPPM slides 8-9; the owner, 8 Dec: "slide 8 LHCb magnet is not
@@ -28,6 +29,7 @@ import { withDefaults } from '../lib/defaults.js'
 // and its grains smaller and fading sooner near the camera (Innoday's close pulls back
 // past it).
 import { BufferGeometry, BufferAttribute, Points, Group, ShaderMaterial, AdditiveBlending, Color, Vector2, Vector3, Vector4, Matrix4, Mesh, LineSegments, EdgesGeometry, DoubleSide } from 'three'
+import { trajectories as ownTrajectories } from '../lib/lhcb-event.js'   // library: install's default for an `event`
 let trajectories = null   // library: from install()
 // LPPM: no cover latch here; the grains build at once
 const places = { when: (fn) => { fn(); return () => {} } }
@@ -420,16 +422,31 @@ function buildDetector(o, ctx) {
   const EMIT = 'emitEvent', who = { name: o.name ?? null, collision: o.pulse ?? null }
   const emit = (name, detail, world) => { const f = stageApi[EMIT]; if (typeof f === 'function') f(name, { ...who, ...(detail || {}) }, { world }) }
   let crossAt = null, bloomAt = null, cascAt = null
+  let heldBy = null   // library: a held collision stands this long past its crossing (lhc-collision's `hold`)
   // the named collision's crossing (world time, from its start) and its letting go
   const offPulse = o.pulse ? [
     bus.on('start', (e) => {
       if (e.name !== o.pulse) return
-      u.uCrossT.value = e.cross; u.uCrossHide.value = 1e9
+      u.uCrossT.value = e.cross; u.uCrossHide.value = 1e9; heldBy = null
       if (o.cascade) u.uCascT.value = e.cross + (o.cascade.after ?? 7)
       emit('start', { at: e.at ?? now, cross: e.cross }, Number.isFinite(e.at) ? e.at : now)   // library
       crossAt = e.cross; bloomAt = e.cross; cascAt = o.cascade ? u.uCascT.value : null   // library
     }),
     bus.listen(o.pulse, (k) => { if (!k && u.uCrossT.value < 1e8 && u.uCrossHide.value > 1e8) u.uCrossHide.value = now }),
+    // library: the collision's crossing moved after its start (lhc-collision's run.js `retime`: a cue lands it on a downbeat)
+    bus.on('retime', (e) => {
+      if (e.name !== o.pulse || !(u.uCrossT.value < 1e8) || !Number.isFinite(e.cross)) return
+      heldBy = null
+      u.uCrossT.value = e.cross
+      if (o.cascade) u.uCascT.value = e.cross + (o.cascade.after ?? 7)
+      // a crossing still to come is logged when the clock reaches it; one already past (a held run let go) was logged
+      if (e.cross > now) { crossAt = e.cross; bloomAt = e.cross; cascAt = o.cascade ? u.uCascT.value : null }
+    }),
+    // library: the collision stands still past its crossing (`hold`): the front in the detector stands with it
+    bus.on('held', (e) => {
+      if (e.name !== o.pulse || !(u.uCrossT.value < 1e8) || !Number.isFinite(e.at) || !Number.isFinite(e.cross) || e.at < e.cross) return
+      heldBy = e.at - e.cross
+    }),
   ] : []
   const apply = () => {
     const k = s.step
@@ -447,10 +464,12 @@ function buildDetector(o, ctx) {
   }
   return {
     group: g, labels: [], frameScale: u.uPixelRatio,
-    api: { busy: () => (u.uShowT.value < 1e8 && now - u.uShowT.value < u.uSweep.value + 1) || (u.uHitT.value < 1e8 && now - u.uHitT.value < 7.5) },
+    // library: `crossing()` is the world time of the crossing the detector lights for (null: none)
+    api: { busy: () => (u.uShowT.value < 1e8 && now - u.uShowT.value < u.uSweep.value + 1) || (u.uHitT.value < 1e8 && now - u.uHitT.value < 7.5), crossing: () => (u.uCrossT.value < 1e8 ? u.uCrossT.value : null) },
     update(t) {
       now = t; u.uTime.value = t
       if (s.fresh) { s.fresh = false; apply() }
+      if (heldBy != null) u.uCrossT.value = t - heldBy   // library
       // library: the crossing, the debris' first light past the vertex, the cascade's first front, as the clock passes them
       if (crossAt != null && t >= crossAt) { emit('cross', null, crossAt); emit('crossing', null, crossAt); crossAt = null }
       if (bloomAt != null && firstLight != null) { const b = bloomAt + Math.max(0, (firstLight - 0.3) / u.uLight.value); if (t >= b) { emit('bloom', null, b); bloomAt = null } }
@@ -469,6 +488,6 @@ export const VERSION = meta.version
 const { type: _type, ...DEFAULTS } = meta.object
 export function install(registerBuilder, { event, trajectories: tr } = {}) {
   EVENT = event || null
-  trajectories = tr || null
+  trajectories = tr || (event ? ownTrajectories : null)   // library: an event alone is read with the package's own paths
   registerBuilder('lhcb-shaded', buildDetector, { fields: ['pos', 'name'] })   // library
 }

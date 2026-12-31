@@ -1,0 +1,23 @@
+{
+  "id": "site-threads",
+  "version": "1.0.0",
+  "when": "2026-12-31T17:30:00.135Z",
+  "gl": "d3d12",
+  "frames": {
+    "look.png": {
+      "sha256": "a6416be9ce79ff32fb5df51f738ba98b8a5a3ccb79dcc021c099f3d4ff6dc259",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "sites.png": {
+      "sha256": "bb81e9aeb1a1a2933120cc4ba678d5bfe5daaea31f22099602ae8c0d0d46c1dd",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "store.png": {
+      "sha256": "082906392dc3410ef5bd489a24293381f0310625b852223a9d0707e75124e6ab",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    }
+  }
+}

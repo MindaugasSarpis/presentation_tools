@@ -1,0 +1,23 @@
+{
+  "id": "piles",
+  "version": "1.0.0",
+  "when": "2026-12-31T18:01:05.000Z",
+  "gl": "d3d12",
+  "frames": {
+    "hundreds.png": {
+      "sha256": "0839cf81fd9923eda049df36dbfbf881b9e0ebfa9eed51f6db5d2cbe3618eb32",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "look.png": {
+      "sha256": "4f13488b1b549318db3e20677c47040825cdd52defb2e78fd60c4d84c3eb720f",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "one.png": {
+      "sha256": "3915e233a0ed5e308561df2fcaf6c558321daf946cf79174b97afa0f719bc9e0",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    }
+  }
+}

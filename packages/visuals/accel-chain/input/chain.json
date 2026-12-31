@@ -1,0 +1,220 @@
+{
+ "about": "The LHC injector chain for protons: where each machine is drawn (a schematic, not to scale) and the energy and speed its beam leaves it with.",
+ "sources": {
+  "chain": "https://home.cern/science/accelerators/accelerator-complex",
+  "linac4": "https://home.cern/science/accelerators/linear-accelerator-4",
+  "psb": "https://home.cern/science/accelerators/proton-synchrotron-booster",
+  "ps": "https://home.cern/science/accelerators/proton-synchrotron",
+  "sps": "https://home.cern/science/accelerators/super-proton-synchrotron",
+  "lhc": "https://home.cern/science/accelerators/large-hadron-collider"
+ },
+ "how": "the speed from what CERN gives for the beam leaving the machine (`given`, `MeV`): a kinetic energy T: beta = sqrt(1 - 1/gamma^2), gamma = 1 + T/(m c^2); a momentum p: beta = p/sqrt(p^2 + m^2 c^2); an energy E: beta = sqrt(1 - (m c^2/E)^2); m the proton mass (CODATA 2018), or the H- ion's for the source and Linac4",
+ "stages": [
+  {
+   "id": "source",
+   "name": "Ion source",
+   "short": "Source",
+   "particle": "H⁻ ion",
+   "energy": "45 keV",
+   "given": "kinetic",
+   "MeV": 0.045,
+   "size": "",
+   "beta": 0.009788245495785587,
+   "speed": "0.979%"
+  },
+  {
+   "id": "linac4",
+   "name": "Linac4",
+   "short": "Linac4",
+   "particle": "H⁻ ion",
+   "energy": "160 MeV",
+   "given": "kinetic",
+   "MeV": 160,
+   "size": "86 m long",
+   "beta": 0.519530259032392,
+   "speed": "52%"
+  },
+  {
+   "id": "psb",
+   "name": "Proton Synchrotron Booster",
+   "short": "PSB",
+   "particle": "proton",
+   "energy": "2 GeV",
+   "given": "kinetic",
+   "MeV": 2000,
+   "size": "157 m around",
+   "beta": 0.9476443049283133,
+   "speed": "94.8%"
+  },
+  {
+   "id": "ps",
+   "name": "Proton Synchrotron",
+   "short": "PS",
+   "particle": "proton",
+   "energy": "26 GeV",
+   "given": "momentum",
+   "MeV": 26000,
+   "size": "628 m around",
+   "beta": 0.9993494855180868,
+   "speed": "99.935%"
+  },
+  {
+   "id": "sps",
+   "name": "Super Proton Synchrotron",
+   "short": "SPS",
+   "particle": "proton",
+   "energy": "450 GeV",
+   "given": "momentum",
+   "MeV": 450000,
+   "size": "nearly 7 km around",
+   "beta": 0.9999978262922445,
+   "speed": "99.99978%"
+  },
+  {
+   "id": "lhc",
+   "name": "Large Hadron Collider",
+   "short": "LHC",
+   "particle": "proton",
+   "energy": "6.8 TeV",
+   "given": "energy",
+   "MeV": 6800000,
+   "size": "26.7 km around",
+   "beta": 0.9999999904805956,
+   "speed": "99.99999905%"
+  }
+ ],
+ "source": [
+  -30.6,
+  -1.8
+ ],
+ "rings": {
+  "psb": {
+   "c": [
+    -21,
+    0
+   ],
+   "r": 1.8,
+   "dir": 1
+  },
+  "ps": {
+   "c": [
+    -14.4,
+    0.9
+   ],
+   "r": 3.9,
+   "dir": -1
+  },
+  "sps": {
+   "c": [
+    -1.5,
+    2.25
+   ],
+   "r": 8.1,
+   "dir": 1
+  },
+  "lhc": {
+   "c": [
+    26.7,
+    13.8
+   ],
+   "r": 21,
+   "dir": 0
+  }
+ },
+ "lines": {
+  "linac": [
+   {
+    "pts": [
+     [
+      -30,
+      -1.8
+     ],
+     [
+      -21,
+      -1.8
+     ]
+    ]
+   }
+  ],
+  "ps": [
+   {
+    "pts": [
+     [
+      -19.348,
+      -0.715
+     ],
+     [
+      -17.979,
+      2.449
+     ]
+    ]
+   }
+  ],
+  "sps": [
+   {
+    "pts": [
+     [
+      -10.965,
+      2.748
+     ],
+     [
+      -8.633,
+      -1.587
+     ]
+    ]
+   }
+  ],
+  "lhc": [
+   {
+    "pts": [
+     [
+      -1.892,
+      -5.841
+     ],
+     [
+      25.685,
+      -7.175
+     ]
+    ]
+   },
+   {
+    "pts": [
+     [
+      6.569,
+      2.957
+     ],
+     [
+      5.78,
+      11.968
+     ]
+    ]
+   }
+  ]
+ },
+ "at": {
+  "source": [
+   -31.35,
+   -1.8
+  ],
+  "linac4": [
+   -26.4,
+   -1.26
+  ],
+  "psb": [
+   -21,
+   2.25
+  ],
+  "ps": [
+   -14.4,
+   3.24
+  ],
+  "sps": [
+   -1.5,
+   7.11
+  ],
+  "lhc": [
+   26.7,
+   26.4
+  ]
+ }
+}

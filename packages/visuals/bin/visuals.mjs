@@ -22,13 +22,15 @@
 //   visuals check --shaders [ID…]     the shader lint alone (no bake, no shots); every unit with no ID
 //   visuals preview [--tier N]        write preview/slides.md and preview/public/data/space.json:
 //                                     a station per visual, a slide per camera preset
-//   visuals shot [ID…] [--gl B] [--out DIR] [--dev] [--tier N] [--probe]
+//   visuals shot [ID…] [--gl B] [--out DIR] [--dev] [--tier N] [--probe] [--words]
 //                                     build the preview deck and photograph its slides (the stage's
 //                                     shots, on the GPU when it is reached: --gl d3d12 here); the
 //                                     frames land as DIR/<id>/<preset>.png (default preview/shots).
 //                                     A spec unit with labels: its words are laid out on each slide but
 //                                     not drawn (<VisualLabels measure>), and their boxes in each frame go
-//                                     to DIR/<id>/labels.json and <id>/golden/labels.json (the gate's lint)
+//                                     to DIR/<id>/labels.json and <id>/golden/labels.json (the gate's lint);
+//                                     --words draws them, to look at the words over the picture (give it
+//                                     an --out of its own: such frames are not the goldens')
 //                                     A scene core (kind core) is mounted alone in a page and driven
 //                                     frame by frame to each preset on a seeded clock (lib/core/);
 //                                     --probe times its frames before each preset (shots.json `ms`)
@@ -152,7 +154,7 @@ const SPACING = 200;   // world units between the preview's stations
 
 // Arguments: `--name value` or `--name=value`; the flags below take no value; a bare `--` (pnpm
 // forwards one to scripts) is dropped.
-const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--any-renderer', '--check', '--no-focus', '--all', '--no-render', '--reviewed', '--calibrate', '--audio-only', '--no-compare', '--keep', '--fetch', '--shaders', '--send', '--again', '--no-test', '--long']);
+const FLAGS = new Set(['--store', '--pin', '--dev', '--probe', '--words', '--any-renderer', '--check', '--no-focus', '--all', '--no-render', '--reviewed', '--calibrate', '--audio-only', '--no-compare', '--keep', '--fetch', '--shaders', '--send', '--again', '--no-test', '--long']);
 const argv = [];
 for (const a of process.argv.slice(2)) {
   if (a === '--') continue;
@@ -309,7 +311,7 @@ function compare(v, outputs) {
 
 // ---- preview ------------------------------------------------------------------------------------
 
-export function previewDeck(list = visuals, { tier = null } = {}) {
+export function previewDeck(list = visuals, { tier = null, words: drawn = false } = {}) {
   const stations = [], slides = [], index = [];
   const plugins = new Set();
   const allSteps = {};
@@ -321,7 +323,7 @@ export function previewDeck(list = visuals, { tier = null } = {}) {
     const objects = [{ ...v.object, name, pos: v.object.pos || [0, 0, 0] }, ...(v.companions || []).map((c) => ({ pos: [0, 0, 0], ...c }))];
     const look = v.presets.look || Object.values(v.presets)[0];
     stations.push({ id: v.id, pos: [x, 0, 0], look: { target: [x + (look.at?.[0] || 0), look.at?.[1] || 0, look.at?.[2] || 0], dist: look.dist, yaw: look.yaw, pitch: look.pitch, sway: 0 }, objects });
-    const words = labelled(v) ? `<VisualLabels of="${name}" unit="${v.id}" measure />` : '';
+    const words = labelled(v) ? `<VisualLabels of="${name}" unit="${v.id}"${drawn ? '' : ' measure'} />` : '';
     for (const [pid, p] of Object.entries(v.presets)) {
       // the preset where the preview put the station (lib/pose.mjs: a key may carry an `at` of its own, a pan)
       const { at, path, ...rest } = poseOf(p, [x, 0, 0]);
@@ -394,7 +396,7 @@ export function labelsJson(v, lines, want) {
 // A deck lives in a folder directly under the package, so its `addons: [./]` is the package (Slidev
 // resolves a relative addon against the parent of the deck's folder).
 function writePreview(list = visuals, dir = PREVIEW) {
-  const { md, space, index } = previewDeck(list, { tier: opt('--tier', null) });
+  const { md, space, index } = previewDeck(list, { tier: opt('--tier', null), words: flag('--words') });
   mkdirSync(join(dir, 'public', 'data'), { recursive: true });
   writeFileSync(join(dir, 'slides.md'), md + '\n');
   writeFileSync(join(dir, 'public', 'data', 'space.json'), JSON.stringify(space, null, 2) + '\n');

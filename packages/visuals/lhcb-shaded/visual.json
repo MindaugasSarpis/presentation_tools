@@ -1,6 +1,6 @@
 {
   "id": "lhcb-shaded",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "title": "LHCb's Run 3 detector as shaded grains (face normals, bright edges) with a person for scale: Innoday's",
   "builders": [
     "lhcb-shaded"
@@ -339,10 +339,10 @@
       ],
       "credits": "LHCb detector geometry: LHCb's DD4hep detector description, https://gitlab.cern.ch/lhcb/Detector, (c) Copyright CERN for the benefit of the LHCb Collaboration, licensed under the GNU General Public License, version 3. Converted to glTF by the HSF Phoenix project (Apache License 2.0). The grains in this scene are derived from it and distributed under the GPL-3.0. The person for scale: Blender Studio's Human Base Meshes (CC0).",
       "sha256": {
-        "points-dark": "7c3991879fa977913644923924d97890a4af10bbff38b0fc43288cbd3934fd5a",
-        "instanced-dark": "a8e70428d2a80f3717bf6da08ddc2b51e5236d79253a84e18f365d21f51beac5",
-        "points-light": "5b6edb778042e547773a1a1df640774af7bc65b17d6344d05a1901eea5ad6ad1",
-        "points-dark-nofocus": "376258558c42025aa0d04404c44720d2101e0179afc36e7163cb269a9ff8a01f"
+        "points-dark": "c571283021afb4fdfdd96c03748d7b0290bfa2bc569d3ee0ce6020f487548c1f",
+        "instanced-dark": "d06c8d083cc1bebc9d5a6a4255a7598e78109e4014772915ab6d57be607b13ea",
+        "points-light": "3c306fadac868ee9607513420e7df69f29c7866663661f138c75e0b47404956d",
+        "points-dark-nofocus": "253f534639f3b020122de04f0440391aef0d680673526fd476bc465b87f0eb75"
       },
       "focus": {
         "part": "scifi",

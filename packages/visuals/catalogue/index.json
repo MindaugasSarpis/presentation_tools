@@ -2,7 +2,7 @@
   "schema": 1,
   "talksRef": "/home/mindaugas_wsl/claude_sessions/outreach_talks origin/main",
   "counts": {
-    "unit:stage": 9,
+    "unit:stage": 16,
     "unit:core": 10,
     "unit:scienced": 5,
     "shot": 2,
@@ -10,6 +10,41 @@
     "clip": 108
   },
   "entries": [
+    {
+      "id": "accel-chain",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.0",
+      "title": "The LHC's injector chain for protons: source, Linac4, Booster, PS, SPS and LHC, one machine a step, the beam's bunches in the newest",
+      "budget": {
+        "grains": 58950,
+        "drawCalls": 1,
+        "frameMs": {
+          "weak": 3,
+          "strong": 3
+        }
+      },
+      "usedBy": [
+        "CERN course 2027, Lecture 1"
+      ],
+      "licence": "The unit's own layout and numbers (energies from CERN's public pages, speeds worked out from them): CC0.",
+      "credit": "Energies: CERN (home.cern)",
+      "tags": [
+        "stage",
+        "accel-chain"
+      ],
+      "notes": "the accelerator chain, a machine a click",
+      "goldens": [
+        "lhc.png",
+        "linac4.png",
+        "ps.png",
+        "psb.png",
+        "source.png",
+        "sps.png",
+        "whole.png"
+      ],
+      "thumb": "thumbs/accel-chain.jpg"
+    },
     {
       "id": "augustas-flow",
       "type": "unit",
@@ -135,6 +170,34 @@
       "thumb": "thumbs/cloud-chamber.jpg"
     },
     {
+      "id": "cosmos",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.0",
+      "title": "The cosmic web as grains round the view a picture was made from: nodes, bowed filaments, knots, haze and warm gas, in the picture's colours; a flare runs out through the strands",
+      "budget": {
+        "grains": 280000,
+        "drawCalls": 1,
+        "frameMs": 4
+      },
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "Procedural (no data): the web is made at run time from a seed. Code: MIT. A deck's own picture (`src`) is the deck's.",
+      "credit": "",
+      "tags": [
+        "stage",
+        "cosmos"
+      ],
+      "notes": "setup/cosmos.js (`cosmos`, station `web`): the web round its zoom's last frame, Act 1 and Act 2",
+      "goldens": [
+        "knot.png",
+        "look.png",
+        "through.png"
+      ],
+      "thumb": "thumbs/cosmos.jpg"
+    },
+    {
       "id": "dipole",
       "type": "unit",
       "kind": "core",
@@ -253,6 +316,37 @@
       "thumb": "thumbs/hex-board.jpg"
     },
     {
+      "id": "lhc-collision",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.0",
+      "title": "One real proton-proton crossing at the LHC as grains: two bunches run in along the beam pipe, cross, and the event's measured particles fly out (LHCb or CMS open data)",
+      "budget": {
+        "grains": 60929,
+        "drawCalls": 1,
+        "frameMs": 4
+      },
+      "usedBy": [
+        "2026_00_00_MasterTalk",
+        "CERN course 2027, Lecture 1"
+      ],
+      "licence": "The events are CERN open data. Two of the three event files state CC0-1.0 in their own source notes (LHCb record 28040, CMS record 300). The third (LHCb record 24506) states no licence in its file, and the record's metadata on opendata.cern.ch has no licence field (read 31 Dec 2026): see its input entry. Code: MIT.",
+      "credit": "Event data: LHCb Collaboration and CMS Collaboration, CERN Open Data Portal (records 28040, 24506 and 300)",
+      "tags": [
+        "stage",
+        "lhc-collision"
+      ],
+      "notes": "beat 3.3, the crossing on the music's downbeat (its own copy: components/lhc-opening with setup/Crossing.vue and CrossingCue.vue); the library's unit is the lift · the live crossing (to come)",
+      "goldens": [
+        "cms.png",
+        "crossing.png",
+        "dijet.png",
+        "look.png",
+        "run-in.png"
+      ],
+      "thumb": "thumbs/lhc-collision.jpg"
+    },
+    {
       "id": "lhc-fcc-rings",
       "type": "unit",
       "kind": "stage",
@@ -323,7 +417,7 @@
       "id": "lhcb-shaded",
       "type": "unit",
       "kind": "stage",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "title": "LHCb's Run 3 detector as shaded grains (face normals, bright edges) with a person for scale: Innoday's",
       "budget": {
         "grains": 471120,
@@ -434,6 +528,35 @@
         "spirals.png"
       ],
       "thumb": "thumbs/magnetic-tracks.jpg"
+    },
+    {
+      "id": "packet-stream",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.0",
+      "title": "Data as a stream of packets through two gates: at each gate that is on, all but its share burst into dust; a buffer between them; one packet of ours",
+      "budget": {
+        "grains": 15940,
+        "drawCalls": 4,
+        "frameMs": 2
+      },
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "Procedural (no data): every grain is made in the builder from the object's fields and its seed. Code: MIT.",
+      "credit": "",
+      "tags": [
+        "stage",
+        "packet-stream"
+      ],
+      "notes": "its own setup/route.js (`stream`, name `data`): the data leaving the detector through the trigger's two stages",
+      "goldens": [
+        "first-gate.png",
+        "look.png",
+        "run.png",
+        "second-gate.png"
+      ],
+      "thumb": "thumbs/packet-stream.jpg"
     },
     {
       "id": "pentaquark",
@@ -615,6 +738,90 @@
         "reconstruction.png"
       ],
       "thumb": "thumbs/pet-scanner.jpg"
+    },
+    {
+      "id": "piles",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.0",
+      "title": "Amounts as piles of one and the same polished sphere: one sphere a unit, each pile beside the last, the earlier ones shrinking as the camera pulls back",
+      "budget": {
+        "grains": 60800,
+        "drawCalls": 5,
+        "frameMs": 3
+      },
+      "usedBy": [
+        "2026_10_21_OpenData",
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "Procedural (no data): every sphere's place is made in the unit from the object's fields and its seed. Code: MIT.",
+      "credit": "",
+      "tags": [
+        "stage",
+        "piles"
+      ],
+      "notes": "its own setup/grains.js (`lineup`, `floor`): one sphere a terabyte, the open data, LHCb's 100 PB · its own setup/piles.js (`lineup`, name `scale`): 1 TB beside 800 TB",
+      "goldens": [
+        "hundreds.png",
+        "look.png",
+        "one.png"
+      ],
+      "thumb": "thumbs/piles.jpg"
+    },
+    {
+      "id": "site-threads",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.0",
+      "title": "A store of data and the sites it goes out to: a ball of grains, a site at the end of each bowed thread from it, one thread lit to a marked site",
+      "budget": {
+        "grains": 18760,
+        "drawCalls": 1,
+        "frameMs": 2
+      },
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "Procedural (no data): every grain is made in the builder from the object's fields and its seed. Code: MIT.",
+      "credit": "",
+      "tags": [
+        "stage",
+        "site-threads"
+      ],
+      "notes": "its own setup/route.js (`grid`): the data centre, the grid's 42 sites, the thread to Vilnius",
+      "goldens": [
+        "look.png",
+        "sites.png",
+        "store.png"
+      ],
+      "thumb": "thumbs/site-threads.jpg"
+    },
+    {
+      "id": "spark",
+      "type": "unit",
+      "kind": "stage",
+      "version": "1.0.0",
+      "title": "One thing as one dot: a white point with a soft glow that stands at a place a step and glides between them",
+      "budget": {
+        "grains": 90,
+        "drawCalls": 1,
+        "frameMs": 0.2
+      },
+      "usedBy": [
+        "2026_00_00_MasterTalk"
+      ],
+      "licence": "Procedural (no data). Code: MIT.",
+      "credit": "",
+      "tags": [
+        "stage",
+        "spark"
+      ],
+      "notes": "its own setup/route.js (`spark`): the one collision as one dot",
+      "goldens": [
+        "look.png",
+        "moved.png"
+      ],
+      "thumb": "thumbs/spark.jpg"
     },
     {
       "id": "spectral-xray",

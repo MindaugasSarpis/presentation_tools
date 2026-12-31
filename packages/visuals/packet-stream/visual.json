@@ -1,0 +1,131 @@
+{
+  "id": "packet-stream",
+  "version": "1.0.0",
+  "title": "Data as a stream of packets through two gates: at each gate that is on, all but its share burst into dust; a buffer between them; one packet of ours",
+  "builders": [
+    "packet-stream"
+  ],
+  "licence": "Procedural (no data): every grain is made in the builder from the object's fields and its seed. Code: MIT.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [],
+    "note": "procedural at run time: nothing to bake. The grains come from a seeded generator (lib/form.js), the same for a seed on every machine; test/route.test.mjs holds the plan and the packets a gate keeps."
+  },
+  "data": {},
+  "object": {
+    "type": "packet-stream",
+    "from": -27,
+    "to": 75,
+    "gates": [
+      -10,
+      20
+    ],
+    "keep": [
+      0.034,
+      0.06
+    ],
+    "packets": 340,
+    "grains": 22,
+    "speed": 7,
+    "lane": 1.1,
+    "buffer": {
+      "at": 15,
+      "r": 2.2,
+      "grains": 7000,
+      "depth": 0.8,
+      "slow": 0.06,
+      "hold": 2.2
+    },
+    "ours": [
+      -27,
+      -26,
+      -8.5,
+      22,
+      74
+    ],
+    "glide": 3.5,
+    "color": "#9cc4ff",
+    "hot": "#ffffff",
+    "alpha": 0.9,
+    "size": 1.15,
+    "seed": 5
+  },
+  "name": "stream",
+  "steps": {
+    "stream": 3
+  },
+  "presets": {
+    "run": {
+      "at": [
+        -12,
+        0,
+        0
+      ],
+      "dist": 10,
+      "yaw": -35,
+      "pitch": 8,
+      "steps": {
+        "stream": 1
+      },
+      "note": "step 1: every packet runs through, the gates' rings faint; our packet at the stream's start"
+    },
+    "first-gate": {
+      "at": [
+        -10,
+        0,
+        0
+      ],
+      "dist": 10,
+      "yaw": -35,
+      "pitch": 8,
+      "steps": {
+        "stream": 2
+      },
+      "note": "step 2, MasterTalk's look: the first gate on, what it does not keep bursts into dust behind it; our packet has passed it"
+    },
+    "second-gate": {
+      "at": [
+        16,
+        0,
+        0
+      ],
+      "dist": 12,
+      "yaw": -35,
+      "pitch": 8,
+      "steps": {
+        "stream": 3
+      },
+      "note": "step 3: the buffer's disc up, the kept packets waiting in it, the second gate on; our packet past it"
+    },
+    "look": {
+      "at": [
+        -2,
+        0,
+        0
+      ],
+      "dist": 32,
+      "yaw": -18,
+      "pitch": 12,
+      "steps": {
+        "stream": 3
+      },
+      "note": "both gates and the buffer in one frame, step 3"
+    }
+  },
+  "budget": {
+    "grains": 15940,
+    "drawCalls": 4,
+    "frameMs": 2,
+    "notes": "15 940 grains with the preview's object: 340 packets of 22, two gate rings of 700, the buffer's 7 000, our packet's 60. Four draw calls (the stream, the gates, the buffer, ours), no texture. Over the stage's budget for a form at a tier, the packets and the buffer are thinned by one share. frameMs is an estimate: MasterTalk ran it at 60 fps on the RTX 5080; not measured on a weak laptop GPU."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_00_00_MasterTalk",
+      "branch": "talk/mastertalk-rc11",
+      "how": "its own setup/route.js (`stream`, name `data`): the data leaving the detector through the trigger's two stages",
+      "pin": "slidev-videos#v1.0.0-rc.11"
+    }
+  ],
+  "provenance": "outreach_talks talks/2026_00_00_MasterTalk/setup/route.js @ d98d0a04d59efe85d1fe01636e32b59192ebae31 (7 Dec 2026), the `stream` builder: its shaders as they are; the type renamed, the random numbers seeded, the places no longer defaults (packet-stream/builder.js, header)."
+}

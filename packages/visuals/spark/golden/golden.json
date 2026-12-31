@@ -1,0 +1,18 @@
+{
+  "id": "spark",
+  "version": "1.0.0",
+  "when": "2026-12-31T17:30:00.135Z",
+  "gl": "d3d12",
+  "frames": {
+    "look.png": {
+      "sha256": "b6168136084a6e528d9c69b9c144885e9eef14d4472013b1cc8a351c1ef96c44",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    },
+    "moved.png": {
+      "sha256": "24f18dabe6133893585d5413bda403a376e4c01bcd53504de6b530e64e95a796",
+      "renderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 5080), OpenGL 4.6)",
+      "backend": "d3d12"
+    }
+  }
+}

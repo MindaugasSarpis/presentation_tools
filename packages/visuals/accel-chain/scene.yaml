@@ -1,0 +1,316 @@
+# accel-chain: the LHC's injector chain for protons, one machine a step: the ion source (45 keV), Linac4, the Proton
+# Synchrotron Booster, the Proton Synchrotron, the Super Proton Synchrotron and the LHC, each a faint trace with the
+# beam's bunches in the newest one (along the linac, round a ring; both ways round the LHC). The beam goes round the
+# Booster anticlockwise seen from above, the PS clockwise, the SPS anticlockwise; a transfer line is the tangent it
+# leaves one ring on and meets the next on (between rings of opposite senses the short one that crosses between
+# them: in on a ring's west side, out on its east). The SPS feeds the LHC by two lines, one a beam (as TI 2 and TI 8).
+# A schematic: the rings' sizes, places and senses are not the real machines' (the true sizes are in the input's `size`).
+#
+# The object: { type: accel-chain, name, pos, scale?: 1, color?: '#9cc4ff' (the traces), beam?: '#ffffff' (the
+# bunches), pace?: 1 (the bunches' speed: 2 is twice as fast) }. Steps on its name (`chain`): 0 hidden, 1 the source,
+# 2 Linac4, 3 the Booster, 4 the PS, 5 the SPS, 6 the LHC, 7 the whole chain with a beam in every machine.
+# Generated from this file by `visuals compile accel-chain`: scene.json, scene.lock.json, visual.json (do not edit
+# those by hand). The input is written by `node input/chain.mjs`.
+spec: 1
+id: accel-chain
+version: 1.0.0
+title: "The LHC's injector chain for protons: source, Linac4, Booster, PS, SPS and LHC, one machine a step, the beam's bunches in the newest"
+licence: "The unit's own layout and numbers (energies from CERN's public pages, speeds worked out from them): CC0."
+credit: "Energies: CERN (home.cern)"
+type: accel-chain
+name: chain
+seed: 11
+thin: { ref: 60000, power: 1 }
+targets: [stage]
+defaultStep: 7
+
+inputs:
+  chain:
+    path: input/chain.json
+    sha256: b73bda70c834cf07669e57166e60045a994e946a5403f0a5296cc851033b7f54
+    licence: CC0 (the unit's own layout; the energies are facts from CERN's public pages)
+    provenance: "written by input/chain.mjs (31 Dec 2026): the machines' places (a schematic, not to scale; the transfer lines are the rings' tangents) and, for each machine, the energy its beam leaves it with (home.cern/science/accelerators, the pages in the file's `sources`) and the speed worked out from it (the file's `how`: the source's, Linac4's and the Booster's figures are kinetic energies, the PS's 26 GeV and the SPS's 450 GeV momenta, the LHC's 6.8 TeV the beam's energy; the proton's mass, the H- ion's for the source and Linac4)."
+
+params:
+  scale: 1
+  color: '#9cc4ff'
+  beam: '#ffffff'
+  pace: 1
+
+frame:
+  map: { east: x, north: -z, scale: $scale }
+
+parts:
+  - id: source
+    role: principle
+    form: cluster
+    note: the ion source, a knot of light at the linac's start
+    at: chain.source
+    sigma: [0.12, 0.12, 0.12]
+    count: 650
+    thin: false
+    color: $beam
+    alpha: 0.9
+    size: 1.26
+  - id: linac
+    role: principle
+    form: polylines
+    note: Linac4, dashed (its cavities one after another)
+    from: chain.lines.linac
+    grains: 2400
+    width: 0.036
+    dash: 14
+    duty: 0.72
+    color: $color
+    alpha: 0.55
+    size: 1.26
+  - id: linac_beam
+    role: principle
+    form: polylines
+    note: the bunches along the linac
+    from: chain.lines.linac
+    grains: 1900
+    width: 0.036
+    color: $beam
+    alpha: 0.7
+    size: 1.5
+    motion: { flow: { lap: { div: [1.6, $pace] }, trains: 3, length: 0.42 } }
+  - id: psb
+    role: principle
+    form: ring
+    centre: chain.rings.psb.c
+    radius: chain.rings.psb.r
+    jitter: { radial: 0.024, y: 0.024 }
+    count: 4200
+    color: $color
+    alpha: 0.5
+    size: 1.02
+  - id: psb_beam
+    role: principle
+    form: ring
+    centre: chain.rings.psb.c
+    radius: chain.rings.psb.r
+    count: 1300
+    size: 1.35
+    motion:
+      orbit:
+        lap: { div: [2.2, $pace] }
+        lanes: [{ dir: 1, color: $beam, offset: 0 }]
+        trains: 1
+        bunched: 0.85
+        spread: 0.07
+        jitter: { radial: 0.036, y: 0.036 }
+        alpha: 0.7
+        flicker: [0.6, 0.4]
+  - id: ps_in
+    role: context
+    form: polylines
+    note: the transfer line from the Booster to the PS
+    from: chain.lines.ps
+    grains: 1100
+    width: 0.03
+    dash: 16
+    duty: 0.5
+    color: $color
+    alpha: 0.4
+    size: 1.2
+  - id: ps
+    role: principle
+    form: ring
+    centre: chain.rings.ps.c
+    radius: chain.rings.ps.r
+    jitter: { radial: 0.03, y: 0.03 }
+    count: 4200
+    color: $color
+    alpha: 0.55
+    size: 1.5
+  - id: ps_beam
+    role: principle
+    form: ring
+    centre: chain.rings.ps.c
+    radius: chain.rings.ps.r
+    count: 2100
+    size: 1.65
+    motion:
+      orbit:
+        lap: { div: [2.6, $pace] }
+        lanes: [{ dir: -1, color: $beam, offset: 0 }]
+        trains: 2
+        bunched: 0.85
+        spread: 0.07
+        jitter: { radial: 0.048, y: 0.048 }
+        alpha: 0.7
+        flicker: [0.6, 0.4]
+  - id: sps_in
+    role: context
+    form: polylines
+    note: the transfer line from the PS to the SPS
+    from: chain.lines.sps
+    grains: 1900
+    width: 0.036
+    dash: 26
+    duty: 0.5
+    color: $color
+    alpha: 0.4
+    size: 1.5
+  - id: sps
+    role: principle
+    form: ring
+    centre: chain.rings.sps.c
+    radius: chain.rings.sps.r
+    jitter: { radial: 0.042, y: 0.042 }
+    count: 7000
+    color: $color
+    alpha: 0.55
+    size: 1.86
+  - id: sps_beam
+    role: principle
+    form: ring
+    centre: chain.rings.sps.c
+    radius: chain.rings.sps.r
+    count: 3600
+    size: 2.1
+    motion:
+      orbit:
+        lap: { div: [3.2, $pace] }
+        lanes: [{ dir: 1, color: $beam, offset: 0 }]
+        trains: 3
+        bunched: 0.85
+        spread: 0.07
+        jitter: { radial: 0.066, y: 0.066 }
+        alpha: 0.7
+        flicker: [0.6, 0.4]
+  - id: lhc_in
+    role: context
+    form: polylines
+    note: the two transfer lines from the SPS to the LHC, one a beam
+    from: chain.lines.lhc
+    grains: 2300
+    width: 0.042
+    dash: 40
+    duty: 0.5
+    color: $color
+    alpha: 0.4
+    size: 1.8
+  - id: lhc
+    role: principle
+    form: ring
+    centre: chain.rings.lhc.c
+    radius: chain.rings.lhc.r
+    jitter: { radial: 0.06, y: 0.06 }
+    count: 13000
+    color: $color
+    alpha: 0.55
+    size: 2.25
+  - id: lhc_beam
+    role: principle
+    form: ring
+    note: the two beams, both ways
+    centre: chain.rings.lhc.c
+    radius: chain.rings.lhc.r
+    count: 11000
+    size: 2.4
+    motion:
+      orbit:
+        lap: { div: [5, $pace] }
+        lanes:
+          - { dir: 1, color: $beam, offset: 0.21 }
+          - { dir: -1, color: $beam, offset: -0.21 }
+        trains: 4
+        bunched: 0.85
+        spread: 0.07
+        jitter: { radial: 0.084, y: 0.084 }
+        alpha: 0.7
+        flicker: [0.6, 0.4]
+
+anchors:   # the pins (<VisualPin of="chain" anchor="sps">) and the labels' places
+  source: { map: chain.at.source, y: 0 }
+  linac4: { map: chain.at.linac4, y: 0 }
+  psb: { map: chain.at.psb, y: 0 }
+  ps: { map: chain.at.ps, y: 0 }
+  sps: { map: chain.at.sps, y: 0 }
+  lhc: { map: chain.at.lhc, y: 0 }
+
+steps:
+  0: { show: none, fade: 1.0 }
+  1: { show: [source], fade: 1.0, note: the source }
+  2: { show: [source, linac, linac_beam], fade: 1.0, note: Linac4 with its bunches }
+  3: { show: [source, linac, psb, psb_beam], fade: 1.0, note: the Booster; the linac's bunches go }
+  4: { show: [source, linac, psb, ps_in, ps, ps_beam], fade: 1.0 }
+  5: { show: [source, linac, psb, ps_in, ps, sps_in, sps, sps_beam], fade: 1.0 }
+  6: { show: [source, linac, psb, ps_in, ps, sps_in, sps, lhc_in, lhc, lhc_beam], fade: 1.0, note: "the LHC, a beam each way" }
+  7: { show: all, fade: 1.0, note: "the whole chain, a beam in every machine" }
+
+labels:
+  - { anchor: source, text: '<b>{chain.stages.0.short}</b><br>{chain.stages.0.energy}<br>{chain.stages.0.speed} of c', side: left, rise-with: source, class: machine, style: { font-size: 0.62rem, color: '#cfe2ff', line-height: 1.25 } }
+  - { anchor: linac4, text: '<b>{chain.stages.1.short}</b><br>{chain.stages.1.energy}<br>{chain.stages.1.speed} of c', side: above, rise-with: linac, class: machine, style: { font-size: 0.62rem, color: '#cfe2ff', line-height: 1.25 } }
+  - { anchor: psb, text: '<b>{chain.stages.2.short}</b><br>{chain.stages.2.energy}<br>{chain.stages.2.speed} of c', side: above, rise-with: psb, class: machine, style: { font-size: 0.62rem, color: '#cfe2ff', line-height: 1.25 } }
+  - { anchor: ps, text: '<b>{chain.stages.3.short}</b><br>{chain.stages.3.energy}<br>{chain.stages.3.speed} of c', side: below, rise-with: ps, class: machine, style: { font-size: 0.62rem, color: '#cfe2ff', line-height: 1.25 } }
+  - { anchor: sps, text: '<b>{chain.stages.4.short}</b><br>{chain.stages.4.energy}<br>{chain.stages.4.speed} of c', side: below, rise-with: sps, class: machine, style: { font-size: 0.62rem, color: '#cfe2ff', line-height: 1.25 } }
+  - { anchor: lhc, text: '<b>{chain.stages.5.short}</b><br>{chain.stages.5.energy}<br>{chain.stages.5.speed} of c', side: below, rise-with: lhc, class: machine, style: { font-size: 0.62rem, color: '#cfe2ff', line-height: 1.25 } }
+
+presets:
+  source:
+    at: [-29.25, 0, 1.8]
+    dist: 7.2
+    yaw: 0
+    pitch: 40
+    steps: { chain: 1 }
+    note: "the source alone, close: step 1"
+  linac4:
+    at: [-25.65, 0, 1.35]
+    dist: 12.9
+    yaw: 0
+    pitch: 40
+    steps: { chain: 2 }
+    note: "the source and Linac4, its bunches running to where the Booster will stand: step 2"
+  psb:
+    at: [-24.9, 0, 0.75]
+    dist: 15
+    yaw: 0
+    pitch: 40
+    steps: { chain: 3 }
+    note: "the Booster at the linac's end, one bunch going round: step 3"
+  ps:
+    at: [-21, 0, 1.35]
+    dist: 20.4
+    yaw: 0
+    pitch: 40
+    steps: { chain: 4 }
+    note: "up to the PS: step 4"
+  sps:
+    at: [-12.9, 0, -1.65]
+    dist: 31.8
+    yaw: 0
+    pitch: 40
+    steps: { chain: 5 }
+    note: "up to the SPS: step 5"
+  lhc:
+    at: [3.4, 0, -10.8]
+    dist: 61
+    yaw: 0
+    pitch: 40
+    steps: { chain: 6 }
+    note: "the whole chain, the two beams in the LHC: step 6"
+  whole:
+    at: [3.4, 0, -10.8]
+    dist: 61
+    yaw: 0
+    pitch: 40
+    steps: { chain: 7 }
+    note: "the whole chain with a beam in every machine: step 7; the same camera as `lhc`"
+
+budget:
+  grains: 58950
+  drawCalls: 1
+  frameMs: { weak: 3, strong: 3 }
+  notes: "58 950 grains at tiers 0, 1 and 2, 29 800 at tier 3 (scene.lock.json). One draw call, no texture."
+
+lint:
+  allow:
+    - rule: part-count
+      why: "six machines, each a trace and its beam (the source is one part), and three transfer lines: 14 parts, each shown by a step's list"
+
+usedBy:
+  - talk: CERN course 2027, Lecture 1
+    how: "the accelerator chain, a machine a click"

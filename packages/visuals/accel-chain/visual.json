@@ -1,0 +1,153 @@
+{
+  "id": "accel-chain",
+  "version": "1.0.0",
+  "spec": "scene.yaml",
+  "source": "604fe191f9e135a96a52f72d0eb3a1b6f544762548c6cda42838eb824e6cf6f2",
+  "title": "The LHC's injector chain for protons: source, Linac4, Booster, PS, SPS and LHC, one machine a step, the beam's bunches in the newest",
+  "builders": [
+    "accel-chain"
+  ],
+  "licence": "The unit's own layout and numbers (energies from CERN's public pages, speeds worked out from them): CC0.",
+  "credit": "Energies: CERN (home.cern)",
+  "inputs": [
+    {
+      "name": "chain.json",
+      "sha256": "b73bda70c834cf07669e57166e60045a994e946a5403f0a5296cc851033b7f54",
+      "path": "input/chain.json",
+      "licence": "CC0 (the unit's own layout; the energies are facts from CERN's public pages)",
+      "provenance": "written by input/chain.mjs (31 Dec 2026): the machines' places (a schematic, not to scale; the transfer lines are the rings' tangents) and, for each machine, the energy its beam leaves it with (home.cern/science/accelerators, the pages in the file's `sources`) and the speed worked out from it (the file's `how`: the source's, Linac4's and the Booster's figures are kinetic energies, the PS's 26 GeV and the SPS's 450 GeV momenta, the LHC's 6.8 TeV the beam's energy; the proton's mass, the H- ion's for the source and Linac4)."
+    }
+  ],
+  "bake": {
+    "seed": 11,
+    "note": "Nothing to bake: a scene spec (scene.yaml). The builder draws the grains at build time from the spec's forms with a seeded generator; `visuals compile` draws them in Node and pins every part at every tier in scene.lock.json. The checks are the lock and the goldens."
+  },
+  "data": {},
+  "object": {
+    "type": "accel-chain",
+    "scale": 1,
+    "color": "#9cc4ff",
+    "beam": "#ffffff",
+    "pace": 1,
+    "seed": 11
+  },
+  "steps": {
+    "chain": 7
+  },
+  "name": "chain",
+  "presets": {
+    "source": {
+      "at": [
+        -29.25,
+        0,
+        1.8
+      ],
+      "dist": 7.2,
+      "yaw": 0,
+      "pitch": 40,
+      "steps": {
+        "chain": 1
+      },
+      "note": "the source alone, close: step 1"
+    },
+    "linac4": {
+      "at": [
+        -25.65,
+        0,
+        1.35
+      ],
+      "dist": 12.9,
+      "yaw": 0,
+      "pitch": 40,
+      "steps": {
+        "chain": 2
+      },
+      "note": "the source and Linac4, its bunches running to where the Booster will stand: step 2"
+    },
+    "psb": {
+      "at": [
+        -24.9,
+        0,
+        0.75
+      ],
+      "dist": 15,
+      "yaw": 0,
+      "pitch": 40,
+      "steps": {
+        "chain": 3
+      },
+      "note": "the Booster at the linac's end, one bunch going round: step 3"
+    },
+    "ps": {
+      "at": [
+        -21,
+        0,
+        1.35
+      ],
+      "dist": 20.4,
+      "yaw": 0,
+      "pitch": 40,
+      "steps": {
+        "chain": 4
+      },
+      "note": "up to the PS: step 4"
+    },
+    "sps": {
+      "at": [
+        -12.9,
+        0,
+        -1.65
+      ],
+      "dist": 31.8,
+      "yaw": 0,
+      "pitch": 40,
+      "steps": {
+        "chain": 5
+      },
+      "note": "up to the SPS: step 5"
+    },
+    "lhc": {
+      "at": [
+        3.4,
+        0,
+        -10.8
+      ],
+      "dist": 61,
+      "yaw": 0,
+      "pitch": 40,
+      "steps": {
+        "chain": 6
+      },
+      "note": "the whole chain, the two beams in the LHC: step 6"
+    },
+    "whole": {
+      "at": [
+        3.4,
+        0,
+        -10.8
+      ],
+      "dist": 61,
+      "yaw": 0,
+      "pitch": 40,
+      "steps": {
+        "chain": 7
+      },
+      "note": "the whole chain with a beam in every machine: step 7; the same camera as `lhc`"
+    }
+  },
+  "budget": {
+    "grains": 58950,
+    "drawCalls": 1,
+    "frameMs": {
+      "weak": 3,
+      "strong": 3
+    },
+    "notes": "58 950 grains at tiers 0, 1 and 2, 29 800 at tier 3 (scene.lock.json). One draw call, no texture."
+  },
+  "usedBy": [
+    {
+      "talk": "CERN course 2027, Lecture 1",
+      "how": "the accelerator chain, a machine a click"
+    }
+  ]
+}

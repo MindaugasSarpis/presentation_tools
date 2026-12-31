@@ -1,0 +1,89 @@
+{
+  "id": "spark",
+  "version": "1.0.0",
+  "title": "One thing as one dot: a white point with a soft glow that stands at a place a step and glides between them",
+  "builders": [
+    "spark"
+  ],
+  "licence": "Procedural (no data). Code: MIT.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [],
+    "note": "procedural at run time: nothing to bake. 90 grains from a seeded generator (lib/form.js)."
+  },
+  "data": {},
+  "object": {
+    "type": "spark",
+    "steps": [
+      null,
+      {
+        "at": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "at": [
+          3,
+          1.2,
+          0
+        ],
+        "glide": 2.5
+      }
+    ],
+    "size": 1,
+    "color": "#ffffff",
+    "seed": 3
+  },
+  "name": "spark",
+  "steps": {
+    "spark": 1
+  },
+  "presets": {
+    "look": {
+      "at": [
+        1.5,
+        0.6,
+        0
+      ],
+      "dist": 9,
+      "yaw": 0,
+      "pitch": 6,
+      "steps": {
+        "spark": 1
+      },
+      "note": "step 1: the dot at its first place"
+    },
+    "moved": {
+      "at": [
+        1.5,
+        0.6,
+        0
+      ],
+      "dist": 9,
+      "yaw": 0,
+      "pitch": 6,
+      "steps": {
+        "spark": 2
+      },
+      "note": "step 2: at its second place, after the glide"
+    }
+  },
+  "budget": {
+    "grains": 90,
+    "drawCalls": 1,
+    "frameMs": 0.2,
+    "notes": "90 grains, one draw call. The core is one point of up to 220 px at 900 high."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_00_00_MasterTalk",
+      "branch": "talk/mastertalk-rc11",
+      "how": "its own setup/route.js (`spark`): the one collision as one dot",
+      "pin": "slidev-videos#v1.0.0-rc.11"
+    }
+  ],
+  "provenance": "outreach_talks talks/2026_00_00_MasterTalk/setup/route.js @ d98d0a04d59efe85d1fe01636e32b59192ebae31 (7 Dec 2026), the `spark` builder: its shaders as they are but for a max() round the fragment's pow() base (the library's shader lint); the grains seeded, a pin that follows the dot."
+}

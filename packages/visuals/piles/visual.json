@@ -1,0 +1,121 @@
+{
+  "id": "piles",
+  "version": "1.0.0",
+  "title": "Amounts as piles of one and the same polished sphere: one sphere a unit, each pile beside the last, the earlier ones shrinking as the camera pulls back",
+  "builders": [
+    "piles"
+  ],
+  "licence": "Procedural (no data): every sphere's place is made in the unit from the object's fields and its seed. Code: MIT.",
+  "credit": "",
+  "inputs": [],
+  "bake": {
+    "cmd": [],
+    "note": "procedural at run time: nothing to bake. The lattice's order within a shell, the jitter and the seeds come from a seeded generator (lib/form.js); test/piles.test.mjs holds the layout."
+  },
+  "data": {},
+  "object": {
+    "type": "piles",
+    "unit": 0.1,
+    "anchor": 1,
+    "gaps": [
+      0.6,
+      1.6
+    ],
+    "balls": [
+      {
+        "n": 1,
+        "color": "#eef4ff",
+        "label": "1 TB"
+      },
+      {
+        "n": 800,
+        "color": "#f2c14e",
+        "label": "800 TB"
+      },
+      {
+        "n": 60000,
+        "color": "#7fa9ff",
+        "label": "60 000 TB"
+      }
+    ],
+    "grow": 3.2,
+    "reach": 3,
+    "mergeAt": 2.4,
+    "labelH": 0.036,
+    "armWait": 6,
+    "seed": 7
+  },
+  "name": "piles",
+  "steps": {
+    "piles": 3,
+    "piles:labels": 1
+  },
+  "presets": {
+    "one": {
+      "at": [
+        -1.84,
+        0,
+        0
+      ],
+      "dist": 1.6,
+      "yaw": -18,
+      "pitch": 8,
+      "steps": {
+        "piles": 1,
+        "piles:labels": 1
+      },
+      "note": "step 1: the single sphere, seen large (a mesh in the piles' metal)"
+    },
+    "hundreds": {
+      "at": [
+        -0.5,
+        0,
+        0
+      ],
+      "dist": 6,
+      "yaw": -18,
+      "pitch": 8,
+      "steps": {
+        "piles": 2,
+        "piles:labels": 1
+      },
+      "note": "step 2: the pile of 800 beside the one sphere"
+    },
+    "look": {
+      "at": [
+        4.6,
+        0,
+        0
+      ],
+      "dist": 21,
+      "yaw": -18,
+      "pitch": 8,
+      "steps": {
+        "piles": 3,
+        "piles:labels": 1
+      },
+      "note": "step 3: the pile of 60 000 beside the two before it, each still its own size"
+    }
+  },
+  "budget": {
+    "grains": 60800,
+    "drawCalls": 5,
+    "frameMs": 3,
+    "notes": "60 800 sphere impostors with the preview's object (800 and 60 000; the buried spheres and the far side of a standing pile are not drawn), a 96 × 64 sphere mesh and a glint for the pile of one, a sprite a label. The impostors write depth: a pixel is shaded once. Over the stage's budget for a form at a tier, the piles of more than 2 000 points take a larger `grain` (one drawn sphere for several, the pile's size kept). OpenData drew 600 000 at 60 fps on the RTX 5080; frameMs is an estimate, not measured on a weak laptop GPU."
+  },
+  "usedBy": [
+    {
+      "talk": "2026_10_21_OpenData",
+      "branch": "feat/opendata-talk",
+      "how": "its own setup/grains.js (`lineup`, `floor`): one sphere a terabyte, the open data, LHCb's 100 PB",
+      "pin": "its own copy"
+    },
+    {
+      "talk": "2026_00_00_MasterTalk",
+      "branch": "talk/mastertalk-rc11",
+      "how": "its own setup/piles.js (`lineup`, name `scale`): 1 TB beside 800 TB",
+      "pin": "slidev-videos#v1.0.0-rc.11"
+    }
+  ],
+  "provenance": "outreach_talks talks/2026_00_00_MasterTalk/setup/piles.js @ ac2a62b0758722a8b293918bad2b6759e1d4c577 (4 Dec 2026), the `lineup` builder (OpenData's setup/grains.js on feat/opendata-talk 1e52d06 before it): its shaders as they are but for max() round three pow() bases; the type renamed, step 0 hides every pile, the random numbers seeded (piles/builder.js, header). Its `floor` (MasterTalk's `store-floor`, a ground of grains on a grid) is left in the talk."
+}

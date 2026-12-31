@@ -10,6 +10,8 @@
 //     motion   Uint8Array(n)      MOTION below
 //     m        Float32Array(4n)   the motion's own numbers (orbit: angle at t = 0, radial offset, height offset, direction ±1)
 //     orbit?   { centre: [x, z], radius, y, speed, flicker: [base, gain] }   a part's orbit (object frame; speed in rad/s)
+//     flow?    { lap, trains, length, dir }   a part whose light runs along its lines (motion flow, motions/flow.js;
+//                                  m: the grain's share of its line, trains, bunches a second (signed), a bunch's length)
 //     normal?  Float32Array(3n)   the face a grain lies on (a lit look shades by it); m holds the motion's numbers
 //     rise?    { from: [x, y, z], groups }   a part whose grains come up in a timeline's order (motion rise,
 //                                  motions/rise.js; m: kind (0 a tile, 1 a tower's wall or top, 2 a stirring grain),
@@ -23,7 +25,7 @@
 // The lock file hashes a set's arrays in the order of ARRAYS, as their bytes (little-endian, as every machine the
 // engine runs on stores them), then `normal` when the set has one, then its extra arrays by name. A set without
 // normals and extras hashes as before.
-export const MOTION = { still: 0, orbit: 1, rise: 2, surface: 3, limb: 4, travel: 5, node: 6 }
+export const MOTION = { still: 0, orbit: 1, rise: 2, surface: 3, limb: 4, travel: 5, node: 6, flow: 7 }
 export const ARRAYS = ['position', 'color', 'size', 'alpha', 'seed', 'motion', 'm']
 
 export function grainSet(n) {
