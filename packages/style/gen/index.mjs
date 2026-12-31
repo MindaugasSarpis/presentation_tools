@@ -1,7 +1,7 @@
 // All generated files as { path: text }, from tokens.json alone.
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { tokensCss, figureLookCss, notesCss } from './css.mjs'
+import { tokensCss, figureLookCss, notesCss, mkdocsCss } from './css.mjs'
 import { mplstyle, pstylePy } from './mpl.mjs'
 import { paletteJs } from './palette.mjs'
 import { pstyleSty } from './tex.mjs'
@@ -24,6 +24,8 @@ const all = (keys, re) => Object.fromEntries(keys.split(' ').map((k) => [k, re])
 const SHAPE = {
   dark: { ...all('bg fg fg-2 dim accent warn ok c1 c2 c3 c4 c5 c6', HEX), ...all('hair hair-strong panel', RGBA) },
   light: all('bg fg dim accent warn ok c1 c2 c3 c4 c5 c6', HEX),
+  roles: { mark: /^c[1-6]$/ },
+  mkdocs: { ...all('bg code check', HEX), rule: RGBA },
   font: all('sans mono figure figureMatplotlib notes', TEXT),
   slides: { ease: TEXT, type: all('lead big value table label note', SIZE), equation: all('xl lg key md sm xs number', SIZE) },
   figure: { ...all('pxPerPt text axisLabel title frame tickMajor tickMinor tickMajorWidth tickMinorWidth tickPad grid line marker markerEdge cap slideText', NUM), key: all('tickOff nameOff', NUM) },
@@ -49,6 +51,7 @@ export function files(tokens) {
     'slidev/styles/tokens.css': tokensCss(t),
     'slidev/figure-look/figure-look.css': figureLookCss(t),
     'notes/notes.css': notesCss(t),
+    'mkdocs/course.css': mkdocsCss(t),
     'notes/template/pstyle.sty': pstyleSty(t),
     'mpl/lecture.mplstyle': mplstyle(t, 'lecture'),
     'mpl/notes.mplstyle': mplstyle(t, 'notes'),

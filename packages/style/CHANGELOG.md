@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased (0.2.0)
+
+The theme and the figure style of the data analysis course at `blocks-2027` d270e0df, so that the course holds only its
+content. A deck or a figure that uses none of the new keys is drawn as with 0.1.3: the package's example deck and two decks
+of the particle physics path, built with 0.1.3 and with this version, give the same screenshots byte for byte.
+
+- Slides: looks. `look: <name>` in the headmatter puts the class `<name>` on `<html>`; the rules of
+  `slidev/looks/<name>.css` all start with it. A new look is a file there (and `looks/<name>/fonts.css` for its faces).
+- The look `course-2027`, the course's 2027 decks: `looks/course-2027.css`, the faces Lecture Sans and Lecture Mono,
+  and with it the text fit of each slide (`slidev/fit.ts`, `--fit` and `--fit-lead`; elsewhere `fit: true`), the
+  lecture's axis at the foot of a slide (`slidev/axis.ts`; elsewhere `axis: true`), and the 2027 cover, section and
+  quote. The cover reads `course`, `courseTerm`, `courseWeek`, `courseLectures`, `speaker`, `courseHome` and `aimNames`
+  from the headmatter and the cover's `aims`. A part shown on a click changes no size while it fades in (course commit
+  1114e767): before, the fit measured it on its way and refitted the slide on every frame.
+- Slides: Figure Serif has the superscripts ⁰ ⁴ … ⁹ ⁺ ⁻ at the size and weight of its ² (the course's fonts of 22 Dec).
+- New tokens: `roles.mark` (`--mark`, the one item a slide reads out: `c3`) and `mkdocs.*`, the workbook's ground, code
+  ground, rule and the colour of a check.
+- `mkdocs/course.css` (new, generated; export `./mkdocs/*`): the look of a workbook in MkDocs Material, as the course's
+  `stylesheets/course.css`.
+- Figures: `mpl/style.py`, the course's figure style (STIX completed, no bitmap and no title in a figure, the diagram
+  variant, `save()`, the editions 2026 and 2027), its colours from `tokens.json` and its fonts in `mpl/fonts/`;
+  `mpl/web_fonts.py`, `mpl/palette_check.py`; and `presentation-style figures build [--only] [--src] [--out]`, which runs
+  a course's figure families from its root (`mpl/build.py`, the families listed in `<src>/families.json`). Run from a
+  copy of the course, it writes the SVGs of the families `fitting`, `p07`, `git`, `p05` and `p02` byte for byte as the
+  course's `figures/src/build.py` does.
+- The parity fixture is the course at `blocks-2027` d270e0df (`test/fixtures/blocks2027-d270e0d`), with a hash for each
+  file the package takes over unchanged.
+
 ## 0.1.3
 
 - Slides: the signs that Space Grotesk lacks (Greek, raised and lowered signs, arrows, mathematics) come with the theme, 61 KB cut
