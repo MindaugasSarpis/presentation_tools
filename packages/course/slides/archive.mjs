@@ -101,6 +101,7 @@ async function fetchArchive(dest, file) {
 
 async function verify(site, archive, own) {
   if (PART.at) site = join(site, PART.at);
+  const P = PART.at ? `/${PART.at}` : '';  // the folder of the part, in messages
   const sw = !PART.at;  // the switch of the front page touches the root part only
   const fails = [];
   let n = 0, switched = 0;
@@ -110,23 +111,23 @@ async function verify(site, archive, own) {
     inArchive.add(rel);
     n++;
     const g = join(site, rel);
-    if (!existsSync(g)) { fails.push(`missing  /${rel}`); continue; }
+    if (!existsSync(g)) { fails.push(`missing  ${P}/${rel}`); continue; }
     if (sw && rel.endsWith('.html')) {
       // an HTML page: the bytes of the archive, or what the switch of the front page makes of them
       const orig = await readFile(f);
       const want = expected2026(rel, orig, site);
       if (want !== orig) switched++;
-      if (!want.equals(await readFile(g))) fails.push(`changed  /${rel}${want !== orig ? ' (not as the switch makes it)' : ''}`);
+      if (!want.equals(await readFile(g))) fails.push(`changed  ${P}/${rel}${want !== orig ? ' (not as the switch makes it)' : ''}`);
       continue;
     }
     const [a, b] = await Promise.all([stat(f), stat(g)]);
-    if (a.size !== b.size || await fileSha(f) !== await fileSha(g)) fails.push(`changed  /${rel}`);
+    if (a.size !== b.size || await fileSha(f) !== await fileSha(g)) fails.push(`changed  ${P}/${rel}`);
   }
   // the files the switch adds (the 2026 front page at /2026/), byte for byte
   const added = sw ? added2026(archive) : {};
   for (const [rel, want] of Object.entries(added)) {
     const g = join(site, rel);
-    if (!existsSync(g)) fails.push(`missing  /${rel}`);
+    if (!existsSync(g)) fails.push(`missing  ${P}/${rel}`);
     else if (!want.equals(await readFile(g))) fails.push(`changed  /${rel} (not the old front page as the switch makes it)`);
   }
   let extra = 0;
