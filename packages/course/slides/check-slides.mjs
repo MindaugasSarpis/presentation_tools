@@ -54,6 +54,7 @@ import { createServer } from 'node:http';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
 import { chromium } from 'playwright-chromium';
+import { fontsSettled, FONTS_FRESH_MS, FONTS_MS } from './fonts-wait.mjs';
 
 const argv = process.argv.slice(2);
 const distDir = argv[0];
@@ -348,10 +349,10 @@ async function runShard(shard, { shots = SHOTS, collect = { offenders, skipped }
       // until then; check-demos.mjs fails one that never becomes ready.
       const demos = () => [...pg.querySelectorAll('.demo-frame')].every((d) => d.dataset.ready === 'yes');
       for (let t = 0; t < 80 && !demos(); t++) await new Promise((r) => setTimeout(r, 100));
-      // The first formula of a page is laid out in the fallback serif, which is
-      // wider, until KaTeX's font has arrived.
-      await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 4000))]);
     }, n).catch(() => {});
+    // The first formula of a page is laid out in the fallback serif, which is
+    // wider, until KaTeX's font has arrived; a fresh page waits longer (fonts-wait.mjs).
+    await page.evaluate(fontsSettled, n === shard[0] ? FONTS_FRESH_MS : FONTS_MS).catch(() => {});
     const m = await page.evaluate((n) => {
       const pg = document.querySelector(`.slidev-page[data-slidev-no="${n}"]`);
       const el = pg ? pg.querySelector('.slidev-layout') : document.querySelector('.slidev-layout');
@@ -522,7 +523,7 @@ async function runSteps(n) {
   try {
     await page.goto(`${base}/#/${n}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`, { timeout: 30000 });
-    await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 4000))]));
+    await page.evaluate(fontsSettled, FONTS_FRESH_MS);  // a fresh page (fonts-wait.mjs)
     await page.waitForTimeout(1500);
     for (let k = 1; k <= 40; k++) {
       await page.keyboard.press('ArrowRight');

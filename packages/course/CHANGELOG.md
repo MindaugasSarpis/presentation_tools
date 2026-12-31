@@ -28,6 +28,10 @@ This package has its own version and tag (`course-vX.Y.Z`).
 - `slide-words` has the course's later count (77a0bc77): table cells, components' visible props, DataCard fields.
 - `site.switch.linkPrevious`: after the front-page switch, the new edition's list links the old edition only when this is
   on (the course's scripts always linked it). Off, `course site check` fails if `/` links the old edition.
+- The slide gate (`course slides overflow`, check-slides) waits up to 30 s for the fonts on the first slide of a page, 4 s
+  on the later ones (`slides/fonts-wait.mjs`, with a test): a fresh page of a stage deck keeps its fonts loading for
+  13–18 s, so with 4 s the first slide of each shard (23, 45, 67, 89, 111 of deck 01) was measured in one face and
+  photographed in another and failed until the retry.
 - Not ported: the 2026 report page (`gen-review`), the student projects build (`build-ff2026.py`, now a frozen part),
   `week` (2026 only), the video scripts (the `slidev-videos` CLI does that).
 
