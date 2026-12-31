@@ -144,7 +144,7 @@ stripped. A difference is fixed in the package, not in the course.
 - a4. course CLI verbs ported one at a time, each with its test; `example-course/` (two decks, one glossary, one
   dataset card, one demo) built and gated in `course:smoke`.
 - a5. reusable workflow; CI dispatched on the branch, green.
-- a6. Home reviews (an Opus reviewer that did not write it), merges, tags.
+- a6. Home reviews (a reviewer that did not write it), merges, tags.
 
 ### Phase b: the course pins the release and deletes its copies (course, `r27-plug`)
 
