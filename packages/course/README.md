@@ -242,6 +242,7 @@ site:
   switch:                          # decks.json `front` newer than the frozen edition: lines put on its pages
     landingLine: '<p class="sub">… <a href="{base}/">autumn {front}</a></p>'
     workbookLine: '<div class="admonition info">…</div>'
+    linkPrevious: true             # the new list links the old edition (default: it does not)
 ```
 
 `decks.json` (in `content`) is the manifest: `decks[]` of `{ slug, title, block, srcs[], edition, draft, allOnly, seminar,

@@ -27,7 +27,7 @@ import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expected2026, added2026, SWITCHED, FRONT, OLD } from './edition-switch.mjs';
+import { expected2026, added2026, SWITCHED, FRONT, OLD, LINK_PREVIOUS } from './edition-switch.mjs';
 import { ROOT, script, SITE, ROOT_PART, SUB_PARTS } from './root.mjs';
 
 const argv = process.argv.slice(2);
@@ -68,7 +68,7 @@ if (ROOT_PART) {
 // 2. the 2027 edition under /2027/ (build-all empties its own --out only)
 step(`${EDITION}: decks, list, workbook`, process.execPath,
   [script('build-all.mjs'), '--edition', EDITION, '--out', join(OUT, EDITION), '--base', `${BASE}/${EDITION}`,
-    ...(SWITCHED ? ['--previous', `${BASE}/${OLD}/`] : [])]);
+    ...(SWITCHED && LINK_PREVIOUS ? ['--previous', `${BASE}/${OLD}/`] : [])]);
 if (!existsSync(join(OUT, EDITION, 'workbook', 'index.html'))) { console.error(`✗ the ${EDITION} workbook was not built (mkdocs with mkdocs-material on PATH, or $MKDOCS)`); process.exit(1); }
 // gen-entries.mjs wrote the ☰ menu of 2027; back to the tree's own list for the next build
 spawnSync(process.execPath, [script('gen-entries.mjs')], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, EDITION: '' } });

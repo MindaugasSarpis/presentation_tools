@@ -90,6 +90,7 @@ export function builtManifest(text) {
 //     switch:                             # decks.json `front` names a newer edition than the root part's
 //       landingLine: '<p class="sub">… {base} … {front} …</p>'   # put under the first line of the old front pages
 //       workbookLine: '<div class="admonition info">…</div>'     # put on top of each old workbook page
+//       linkPrevious: true                # the new list names the old edition (default: no link to it)
 const T = data.site ?? {}
 const part = (p) => ({ ...p, name: p.name ?? p.release ?? p.edition, at: p.at ?? '', sha256: at(p.sha256), addresses: p.addresses ? at(p.addresses) : null })
 export const SITE = {

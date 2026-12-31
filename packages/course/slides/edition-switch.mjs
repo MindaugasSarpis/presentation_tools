@@ -27,6 +27,8 @@ export const BASE = new URL(SITE + '/').pathname.replace(/\/$/, ''); // /CERN_le
 export const OLD = ROOT_PART?.edition ? String(ROOT_PART.edition) : null;
 export const FRONT = String(manifest.front || OLD || SITE_CFG.edition);
 export const SWITCHED = !!OLD && FRONT !== OLD;
+// course.yml site.switch.linkPrevious: the new edition's list names the old one; off unless the course asks
+export const LINK_PREVIOUS = SITE_CFG.switch.linkPrevious === true;
 
 const shown = SITE.replace(/^https?:\/\//, '');
 // the landing pages of 2026 (front page, all lectures): one more line under the hero's first line

@@ -28,7 +28,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkAddresses } from './addresses.mjs';
 import { reportSize } from './prune-figures.mjs';
-import { SWITCHED, FRONT, OLD, LANDING_LINE } from './edition-switch.mjs';
+import { SWITCHED, FRONT, OLD, LANDING_LINE, LINK_PREVIOUS } from './edition-switch.mjs';
 import { MANIFEST, ROOT, script, SITE, ROOT_PART, SUB_PARTS } from './root.mjs';
 
 const argv = process.argv.slice(2);
@@ -138,10 +138,12 @@ if (!LIVE) for (const p of SUB_PARTS) {
     if (titleOf(front) !== titleOf(list)) fails.push(`/: title "${titleOf(front)}", not the ${FRONT} list's "${titleOf(list)}"`);
     const decksOf = (h) => [...h.matchAll(/class="row" href="([^"]+)"/g)].map((m) => m[1]).join();
     if (decksOf(front) !== decksOf(list) || !decksOf(front)) fails.push(`/ does not link the decks of /${FRONT}/`);
-    if (!front.includes(`href="${base}/${OLD}/"`)) fails.push(`/ does not link /${OLD}/`);
+    const linksOld = front.includes(`href="${base}/${OLD}/"`);
+    if (LINK_PREVIOUS && !linksOld) fails.push(`/ does not link /${OLD}/`);
+    if (!LINK_PREVIOUS && linksOld) fails.push(`/ links /${OLD}/, and course.yml site.switch.linkPrevious is not on`);
     for (const p of [`/${OLD}/`, '/all/']) if (texts[p] && !texts[p].includes(LANDING_LINE)) fails.push(`${p} lacks the line naming the present course`);
   }
-  if (!SWITCHED && /href="[^"]*\/2027\//.test(texts['/'] || '')) fails.push('/ links 2027 before the switch');
+  if (!SWITCHED && OLD && new RegExp(`href="[^"]*/${EDITION}/`).test(texts['/'] || '')) fails.push(`/ links ${EDITION} before the switch`);
   let links = 0;
   const seen = new Set();
   for (const [p, html] of Object.entries(texts)) {
@@ -157,7 +159,7 @@ if (!LIVE) for (const p of SUB_PARTS) {
       if (r.status !== 200) fails.push(`${r.status} ${q} (linked from ${p})`);
     }
   }
-  report('front pages', fails, `${Object.keys(texts).join(' ')}: ${links} links and files answer${SWITCHED ? `; / is the ${FRONT} list and names /${OLD}/` : ''}`);
+  report('front pages', fails, `${Object.keys(texts).join(' ')}: ${links} links and files answer${SWITCHED ? `; / is the ${FRONT} list${LINK_PREVIOUS ? ` and names /${OLD}/` : ''}` : ''}`);
 }
 
 // 4. the size

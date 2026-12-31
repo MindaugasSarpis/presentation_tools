@@ -26,6 +26,8 @@ This package has its own version and tag (`course-vX.Y.Z`).
   two decks, the style theme, `slidev-addon-course`, the `course-2027` look) is built with `course slides build` and
   opened in Chromium in `course:smoke` (`scripts/slides-smoke.mjs`).
 - `slide-words` has the course's later count (77a0bc77): table cells, components' visible props, DataCard fields.
+- `site.switch.linkPrevious`: after the front-page switch, the new edition's list links the old edition only when this is
+  on (the course's scripts always linked it). Off, `course site check` fails if `/` links the old edition.
 - Not ported: the 2026 report page (`gen-review`), the student projects build (`build-ff2026.py`, now a frozen part),
   `week` (2026 only), the video scripts (the `slidev-videos` CLI does that).
 
