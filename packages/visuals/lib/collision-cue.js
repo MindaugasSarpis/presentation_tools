@@ -119,11 +119,12 @@ export function runCollisionCue({
     { name: 'settle', off: settleAfter, fn: () => { if (!ok()) return; to('settled'); current(); rate(1, 2.0) } },
   ]
   const runStep = (st) => { if (!live || st.done) return; st.done = true; st.fn() }
-  // the rest on timers, from step i now
+  // every step not yet run goes on timers, counted from `from` s off the downbeat (the steps are not in time
+  // order: with a bar shorter than `runIn` the dip comes after the release)
   const onTimers = (i, from) => {
     drop()
     record.mode = 'timers'
-    steps.slice(i).forEach((st) => { if (!st.done) ts.push(timers.set(() => runStep(st), Math.max(0, (st.off - from) * 1000))) })
+    steps.forEach((st) => { if (!st.done) ts.push(timers.set(() => runStep(st), Math.max(0, (st.off - from) * 1000))) })
   }
 
   const plan = planCollisionCue(bars, clock(), { lead, runIn, burstAfter, settleAfter, maxWait })
@@ -134,7 +135,7 @@ export function runCollisionCue({
     record.mode = 'music'; record.downbeat = plan.downbeat
     record.duck = ducks ? { at: plan.duckAt, level: under, restoreAt: plan.burst, back } : null
     if (ducks) {
-      steps.unshift({ name: 'duck', off: plan.duckAt - plan.downbeat, fn: () => { setLevel(under) } })
+      steps.unshift({ name: 'duck', off: plan.duckAt - plan.downbeat, fn: () => { if (!ok()) return; setLevel(under) } })
       // on leaving mid-run: back to `level`, unless something else (the next slide's music) has set the bed since
       restore = () => { if (levelNow?.() === under) setLevel(back) }
     }

@@ -149,7 +149,7 @@ function build(o, ctx = {}) {
       // the event ends: nothing carries on (the farthest grain's turn, its rise and fall, and a second)
       if (u.uFlareT.value < OFF && t - u.uFlareT.value > pts.userData.reach / f.flare.speed + f.flare.rise + f.flare.fall + 1) u.uFlareT.value = OFF
     },
-    api: { busy: () => (fade > 0 && fade < 1) || pending.has(f.name) || taken !== forAll.id || (pts ? pts.material.uniforms.uFlareT.value < OFF : false), flare: (k = 1) => pending.set(f.name, Number(k) || 0) },
+    api: { busy: () => (fade > 0 && fade < 1) || (pts ? pending.has(f.name) || taken !== forAll.id || pts.material.uniforms.uFlareT.value < OFF : false), flare: (k = 1) => pending.set(f.name, Number(k) || 0) },
     dispose() { alive = false; s.off(); fl.off(); pending.delete(f.name) },
   }
 }

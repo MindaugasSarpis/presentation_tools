@@ -56,7 +56,7 @@ export function collisionRun(o, ctx, uni, approach, settle) {
   // `shift`: engine-s the run's clock is behind the engine's: the engine's time at the run's start (less its lead),
   // growing while the run is held
   let now = 0, shift = 0, cur, curK, crossedHeard = false, flewHeard = false, heardRate = 1
-  let held = false, heldAt = 0, tail0 = 1, released = false, said = false, gone = false
+  let held = false, heldAt = 0, tail0 = 1, released = false, said = false, gone = false, quietStart = false
   const rt = () => now - shift
   const live = () => !gone && uni.uStart.value >= 0 && uni.uHide.value < 0
 
@@ -70,7 +70,7 @@ export function collisionRun(o, ctx, uni, approach, settle) {
     shift = now - L
     uni.uStart.value = 0; uni.uTc.value = approach; uni.uHide.value = -1; uni.uTime.value = hold != null ? Math.min(L, hold) : L
     const past = L >= approach
-    crossedHeard = past; flewHeard = past; held = false; released = false; said = false
+    crossedHeard = past; flewHeard = past; held = false; released = false; said = false; quietStart = !!quiet
     // a run that will stand short of its crossing says no start until it is let go: nothing follows it to a
     // crossing that does not come
     if (!(hold != null && hold < approach)) say(quiet, past)
@@ -79,7 +79,10 @@ export function collisionRun(o, ctx, uni, approach, settle) {
   function release() {
     if (hold == null || released || !live()) return false
     released = true; held = false
-    if (!said) say(false, false)
+    // a run moved here quietly, or already past its crossing (built again under a cue), is let go as quietly:
+    // a loud start would begin a swell whose crossing never comes
+    const past = rt() >= uni.uTc.value
+    if (!said) say(quietStart || past, past)
     else bus.emit('retime', { name, cross: shift + uni.uTc.value })
     return true
   }
@@ -122,12 +125,13 @@ export function collisionRun(o, ctx, uni, approach, settle) {
       start(lead, { quiet }); return true
     },
     // stand `left` engine-s short of the crossing, unless the run is already on its way in (force: wherever it is).
-    // A run already live is moved quietly; one not started starts here, with its sound
+    // A live run still short of its crossing is moved quietly; one not started, or one past its crossing (the slide
+    // opened again: the crossing comes a second time), starts here with its sound
     standShort(left = 0.27, { force = false } = {}) {
       if (gone) return false
       const d = handle.toCrossing()
       if (!force && d != null && d > 0.02 && d < approach + 0.2) return false
-      return handle.restart(Math.max(0, approach - left), { quiet: live() })
+      return handle.restart(Math.max(0, approach - left), { quiet: live() && d != null && d > 0 })
     },
     // the crossing `s` engine-s from now (a cue lands it on a downbeat)
     crossIn(s) {

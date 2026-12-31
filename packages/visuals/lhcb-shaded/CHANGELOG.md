@@ -2,7 +2,7 @@
 
 ## 1.1.3 (31 Dec 2026)
 
-- `install(registerBuilder, { event })` without `trajectories` reads the event with the package's own (`lib/lhcb-event.js`, the talks' components/lhc-opening/event.js); a `pulse` detector follows a crossing that a cue moved after its start (the collision's `retime`). A collision held past its crossing (`hold`, the bus's `held`) holds the detector's front at the same moment; let go, the front goes on from there and the crossing is not logged a second time. `api.crossing()` gives the world time of the crossing the detector lights for (null: none). Test: test/lhcb-shaded-pulse.test.mjs. The picture is 1.1.2's; nothing is re-baked. The Scienced export's four pins are taken again: the export carries the version (1.1.3), nothing else in it moved.
+- `install(registerBuilder, { event })` without `trajectories` reads the event with the package's own (`lib/lhcb-event.js`, the talks' components/lhc-opening/event.js); a `pulse` detector follows a crossing that a cue moved after its start (the collision's `retime`). A collision held past its crossing (`hold`, the bus's `held`) holds the detector's front and its cascade at the same moment; let go, the front goes on from there and the crossing is not logged a second time. `api.crossing()` gives the world time of the crossing the detector lights for (null: none). Test: test/lhcb-shaded-pulse.test.mjs. The picture is 1.1.2's; nothing is re-baked. The Scienced export's four pins are taken again: the export carries the version (1.1.3), nothing else in it moved.
 
 ## 1.1.2 (21 Dec 2026)
 

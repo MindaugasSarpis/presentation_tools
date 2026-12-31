@@ -440,7 +440,8 @@ function buildDetector(o, ctx) {
       u.uCrossT.value = e.cross
       if (o.cascade) u.uCascT.value = e.cross + (o.cascade.after ?? 7)
       // a crossing still to come is logged when the clock reaches it; one already past (a held run let go) was logged
-      if (e.cross > now) { crossAt = e.cross; bloomAt = e.cross; cascAt = o.cascade ? u.uCascT.value : null }
+      if (e.cross > now) { crossAt = e.cross; bloomAt = e.cross }
+      if (o.cascade && u.uCascT.value > now) cascAt = u.uCascT.value
     }),
     // library: the collision stands still past its crossing (`hold`): the front in the detector stands with it
     bus.on('held', (e) => {
@@ -469,7 +470,7 @@ function buildDetector(o, ctx) {
     update(t) {
       now = t; u.uTime.value = t
       if (s.fresh) { s.fresh = false; apply() }
-      if (heldBy != null) u.uCrossT.value = t - heldBy   // library
+      if (heldBy != null) { u.uCrossT.value = t - heldBy; if (o.cascade) u.uCascT.value = t - heldBy + (o.cascade.after ?? 7) }   // library
       // library: the crossing, the debris' first light past the vertex, the cascade's first front, as the clock passes them
       if (crossAt != null && t >= crossAt) { emit('cross', null, crossAt); emit('crossing', null, crossAt); crossAt = null }
       if (bloomAt != null && firstLight != null) { const b = bloomAt + Math.max(0, (firstLight - 0.3) / u.uLight.value); if (t >= b) { emit('bloom', null, b); bloomAt = null } }

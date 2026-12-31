@@ -242,6 +242,20 @@ test('hold short of the crossing: the run stands while the world runs and the bu
   assert.equal(run2.handle.release(), false, 'a disposed run lets nothing go')
 })
 
+test('hold short of the crossing, the run put past its crossing quietly (built again under a cue) and let go: its start is quiet and past', () => {
+  stage.resetSteps()
+  const uni = uniforms(), h = heard('e9')
+  const run = collisionRun({ name: 'e9', hold: 2.95 }, { rate: () => 1 }, uni, 3.32, () => 4)
+  run.update(5); stage.setStep('e9', 1); run.update(5.1)
+  const r = collisionRunOf('e9')
+  r.restart(3.32 + 1, { quiet: true })
+  assert.equal(h.types().includes('start'), false, 'standing on its hold it has said nothing')
+  assert.equal(r.release(), true)
+  const st = h.log.at(-1)
+  assert.deepEqual([st.type, st.quiet, st.past], ['start', true, true], 'no swell for a crossing that is already behind')
+  run.dispose()
+})
+
 test('hold past the crossing: start and cross as the run-in plays, `held` where it stands, `retime` when it is let go', () => {
   stage.resetSteps()
   const uni = uniforms(), h = heard('e3')
@@ -286,11 +300,15 @@ test('the handle: restart, standShort and crossIn, as a slide\'s cue uses them',
   run.update(50.3)
   assert.equal(h.types().at(-2), 'cross')
   assert.equal(r.crossIn(1), false, 'past the crossing it does not move')
-  // past its crossing, standShort moves the live run back short of it: quietly, the sound goes on as it is
+  // past its crossing, standShort moves the run back short of it with its sound: the crossing comes a second time
+  // (the cue's slide opened again), and a quiet start would leave it without its swell and thump
   run.update(60)
   assert.equal(r.standShort(0.5), true); near(r.toCrossing(), 0.5)
-  assert.deepEqual([h.log.at(-1).type, h.log.at(-1).quiet, h.log.at(-1).past], ['start', true, false])
+  assert.deepEqual([h.log.at(-1).type, h.log.at(-1).quiet, h.log.at(-1).past], ['start', false, false])
   near(h.log.at(-1).cross, 60.5)
+  // still short of it, a forced stand-short is a move: quiet
+  assert.equal(r.standShort(0.27, { force: true }), true)
+  assert.deepEqual([h.log.at(-1).type, h.log.at(-1).quiet], ['start', true])
   r.restart(40); assert.equal(h.log.at(-1).quiet, true); assert.equal(h.log.at(-1).past, true)
   r.restart(0); assert.equal(h.log.at(-1).quiet, false, 'from its beginning, with its sound')
   run.dispose(); h.off()
@@ -570,6 +588,23 @@ test('the cue: the music stops after the plan and the steps still come, on timer
   end()
   for (const t of q.timers) { assert.equal(t.cleared, true); t.fn() }
   assert.equal(q.rates.length, 0); assert.equal(rec.mode, 'music')
+})
+
+test('the cue: a bar shorter than the run-in, the music stopped before the release: the dip still comes, after the release', () => {
+  const r = rig(), record = {}
+  const bars = { downbeats: Array.from({ length: 20 }, (_, k) => +(k * 1.2).toFixed(1)), heard: [[0, 30]], bar: 1.2 }
+  const stop = runCollisionCue(r.opts({ bars, level: 0.3, duck: 0.16, setLevel: r.setLevel, levelNow: () => r.level, record }))
+  assert.equal(record.mode, 'music')
+  r.now = null                          // the music stops at once: no accent calls
+  const before = r.timers.length
+  r.timers[1].fn()                      // the release's watchdog (the steps: duck, release, freeze, burst, settle)
+  assert.deepEqual(record.fellBack, { step: 'release', clock: null }); assert.equal(record.mode, 'timers')
+  const rest = r.timers.slice(before)
+  assert.equal(rest.length, 5, 'every step not yet run, the dip among them')
+  for (const t of [...rest].sort((x, y) => x.ms - y.ms)) t.fn()
+  assert.deepEqual(r.levels, [0.16, 0.3], 'dipped, and back at the burst')
+  assert.equal(r.rates.length, 4)
+  stop()
 })
 
 test('the cue without music: the same on timers, the crossing `lead` s in', () => {
