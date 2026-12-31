@@ -17,11 +17,11 @@
 import { ref, computed, onMounted } from 'vue'
 import { useSlideContext } from '@slidev/client'
 
-// On a section slide of a deck with a look of its own (the headmatter's `look`,
-// or the data analysis course's 2027 decks, which have a `courseWeek`) the two
+// On a section slide of a deck with a look (the headmatter's `look`, e.g.
+// `look: course-2027`, which presentation-style's theme puts on <html>) the two
 // buttons take the section's ink (--section-ink, which the look sets).
 const { $slidev } = useSlideContext()
-const hasLook = $slidev?.configs?.courseWeek != null || $slidev?.configs?.look != null
+const hasLook = !!$slidev?.configs?.look
 const onSection = computed(() => hasLook && $slidev?.nav?.currentSlideRoute?.meta?.slide?.frontmatter?.layout === 'section')
 
 const base = import.meta.env.BASE_URL || '/'

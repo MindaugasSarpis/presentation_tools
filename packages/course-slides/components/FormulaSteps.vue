@@ -300,9 +300,9 @@ const n = computed(() => parsed.value.length)
 
 // ---- clicks: the same registration as Slidev's own v-switch ---------------------------
 const { $clicksContext: clicks, $slidev } = useSlideContext()
-// a deck with the look course-2027 (headmatter `look: course-2027`, or a `courseWeek` as the data analysis course's 2027
-// entries have) sets a hat close to its letter, low or tall; other decks keep the plain hat
-const is2027 = computed(() => $slidev?.configs?.look === 'course-2027' || $slidev?.configs?.courseWeek != null)
+// a deck with the look course-2027 (headmatter `look: course-2027`) sets a hat close to its letter, low or tall; other
+// decks keep the plain hat
+const is2027 = computed(() => $slidev?.configs?.look === 'course-2027')
 const offset = ref(0)
 const id = `formula-steps-${++uid}`
 onMounted(() => {
