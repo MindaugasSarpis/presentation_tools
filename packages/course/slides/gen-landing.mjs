@@ -30,6 +30,17 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, MANIFEST, CONFIG } from './root.mjs';
 // A folder of old copies of the decks (`slides.reportDir` in course.yml): a 404 there sends on to the deck.
 const REVIEW_DIR = CONFIG.slides?.reportDir ?? null;
+// The list page's words (course.yml `slides.landingText`), each with {n} decks, {blocks}, {edition}, {previous}.
+const TEXT = {
+  description: 'Lecture slides: {n} lectures in {blocks} blocks.',
+  descriptionEdition: 'Lecture slides, {edition}: {n} lectures.',
+  corner: '',
+  term: '{edition}',
+  editionLine: 'The {edition} edition.',
+  previousLine: 'The {previous} edition:',
+  ...(CONFIG.slides?.landingText ?? {}),
+};
+const say = (key, vars) => TEXT[key].replace(/\{(\w+)\}/g, (a, k) => (vars[k] ?? a));
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -92,7 +103,7 @@ export async function genLanding(manifest, outDir, prefix = '', opts = {}) {
 
 
   // Social/SEO metadata — emitted only when the canonical site URL is known.
-  const descr = opts.edition ? `Lecture slides, autumn ${opts.edition}: ${manifest.decks.length} lectures.` : 'Lecture slides: nine lectures in three blocks.';
+  const descr = say(opts.edition ? 'descriptionEdition' : 'description', { n: manifest.decks.length, blocks: [...byBlock.values()].filter((d) => d.length).length, edition: opts.edition });
   // an edition's page stands in its own folder: <site>/<edition>/
   const siteUrl = manifest.site && manifest.site.url ? manifest.site.url.replace(/\/$/, '') + (opts.edition ? `/${opts.edition}` : '') : '';
   const metaTags = siteUrl ? `
@@ -108,7 +119,7 @@ export async function genLanding(manifest, outDir, prefix = '', opts = {}) {
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${all ? 'All lectures · ' : opts.edition ? `Autumn ${esc(opts.edition)} · ` : ''}${esc(manifest.course)}</title>${metaTags}
+<title>${all ? 'All lectures · ' : opts.edition ? `${esc(say('term', { edition: opts.edition }))} · ` : ''}${esc(manifest.course)}</title>${metaTags}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%237dd3fc'/%3E%3C/svg%3E">
 <style>
   /* Critical: correct first paint before landing.css arrives. */
@@ -122,15 +133,15 @@ export async function genLanding(manifest, outDir, prefix = '', opts = {}) {
   <div class="grain" aria-hidden="true"></div>
   <main class="wrap">
     <header class="hero">
-      <div class="corner corner-tr" aria-hidden="true">${all ? 'All lectures' : opts.edition ? `Autumn ${esc(opts.edition)}` : 'Autumn 2026'}</div>
+      <div class="corner corner-tr" aria-hidden="true">${all ? 'All lectures' : esc(say(opts.edition ? 'term' : 'corner', { edition: opts.edition }))}</div>
       <div class="corner corner-br" aria-hidden="true">${manifest.decks.length} lectures</div>
       <p class="kicker">${esc(manifest.presenter)}</p>
       <h1 class="title">
         ${titleHtml}
       </h1>
       <p class="sub">${manifest.decks.length} lectures in ${[...byBlock.values()].filter((d) => d.length).length} blocks.</p>${opts.edition ? `
-      <p class="sub">The autumn ${esc(opts.edition)} edition: every lecture is open now and is still being improved.</p>` : ''}${opts.edition && opts.previous ? `
-      <p class="sub">The autumn ${Number(opts.edition) - 1} edition, its lectures and workbook: <a href="${esc(opts.previous)}">${esc(opts.previous.replace(/^.*?([^/]+\/)$/, '/$1'))}</a>.</p>` : ''}
+      <p class="sub">${esc(say('editionLine', { edition: opts.edition }))}</p>` : ''}${opts.edition && opts.previous ? `
+      <p class="sub">${esc(say('previousLine', { edition: opts.edition, previous: Number(opts.edition) - 1 }))} <a href="${esc(opts.previous)}">${esc(opts.previous.replace(/^.*?([^/]+\/)$/, '/$1'))}</a>.</p>` : ''}
       <div class="scroll-hint" aria-hidden="true"><span class="shline"></span><span class="shlabel">Scroll</span></div>
     </header>
     ${blockSections}
