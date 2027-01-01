@@ -2,10 +2,10 @@
 // one not listed never does, a listed one that fails twice fails, and an entry past its `until` is ignored and warned of.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { readList, entryProblems, activeList, forcedFailures, withRetry, report, retryLine, summary, readReport, retries, MAX_DAYS } from '../scripts/flaky.mjs';
+import { scratchDir } from '../scripts/tmp.mjs';
 
 const entry = (o = {}) => ({
   suite: 'venue', scenario: 'a', evidence: ['111/1'], added: '2026-12-16', until: '2027-01-30',
@@ -107,7 +107,7 @@ test('STAGE_FLAKY_FORCE: fails the first n attempts after they ran, listed or no
 });
 
 test('a retry is a report line (stdout and STAGE_FLAKY_REPORT), and the summary says "1 flaky retry"', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'flaky-'));
+  const dir = scratchDir('flaky-');
   const file = join(dir, 'report.jsonl');
   const log = console.log; const out = []; console.log = (s) => out.push(s);
   try {

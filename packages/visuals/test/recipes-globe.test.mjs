@@ -5,16 +5,16 @@
 // `rng: shared` its ends are drawn between its institutes and its sparks, which no two recipes can interleave.)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { ROOT } from '../lib/manifest.mjs'
 import { compileScene, fetchFiles } from '../lib/engine/compile.mjs'
 import { resolve } from '../lib/engine/scene.js'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const GLOBE = join(ROOT, 'globe')
-const unit = (spec) => { const d = join(mkdtempSync(join(tmpdir(), 'recipes-')), 'globe'); mkdirSync(d); writeFileSync(join(d, 'scene.yaml'), stringify(spec)); return d }
+const unit = (spec) => { const d = join(scratchDir('recipes-'), 'globe'); mkdirSync(d); writeFileSync(join(d, 'scene.yaml'), stringify(spec)); return d }
 
 test('recipes: sequence-light and packets-on-arcs compile to the parts globe writes out, grain for grain', async () => {
   await fetchFiles(GLOBE)

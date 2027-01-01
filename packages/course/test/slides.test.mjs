@@ -1,11 +1,12 @@
 // `course slides …` on a small course (test/fixtures/slides-course): the paths and settings of course.yml reach the
 // generated entries, and the edition filter keeps an old deck out of the gates.
 import test from 'node:test'; import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, existsSync, symlinkSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
+import { cpSync, mkdirSync, readFileSync, existsSync, symlinkSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'; import http from 'node:http'; import { parse } from 'yaml'; import { fix } from './util.mjs'; import { doubledLook } from '../slides/doubled-look.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const BIN = join(import.meta.dirname, '..', 'bin', 'course.mjs')
-const copy = () => { const d = mkdtempSync(join(tmpdir(), 'slides-')); cpSync(fix('slides-course'), d, { recursive: true }); return d }
+const copy = () => { const d = scratchDir('slides-'); cpSync(fix('slides-course'), d, { recursive: true }); return d }
 const course = (cwd, ...args) => spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
 
 test('slides entries: theme, addons, look, title template, a deck\'s head and addons, from course.yml and decks.json', () => {
@@ -55,7 +56,7 @@ test('slides.editions: an old deck is not timed', () => {
 })
 
 test('without course.yml the defaults are the data analysis course\'s layout', async () => {
-  const d = mkdtempSync(join(tmpdir(), 'bare-'))
+  const d = scratchDir('bare-')
   const r = spawnSync(process.execPath, ['-e', "import('" + join(import.meta.dirname, '..', 'slides', 'root.mjs') + "').then((m) => console.log(JSON.stringify([m.CONTENT, m.THEME, m.ADDONS, m.LOOK, m.EDITIONS, m.SITE.frozen])))"], { cwd: d, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
   const [content, theme, addons, look, editions, frozen] = JSON.parse(r.stdout)
   assert.equal(content, join(d, 'lectures', 'content')); assert.equal(theme, './theme'); assert.deepEqual(addons, ['slidev-addon-python-runner', 'slidev-addon-explain3d'])
@@ -71,7 +72,7 @@ test('course help lists the slide verbs; a verb runs from the course root found 
 import { writeFileSync as require_write } from 'node:fs'
 
 test('decks.json redirects: old addresses in the 404 page, a target that is not a deck stops the build', () => {
-  const d = copy(), out = mkdtempSync(join(tmpdir(), 'landing-')), f = join(d, 'content', 'decks.json'), m = JSON.parse(readFileSync(f, 'utf8'))
+  const d = copy(), out = scratchDir('landing-'), f = join(d, 'content', 'decks.json'), m = JSON.parse(readFileSync(f, 'utf8'))
   const gen = (manifest) => spawnSync(process.execPath, ['--input-type=module', '-e',
     `const { genLanding } = await import(${JSON.stringify(join(import.meta.dirname, '..', 'slides', 'gen-landing.mjs'))}); await genLanding(${JSON.stringify(manifest)}, ${JSON.stringify(out)}, '/c')`],
   { cwd: d, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
@@ -124,7 +125,7 @@ test('slides serve: an address that is no address is answered 400, and the serve
 })
 
 test('a deck with figure-look.css twice is named', () => {
-  const d = mkdtempSync(join(tmpdir(), 'slides-')); mkdirSync(join(d, 'assets'))
+  const d = scratchDir('slides-'); mkdirSync(join(d, 'assets'))
   writeFileSync(join(d, 'assets', 'a.css'), '.ixf-tl{x:1}'); assert.equal(doubledLook(d), null)
   writeFileSync(join(d, 'assets', 'b.css'), '.a{}.ixf-tl{x:1}'); assert.match(doubledLook(d), /2 times/)
 })

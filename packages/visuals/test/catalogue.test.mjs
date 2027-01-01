@@ -2,17 +2,17 @@
 // the talks' manifests are read from a throwaway git repo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseToml, collect, search, loadAccepted, mergeAccepted, indexProblems, talkClips, oneLine, detail } from '../lib/catalogue.mjs';
 import { html, counts } from '../lib/catalogue-build.mjs';
 import { ROOT, loadVisuals } from '../lib/manifest.mjs';
+import { scratchDir } from '../lib/tmp.mjs';
 
 const sh = (cwd, ...a) => { const r = spawnSync('git', ['-C', cwd, ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
 function fakeTalks() {
-  const repo = mkdtempSync(join(tmpdir(), 'cat-'));
+  const repo = scratchDir('cat-');
   sh(repo, 'init', '-q', '-b', 'main');
   const d = join(repo, 'talks', '2026_01_01_Demo');
   mkdirSync(join(d, 'videos'), { recursive: true });
@@ -80,11 +80,11 @@ test('the index schema: required fields, licence on every entry, unique ids; the
 });
 
 test('shots and sounds folders are read when they exist and ignored when not', () => {
-  const root = mkdtempSync(join(tmpdir(), 'cat-root-'));
+  const root = scratchDir('cat-root-');
   mkdirSync(join(root, 'shots', 'finale'), { recursive: true }); mkdirSync(join(root, 'sounds', 'boom'), { recursive: true });
   writeFileSync(join(root, 'shots', 'finale', 'shot.yaml'), 'id: finale\ntitle: The finale\nlicence: MIT\ntags: [lppm]\n');
   writeFileSync(join(root, 'sounds', 'boom', 'sound.yaml'), 'title: A boom\nlicence: MIT\n');
   const e = collect({ root, talks: false, acceptedFile: join(root, 'none.yaml') }).entries;
   assert.deepEqual(e.map((x) => `${x.type}:${x.id}`), ['shot:finale', 'sound:boom']);
-  assert.deepEqual(collect({ root: mkdtempSync(join(tmpdir(), 'cat-empty-')), talks: false, acceptedFile: '/nonexistent' }).entries, []);
+  assert.deepEqual(collect({ root: scratchDir('cat-empty-'), talks: false, acceptedFile: '/nonexistent' }).entries, []);
 });

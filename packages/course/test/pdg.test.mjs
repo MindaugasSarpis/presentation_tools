@@ -1,6 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { tmpdir } from 'node:os'
 import { parsePdg, loadPdg, lookup, diffEditions, pdgValue, meanLivesFromSqlite, FROM_MEAN_LIFE, FROM_WIDTH } from '../lib/pdg.mjs'; import { coursePlugin } from '../myst/plugin.mjs'; import { fix, text, cli } from './util.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 const T = parsePdg(text('pdg-2026.txt')), L = loadPdg(fix('pdg-2026.txt'))
 const HBAR = 6.582119569e-22
 
@@ -37,7 +38,7 @@ test('a lifetime on a page is the PDG mean life', () => {
 })
 let sqlite = null; try { sqlite = await import('node:sqlite') } catch {}
 test('the mean lives from the PDG API database', { skip: !sqlite && 'no node:sqlite in this Node' }, async () => {
-  const d = mkdtempSync(join(tmpdir(), 'course-pdg-')), f = join(d, 'pdg-2026.0.sqlite'), db = new sqlite.DatabaseSync(f)
+  const d = scratchDir('course-pdg-'), f = join(d, 'pdg-2026.0.sqlite'), db = new sqlite.DatabaseSync(f)
   db.exec(`create table pdginfo (name, value); create table pdgid (id, pdgid, parent_pdgid, description, data_type, sort); create table pdgparticle (pdgid, name, mcid);
     create table pdgdata (pdgid_id, pdgid, value_type, in_summary_table, limit_type, comment, value, value_text, error_positive, error_negative, unit_text, sort); create table pdgdoc (table_name, column_name, value, indicator);
     insert into pdginfo values ('edition', '2026'), ('license', 'CC BY 4.0');

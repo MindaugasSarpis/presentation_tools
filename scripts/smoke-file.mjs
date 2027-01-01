@@ -86,11 +86,12 @@ const fileUrl = pathToFileURL(join(ROOT, 'index.html')).href
 // ---- 2. index.html alone ------------------------------------------------------------------
 {
   const dir = await mkdtemp(join(tmpdir(), 'venue-alone-'))
-  await copyFile(join(ROOT, 'index.html'), join(dir, 'index.html'))
-  const { page } = await open(`${pathToFileURL(join(dir, 'index.html')).href}#/1`)
-  check('index.html alone says to extract the zip first', await until(page, () => /Extract the zip first/.test(document.body?.innerText || ''), undefined, 8000))
-  await page.close()
-  await rm(dir, { recursive: true, force: true })
+  try {
+    await copyFile(join(ROOT, 'index.html'), join(dir, 'index.html'))
+    const { page } = await open(`${pathToFileURL(join(dir, 'index.html')).href}#/1`)
+    check('index.html alone says to extract the zip first', await until(page, () => /Extract the zip first/.test(document.body?.innerText || ''), undefined, 8000))
+    await page.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
 }
 
 // ---- 3. served over http ------------------------------------------------------------------

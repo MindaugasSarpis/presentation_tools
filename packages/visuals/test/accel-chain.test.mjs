@@ -5,8 +5,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync, readFileSync, cpSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parse, stringify } from 'yaml'
@@ -18,6 +17,7 @@ import { MOTION } from '../lib/engine/grainset.js'
 import { labelsOf, followLevels, levelOf } from '../lib/engine/labels.js'
 import { levelAt } from '../lib/engine/motions/flow.js'
 import { ticker } from './helpers/machine.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
 register(url('test/helpers/stage-hooks.mjs'), { data: { stub: url('test/helpers/stage-stub.mjs'), three: import.meta.resolve('three') } })
@@ -159,7 +159,7 @@ test('flow: the look\'s shader takes a branch for it after still and orbit; a lo
 
 test('flow: a spec may give it to polylines only, with a lap of more than 0', () => {
   const unit = (edit) => {
-    const dir = mkdtempSync(join(tmpdir(), 'accel-')), to = join(dir, 'accel-chain'); mkdirSync(join(to, 'input'), { recursive: true })
+    const dir = scratchDir('accel-'), to = join(dir, 'accel-chain'); mkdirSync(join(to, 'input'), { recursive: true })
     cpSync(join(UNIT, 'input/chain.json'), join(to, 'input/chain.json'))
     const spec = parse(readFileSync(join(UNIT, 'scene.yaml'), 'utf8')); edit(spec)
     writeFileSync(join(to, 'scene.yaml'), stringify(spec)); return to

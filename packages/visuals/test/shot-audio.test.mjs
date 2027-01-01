@@ -3,10 +3,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { readFileSync, rmSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { tmpdir, homedir } from 'node:os'
+import { homedir } from 'node:os'
 import { planAudio, gainExpr, filtergraph, mixDeck, parseClock, ffmpegBin } from '../lib/shot/audio.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const EV = { crossing: { t: 18.0, frameT: 18.08, world: 17.42 }, bloom: { t: 22.2, frameT: 22.22, world: 17.99 }, open: { t: 0, frameT: 0, world: 0 } }
 
@@ -91,7 +92,7 @@ const ff = ffmpegBin()
 const haveFfmpeg = spawnSync(ff, ['-version']).status === 0
 
 test('the mix gives the same bytes twice', { skip: !haveFfmpeg && 'no ffmpeg' }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'shot-audio-'))
+  const dir = scratchDir('shot-audio-')
   try {
     // two inputs: a tone and a noise burst, made by ffmpeg itself
     spawnSync(ff, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=220:sample_rate=44100:duration=6', '-ac', '2', join(dir, 'm.wav')])
@@ -113,7 +114,7 @@ test('the mix gives the same bytes twice', { skip: !haveFfmpeg && 'no ffmpeg' },
 })
 
 test('ffmpeg\'s envelope is the plan\'s, sample for sample, and a cue lands on its sample', { skip: !haveFfmpeg && 'no ffmpeg' }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'shot-audio-'))
+  const dir = scratchDir('shot-audio-')
   try {
     // a constant 0.5 on both channels: the mix is 0.5 × the envelope, wherever the cue plays
     spawnSync(ff, ['-v', 'error', '-f', 'lavfi', '-i', 'aevalsrc=0.5|0.5:s=48000:d=3', '-c:a', 'pcm_f32le', join(dir, 'dc.wav')])

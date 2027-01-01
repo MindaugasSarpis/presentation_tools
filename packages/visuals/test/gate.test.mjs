@@ -4,8 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -16,10 +15,11 @@ import { checkBudget, engineTiers, looksInUse } from '../lib/engine/checks/budge
 import { readProbe, judgeLeg, probeUnit, LEGS, proxyOf } from '../lib/engine/checks/probe.mjs';
 import { gateUnit, printGate, isSpecBuilder, canonical, gitOps, reviewPaths, dirtyPaths, ENGINE } from '../lib/engine/checks/gate.mjs';
 import { ROOT } from '../lib/manifest.mjs';
+import { scratchDir } from '../lib/tmp.mjs';
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'engine');
 const COMPILER = join(FIX, 'compiler');
-const tmp = () => mkdtempSync(join(tmpdir(), 'visuals-gate-'));
+const tmp = () => scratchDir('visuals-gate-');
 const yamlOf = (f) => parse(readFileSync(join(FIX, f), 'utf8'));
 const jsonOf = (f) => JSON.parse(readFileSync(join(FIX, f), 'utf8'));
 const clean = () => yamlOf('clean/scene.yaml');

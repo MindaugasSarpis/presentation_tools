@@ -6,6 +6,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { lint } from '../lint/style-lint.mjs'
 import { ROOT } from '../gen/index.mjs'
+import { scratchDir } from './tmp.mjs'
 
 const rules = (text, file = 'a.md') => lint(text, file).map((f) => f.rule)
 
@@ -37,7 +38,7 @@ test('a line marked style-lint-ignore passes', () => {
   assert.deepEqual(rules('a { color: #ff0000 } /* style-lint-ignore: the lamp is red */', 'a.css'), [])
 })
 test('the command prints file:line rule message and exits with 1', () => {
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lint-')), 'a.md')
+  const f = path.join(scratchDir('lint-'), 'a.md')
   fs.writeFileSync(f, 'We simply add.\n')
   const r = spawnSync('node', [`${ROOT}/bin/style.mjs`, 'lint', f], { encoding: 'utf8' })
   assert.equal(r.status, 1); assert.match(r.stdout, new RegExp(`${f}:1 word `))

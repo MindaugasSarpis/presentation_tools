@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
 import { readSite, labels } from '../lib/site.mjs'; import { checkNumbers, checkPdf, checkSlides, freezeRefs } from '../lib/equations.mjs'; import { fix, cli } from './util.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 const L = labels(readSite(fix('site'))), lab = (id, n) => `\\newlabel{${id}}{{${n}}{1}{Triangles}{equation.1}{}}`, AUX = [lab('eq-G1-pythagoras', 'G1.1'), lab('eq-G1-area', 'G1.3'), lab('fig-G1-triangle', 'G1.1'), lab('sec-x', '1')].join('\n')
 
 test('web and PDF agree', () => assert.deepEqual(checkPdf(L, AUX, 'G1'), { n: 3, errors: [] }))
@@ -26,7 +27,7 @@ test('PDF of one topic: a reference to another becomes its number with a link', 
   assert.deepEqual(freezeRefs('\\ref{eq-Z}', { labels: L, own: new Set() }).missing, ['eq-Z'])
 })
 test('command line', () => {
-  const d = mkdtempSync(join(tmpdir(), 'eq-')); writeFileSync(join(d, 'l.json'), JSON.stringify(L)); writeFileSync(join(d, 'a.aux'), AUX); writeFileSync(join(d, 's.md'), '(G1.8)'); writeFileSync(join(d, 'a.tex'), '\\label{eq-G2-circle} (\\ref{eq-G1-area})')
+  const d = scratchDir('eq-'); writeFileSync(join(d, 'l.json'), JSON.stringify(L)); writeFileSync(join(d, 'a.aux'), AUX); writeFileSync(join(d, 's.md'), '(G1.8)'); writeFileSync(join(d, 'a.tex'), '\\label{eq-G2-circle} (\\ref{eq-G1-area})')
   assert.equal(cli('equations', 'pdf', join(d, 'a.aux'), '--labels', join(d, 'l.json'), '--topic', 'G1').code, 0)
   const s = cli('equations', 'slides', join(d, 's.md'), '--labels', join(d, 'l.json')); assert.equal(s.code, 1); assert.match(s.err, /s\.md:1: \(G1\.8\)/)
   assert.equal(cli('equations', 'freeze', d, '--labels', join(d, 'l.json')).code, 0)

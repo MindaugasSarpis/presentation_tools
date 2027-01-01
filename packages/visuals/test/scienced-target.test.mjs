@@ -6,8 +6,7 @@
 // run only where the pinned Scienced checkout is (lib/scienced/checkout.mjs).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, cpSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync, readFileSync, copyFileSync, cpSync } from 'node:fs'
 import { join } from 'node:path'
 import { ROOT, loadVisuals } from '../lib/manifest.mjs'
 import { compileScene, validateSpec, CompileError } from '../lib/engine/compile.mjs'
@@ -18,8 +17,9 @@ import { readGlb } from '../lib/scienced/gltf.mjs'
 import { sciencedCheckout } from '../lib/scienced/checkout.mjs'
 
 const RINGS = join(ROOT, 'lhc-fcc-rings')
-const tmp = () => mkdtempSync(join(tmpdir(), 'scienced-target-'))
+const tmp = () => scratchDir('scienced-target-')
 import { stringify as yaml } from 'yaml'
+import { scratchDir } from '../lib/tmp.mjs'
 function unit(spec) {
   const dir = join(tmp(), spec.id)
   mkdirSync(dir, { recursive: true })

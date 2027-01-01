@@ -5,14 +5,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Glb, quantise, ready } from '../lib/export/glb.mjs';
 import { buildScene, exportScienced } from '../lib/export/scienced.mjs';
 import { loadVisuals } from '../lib/manifest.mjs';
 import { ensure } from '../lib/data.mjs';
 import { createRequire } from 'node:module';
+import { scratchDir } from '../lib/tmp.mjs';
 const validator = createRequire(import.meta.url)('gltf-validator');
 
 // Scienced's server accepts only these in extensionsRequired (packages/server/src/explainers/studio/model.ts)
@@ -90,7 +90,7 @@ for (const v of visuals) {
 test('the folder: a format-1 manifest whose names are all in the glb', async () => {
   const v = visuals.find((x) => x.id === 'globe');
   for (const f of Object.keys(v.data)) bytes.set(f, await ensure(f));
-  const out = mkdtempSync(join(tmpdir(), 'visuals-export-'));
+  const out = scratchDir('visuals-export-');
   const res = await exportScienced(v, { data, out, route: 'points', ffmpeg: 'true' });   // `true`: no stills in a test
   const m = JSON.parse(readFileSync(join(res.dir, 'explainer.json'), 'utf8'));
   const { json } = parseGlb(readFileSync(join(res.dir, 'scene.glb')));

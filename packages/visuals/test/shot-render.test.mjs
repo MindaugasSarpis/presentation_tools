@@ -6,18 +6,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { ssimFrames } from '../lib/shot/compare.mjs'
 import { ffmpegBin } from '../lib/shot/audio.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const skip = process.env.VISUALS_RENDER !== '1' && 'set VISUALS_RENDER=1 to record (the GPU, the render slot, a few minutes)'
 
 test('the test shot renders the same twice, its step on its scheduled frame', { skip, timeout: 30 * 60 * 1000 }, () => {
-  const dirs = [1, 2].map(() => mkdtempSync(join(tmpdir(), 'shot-render-')))
+  const dirs = [1, 2].map(() => scratchDir('shot-render-'))
   try {
     for (const out of dirs) {
       const r = spawnSync(process.execPath, [join(ROOT, 'bin', 'visuals.mjs'), 'render', 'test-rings', '--out', out], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })

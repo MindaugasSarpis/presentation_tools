@@ -34,13 +34,13 @@
 // seamless-38.png, world-20.png, world-38.png, and luma.csv: the turn's frames). --dpr is the page's
 // deviceScaleFactor (the gate's is 1). The tier is pinned (?stage-tier): the deck's grain count at tier 0 is what a
 // venue's GPU gets. Run it under the render lock.
-import { mkdtemp, mkdir, rm, cp, access, writeFile, readFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, rm, cp, access, writeFile, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
 import { serve } from '../bin/shots.mjs'
 import { launch } from '../bin/lib/chromium.mjs'
 import { readList, activeList, forcedFailures, withRetry, report, retryLine, warnAll, retries } from './flaky.mjs'
+import { scratchDir } from './tmp.mjs'
 
 const DIST = new URL('../example/dist/fidelity', import.meta.url).pathname
 const FRAME = new URL('../test/fixtures/takeover_web.jpg', import.meta.url).pathname
@@ -202,7 +202,7 @@ if (MAIN) {
   try { await access(join(DIST, 'index.html')) } catch {
     console.error('no fidelity build: run `pnpm stage:build:fidelity` first'); process.exit(2)
   }
-  const served = await mkdtemp(join(tmpdir(), 'stage-fidelity-'))
+  const served = scratchDir('stage-fidelity-')
   await cp(DIST, served, { recursive: true })
   await mkdir(join(served, 'figures'), { recursive: true })
   await cp(FRAME, join(served, 'figures', 'takeover_web.jpg'))

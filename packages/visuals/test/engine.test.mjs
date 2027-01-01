@@ -7,8 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { stringify } from 'yaml'
@@ -23,12 +22,13 @@ import { expandPath, expandPresets } from '../lib/engine/paths.js'
 import { resolve, grainsOf, TIER_BUDGETS, thinOf, paramsOf } from '../lib/engine/scene.js'
 import { machine } from '../lib/engine/steps.js'
 import { ticker } from './helpers/machine.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
 register(url('test/helpers/stage-hooks.mjs'), { data: { stub: url('test/helpers/stage-stub.mjs'), three: import.meta.resolve('three') } })
 
 const RINGS = join(ROOT, 'lhc-fcc-rings')
-const tmp = () => mkdtempSync(join(tmpdir(), 'engine-'))
+const tmp = () => scratchDir('engine-')
 const bytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)
 const same = (a, b, what) => { assert.equal(a.length, b.length, `${what}: length`); assert.ok(bytes(a).equals(bytes(b)), `${what}: not the same bytes`) }
 

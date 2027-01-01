@@ -9,8 +9,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { stringify as yaml } from 'yaml'
 import { ROOT, loadVisuals, problems } from '../lib/manifest.mjs'
@@ -23,6 +22,7 @@ import { readGlb, writeGlb } from '../lib/scienced/gltf.mjs'
 import { checkMath, mathProbe, MATH_PROBE } from '../lib/scienced/shapes.mjs'
 import { sciencedCheckout } from '../lib/scienced/checkout.mjs'
 import { unitCode } from '../lib/engine/checks/gate.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 let hasScienced = true
@@ -57,7 +57,7 @@ test('checkMath: another V8\'s ** 2.4 is refused, with the escape timepix-chip h
 
 // ---- a small bare spec ----------------------------------------------------------------------------------------
 
-const tmp = () => mkdtempSync(join(tmpdir(), 'scienced-bare-'))
+const tmp = () => scratchDir('scienced-bare-')
 const MODULE = `import { Geo } from ${JSON.stringify(join(ROOT, 'lib', 'scienced', 'shapes.mjs'))}
 export async function build(g, ctx) {
   const m = g.material({ name: 'lamp_glass', pbrMetallicRoughness: { baseColorFactor: [1, 0.8, 0.2, 1], metallicFactor: 0, roughnessFactor: 1 } })

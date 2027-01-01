@@ -3,11 +3,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { applyFix, countdown, FixError, fixesPlugin, fixFor, runnerLines, versionOf } from '../lib/vite/fixes.mjs'
+import { scratchDir } from './tmp.mjs'
 
 const require = createRequire(import.meta.url)
 const runnerRoot = dirname(require.resolve('slidev-addon-python-runner/package.json'))
@@ -21,7 +21,7 @@ const cases = [
 
 // the file as the course's patch leaves it (git apply on a copy)
 function patched(root, file, patch) {
-  const dir = mkdtempSync(join(tmpdir(), 'course-fix-'))
+  const dir = scratchDir('course-fix-')
   mkdirSync(join(dir, dirname(file)), { recursive: true })
   cpSync(join(root, file), join(dir, file))
   execFileSync('git', ['apply', '--unsafe-paths', '-p1', join(FIXTURES, patch)], { cwd: dir })

@@ -2,10 +2,10 @@
 // declares in its package.json (E13).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkStage, addonTypes, shadowedComponents, main as checkMain, REACH, viewHalfAngle } from '../bin/check.mjs';
+import { scratchDir } from '../scripts/tmp.mjs'
 
 const warned = (r, code) => r.issues.filter((p) => p.code === code);
 
@@ -187,7 +187,7 @@ test('step-left-on only for a form in view: out of the camera\'s view no warning
 
 // ---- E13: the types an addon declares ---------------------------------------------------------
 function deckDir(addons) {
-  const dir = mkdtempSync(join(tmpdir(), 'stage-check-addon-'));
+  const dir = scratchDir('stage-check-addon-');
   mkdirSync(join(dir, 'public/data'), { recursive: true });
   writeFileSync(join(dir, 'public/data/space.json'), JSON.stringify({ stations: [{ id: 'home', pos: [0, 0, 0], look: { dist: 9 }, objects: [
     { type: 'globe', pos: [0, 0, 0], arcs: [] }, { type: 'hex-board', pos: [0, 0, 0], radius: 20 },

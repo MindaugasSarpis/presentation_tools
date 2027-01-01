@@ -7,11 +7,12 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { ROOT } from '../gen/index.mjs'
 import { loadLook, lookCss, lookFiles, pageVars, recolourer, recolourTree, report, strays, workbookCss } from '../look/index.mjs'
+import { scratchDir } from './tmp.mjs'
 import { lookName, lookPlugin } from '../look/vite.mjs'
 import { paletteLint } from '../lint/palette-lint.mjs'
 
 const EXAMPLE = [`${ROOT}/example/looks`], deep = () => loadLook('deep', { dirs: EXAMPLE })
-const folder = (files) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'look-')); for (const [f, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), typeof t === 'string' ? t : JSON.stringify(t)) } return d }
+const folder = (files) => { const d = scratchDir('look-'); for (const [f, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), typeof t === 'string' ? t : JSON.stringify(t)) } return d }
 
 test('without a name: the base look, tokens.json as it is', () => {
   const l = loadLook(), t = JSON.parse(fs.readFileSync(`${ROOT}/tokens.json`, 'utf8'))

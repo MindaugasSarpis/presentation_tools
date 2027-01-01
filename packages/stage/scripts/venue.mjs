@@ -38,6 +38,7 @@ import { launch, loadPlaywright } from '../bin/lib/chromium.mjs'
 import { pngLuma, ssim } from './takeover-fidelity.mjs'
 import { PLAYING_SEEN } from './venue-page.mjs'
 import { readList, activeList, forcedFailures, withRetry, report, retryLine, warnAll, retries } from './flaky.mjs'
+import { scratchDir } from './tmp.mjs'
 
 const DIST = new URL('../example/dist/venue', import.meta.url).pathname
 const VIEWPORT = { width: 1920, height: 1080 }   // what the decks are made for (owner, 3 Dec)
@@ -70,7 +71,7 @@ const scenario = (name, opts, fn) => scenarios.push({ name, todo: opts?.todo ?? 
 try { await access(join(DIST, 'index.html')) } catch {
   console.error('no venue build: run `pnpm stage:build:venue` first'); process.exit(2)
 }
-const served = await mkdtemp(join(tmpdir(), 'stage-venue-'))
+const served = scratchDir('stage-venue-')
 await cp(DIST, served, { recursive: true })
 await mkdir(join(served, 'videos'), { recursive: true })
 await mkdir(join(served, 'audio'), { recursive: true })
@@ -733,7 +734,7 @@ scenario('recorded-boot-then-live', {}, async () => {
 
 // a copy of the venue deck with no plates: R does not switch, the badge says so
 scenario('recorded-key-no-plates', {}, async () => {
-  const bare = await mkdtemp(join(tmpdir(), 'stage-venue-bare-'))
+  const bare = scratchDir('stage-venue-bare-')
   await cp(DIST, bare, { recursive: true })
   const second = await serve(bare)
   const ctx = await context()
@@ -1198,7 +1199,7 @@ scenario('stale-index-asks-no-clip-plate', {}, async () => {
 // that lists slide 2 and an older take of 16. The take writes 16-plate.mp4 and 16-c1-plate.mp4 and no 16-c2; the index
 // keeps slide 2's entry and replaces 16's with the take's, each with its seconds and the fingerprint given.
 scenario('record-click-plates', { ms: 600000 }, async () => {
-  const out = await mkdtemp(join(tmpdir(), 'stage-venue-clicks-'))
+  const out = scratchDir('stage-venue-clicks-')
   try {
     const index = join(out, 'public', 'plates.json')
     await mkdir(dirname(index), { recursive: true })
@@ -2065,7 +2066,7 @@ const TOOL_SHARE = 0.75, PLATE_SSIM = 0.5
 const TOOL_SLIDES = [9, 11, 12]
 const TURNED_AT = { 12: { at: 'far', yaw: 25 } }   // where slide 12's path ends (example/venue.md)
 scenario('takeover-shots-and-plate', { ms: 900000 }, async () => {
-  const out = await mkdtemp(join(tmpdir(), 'stage-venue-tools-'))
+  const out = process.env.VENUE_KEEP_TOOLS ? await mkdtemp(join(tmpdir(), 'stage-venue-tools-')) : scratchDir('stage-venue-tools-')
   const size = `${VIEWPORT.width}x${VIEWPORT.height}`, nn = (n) => String(n).padStart(2, '0')
   // the live page at a slide, its still gone, at its pose (or turned where the path ends): a picture
   const live = async (no, turned) => {
@@ -2118,7 +2119,7 @@ scenario('takeover-shots-and-plate', { ms: 900000 }, async () => {
 const REPO = fileURLToPath(new URL('../../../', import.meta.url))
 const STAGE = fileURLToPath(new URL('../', import.meta.url))
 scenario('zip-parity', { ms: 900000 }, async () => {
-  const talk = await mkdtemp(join(tmpdir(), 'stage-venue-zip-'))
+  const talk = process.env.VENUE_KEEP_ZIP ? await mkdtemp(join(tmpdir(), 'stage-venue-zip-')) : scratchDir('stage-venue-zip-')
   const run = (cmd, args, opts = {}) => {
     const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, ...opts })
     need(r.status === 0, `${cmd} ${args.slice(0, 4).join(' ')} exited ${r.status}: ${(r.stderr || r.stdout || r.error?.message || '').slice(-600)}`)

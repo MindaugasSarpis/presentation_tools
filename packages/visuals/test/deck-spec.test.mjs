@@ -6,18 +6,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, cpSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { ROOT } from '../lib/manifest.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
 register(url('test/helpers/stage-hooks.mjs'), { data: { stub: url('test/helpers/stage-stub.mjs'), three: import.meta.resolve('three') } })
 
 const FIXTURE = join(ROOT, 'test/fixtures/deck-spec')
 function deck() {
-  const d = mkdtempSync(join(tmpdir(), 'deck-spec-'))
+  const d = scratchDir('deck-spec-')
   cpSync(FIXTURE, d, { recursive: true })
   return d
 }

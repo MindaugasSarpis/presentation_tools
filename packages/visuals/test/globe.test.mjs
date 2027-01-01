@@ -6,8 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { ROOT, problems } from '../lib/manifest.mjs'
@@ -18,6 +17,7 @@ import { TIER_BUDGETS, resolve } from '../lib/engine/scene.js'
 import { sequence } from '../lib/engine/sequence.js'
 import { glslFloat } from '../lib/engine/looks/sphere-head.js'
 import { rgb } from '../lib/engine/color.js'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
 register(url('test/helpers/stage-hooks.mjs'), { data: { stub: url('test/helpers/stage-stub.mjs'), three: import.meta.resolve('three') } })
@@ -47,7 +47,7 @@ async function oldBuilder() {
   const src = readFileSync(join(FIXTURE, 'builder.js'), 'utf8')
     .replace("'./visual.json'", `'${pathToFileURL(join(FIXTURE, 'visual.json')).href}'`)
     .replaceAll("'../lib/", `'${url('lib')}/`)
-  const f = join(mkdtempSync(join(tmpdir(), 'globe-')), 'builder.mjs'); writeFileSync(f, src)
+  const f = join(scratchDir('globe-'), 'builder.mjs'); writeFileSync(f, src)
   return import(pathToFileURL(f).href)
 }
 const builderOf = (mod) => { let b; mod.install((type, fn, opts) => { b = { type, fn, opts } }); return b }
@@ -266,7 +266,7 @@ test('a spec without a sequence that reads a data file: the shell fetches it, bu
   const s = loadSpec(GLOBE).spec
   Object.assign(s, { id: 'earth-steps', type: 'earth-steps', name: 'earth', parts: s.parts.slice(0, 2).map(({ channels, ...p }) => p), steps: { 0: { show: 'none' }, 1: { show: 'all', fade: 0.5 } } })
   for (const k of ['sequence', 'visual', 'usedBy', 'lint']) delete s[k]
-  const dir = join(mkdtempSync(join(tmpdir(), 'earth-')), 'earth-steps'); (await import('node:fs')).mkdirSync(dir)
+  const dir = join(scratchDir('earth-'), 'earth-steps'); (await import('node:fs')).mkdirSync(dir)
   writeFileSync(join(dir, 'scene.yaml'), stringify(s))
   const { scene } = compileScene(dir)
   stub.resetSteps(); stub.setStep('earth', 1)
@@ -306,7 +306,7 @@ test('globe: the sequence in Node gives busy until the arcs are home and the tur
 test('globe: the Scienced spec route refuses the sphere looks and the sequence by name; the data route keeps 2.0.0\'s recipe', async () => {
   await data()
   const { validateSpec, loadSpec } = await import('../lib/engine/compile.mjs')
-  const dir = mkdtempSync(join(tmpdir(), 'globe-sc-')), unit = join(dir, 'globe')
+  const dir = scratchDir('globe-sc-'), unit = join(dir, 'globe')
   const { mkdirSync, copyFileSync } = await import('node:fs')
   mkdirSync(unit)
   writeFileSync(join(unit, 'scene.yaml'), readFileSync(join(GLOBE, 'scene.yaml'), 'utf8') + '\ntargets: [stage, scienced]\n')

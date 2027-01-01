@@ -4,15 +4,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import { ROOT, loadVisuals, unitsRoot } from '../lib/manifest.mjs'
 import { publishPlan, describePlan, sendPlan, verifyPublished, readToken, redact, pageOf, publishedEntry } from '../lib/scienced/publish.mjs'
 import { shortGate, printShort, judgeBuilds, judgeScienced, judgeGate, judgeFiles } from '../lib/scienced/gate-short.mjs'
 import { setVisualBlock } from '../bin/explainer.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 const BIN = join(ROOT, 'bin', 'visuals.mjs')
@@ -21,7 +21,7 @@ const TOKEN = 'tok-' + 'x'.repeat(40)
 
 // a root with one Scienced unit and a build folder whose bytes are its pins
 function fixture({ published = [] } = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'explainer-kit-'))
+  const root = scratchDir('explainer-kit-')
   const glb = Buffer.from('glTF fake model'), ex = Buffer.from(JSON.stringify({ format: 1, title: 'A', steps: [{ id: 'one', title: 'One' }] }))
   const v = {
     id: 'demo', version: '1.0.0', kind: 'scienced', licence: 'MIT', title: 'demo',
@@ -81,7 +81,7 @@ test('--root: the verbs see the units of that folder only, and hand it to their 
 })
 
 test('the CLI runs through a symlink, as node_modules/.bin/visuals does', () => {
-  const d = mkdtempSync(join(tmpdir(), 'explainer-kit-bin-'))
+  const d = scratchDir('explainer-kit-bin-')
   spawnSync('ln', ['-s', BIN, join(d, 'visuals')])
   const r = spawnSync(process.execPath, [join(d, 'visuals'), 'explainer'], { encoding: 'utf8' })
   assert.match(r.stderr, /visuals explainer new\|pin\|gate\|publish ID/)
@@ -221,7 +221,7 @@ test('describePlan says where the token is read from, not what it is', () => {
 // ---- the template --------------------------------------------------------------------------------------------
 
 test('explainer new: the template as a unit outside the package, compiled; its words within Scienced\'s limits', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'explainer-kit-new-'))
+  const root = scratchDir('explainer-kit-new-')
   const r = visuals(['--root', root, 'explainer', 'new', 'my-topic', '--title', 'My topic'])
   assert.equal(r.status, 0, r.stderr)
   for (const f of ['my-topic/scene.yaml', 'my-topic/world.mjs', 'my-topic/facts.md', 'my-topic/CHANGELOG.md', 'my-topic/scene.json', 'my-topic/visual.json', 'test/my-topic.test.mjs']) assert.ok(existsSync(join(root, f)), f)

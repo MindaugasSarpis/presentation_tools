@@ -4,13 +4,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MeshoptEncoder } from 'meshoptimizer'
 import { Gltf } from '../lib/scienced/gltf.mjs'
 import { Geo, linRgb, mathProbe, MATH_PROBE } from '../lib/scienced/shapes.mjs'
 import { scene, statsOf, rad, mulberry32, ease, glide, smooth, smoothClamp, roundTo, gauss, readMesh, normalsOf, rect, stroke, ring, NOSHADOW, BLEND, BOTH } from '../lib/scienced/kit.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 
@@ -123,7 +123,7 @@ test('readMesh() and normalsOf(): the units\' .mesh files', () => {
   for (const x of [0, 0, 0, 1, 0, 0, 0, 1.00001, 0]) { b.writeFloatLE(x, o); o += 4 }
   for (const i of [0, 1, 2]) { b.writeUInt16LE(i, o); o += 2 }
   b[o] = 255
-  const f = join(mkdtempSync(join(tmpdir(), 'kit-mesh-')), 'a.mesh'); writeFileSync(f, b)
+  const f = join(scratchDir('kit-mesh-'), 'a.mesh'); writeFileSync(f, b)
   const m = readMesh(f)
   assert.deepEqual([...m.I], [0, 1, 2])
   assert.equal(m.P[7], Math.round(Math.fround(1.00001) * 8192) / 8192)

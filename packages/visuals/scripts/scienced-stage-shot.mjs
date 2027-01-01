@@ -8,9 +8,10 @@
 //   flock /tmp/slidev-stage-shots.lock node scripts/scienced-stage-shot.mjs <folder> [--out DIR] [--theme light|dark]
 //       [--size 1600x1000] [--steps a,b] [--scienced /tmp/scienced-main]
 // → DIR (default <folder>/stage-<theme>/)<step>.png
-import { mkdirSync, writeFileSync, readFileSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
+import { scratchDir } from '../lib/tmp.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
@@ -24,7 +25,7 @@ const only = opt('--steps') ? opt('--steps').split(',') : null;
 const steps = manifest.steps.filter((s) => !only || only.includes(s.id));
 const BG = theme === 'dark' ? '#12110e' : '#faf7f0';
 
-const root = mkdtempSync(join(tmpdir(), 'scienced-stage-shot-'));
+const root = scratchDir('scienced-stage-shot-');
 writeFileSync(join(root, 'index.html'), `<!doctype html><html><body style="margin:0;background:${BG}">
 <canvas id="c" style="width:${W}px;height:${H}px;display:block"></canvas><script type="module" src="./main.js"></script></body></html>`);
 writeFileSync(join(root, 'main.js'), `

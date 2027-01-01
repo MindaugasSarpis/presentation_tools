@@ -1,7 +1,8 @@
 // Faults found by the review of the first version: each one let something wrong pass, or stopped something right.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync, writeFileSync, chmodSync, cpSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { parse } from 'yaml'
 import * as c from '../index.js'; import { coursePlugin } from '../myst/plugin.mjs'; import { cli, fix, text, variant } from './util.mjs'
-const S = () => c.readSite(fix('site')), L = () => c.labels(S()), dir = () => mkdtempSync(join(tmpdir(), 'rev-')), page = (site, topic) => site.find((p) => p.topic === topic), add = (p, ...n) => { p.mdast.children[0].children.push(...n); return p }
+import { scratchDir } from '../lib/tmp.mjs'
+const S = () => c.readSite(fix('site')), L = () => c.labels(S()), dir = () => scratchDir('rev-'), page = (site, topic) => site.find((p) => p.topic === topic), add = (p, ...n) => { p.mdast.children[0].children.push(...n); return p }
 const eq = (label, enumerator, more = {}) => ({ type: 'math', value: 'x', label, identifier: label.toLowerCase(), html_id: label.toLowerCase(), enumerator, ...more })
 const one = (q) => ({ topic: 'G1', questions: [{ id: 'q', section: 's', ask: 'x?', ...q }] }), num = (value, tolerance, unit = '') => one({ answer: { value, tolerance, unit }, why: 'so' })
 

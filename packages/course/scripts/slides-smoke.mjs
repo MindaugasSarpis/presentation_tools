@@ -7,19 +7,19 @@
 // The workbook needs MkDocs with mkdocs-material (slides/mkdocs.mjs): required on CI, else left out.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
-import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-chromium'
+import { scratchDir } from '../lib/tmp.mjs'
 import { findMkdocs } from '../slides/mkdocs.mjs'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..'), course = join(pkg, 'example-course')
-const out = mkdtempSync(join(tmpdir(), 'course-example-')), BASE = '/example-course'
+const out = scratchDir('course-example-'), BASE = '/example-course'
 const packed = join(course, '.packed'), mk = findMkdocs()
 rmSync(packed, { recursive: true, force: true })
-const tgz = mkdtempSync(join(tmpdir(), 'course-pack-'))
+const tgz = scratchDir('course-pack-')
 assert.equal(spawnSync('pnpm', ['pack', '--pack-destination', tgz], { cwd: pkg, stdio: 'ignore' }).status, 0, 'pnpm pack failed')
 mkdirSync(packed)
 assert.equal(spawnSync('sh', ['-c', `tar -xzf "${tgz}"/*.tgz -C "${packed}"`]).status, 0, 'unpacking the package failed')

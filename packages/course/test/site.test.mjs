@@ -1,8 +1,9 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
 import { readSite, labels } from '../lib/site.mjs'; import { loadMap } from '../lib/map.mjs'; import { checkDeps } from '../lib/deps.mjs'; import { loadNotation, loadTerms } from '../lib/notation.mjs'; import { fix, cli, variant } from './util.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 const S = () => readSite(fix('site')), ctx = (map = fix('map.yaml')) => ({ map: loadMap(map), site: S(), notation: loadNotation(fix('notation.yml')), terms: loadTerms(fix('terms.yml')) })
 // the site with one page's data changed
-export const siteWith = (page, f) => { const d = mkdtempSync(join(tmpdir(), 'site-')); cpSync(fix('site'), d, { recursive: true }); const p = join(d, page), j = JSON.parse(readFileSync(p, 'utf8')); f(j); writeFileSync(p, JSON.stringify(j)); return d }
+export const siteWith = (page, f) => { const d = scratchDir('site-'); cpSync(fix('site'), d, { recursive: true }); const p = join(d, page), j = JSON.parse(readFileSync(p, 'utf8')); f(j); writeFileSync(p, JSON.stringify(j)); return d }
 
 test('pages know their topic from their folder', () => assert.deepEqual(S().map((p) => [p.location, p.topic]).sort(), [['/G1/triangles.md', 'G1'], ['/G2/circles.md', 'G2'], ['/G3/spheres.md', 'G3'], ['/index.md', null]]))
 test('labels: number, address, TeX; a step has none; a reference is not a definition', () => {

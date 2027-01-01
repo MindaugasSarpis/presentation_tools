@@ -3,13 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { FILES, NAMES, usedNames, filesFor, ensure, cacheDir, stageData } from '../stage/data.mjs';
 import { DATA } from '../stage/plugins/lhcb.js';
+import { scratchDir } from '../scripts/tmp.mjs';
 
-const tmp = () => mkdtempSync(join(tmpdir(), 'stage-data-'));
+const tmp = () => scratchDir('stage-data-');
 
 test('every name the plugin knows is a pinned file, with its notice', () => {
   for (const [name, path] of Object.entries(DATA)) {

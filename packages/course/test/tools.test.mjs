@@ -1,17 +1,18 @@
 // brief, check and publish on a small project (test/fixtures/project); look runs in a browser: scripts/look-smoke.mjs.
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'; import { join } from 'node:path'
 import { loadConfig, fill, matching } from '../lib/config.mjs'
 import { brief } from '../lib/brief.mjs'
 import { check, faults } from '../lib/check.mjs'
 import { deployed, plan, privacy, publish } from '../lib/publish.mjs'
 import { BIN, fix } from './util.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 /** A copy of the project with the files it names one folder up. */
 const project = () => {
-  const d = mkdtempSync(join(tmpdir(), 'course-project-'))
+  const d = scratchDir('course-project-')
   for (const f of ['map.yaml', 'sources.yaml', 'notation.yml', 'terms.yml']) cpSync(fix(f), join(d, f))
   cpSync(fix('project'), join(d, 'project'), { recursive: true }); return join(d, 'project')
 }
@@ -102,7 +103,7 @@ test('check on the command line: exit 1 and one line per fault, a summary line, 
 })
 
 test('privacy: home paths and e-mail addresses in any file, the project\'s own patterns, what is allowed', () => {
-  const d = mkdtempSync(join(tmpdir(), 'course-site-'))
+  const d = scratchDir('course-site-')
   writeFileSync(join(d, 'index.html'), '<p>Built in /home/someone/site and sent to a.b@example.com</p>')
   writeFileSync(join(d, 'ok.html'), '<p>Questions to the editor; issues: noreply@github.com</p>')
   writeFileSync(join(d, 'x.js'), 'const internal = "for the lecturer only"')
@@ -112,7 +113,7 @@ test('privacy: home paths and e-mail addresses in any file, the project\'s own p
 })
 
 test('plan: what a copy adds, changes, leaves; and which files are gone from the build', () => {
-  const a = mkdtempSync(join(tmpdir(), 'course-a-')), b = mkdtempSync(join(tmpdir(), 'course-b-'))
+  const a = scratchDir('course-a-'), b = scratchDir('course-b-')
   for (const [d, f, s] of [[a, 'same.html', '1'], [b, 'same.html', '1'], [a, 'new.html', '2'], [a, 'x/changed.html', '3'], [b, 'x/changed.html', '4'], [b, 'old.html', '5']]) { mkdirSync(join(d, 'x'), { recursive: true }); writeFileSync(join(d, f), s) }
   mkdirSync(join(b, '.git')); writeFileSync(join(b, '.git/HEAD'), 'ref')
   assert.deepEqual(plan(a, b), { add: ['new.html'], change: ['x/changed.html'], same: ['same.html'], gone: ['old.html'] })
@@ -126,7 +127,7 @@ test('deployed: the state of the Pages deployment of a commit, through gh', () =
 })
 
 test('publish: a dry run changes nothing; the real run copies without deleting, commits, pushes, waits, tests', async () => {
-  const d = mkdtempSync(join(tmpdir(), 'course-pub-')), git = (cwd, ...a) => { const r = spawnSync('git', a, { cwd, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim() }
+  const d = scratchDir('course-pub-'), git = (cwd, ...a) => { const r = spawnSync('git', a, { cwd, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim() }
   git(d, 'init', '-q', '--bare', '-b', 'main', 'remote.git'); git(d, 'clone', '-q', 'remote.git', 'clone')
   const clone = join(d, 'clone'); git(clone, 'config', 'user.email', 'test@example.org'); git(clone, 'config', 'user.name', 'Test')
   writeFileSync(join(clone, 'old.html'), 'old'); writeFileSync(join(clone, 'index.html'), 'before'); git(clone, 'add', '-A'); git(clone, 'commit', '-q', '-m', 'first'); git(clone, 'push', '-q', 'origin', 'main')
