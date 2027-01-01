@@ -36,7 +36,7 @@ import { createRequire } from 'node:module';
 import { chromium } from 'playwright-chromium';
 import { ROOT, CONTENT, builtManifest } from './root.mjs';
 import { atOf } from './changed-slides.mjs';
-import { fontsSettled, FONTS_FRESH_MS, FONTS_MS } from './fonts-wait.mjs';
+import { fontsSettled, readMarked, FONTS_FRESH_MS, FONTS_MS } from './fonts-wait.mjs';
 
 // The faces of the look course-2027: presentation-style's (slidev/looks/course-2027/), resolved from the course;
 // a course that still has its own theme folder (before the move to the package) is read there.
@@ -205,13 +205,9 @@ for (const d of decks) {
       return out;
     }, { n, FAMILIES });
     // A slide that draws itself again between the two steps (a demo, a running clip) loses the marked elements: once more.
-    let marked = [], fonts = null;
-    for (let t = 0; t < 5 && fonts?.length !== marked.length; t++) {
-      if (t) await page.waitForTimeout(300);
-      marked = await mark();
-      fonts = await fontsOf(`.slidev-page[data-slidev-no="${n}"] .slidev-layout [data-font-check]`).catch((e) => { if (/Could not find node/.test(e.message)) return null; throw e; });
-    }
-    if (fonts?.length !== marked.length) { fail(`${d.slug} slide ${n}: its text changes too fast to be read`); continue; }
+    const { marked, read: fonts } = await readMarked({ mark, pause: () => page.waitForTimeout(300),
+      read: () => fontsOf(`.slidev-page[data-slidev-no="${n}"] .slidev-layout [data-font-check]`) });
+    if (!fonts) { fail(`${d.slug} slide ${n}: its text is drawn again each time it is read, so its fonts are not known`); continue; }
     marked.forEach((m, i) => {
       texts++;
       const system = (fonts[i] || []).filter((f) => !f.isCustomFont);

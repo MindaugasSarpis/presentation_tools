@@ -23,6 +23,8 @@ This package has its own version and tag (`course-vX.Y.Z`).
   the sources over every deck. The glossary slides are written before the change is mapped.
 - Slides are numbered by one splitter, Slidev's own rules (hidden slides, `---` in a comment, `src:` imports). The gates fail
   on a slide number the deck does not have, and the demo gate on a demo slide that did not load (both were passed over).
+- The font gate marks and reads a slide's text again when the slide draws itself once more in between ("Could not find node
+  with given id", once on the course's CI). `course landing check` checks the list of the edition that is built.
 - A deck's number means the deck that is built, then the newest edition (`course slides dev|review|words 7`).
 - A deck that carries the demos' stylesheet twice fails the build. `gen-entries`: an addon listed in a deck's head and in
   `course.yml` loads once, and a head key wins over the generated one. The local servers answer 400 to a malformed address.

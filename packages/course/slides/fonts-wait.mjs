@@ -27,3 +27,19 @@ export async function fontsSettled({ slide, cap }) {
   const loaded = Promise.all(asked).then(() => document.fonts.ready).then(() => (failed ? 'failed' : 'loaded'))
   return Promise.race([loaded, new Promise((r) => setTimeout(r, cap, 'loading'))])
 }
+
+/**
+ * Marks elements, then reads them by DevTools, and does both again when a slide that draws itself once more (the fit pass, a
+ * demo) has thrown some of them away in between: "Could not find node with given id", or fewer read than marked. `read` is
+ * null when that happens `tries` times in a row. Any other error is the caller's.
+ */
+export async function readMarked({ mark, read, pause = async () => {}, tries = 5 }) {
+  let marked = []
+  for (let t = 0; t < tries; t++) {
+    if (t) await pause()
+    marked = await mark()
+    const got = await read().catch((e) => { if (/Could not find node|No node with given id/i.test(e.message)) return null; throw e })
+    if (got?.length === marked.length) return { marked, read: got }
+  }
+  return { marked, read: null }
+}
