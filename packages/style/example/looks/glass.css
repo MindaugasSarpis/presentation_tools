@@ -1,8 +1,2 @@
-/* Added to the rules of course-2027, which the look deep extends. */
-.look-glass .card {
-  background: linear-gradient(to right, rgba(255, 255, 255, 0.07) 60%, transparent);
-  border: 0;
-  border-left: 5px solid var(--card-tone);
-}
-.look-glass .card:hover,
-.look-glass .card:focus-within { background-color: transparent; }
+/* Added to the rules of course-2027, which the look deep extends, and to the cards of glass.json. */
+.look-glass .card h2 { color: var(--card-tone); }

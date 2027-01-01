@@ -7,7 +7,8 @@
 //     "slides":   { "bg": "#…" },        the slides and the list page only
 //     "code":     { "keyword": "#…" },   the code colours
 //     "workbook": { "bg": "#…" },        the workbook's own grounds
-//     "faces":    { "sans": "…" } }       font stacks of the slides, --font-<name> (the font files are CSS)
+//     "faces":    { "sans": "…" },       font stacks of the slides, --font-<name> (the font files are CSS)
+//     "card":     { "fill": "…", "line": "…", "rule": "5px", "tone": "…", "radius": "0px" } }   the cards (cardCss below)
 //
 // A look may have rules of its own beside it, looks/<name>.css: they are added to the rules of `css` and loaded after them, in
 // a deck with this look or one that extends it. Each starts with the class `.look-<name>`, which is then on <html>.
@@ -25,8 +26,14 @@ export const LOOKS = path.join(PACKAGE, 'looks')
 export const readTokens = () => JSON.parse(fs.readFileSync(path.join(PACKAGE, 'tokens.json'), 'utf8'))
 
 const HEX = /^#[0-9a-f]{6}$/i, RGBA = /^rgba\(\d+, \d+, \d+, (0|1|0?\.\d+)\)$/
+const COLOUR = /^(#[0-9a-f]{6}|rgba\(\d+, \d+, \d+, (0|1|0?\.\d+)\)|transparent|var\(--[\w-]+\))$/i
 const PARTS = ['colours', 'slides', 'code', 'workbook']
 const LINES = ['hair', 'hair-strong', 'panel']          // may be rgba(…)
+const CARD = {                                          // the cards: what each key may be
+  fill: [(v) => v.trim() && !/[;{}<>]|url\(/i.test(v), 'a colour or a gradient'],
+  line: [(v) => COLOUR.test(v), 'a colour'], tone: [(v) => COLOUR.test(v), 'a colour'],
+  rule: [(v) => /^\d+(\.\d+)?px$/.test(v), 'a width in px'], radius: [(v) => /^\d+(\.\d+)?px$/.test(v), 'a size in px'],
+}
 const FACES = ['sans', 'serif', 'mono', 'figure']      // --font-<name>
 const SLIDES_ONLY = ['surface', 'surface-2', 'ink', 'page', 'code']
 
@@ -38,6 +45,21 @@ export function lookFiles(dirs = []) {
     for (const f of fs.readdirSync(dir).sort()) if (f.endsWith('.json') && !(f.slice(0, -5) in out)) out[f.slice(0, -5)] = path.join(dir, f)
   }
   return out
+}
+
+/** The cards of a look as rules under its class: `fill` the ground, `line` the thin line around, `rule` the width of a line on
+ *  the left in the card's tone (or in `tone`), `radius` the corners. What is not given stays as in the rules it inherits. */
+export function cardCss({ fill, line, rule, tone, radius }, cls) {
+  const card = `html.${cls} .card`, put = (sel, lines) => { const l = lines.filter(Boolean); return l.length ? `${sel} {\n  ${l.join('\n  ')}\n}\n` : '' }
+  // a gradient measured from the inside of the border starts again under it: a thin line at the far edge
+  const ground = fill && `background: ${fill};\n  background-origin: border-box;`
+  const edge = rule && `border-left: ${rule} solid ${tone ?? 'var(--card-tone)'};`
+  return [
+    put(card, [ground, line && `border-color: ${line};`, edge, radius && `border-radius: ${radius};`]),
+    // the same under the pointer, and no second mark on a warning or success card without a heading
+    put(`${card}:is(:hover, :focus-within)`, [ground, line && `border-color: ${line};`, edge]),
+    put(`${card}:not(:has(> h2))`, [rule && 'box-shadow: none;']),
+  ].join('')
 }
 
 /** What is wrong in the rules of a look's own, looks/<name>.css: a selector without its class (it would change every deck), a
@@ -76,7 +98,7 @@ function readLook(name, files, tokens, seen = []) {
   let d
   try { d = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { throw new Error(`${file}: ${e.message}`) }
   const bad = (m) => { throw new Error(`${file}: ${m}`) }
-  for (const k of Object.keys(d)) if (!['about', 'extends', 'css', 'faces', ...PARTS].includes(k)) bad(`unknown key "${k}"`)
+  for (const k of Object.keys(d)) if (!['about', 'extends', 'css', 'faces', 'card', ...PARTS].includes(k)) bad(`unknown key "${k}"`)
   const keys = {
     colours: [...Object.keys(tokens.dark), ...Object.keys(tokens.diagram)], slides: [...Object.keys(tokens.dark), ...SLIDES_ONLY],
     code: Object.keys(tokens.code), workbook: Object.keys(tokens.mkdocs),
@@ -91,16 +113,20 @@ function readLook(name, files, tokens, seen = []) {
     if (!FACES.includes(k)) bad(`faces.${k} is no face (${FACES.join(', ')})`)
     if (typeof v !== 'string' || !v.trim() || /[;{}<>]/.test(v)) bad(`faces.${k} is ${JSON.stringify(v)}, not a list of font names`)
   }
+  for (const [k, v] of Object.entries(d.card ?? {})) {
+    if (!CARD[k]) bad(`card.${k} is no part of a card (${Object.keys(CARD).join(', ')})`)
+    if (typeof v !== 'string' || !CARD[k][0](v)) bad(`card.${k} is ${JSON.stringify(v)}, not ${CARD[k][1]}`)
+  }
   const rules = file.replace(/\.json$/, '.css'), text = fs.existsSync(rules) ? fs.readFileSync(rules, 'utf8') : null
   for (const m of text === null ? [] : ruleFaults(text, `look-${name}`)) throw new Error(`${rules}: ${m}`)
   const lower = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v.toLowerCase()]))
-  const level = { name, file, own: text === null ? null : { file: rules, text }, about: d.about ?? '', css: d.css, faces: d.faces ?? {}, ...Object.fromEntries(PARTS.map((p) => [p, lower(d[p])])) }
+  const level = { name, file, own: text === null ? null : { file: rules, text }, about: d.about ?? '', css: d.css, card: d.card ?? null, faces: d.faces ?? {}, ...Object.fromEntries(PARTS.map((p) => [p, lower(d[p])])) }
   return [...(d.extends ? readLook(d.extends, files, tokens, [...seen, name]) : []), level]
 }
 
 /**
  * A look with every value filled in. Without a name: the base look, tokens.json as it is.
- * { name, css, classes (on <html>: css and a look-<name> for each look with rules of its own), rules (the text of those), about, file, colours, slides, code, workbook, faces, tokens (tokens.json with the look's colours), base (tokens.json) }
+ * { name, css, classes (on <html>: css and a look-<name> for each look with a `card` or rules of its own), rules (the text of those), about, file, colours, slides, code, workbook, faces, tokens (tokens.json with the look's colours), base (tokens.json) }
  */
 export function loadLook(name, { dirs = [], tokens = readTokens() } = {}) {
   const chain = name ? readLook(name, lookFiles(dirs), tokens) : []
@@ -120,10 +146,10 @@ export function loadLook(name, { dirs = [], tokens = readTokens() } = {}) {
   }
   const series = ['accent', 'c2', 'c3', 'c4', 'c5', 'c6', 'warn', 'ok', 'dim', 'fg']
   for (const [i, a] of series.entries()) for (const b of series.slice(i + 1)) if (colours[a] === colours[b]) throw new Error(`look ${name}: ${a} and ${b} are both ${colours[a]}`)
-  const last = chain.at(-1), own = chain.filter((l) => l.own)
+  const last = chain.at(-1), own = chain.filter((l) => l.own || l.card)
   const dark = Object.fromEntries(Object.keys(tokens.dark).map((k) => [k, colours[k]]))
   return {
-    name: name || '', css, classes: [css, ...own.map((l) => `look-${l.name}`)].filter(Boolean), rules: own.map((l) => l.own.text).join('\n'), about: last?.about ?? '', file: last?.file ?? path.join(PACKAGE, 'tokens.json'), files: chain.flatMap((l) => (l.own ? [l.file, l.own.file] : [l.file])),
+    name: name || '', css, classes: [css, ...own.map((l) => `look-${l.name}`)].filter(Boolean), rules: own.map((l) => [l.card && cardCss(l.card, `look-${l.name}`), l.own?.text].filter(Boolean).join('\n')).join('\n'), about: last?.about ?? '', file: last?.file ?? path.join(PACKAGE, 'tokens.json'), files: chain.flatMap((l) => (l.own ? [l.file, l.own.file] : [l.file])),
     colours, slides, code, workbook, faces, base: tokens,
     tokens: { ...tokens, dark, code, mkdocs: workbook, diagram: Object.fromEntries(Object.keys(tokens.diagram).map((k) => [k, colours[k]])) },
   }

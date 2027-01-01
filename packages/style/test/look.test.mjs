@@ -60,12 +60,17 @@ test('faces: font stacks of the slides, taken over by extends; a look needs no r
 test('rules of a look\'s own: added to those it extends, each with its class; what would leak or not be found stops the build', () => {
   const g = loadLook('glass', { dirs: EXAMPLE })
   assert.equal(g.css, 'course-2027', 'the rules of the look it extends stay'); assert.deepEqual(g.classes, ['course-2027', 'look-glass'])
-  assert.match(g.rules, /\.look-glass \.card \{/); assert.ok(g.files.some((f) => f.endsWith('glass.css')), 'watched by slidev dev')
+  assert.match(g.rules, /html\.look-glass \.card \{\n {2}background: linear-gradient\([^;]*;\n {2}background-origin: border-box;\n {2}border-color: transparent;\n {2}border-left: 5px solid var\(--card-tone\);\n\}/)
+  assert.ok(g.rules.indexOf('border-left') < g.rules.indexOf('.look-glass .card h2'), 'glass.css after the cards of glass.json'); assert.ok(g.files.some((f) => f.endsWith('glass.css')), 'watched by slidev dev')
   assert.deepEqual(deep().classes, ['course-2027']); assert.deepEqual(loadLook().classes, [])
   const d = folder({ 'one.json': { extends: 'course-2027' }, 'one.css': '.look-one .card { color: red }', 'two.json': { extends: 'one' }, 'two.css': '.look-two .card { color: blue }', 'leak.json': {}, 'leak.css': '.card { color: red }' })
   const two = loadLook('two', { dirs: [d] })
   assert.deepEqual(two.classes, ['course-2027', 'look-one', 'look-two']); assert.ok(two.rules.indexOf('red') < two.rules.indexOf('blue'), 'the look\'s own rules after those of the look it extends')
   assert.throws(() => loadLook('leak', { dirs: [d] }), /leak\.css: "\.card" does not start with \.look-leak/)
+  const card = (c) => loadLook('k', { dirs: [folder({ 'k.json': { card: c } })] })
+  assert.deepEqual(card({ rule: '4px', tone: 'var(--warn)' }).classes, ['look-k']); assert.match(card({ rule: '4px', tone: 'var(--warn)' }).rules, /border-left: 4px solid var\(--warn\);[\s\S]*box-shadow: none/)
+  assert.doesNotMatch(card({ fill: '#101010' }).rules, /border-(left|color|radius)|shadow/, 'what is not given stays')
+  for (const [c, re] of [[{ color: '#fff' }, /card\.color is no part of a card \(fill, line/], [{ rule: 5 }, /card\.rule is 5, not a width in px/], [{ fill: 'red; } body {' }, /card\.fill/], [{ fill: 'url(a.png)' }, /card\.fill/], [{ line: 'solid red' }, /not a colour/]]) assert.throws(() => card(c), re)
   const faults = (css) => ruleFaults(css, 'look-a')
   for (const ok of ['html.look-a { --x: 1 }', '.look-a .b, .look-a:is(.c, .d) .e { }', '@media print { .look-a p { } }', '@keyframes k { from { top: 0 } to { top: 1px } } .look-a { }', '.look-a .b { &:hover { top: 0 } .c { top: 0 } }',
     '/* .b { } */ .look-a::before { content: "{"; background: url("/figures/x.svg") }', '@font-face { font-family: X; src: url(data:font/woff2;base64,AA) }']) assert.deepEqual(faults(ok), [], ok)
@@ -125,8 +130,8 @@ test('a built deck in another look: page, picture, 3D and class, with the headma
   const rule = (css) => css.match(/html\.course-2027\s*\{[^}]*--accent:\s*(#\w+)/)?.[1]
   assert.equal(rule(built.own.css), '#7dd3fc'); assert.equal(rule(built.deep.css), '#3786f6')
   // the look's own rules are in its deck only, after the rules they add to
-  const last = (css, re) => [...css.matchAll(re)].at(-1)?.index ?? -1, card = last(built.glass.css, /\.course-2027 \.card\s*\{/g)
-  assert.ok(card > -1 && last(built.glass.css, /\.look-glass \.card\s*\{/g) > card, 'loaded last'); assert.doesNotMatch(built.deep.css, /look-glass/)
+  const last = (css, re) => [...css.matchAll(re)].at(-1)?.index ?? -1, card = last(built.glass.css, /\.course-2027 \.card h2\s*\{/g)
+  assert.ok(card > -1 && last(built.glass.css, /html\.look-glass \.card[\s,{]/g) > card && last(built.glass.css, /\.look-glass \.card h2\s*\{/g) > card, 'loaded last'); assert.doesNotMatch(built.deep.css, /look-glass/)
   assert.doesNotMatch(built.deep.css, /rgba\(125, ?211, ?252/, 'no tint is typed in a rule')
 })
 
