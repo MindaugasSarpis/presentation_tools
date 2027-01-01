@@ -11,7 +11,8 @@
  * low hum, and arriving from a deck link schedules it on open (?qa-gated
  * sessionStorage records).
  *
- * Usage: node scripts/check-landing.mjs <distDir> [--base <prefix>]
+ * Usage: course landing check <distDir> [--base <prefix>] [--edition 2027]
+ *   --edition: the list of one edition, as build-landing.mjs writes it (default: the one edition of course.yml `editions`)
  * Exit 0 = pass; 1 = failures; 2 = usage.
  */
 import { createServer } from 'node:http';
@@ -20,7 +21,7 @@ import { join, extname, normalize, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-chromium';
 import { existsSync } from 'node:fs';
-import { MANIFEST, LANDING } from './root.mjs';
+import { MANIFEST, LANDING, ONE_EDITION } from './root.mjs';
 
 // The sound passes (5–7) test the course's own landing app; the package's plain list (no landing/vite.config.mjs) has no sound.
 const SOUND = existsSync(join(LANDING, 'vite.config.mjs'));
@@ -28,13 +29,17 @@ const SOUND = existsSync(join(LANDING, 'vite.config.mjs'));
 const argv = process.argv.slice(2);
 const distDir = argv[0];
 if (!distDir || distDir.startsWith('--')) {
-  console.error('usage: node scripts/check-landing.mjs <distDir> [--base <prefix>]');
+  console.error('usage: course landing check <distDir> [--base <prefix>] [--edition <year>]');
   process.exit(2);
 }
 const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : d; };
 const PREFIX = opt('--base', '').replace(/\/$/, '');
 
+const EDITION = opt('--edition', ONE_EDITION);
 const manifest = JSON.parse(await readFile(MANIFEST, 'utf8'));
+// The list of one edition: its decks, all linked; the decks of the others must not be on it.
+if (EDITION) manifest.decks = manifest.decks.map((d) => (String(d.edition) === EDITION ? { ...d, draft: false, allOnly: false } : { ...d, draft: false, allOnly: true }));
+const titled = (title) => (EDITION ? title.endsWith(` · ${manifest.course}`) : title === manifest.course);
 
 // Every released deck must have exactly one linked row; every draft must be
 // listed (title visible) but NOT linked — a draft's deck dir is absent in dist.
@@ -44,7 +49,7 @@ async function checkRows(page) {
     const links = await page.locator(`a.row[href="${href}"]`).count();
     if (d.allOnly) {
       // listed on the all-decks page <out>/all/ only (decks.json allOnly), never on the course page
-      ok(links === 0 && await page.locator(`[data-slug="${d.slug}"]`).count() === 0, `allOnly ${d.slug} not on the course page`);
+      ok(links === 0 && await page.locator(`[data-slug="${d.slug}"]`).count() === 0, `${EDITION && d.edition !== undefined ? `the ${d.edition} deck` : 'allOnly'} ${d.slug} not on the course page`);
     } else if (d.draft) {
       ok(links === 0, `draft ${d.slug} not linked`);
       ok(await page.locator(`.row.soon[data-slug="${d.slug}"]`).count() === 1, `draft ${d.slug} listed as coming soon`);
@@ -118,7 +123,7 @@ try {
       const loaded = await loadPage({ reducedMotion: 'no-preference' });
       ctx = loaded.ctx;
       const { page, errors } = loaded;
-      ok(await page.title() === manifest.course, 'title matches manifest.course');
+      ok(titled(await page.title()), 'title matches manifest.course');
       await checkRows(page);
       // textContent, not innerText: Task 4's CSS puts text-transform: uppercase
       // on .kicker/.foot, and Playwright's innerText() is render-aware (it
@@ -193,7 +198,7 @@ try {
         const rows = document.querySelectorAll('li.reveal');
         return [...rows].every((r) => getComputedStyle(r).opacity === '1');
       }), 'all rows immediately visible with JavaScript disabled');
-      ok(await page.title() === manifest.course, 'title matches manifest.course');
+      ok(titled(await page.title()), 'title matches manifest.course');
     } catch (e) {
       ok(false, `pass aborted: ${e.message}`);
     } finally {

@@ -186,7 +186,7 @@ for (const d of decks) {
     await page.waitForTimeout(500);
     await page.evaluate(fontsSettled, { slide: n, cap: n === sample[0] ? FONTS_FRESH_MS : FONTS_MS });
     // Mark each element whose own text is set in one of the two families.
-    const marked = await page.evaluate(({ n, FAMILIES }) => {
+    const mark = () => page.evaluate(({ n, FAMILIES }) => {
       const pg = document.querySelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`);
       if (!pg) return [];
       document.querySelectorAll('[data-font-check]').forEach((e) => e.removeAttribute('data-font-check'));
@@ -204,7 +204,14 @@ for (const d of decks) {
       }
       return out;
     }, { n, FAMILIES });
-    const fonts = await fontsOf(`.slidev-page[data-slidev-no="${n}"] .slidev-layout [data-font-check]`);
+    // A slide that draws itself again between the two steps (a demo, a running clip) loses the marked elements: once more.
+    let marked = [], fonts = null;
+    for (let t = 0; t < 5 && fonts?.length !== marked.length; t++) {
+      if (t) await page.waitForTimeout(300);
+      marked = await mark();
+      fonts = await fontsOf(`.slidev-page[data-slidev-no="${n}"] .slidev-layout [data-font-check]`).catch((e) => { if (/Could not find node/.test(e.message)) return null; throw e; });
+    }
+    if (fonts?.length !== marked.length) { fail(`${d.slug} slide ${n}: its text changes too fast to be read`); continue; }
     marked.forEach((m, i) => {
       texts++;
       const system = (fonts[i] || []).filter((f) => !f.isCustomFont);

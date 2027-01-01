@@ -75,6 +75,9 @@ cli('look', 'check')
 // the package's plain list page (no landing/ app here) passes the landing check: its sound passes are skipped (review S4)
 cli('landing', 'build', '--out', join(out, '.landing-check'))
 cli('landing', 'check', join(out, '.landing-check'))
+// the list of one edition has its own title, and every deck of it linked
+cli('landing', 'build', '--out', join(out, '.landing-2027'), '--edition', '2027')
+cli('landing', 'check', join(out, '.landing-2027'), '--edition', '2027')
 if (hasMkdocs) {
   for (const f of ['index.html', 'javascripts/steps.js', 'stylesheets/course.css']) assert.ok(existsSync(join(out, 'workbook', f)), `workbook/${f} not built`)
   cli('slides', 'workbook-check')
