@@ -6,8 +6,13 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
-## Unreleased
+## 1.0.0-rc.14 — 2027-01-01
 
+slidev-videos 1.0.0-rc.14 · slidev-addon-stage 1.0.0-rc.14 · slidev-addon-videos 1.0.0-rc.14 · slidev-addon-explain3d 1.0.0-rc.14
+
+v1.0.0-rc.14 (also the version of slidev-addon-course) with style-v0.3.0 and course-v0.4.0 (their notes: `packages/style/CHANGELOG.md`, `packages/course/CHANGELOG.md`): a look is one file, and a change to a course is checked on the slides it touches. The player, the stage and the explainers are as in rc.13.
+
+- **slidev-addon-course**: the demo kit, the Shiki and Mermaid setup and the figure hashes take their colours from the deck's look. `DemoSym` draws a bar over a letter (`*x̄*`: x and U+0304, or ȳ): Figure Serif has no such sign, and the browser took the letter from a font of the computer. Peer: `presentation-style >=0.3.0`.
 - **CI: the stage suites are three jobs** (`stage`, `stage-venue`, `stage-fidelity`) instead of one of 49 minutes, and **a commit that is already green is not run again** (the `gate` job, `.github/ci/gate.sh`; `force` on a dispatch runs everything).
 - **Tests and smoke runs remove their temporary folders**, also when they fail (a `tmp.mjs` helper per package); `visuals` (bake, shot, check, fetch) no longer leaves its work folders behind on an error.
 

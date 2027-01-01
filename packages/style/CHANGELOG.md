@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2027-01-01
 
 - Looks are one file, `looks/<name>.json`, read by the slides, the code colours, the diagrams, the 3D palette, the figures'
   style, the workbook and the list page (README, "Looks"). Committed figures and their data are recoloured in the built copy:

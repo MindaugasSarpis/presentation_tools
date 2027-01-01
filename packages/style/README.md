@@ -15,7 +15,7 @@ The look of slides, lecture notes and figures from one file, `tokens.json`. `pre
 The generated files are in the repository, so a consumer reads them without a build step. Install by tag:
 
 ```
-pnpm add "github:MindaugasSarpis/presentation_tools#style-v0.2.0&path:/packages/style"
+pnpm add "github:MindaugasSarpis/presentation_tools#style-v0.3.0&path:/packages/style"
 ```
 
 ## Slides

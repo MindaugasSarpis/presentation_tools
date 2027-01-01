@@ -2,7 +2,7 @@
 
 This package has its own version and tag (`course-vX.Y.Z`).
 
-## Unreleased
+## 0.4.0 — 2027-01-01
 
 - `course check --changed [<ref>]` and `course check --slides 07:20-25`: the gates on the slides a change touches, followed
   from component to slide to deck (README, "Which slides a change touches"). A demo slide edited in the data analysis
