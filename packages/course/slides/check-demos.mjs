@@ -196,9 +196,13 @@ async function openDeck(deck, browser) {
     if ((SLIDES && !SLIDES.includes(n)) || (wanted && !wanted.includes(n))) continue;
     await page.evaluate((n) => { location.hash = `#/${n}`; }, n);
     const ok = await page.waitForSelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`, { timeout: 8000 }).then(() => true).catch(() => false);
-    if (ok && await page.evaluate((n) => document.querySelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`).classList.contains('demo'), n)) demoSlides.push(n);
+    if (!ok) { console.error(`❌ ${deck.slug}: slide ${n} did not load`); await page.close(); server.close(); return null; }
+    if (await page.evaluate((n) => document.querySelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`).classList.contains('demo'), n)) demoSlides.push(n);
   }
   await page.close();
+  // --at names demo slides: one that is none was counted or marked wrongly
+  const none = wanted?.filter((n) => !demoSlides.includes(n)) ?? [];
+  if (none.length) { console.error(`❌ ${deck.slug}: no demo on slide ${none.join(', ')} of ${total}`); server.close(); return null; }
   console.log(`▶ ${deck.slug}: ${demoSlides.length} demo slide(s) of ${total}: ${demoSlides.join(', ') || '–'}`);
   return { deck, server, base, outDir, demoSlides };
 }

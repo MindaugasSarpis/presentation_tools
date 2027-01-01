@@ -5,18 +5,23 @@
 //   a component, a figure,   the slides that use it: a component by its tag, a module by its import, a picture or a data
 //   a data file              file by its name in quotes or in a path, followed through the components in between
 //   glossary/NN.md           the glossary slides of that deck
-//   decks.json               a deck whose entry changed: the whole deck; another key: one deck as a sample
+//   terms.json, notation.json   every glossary slide (their words stand there), and the style gate on every deck
+//   decks.json, a head file  a deck whose entry or head changed: the whole deck; another key: one deck as a sample
+//   an addon folder in the content   the decks that load it
 //   the gates themselves     one deck as a sample (the course's scripts/, a new version of presentation-course; the gates have
-//                            their own tests in the package)
-//   the theme, a look, the addons, package.json, course.yml: every slide of every built deck
+//                            their own tests in the package); config/ also the gates that read the sources, on every deck
+//   the theme, a look, the addons, package.json, the lockfile, course.yml, and a file there is no rule for: every slide of
+//                            every built deck
 //   the workbook, docs, videos, the figures' sources: no slide
 //
-// A file that no slide and no component names is listed (`unused`), not passed over.
+// A figure, a data file or a component that no slide and no component names is listed (`unused`): the quick check says so, and
+// `qa --changed-since`, which guards the deploy, takes every deck then.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, extname, join, posix, relative, sep } from 'node:path'
 import { findDeck } from './root.mjs'
-import { sourceSlides } from './timing-model.mjs'
+import { parse as parseYaml } from 'yaml'
+import { loadSlides } from './slidev-split.mjs'
 
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const isCode = (p) => /\.(vue|m?[jt]s|css)$/.test(p)
@@ -28,9 +33,9 @@ export function deckSlides(deck, content) {
   if (existsSync(join(content, glossary))) files.push(glossary)
   const out = []
   for (const file of files) {
-    for (const s of sourceSlides(readFileSync(join(content, file), 'utf8'))) {
+    for (const s of loadSlides(join(content, file), content)) {
       const key = (k) => s.frontmatter.match(new RegExp(`^${k}:[ \\t]*(.*)$`, 'm'))?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') ?? ''
-      out.push({ n: out.length + 1, file, from: s.from, to: s.to, text: `${s.frontmatter}\n${s.content}`, content: s.content, cls: key('class').split(/\s+/).filter(Boolean), layout: key('layout') || 'default',
+      out.push({ n: out.length + 1, file: relative(content, s.file).split(sep).join('/'), from: s.from, to: s.to, text: `${s.frontmatter}\n${s.content}`, content: s.content, cls: key('class').split(/\s+/).filter(Boolean), layout: key('layout') || 'default',
         title: (s.content.match(/^#\s+(.+)$/m)?.[1] ?? key('title')).replace(/\*\*|`/g, '').replace(/<[^>]+>/g, ' ').trim() })
     }
   }
@@ -67,12 +72,13 @@ function names(text, from, to) {
   return new RegExp(`['"\`/(\\s=]${esc(stem)}(?:${esc(ext)})?['"\`?#)\\s]`).test(text)
 }
 
-const SHARED = Symbol('shared'), SAMPLE = Symbol('sample')
+const SHARED = Symbol('shared'), SAMPLE = Symbol('sample'), TOOLS = Symbol('tools')
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
 
 /**
  * The slides that `changes` ([{ path, lines: [[from, to], …] | null, gone? }], paths from the course's root) touch.
- * Returns { slides: Map(slug → sorted numbers), sample: bool, landing: bool, source: bool, why: [text], unused: [path] }.
+ * Returns { slides: Map(slug → sorted numbers), sample, landing, source, tools, why: [text], unused: [path] }; `source`: the gates
+ * that read only the sources go over every deck; `tools`: a new version of presentation-course.
  * `decks`: the built decks; `content`, `root`: folders; `old(path)`: the file before the change, or null.
  */
 export function selectSlides({ changes, decks, root, content, old = () => null, ignore = [] }) {
@@ -80,7 +86,10 @@ export function selectSlides({ changes, decks, root, content, old = () => null, 
   const inContent = (p) => (C === '' ? p : p.startsWith(`${C}/`) ? p.slice(C.length + 1) : null)
   const all = new Map(decks.map((d) => [d.slug, deckSlides(d, content)]))
   const hit = new Map(decks.map((d) => [d.slug, new Set()])), why = [], unused = []
-  let code = null, sample = false, landing = false, source = false
+  let code = null, sample = false, landing = false, source = false, tools = false
+  // a deck's own settings (decks.json `head`, `addons`): what they name belongs to the whole deck
+  const heads = new Map(decks.map((d) => [d.slug, `${d.head ? read(content, join('slides', d.head)) ?? '' : ''}\n${(d.addons ?? []).join('\n')}\n`]))
+  const named = (test, text) => { const own = decks.filter((d) => test(heads.get(d.slug), d)); for (const d of own) { whole(d); why.push(`${text}: the settings of ${d.slug} name it`) } return own.length }
   const add = (slug, list) => { for (const n of list) hit.get(slug).add(n); return list.length }
   const whole = (d) => add(d.slug, all.get(d.slug).map((s) => s.n))
   const slidesNaming = (to) => decks.reduce((n, d) => n + add(d.slug, all.get(d.slug).filter((s) => names(s.text, s.file, to)).map((s) => s.n)), 0)
@@ -99,7 +108,11 @@ export function selectSlides({ changes, decks, root, content, old = () => null, 
     if (ignore.some((re) => re.test(path))) continue
     const p = inContent(path)
     let what
-    if (p == null) what = sharedOf(path, old, root)
+    if (p == null) {
+      what = sharedOf(path, old, root)
+      if (/^config\//.test(path)) { source = true; sample = true; why.push(`${path}: what the gates read`); continue }
+      if (what === TOOLS) { tools = true; what = SAMPLE }
+    } else if (decks.some((d) => d.head && p === `slides/${d.head}`)) { named((t, d) => p === `slides/${d.head}`, path); continue }
     else if (/^slides\/[^/]+\.md$/.test(p)) {
       let n = 0
       for (const d of decks) {
@@ -123,26 +136,34 @@ export function selectSlides({ changes, decks, root, content, old = () => null, 
     } else if (p === 'datasets.json') {
       why.push(`${path}: ${decks.reduce((n, d) => n + add(d.slug, all.get(d.slug).filter((s) => /<DataCard[\s/>]/.test(s.text)).map((s) => s.n)), 0)} data card(s)`)
       continue
-    } else if (/^(notation|terms)\.json$/.test(p)) { source = true; why.push(`${path}: the style gate reads it`); continue }
+    } else if (/^(notation|terms)\.json$/.test(p)) {
+      source = true
+      why.push(`${path}: the style gate, and ${decks.reduce((n, d) => n + add(d.slug, all.get(d.slug).filter((s) => s.file.startsWith('glossary.')).map((s) => s.n)), 0)} glossary slide(s)`)
+      continue
+    }
     else if (/^parked\/|^deck\.|^public\/lectures\.json$|^glossary\./.test(p)) continue
     else if (/^(theme|setup|layouts|styles|looks|snippets)\/|^global-|^vite\.config|^index\.html$|^uno\.config/.test(p)) what = SHARED
-    else if (p.includes('/') && statOr(join(content, p.split('/')[0]))) {
+    else if (p.includes('/') && statOr(join(content, p.split('/')[0])) && !p.startsWith('slides/')) {
+      const addon = parse(read(content, `${p.split('/')[0]}/package.json`))?.name
+      if (addon && named((t) => t.includes(addon), path)) continue
+      // a folder a deck's settings name (the stills of a scene)
+      const dir = dirname(p).replace(/^public\/?/, '')
+      if (dir.includes('/') && named((t) => t.includes(dir) || t.includes(p.replace(/^public\//, '')), path)) continue
       const { n, through } = follow(p)
       if (n) why.push(`${path}: ${n} slide(s)${through ? `, through ${through} component(s)` : ''}`)
       else if (!gone) unused.push(path)
       continue
-    } else what = null
+    } else what = SHARED
     if (what === SHARED) { for (const d of decks) whole(d); why.push(`${path}: shared by every deck`) }
     else if (what === SAMPLE) { sample = true; why.push(`${path}: the gates, tried on one deck`) }
     else if (what === 'landing') { landing = true; why.push(`${path}: the list page`) }
-    else if (!gone) unused.push(path)
   }
   if (sample && ![...hit.values()].some((s) => s.size)) {
     // the deck with the fewest slides among those that have a demo, else the shortest
     const by = [...decks].sort((a, b) => Number(all.get(b.slug).some(isDemo)) - Number(all.get(a.slug).some(isDemo)) || all.get(a.slug).length - all.get(b.slug).length)
     if (by[0]) whole(by[0])
   }
-  return { slides: new Map([...hit].filter(([, s]) => s.size).map(([k, s]) => [k, [...s].sort((a, b) => a - b)])), all, sample, landing, source, why, unused }
+  return { slides: new Map([...hit].filter(([, s]) => s.size).map(([k, s]) => [k, [...s].sort((a, b) => a - b)])), all, sample, landing, source, tools, why, unused }
 }
 const statOr = (p) => { try { return statSync(p).isDirectory() } catch { return false } }
 const read = (root, p) => { try { return readFileSync(join(root, p), 'utf8') } catch { return null } }
@@ -157,15 +178,20 @@ function sharedOf(path, old, root) {
     const [a, b] = [parse(old(path)), parse(read(root, path))]
     const sorted = (o) => Object.entries(o ?? {}).filter(([k]) => k !== 'presentation-course').sort()
     const own = (x) => JSON.stringify([Object.entries({ ...x, scripts: 0, dependencies: 0, devDependencies: 0 }).sort(), sorted(x.dependencies), sorted(x.devDependencies)])
-    return a && b && own(a) === own(b) ? SAMPLE : SHARED
+    if (!a || !b || own(a) !== own(b)) return SHARED
+    const pin = (x) => x.dependencies?.['presentation-course'] ?? x.devDependencies?.['presentation-course']
+    return pin(a) === pin(b) ? SAMPLE : TOOLS
   }
   if (path === 'pnpm-lock.yaml') {
-    // the lockfile follows package.json; alone (an update inside the ranges) it can change a deck
-    const [a, b] = [old('package.json'), read(root, 'package.json')]
-    return a && b && a !== b ? sharedOf('package.json', old, root) : SHARED
+    // all but presentation-course's own entries the same: its new version; else another dependency changed
+    try { return JSON.stringify(locked(old(path))) === JSON.stringify(locked(read(root, path))) ? TOOLS : SHARED } catch { return SHARED }
   }
-  if (/^(course\.yml|pnpm-workspace\.yaml|patches\/.*|\.npmrc)$/.test(path)) return SHARED
-  return null
+  return SHARED
+}
+/** A lockfile without the entries of presentation-course. */
+function locked(text) {
+  if (!text) throw new Error('no lockfile')
+  return parseYaml(text, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([n]) => !/^presentation-course(@|$)/.test(n)).sort(([a], [b]) => (a < b ? -1 : 1))) : v), { maxAliasCount: -1 })
 }
 
 /** What changed in the working tree since the merge-base of `ref` and HEAD: [{ path, lines }] (lines null: the whole file) and
@@ -175,18 +201,19 @@ export function gitChanges(ref, root) {
   const mb = git('merge-base', ref, 'HEAD')
   if (mb.status !== 0) return null
   const base = mb.stdout.trim()
-  const diff = git('-c', 'core.quotePath=false', 'diff', '--unified=0', '--no-color', '--no-ext-diff', '--no-renames', '--relative', base)
+  // (a name git has to quote stays quoted in the diff: there is no rule for it, so it is every deck)
+  const diff = git('-c', 'core.quotePath=false', 'diff', '--unified=0', '--no-color', '--no-ext-diff', '--no-renames', '--relative', '--src-prefix=a/', '--dst-prefix=b/', base)
   if (diff.status !== 0) return null
   const changes = []
   for (const line of diff.stdout.split('\n')) {
     let m
-    if ((m = line.match(/^diff --git a\/(.+) b\/\1$/))) changes.push({ path: m[1], lines: [] })
+    if ((m = line.match(/^diff --git a\/(.+) b\/\1$/) ?? line.match(/^diff --git (".+)$/))) changes.push({ path: m[1], lines: [] })
     else if (/^(new file|deleted file|Binary files)/.test(line)) { changes.at(-1).lines = null; if (line[0] === 'd') changes.at(-1).gone = true }
     // a pure deletion (count 0) lies between line s and s+1: both slides are looked at
     else if ((m = line.match(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/))) { const s = Number(m[1]), k = Number(m[2] ?? 1); changes.at(-1).lines?.push(k ? [s, s + k - 1] : [s, s + 1]) }
   }
-  const fresh = git('-c', 'core.quotePath=false', 'ls-files', '--others', '--exclude-standard')
-  for (const p of fresh.stdout.split('\n').filter(Boolean)) changes.push({ path: p, lines: null })
+  const fresh = git('-c', 'core.quotePath=false', 'ls-files', '--others', '--exclude-standard', '-z')
+  for (const p of fresh.stdout.split('\0').filter(Boolean)) changes.push({ path: p, lines: null })
   const top = git('rev-parse', '--show-prefix').stdout.trim()
   return { base, changes, old: (p) => { const r = git('show', `${base}:${top}${p}`); return r.status === 0 ? r.stdout : null } }
 }

@@ -3,11 +3,12 @@
 # on any ref, with every job run. It fails open: an API error, an empty answer or anything unclear writes skip=false,
 # and the jobs run. A run that skipped its jobs is green too, but its jobs read "skipped", so it never counts: a chain
 # of skipped runs rests on a full one. A pull request's run does not count (its head_sha is the branch's head, what it
-# tested is the merge commit) and is never skipped. FORCE=true (the dispatch input) runs everything.
+# tested is the merge commit) and is never skipped, nor is a run on a tag. FORCE=true (the dispatch input) runs everything.
 # Needs GH_TOKEN with actions: read.
 set -uo pipefail
 answer() { echo "gate: $2"; echo "skip=$1" >> "$GITHUB_OUTPUT"; exit 0; }
 [ "$GITHUB_EVENT_NAME" = pull_request ] && answer false "a pull request tests the merge commit: every job runs"
+case "${GITHUB_REF:-}" in refs/tags/*) answer false "a tag: check_version.py --head reads it, so every job runs" ;; esac
 [ "${FORCE:-}" = true ] && answer false "forced: every job runs"
 api="repos/$GITHUB_REPOSITORY/actions"
 ids=$(timeout 60 gh api "$api/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=100" \

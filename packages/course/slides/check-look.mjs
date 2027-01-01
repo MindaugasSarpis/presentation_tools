@@ -16,9 +16,12 @@ import { spawnSync } from 'node:child_process'
 import { basename, dirname, extname, join, relative, sep } from 'node:path'
 import { deckSlides } from './changed-slides.mjs'
 import { courseLook, LOOK_DIRS, style } from './look.mjs'
-import { builtManifest, CONF, CONTENT, FIGURE_SIZES, LANDING, MANIFEST, ROOT, WORKBOOK } from './root.mjs'
+import { builtManifest, CONF, CONTENT, FIGURE_SIZES, LANDING, LOOK, MANIFEST, ROOT, WORKBOOK } from './root.mjs'
 
-if (!style || !courseLook()) { console.log('– no look (slides.look in course.yml): nothing to check'); process.exit(0) }
+const { decks } = builtManifest(readFileSync(MANIFEST, 'utf8'))
+// the course's look and those of single decks; the colours to find are the base's and theirs
+const looks = style ? [...new Set([LOOK, ...decks.map((d) => d.look)].filter(Boolean))].map((n) => courseLook(n)) : []
+if (!looks.length) { console.log('– no look (slides.look in course.yml, or `look` of a deck): nothing to check'); process.exit(0) }
 const rel = (f) => relative(ROOT, f).split(sep).join('/')
 const allowFile = join(CONF, 'look-allow.json')
 const allow = { typed: {}, pictures: {}, ...(existsSync(allowFile) ? JSON.parse(readFileSync(allowFile, 'utf8')) : {}) }
@@ -28,10 +31,9 @@ const allowed = (kind, file) => { if (!allow[kind][file]) return false; used.add
 // 1. typed colours, in the files that are the course's own: what git ignores was written by a build
 const git = spawnSync('git', ['-c', 'core.quotePath=false', 'ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 })
 const own = git.status === 0 ? new Set(git.stdout.split('\n')) : null
-const { decks } = builtManifest(readFileSync(MANIFEST, 'utf8'))
 const shown = new Set(decks.flatMap((d) => d.srcs))
 const notShown = (f) => { if (own && !own.has(rel(f))) return true; const p = relative(CONTENT, f).split(sep).join('/'); return p.startsWith('parked/') || (/^slides\/[^/]+\.md$/.test(p) && !shown.has(basename(p))) }
-const typed = await style.paletteLint([CONTENT, LANDING, dirname(FIGURE_SIZES), join(ROOT, 'scripts'), WORKBOOK].filter((p) => existsSync(p)), { dirs: LOOK_DIRS, looks: [...courseLook().files, ...Object.values(style.lookFiles(LOOK_DIRS)).filter((f) => LOOK_DIRS.some((d) => f.startsWith(d)))], skip: notShown })
+const typed = await style.paletteLint([CONTENT, LANDING, dirname(FIGURE_SIZES), join(ROOT, 'scripts'), WORKBOOK].filter((p) => existsSync(p)), { dirs: LOOK_DIRS, looks: [...looks.flatMap((l) => l.files), ...Object.values(style.lookFiles(LOOK_DIRS)).filter((f) => LOOK_DIRS.some((d) => f.startsWith(d)))], skip: notShown })
 for (const x of typed) if (!allowed('typed', rel(x.file))) bad.push(`${rel(x.file)}:${x.line} ${x.colour} is ${x.name}: read it from the look (var(--…), look/colours.js, style.…)`)
 
 // 2. pictures and data the built decks show: a file is shown when a slide or a component names it
@@ -47,7 +49,7 @@ for (const f of files) {
   const stem = basename(f, extname(f))
   if (!named.has(basename(f)) && !(/[\d_-]/.test(stem) && named.has(stem))) continue
   n++
-  const name = relative(CONTENT, f).split(sep).join('/').replace(/^public\//, ''), s = Object.entries(style.strays(readFileSync(f, 'utf8'), courseLook()))
+  const name = relative(CONTENT, f).split(sep).join('/').replace(/^public\//, ''), s = Object.entries(style.strays(readFileSync(f, 'utf8'), looks[0]))
   if (s.length && !allowed('pictures', name)) bad.push(`${rel(f)}: ${s.slice(0, 4).map(([h, k]) => `${h} (${k} ×)`).join(', ')}${s.length > 4 ? ` and ${s.length - 4} more` : ''}: near the accent, and no look changes it; draw it with a colour or a whole-percent tint of the look, or give the reason in ${rel(allowFile)}`)
 }
 for (const kind of ['typed', 'pictures']) for (const f of Object.keys(allow[kind])) if (!used.has(`${kind} ${f}`)) bad.push(`${rel(allowFile)}: ${kind} "${f}" is not needed any more: take it out`)

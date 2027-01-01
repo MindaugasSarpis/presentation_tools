@@ -39,10 +39,12 @@ const manifest = builtManifest(await readFile(join(CONTENT, 'decks.json'), 'utf8
 
 // Which slugs to QA: all (default), --only's list, or the decks --changed-since touches.
 let only = ONLY ? ONLY.split(',') : null;
+let everySource = false;   // the gates that read only the sources go over every deck
 if (SINCE) {
   const pick = decideFor(SINCE, ROOT);
   console.log(`▶ --changed-since ${SINCE}: ${pick.all ? 'every deck' : `${pick.slugs.length} deck(s)`} — ${pick.reason}`);
   only = pick.all ? null : pick.slugs;
+  everySource = pick.source;
 }
 const decks = manifest.decks.filter((d) => !only || only.includes(d.slug));
 
@@ -75,20 +77,21 @@ for (const d of decks) {
 
 // 2b) Fidelity gate (scripts/check-fidelity.mjs): every figure the decks show
 //     is vector; a bitmap only when scripts/fidelity-allow.json says why.
-if (decks.length) {
-  const fid = spawnSync('node', [script('check-fidelity.mjs'), '--only', decks.map((d) => d.slug).join(',')], { cwd: ROOT, stdio: 'inherit' });
+const sourceOnly = everySource ? [] : ['--only', decks.map((d) => d.slug).join(',')];
+if (decks.length || everySource) {
+  const fid = spawnSync('node', [script('check-fidelity.mjs'), ...sourceOnly], { cwd: ROOT, stdio: 'inherit' });
   if (fid.status !== 0) { bad++; summary.push('✗ fidelity'); } else summary.push('✓ fidelity');
 }
 
 // 2c) Style gate (scripts/check-style.mjs, docs/style-guide.md): a deck marked
 //     `"style": 2027` in decks.json fails on any finding; the 2026 decks report only.
-if (decks.length) {
-  const st = spawnSync('node', [script('check-style.mjs'), '--only', decks.map((d) => d.slug).join(','), '--quiet'], { cwd: ROOT, stdio: 'inherit' });
+if (decks.length || everySource) {
+  const st = spawnSync('node', [script('check-style.mjs'), ...sourceOnly, '--quiet'], { cwd: ROOT, stdio: 'inherit' });
   if (st.status !== 0) { bad++; summary.push('✗ style'); } else summary.push('✓ style');
 }
 
-// 2c') Look gate (check-look.mjs): no colour typed by hand, every shown picture follows a new look.
-if (decks.length) {
+// 2c') Look gate (check-look.mjs), always: no colour typed by hand, every shown picture follows a new look.
+{
   const lo = spawnSync('node', [script('check-look.mjs')], { cwd: ROOT, stdio: 'inherit' });
   if (lo.status !== 0) { bad++; summary.push('✗ look'); } else summary.push('✓ look');
 }

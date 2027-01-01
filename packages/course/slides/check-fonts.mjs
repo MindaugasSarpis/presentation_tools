@@ -172,7 +172,9 @@ for (const d of decks) {
     return bm ? Number(bm[1]) : (window.__slidev__?.nav?.total ?? 1);
   });
   if (total < 2) fail(`${d.slug}: could not read the number of slides, so only slide 1 was looked at`);
-  const sample = at(d.slug)?.filter((n) => n <= total) ?? [...new Set([1, ...Array.from({ length: SLIDES }, (_, i) => Math.max(1, Math.round(((i + 1) * total) / (SLIDES + 1))))])];
+  const outside = at(d.slug)?.filter((n) => n > total) ?? [];
+  if (outside.length) fail(`${d.slug} has ${total} slides: no slide ${outside.join(', ')}`);
+  const sample = at(d.slug) ?? [...new Set([1, ...Array.from({ length: SLIDES }, (_, i) => Math.max(1, Math.round(((i + 1) * total) / (SLIDES + 1))))])];
   const hashNav = await page.evaluate(() => location.hash.startsWith('#/'));
   let texts = 0;
   for (const n of sample) {

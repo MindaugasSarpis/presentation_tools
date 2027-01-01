@@ -290,7 +290,9 @@ const total = await probe.evaluate(() => {
 await probe.close();
 if (!total) { console.error('Could not read slide count.'); await browser.close(); server.close(); process.exit(2); }
 
-const slides = ONLY ? ONLY.filter((n) => n >= 1 && n <= total) : Array.from({ length: total }, (_, i) => i + 1);
+const outside = ONLY?.filter((n) => !(n >= 1 && n <= total)) ?? [];
+if (outside.length) { console.error(`❌ the deck has ${total} slides: no slide ${outside.join(', ')}`); process.exit(2); }
+const slides = ONLY ? ONLY : Array.from({ length: total }, (_, i) => i + 1);
 console.log(`Checking ${slides.length}/${total} slides with ${WORKERS} workers${SHOTS ? `, screenshots → ${SHOTS}` : ''} (tolerance ${TOL}px)...`);
 
 // Split into contiguous shards, one per worker.

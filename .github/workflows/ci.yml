@@ -24,12 +24,14 @@ jobs:
       skip: ${{ steps.gate.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: .github/ci }
+        with: { fetch-depth: 0 }   # the model-name check reads the pushed range's commit messages
       - id: gate
         run: .github/ci/gate.sh
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force }}
+      # here, not in a job that can be skipped: a push and a dispatch of one commit read different ranges of messages
+      - run: node scripts/check-model-names.mjs   # tracked files and the range's messages: scripts/model-names.json
   python:
     needs: gate
     if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
@@ -49,12 +51,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }   # the model-name check reads the pushed range's commit messages
       - uses: pnpm/action-setup@v4
         with: { version: 10 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
-      - run: node scripts/check-model-names.mjs   # tracked files and the range's messages: scripts/model-names.json
       - run: .github/ci/apt-sources.sh
       - run: .github/ci/apt-install.sh ffmpeg   # the example's one real clip
       - run: pnpm install --frozen-lockfile

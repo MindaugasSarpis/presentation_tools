@@ -74,7 +74,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sourceSlides } from './timing-model.mjs';
+import { sourceSlides } from './slidev-split.mjs';
 import { loadNotation, makeLookup, mathSources, texTokens, firstWeek, deckWeek } from './notation.mjs';
 import { CONTENT, PKG, ROOT, builtManifest } from './root.mjs';
 import { createRequire } from 'node:module';

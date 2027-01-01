@@ -56,8 +56,9 @@ webkit; the stage suites under `xvfb-run` with Mesa (llvmpipe). A `gate` job
 runs first: when an earlier run was green for the same commit with every job
 run, the others are skipped (`.github/ci/gate.sh`; it runs them all on an API
 error and on pull requests; `gh workflow run ci --ref <branch> -f force=true`
-forces them). A skipped run does not repeat `check_version.py --head`: after
-tagging a green commit, force the run.
+forces them). A run on a tag is never skipped (`check_version.py --head`
+reads the tag), and the model-name check is in the `gate` job, so it always
+runs.
 It runs on pushes to `main`, on pull requests and by `workflow_dispatch`;
 for a branch, dispatch it (`gh workflow run ci --ref <branch>`).
 A superseded run on the same ref cancels itself; the jobs drop the

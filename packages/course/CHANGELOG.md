@@ -17,7 +17,13 @@ This package has its own version and tag (`course-vX.Y.Z`).
 - The workbook's mkdocs is looked for before anything is built, with mkdocs-material: `$MKDOCS`, the PATH, the micromamba
   environment `workbook`. `course site build` stops at once without it. A workbook that does not build fails the build
   outside CI too.
-- `course slides qa --changed-since` picks the decks from the changed slides; a change to the gates is one deck, not all.
+- `course slides qa --changed-since` picks the decks from the changed slides; a change to the course's scripts is one deck, not
+  all. What the map cannot place (a file there is no rule for, a figure no slide names, a new version of this package, another
+  dependency) is every deck, and a change to what the gates read (`config/`, `terms.json`, `notation.json`) runs the gates on
+  the sources over every deck. The glossary slides are written before the change is mapped.
+- Slides are numbered by one splitter, Slidev's own rules (hidden slides, `---` in a comment, `src:` imports). The gates fail
+  on a slide number the deck does not have, and the demo gate on a demo slide that did not load (both were passed over).
+- A deck's number means the deck that is built, then the newest edition (`course slides dev|review|words 7`).
 - A deck that carries the demos' stylesheet twice fails the build. `gen-entries`: an addon listed in a deck's head and in
   `course.yml` loads once, and a head key wins over the generated one. The local servers answer 400 to a malformed address.
 - A slide that is only its heading is a slide: the splitter read it as the next slide's settings.

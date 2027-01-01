@@ -34,8 +34,10 @@ import { courseLook, style } from './look.mjs';
 // presentation-style black and white. `ground` and `text` are the first paint, before the stylesheet arrives.
 const look = courseLook(LOOK ? undefined : 'course-2027');
 const PAGE = look
-  ? { ground: look.colours.bg, text: look.colours.fg, accent: look.colours.accent, vars: style.pageVars(look).join(' ') }
+  ? { ground: look.slides.bg, text: look.slides.fg, accent: look.slides.accent, vars: style.pageVars(look).join(' ') }
   : { ground: '#000000', text: '#ffffff', accent: '#ffffff', vars: '--bg: #000; --fg: #fff; --fg-2: #ccc; --dim: #999; --hair: #333; --hair-strong: #555; --accent: #fff; --backdrop: var(--bg);' };
+// The look's values. They replace those of the page's own stylesheet; in a course that names no look, its stylesheet wins.
+const lookStyle = `<style>/* the look${look?.name ? ` ${look.name}` : ''} */ :root { ${PAGE.vars} }</style>\n`;
 // A folder of old copies of the decks (`slides.reportDir` in course.yml): a 404 there sends on to the deck.
 const REVIEW_DIR = CONFIG.slides?.reportDir ?? null;
 // The list page's words (course.yml `slides.landingText`), each with {n} decks, {blocks}, {edition}, {previous}.
@@ -135,8 +137,7 @@ export async function genLanding(manifest, outDir, prefix = '', opts = {}) {
   html { background: ${PAGE.ground}; color: ${PAGE.text}; }
   body { margin: 0; font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 </style>
-<link rel="stylesheet" href="${assets}/landing.css">
-<style>/* the look${look?.name ? ` ${look.name}` : ''} */ :root { ${PAGE.vars} }</style>${all ? '\n<meta name="robots" content="noindex">' : ''}
+${LOOK ? '' : lookStyle}<link rel="stylesheet" href="${assets}/landing.css">${LOOK ? `\n${lookStyle.trimEnd()}` : ''}${all ? '\n<meta name="robots" content="noindex">' : ''}
 </head><body>
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="grain" aria-hidden="true"></div>

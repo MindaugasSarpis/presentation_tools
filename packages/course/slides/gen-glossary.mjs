@@ -66,6 +66,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadNotation, makeLookup, mathSources, texTokens, entryForWeek, deckWeek } from './notation.mjs';
 import { CONTENT, WORKBOOK_DOCS } from './root.mjs';
+import { inCommentAfter, loadSlides } from './slidev-split.mjs';
 
 const SOURCES = join(CONTENT, 'glossary');
 const PAGE = join(WORKBOOK_DOCS, 'glossary.md');
@@ -74,74 +75,6 @@ const TERMS = join(CONTENT, 'terms.json');
 const is2027 = (deck) => deck.edition === 2027;
 
 const ROWS_PER_SLIDE = 9;
-
-// ---------- slides as Slidev numbers them ----------
-
-// One line of the HTML-comment state machine of @slidev/parser: is the line
-// still inside a comment at its end?
-function inCommentAfter(line, inComment) {
-  let cursor = 0;
-  while (cursor < line.length) {
-    if (inComment) {
-      const end = line.indexOf('-->', cursor);
-      if (end < 0) return true;
-      inComment = false;
-      cursor = end + 3;
-    } else {
-      const start = line.indexOf('<!--', cursor);
-      if (start < 0) return false;
-      const end = line.indexOf('-->', start + 4);
-      if (end < 0) return true;
-      cursor = end + 3;
-    }
-  }
-  return inComment;
-}
-
-// The raw text of each slide of one markdown file (@slidev/parser `parse`).
-function splitSlides(markdown) {
-  const lines = markdown.split(/\r?\n/);
-  const slides = [];
-  let start = 0;
-  let inComment = false;
-  const slice = (end) => {
-    if (start === end) return;
-    slides.push(lines.slice(start, end).join('\n'));
-    start = end + 1;
-  };
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trimEnd();
-    if (inComment) {
-      inComment = inCommentAfter(lines[i], true);
-      continue;
-    }
-    if (line.startsWith('---')) {
-      slice(i);
-      if (line[3] !== '-' && lines[i + 1]?.trim()) {
-        // frontmatter: up to the next bare `---`
-        start = i;
-        for (i += 1; i < lines.length; i++) if (lines[i].trimEnd() === '---') break;
-      }
-    } else if (line.trimStart().startsWith('```')) {
-      const fence = line.match(/^\s*`+/)[0];
-      let j = i + 1;
-      while (j < lines.length && !lines[j].startsWith(fence)) j++;
-      if (j !== lines.length) i = j;
-    } else {
-      inComment = inCommentAfter(lines[i], false);
-    }
-  }
-  if (start <= lines.length - 1) slice(lines.length);
-  return slides;
-}
-
-function frontmatterOf(raw) {
-  const m = raw.match(/^---.*\r?\n([\s\S]*?)---/);
-  return m ? { fm: m[1], content: raw.slice(m[0].length) } : { fm: '', content: raw };
-}
-
-const fmValue = (fm, key) => fm.match(new RegExp(`^${key}[ \\t]*:[ \\t]*(.*?)\\s*$`, 'm'))?.[1];
-const truthy = (v) => v != null && !/^(false|null|~|0|''|""|)$/i.test(v);
 
 // The headings of a slide's content, outside code fences and HTML comments.
 function headingsOf(content) {
@@ -170,28 +103,10 @@ function headingsOf(content) {
 
 /** Every slide of a deck in Slidev's order: [{ no, title, headings, file }]. */
 export async function deckSlides(srcs) {
-  const out = [];
-  async function load(file, chain) {
-    const md = await readFile(file, 'utf8');
-    for (const raw of splitSlides(md)) {
-      const { fm, content } = frontmatterOf(raw);
-      if (truthy(fmValue(fm, 'disabled')) || truthy(fmValue(fm, 'hide'))) continue;
-      const src = fmValue(fm, 'src')?.replace(/^(["'])(.*)\1$/, '$2');
-      if (src) {
-        const path = src.split('#')[0];
-        const target = path.startsWith('/') ? join(CONTENT, path.slice(1)) : resolve(dirname(file), path);
-        if (!chain.includes(target) && existsSync(target)) await load(target, [...chain, target]);
-        continue;
-      }
-      const headings = headingsOf(content);
-      out.push({ no: out.length + 1, title: headings.find((h) => h.level === 1)?.text ?? null, headings, file });
-    }
-  }
-  for (const s of srcs) {
-    const file = join(CONTENT, 'slides', s);
-    await load(file, [file]);
-  }
-  return out;
+  return srcs.flatMap((s) => loadSlides(join(CONTENT, 'slides', s), CONTENT)).map((s, i) => {
+    const headings = headingsOf(s.content);
+    return { no: i + 1, title: headings.find((h) => h.level === 1)?.text ?? null, headings, file: s.file };
+  });
 }
 
 // ---------- matching a "First on" title ----------

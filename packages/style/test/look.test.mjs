@@ -67,7 +67,7 @@ test('recolouring: exact values, tints over the ground, every way of writing a c
   const r = recolourer(deep())
   const t = (s) => r.text(s)
   assert.equal(t('a #7dd3fc b'), 'a #3786f6 b'); assert.equal(t('#7DD3FC'), '#3786f6'); assert.equal(t("fill='%237dd3fc'"), "fill='%233786f6'")
-  assert.equal(t('#7dd3fc33'), '#3786f633'); assert.equal(t('rgba(125,211,252,0.5) rgb(125, 211, 252)'), 'rgba(55, 134, 246,0.5) rgb(55, 134, 246)')
+  assert.equal(t('#7dd3fc33'), '#3786f633'); assert.equal(t('rgba(125,211,252,0.5) rgb(125, 211, 252)'), 'rgba(55, 134, 246,0.5) rgb(55, 134, 246)'); assert.equal(t('rgb(125 211 252 / 40%)'), 'rgb(55 134 246 / 40%)')
   assert.equal(t('#8a8cfe #7dd3fc'), '#7dd3fc #3786f6', 'the new c4 is the old accent: it is not replaced again')
   // as style.py draws them: a half to the even number (55 %: 32.5 → 32)
   for (const [p, old, now] of [[10, '#111a20', '#0a121f'], [16, '#18262e', '#0d1a2d'], [18, '#1b2a33', '#0e1c32'], [55, '#47768e', '#204c8a']]) assert.equal(t(old), now, `${p} %`)
@@ -124,6 +124,7 @@ test('the gate names file, line and the colour\'s name; a line can say why it is
 })
 
 test('typed colours: three numbers in data are numbers; `looks` limits the colours to those of a course', () => {
+  assert.equal(paletteLint([folder({ 'a.css': 'a{color:rgb(125 211 252 / 40%);margin:125 211 252}' })]).length, 1)
   const d = folder({ 'h.json': '{"n": [5, 5, 7], "c": "rgb(125, 211, 252)"}', 'a.css': 'a{color:rgb(5, 5, 7)}', 'b.css': 'b{color:#f6f8fa}' })
   assert.deepEqual(paletteLint([d]).map((x) => `${path.basename(x.file)} ${x.colour}`).sort(), ['a.css 5, 5, 7', 'b.css #f6f8fa', 'h.json 125, 211, 252'])
   assert.deepEqual(paletteLint([d], { looks: [] }).map((x) => path.basename(x.file)).sort(), ['a.css', 'h.json'])

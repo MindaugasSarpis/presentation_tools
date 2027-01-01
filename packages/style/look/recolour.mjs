@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { hex as toHex, hueOf, rgb, solid } from './colour.mjs'
 
-const COLOUR = /(#|%23)([0-9a-f]{6})(?:([0-9a-f]{2})(?![0-9a-f])|(?![0-9a-f]))|rgb(a?)\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?=\s*[,)])/gi
+const COLOUR = /(#|%23)([0-9a-f]{6})(?:([0-9a-f]{2})(?![0-9a-f])|(?![0-9a-f]))|rgb(a?)\(\s*(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})(?=\s*[,)/])/gi
 // as Python's round(): a half goes to the even number, so that a tint has the value style.py gives it
 const round = (v) => { const f = Math.floor(v); return v - f === 0.5 ? f + (f % 2) : Math.round(v) }
 // a picture may hold a tint rounded either way
@@ -40,7 +40,7 @@ export function recolourer(look) {
   const text = (s) => identity ? s : s.replace(COLOUR, (m, mark, h, alpha, a, r, g, b) => {
     if (h) { const low = h.toLowerCase(), n = of('#' + low); return n === '#' + low ? m : mark + n.slice(1) + (alpha ?? '') }
     const old = toHex([r, g, b].map(Number)), n = of(old)
-    return n === old ? m : `rgb${a}(${rgb(n).join(', ')}`
+    return n === old ? m : `rgb${a}(${rgb(n).join(m.includes(',') ? ', ' : ' ')}`
   })
   const all = Object.keys(from).filter((k) => from[k][0] === '#' && k !== 'bg').map((k) => [rgb(from[k]), rgb(from[k])])
   const known = (h) => exact.has(h) || tintOf(h, all, bg)
@@ -60,7 +60,8 @@ export function strays(text, look) {
   return out
 }
 
-/** Recolours the SVG and JSON files of a folder in place, only those for which `take(path in the folder)` holds; returns how many changed. */
+/** Once for each file: where a look gives a colour the base's old value (c4 the former accent), a second pass would change it again.
+ *  Recolours the SVG and JSON files of a folder in place, only those for which `take(path in the folder)` holds; returns how many changed. */
 export function recolourTree(dir, look, take = () => true) {
   const r = recolourer(look)
   if (r.identity || !fs.existsSync(dir)) return 0

@@ -64,14 +64,6 @@ export function splitSlides(src) {
   return slides;
 }
 
-/**
- * The slides of one markdown file as Slidev counts them: timing-model's
- * splitSlides, less the empty "slide" it makes of an empty frontmatter
- * (`---` directly followed by `---`, which Slidev reads as one slide).
- */
-export const sourceSlides = (markdown) =>
-  splitSlides(markdown).filter((s) => (s.frontmatter || '').trim() || s.content.trim());
-
 function countWords(text) {
   // Strip HTML tags and markdown syntax noise; keep prose and code tokens
   // (code on a slide is talked through, so it costs time too).

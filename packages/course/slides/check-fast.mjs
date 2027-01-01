@@ -7,7 +7,7 @@
  *   --slides <list>     these slides: 07:20-25,03:4 or 07: for a whole deck (a deck by its number or a part of its slug)
  *   --plan              print the slides and stop
  *   --no-build          use the decks in .qa-dist as they are
- *   --skip a,b          leave gates out: overflow, fonts, style, look, timing, demos, landing
+ *   --skip a,b          leave gates out: overflow, fonts, style, fidelity, look, timing, demos, landing
  *   --workers <n>       demo slides worked at the same time (default 4)
  *
  * The gates: overflow (check-slides.mjs), fonts, the style guide, the look (no typed colour), the timing of the decks touched, every control of the demo
@@ -20,7 +20,7 @@
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { slidesSince } from './changed-decks.mjs';
+import { slidesSince, writeEntries } from './changed-decks.mjs';
 import { atText, deckOf, deckSlides, isDemo, parseAt } from './changed-slides.mjs';
 import { builtManifest, CONTENT, MANIFEST, ROOT, script } from './root.mjs';
 
@@ -37,6 +37,7 @@ const { decks } = builtManifest(readFileSync(MANIFEST, 'utf8'));
 let pick;
 if (argv.includes('--slides')) {
   if (!value('--slides')) fail('--slides has no value: 07:20-25,03:4');
+  writeEntries();
   pick = { slides: new Map(), all: new Map(), why: [], unused: [] };
   try {
     for (const [name, numbers] of parseAt(value('--slides'))) {
@@ -62,7 +63,7 @@ const slugs = [...pick.slides.keys()], count = [...pick.slides.values()].reduce(
 const at = atText(pick.slides);
 const demos = new Map(slugs.map((s) => [s, pick.slides.get(s).filter((n) => isDemo(pick.all.get(s)[n - 1]))]).filter(([, l]) => l.length));
 if (count) console.log(`▶ ${count} slide(s) in ${slugs.length} deck(s)${demos.size ? `, ${[...demos.values()].reduce((n, l) => n + l.length, 0)} of them demos` : ''}: ${at.length > 300 ? slugs.join(', ') : at}`);
-if (!count && !pick.source && !pick.landing) { console.log('no slide changed: nothing to check'); process.exit(0); }
+if (!count && !pick.source && !pick.landing) { console.log(pick.unused.length ? `no slide changed: nothing checked (${pick.unused.length} changed file(s) no slide names)` : 'no slide changed: nothing to check'); process.exit(0); }
 if (argv.includes('--plan')) process.exit(0);
 
 /** A script of this folder; its output is kept. */
@@ -87,7 +88,7 @@ async function gate(name, kind, args) {
 async function pool(n, list) { const q = [...list]; await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let f = q.shift(); f; f = q.shift()) await f(); })); }
 
 const from = [];
-if (pick.source) from.push(gate('style, every deck (notation or terms changed)', 'style', ['check-style.mjs', '--quiet']));
+if (pick.source) from.push(gate('style, every deck (what the gates read changed)', 'style', ['check-style.mjs', '--quiet']), gate('fidelity, every deck', 'fidelity', ['check-fidelity.mjs']));
 else if (count) from.push(gate('style', 'style', ['check-style.mjs', '--quiet', '--at', at]));
 if (count || pick.landing) from.push(gate('look', 'look', ['check-look.mjs']));
 if (count) from.push(gate('timing of the decks touched', 'timing', ['timing-report.mjs', '--check', '--only', slugs.join(',')]));
