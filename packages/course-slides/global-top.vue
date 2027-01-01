@@ -173,7 +173,7 @@ const grouped = computed(() => {
   overflow-y: auto;
   padding: 0.35rem 0.9rem 0.6rem;
   border-radius: 6px;
-  background: rgba(5, 5, 7, 0.97);
+  background: rgba(5, 5, 7, 0.97); /* palette-ignore: a scrim, the same in every look */
   border: 1px solid var(--hair-strong);
   scrollbar-width: thin;
   scrollbar-color: var(--hair-strong) transparent;
@@ -333,7 +333,7 @@ a.dn-item.opt .dn-t {
 #slide-container nav > div,
 #slidev-goto-dialog > div,
 #slidev-goto-dialog .autocomplete-list {
-  background: rgba(5, 5, 7, 0.94) !important;
+  background: rgba(5, 5, 7, 0.94) !important; /* palette-ignore: a scrim, the same in every look */
   border: 1px solid var(--hair-strong) !important;
   border-radius: 4px !important;
   box-shadow: none !important;

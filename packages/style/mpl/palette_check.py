@@ -4,7 +4,7 @@ other and from the meaning colours (--warn, --ok, --dim, --fg), for normal,
 protan and deutan readers. Usage:
 
     python mpl/palette_check.py            # the tokens
-    python mpl/palette_check.py '#7dd3fc,#fb9584,...'   # a candidate set
+    python mpl/palette_check.py '#…,#…,...'   # a candidate set, c1 first
 
 Distance: 100 x the Euclidean distance in OKLab, after the colour-vision
 simulation of Machado, Oliveira and Fernandes (2009, severity 1.0) on linear

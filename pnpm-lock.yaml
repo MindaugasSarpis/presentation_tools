@@ -30,6 +30,9 @@ importers:
       playwright-chromium:
         specifier: ~1.59.1
         version: 1.59.1
+      presentation-style:
+        specifier: workspace:*
+        version: link:../style
 
   packages/course-slides:
     dependencies:

@@ -27,7 +27,15 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, MANIFEST, CONFIG } from './root.mjs';
+import { ROOT, MANIFEST, CONFIG, LOOK } from './root.mjs';
+import { courseLook, style } from './look.mjs';
+
+// The colours of the page: the course's look; without one the look course-2027, which the plain page was drawn for; without
+// presentation-style black and white. `ground` and `text` are the first paint, before the stylesheet arrives.
+const look = courseLook(LOOK ? undefined : 'course-2027');
+const PAGE = look
+  ? { ground: look.colours.bg, text: look.colours.fg, accent: look.colours.accent, vars: style.pageVars(look).join(' ') }
+  : { ground: '#000000', text: '#ffffff', accent: '#ffffff', vars: '--bg: #000; --fg: #fff; --fg-2: #ccc; --dim: #999; --hair: #333; --hair-strong: #555; --accent: #fff; --backdrop: var(--bg);' };
 // A folder of old copies of the decks (`slides.reportDir` in course.yml): a 404 there sends on to the deck.
 const REVIEW_DIR = CONFIG.slides?.reportDir ?? null;
 // The list page's words (course.yml `slides.landingText`), each with {n} decks, {blocks}, {edition}, {previous}.
@@ -120,14 +128,15 @@ export async function genLanding(manifest, outDir, prefix = '', opts = {}) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${all ? 'All lectures · ' : opts.edition ? `${esc(say('term', { edition: opts.edition }))} · ` : ''}${esc(manifest.course)}</title>${metaTags}
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%237dd3fc'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='${PAGE.accent.replace('#', '%23')}'/%3E%3C/svg%3E">
 <style>
   /* Critical: correct first paint before landing.css arrives. */
   :root { color-scheme: dark; }
-  html { background: #050507; color: #f2f5f9; }
+  html { background: ${PAGE.ground}; color: ${PAGE.text}; }
   body { margin: 0; font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 </style>
-<link rel="stylesheet" href="${assets}/landing.css">${all ? '\n<meta name="robots" content="noindex">' : ''}
+<link rel="stylesheet" href="${assets}/landing.css">
+<style>/* the look${look?.name ? ` ${look.name}` : ''} */ :root { ${PAGE.vars} }</style>${all ? '\n<meta name="robots" content="noindex">' : ''}
 </head><body>
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="grain" aria-hidden="true"></div>
@@ -211,8 +220,8 @@ ${REVIEW_DIR ? `  // the report page once kept its own copies of the drafts: ${R
   :root { color-scheme: dark; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center;
          font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-         background: #050507; color: #f2f5f9; }
-  a { color: #7dd3fc; }
+         background: ${PAGE.ground}; color: ${PAGE.text}; }
+  a { color: ${PAGE.accent}; }
 </style>
 </head><body>
   <p>Page not found — <a href="${esc(base)}/">go to the course home</a>.</p>

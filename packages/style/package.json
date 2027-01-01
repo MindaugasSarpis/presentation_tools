@@ -19,6 +19,9 @@
   "exports": {
     "./tokens.json": "./tokens.json",
     "./palette": "./palette/palette.js",
+    "./look": "./look/index.mjs",
+    "./look/*": "./look/*",
+    "./looks/*": "./looks/*",
     "./lint": "./lint/style-lint.mjs",
     "./slidev/*": "./slidev/*",
     "./notes/*": "./notes/*",
@@ -33,6 +36,8 @@
     "bin",
     "gen",
     "lint",
+    "look",
+    "looks",
     "docs",
     "mkdocs",
     "mpl",

@@ -22,9 +22,9 @@ classes a slide uses (`card`, `grid-2`, `note-text`, `table-compact`, `fig`,
 
 | File | What it holds |
 |---|---|
-| `styles/course-2027.css` | colours, slide padding, type, tables, cards, grids, figures, corner tags, quick check, machine check, data card, quiz |
+| `looks/course-2027.json` | the colours |
+| `slidev/looks/course-2027.css` | slide padding, type, tables, cards, grids, figures, corner tags, quick check, machine check, data card, quiz |
 | `fit.ts` | the text size of each slide |
-| `axis.ts`, `../global-top.vue` | the lecture's axis at the foot of a slide |
 | `layouts/cover.vue`, `section.vue`, `quote.vue` | the 2027 branch of each layout |
 | `../components/demo/demo.css`, last section | the sliders, buttons and readouts of the demos: colours and lines only, the sizes are those of 2026 |
 | `styles/fonts-2027-faces.css`, `fonts-2027-signs.css`, `styles/fonts/` | the two typefaces |
@@ -188,22 +188,25 @@ and the plots of demos keep Figure Serif.
 
 ### Colours
 
-| Token | Value | Used for | Contrast on the ground |
-|---|---|---|---|
-| `--bg` | `#0a0c10` | the slide | |
-| `--fg` | `#f6f8fa` | text | 18 : 1 |
-| `--fg-2` | `#d5dbe3` | captions, labels of demos | 14 : 1 |
-| `--dim` | `#9ca7b6` | table headings, axis labels | 8 : 1 |
-| `--accent` | `#7dd3fc` | the answer of a quick check, the chosen button, the axis, the text of a section slide | 11.7 : 1 |
-| `--hair`, `--hair-strong` | `#2b323e`, `#4c5666` | lines | |
-| `--surface`, `--surface-2` | `#141922`, `#1f2633` | cards and code; buttons and code chips | |
+The values are in `looks/course-2027.json`; `presentation-style look show
+course-2027` prints them with their contrast on the ground.
+
+| Token | Used for | Contrast on the ground |
+|---|---|---|
+| `--bg` | the slide | |
+| `--fg` | text | 18 : 1 |
+| `--fg-2` | captions, labels of demos | 14 : 1 |
+| `--dim` | table headings, axis labels | 8 : 1 |
+| `--accent` | the answer of a quick check, the chosen button, the text of a section slide | 11.7 : 1 |
+| `--hair`, `--hair-strong` | lines | |
+| `--surface`, `--surface-2` | cards and code; buttons and code chips | |
 
 On a card (`--surface`) the same texts have 16.5, 12.6, 7.2 and 10.6 : 1.
 Lines and surfaces are
 solid colours, since a projector in a lit room does not show white at 2 %
 opacity. The series colours `--c1` to `--c6`, `--warn` and
-`--ok` are those of `styles/tokens.css` and `figures/src/style.py`: the
-committed figures carry them.
+`--ok` are those of `tokens.json`: the committed figures carry them. In a look
+that changes one, the build changes it in the figures too.
 
 The one item a slide reads out (a marked bin, pull, group, outlier, row or
 word) is drawn in `--mark`: mint, the value of `--c3` (`--demo-mark` in a
@@ -220,17 +223,14 @@ is mint. The other series
 colours tell series apart inside one figure or demo and carry no meaning
 across the course; `--c6` is used last and never beside `--warn`.
 
-### The lecture's axis
+### The section slide
 
-A thin axis at the foot of a content slide has one tick per slide and a
-longer one where a part begins (`layout: section`); the part being taught is
-drawn in the accent, up to the present slide. A section slide is dark with
-its text in the accent: the part's title, one line under it, and the same
-axis with the names of the parts. Its two colours are the tokens
-`--section-ground` and `--section-ink` in `styles/course-2027.css`; with
-`var(--accent)` and `var(--ink)` the slide is a light field with dark text,
-which glares in a dimmed room after a run of dark slides. The cover shows
-the 14 lectures on that axis.
+A section slide is dark with its text in the accent: the part's title and one
+line under it. Its two colours are the tokens `--section-ground` and
+`--section-ink` in `slidev/looks/course-2027.css`; with `var(--accent)` and
+`var(--ink)` the slide is a light field with dark text, which glares in a
+dimmed room after a run of dark slides. The cover shows the 14 lectures as a
+row of ticks with this one marked.
 
 ### presentation-style v0.1.3
 

@@ -1,0 +1,111 @@
+// Looks: one file, read by everything.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { ROOT } from '../gen/index.mjs'
+import { loadLook, lookCss, lookFiles, mix, pageVars, recolourer, recolourTree, report, strays, workbookCss } from '../look/index.mjs'
+import { lookName, lookPlugin } from '../look/vite.mjs'
+import { paletteLint } from '../lint/palette-lint.mjs'
+
+const EXAMPLE = [`${ROOT}/example/looks`], deep = () => loadLook('deep', { dirs: EXAMPLE })
+const folder = (files) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'look-')); for (const [f, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), typeof t === 'string' ? t : JSON.stringify(t)) } return d }
+
+test('without a name: the base look, tokens.json as it is', () => {
+  const l = loadLook(), t = JSON.parse(fs.readFileSync(`${ROOT}/tokens.json`, 'utf8'))
+  assert.deepEqual(l.tokens, t); assert.equal(lookCss(l), ''); assert.equal(recolourer(l).identity, true)
+})
+
+test('course-2027: its own greys on the slides, the base colours in the figures', () => {
+  const l = loadLook('course-2027')
+  assert.equal(l.css, 'course-2027'); assert.equal(l.slides.bg, '#0a0c10'); assert.equal(l.colours.bg, l.base.dark.bg)
+  assert.equal(recolourer(l).identity, true, 'no figure changes')
+  assert.match(lookCss(l), /^html\.course-2027 \{\n {2}--bg: #0a0c10;/)
+  assert.deepEqual(report(l).near, [])
+})
+
+test('a look that changes the accent changes it in every output, with the first series colour and the tints', () => {
+  const l = deep(), a = '#3786f6'
+  assert.equal(l.css, 'course-2027'); assert.equal(l.slides.bg, '#0a0c10', 'the rest is the look it extends')
+  for (const o of [l.colours, l.slides, l.tokens.dark]) { assert.equal(o.accent, a); assert.equal(o.c1, a) }
+  assert.match(lookCss(l), /--accent: #3786f6;[\s\S]*--c1: #3786f6;[\s\S]*--c4: #7dd3fc;[\s\S]*--accent-rgb: 55, 134, 246;/)
+  assert.match(workbookCss(l), /--md-accent-fg-color: #3786f6;[\s\S]*rgba\(55, 134, 246, 0\.35\)/)
+  assert.doesNotMatch(workbookCss(l), /7dd3fc|125, ?211/)
+  assert.match(pageVars(l).join('\n'), /--accent-tint: 0\.44 0\.6351 0\.9762;/)
+  assert.match(pageVars(loadLook('course-2027')).join('\n'), /--accent-tint: 1 1 1;/)
+})
+
+test('a course\'s own look is found before the package\'s; a fault in a look names the file and the key', () => {
+  const d = folder({ 'course-2027.json': { slides: { bg: '#101010' } }, 'a.json': { extends: 'b' }, 'b.json': { extends: 'a' }, 'bad.json': '{', 'c1.json': { colours: { c1: '#123456' } },
+    'word.json': { colours: { acent: '#123456' } }, 'short.json': { colours: { accent: '#abc' } }, 'twice.json': { colours: { accent: '#fb9584' } }, 'key.json': { colors: {} } })
+  assert.equal(loadLook('course-2027', { dirs: [d] }).slides.bg, '#101010'); assert.ok('course-2027' in lookFiles([d]))
+  for (const [n, re] of [['none', /no look "none": a, b/], ['a', /extends goes round \(a → b → a\)/], ['bad', /bad\.json/], ['c1', /c1 is always the accent/], ['word', /colours\.acent is no colour/],
+    ['short', /colours\.accent is "#abc"/], ['twice', /accent and c2 are both #fb9584/], ['key', /unknown key "colors"/]]) assert.throws(() => loadLook(n, { dirs: [d] }), re, n)
+})
+
+test('report: two colours too close to each other are named', () => {
+  const d = folder({ 'b.json': { extends: 'course-2027', colours: { accent: '#4696f8' } } })
+  const { near } = report(loadLook('b', { dirs: [d] }))
+  assert.deepEqual(near.map((n) => `${n.a} ${n.b}`), ['accent c4']); assert.ok(near[0].distance < 2, String(near[0].distance))
+})
+
+test('recolouring: exact values, tints over the ground, every way of writing a colour; nothing else, and each once', () => {
+  const r = recolourer(deep())
+  const t = (s) => r.text(s)
+  assert.equal(t('a #7dd3fc b'), 'a #3786f6 b'); assert.equal(t('#7DD3FC'), '#3786f6'); assert.equal(t("fill='%237dd3fc'"), "fill='%233786f6'")
+  assert.equal(t('#7dd3fc33'), '#3786f633'); assert.equal(t('rgba(125,211,252,0.5) rgb(125, 211, 252)'), 'rgba(55, 134, 246,0.5) rgb(55, 134, 246)')
+  assert.equal(t('#8a8cfe #7dd3fc'), '#7dd3fc #3786f6', 'the new c4 is the old accent: it is not replaced again')
+  for (const [p, old] of [[10, '#111a20'], [16, '#18262e'], [18, '#1b2a33'], [55, '#47768e']]) assert.equal(t(old), mix('#050507', '#3786f6', p / 100), `${p} %`)
+  for (const s of ['#fb9584', '#2d708e', '#45beee', '#f2f5f9', 'url(#p7dd3fca1)', '#7dd3fc1', 'rgb(125, 211, 25)']) assert.equal(t(s), s)
+})
+
+test('strays: what has the accent\'s hue and would not change', () => {
+  assert.deepEqual(strays('#7dd3fc #111a20 #62b4e4 #fb9584 #888888 #45beee #45beee #a9d1e5', deep()), { '#45beee': 2, '#a9d1e5': 1 })
+})
+
+test('recolourTree changes SVG and JSON of a folder, and no file when the colours are the base\'s', () => {
+  const d = folder({ 'a.svg': '<path fill="#7dd3fc"/>', 'sub/b.json': '["#7dd3fc"]', 'c.css': '#7dd3fc', 'd.svg': '#fb9584' })
+  assert.equal(recolourTree(d, loadLook('course-2027')), 0)
+  assert.equal(recolourTree(d, deep()), 2)
+  assert.deepEqual(['a.svg', 'sub/b.json', 'c.css'].map((f) => fs.readFileSync(path.join(d, f), 'utf8')), ['<path fill="#3786f6"/>', '["#3786f6"]', '#7dd3fc'])
+})
+
+test('the look of a deck: its headmatter\'s; $PRESENTATION_LOOK replaces it, and only where there is one', () => {
+  assert.equal(lookName({ look: 'a' }, {}), 'a'); assert.equal(lookName({ look: 'a' }, { PRESENTATION_LOOK: 'b' }), 'b'); assert.equal(lookName({}, { PRESENTATION_LOOK: 'b' }), '')
+})
+
+test('two copies of the plugin in a deck: the second stands back', () => {
+  const two = [1, 2].map(() => lookPlugin({ root: '/x', headmatter: { look: 'course-2027' } }))
+  for (const p of two) p.configResolved({ plugins: two, root: '/x', build: { outDir: 'dist' }, publicDir: '' })
+  const id = '/x/node_modules/presentation-style/look/colours.js'
+  assert.match(two[0].load(id), /export const css = "course-2027"/); assert.equal(two[1].load(id), null)
+})
+
+test('a built deck in another look: page, picture, 3D and class, with the headmatter unchanged', { timeout: 240000 }, async (t) => {
+  const repo = path.join(ROOT, '../..'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'style-look-')); t.after(() => fs.rmSync(out, { recursive: true, force: true }))
+  const built = {}
+  for (const look of ['', 'deep']) {
+    const to = path.join(out, look || 'own'), b = spawnSync(path.join(repo, 'node_modules/.bin/slidev'), ['build', 'look.md', '--out', to, '--base', '/'], { cwd: `${ROOT}/example`, encoding: 'utf8', env: { ...process.env, PRESENTATION_LOOK: look } })
+    assert.equal(b.status, 0, b.stdout + b.stderr)
+    const css = fs.readdirSync(to, { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(to, f), 'utf8')).join('\n')
+    built[look || 'own'] = { css, svg: fs.readFileSync(path.join(to, 'accent.svg'), 'utf8') }
+  }
+  assert.equal(built.own.svg, fs.readFileSync(`${ROOT}/example/public/accent.svg`, 'utf8'), 'the look the picture was drawn for: the same bytes')
+  assert.match(built.deep.svg, /fill: #0a121f; stroke: #3786f6/); assert.match(built.deep.svg, /fill="#7dd3fc"/)
+  const rule = (css) => css.match(/html\.course-2027\s*\{[^}]*--accent:\s*(#\w+)/)?.[1]
+  assert.equal(rule(built.own.css), '#7dd3fc'); assert.equal(rule(built.deep.css), '#3786f6')
+  assert.doesNotMatch(built.deep.css, /rgba\(125, ?211, ?252/, 'no tint is typed in a rule')
+})
+
+test('no colour of a look is typed by hand in the packages of a course', () => {
+  const at = ['style', 'course', 'course-slides'].map((p) => path.join(ROOT, '..', p))
+  const own = (f) => /\/(test|example|example-course|scripts)\/|CHANGELOG\.md$/.test(f)
+  assert.deepEqual(paletteLint(at, { skip: own }).map((f) => `${path.relative(path.join(ROOT, '..'), f.file)}:${f.line} ${f.colour} (${f.name})`), [])
+})
+
+test('the gate names file, line and the colour\'s name; a line can say why it is let through', () => {
+  const d = folder({ 'a.css': 'a {}\na { color: #7DD3FC }\n', 'b.vue': 'x rgba(125,211,252,0.1)', 'c.py': 'A = "#fb9584"  # palette-ignore: a lesson about this colour', 'd.js': '0x7dd3fc', 'public/e.svg': '#7dd3fc', 'f.md': 'grey #666666' })
+  assert.deepEqual(paletteLint([d]).map((f) => [path.basename(f.file), f.line, f.name]), [['a.css', 2, 'dark.accent of tokens.json'], ['b.vue', 1, 'dark.accent of tokens.json'], ['d.js', 1, 'dark.accent of tokens.json']])
+})

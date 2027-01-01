@@ -3,11 +3,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tokensCss, figureLookCss, notesCss, mkdocsCss } from './css.mjs'
 import { mplstyle, pstylePy } from './mpl.mjs'
-import { paletteJs } from './palette.mjs'
+import { paletteJs, coloursJs } from './palette.mjs'
 import { pstyleSty } from './tex.mjs'
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const NOTE = 'Generated from tokens.json by "presentation-style build": change the value there.'
+export { NOTE } from './note.mjs'
 
 // Reading a token that is not there throws with its name, so no file can hold "undefined".
 const strict = (o, at = '') => new Proxy(o, {
@@ -24,6 +24,8 @@ const all = (keys, re) => Object.fromEntries(keys.split(' ').map((k) => [k, re])
 const SHAPE = {
   dark: { ...all('bg fg fg-2 dim accent warn ok c1 c2 c3 c4 c5 c6', HEX), ...all('hair hair-strong panel', RGBA) },
   light: all('bg fg dim accent warn ok c1 c2 c3 c4 c5 c6', HEX),
+  code: all('fg comment keyword function string number', HEX),
+  diagram: all('accent-pale', HEX),
   roles: { mark: /^c[1-6]$/ },
   mkdocs: { ...all('bg code check', HEX), rule: RGBA },
   font: all('sans mono figure figureMatplotlib notes', TEXT),
@@ -58,5 +60,6 @@ export function files(tokens) {
     'mpl/slide.mplstyle': mplstyle(t, 'slide'),
     'mpl/pstyle.py': pstylePy(t),
     'palette/palette.js': paletteJs(t),
+    'look/colours.js': coloursJs(t),
   }
 }

@@ -153,7 +153,7 @@ const AIMS = AIM_WORDS ? Object.keys(AIM_WORDS) : manifest.aims ?? [];
 // presenter, the number of lectures of the edition and the aims' words (presentation-style, layouts/cover.vue).
 const lectureCount = (edition) => manifest.decks.filter((d) => d.edition === edition).length;
 function lookConfig(deck) {
-  if (!LOOK) return [];
+  if (!(deck.look ?? LOOK)) return [];
   return [
     ...(manifest.course ? [`course: ${JSON.stringify(manifest.course)}`] : []),
     ...(manifest.presenter ? [`speaker: ${JSON.stringify(manifest.presenter)}`] : []),
@@ -166,7 +166,7 @@ function edition2027Config(deck) {
   const term = deck.term ?? manifest.term;
   const week = deck.week ?? Number(deck.slug.slice(0, 2));
   if (!term) console.warn(`⚠ decks.json: no "term" for the 2027 deck ${deck.slug}`);
-  return [`courseTerm: ${JSON.stringify(term ?? '')}`, `courseWeek: ${week}`, ...(LOOK ? [`look: ${LOOK}`] : []), ...lookConfig(deck)];
+  return [`courseTerm: ${JSON.stringify(term ?? '')}`, `courseWeek: ${week}`, ...(deck.look ?? LOOK ? [`look: ${deck.look ?? LOOK}`] : []), ...lookConfig(deck)];
 }
 
 function entryContent(deck, minutes) {

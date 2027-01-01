@@ -1,0 +1,18 @@
+{
+  "about": "The data analysis course, autumn 2027: lighter text on a slightly lighter ground than the base, solid lines for a washed-out projector.",
+  "css": "course-2027",
+  "slides": {
+    "bg": "#0a0c10",
+    "fg": "#f6f8fa",
+    "fg-2": "#d5dbe3",
+    "dim": "#9ca7b6",
+    "hair": "#2b323e",
+    "hair-strong": "#4c5666",
+    "panel": "#141922",
+    "surface": "#141922",
+    "surface-2": "#1f2633",
+    "ink": "#0a0c10",
+    "page": "#050608",
+    "code": "#263041"
+  }
+}

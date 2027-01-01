@@ -1,0 +1,5 @@
+{
+  "about": "A darker blue for the tests: one of four candidates of 1 January 2027, with the violet beside it changed.",
+  "extends": "course-2027",
+  "colours": { "accent": "#3786f6", "c4": "#7dd3fc" }
+}

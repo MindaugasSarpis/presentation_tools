@@ -257,6 +257,7 @@ let uid = 0
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'
 import { useSlideContext } from '@slidev/client'
+import { css as lookRules } from 'presentation-style/look/colours.js'
 import 'katex-css' // the fonts KaTeX_Main and KaTeX_Math: lib/vite/resolve.mjs
 
 const props = defineProps({
@@ -299,10 +300,10 @@ const parsed = computed(() => {
 const n = computed(() => parsed.value.length)
 
 // ---- clicks: the same registration as Slidev's own v-switch ---------------------------
-const { $clicksContext: clicks, $slidev } = useSlideContext()
-// a deck with the look course-2027 (headmatter `look: course-2027`) sets a hat close to its letter, low or tall; other
+const { $clicksContext: clicks } = useSlideContext()
+// a deck whose look has the rules course-2027 (headmatter `look:`) sets a hat close to its letter, low or tall; other
 // decks keep the plain hat
-const is2027 = computed(() => $slidev?.configs?.look === 'course-2027')
+const is2027 = lookRules === 'course-2027'
 const offset = ref(0)
 const id = `formula-steps-${++uid}`
 onMounted(() => {

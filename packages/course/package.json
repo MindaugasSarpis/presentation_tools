@@ -46,12 +46,17 @@
     "yaml": "2.9.0"
   },
   "devDependencies": {
-    "playwright-chromium": "~1.59.1"
+    "playwright-chromium": "~1.59.1",
+    "presentation-style": "workspace:*"
   },
   "peerDependencies": {
-    "playwright-chromium": ">=1.59"
+    "playwright-chromium": ">=1.59",
+    "presentation-style": ">=0.2.0"
   },
   "peerDependenciesMeta": {
+    "presentation-style": {
+      "optional": true
+    },
     "playwright-chromium": {
       "optional": true
     }

@@ -17,7 +17,7 @@
      7  slide kinds  corner tags, quick check, machine check, data card, quiz
      8  the menu and Slidev's own controls
    The controls of the demos are in components/demo/demo.css; cover, section
-   and quote in theme/layouts/*.vue; the lecture's axis in global-top.vue.
+   and quote in theme/layouts/*.vue.
 
    Sizes. The slide is 980 × 552 px. The title is always 34 px. The text
    under it is 18 px times the slide's fit factor `--fit`, which
@@ -28,7 +28,7 @@
    (cards, tables, captions, code, formulas), so a slide keeps its
    proportions at every factor. Without the script the factor is 1.
 
-   Projector. Text is #f6f8fa on #0a0c10 (18:1), secondary text 14:1, labels
+   Projector. Text is 18:1 on its ground, secondary text 14:1, labels
    8:1. Lines and surfaces are solid colours a washed-out projector still
    separates, not white at 2 % or grey at 18 %.
    ============================================ */
@@ -36,17 +36,7 @@
 /* ---------- 1. tokens ---------- */
 html.course-2027 {
   color-scheme: dark;
-  --bg: #0a0c10;
-  --fg: #f6f8fa;
-  --fg-2: #d5dbe3;
-  --dim: #9ca7b6;
-  --accent: #7dd3fc;
-  --hair: #2b323e;
-  --hair-strong: #4c5666;
-  --panel: #141922;
-  --surface: #141922;
-  --surface-2: #1f2633;
-  --ink: #0a0c10;
+  /* the colours: looks/course-2027.json, or a look that extends it */
   /* The section slide: dark, with its text in the accent. A full light
      field glares in a dimmed room after a run of dark slides. For the light
      one set --section-ground: var(--accent) and --section-ink: var(--ink). */
@@ -74,7 +64,7 @@ html.course-2027 {
 }
 html.course-2027 body,
 html.course-2027 #app,
-html.course-2027 #page-root { background: #050608; font-family: var(--font-sans); }
+html.course-2027 #page-root { background: var(--page); font-family: var(--font-sans); }
 
 /* ---------- 2. the slide ---------- */
 .course-2027 .slidev-layout {
@@ -202,7 +192,7 @@ html.course-2027 #page-root { background: #050608; font-family: var(--font-sans)
 .course-2027 .slidev-layout h1 :not(pre) > code,
 .course-2027 .slidev-layout h1 > code,
 .course-2027 .slidev-layout .card h2 code { background: none; padding: 0; }
-.course-2027 .slidev-layout .card :not(pre) > code { font-size: 0.9em; background: #263041; }
+.course-2027 .slidev-layout .card :not(pre) > code { font-size: 0.9em; background: var(--code); }
 
 /* Code blocks. */
 .course-2027 .slidev-layout pre.slidev-code,
@@ -402,8 +392,8 @@ html.course-2027 #page-root { background: #050608; font-family: var(--font-sans)
 .course-2027 .slidev-layout.demo > .note-text:last-child { margin-bottom: 0; }
 
 /* ---------- 7. slide kinds ---------- */
-/* The corner tag: what kind of slide this is, in words, above the lecture's
-   axis at the right. A short accent bar stands before it. */
+/* The corner tag: what kind of slide this is, in words, at the foot
+   on the right. A short accent bar stands before it. */
 .course-2027 .slidev-layout.demo::after,
 .course-2027 .slidev-layout.room::after,
 .course-2027 .slidev-layout.live::after,

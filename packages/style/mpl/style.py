@@ -41,7 +41,7 @@ slide theme, drawn as a physics paper or a good scientific talk draws them:
   first. Each slot keeps its hue (the slides say "the orange line", "the pink
   line"); the steps are set so that neighbours stay apart for protan and
   deutan readers, and the last is no longer darker than the rest. Dataviz
-  validate_palette.js, dark, surface #050507: adjacent CVD dE >= 8.8, normal
+  validate_palette.js, dark, on the slides' ground: adjacent CVD dE >= 8.8, normal
   >= 16.1; the first three (three-group scatters) pass all pairs too. Its
   lightness band (0.48-0.67, for dashboards) fails by design: the course
   cyan is L 0.83 and every slot sits in 0.68-0.90, bright on near-black.
@@ -60,7 +60,7 @@ so a 2026 family regenerates byte for byte as before:
   colour may read as --warn (amber, a failure) or --ok (teal, a check
   passed), which the 2026 cycle's orange, yellow, green and pink did.
   mpl/palette_check.py prints the distances (OKLab x 100, Machado
-  2009 for protan and deutan, on #050507): every pair of series >= 9.0,
+  2009 for protan and deutan, on the ground): every pair of series >= 9.0,
   every series against --warn >= 11.4, against --ok >= 8.0, against --dim
   >= 8.1. CYCLE stays the 2026 cycle for the 2026 modules.
 - One colour for a failure, WARN (--warn), in figures, slides and demos
@@ -105,7 +105,7 @@ ROOT = Path(os.environ.get("FIGURES_ROOT") or Path.cwd()).resolve()
 SRC = Path(os.environ.get("FIGURES_SRC") or ROOT / "figures" / "src").resolve()
 OUT = Path(os.environ["FIGURES_OUT"]).resolve() if os.environ.get("FIGURES_OUT") else ROOT / "lectures" / "content" / "public" / "figures"
 FONTS = Path(__file__).resolve().parent / "fonts"
-TOKENS_FILE = PACKAGE / "tokens.json"
+TOKENS_FILE = Path(os.environ.get("PRESENTATION_TOKENS") or PACKAGE / "tokens.json")  # "figures build --look": the tokens with the look's colours
 
 # The size in inches of each figure that fills the rest of its slide (the
 # slide has `class: fill`): its box on the slide, measured by
@@ -123,7 +123,7 @@ LEGACY_TITLES = (set(json.loads(LEGACY_TITLES_FILE.read_text()))
 
 
 def _tokens(path: Path) -> dict:
-    """The colours of the dark ground in tokens.json, {'bg': '#050507', ...}: the custom properties of the slides'
+    """The colours of the dark ground in tokens.json, {'bg': '#…', ...}: the custom properties of the slides'
     tokens.css."""
     return dict(json.loads(path.read_text(encoding="utf-8"))["dark"])
 

@@ -8,7 +8,7 @@ const tokens = JSON.parse(fs.readFileSync(`${ROOT}/tokens.json`, 'utf8'))
 test('every generated file in the package is the one tokens.json gives', () => {
   const out = files(tokens)
   assert.deepEqual(Object.keys(out).sort(), [
-    'mkdocs/course.css', 'mpl/lecture.mplstyle', 'mpl/notes.mplstyle', 'mpl/pstyle.py', 'mpl/slide.mplstyle',
+    'look/colours.js', 'mkdocs/course.css', 'mpl/lecture.mplstyle', 'mpl/notes.mplstyle', 'mpl/pstyle.py', 'mpl/slide.mplstyle',
     'notes/notes.css', 'notes/template/pstyle.sty', 'palette/palette.js',
     'slidev/figure-look/figure-look.css', 'slidev/styles/tokens.css'])
   for (const [f, text] of Object.entries(out))

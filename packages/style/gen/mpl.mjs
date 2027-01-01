@@ -1,4 +1,4 @@
-import { NOTE } from './index.mjs'
+import { NOTE } from './note.mjs'
 
 const SERIES = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']
 // an rgba() colour as the solid colour it shows on the ground bg

@@ -34,7 +34,7 @@ import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLanding } from './build-landing.mjs';
-import { prepareWorkbook } from './workbook.mjs';
+import { colourWorkbook, prepareWorkbook } from './workbook.mjs';
 import { genLanding } from './gen-landing.mjs';
 import { pruneDeck } from './prune-figures.mjs';
 import { ROOT, CONTENT, WORKBOOK, script, builtManifest } from './root.mjs';
@@ -130,7 +130,7 @@ else if (!FLAT) {
     if (process.env.CI) { console.error('✗ workbook (mkdocs --strict) FAILED'); failed++; }
     else console.log('— workbook skipped (mkdocs failed — needs mkdocs-material; set $MKDOCS to a suitable mkdocs, or ignore locally)');
   }
-  else console.log(`✓ workbook → ${join(OUT, 'workbook')}`);
+  else { colourWorkbook(join(OUT, 'workbook')); console.log(`✓ workbook → ${join(OUT, 'workbook')}`); }
 }
 
 if (ALL) {

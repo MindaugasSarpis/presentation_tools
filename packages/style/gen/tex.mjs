@@ -1,4 +1,4 @@
-import { NOTE } from './index.mjs'
+import { NOTE } from './note.mjs'
 
 const NAMES = { accent: 'pAccent', warn: 'pWarn', ok: 'pOk', dim: 'pDim', c1: 'pC1', c2: 'pC2', c3: 'pC3', c4: 'pC4', c5: 'pC5', c6: 'pC6' }
 

@@ -8,7 +8,7 @@ All mermaid diagrams share one look, the landing page's (tokens in
 `theme/styles/tokens.css`): near-transparent nodes with a 1px hairline edge on
 the near-black backdrop, `--dim` connectors, Space Grotesk labels in `--fg`,
 edge labels as small chips on `--bg`. No gradients, glows or shadows; the one
-accent `#7dd3fc` marks inputs. It is applied **globally** — a fence needs
+accent (`--accent`) marks inputs. It is applied **globally** — a fence needs
 nothing but the diagram:
 
 ````md
@@ -52,19 +52,19 @@ dropped, so the definitions below (kept for older decks) are only placeholders
 that make the class exist:
 
 ```
-classDef input    fill:#0b2a4a,stroke:#5eead4,color:#e8f1ff
-classDef process  fill:#0a1f3f,stroke:#38bdf8,color:#e8f1ff
-classDef output   fill:#063c34,stroke:#34d399,color:#d1fae5
-classDef check    fill:#2a2208,stroke:#fbbf24,color:#fef3c7
-classDef bad      fill:#3b1020,stroke:#f87171,color:#fee2e2
+classDef input    fill:#000,stroke:#fff,color:#fff
+classDef process  fill:#000,stroke:#fff,color:#fff
+classDef output   fill:#000,stroke:#fff,color:#fff
+classDef check    fill:#000,stroke:#fff,color:#fff
+classDef bad      fill:#000,stroke:#fff,color:#fff
 ```
 
 | name | meaning | stroke |
 |---|---|---|
-| `input` (`action`, `highlight`, `accent`) | a source / something you provide | accent `#7dd3fc` |
+| `input` (`action`, `highlight`, `accent`) | a source / something you provide | `--accent` |
 | `process` (`step`, `stage`) | a transformation — the default look | hairline |
-| `output` (`good`, `success`) | a result, a passing state | `--ok` `#2dd4bf` |
-| `check` (`decision`, `warning`, `warn`) | a decision point, a validation | `--warn` `#fbbf24` |
+| `output` (`good`, `success`) | a result, a passing state | `--ok` |
+| `check` (`decision`, `warning`, `warn`) | a decision point, a validation | `--warn` |
 | `bad` (`fail`, `error`) | a failure, a dead end | `#f87171` |
 
 Aliases in parentheses are already used in some decks with the same colours;
@@ -76,16 +76,17 @@ are deliberate "outline only" diagrams and keep their own definitions.
 
 ## Palette reference
 
-Mirrors `theme/styles/tokens.css` (spelled out in `setup/mermaid.ts`):
+The values are those of the deck's look: `setup/mermaid.ts` reads them from
+`presentation-style/look/colours.js`.
 
-- node fill `rgba(255,255,255,.02)` · hairline stroke `rgba(139,151,166,.45)`
-  (solid twin `#3a4350`) · page `#050507`
-- text `#f2f5f9` · edge-label chips `#c3ccd8` on `#050507` · connectors `#8b97a6`
-- accent `#7dd3fc` · `--ok` `#2dd4bf` · `--warn` `#fbbf24` · failures `#f87171`
-- gitGraph lanes: `#7dd3fc` (first branch), then `#e5e7eb`, `#2dd4bf`,
-  `#fbbf24`, `#94a3b8`, `#bae6fd`, `#99f6e4`, `#fde68a` (course colours and
-  neutrals only); branch names as
-  outlined chips, commit hashes in Space Mono
+- node fill white at 2 % · hairline stroke `--hair-strong` (solid twin
+  `#3a4350`) · page `--bg`
+- text `--fg` · edge-label chips `--fg-2` on `--bg` · connectors `--dim`
+- `--accent` · `--ok` · `--warn` · failures `#f87171`
+- gitGraph lanes: the accent (first branch), then `#e5e7eb`, `--ok`, `--warn`,
+  `#94a3b8`, `accent-pale` (the accent mixed half with white, unless the look
+  gives it), `#99f6e4`, `#fde68a`; branch names as outlined chips, commit
+  hashes in Space Mono
 
 ## Sizing
 

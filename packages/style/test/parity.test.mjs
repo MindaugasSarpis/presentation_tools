@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { ROOT } from '../gen/index.mjs'
+import { loadLook } from '../look/index.mjs'
 
 const dir = fs.readdirSync(`${ROOT}/test/fixtures`).find((d) => d.startsWith('blocks2027-'))
 const F = (f) => fs.readFileSync(`${ROOT}/test/fixtures/${dir}/${f}`, 'utf8')
@@ -14,7 +15,8 @@ const vars = (css) => Object.fromEntries([...bare(css).matchAll(/--([\w-]+)\s*:\
 const norm = (s) => bare(s).replace(/\s+/g, ' ').replace(/\s*([{};:,()])\s*/g, '$1').trim()
 
 test('tokens.css: every variable of the course has the same value', () => {
-  const want = vars(F('tokens.css')), got = vars(G('slidev/styles/tokens.css'))
+  const want = vars(F('tokens.css')), mine = vars(G('slidev/styles/tokens.css'))
+  const got = Object.fromEntries(Object.entries(mine).map(([k, v]) => [k, v.replaceAll('var(--accent-rgb)', mine['accent-rgb'])]))
   assert.ok(Object.keys(want).length >= 22, 'the fixture is read')
   for (const [k, v] of Object.entries(want)) assert.equal(got[k], v, `--${k}`)
 })
@@ -76,15 +78,29 @@ test('palette.js: the roles and sizes of explain3d', async () => {
 
 test('the files taken from the course are unchanged (SHA256SUMS: hash, path in the package, path in the course)', () => {
   const list = F('SHA256SUMS').trim().split('\n').map((l) => l.split(/\s+/))
-  assert.ok(list.length >= 45)
-  for (const [sum, f] of list) assert.equal(crypto.createHash('sha256').update(fs.readFileSync(`${ROOT}/${f}`)).digest('hex'), sum, f)
+  assert.ok(list.length >= 44)
+  // the look's colours are in looks/course-2027.json: put back where the course's file has them
+  const { slides } = loadLook('course-2027')
+  const typed = (s) => s.replaceAll('rgba(var(--accent-rgb), ', 'rgba(125, 211, 252, ')
+  const asInCourse = {
+    'slidev/styles/layouts.css': typed, 'slidev/styles/monaco.css': typed,
+    'slidev/styles/custom-slides.css': (s) => s.replace('.rendered-md a {\n  color: var(--accent);', '.rendered-md a {\n  color: #7dd3fc;'),
+    'slidev/looks/course-2027.css': (s) => s
+    .replace('  /* the colours: looks/course-2027.json, or a look that extends it */\n', ['bg', 'fg', 'fg-2', 'dim', 'accent', 'hair', 'hair-strong', 'panel', 'surface', 'surface-2', 'ink'].map((k) => `  --${k}: ${slides[k]};\n`).join(''))
+    .replace('background: var(--page)', `background: ${slides.page}`).replace('background: var(--code)', `background: ${slides.code}`)
+    .replace('Text is 18:1 on its ground, secondary', `Text is ${slides.fg} on ${slides.bg} (18:1), secondary`) }
+  for (const [sum, f] of list) {
+    const bytes = fs.readFileSync(`${ROOT}/${f}`)
+    assert.equal(crypto.createHash('sha256').update(asInCourse[f]?.(bytes.toString('utf8')) ?? bytes).digest('hex'), sum, f)
+  }
 })
 
 test('layouts: the course\'s section, and its 2027 cover, in the package', () => {
   // section.vue: the course's file; the look, not `courseWeek`, chooses the 2027 form
   const section = F('section.vue')
-    .replace('// A 2027 deck (`courseWeek` in its headmatter): the section slide', '// In the look course-2027 (`look: course-2027` in the headmatter; `courseWeek` is the lecture\'s number): the section slide')
-    .replace('const is2027 = computed(() => $slidev?.configs?.courseWeek != null)', "const is2027 = computed(() => $slidev?.configs?.look === 'course-2027')")
+    .replace('// A 2027 deck (`courseWeek` in its headmatter): the section slide', '// In the rules course-2027 (the deck\'s look; `courseWeek` is the lecture\'s number): the section slide')
+    .replace('const is2027 = computed(() => $slidev?.configs?.courseWeek != null)', "const is2027 = computed(() => lookRules === 'course-2027')")
+    .replace("import { useSlideContext } from '@slidev/client'\n", "import { useSlideContext } from '@slidev/client'\nimport { css as lookRules } from '../../look/colours.js'\n")
   assert.equal(G('slidev/layouts/section.vue'), section)
   // cover.vue: the style of the 2027 cover as it is, and the same markup, its data read from the headmatter
   const cover = F('cover.vue'), mine = G('slidev/layouts/cover.vue')

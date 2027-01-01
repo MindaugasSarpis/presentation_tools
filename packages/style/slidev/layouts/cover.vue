@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
 import { useSlideContext } from '@slidev/client'
+import { css as lookRules } from '../../look/colours.js'
 
 // The cover, on the deck's first slide drawn from the headmatter:
 //   title         the large line
@@ -16,7 +17,7 @@ import { useSlideContext } from '@slidev/client'
 //   courseWeek           "Lecture N"
 //   title                set as it is written, at a size chosen by its length
 //   aims                 of the cover's own frontmatter, as words; aimNames maps a short name to its words
-//   courseLectures       the number of lectures: the course drawn as an axis, this one marked
+//   courseLectures       the number of lectures: the course drawn as a row of ticks, this one marked
 //   speaker              under the axis
 const { $slidev, $page, $frontmatter } = useSlideContext()
 const c = computed(() => ($slidev?.configs ?? {}) as Record<string, any>)
@@ -26,7 +27,7 @@ const drawn = computed(() => $page.value === 1 && Boolean(speaker.value || cours
 const aims = computed(() => (Array.isArray(c.value.aims) ? c.value.aims : String(c.value.aims ?? '').split(',')).map((a: any) => String(a).trim()).filter(Boolean))
 const heroWords = computed(() => String(c.value.title ?? '').trim().split(/\s+/).filter(Boolean))
 
-const is2027 = computed(() => c.value.look === 'course-2027')
+const is2027 = computed(() => lookRules === 'course-2027')
 const aimNames = computed(() => (c.value.aimNames && typeof c.value.aimNames === 'object' ? c.value.aimNames : {}) as Record<string, string>)
 const aims2027 = computed(() => {
   const raw = ($frontmatter as any)?.aims ?? []

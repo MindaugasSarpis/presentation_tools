@@ -6,14 +6,13 @@ b5ec2e6cb360597d69576383aeae95e2410c9e2ba9b025923590c82ed348f0a5  slidev/layouts
 116d477cb6425dc10fe6cfe55fc70bfc171b36be54c142310ff09b17cab1e292  slidev/layoutHelper.ts  lectures/content/theme/layoutHelper.ts
 b11aa66430a67aebaac0f84a88458be8fb0242d2808e1c8f0ad5cb0523847e49  slidev/setup/monaco.ts  lectures/content/theme/setup/monaco.ts
 95eb92b6120962c8a8bd82a575d1a933027389987c783a57c4e076abf0535376  slidev/fit.ts  lectures/content/theme/fit.ts
-5171765cca9f7dfaeaec8151c4e604a12e241802e88f4feaf8dd42b0801aae54  slidev/axis.ts  lectures/content/theme/axis.ts
 7d2773477530bd70c3f3250c6cdcb738abc28ced0d39c237345464292ce34216  slidev/styles/animations.css  lectures/content/theme/styles/animations.css
 8764f03367c11cffb9c6bae92aeb99d8b1ec8c921104db3d989bd1080f869071  slidev/styles/code.css  lectures/content/theme/styles/code.css
 ff293b48387c4a4abfc1566d5096547f38db0929ee6c3451bcf24afbbad93145  slidev/styles/custom-slides.css  lectures/content/theme/styles/custom-slides.css
 d0ed14b108e04fa82d9a55dcae6d547f4ba07b92253c46ce5b83f04b0000ee26  slidev/styles/layouts.css  lectures/content/theme/styles/layouts.css
 01bda5536ca696ce24060ef751e7bd428165d8120ea3c97433d4b763d2f2805d  slidev/styles/mermaid-styles.css  lectures/content/theme/styles/mermaid-styles.css
 75e96aee7e0e69737b88bfb71747c02e89c7b9e381a362d0796bc97cc2d48651  slidev/styles/monaco.css  lectures/content/theme/styles/monaco.css
-baa642f2929de46d92d70174bc89fc1c989b044a5035b925493f0f42bf41a8a2  slidev/looks/course-2027.css  lectures/content/theme/styles/course-2027.css@1114e767
+30aba6b48a513a950fc4ef3816dd3bbc133374ad5d2c0c233759c4a4a30e2446  slidev/looks/course-2027.css  lectures/content/theme/styles/course-2027.css@dc504ffe
 470a3cc043551f162f349d71c04167470eea0a7b9a5a1a6ffa9be8a8cd80dd8b  slidev/looks/course-2027/fonts-2027-faces.css  lectures/content/theme/styles/fonts-2027-faces.css
 abe8f6292d70f30b4f00d5b8725920a997455ade7fbdf5d5c423aeda32979819  slidev/looks/course-2027/fonts-2027-signs.css  lectures/content/theme/styles/fonts-2027-signs.css
 a4abecd9b5e2de8ccd036d3a4fd0460109d5c8e2308526c08f16481bff660bb6  slidev/looks/course-2027/fonts/LectureMono-400.woff2  lectures/content/theme/styles/fonts/LectureMono-400.woff2

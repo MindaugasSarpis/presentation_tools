@@ -23,12 +23,14 @@ export function withHashes(code, hashOf) {
 
 export function figureHash({ dir = null } = {}) {
   let figures = dir
+  let look = null // presentation-style's plugin, when the deck has it: an SVG is served in the look's colours
+  const served = (file) => (look && !look.identity && file.endsWith('.svg') ? look.text(readFileSync(file, 'utf8')) : readFileSync(file))
   const hashes = new Map()
   const hashOf = (name) => {
     if (!hashes.has(name)) {
       const file = join(figures, name)
       hashes.set(name, figures && !name.includes('..') && existsSync(file)
-        ? createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8)
+        ? createHash('sha256').update(served(file)).digest('hex').slice(0, 8)
         : null)
     }
     return hashes.get(name)
@@ -40,6 +42,7 @@ export function figureHash({ dir = null } = {}) {
     // after Vite's own asset plugin, which writes the base into public URLs
     enforce: 'post',
     configResolved(config) {
+      look = config.plugins?.find((p) => p.name === 'presentation-style:look')?.api ?? null
       if (!dir && config.publicDir) figures = join(config.publicDir, 'figures')
     },
     buildStart() { hashes.clear() },

@@ -1,4 +1,4 @@
-import { NOTE } from './index.mjs'
+import { NOTE } from './note.mjs'
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ')
 const block = (o, prefix = '') => Object.entries(o).map(([k, v]) => `  --${prefix}${k}: ${v};`).join('\n')
@@ -9,6 +9,8 @@ export const tokensCss = ({ dark: d, roles, font, slides: s }) => `/* ${NOTE} */
 :root {
   /* ground, text, secondary text; --dim is for labels and captions only */
 ${block(pick(d, 'bg', 'fg', 'fg-2', 'dim', 'accent', 'hair', 'hair-strong', 'panel'))}
+  /* the accent as numbers, for a tint: rgba(var(--accent-rgb), 0.07) */
+  --accent-rgb: ${rgb(d.accent)};
   /* the two colours that carry a meaning: a failure, a check that passed */
 ${block(pick(d, 'warn', 'ok'))}
   /* series colours of figures and interactive parts */
@@ -25,8 +27,8 @@ ${block({ ...s.type }, 'type-')}
 ${block({ ...s.equation }, 'eq-')}
 
   --backdrop:
-    radial-gradient(1100px 700px at 78% -8%, rgba(${rgb(d.accent)}, 0.07), transparent 62%),
-    radial-gradient(900px 600px at -12% 108%, rgba(${rgb(d.accent)}, 0.05), transparent 60%),
+    radial-gradient(1100px 700px at 78% -8%, rgba(var(--accent-rgb), 0.07), transparent 62%),
+    radial-gradient(900px 600px at -12% 108%, rgba(var(--accent-rgb), 0.05), transparent 60%),
     var(--bg);
   --grain: ${GRAIN};
 }

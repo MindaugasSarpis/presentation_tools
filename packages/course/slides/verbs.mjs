@@ -54,7 +54,14 @@ export function run(verb, argv) {
   const file = join(PKG, VERBS[verb][0])
   const py = file.endsWith('.py')
   if (!existsSync(file)) { console.error(`${file}: missing`); return 2 }
-  const r = spawnSync(py ? 'python3' : process.execPath, [file, ...rest], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, COURSE_ROOT: ROOT, INIT_CWD: process.env.INIT_CWD || process.cwd() } })
+  const env = { ...process.env, COURSE_ROOT: ROOT, INIT_CWD: process.env.INIT_CWD || process.cwd() }
+  // --look <name>, on any command: another look than course.yml's for this run
+  const l = rest.indexOf('--look')
+  if (l > -1 && verb !== 'look preview') {
+    if (!rest[l + 1] || rest[l + 1].startsWith('--')) { console.error('--look has no value'); return 2 }
+    env.PRESENTATION_LOOK = rest[l + 1]; rest.splice(l, 2)
+  }
+  const r = spawnSync(py ? 'python3' : process.execPath, [file, ...rest], { cwd: ROOT, stdio: 'inherit', env })
   if (r.error) { console.error(r.error.message); return 2 }
   return r.status ?? 1
 }

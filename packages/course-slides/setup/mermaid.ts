@@ -4,7 +4,7 @@
  * landing-design.md). Near-transparent nodes with a 1px hairline edge on the
  * near-black backdrop, Space Grotesk labels in --fg, --dim connectors, edge
  * labels on a --bg chip, subgraph frames dashed hairlines. The one
- * accent (#7dd3fc) marks inputs / highlighted nodes; --warn and --ok carry
+ * accent marks inputs / highlighted nodes; --warn and --ok carry
  * meaning only (checks, results). No gradients, glows or drop shadows.
  *
  * WHY HERE and not in CSS: Slidev renders every mermaid fence into a shadow
@@ -32,27 +32,24 @@
  */
 // No @slidev/types import (not hoisted under pnpm — see shiki.ts);
 // defineMermaidSetup is an identity helper, a plain default export works.
+import { colours } from 'presentation-style/look/colours.js'
+
 type MermaidConfig = Record<string, any>
 
-// Tokens (mirror the theme's styles/tokens.css — the shadow root cannot read var()s
-// reliably across mermaid's colour maths, so they are spelled out here).
-const bg = '#050507'
-const fg = '#f2f5f9'
-const fg2 = '#c3ccd8'
-const dim = '#8b97a6'
-const accent = '#7dd3fc'
-const warn = '#fbbf24'
-const ok = '#2dd4bf'
+// The look's colours (presentation-style, tokens.json and looks/<name>.json) as values: the shadow root cannot read var()s
+// reliably across mermaid's colour maths.
+const { bg, fg, 'fg-2': fg2, dim, accent, warn, ok, 'accent-pale': accentPale } = colours
+const numbers = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ')
 const bad = '#f87171'          // failures only (no token: a dead end must read)
-// A hairline that stays visible on #050507 (--hair at .18 vanishes on a projector).
-const hair = 'rgba(139, 151, 166, 0.45)'
+// A hairline that stays visible on the ground (--hair at .18 vanishes on a projector).
+const hair = `rgba(${numbers(dim)}, 0.45)`
 const hairSolid = '#3a4350'    // solid twin for mermaid's colour maths
 const panel = 'rgba(255, 255, 255, 0.02)'
-const panelSolid = '#0a0a0c'   // #050507 + 2 % white, for colour maths
+const panelSolid = '#0a0a0c'   // the base ground + 2 % white, for colour maths
 
 // Git branches: the accent first, then muted hues that still tell lanes apart.
 // Course colours first (no violet/pink: one accent + the two semantic hues + neutrals).
-const branch = ['#7dd3fc', '#e5e7eb', '#2dd4bf', '#fbbf24', '#94a3b8', '#bae6fd', '#99f6e4', '#fde68a']
+const branch = [accent, '#e5e7eb', ok, warn, '#94a3b8', accentPale, '#99f6e4', '#fde68a']
 
 const font = "'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif"
 const mono = "'Space Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"

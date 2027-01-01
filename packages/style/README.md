@@ -30,23 +30,55 @@ Slidev's `slidev.defaults` of the theme set the fonts, the countdown timer and a
 
 ### Looks
 
-`look: <name>` in the deck's headmatter puts the class `<name>` on `<html>` (the theme's `global-top.vue` does it, on
-every slide). A look is `slidev/looks/<name>.css`, whose rules all start with `.<name>` or `html.<name>`, and, if it has
-faces of its own, `slidev/looks/<name>/fonts.css`. The theme loads every look; a face loads only where a rule names it,
-so a deck without `look:` gets no class and is drawn in the base look as before. To add a look, put its two files
-there; new values it needs go into `tokens.json` as new tokens. The test "every rule of a look starts with the class of
-its name" checks the scope.
+A look is one file, `looks/<name>.json`, here or in the course's own `looks/` folder (found first). `look: <name>` in the
+deck's headmatter, or in `course.yml`, selects it.
+
+```json
+{
+  "about": "the 2027 look with a deeper blue",
+  "extends": "course-2027",
+  "colours": { "accent": "#…", "c4": "#…" },
+  "slides": { "bg": "#…" },
+  "code": { "keyword": "#…" }
+}
+```
+
+| Key | What it changes |
+|---|---|
+| `colours` | the colours of `tokens.json` by name, everywhere: slides, demos, 3D, Mermaid, code, workbook, landing page, and the figures |
+| `slides` | the same names and `page`, `code`, `surface`, `surface-2`, `ink`, on the slides only |
+| `code` | `fg`, `comment`, `keyword`, `function`, `string`, `number` of a code block |
+| `css` | the rules to use: the class on `<html>`, whose file is `slidev/looks/<css>.css` |
+| `extends` | another look; what is not given comes from there |
+
+`c1` is always the accent. `accent-pale` is the accent mixed half with white unless given. A file with an unknown key, a
+colour that is not `#rrggbb` or two equal series colours stops the build.
+
+Committed figures (SVG) and figure data (JSON) are drawn in the colours of `tokens.json`. Where a look changes one, the
+built copy of the file is recoloured: each value and its tints over the ground, in one pass; the committed file stays.
+Colour maps and bitmaps do not change. To draw the figures in a look from the start: `figures build --look <name>`.
+
+`$PRESENTATION_LOOK=<name>` replaces the look of every deck that has one, for a preview.
+
+```sh
+npx presentation-style look list [--looks <dir>]
+npx presentation-style look show <name>      # the colours, their contrast, and pairs too close to each other
+npx presentation-style palette <paths>       # fails on a colour of a look typed by hand; "palette-ignore: <reason>" in the line lets it through
+```
+
+The rules (sizes, fit, layouts) are CSS, `slidev/looks/<css>.css`; they all start with `.<css>` or `html.<css>`, and
+faces of their own are in `slidev/looks/<css>/fonts.css`. The theme loads every file of rules; a face loads only where a
+rule names it, so a deck without `look:` gets no class and is drawn in the base look. The test "every rule of a look
+starts with the class of its name" checks the scope.
 
 `course-2027` is the look of the data analysis course's 2027 decks (faces Lecture Sans and Lecture Mono, cut from IBM
 Plex: `slidev/looks/course-2027/fonts/`). With it the theme also
 
 - fits the text of each slide (`slidev/fit.ts`): the size of the text under the title by a factor `--fit` from 0.9
   to 1.6, the room left as `--fit-lead`; without the look `fit: true` in the headmatter starts it;
-- draws the lecture as an axis at the foot of a plain slide (`slidev/axis.ts`; the parts are its `layout: section`
-  slides, a part's name the bold word of their title); without the look `axis: true`;
 - draws the cover and the section slide in their 2027 form. The cover takes no markdown; it reads from the headmatter
   `course`, `courseTerm` (top line; `courseHome`, else the folder above the deck, is its link), `courseWeek`
-  ("Lecture N"), `title`, `courseLectures` (the number of lectures, drawn as an axis with this one marked) and `speaker`,
+  ("Lecture N"), `title`, `courseLectures` (the number of lectures, drawn as a row of ticks with this one marked) and `speaker`,
   and from the cover's own frontmatter `aims`; `aimNames` maps a short aim to its words
   (`aimNames: { data-and-files: efficient work with data and files }`).
 
@@ -118,7 +150,7 @@ reads as prose.
 Edit `tokens.json`, run `pnpm --filter presentation-style build`, read the diff. **A changed value of an existing
 token is a major version**, because it changes everything already built; a new token is a minor one. The parity test
 compares the output with the style sources of the data analysis course, copied at a named commit into `test/fixtures`,
-and checks by hash that the files taken from the course (looks, fit, axis, fonts) are the course's.
+and checks by hash that the files taken from the course (looks, fit, fonts) are the course's.
 Every token is checked before anything is written: a missing one, an unknown one or a colour that is not `#rrggbb`
 stops the build with its name. A new token also goes into `SHAPE` in `gen/index.mjs`.
 

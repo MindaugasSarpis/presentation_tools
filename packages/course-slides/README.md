@@ -10,12 +10,12 @@ runs. Taken from the data analysis course (*Best Research and Data Analysis
 Practices from CERN*, blocks-2027 d270e0df), so that the course holds only
 its content.
 
-The look (layouts, tokens, the 2027 look, the text fit, the lecture axis, the
+The look (layouts, tokens, the 2027 look, the text fit, the
 figures' face) is the theme's: `presentation-style` (`packages/style`). The
 addon's parts read its tokens (`--fg`, `--dim`, `--accent`, `--hair`, …),
-`demo.css` the look's class on `<html>` (`.course-2027`), and `FormulaSteps`
-and the menu the headmatter's `look`. The theme's own `global-top.vue` sets
-the class and starts the fit and the axis; the addon's draws only the menu.
+`demo.css` the look's class on `<html>` (`.course-2027`), Shiki, Mermaid and
+Monaco its colours (`presentation-style/look/colours.js`). The theme's own `global-top.vue` sets
+the class and starts the fit; the addon's draws only the menu.
 
 ```md
 ---

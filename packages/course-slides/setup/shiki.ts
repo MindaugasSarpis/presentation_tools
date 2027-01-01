@@ -13,14 +13,13 @@
 // strings and numbers have clearly different hues (violet, blue, green,
 // orange): the pale tints of before (Oct 2026) read as white on a projector.
 
-const fg = '#e6ebf1'
-const comment = '#a9b6c5'
-const dim = '#8b97a6'
-const accent = '#7dd3fc'
-const kw = '#c4a7ff'
-const fn = '#6cb6ff'
-const str = '#9fdc6c'
-const num = '#ffa261'
+// The values are the look's (presentation-style, tokens.json `code` and looks/<name>.json). In Node, where static code is
+// coloured at build time, each is a CSS variable with its base value; in the browser, for Monaco, the value itself.
+import { code } from 'presentation-style/look/colours.js'
+
+const { fg, comment, dim, accent, keyword: kw, function: fn, string: str, number: num } = code
+/** the accent with an alpha, for Monaco (the browser has the value; Node never reads these) */
+const tint = (alpha: string) => (accent.startsWith('#') ? accent + alpha : '#00000000')
 
 const courseDark = {
   name: 'course-dark',
@@ -32,18 +31,18 @@ const courseDark = {
     'editor.foreground': fg,
     'editor.lineHighlightBackground': '#ffffff08',
     'editor.lineHighlightBorder': '#00000000',
-    'editor.selectionBackground': '#7dd3fc33',
-    'editor.inactiveSelectionBackground': '#7dd3fc1a',
+    'editor.selectionBackground': tint('33'),
+    'editor.inactiveSelectionBackground': tint('1a'),
     'editorCursor.foreground': accent,
     'editorLineNumber.foreground': '#5b6573',
     'editorLineNumber.activeForeground': dim,
     'editorIndentGuide.background1': '#ffffff0f',
     'editorBracketMatch.border': '#00000000',
-    'editorBracketMatch.background': '#7dd3fc1f',
+    'editorBracketMatch.background': tint('1f'),
     'scrollbar.shadow': '#00000000',
     'scrollbarSlider.background': '#ffffff1f',
     'scrollbarSlider.hoverBackground': '#ffffff33',
-    'scrollbarSlider.activeBackground': '#7dd3fc55',
+    'scrollbarSlider.activeBackground': tint('55'),
   },
   tokenColors: [
     { settings: { foreground: fg } },

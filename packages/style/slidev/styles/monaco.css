@@ -64,7 +64,7 @@
 }
 .slidev-monaco-container > .absolute.right-1.top-1 > button:hover {
   opacity: 1;
-  background: rgba(125, 211, 252, 0.12);
+  background: rgba(var(--accent-rgb), 0.12);
 }
 
 /* the runner's region under the editor: status row ("Click the play

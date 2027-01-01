@@ -7,8 +7,9 @@ parity test compares the package with them.
   its values.
 - `cover.vue`, `section.vue`: the 2027 forms of the two layouts in the package.
 - `SHA256SUMS`: the files the package carries unchanged, as hash, path in the package, path in the course. One comes
-  from a later commit, named after `@`: `course-2027.css` from 1114e767 (blocks-2027, 31 Dec 2026), which adds the rule
-  that a part shown on a click changes no size while it fades in.
+  from a later commit, named after `@`: `course-2027.css` from dc504ffe (blocks-2027, 1 Jan 2027). Its colours stand in
+  `looks/course-2027.json` here; the test puts them back before it compares.
+- `section.vue` is that of dc504ffe too, which took the lecture's axis out.
 
 When the course changes one of these files, copy it here from the new commit, rename the folder, and the test shows what
 the package has to follow.
