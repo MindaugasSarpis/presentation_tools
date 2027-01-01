@@ -134,9 +134,9 @@ test('look check: a typed colour, a tint no look knows, a reason for it, and a r
   const d = copy(), put = (f, s) => { mkdirSync(join(d, f, '..'), { recursive: true }); writeFileSync(join(d, f), s) }
   const run = () => { const r = course(d, 'look', 'check'); return { code: r.status, out: r.stdout + r.stderr } }
   assert.equal(run().code, 0, run().out)
-  put('content/components/A.vue', '<template><img src="/figures/tint_a.svg"><i style="color:#7dd3fc" /></template>\n')
-  put('content/public/figures/tint_a.svg', '<svg><path fill="#7fb8e6"/><path fill="#7dd3fc"/></svg>'); put('content/public/figures/first.svg', '<svg><path fill="#7fb8e6"/></svg>')
-  let r = run(); assert.equal(r.code, 1); assert.match(r.out, /components\/A\.vue:1 #7dd3fc is dark\.accent/); assert.match(r.out, /tint_a\.svg: #7fb8e6 \(1 ×\)/); assert.doesNotMatch(r.out, /first\.svg/, 'a picture no slide names')
+  put('content/components/A.vue', '<template><img src="/figures/tint_a.svg"><i style="color:#7dd3fc" /></template>\n')  // palette-ignore: what the gate has to find
+  put('content/public/figures/tint_a.svg', '<svg><path fill="#7fb8e6"/><path fill="#7dd3fc"/></svg>'); put('content/public/figures/first.svg', '<svg><path fill="#7fb8e6"/></svg>')  // palette-ignore: what the gate has to find
+  let r = run(); assert.equal(r.code, 1); assert.match(r.out, /components\/A\.vue:1 #7dd3fc is dark\.accent/); assert.match(r.out, /tint_a\.svg: #7fb8e6 \(1 ×\)/); assert.doesNotMatch(r.out, /first\.svg/, 'a picture no slide names')  // palette-ignore: what the gate has to find
   put('content/components/A.vue', '<template><img src="/figures/tint_a.svg"><i style="color:var(--accent)" /></template>\n')
   put('config/look-allow.json', JSON.stringify({ pictures: { 'figures/tint_a.svg': 'a colour map' } }))
   r = run(); assert.equal(r.code, 0, r.out); assert.match(r.out, /1 file\(s\) kept as they are/)
