@@ -176,6 +176,14 @@ stripped. A difference is fixed in the package, not in the course.
   - The check-slides fonts fix (a fresh page waits up to 30 s) is in the package; the course's own copy has Home's
     two-line patch until b4.
   - package.json lists `slidev-addon-python-runner` (a deck names it in `slides.addons`).
+- b2 steps found by building the course at 2cbc5cc9 from the packed packages (1 Jan 2027):
+  - `course-slides-imports lectures/content` runs in the commit that deletes `components/demo/`; without it all 14 decks
+    fail on unresolved `./demo/…` imports.
+  - `components/figure-look/` goes too, with its 24 imports (`LeaveOneOut.vue`, `MoreYears.vue`, 22 components in
+    `edition2026/`): `course-slides-imports` does not touch them, and the theme loads the package's copy. Left in, nine of
+    the 2027 decks (02, 04, 06–10, 13, 14) carry a second copy after the demo kit's rules, and labels on deck 13's slides
+    31 and 66 turn from grey to white. `.ixf-tl{` must stand once in each deck's CSS.
+  - The explain3d patch stays until the course pins rc.13's explain3d; that version was not part of this comparison.
 - b3. `patches/` deleted; `pnpm-workspace.yaml` keeps `allowBuilds` only.
 - b4. `scripts/` replaced by `course` verbs; `package.json` scripts keep their names and call the CLI (`"qa": "course
   slides qa"`), so `pnpm qa`, `pnpm review 7`, `pnpm timing:check` keep working. Figures: `style.py` and `build.py`
