@@ -294,7 +294,7 @@ page and the workbook. Nothing else is edited and no figure is drawn again. A de
 in its `head` file) gives one deck another. To try one:
 
 ```sh
-echo '{ "extends": "course-2027", "colours": { "accent": "#3786f6", "c4": "#7dd3fc" } }' > lectures/content/looks/mine.json
+echo '{ "extends": "course-2027", "colours": { "accent": "#b48cff" } }' > lectures/content/looks/mine.json
 course look preview --look course-2027,mine      # .qa-look/compare.png
 course slides dev 7 --look mine                  # any command, in another look for this run
 ```
