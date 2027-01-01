@@ -18,7 +18,7 @@ import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, CONTENT, script } from './root.mjs';
+import { ROOT, CONTENT, findDeck, script } from './root.mjs';
 
 
 const manifest = JSON.parse(await readFile(join(CONTENT, 'decks.json'), 'utf8'));
@@ -39,13 +39,7 @@ if (!sel) {
   process.exit(0);
 }
 
-// Resolve: exact slug → lecture number → substring of slug/title.
-const bynum = (s) => manifest.decks.find((d) => d.slug.split('-')[0] === s.padStart(2, '0'));
-const deck =
-  manifest.decks.find((d) => d.slug === sel) ||
-  (/^\d{1,2}$/.test(sel) ? bynum(sel) : null) ||
-  manifest.decks.find((d) => d.slug.includes(sel.toLowerCase())) ||
-  manifest.decks.find((d) => d.title.toLowerCase().includes(sel.toLowerCase()));
+const deck = findDeck(sel, manifest.decks);
 
 if (!deck) {
   console.error(`No deck matches "${sel}".\n`);

@@ -15,7 +15,7 @@
  *                     (default '' → '/<slug>/'; Pages uses '/<repo>')
  *     --only a,b      build only these slugs (landing still lists all)
  *     --previous <url>  with --edition: the list names the edition before it, at <url>
- *     --edition 2027  only the decks with that `edition` in decks.json, drafts or not,
+ *     --edition 2027  (default: the one edition of course.yml `editions`) only the decks with that `edition` in decks.json, drafts or not,
  *                     with a front page and a ☰ menu of these decks (scripts/preview.mjs)
  *     --include-drafts also build decks marked `draft: true` in decks.json
  *     --all <dir>     also the page <out>/<dir>/ that links every deck, drafts
@@ -43,7 +43,7 @@ import { findMkdocs } from './mkdocs.mjs';
 import { genLanding } from './gen-landing.mjs';
 import { pruneDeck } from './prune-figures.mjs';
 import { doubledLook } from './doubled-look.mjs';
-import { ROOT, CONTENT, WORKBOOK, script, builtManifest } from './root.mjs';
+import { ROOT, CONTENT, ONE_EDITION, WORKBOOK, script, builtManifest } from './root.mjs';
 
 
 const argv = process.argv.slice(2);
@@ -61,7 +61,7 @@ const FLAT = argv.includes('--flat-base');
 const ALL = FLAT ? '' : opt('--all', '');
 
 let manifest = builtManifest(await readFile(join(CONTENT, 'decks.json'), 'utf8'));
-const EDITION = opt('--edition', '');
+const EDITION = opt('--edition', FLAT ? '' : ONE_EDITION);
 if (EDITION) {
   const decks = manifest.decks.filter((d) => String(d.edition) === EDITION).map((d) => ({ ...d, draft: false, allOnly: false }));
   if (!decks.length) { console.error(`no deck with "edition": ${EDITION} in decks.json`); process.exit(2); }

@@ -36,7 +36,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir, tmpdir } from 'node:os';
-import { ROOT, CONTENT, WORKBOOK_DOCS, script } from './root.mjs';
+import { ROOT, CONTENT, WORKBOOK_DOCS, findDeck, script } from './root.mjs';
 
 const rel = (p) => { const r = relative(ROOT, p); return r.startsWith('..') ? p : r || '.'; };
 
@@ -55,13 +55,7 @@ if (!sel) {
   for (const d of manifest.decks) console.error(`  ${d.slug}`);
   process.exit(2);
 }
-// The same lookup as scripts/dev.mjs: exact slug → number → piece of slug → piece of title.
-const bynum = (s) => manifest.decks.find((d) => d.slug.split('-')[0] === s.padStart(2, '0'));
-const deck =
-  manifest.decks.find((d) => d.slug === sel) ||
-  (/^\d{1,2}$/.test(sel) ? bynum(sel) : null) ||
-  manifest.decks.find((d) => d.slug.includes(sel.toLowerCase())) ||
-  manifest.decks.find((d) => d.title.toLowerCase().includes(sel.toLowerCase()));
+const deck = findDeck(sel, manifest.decks);
 if (!deck) { console.error(`No deck matches "${sel}" (decks.json).`); process.exit(2); }
 const slug = deck.slug;
 const SHOTS = join(ROOT, '.qa-shots', slug);

@@ -22,7 +22,7 @@ import { readFile } from 'node:fs/promises';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { splitSlides } from './timing-model.mjs';
-import { CONTENT } from './root.mjs';
+import { CONTENT, findDeck } from './root.mjs';
 
 const args = process.argv.slice(2);
 const maxAt = args.indexOf('--max');
@@ -36,7 +36,7 @@ if (!target) { console.error('usage: node scripts/slide-words.mjs <slug|file.md>
 let files;
 if (target.endsWith('.md')) files = [resolve(target)];
 else {
-  const deck = JSON.parse(await readFile(join(CONTENT, 'decks.json'), 'utf8')).decks.find((d) => d.slug === target || d.slug.startsWith(`${target}-`));
+  const deck = findDeck(target, JSON.parse(await readFile(join(CONTENT, 'decks.json'), 'utf8')).decks);
   if (!deck) { console.error(`no deck ${target} in decks.json`); process.exit(2); }
   files = deck.srcs.map((s) => join(CONTENT, 'slides', s));
 }

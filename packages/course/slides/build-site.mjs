@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * build-site.mjs — the deploy build: the 2026 edition from its archive, the 2027
- * edition under /2027/, the student projects under /ff2026/, then the checks
+ * edition under /2027/, the frozen folders (/ff2026/) from theirs, then the checks
  * (docs/site-editions.md; plan 2026-12-22-course-2027-site-switch-plan.md).
  *
- *   node scripts/build-site.mjs [--out dist] [--base /CERN_lessons_on_data_analysis]
+ *   course site build [--out dist] [--base /CERN_lessons_on_data_analysis]
  *                               [--archive-file edition-2026.tar.gz] [--part-file ff2026=ff2026.tar.gz]
  *
  *   1. <out>/: the release asset edition-2026.tar.gz, its SHA-256 checked against
@@ -15,7 +15,7 @@
  *   2b. with `front: 2027` in decks.json (the switch, edition-switch.mjs): / the 2027 list,
  *      /2026/ the 2026 front page, a line on the 2026 front page, /all/ and workbook pages
  *      naming the present course; every other 2026 file keeps its bytes.
- *   3. <out>/ff2026/: scripts/build-ff2026.py, the pinned commit of the students' repository.
+ *   3. <out>/ff2026/: the frozen folder's release asset, its SHA-256 checked.
  *   4. check-site.mjs on <out>: every 2026 address with its title and anchors, every
  *      archive file unchanged, nothing new outside /2027/ and /ff2026/, every 2027
  *      deck and workbook page, the size (fails above 0.9 GB unpacked).

@@ -15,6 +15,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, extname, join, posix, relative, sep } from 'node:path'
+import { findDeck } from './root.mjs'
 import { sourceSlides } from './timing-model.mjs'
 
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -203,11 +204,9 @@ export function parseAt(text) {
   }
   return out
 }
-/** The deck a number or a part of a slug names, among `decks`: the newest edition first. */
+/** The deck a name means (root.mjs findDeck), or an error. */
 export function deckOf(name, decks) {
-  const byEdition = [...decks].sort((a, b) => Number(b.edition ?? 0) - Number(a.edition ?? 0))
-  const no = /^\d+$/.test(name) ? `${name.padStart(2, '0')}-` : null
-  const d = byEdition.find((x) => x.slug === name) ?? byEdition.find((x) => (no ? x.slug.startsWith(no) : x.slug.includes(name)))
+  const d = findDeck(name, decks)
   if (!d) throw new Error(`no deck "${name}"`)
   return d
 }

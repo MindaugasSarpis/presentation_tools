@@ -248,7 +248,13 @@ site:
 split, timing, style, week, term, head, addons }` in delivery order, and `blocks`, `term`, `aims`, `front`, `showPrevious`,
 `site`. `blocks` maps a block's key to its name (`{ "A": "Basics" }`); a deck's `block` is a key. A deck's `head` names a file
 in `slides/` (beside the decks' sources) with headmatter lines of its own (a stage scene's settings); its
-`addons:` block and the deck's `addons` add Slidev addons to the course's (`slides.addons` always load). `aims` lists the course's aims: an aim on a cover outside them is a warning. `redirects` sends old
+`addons:` block and the deck's `addons` add Slidev addons to the course's (`slides.addons` always load). 
+`draft`: built and gated, shown as "coming soon", not deployed; `allOnly`: only on the `--all` page; an `--edition` build takes
+every deck of the edition, drafts too. `seminar`: the workbook page of the ☰ menu (`null`: none; unset: the deck's own
+number). `split: { lecture, seminar }` moves minutes between the two; `timing: "notes"` counts the notes' `(~N min)`
+instead of the words; `style: 2027` makes the style and font gates fail and not only report. A number on a command
+(`course slides dev 7`) is the deck that is built, then the newest edition. With one edition in `editions`, `slides build` and
+`landing build` take it without `--edition`. `aims` lists the course's aims: an aim on a cover outside them is a warning. `redirects` sends old
 deck addresses on from the 404 page: `{ "<old slug>": "<slug>" }`, or `["<slug>", true]` to keep the slide number.
 
 After the front-page switch (`front` newer than the frozen edition at the root), `showPrevious` says whether the old

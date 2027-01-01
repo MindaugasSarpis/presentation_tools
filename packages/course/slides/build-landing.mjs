@@ -4,7 +4,7 @@
  * landing page: <out>/assets/* + <out>/index.html + <out>/404.html.
  * Used by build-all.mjs (normal builds) and qa-all.mjs (landing smoke test).
  *
- * Standalone: node scripts/build-landing.mjs [--out dist] [--base <prefix>] [--edition 2027]
+ * Standalone: node scripts/build-landing.mjs [--out dist] [--base <prefix>] [--edition 2027] (default: the one edition of course.yml `editions`)
  */
 import { readFile, mkdir, cp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { genLanding } from './gen-landing.mjs';
-import { ROOT, MANIFEST, LANDING } from './root.mjs';
+import { ROOT, MANIFEST, LANDING, ONE_EDITION } from './root.mjs';
 
 
 // A course without landing/vite.config.mjs gets the package's plain list (no build step).
@@ -38,7 +38,7 @@ export async function buildLanding(outDir, prefix = '') {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
   const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : d; };
-  const out = resolve(ROOT, opt('--out', 'dist')), base = opt('--base', ''), edition = opt('--edition', '');
+  const out = resolve(ROOT, opt('--out', 'dist')), base = opt('--base', ''), edition = opt('--edition', ONE_EDITION);
   let p = await buildLanding(out, base);
   // the list of one edition, as build-all.mjs --edition writes it
   if (edition) {

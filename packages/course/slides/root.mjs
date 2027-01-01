@@ -64,6 +64,15 @@ export const script = (name) => join(PKG, name)
  *  the entries still see them) but are not built, gated or timed: an edition served from a frozen archive. */
 export const EDITIONS = S.editions ? new Set(S.editions.map(String)) : null
 export const isBuilt = (deck) => !EDITIONS || EDITIONS.has(String(deck.edition ?? ''))
+/** The edition when the course builds just one: what `slides build` and `landing build` take without --edition. */
+export const ONE_EDITION = EDITIONS?.size === 1 ? [...EDITIONS][0] : ''
+/** The deck `name` means: a slug, a number, a piece of a slug, a piece of a title. Of several the one that is built, then the
+ *  newest edition: "7" is this year's Lecture 7, not the frozen one. */
+export function findDeck(name, decks) {
+  const s = String(name).toLowerCase(), by = [...decks].sort((a, b) => Number(isBuilt(b)) - Number(isBuilt(a)) || Number(b.edition ?? 0) - Number(a.edition ?? 0))
+  return by.find((d) => d.slug === s) ?? (/^\d{1,2}$/.test(s) ? by.find((d) => d.slug.startsWith(`${s.padStart(2, '0')}-`)) : undefined) ??
+    by.find((d) => d.slug.includes(s)) ?? by.find((d) => String(d.title ?? '').toLowerCase().includes(s)) ?? null
+}
 /** decks.json with only the decks of the built editions. */
 export function builtManifest(text) {
   const m = JSON.parse(text)

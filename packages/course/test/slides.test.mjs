@@ -151,3 +151,12 @@ test('mkdocs: one without mkdocs-material is passed over, and the site build sto
   const r = spawnSync(process.execPath, [BIN, 'site', 'build'], { cwd: d, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '', MKDOCS: join(d, 'mkdocs') } })
   assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /no mkdocs with mkdocs-material \(\$MKDOCS is /); assert.ok(!existsSync(join(d, 'dist')))
 })
+
+test('a number means the deck that is built; a course of one edition builds and lists it without --edition', () => {
+  const d = copy(), f = join(d, 'content', 'decks.json'), m = JSON.parse(readFileSync(f, 'utf8'))
+  m.decks.unshift({ slug: '01-old', title: 'The Old First', block: 'A', srcs: ['gone.md'] }); m.decks.find((x) => x.slug === '01-first').draft = true
+  writeFileSync(f, JSON.stringify(m))
+  assert.equal(course(d, 'slides', 'words', '1').status, 0, 'not the old deck, whose file is gone'); assert.equal(course(d, 'slides', 'words', '9').status, 2)
+  const r = course(d, 'landing', 'build', '--out', 'l'); assert.equal(r.status, 0, r.stderr)
+  const page = readFileSync(join(d, 'l', 'index.html'), 'utf8'); assert.match(page, /01-first\//); assert.doesNotMatch(page, /01-old/)
+})

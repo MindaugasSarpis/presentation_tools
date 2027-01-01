@@ -30,7 +30,7 @@ courseDatasets: datasets.json # optional: DataCard's registry (this is the defau
 ```
 
 ```json
-"slidev-addon-course": "github:MindaugasSarpis/slidev-videos#v1.0.0-rc.13&path:/packages/course-slides"
+"slidev-addon-course": "github:MindaugasSarpis/presentation_tools#<tag>&path:/packages/course-slides"
 ```
 
 A deck lists `slidev-addon-python-runner` beside the addon and has it in its
