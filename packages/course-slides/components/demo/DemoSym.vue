@@ -1,6 +1,7 @@
 <!--
   DemoSym — a label with symbols, from the kit's markup (fmt.js, sym()):
-  *…* italic, _x subscript, ^x superscript, x~ a hat, [top|bottom] stacked.
+  *…* italic, _x subscript, ^x superscript, x~ a hat, x̄ a bar (the
+  letter and U+0304), [top|bottom] stacked.
 
     <DemoSym text="*σ_i* = 0.724 °C" />               HTML, in a control or a readout
     <text …><DemoSym svg text="*μ* (°C)" /></text>     tspans inside an SVG <text>
@@ -20,6 +21,7 @@ function html(pieces) {
     if (p.frac) return h('span', { class: 'dm-frac' }, [h('span', { class: 'dm-frac-top' }, html(p.frac[0])), h('span', { class: 'dm-frac-bot' }, html(p.frac[1]))])
     let node = p.i ? h('i', { class: 'dm-i' }, p.t) : p.t
     if (p.hat) node = h('span', { class: ['dm-hat', /[bdfhklt]/.test(p.t) ? 'dm-hat-tall' : ''] }, [node])
+    if (p.bar) node = h('span', { class: ['dm-over', /[bdfhklt]/.test(p.t) ? 'dm-over-tall' : ''] }, [node])
     if (p.pos) node = h(p.pos, { class: 'dm-pos' }, [node])
     return node
   })
@@ -47,6 +49,12 @@ function svg(pieces, size) {
       add('^', { 'font-size': 0.8 * size, dx: -0.47 * size, dy: lift })
       back = -lift
       add('', { dx: 0.07 * size })
+    } else if (p.bar) {
+      // the font's own en dash, lifted over the letter
+      const lift = (/[bdfhklt]/.test(p.t) ? -0.58 : -0.33) * size
+      add(p.t, style)
+      add('–', { dx: -0.47 * size, dy: lift })
+      back = -lift
     } else add(p.t, style)
   }
   if (back) add('\u200b')

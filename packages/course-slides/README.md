@@ -71,7 +71,7 @@ demo imports them by the package path.
 | `DemoSlider` | label, value as `fmt` prints it, the track | `v-model`, `label`, `min`, `max`, `step`, `format`, `unit`, `text`, `warnFrom`, `stops`, `stopFormat`, `disabled` |
 | `DemoButtons` | a row of buttons, with "reset" last | `label`, `buttons` ([{ id, label, title, disabled }]), `active`, `reset`; events `press(id)`, `reset` |
 | `DemoReadout` | the state's numbers, label and value in rows | `rows` ([{ label, value, unit, tone, note } or { wide }]) |
-| `DemoSym` | a label with symbols from the kit's markup: `*…*` italic, `_x`, `^x`, `x~` a hat, `[top\|bottom]` | `text`, `svg` |
+| `DemoSym` | a label with symbols from the kit's markup: `*…*` italic, `_x`, `^x`, `x~` a hat, `x̄` (x and U+0304) a bar, `[top\|bottom]` | `text`, `svg` |
 | `DemoScene3D` | a surface turning in 3D, drawn as SVG by the explain3d engine | `spec`, `data`, `overlay`, `v-model:view`, `label`, `keyAt` (`side` or `foot`); event `tap`; `toView()`, `toggleSpin()`, `placer()` |
 
 | module | |

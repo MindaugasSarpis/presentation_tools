@@ -18,7 +18,8 @@
  *
  * sym('*σ_i* = 0.724 °C') parses the kit's small markup for symbols; DemoSym.vue
  * draws it (HTML or SVG):  *…* italic (a symbol), _x or _{xy} subscript,
- * ^x or ^{xy} superscript, x~ a hat on x, [top|bottom] a stacked fraction.
+ * ^x or ^{xy} superscript, x~ a hat on x, x̄ (x and U+0304) a bar over x, [top|bottom] a stacked fraction.
+ * The bar is drawn: Figure Serif has no U+0304, and a browser takes the whole letter from a font of the computer then.
  */
 export const MINUS = '\u2212'
 export const THIN = '\u202F'
@@ -101,17 +102,19 @@ export function pow10(k) {
  *   { t: 'σ', i: true }                 text, italic or not
  *   { t: 'i', i: true, pos: 'sub' }     a subscript ('sup': a superscript)
  *   { t: 'b', i: true, hat: true }      a letter with a hat
+ *   { t: 'x', i: true, bar: true }      a letter with a bar over it
  *   { frac: [pieces, pieces] }          a stacked fraction
  */
+const BAR = '\u0304'
 const HATTED = { a: 'â', y: 'ŷ', e: 'ê', o: 'ô', u: 'û', i: 'î' }
 export function sym(text) {
   const out = []
   let italic = false
-  const s = String(text ?? '')
+  const s = String(text ?? '').replace(/\u0233/g, `y${BAR}`)      // ȳ is one sign in Unicode, x̄ is two
   const push = (t, extra = {}) => {
     if (!t) return
     const last = out[out.length - 1]
-    if (last && !last.frac && !last.hat && !last.pos && !extra.pos && !extra.hat && last.i === italic) last.t += t
+    if (last && !last.frac && !last.hat && !last.bar && !last.pos && !extra.pos && !extra.hat && last.i === italic) last.t += t
     else out.push({ t, i: italic, ...extra })
   }
   for (let k = 0; k < s.length; k++) {
@@ -136,9 +139,18 @@ export function sym(text) {
         continue
       }
     }
+    if (c === BAR) {                              // over the letter before it, also after the closing star
+      const last = out[out.length - 1]
+      if (!last?.t || last.pos || last.hat || last.bar) continue
+      const ch = last.t.slice(-1)
+      last.t = last.t.slice(0, -1)
+      if (!last.t) out.pop()
+      out.push({ t: ch, i: last.i, bar: true })
+      continue
+    }
     if (c === '~') {                              // *b*~ : the hat after the closing star
       const last = out[out.length - 1]
-      if (last && last.t && !last.pos && !last.hat) {
+      if (last && last.t && !last.pos && !last.hat && !last.bar) {
         const ch = last.t.slice(-1)
         last.t = last.t.slice(0, -1)
         if (!last.t) out.pop()

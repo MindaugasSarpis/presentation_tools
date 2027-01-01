@@ -134,6 +134,9 @@
 }
 .dm-hat-tall::after { top: -0.42em; }
 .dm-hat:has(> .dm-i)::after { left: 60%; }
+.dm-over { position: relative; display: inline-block; line-height: 1; }
+.dm-over::after { content: ''; position: absolute; left: 12%; right: -4%; top: 0.16em; border-top: 1px solid currentColor; }
+.dm-over-tall::after { top: -0.06em; }
 .dm-frac {
   display: inline-flex;
   flex-direction: column;
