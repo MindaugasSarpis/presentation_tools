@@ -37,8 +37,9 @@
  *     --no-build  reuse .qa-dist/<slug> (otherwise built with --flat-base)
  *     --slides    only these slide numbers, in every deck
  *     --at        these demo slides of these decks; one that is no demo is a failure
- *     --workers   slides worked at the same time, each in a pair of windows of its own (default 4); a demo that does
- *                 not load in time beside the others is tried once more on its own
+ *     --workers   slides worked at the same time, each in a pair of windows of its own (default 4); always
+ *                 one at a time in a deck with the stage (slidev-addon-stage). A demo that does not load in
+ *                 time is tried once more
  *
  * Exit 0 = every state passes; 1 = a failure; 2 = nothing to check or a setup error.
  * Requires playwright-chromium (a devDependency).
@@ -339,8 +340,16 @@ const jobs = opened.flatMap((o) => (o ? o.demoSlides.map((n) => ({ o, n })) : []
 let fail = opened.filter((o) => !o).length;
 let states = 0;
 const slides = jobs.length;
-// A demo that did not load in time is tried once more, with nothing beside it: several pairs of a deck with a live 3D scene are
-// too much for a busy machine. Only the loading is tried again; a state that fails is a failure at once.
+// A deck with the stage draws its 3D scene in every window: its demos are worked after the others, one at a time. Four pairs at
+// once were too much (course deck 01, 1 Jan 2027: other demos late in each run; one at a time all 71 states pass).
+const onStage = (deck) => {
+  const entry = join(CONTENT, `deck.${deck.slug}.md`);
+  return existsSync(entry) && /^(stage\s*:|\s*- ["']?slidev-addon-stage\b)/m.test(readFileSync(entry, 'utf8').split(/^src:/m)[0]);
+};
+const staged = jobs.filter((j) => onStage(j.o.deck));
+const light = jobs.filter((j) => !staged.includes(j));
+// A demo that did not load in time is tried once more, with nothing beside it. Only the loading is tried again; a state that
+// fails is a failure at once.
 const late = [];
 async function work(list, last) {
   const pair = await openPair(browser);
@@ -353,9 +362,10 @@ async function work(list, last) {
   }
   await pair.context.close();
 }
-await Promise.all(Array.from({ length: Math.min(WORKERS, jobs.length) }, () => work(jobs, false)));
+await Promise.all(Array.from({ length: Math.min(WORKERS, light.length) }, () => work(light, false)));
+if (staged.length) await work(staged, false);
 if (late.length) {
-  console.log(`  ↺ ${late.length} demo(s) did not load in time beside the others; once more, one at a time`);
+  console.log(`  ↺ ${late.length} demo(s) did not load in time; once more, one at a time`);
   await work(late, true);
 }
 for (const o of opened) o?.server.close();

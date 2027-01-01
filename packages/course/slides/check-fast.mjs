@@ -8,7 +8,7 @@
  *   --plan              print the slides and stop
  *   --no-build          use the decks in .qa-dist as they are
  *   --skip a,b          leave gates out: overflow, fonts, style, fidelity, look, timing, demos, landing
- *   --workers <n>       demo slides worked at the same time (default 4)
+ *   --workers <n>       demo slides worked at the same time (default 4; one in a deck with the stage)
  *
  * The gates: overflow (check-slides.mjs), fonts, the style guide, the look (no typed colour), the timing of the decks touched, every control of the demo
  * slides among them, and the list page when its files changed. A change to what every deck shares (the theme, a look, an addon,

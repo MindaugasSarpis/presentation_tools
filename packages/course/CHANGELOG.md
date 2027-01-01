@@ -10,7 +10,7 @@ This package has its own version and tag (`course-vX.Y.Z`).
 - `course look preview`: a few slides in one or more looks, side by side; two looks of six slides in 21 s on the
   workstation. `course look check`: no colour typed by hand, no picture with a colour a look would not change. Both with the
   looks of presentation-style: one file for all colours, `--look <name>` on any command, `look` per deck.
-- `course slides demos` works four demo slides at the same time (`--workers`), takes `--at 07:20-25`, and waits for the fonts
+- `course slides demos` works four demo slides at the same time (`--workers`; one in a deck with the stage), takes `--at 07:20-25`, and waits for the fonts
   before it measures, as `course slides runners` does now. Deck 08 of the course: 28 s instead of 103 s, the same 103 states.
   `course slides fonts` and `style` take `--at`, `course timing` takes `--only`.
 - `course slides build` builds up to four decks at a time (`--jobs`), `--quiet` prints a deck's output only when it fails.
@@ -29,7 +29,7 @@ This package has its own version and tag (`course-vX.Y.Z`).
   fails on a slide that did not load, and `--at 07:` is every slide of the deck.
 - The demo gate fails on an error Vue catches in a component and writes to the console (a hook, a watcher, a render): before,
   such a demo passed. It works every built deck with a demo slide, not only those with `style: 2027` or `gallery`.
-  A demo that does not load in time beside the others is tried once more on its own.
+  The demos of a deck with the stage are worked one at a time, and a demo that does not load in time is tried once more.
 - `--only` with a deck that is not built stops `qa`, `build` and `demos` (exit 2): nothing was checked, and that passed.
 - `slides.look` goes to every built deck, not only to those of edition 2027. With a look and no presentation-style 0.3.0 the
   commands stop; the list page was written without its colours before. The peer range says 0.3.0 too.
