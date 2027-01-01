@@ -6,6 +6,8 @@
   style, the workbook and the list page (README, "Looks"). Committed figures and their data are recoloured in the built copy:
   each value of `tokens.json` and its tints. Checked on the 570 figures of the data analysis course drawn in both looks.
   `presentation-style look list|show`, `palette` (no colour typed by hand), `figures build|compare --look`.
+- The lecture's axis is gone from the foot of the slides and from the section slides (`slidev/axis.ts`, `axis: true`), as in
+  the course since 1 Jan 2027. The cover keeps its row of lectures.
 
 ## 0.2.0 — 2027-01-01
 

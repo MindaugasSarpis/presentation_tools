@@ -9,15 +9,17 @@
  *   --only a,b            QA only these slugs
  *   --changed-since <ref> QA only the decks whose slide sources changed vs <ref>
  *                         (working tree vs merge-base; see scripts/changed-decks.mjs).
- *                         A change to anything shared — theme, components, scripts,
- *                         public/, decks.json, deps, CI — or an unknown ref widens to
- *                         every deck. Zero affected decks still smoke-tests the landing.
+ *                         A change to what every deck shares (theme, look, addons, dependencies) or an
+ *                         unknown ref is every deck; a change to the gates is one deck. Zero affected
+ *                         decks still smoke-tests the landing.
  *                         CI passes the last green `main` commit (or the PR base).
+ *   --jobs <n>            decks checked at the same time (default: half the processors, at most 3)
  *   --shots               also write .qa-shots/<slug>/slide-NNN.png for review
  */
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { cpus } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decideFor } from './changed-decks.mjs';
@@ -30,6 +32,7 @@ const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] :
 const ONLY = argv.includes('--only') ? opt('--only') : null;
 const SINCE = argv.includes('--changed-since') ? opt('--changed-since') : null;
 const SHOTS = argv.includes('--shots');
+const JOBS = Math.max(1, Number(opt('--jobs', Math.min(3, Math.ceil(cpus().length / 2)))));
 if (ONLY && SINCE) { console.error('error: pass either --only or --changed-since, not both'); process.exit(2); }
 
 const manifest = builtManifest(await readFile(join(CONTENT, 'decks.json'), 'utf8'));
@@ -51,15 +54,22 @@ if (decks.length) {
   if (build.status !== 0) { console.error('❌ build phase failed'); process.exit(1); }
 }
 
-// 2) Overflow-check each deck's output dir.
+// 2) Overflow-check each deck's output dir, a few decks at a time; a deck's lines are printed together.
 let bad = 0;
 const summary = [];
-for (const d of decks) {
-  const dir = join(QA_DIST, d.slug);
-  const checkArgs = [script('check-slides.mjs'), dir];
+const results = new Map(), queue = [...decks];
+const overflow = (d) => new Promise((done) => {
+  const checkArgs = [script('check-slides.mjs'), join(QA_DIST, d.slug)];
   if (SHOTS) checkArgs.push('--shots', join(ROOT, '.qa-shots', d.slug));
-  const r = spawnSync('node', checkArgs, { cwd: ROOT, stdio: 'inherit' });
-  if (r.status !== 0) { bad++; summary.push(`✗ ${d.slug}`); }
+  const p = spawn('node', checkArgs, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '';
+  for (const s of [p.stdout, p.stderr]) s.on('data', (x) => { out += x; });
+  p.on('error', (e) => { results.set(d.slug, 1); console.error(String(e)); done(); });
+  p.on('close', (code) => { results.set(d.slug, code); process.stdout.write(`\n▶ ${d.slug}\n${out}`); done(); });
+});
+await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () => { for (let d = queue.shift(); d; d = queue.shift()) await overflow(d); }));
+for (const d of decks) {
+  if (results.get(d.slug) !== 0) { bad++; summary.push(`✗ ${d.slug}`); }
   else summary.push(`✓ ${d.slug}`);
 }
 
@@ -75,6 +85,12 @@ if (decks.length) {
 if (decks.length) {
   const st = spawnSync('node', [script('check-style.mjs'), '--only', decks.map((d) => d.slug).join(','), '--quiet'], { cwd: ROOT, stdio: 'inherit' });
   if (st.status !== 0) { bad++; summary.push('✗ style'); } else summary.push('✓ style');
+}
+
+// 2c') Look gate (check-look.mjs): no colour typed by hand, every shown picture follows a new look.
+if (decks.length) {
+  const lo = spawnSync('node', [script('check-look.mjs')], { cwd: ROOT, stdio: 'inherit' });
+  if (lo.status !== 0) { bad++; summary.push('✗ look'); } else summary.push('✓ look');
 }
 
 // 2d) Fonts gate (scripts/check-fonts.mjs): a deck marked `"style": 2027` draws

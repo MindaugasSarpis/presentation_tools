@@ -8,7 +8,7 @@
     `seminar` number links its workbook page, <home>workbook/seminars/seminar_NN/.
   - Slidev's own chrome (the nav bar, its menus, the `g` dialog) is drawn on the
     theme's tokens (the unscoped style at the end).
-  The lecture axis, the text fit and the look's class on <html> are the theme's
+  The text fit and the look's class on <html> are the theme's
   (presentation-style), in its own global-top.vue.
   The outer container is pointer-events:none so it never blocks slide content
   (MCQ buttons, live-code editors); only the controls themselves are clickable.
