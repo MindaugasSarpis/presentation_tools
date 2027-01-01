@@ -58,9 +58,10 @@ test('mpl/style.py is the course\'s style.py: only where it reads and writes dif
   const course = F('style.py').replace('tokens.css: --c1 is the course cyan, the value of --accent', 'tokens.json: c1 is the course cyan, the value of accent')
     .replace('tokens.css: a series colour repeats another', 'tokens.json: a series colour repeats another')
     .replaceAll('"cern-course-fonts"', '"presentation-style-fonts"')   // the cache folder of the completed fonts
+    .replace('        "svg.hashsalt"', '        "pdf.fonttype": 42,    # print: TrueType, so the text of a PDF can be selected\n        "svg.hashsalt"')
     .replace('# deterministic element ids across runs', '# deterministic element ids across runs (the course\'s SVGs keep their ids)')
   const want = blocks(course), got = blocks(G('mpl/style.py'))
-  const changed = ['ROOT = ', 'OUT = ', 'FONTS = ', 'TOKENS_FILE = ', 'SIZES_FILE = ', 'LEGACY_TITLES_FILE = ', 'def _tokens(', 'MARK = ']
+  const changed = ['ROOT = ', 'OUT = ', 'FONTS = ', 'TOKENS_FILE = ', 'SIZES_FILE = ', 'LEGACY_TITLES_FILE = ', 'def _tokens(', 'def save(', 'MARK = ']   // save(): the PDFs of --medium print (mpl.test.mjs)
   let same = 0
   for (const [k, v] of want) {
     if (changed.some((c) => k.startsWith(c))) continue

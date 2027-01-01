@@ -15,6 +15,10 @@ The SVGs go to --out (default lectures/content/public/figures). A figure that sa
 keeps its old SVG; the run fails when a slide of --slides (default lectures/content/slides) shows it, or no SVG of
 it exists. The modules import `style` and find it here: this file puts the package's style.py first, before the
 source folder, so a copy of style.py left in the course is not used.
+
+--medium print draws the same figures for a PDF of notes: the light colours of tokens.json, PDF files (default --out
+lectures/book/figures), at most 7.2 inches wide or the size in <src>/print-sizes.json, and with the figures of a
+module's PRINT_FIGURES (what the slides show as a demo).
 """
 import argparse
 import importlib
@@ -42,11 +46,14 @@ def main(argv=None) -> int:
     ap.add_argument("--src", help="the families' folder (default: <root>/figures/src)")
     ap.add_argument("--out", help="where the SVGs go (default: <root>/lectures/content/public/figures)")
     ap.add_argument("--slides", help="the slides that may show a figure (default: <root>/lectures/content/slides)")
+    ap.add_argument("--medium", choices=["slides", "print"], default="slides",
+                    help="print: PDFs in the light colours, for notes (default --out: <root>/lectures/book/figures)")
     args = ap.parse_args(argv)
     root = Path(args.root).resolve()
     src = Path(args.src).resolve() if args.src else root / "figures" / "src"
     os.environ["FIGURES_ROOT"] = str(root)
     os.environ["FIGURES_SRC"] = str(src)
+    os.environ["FIGURES_MEDIUM"] = args.medium
     if args.out:
         os.environ["FIGURES_OUT"] = str(Path(args.out).resolve())
     slides = Path(args.slides).resolve() if args.slides else root / "lectures" / "content" / "slides"
@@ -83,8 +90,9 @@ def main(argv=None) -> int:
             print(f"[{fam}] SKIPPED — import failed: {e}", file=sys.stderr)
             failed.append(fam)
             continue
-        print(f"[{fam}] {len(mod.FIGURES)} figure(s)")
-        for name, fn in mod.FIGURES.items():
+        figures = {**mod.FIGURES, **(getattr(mod, "PRINT_FIGURES", {}) if style.PRINT else {})}
+        print(f"[{fam}] {len(figures)} figure(s)")
+        for name, fn in figures.items():
             try:
                 fn()
             except style.StyleError as e:  # nothing written: the old SVG stays
@@ -97,7 +105,7 @@ def main(argv=None) -> int:
     if refused:
         text = "\n".join(p.read_text(encoding="utf-8") for p in slides.glob("*.md"))
         shown = [n for n in refused
-                 if f"/figures/{n}.svg" in text or not (style.OUT / f"{n}.svg").exists()]
+                 if style.PRINT or f"/figures/{n}.svg" in text or not (style.OUT / f"{n}.svg").exists()]
         print(f"REFUSED (a bitmap or a title, see above); their old SVGs stay: "
               f"{', '.join(refused)}", file=sys.stderr)
         if shown:

@@ -124,13 +124,15 @@ in Space Grotesk and Space Mono (`style.diagram()`, its fonts in `mpl/fonts/`), 
 its figure families from its root:
 
 ```
-presentation-style figures build [--only fam,…] [--src figures/src] [--out lectures/content/public/figures] [--python <path>]
+presentation-style figures build [--only fam,…] [--src figures/src] [--out lectures/content/public/figures] [--medium print] [--python <path>]
 ```
 
 A family is a module of `--src` with `FIGURES = {name: callable}`; `<src>/families.json` lists them in the order they
 run, and `sizes.json` and `legacy_titles.json` beside them are read by `style.save()`. A family `pNN` (or `pNNb`) is in
 `pNN_figures.py` and draws in the 2027 edition. The modules `import style` and get this one, even when the course still
 has a `style.py` of its own. Python: `--python`, else `$PYTHON`, else `python3`; it needs Matplotlib, NumPy and fontTools.
+`--medium print` draws the same figures for a PDF of notes: the light colours, PDF files in `lectures/book/figures`, at most
+7.2 inches wide (a fuller figure's size: `<src>/print-sizes.json`), with the module's `PRINT_FIGURES` as well.
 A script of the course that draws on its own puts `node_modules/presentation-style/mpl` on `sys.path`; the root is then
 the working directory (or `$FIGURES_ROOT`). `mpl/web_fonts.py` writes Figure Serif (`slidev/figure-look/`) from these
 completed fonts; `mpl/palette_check.py` prints how far apart the series colours are, also for protan and deutan readers.

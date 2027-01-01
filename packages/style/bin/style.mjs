@@ -18,9 +18,9 @@ presentation-style palette <files or folders...> [--looks <dir>]
 presentation-style look list | show <name> [--looks <dir>]
                                                  the looks (looks/*.json, and a course's own in <dir>); the values of one,
                                                  the contrast of its text and accent, colours too close to each other
-presentation-style figures build [--look <name>] [--looks <dir>] [--only a,b] [--src figures/src] [--out <dir>] [--root .] [--slides <dir>] [--python <path>]
+presentation-style figures build [--look <name>] [--looks <dir>] [--only a,b] [--src figures/src] [--out <dir>] [--root .] [--slides <dir>] [--medium print] [--python <path>]
                                                  the figure families of a course, from its root (mpl/build.py);
-                                                 Python: --python, else $PYTHON, else python3
+                                                 Python: --python, else $PYTHON, else python3; --medium print: PDFs in the light colours
 presentation-style figures compare --look <name> [the options of build but --out]
                                                  draw the families in the base colours and in the look, recolour the first as a
                                                  deck's build does and compare the two; exit 1 when a figure differs: a colour
@@ -66,7 +66,7 @@ if (cmd === 'build') {
     return r
   }
   if (verb === 'build') process.exit(draw(look).status ?? 1)
-  if (!look || rest.includes('--out')) fail(`figures compare needs --look, and takes no --out\n${HELP}`)
+  if (!look || rest.includes('--out') || rest.includes('--medium')) fail(`figures compare needs --look, and takes no --out or --medium\n${HELP}`)
   const [base, drawn] = ['base', 'look'].map((n) => path.join(tmp, n))
   for (const [dir, own] of [[base, false], [drawn, true]]) {
     fs.mkdirSync(dir)

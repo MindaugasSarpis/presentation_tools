@@ -103,7 +103,12 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 PACKAGE = Path(__file__).resolve().parents[1]
 ROOT = Path(os.environ.get("FIGURES_ROOT") or Path.cwd()).resolve()
 SRC = Path(os.environ.get("FIGURES_SRC") or ROOT / "figures" / "src").resolve()
-OUT = Path(os.environ["FIGURES_OUT"]).resolve() if os.environ.get("FIGURES_OUT") else ROOT / "lectures" / "content" / "public" / "figures"
+# "figures build --medium print" (FIGURES_MEDIUM): the same figure functions drawn for a PDF of notes: the light colours of
+# tokens.json, PDF files, and a canvas at most PRINT_WIDTH inches wide, so that the type reads on paper.
+PRINT = os.environ.get("FIGURES_MEDIUM") == "print"
+PRINT_WIDTH = 7.2      # shown 15 cm wide: a 12 pt label reads as 9.8 pt
+OUT = (Path(os.environ["FIGURES_OUT"]).resolve() if os.environ.get("FIGURES_OUT")
+       else ROOT / "lectures" / "book" / "figures" if PRINT else ROOT / "lectures" / "content" / "public" / "figures")
 FONTS = Path(__file__).resolve().parent / "fonts"
 TOKENS_FILE = Path(os.environ.get("PRESENTATION_TOKENS") or PACKAGE / "tokens.json")  # "figures build --look": the tokens with the look's colours
 
@@ -113,6 +118,9 @@ TOKENS_FILE = Path(os.environ.get("PRESENTATION_TOKENS") or PACKAGE / "tokens.js
 # it fills its box; constrained layout re-flows it. Unlisted figures keep the
 # figsize their module gives them.
 SIZES_FILE = SRC / "sizes.json"
+# In print: the size of a figure too full for PRINT_WIDTH.
+PRINT_SIZES_FILE = SRC / "print-sizes.json"
+PRINT_SIZES = json.loads(PRINT_SIZES_FILE.read_text()) if PRINT and PRINT_SIZES_FILE.exists() else {}
 SIZES = json.loads(SIZES_FILE.read_text()) if SIZES_FILE.exists() else {}
 # The 2026 figures that carry a suptitle or an axes title (recorded on 21 Dec
 # 2026 from every family). save() lets these names through; a name leaves the
@@ -124,8 +132,14 @@ LEGACY_TITLES = (set(json.loads(LEGACY_TITLES_FILE.read_text()))
 
 def _tokens(path: Path) -> dict:
     """The colours of the dark ground in tokens.json, {'bg': '#…', ...}: the custom properties of the slides'
-    tokens.css."""
-    return dict(json.loads(path.read_text(encoding="utf-8"))["dark"])
+    tokens.css. In print those of the light ground, which has no second text colour and no hairlines of its own: they
+    are made from its text and its dim."""
+    tokens = json.loads(path.read_text(encoding="utf-8"))
+    if not PRINT:
+        return dict(tokens["dark"])
+    light = tokens["light"]
+    rgb = lambda c, a: f"rgba({', '.join(str(int(light[c][i:i + 2], 16)) for i in (1, 3, 5))}, {a})"
+    return {"fg-2": _over(rgb("fg", 0.84), light["bg"]), "hair": rgb("dim", 0.18), "hair-strong": rgb("dim", 0.34), **light}
 
 
 def _over(rgba: str, bg: str) -> str:
@@ -373,6 +387,7 @@ def use(year: int = 2026) -> None:
         # "path": embed text as vector outlines. SVGs load via <img>, which
         # cannot see the page's webfonts, and the outlines carry true STIX.
         "svg.fonttype": "path",
+        "pdf.fonttype": 42,    # print: TrueType, so the text of a PDF can be selected
         "svg.hashsalt": "cern-course",  # deterministic element ids across runs (the course's SVGs keep their ids)
         "figure.constrained_layout.use": True,
     })
@@ -619,6 +634,9 @@ def save(fig, name: str, *, opaque: bool = False, tight: bool = True) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     if name in SIZES:
         fig.set_size_inches(*SIZES[name])
+    if PRINT:
+        w, h = fig.get_size_inches()
+        fig.set_size_inches(*PRINT_SIZES.get(name, (min(w, PRINT_WIDTH), h)))
     _ticks_on_frame(fig)
     _fit_ticks(fig, name)
     kw = {"format": "svg", "metadata": {"Date": None}}
@@ -641,9 +659,12 @@ def save(fig, name: str, *, opaque: bool = False, tight: bool = True) -> None:
         fig.patch.set_facecolor(BG)
     # metadata Date=None: drop the embedded timestamp so repeated builds are
     # byte-identical (otherwise every run dirties all 80+ committed SVGs).
-    fig.savefig(OUT / f"{name}.svg", **kw)
+    if PRINT:
+        kw |= {"format": "pdf", "metadata": {"CreationDate": None}}
+    out = OUT / f"{name}.{kw['format']}"
+    fig.savefig(out, **kw)
     plt.close(fig)
-    print(f"  + {name}.svg")
+    print(f"  + {out.name}")
 
 
 # ---- the diagram variant ---------------------------------------------------------

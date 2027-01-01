@@ -96,6 +96,25 @@ FIGURES = {"viz_p03_colour": colour, "viz_p03_picture": picture}`))
     assert.match(r.stderr, /a deck shows, or no SVG exists of, viz_p03_picture/)
     assert.equal(fs.readFileSync(path.join(other, 'viz_p03_picture.svg'), 'utf8'), '<svg xmlns="http://www.w3.org/2000/svg"/>', 'a refused figure writes nothing')
     assert.equal(fs.readFileSync(path.join(other, 'viz_line.svg'), 'utf8'), first, 'the same figure, byte for byte')
+    // --medium print: PDFs in the light colours for the notes, PRINT_FIGURES too; the slides' SVGs stay
+    fs.appendFileSync(path.join(src, 'lines.py'), `
+def note():
+    assert style.BG == '#ffffff' and style.ACCENT == '#0b5c8a', (style.BG, style.ACCENT)
+    fig, ax = style.new_fig(12, 3); ax.plot([0, 1], [0, 1]); style.save(fig, 'viz_note', tight=False)
+    assert fig.get_size_inches()[0] == (9 if style.PRINT_SIZES else 7.2)
+
+PRINT_FIGURES = {'viz_note': note}
+`)
+    r = run('--only', 'lines', '--medium', 'print')
+    assert.equal(r.status, 0, r.stdout + r.stderr)
+    const book = path.join(course, 'lectures/book/figures')
+    assert.deepEqual(fs.readdirSync(book).sort(), ['viz_colour_2026.pdf', 'viz_line.pdf', 'viz_note.pdf'])
+    const note = fs.readFileSync(path.join(book, 'viz_note.pdf'))
+    assert.match(note.subarray(0, 5).toString(), /%PDF-/); assert.doesNotMatch(note.toString('latin1'), /CreationDate/)
+    fs.writeFileSync(path.join(src, 'print-sizes.json'), '{"viz_note": [9, 3]}')
+    r = run('--only', 'lines', '--medium', 'print')
+    assert.equal(r.status, 0, 'a size of print-sizes.json: ' + r.stdout + r.stderr)
+    assert.equal(fs.readFileSync(path.join(out, 'viz_line.svg'), 'utf8'), first)
     r = run('--only', 'nope')
     assert.equal(r.status, 2); assert.match(r.stderr, /unknown families \['nope'\]/)
   } finally { fs.rmSync(course, { recursive: true, force: true }) }
