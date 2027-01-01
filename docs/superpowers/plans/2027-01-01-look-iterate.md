@@ -54,3 +54,13 @@ without a release of the tools.
 - [ ] 5 `course check --changed / --slides`, the font wait in check-demos and check-runners
 - [ ] 6 proof on a scratch conversion: identical shots with course-2027, a second look everywhere, timings
 - [ ] 7 review by a reader who did not write it, CI, report
+
+## For the next release (rc.15)
+
+Trial merges on 1 January 2027, not kept:
+
+- `feat/release-2` conflicts with this branch in `CHANGELOG.md`, `packages/visuals/test/accel-chain.test.mjs` and
+  `packages/visuals/test/catalogue.test.mjs` (the tests' temporary folders moved to `tmp.mjs` here). It changes nothing in
+  `packages/style`, `course`, `course-slides` or `explain3d`.
+- `feat/r2-style` conflicts in `CHANGELOG.md` and `packages/style/CHANGELOG.md` only.
+- The version of `packages/visuals` was not raised here: only its tests and the clean-up of its work folders changed.
