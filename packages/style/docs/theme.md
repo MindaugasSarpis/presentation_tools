@@ -232,24 +232,6 @@ line under it. Its two colours are the tokens `--section-ground` and
 dimmed room after a run of dark slides. The cover shows the 14 lectures as a
 row of ticks with this one marked.
 
-### presentation-style v0.1.3
-
-`presentation-style` (presentation_tools, tag `style-v0.1.3`) makes slide
-CSS, the figure look, matplotlib styles and a 3D palette from one tokens
-file. It was evaluated for these decks on 31 December 2026 and not adopted,
-for three reasons:
-
-1. Its `tokens.json` holds the values the course had before this look. A
-   changed colour there is a new major version of the package: a release and
-   a tag in another repository.
-2. Adopting it adds a dependency to `package.json` and `pnpm-lock.yaml`, and
-   its theme takes the cover from each deck's headmatter, where the course
-   takes it from `decks.json`.
-3. The figures' colours stay in `figures/src/style.py` either way.
-
-Taken from it: the two `signs-*.woff2` files and `color-scheme: dark`. The
-token names here are the package's, so a later move is a change of values.
-
 ## Directory Structure
 
 ```
@@ -371,15 +353,7 @@ For displaying colored numbered boxes (like dice or sample spaces):
 
 ### Changing Colors
 
-Edit CSS variables in `styles/custom-slides.css`:
-
-```css
-:root {
-  --color-primary: #031633;
-  --color-accent: #042f4e;
-  /* ... */
-}
-```
+Colours come from one look file (`looks/<name>.json`; README, "Looks"), not from the CSS.
 
 ### Changing Mermaid Theme
 
