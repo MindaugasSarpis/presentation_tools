@@ -11,3 +11,5 @@ colorSchema: dark
 <img src="/accent.svg" class="picture" />
 
 <div class="rendered-md"><a href="#" class="link">a link</a></div>
+
+<Mark />

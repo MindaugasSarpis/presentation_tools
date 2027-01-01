@@ -34,6 +34,8 @@ const CARD = {                                          // the cards: what each 
   line: [(v) => COLOUR.test(v), 'a colour'], tone: [(v) => COLOUR.test(v), 'a colour'],
   rule: [(v) => /^\d+(\.\d+)?px$/.test(v), 'a width in px'], radius: [(v) => /^\d+(\.\d+)?px$/.test(v), 'a size in px'],
 }
+const NAME = /^[\w-]+$/
+const RULES = path.join(PACKAGE, 'slidev/looks')     // the rules a look can name with `css`
 const FACES = ['sans', 'serif', 'mono', 'figure']      // --font-<name>
 const SLIDES_ONLY = ['surface', 'surface-2', 'ink', 'page', 'code']
 
@@ -47,18 +49,24 @@ export function lookFiles(dirs = []) {
   return out
 }
 
-/** The cards of a look as rules under its class: `fill` the ground, `line` the thin line around, `rule` the width of a line on
- *  the left in the card's tone (or in `tone`), `radius` the corners. What is not given stays as in the rules it inherits. */
-export function cardCss({ fill, line, rule, tone, radius }, cls) {
-  const card = `html.${cls} .card`, put = (sel, lines) => { const l = lines.filter(Boolean); return l.length ? `${sel} {\n  ${l.join('\n  ')}\n}\n` : '' }
-  // a gradient measured from the inside of the border starts again under it: a thin line at the far edge
-  const ground = fill && `background: ${fill};\n  background-origin: border-box;`
-  const edge = rule && `border-left: ${rule} solid ${tone ?? 'var(--card-tone)'};`
+/** The cards of a look as rules under its class. `card` has every value, with those of the looks it extends: `fill` the ground,
+ *  `line` the thin line around, `rule` the width of a line on the left in the card's tone (or in `tone`), `radius` the corners.
+ *  Only what `own` changes is written, so that it does not undo looks/<name>.css of a look it extends. */
+export function cardCss(card, cls, own = card) {
+  const { fill, line, rule, tone, radius } = card, has = (...keys) => keys.some((k) => own[k] !== undefined)
+  const sel = `html.${cls} .card`, put = (s, lines) => { const l = lines.filter(Boolean); return l.length ? `${s} {\n  ${l.join('\n  ')}\n}\n` : '' }
+  const both = [
+    // a gradient measured from the inside of the border starts again under it: a thin line at the far edge
+    has('fill') && `background: ${fill};\n  background-origin: border-box;`,
+    has('line') && `border-color: ${line};`,
+    // after the thin line, whose colour is for all four sides
+    rule && has('rule', 'tone', 'line') && `border-left: ${rule} solid ${tone ?? 'var(--card-tone)'};`,
+  ]
   return [
-    put(card, [ground, line && `border-color: ${line};`, edge, radius && `border-radius: ${radius};`]),
+    put(sel, [...both, has('radius') && `border-radius: ${radius};`]),
     // the same under the pointer, and no second mark on a warning or success card without a heading
-    put(`${card}:is(:hover, :focus-within)`, [ground, line && `border-color: ${line};`, edge]),
-    put(`${card}:not(:has(> h2))`, [rule && 'box-shadow: none;']),
+    put(`${sel}:is(:hover, :focus-within)`, both),
+    put(`${sel}:not(:has(> h2))`, [has('rule') && 'box-shadow: none;']),
   ].join('')
 }
 
@@ -66,18 +74,19 @@ export function cardCss({ fill, line, rule, tone, radius }, cls) {
  *  file beside it (the rules are answered from another folder, so it would not be found) and an @import. */
 export function ruleFaults(text, cls) {
   const css = text.replace(/\/\*[\s\S]*?\*\//g, ''), out = []
-  for (const [, u] of css.matchAll(/url\(\s*['"]?([^'")]*)/g)) if (!/^(data:|https?:|\/|#)/.test(u)) out.push(`url(${u}): give an address from public/ (/…) or data:`)
-  if (/@import\b/.test(css)) out.push('@import: write the rules here')
+  for (const [, u] of css.matchAll(/(?:url\(\s*['"]?|image-set\(\s*['"])([^'")]*)/gi)) if (!/^(data:|https?:|\/|#)/.test(u)) out.push(`url(${u}): give an address from public/ (/…) or data:`)
+  if (/@import\b/i.test(css)) out.push('@import: write the rules here')
   const starts = new RegExp(`^(html)?\\.${cls.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`), stack = []
-  let head = '', quote = ''
+  let head = '', quote = '', skip = false
   for (const ch of css) {
+    if (skip || ch === '\\') { skip = !skip; head += ch; continue }        // the sign after a backslash
     if (quote) { if (ch === quote) quote = ''; head += ch; continue }
     if (ch === '"' || ch === "'") { quote = ch; head += ch } else if (ch === ';') head = ''
     else if (ch === '}') { stack.pop(); head = '' } else if (ch === '{') {
       const sel = head.trim(); head = ''
       // inside a rule (nesting), a @keyframes or a @font-face there is nothing to check
       if (stack.includes('rule')) stack.push('rule')
-      else if (sel.startsWith('@')) stack.push(/^@(media|supports|container|layer|scope)\b/.test(sel) ? 'group' : 'rule')
+      else if (sel.startsWith('@')) stack.push(/^@(media|supports|container|layer|scope|starting-style)\b/i.test(sel) ? 'group' : 'rule')
       else {
         let depth = 0, one = ''
         const parts = []
@@ -94,11 +103,13 @@ export function ruleFaults(text, cls) {
 function readLook(name, files, tokens, seen = []) {
   if (seen.includes(name)) throw new Error(`look ${seen[0]}: extends goes round (${[...seen, name].join(' → ')})`)
   const file = files[name]
+  if (file && !NAME.test(name)) throw new Error(`${file}: the name of a look is letters, digits, - and _ (it is a class of the page)`)
   if (!file) throw new Error(`no look "${name}": ${Object.keys(files).join(', ') || 'there is none'}`)
   let d
   try { d = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { throw new Error(`${file}: ${e.message}`) }
   const bad = (m) => { throw new Error(`${file}: ${m}`) }
   for (const k of Object.keys(d)) if (!['about', 'extends', 'css', 'faces', 'card', ...PARTS].includes(k)) bad(`unknown key "${k}"`)
+  if (d.css !== undefined && !(NAME.test(d.css) && fs.existsSync(path.join(RULES, `${d.css}.css`)))) bad(`css is ${JSON.stringify(d.css)}: there is no such file in ${RULES} (${fs.readdirSync(RULES).filter((f) => f.endsWith('.css')).map((f) => f.slice(0, -4)).join(', ')})`)
   const keys = {
     colours: [...Object.keys(tokens.dark), ...Object.keys(tokens.diagram)], slides: [...Object.keys(tokens.dark), ...SLIDES_ONLY],
     code: Object.keys(tokens.code), workbook: Object.keys(tokens.mkdocs),
@@ -126,11 +137,12 @@ function readLook(name, files, tokens, seen = []) {
 
 /**
  * A look with every value filled in. Without a name: the base look, tokens.json as it is.
- * { name, css, classes (on <html>: css and a look-<name> for each look with a `card` or rules of its own), rules (the text of those), about, file, colours, slides, code, workbook, faces, tokens (tokens.json with the look's colours), base (tokens.json) }
+ * { name, css, classes (on <html>: css and a look-<name> for each look with a `card` or rules of its own), rules (the text of those, and the faces), about, file, colours, slides, code, workbook, faces, tokens (tokens.json with the look's colours), base (tokens.json) }
  */
 export function loadLook(name, { dirs = [], tokens = readTokens() } = {}) {
   const chain = name ? readLook(name, lookFiles(dirs), tokens) : []
-  let colours = { ...tokens.dark, ...tokens.diagram }, slides = { ...tokens.dark }, code = { ...tokens.code }, workbook = { ...tokens.mkdocs }, css = '', faces = {}
+  let colours = { ...tokens.dark, ...tokens.diagram }, slides = { ...tokens.dark }, code = { ...tokens.code }, workbook = { ...tokens.mkdocs }, css = '', faces = {}, card = {}
+  const rules = []
   for (const l of chain) {
     const c = { ...l.colours }
     if (c.accent) {
@@ -143,24 +155,34 @@ export function loadLook(name, { dirs = [], tokens = readTokens() } = {}) {
     slides = { ...slides, ...Object.fromEntries(Object.entries(c).filter(([k]) => k in tokens.dark)), ...s }
     code = { ...code, ...l.code }; workbook = { ...workbook, ...l.workbook }
     css = l.css ?? css; faces = { ...faces, ...l.faces }
+    if (l.card) {
+      card = { ...card, ...l.card }
+      if (card.tone && !card.rule) throw new Error(`${l.file}: card.tone is the colour of the line on the left: give its width, "rule", too`)
+      rules.push(cardCss(card, `look-${l.name}`, l.card))
+    }
+    if (l.own) rules.push(l.own.text)
   }
   const series = ['accent', 'c2', 'c3', 'c4', 'c5', 'c6', 'warn', 'ok', 'dim', 'fg']
   for (const [i, a] of series.entries()) for (const b of series.slice(i + 1)) if (colours[a] === colours[b]) throw new Error(`look ${name}: ${a} and ${b} are both ${colours[a]}`)
   const last = chain.at(-1), own = chain.filter((l) => l.own || l.card)
+  // the rules of `css` set the faces again, later than tokens.css: the look's stand after them
+  if (css && Object.keys(faces).length) rules.unshift(`html.${css} {\n  ${faceVars(faces).join('\n  ')}\n}\n`)
   const dark = Object.fromEntries(Object.keys(tokens.dark).map((k) => [k, colours[k]]))
   return {
-    name: name || '', css, classes: [css, ...own.map((l) => `look-${l.name}`)].filter(Boolean), rules: own.map((l) => [l.card && cardCss(l.card, `look-${l.name}`), l.own?.text].filter(Boolean).join('\n')).join('\n'), about: last?.about ?? '', file: last?.file ?? path.join(PACKAGE, 'tokens.json'), files: chain.flatMap((l) => (l.own ? [l.file, l.own.file] : [l.file])),
+    name: name || '', css, classes: [css, ...own.map((l) => `look-${l.name}`)].filter(Boolean), rules: rules.join('\n'), about: last?.about ?? '', file: last?.file ?? path.join(PACKAGE, 'tokens.json'), files: chain.flatMap((l) => (l.own ? [l.file, l.own.file] : [l.file])),
     colours, slides, code, workbook, faces, base: tokens,
     tokens: { ...tokens, dark, code, mkdocs: workbook, diagram: Object.fromEntries(Object.keys(tokens.diagram).map((k) => [k, colours[k]])) },
   }
 }
+
+const faceVars = (faces) => Object.entries(faces).map(([k, v]) => `--font-${k}: ${v};`)
 
 /** The custom properties of a look's slides, as `--name: value` lines. */
 export function slideVars({ slides, colours, code, faces = {} }) {
   return [
     ...Object.entries(slides).map(([k, v]) => `--${k}: ${v};`),
     `--accent-rgb: ${rgb(slides.accent).join(', ')};`,
-    ...Object.entries(faces).map(([k, v]) => `--font-${k}: ${v};`),
+    ...faceVars(faces),
     ...Object.entries({ ...code, accent: colours.accent, dim: colours.dim }).map(([k, v]) => `--code-${k}: ${v};`),
   ]
 }

@@ -63,6 +63,8 @@ export function lookPlugin({ root, headmatter = {} }) {
         const c = Object.fromEntries(['bg', 'fg', 'fg-2', 'dim', 'accent', 'warn', 'ok', 'hair', 'hair-strong'].map((k) => [k, look.colours[k]]))
         return { code: `${code}\nObject.assign(TOKENS, ${JSON.stringify({ ...c, c0: look.colours.accent })});\n`, map: null }
       }
+      // a picture inside a script: a small one that a component imports (a data address), or its text (?raw)
+      if (f.endsWith('.svg')) { const t = colour.text(code); return t === code ? null : { code: t, map: null } }
       if (f.endsWith('.json') && f.startsWith(root)) { const t = colour.text(code); return t === code ? null : { code: t, map: null } }
       return null
     },

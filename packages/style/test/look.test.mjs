@@ -40,10 +40,10 @@ test('a look that changes the accent changes it in every output, with the first 
 
 test('a course\'s own look is found before the package\'s; a fault in a look names the file and the key', () => {
   const d = folder({ 'course-2027.json': { slides: { bg: '#101010' } }, 'a.json': { extends: 'b' }, 'b.json': { extends: 'a' }, 'bad.json': '{', 'c1.json': { colours: { c1: '#123456' } },
-    'word.json': { colours: { acent: '#123456' } }, 'short.json': { colours: { accent: '#abc' } }, 'twice.json': { colours: { accent: '#fb9584' } }, 'key.json': { colors: {} } })
+    'word.json': { colours: { acent: '#123456' } }, 'short.json': { colours: { accent: '#abc' } }, 'twice.json': { colours: { accent: '#fb9584' } }, 'key.json': { colors: {} }, 'css.json': { css: 'course-2072' }, 'inject.json': { css: 'x{} body' }, 'my look.json': {}, 'v1.2.json': {} })
   assert.equal(loadLook('course-2027', { dirs: [d] }).slides.bg, '#101010'); assert.ok('course-2027' in lookFiles([d]))
   for (const [n, re] of [['none', /no look "none": a, b/], ['a', /extends goes round \(a → b → a\)/], ['bad', /bad\.json/], ['c1', /c1 is always the accent/], ['word', /colours\.acent is no colour/],
-    ['short', /colours\.accent is "#abc"/], ['twice', /accent and c2 are both #fb9584/], ['key', /unknown key "colors"/]]) assert.throws(() => loadLook(n, { dirs: [d] }), re, n)
+    ['short', /colours\.accent is "#abc"/], ['twice', /accent and c2 are both #fb9584/], ['key', /unknown key "colors"/], ['css', /css is "course-2072": there is no such file .*\(course-2027\)/], ['inject', /css is "x\{\} body"/], ['my look', /the name of a look is letters/], ['v1.2', /the name of a look is letters/]]) assert.throws(() => loadLook(n, { dirs: [d] }), re, n)
 })
 
 test('faces: font stacks of the slides, taken over by extends; a look needs no rules of its own', () => {
@@ -54,6 +54,8 @@ test('faces: font stacks of the slides, taken over by extends; a look needs no r
   assert.equal(recolourer(l).identity, true, 'colours of the slides only: no figure changes')
   assert.deepEqual(loadLook('two', { dirs: [d] }).faces, { sans: "'Helvetica Neue', Arial, sans-serif", serif: 'Times, serif' })
   assert.doesNotMatch(lookCss(loadLook('course-2027')), /--font-/)
+  const over = loadLook('over', { dirs: [folder({ 'over.json': { extends: 'course-2027', faces: { sans: 'Georgia, serif' } } })] })
+  assert.match(over.rules, /^html\.course-2027 \{\n {2}--font-sans: Georgia, serif;\n\}/, 'after the rules that set it'); assert.deepEqual(over.classes, ['course-2027'])
   assert.throws(() => loadLook('face', { dirs: [d] }), /faces\.sansserif is no face/); assert.throws(() => loadLook('inject', { dirs: [d] }), /not a list of font names/)
 })
 
@@ -61,7 +63,7 @@ test('rules of a look\'s own: added to those it extends, each with its class; wh
   const g = loadLook('glass', { dirs: EXAMPLE })
   assert.equal(g.css, 'course-2027', 'the rules of the look it extends stay'); assert.deepEqual(g.classes, ['course-2027', 'look-glass'])
   assert.match(g.rules, /html\.look-glass \.card \{\n {2}background: linear-gradient\([^;]*;\n {2}background-origin: border-box;\n {2}border-color: transparent;\n {2}border-left: 5px solid var\(--card-tone\);\n\}/)
-  assert.ok(g.rules.indexOf('border-left') < g.rules.indexOf('.look-glass .card h2'), 'glass.css after the cards of glass.json'); assert.ok(g.files.some((f) => f.endsWith('glass.css')), 'watched by slidev dev')
+  assert.ok(g.rules.indexOf('border-left:') < g.rules.indexOf('.look-glass .card h2'), 'glass.css after the cards of glass.json'); assert.ok(g.files.some((f) => f.endsWith('glass.css')), 'watched by slidev dev')
   assert.deepEqual(deep().classes, ['course-2027']); assert.deepEqual(loadLook().classes, [])
   const d = folder({ 'one.json': { extends: 'course-2027' }, 'one.css': '.look-one .card { color: red }', 'two.json': { extends: 'one' }, 'two.css': '.look-two .card { color: blue }', 'leak.json': {}, 'leak.css': '.card { color: red }' })
   const two = loadLook('two', { dirs: [d] })
@@ -71,10 +73,18 @@ test('rules of a look\'s own: added to those it extends, each with its class; wh
   assert.deepEqual(card({ rule: '4px', tone: 'var(--warn)' }).classes, ['look-k']); assert.match(card({ rule: '4px', tone: 'var(--warn)' }).rules, /border-left: 4px solid var\(--warn\);[\s\S]*box-shadow: none/)
   assert.doesNotMatch(card({ fill: '#101010' }).rules, /border-(left|color|radius)|shadow/, 'what is not given stays')
   for (const [c, re] of [[{ color: '#fff' }, /card\.color is no part of a card \(fill, line/], [{ rule: 5 }, /card\.rule is 5, not a width in px/], [{ fill: 'red; } body {' }, /card\.fill/], [{ fill: 'url(a.png)' }, /card\.fill/], [{ line: 'solid red' }, /not a colour/]]) assert.throws(() => card(c), re)
+  // a look that extends one with a card: what is not given stays, each line in its place
+  const red = { rule: '5px', tone: '#ff0000', fill: '#101010', line: 'transparent' }
+  const over = (c, css = '') => { const d = folder({ 'a.json': { card: red }, ...(css && { 'a.css': css }), 'b.json': { extends: 'a', card: c } }); return loadLook('b', { dirs: [d] }).rules.split('html.look-b .card {')[1].split('}')[0].trim() }
+  assert.equal(over({ tone: '#00ff00' }), 'border-left: 5px solid #00ff00;'); assert.equal(over({ rule: '3px' }), 'border-left: 3px solid #ff0000;')
+  assert.equal(over({ line: '#333333' }), 'border-color: #333333;\n  border-left: 5px solid #ff0000;', 'the thin line, and the left one kept')
+  assert.equal(over({ radius: '0px' }, '.look-a .card { background: #202020 }'), 'border-radius: 0px;', 'the ground a.css gives is not undone')
+  assert.throws(() => card({ tone: '#00ff00' }), /k\.json: card\.tone is the colour of the line on the left: give its width/)
   const faults = (css) => ruleFaults(css, 'look-a')
   for (const ok of ['html.look-a { --x: 1 }', '.look-a .b, .look-a:is(.c, .d) .e { }', '@media print { .look-a p { } }', '@keyframes k { from { top: 0 } to { top: 1px } } .look-a { }', '.look-a .b { &:hover { top: 0 } .c { top: 0 } }',
-    '/* .b { } */ .look-a::before { content: "{"; background: url("/figures/x.svg") }', '@font-face { font-family: X; src: url(data:font/woff2;base64,AA) }']) assert.deepEqual(faults(ok), [], ok)
-  for (const [bad, re] of [['.look-a .b, .c { }', /"\.c" does not start/], ['.look-ab .b { }', /does not start/], ['@media print { p { } }', /"p" does not/], ['.look-a { background: url(x.png) }', /url\(x\.png\)/], ['@import "x.css";', /@import/], ['.look-a {', /not closed/]]) assert.match(faults(bad).join('\n'), re, bad)
+    '/* .b { } */ .look-a::before { content: "{"; background: url("/figures/x.svg") }', '@font-face { font-family: X; src: url(data:font/woff2;base64,AA) }', '.look-a::before { content: "\\"" }', '@starting-style { .look-a .b { top: 0 } }']) assert.deepEqual(faults(ok), [], ok)
+  for (const [bad, re] of [['.look-a .b, .c { }', /"\.c" does not start/], ['.look-ab .b { }', /does not start/], ['@media print { p { } }', /"p" does not/], ['.look-a { background: url(x.png) }', /url\(x\.png\)/], ['@import "x.css";', /@import/], ['.look-a {', /not closed/],
+    ['@starting-style { .card { } }', /"\.card" does not/], ['@MEDIA print { .card { } }', /"\.card" does not/], ['.look-a { background: URL(x.png) }', /url\(x\.png\)/], ['.look-a { background: image-set("x.png" 1x) }', /url\(x\.png\)/]]) assert.match(faults(bad).join('\n'), re, bad)
 })
 
 test('report: two colours too close to each other are named', () => {
@@ -123,7 +133,8 @@ test('a built deck in another look: page, picture, 3D and class, with the headma
     const to = path.join(out, look || 'own'), b = spawnSync(path.join(repo, 'node_modules/.bin/slidev'), ['build', 'look.md', '--out', to, '--base', '/'], { cwd: `${ROOT}/example`, encoding: 'utf8', env: { ...process.env, PRESENTATION_LOOK: look } })
     assert.equal(b.status, 0, b.stdout + b.stderr)
     const css = fs.readdirSync(to, { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(to, f), 'utf8')).join('\n')
-    built[look || 'own'] = { css, svg: fs.readFileSync(path.join(to, 'accent.svg'), 'utf8') }
+    const js = fs.readdirSync(to, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(to, f), 'utf8')).filter((s) => s.includes('cx=')).join('\n')
+    built[look || 'own'] = { css, js, svg: fs.readFileSync(path.join(to, 'accent.svg'), 'utf8') }
   }
   assert.equal(built.own.svg, fs.readFileSync(`${ROOT}/example/public/accent.svg`, 'utf8'), 'the look the picture was drawn for: the same bytes')
   assert.match(built.deep.svg, /fill: #0a121f; stroke: #3786f6/); assert.match(built.deep.svg, /fill="#7dd3fc"/)
@@ -132,6 +143,10 @@ test('a built deck in another look: page, picture, 3D and class, with the headma
   // the look's own rules are in its deck only, after the rules they add to
   const last = (css, re) => [...css.matchAll(re)].at(-1)?.index ?? -1, card = last(built.glass.css, /\.course-2027 \.card h2\s*\{/g)
   assert.ok(card > -1 && last(built.glass.css, /html\.look-glass \.card[\s,{]/g) > card && last(built.glass.css, /\.look-glass \.card h2\s*\{/g) > card, 'loaded last'); assert.doesNotMatch(built.deep.css, /look-glass/)
+  const sans = (css) => [...css.matchAll(/html\.course-2027\s*\{[^}]*?--font-sans:\s*([^;}]+)/g)].at(-1)[1]
+  assert.match(sans(built.deep.css), /Lecture Sans/); assert.match(sans(built.glass.css), /^Georgia/, 'the last rule of this weight')
+  // a small picture a component imports: its address (data:) and its text
+  assert.equal(built.own.js.match(/7dd3fc/g)?.length, 2); assert.equal(built.deep.js.match(/3786f6/g)?.length, 2); assert.doesNotMatch(built.deep.js, /7dd3fc/)
   assert.doesNotMatch(built.deep.css, /rgba\(125, ?211, ?252/, 'no tint is typed in a rule')
 })
 

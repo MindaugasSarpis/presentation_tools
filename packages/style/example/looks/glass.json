@@ -1,5 +1,6 @@
 {
-  "about": "Rules of its own, for the tests: translucent cards that fade to the right, with a line in the card's tone.",
+  "about": "Rules of its own, for the tests: translucent cards that fade to the right, with a line in the card's tone, and another face for the text.",
   "extends": "deep",
+  "faces": { "sans": "Georgia, serif" },
   "card": { "fill": "linear-gradient(to right, rgba(255, 255, 255, 0.07) 60%, transparent)", "line": "transparent", "rule": "5px" }
 }
