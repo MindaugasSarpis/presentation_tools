@@ -38,6 +38,7 @@
 // decks.json (Lecture 05, Oct 2026). The deck's band is then scaled to its
 // minutes (60 → 53–73) and its seminar must declare at least `seminar`.
 
+import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,6 +101,7 @@ async function reportLectures() {
 }
 
 async function reportSeminars() {
+  if (!existsSync(SEMINARS_DIR)) return [];   // a course without a workbook
   const files = (await readdir(SEMINARS_DIR)).filter((f) => /^seminar_\d\d\.md$/.test(f)).sort();
   const rows = [];
   for (const f of files) {
@@ -142,8 +144,8 @@ if (AS_JSON) {
   const total = lectures.reduce((a, r) => a + r.minutes, 0);
   console.log(`\n  total ≈ ${total} min across ${lectures.length} lectures (slot budget ${lectures.length * 120} min)\n`);
 
-  console.log(`Seminars — declared duration (slot = ${SEMINAR_MIN} min)\n`);
-  console.log('  brief          declared  tasks  stretch  flag');
+  if (seminars.length) console.log(`Seminars — declared duration (slot = ${SEMINAR_MIN} min)\n`);
+  if (seminars.length) console.log('  brief          declared  tasks  stretch  flag');
   for (const r of seminars) {
     console.log(
       `  ${r.file.replace(/\.md$/, '').padEnd(16)}${String(r.declared).padStart(5)}${String(r.tasks).padStart(8)}${String(r.stretch).padStart(8)}   ${r.flag === 'ok' ? '' : r.flag}${r.slot === SEMINAR_MIN ? '' : ` (slot ${r.slot})`}`,

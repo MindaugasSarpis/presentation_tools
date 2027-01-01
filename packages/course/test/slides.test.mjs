@@ -84,6 +84,12 @@ test('slides.editions: an old deck is not timed', () => {
   assert.match(r.stdout, /01_First/); assert.doesNotMatch(r.stdout, /old_One/)
 })
 
+test('a course without seminars is timed on its decks', () => {
+  const d = copy(), y = join(d, 'course.yml'); writeFileSync(y, readFileSync(y, 'utf8').replace(/^( *workbook:).*$/m, '$1 none'))
+  assert.match(readFileSync(y, 'utf8'), /workbook: none/); course(d, 'slides', 'entries')
+  const r = course(d, 'timing'); assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /01_First/); assert.doesNotMatch(r.stdout, /Seminars/)
+})
+
 test('without course.yml the defaults are the data analysis course\'s layout', async () => {
   const d = scratchDir('bare-')
   const r = spawnSync(process.execPath, ['-e', "import('" + join(import.meta.dirname, '..', 'slides', 'root.mjs') + "').then((m) => console.log(JSON.stringify([m.CONTENT, m.THEME, m.ADDONS, m.LOOK, m.EDITIONS, m.SITE.frozen])))"], { cwd: d, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })

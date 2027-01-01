@@ -43,6 +43,19 @@ export async function textFonts(cdp, elements = '//*[@data-font-check]') {
   } finally { await cdp.send('DOM.discardSearchResults', { searchId }) }
 }
 
+/** The fonts of each marked element's own text. Element i carries data-font-check="i" and has marked[i].parts pieces. Each is asked
+ *  for by itself: with a bold word in a line, the pieces of the page come as line, word, line, and the elements as line, word.
+ *  null when an element has another number of pieces than when it was marked: the slide was drawn again in between. */
+export async function ownFonts(cdp, marked) {
+  const out = []
+  for (const [i, m] of marked.entries()) {
+    const pieces = await textFonts(cdp, `//*[@data-font-check="${i}"]`)
+    if (pieces.length !== m.parts) return null
+    out.push(pieces.flat())
+  }
+  return out
+}
+
 /**
  * Marks elements, then reads them by DevTools, and does both again when a slide that draws itself once more (the fit pass, a
  * demo) has thrown some of them away in between: "Could not find node with given id", or fewer read than marked. `read` is

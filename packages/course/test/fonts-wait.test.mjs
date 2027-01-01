@@ -3,7 +3,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'; import http from 'node:http'; import { createRequire } from 'node:module'
 import { chromium } from 'playwright-chromium'
-import { fontsSettled, readMarked, textFonts, isPiece, FONTS_FRESH_MS, FONTS_MS } from '../slides/fonts-wait.mjs'
+import { fontsSettled, readMarked, textFonts, ownFonts, isPiece, FONTS_FRESH_MS, FONTS_MS } from '../slides/fonts-wait.mjs'
 import { onPageError } from '../slides/page-errors.mjs'
 
 const font = readFileSync(createRequire(import.meta.url).resolve('katex/dist/fonts/KaTeX_Main-Regular.woff2'))
@@ -95,6 +95,23 @@ test('the fonts of an element\'s own text, without those of the elements inside 
       await p.evaluate((l) => { const e = document.querySelector('p'); e.textContent = ''; for (const s of l) e.appendChild(document.createTextNode(s)) }, pieces); await p.screenshot()
       assert.equal(pieces.filter(isPiece).length, n); assert.equal((await textFonts(cdp)).length, n, JSON.stringify(pieces))
     }
+  } finally { await browser.close() }
+})
+
+test('a marked element inside a marked one: each is given its own pieces of text', async () => {
+  const browser = await chromium.launch()
+  try {
+    const p = await browser.newPage(), cdp = await p.context().newCDPSession(p)
+    await cdp.send('DOM.enable'); await cdp.send('CSS.enable')
+    const draw = async (line, word, end) => {
+      await p.setContent(`<style>@font-face { font-family: Own; src: url(data:font/woff2;base64,${font.toString('base64')}) } p { font-family: Own }</style><p data-font-check="0">${line} <b data-font-check="1">${word}</b> ${end}</p><p data-font-check="2">next</p>`)
+      await p.evaluate(() => document.fonts.ready); await p.screenshot()
+      return (await ownFonts(cdp, [{ parts: 2 }, { parts: 1 }, { parts: 1 }])).map((fs) => fs.some((f) => !f.isCustomFont))
+    }
+    assert.deepEqual(await draw('a line', 'a word', 'and its end'), [false, false, false])
+    assert.deepEqual(await draw('a line', 'a word', 'and 你'), [true, false, false], 'a sign of the computer\'s in the line\'s end')
+    assert.deepEqual(await draw('a line', 'a 你', 'and its end'), [false, true, false], 'in the word')
+    assert.equal(await ownFonts(cdp, [{ parts: 1 }]), null, 'other pieces than were marked')
   } finally { await browser.close() }
 })
 

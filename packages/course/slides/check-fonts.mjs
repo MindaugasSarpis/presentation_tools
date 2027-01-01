@@ -36,7 +36,7 @@ import { createRequire } from 'node:module';
 import { chromium } from 'playwright-chromium';
 import { ROOT, CONTENT, builtManifest } from './root.mjs';
 import { atOf } from './changed-slides.mjs';
-import { fontsSettled, readMarked, textFonts, FONTS_FRESH_MS, FONTS_MS } from './fonts-wait.mjs';
+import { fontsSettled, readMarked, ownFonts, FONTS_FRESH_MS, FONTS_MS } from './fonts-wait.mjs';
 
 // The faces of the look course-2027: presentation-style's (slidev/looks/course-2027/), resolved from the course;
 // a course that still has its own theme folder (before the move to the package) is read there.
@@ -206,14 +206,8 @@ for (const d of decks) {
       return out;
     }, { n, FAMILIES });
     // A slide that draws itself again between the two steps (a demo, a running clip) loses the marked elements: once more.
-    const { marked, read: fonts } = await readMarked({ mark, pause: () => page.waitForTimeout(300),
-      read: async (marked) => {
-        // the element's own pieces of text: what stands in an element inside it has a face of its own
-        const all = await textFonts(cdp), out = [];
-        if (all.length !== marked.reduce((sum, m) => sum + m.parts, 0)) return null;   // drawn again in between
-        for (const m of marked) out.push(all.splice(0, m.parts).flat());
-        return out;
-      } });
+    // An element's own text only: what stands in an element inside it has a face of its own.
+    const { marked, read: fonts } = await readMarked({ mark, pause: () => page.waitForTimeout(300), read: (marked) => ownFonts(cdp, marked) });
     if (!fonts) { fail(`${d.slug} slide ${n}: its text is drawn again each time it is read, so its fonts are not known`); continue; }
     marked.forEach((m, i) => {
       texts++;

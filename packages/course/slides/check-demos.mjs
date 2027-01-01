@@ -280,7 +280,7 @@ async function checkSlide({ base, outDir, deck }, n, { audience, presenter, erro
         problems.push(`the audience window differs from the presenter's (${what.join(', ')})${what.includes('text') ? `: presenter "${P.text.join(' / ').slice(0, 110)}" audience "${A.text.join(' / ').slice(0, 110)}"` : ''}`);
       }
     }
-    while (errors.length) problems.push(`error on the page, ${errors.shift()}`);
+    while (errors.length) problems.push(`error on the page (this slide's, or another's: Slidev loads the other slides of the deck behind it), ${errors.shift()}`);
     const file = `slide-${pad(n, 3)}-${pad(k++, 2)}-${slug(label)}.png`;
     await audience.screenshot({ path: join(outDir, file) });
     if (problems.length) slideFails.push({ label, problems, file });

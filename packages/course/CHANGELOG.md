@@ -2,6 +2,13 @@
 
 This package has its own version and tag (`course-vX.Y.Z`).
 
+## Unreleased
+
+- The font gate gives each piece of text to its own element where a bold word, code or a link stands inside a line. The pieces
+  were dealt out in the wrong order, so a sign from a font of the computer was held against the wrong element, or passed.
+- The demo gate says that an error on the page can come from another slide: Slidev loads the other slides of the deck too.
+- `course timing` and `course check` work on a course without seminars.
+
 ## 0.4.0 — 2027-01-01
 
 - `course check --changed [<ref>]` and `course check --slides 07:20-25`: the gates on the slides a change touches, followed
