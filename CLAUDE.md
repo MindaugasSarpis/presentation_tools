@@ -50,8 +50,14 @@ branch, never build or commit in it. Work in a worktree under
 | everything but Python and WebKit | `pnpm test:all` |
 | no model names (tracked files, the range's commit messages) | `node scripts/check-model-names.mjs` |
 
-CI (`.github/workflows/ci.yml`) runs five jobs: python, addon, stage,
-explain3d, webkit; the stage suites under `xvfb-run` with Mesa (llvmpipe).
+CI (`.github/workflows/ci.yml`) runs nine jobs: python, addon, stage (unit,
+visuals, smoke), stage-venue, stage-fidelity, explain3d, course, style,
+webkit; the stage suites under `xvfb-run` with Mesa (llvmpipe). A `gate` job
+runs first: when an earlier run was green for the same commit with every job
+run, the others are skipped (`.github/ci/gate.sh`; it runs them all on an API
+error and on pull requests; `gh workflow run ci --ref <branch> -f force=true`
+forces them). A skipped run does not repeat `check_version.py --head`: after
+tagging a green commit, force the run.
 It runs on pushes to `main`, on pull requests and by `workflow_dispatch`;
 for a branch, dispatch it (`gh workflow run ci --ref <branch>`).
 A superseded run on the same ref cancels itself; the jobs drop the

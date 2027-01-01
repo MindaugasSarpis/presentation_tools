@@ -3,6 +3,8 @@ on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
+    inputs:
+      force: { description: "run every job, also for a commit that is already green", type: boolean, default: false }
 # a newer run on the same ref cancels the one it supersedes
 concurrency:
   group: ci-${{ github.ref }}
@@ -11,8 +13,26 @@ concurrency:
 # apt-get and `playwright install --with-deps` are retried up to 3 times (.github/ci/retry.sh).
 # The flaky list (packages/stage/scripts/flaky.json): a listed venue scenario or fidelity gate that fails runs once
 # more; each retry is a report line in $STAGE_FLAKY_REPORT, which the last step of the job puts in its summary.
+# gate: a commit with an earlier full green run of this workflow skips every other job, and the run is green
+# (.github/ci/gate.sh; `gh workflow run ci --ref <branch> -f force=true` runs them all).
 jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { actions: read, contents: read }
+    outputs:
+      skip: ${{ steps.gate.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github/ci }
+      - id: gate
+        run: .github/ci/gate.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
   python:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04   # pinned: lift when Playwright supports ubuntu 26.04
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +44,8 @@ jobs:
       - run: python -m pytest tests -q
       - run: python scripts/check_version.py --head   # the files' version is the tag's at HEAD (rc.8 and rc.9 read rc.7)
   addon:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -41,11 +63,12 @@ jobs:
       - run: pnpm make:clip
       - run: pnpm build:example
       - run: pnpm smoke
+  # the stage suites are three jobs side by side: stage (about 10 minutes), stage-venue (22), stage-fidelity (20)
   stage:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90   # a hung test fails the job instead of holding it for GitHub's 6 h
-    env:
-      STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -60,10 +83,47 @@ jobs:
       - run: node packages/stage/bin/check.mjs packages/stage/example
       - run: pnpm stage:build
       - run: .github/ci/apt-install.sh ffmpeg xvfb libgl1-mesa-dri libegl1   # ffmpeg: the smoke makes synthetic plates; xvfb + Mesa: llvmpipe, not SwiftShader
-      - run: pnpm stage:build:venue
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:smoke
-      - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:venue   # one scenario per past failure; later tasks turn the todo ones green
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:smoke:dev   # the example under `slidev dev`: a deck's own builder, one engine, no WebGL in export
+  stage-venue:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90   # a hung test fails the job instead of holding it for GitHub's 6 h
+    env:
+      STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: .github/ci/apt-sources.sh
+      - run: pnpm install --frozen-lockfile
+      - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
+      - run: .github/ci/apt-install.sh ffmpeg xvfb libgl1-mesa-dri libegl1   # ffmpeg: the suites make their clips; xvfb + Mesa: llvmpipe, not SwiftShader
+      - run: pnpm stage:build:venue
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:venue   # one scenario per past failure; later tasks turn the todo ones green
+      - name: flaky retries
+        if: always()
+        run: node packages/stage/scripts/flaky.mjs summary --annotate "$STAGE_FLAKY_REPORT"
+  stage-fidelity:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90   # a hung test fails the job instead of holding it for GitHub's 6 h
+    env:
+      STAGE_FLAKY_REPORT: /tmp/stage-flaky-report.jsonl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: .github/ci/apt-sources.sh
+      - run: pnpm install --frozen-lockfile
+      - run: .github/ci/retry.sh pnpm exec playwright install --with-deps chromium
+      - run: .github/ci/apt-install.sh ffmpeg xvfb libgl1-mesa-dri libegl1   # ffmpeg: the suites make their clips; xvfb + Mesa: llvmpipe, not SwiftShader
       - run: pnpm stage:build:fidelity
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm stage:fidelity --out /tmp/stage-fidelity   # the takeover's gates on MasterTalk's cosmic web: the grains are the still (SSIM ≥ 0.95, mean luma within 3), 'overlay' and 'seamless'; 'seamless' turned 38° at 50 fps: no luma step > 6, past the cross-fade the 'world' look (SSIM ≥ 0.97)
       - name: fidelity pictures   # issue #4: the drop frame's two pages, kept to compare across runners
@@ -74,6 +134,8 @@ jobs:
         if: always()
         run: node packages/stage/scripts/flaky.mjs summary --annotate "$STAGE_FLAKY_REPORT"
   explain3d:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -91,6 +153,8 @@ jobs:
       - run: pnpm course-slides:build
       - run: pnpm course-slides:smoke # every slide form, the demo kit, Mermaid, the runner, the menu
   course:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -105,6 +169,8 @@ jobs:
       - run: pnpm course:test    # the tools for lecture notes, on a small built site; no network
       - run: pnpm course:smoke   # the self-test in a browser; the example course built and opened (slides verbs, style theme, slidev-addon-course)
   style:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -119,6 +185,8 @@ jobs:
       - run: pnpm style:test   # the generated files, the style check, a built deck in Chromium, the template's text (LaTeX is not installed here)
   webkit:
     # Safari's engine (a Mac opened in Safari by accident): the keys, the modes and the check, without WebGL
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90   # a hung test fails the job instead of holding it for GitHub's 6 h
     env:
