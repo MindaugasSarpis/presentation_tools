@@ -6,7 +6,8 @@
 //     "colours":  { "accent": "#…" },    everywhere: slides, code, diagrams, figures, workbook, list page
 //     "slides":   { "bg": "#…" },        the slides and the list page only
 //     "code":     { "keyword": "#…" },   the code colours
-//     "workbook": { "bg": "#…" } }       the workbook's own grounds
+//     "workbook": { "bg": "#…" },        the workbook's own grounds
+//     "faces":    { "sans": "…" } }       font stacks of the slides, --font-<name> (the font files are CSS)
 //
 // What a look leaves out is the value of tokens.json. `c1`, the first series colour, is always the accent: a figure draws
 // both with one value, so no look can give it. Tints are computed from the accent, never given.
@@ -23,6 +24,7 @@ export const readTokens = () => JSON.parse(fs.readFileSync(path.join(PACKAGE, 't
 const HEX = /^#[0-9a-f]{6}$/i, RGBA = /^rgba\(\d+, \d+, \d+, (0|1|0?\.\d+)\)$/
 const PARTS = ['colours', 'slides', 'code', 'workbook']
 const LINES = ['hair', 'hair-strong', 'panel']          // may be rgba(…)
+const FACES = ['sans', 'serif', 'mono', 'figure']      // --font-<name>
 const SLIDES_ONLY = ['surface', 'surface-2', 'ink', 'page', 'code']
 
 /** The looks that can be named: { name: file }; a course's own (dirs) before the package's. */
@@ -42,7 +44,7 @@ function readLook(name, files, tokens, seen = []) {
   let d
   try { d = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { throw new Error(`${file}: ${e.message}`) }
   const bad = (m) => { throw new Error(`${file}: ${m}`) }
-  for (const k of Object.keys(d)) if (!['about', 'extends', 'css', ...PARTS].includes(k)) bad(`unknown key "${k}"`)
+  for (const k of Object.keys(d)) if (!['about', 'extends', 'css', 'faces', ...PARTS].includes(k)) bad(`unknown key "${k}"`)
   const keys = {
     colours: [...Object.keys(tokens.dark), ...Object.keys(tokens.diagram)], slides: [...Object.keys(tokens.dark), ...SLIDES_ONLY],
     code: Object.keys(tokens.code), workbook: Object.keys(tokens.mkdocs),
@@ -53,18 +55,22 @@ function readLook(name, files, tokens, seen = []) {
     const line = LINES.includes(k) || (p === 'workbook' && k === 'rule')
     if (!HEX.test(v) && !(line && RGBA.test(v))) bad(`${p}.${k} is ${JSON.stringify(v)}, not #rrggbb${line ? ' or rgba(r, g, b, a)' : ''}`)
   }
+  for (const [k, v] of Object.entries(d.faces ?? {})) {
+    if (!FACES.includes(k)) bad(`faces.${k} is no face (${FACES.join(', ')})`)
+    if (typeof v !== 'string' || !v.trim() || /[;{}<>]/.test(v)) bad(`faces.${k} is ${JSON.stringify(v)}, not a list of font names`)
+  }
   const lower = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v.toLowerCase()]))
-  const level = { name, file, about: d.about ?? '', css: d.css, ...Object.fromEntries(PARTS.map((p) => [p, lower(d[p])])) }
+  const level = { name, file, about: d.about ?? '', css: d.css, faces: d.faces ?? {}, ...Object.fromEntries(PARTS.map((p) => [p, lower(d[p])])) }
   return [...(d.extends ? readLook(d.extends, files, tokens, [...seen, name]) : []), level]
 }
 
 /**
  * A look with every value filled in. Without a name: the base look, tokens.json as it is.
- * { name, css, about, file, colours, slides, code, workbook, tokens (tokens.json with the look's colours), base (tokens.json) }
+ * { name, css, about, file, colours, slides, code, workbook, faces, tokens (tokens.json with the look's colours), base (tokens.json) }
  */
 export function loadLook(name, { dirs = [], tokens = readTokens() } = {}) {
   const chain = name ? readLook(name, lookFiles(dirs), tokens) : []
-  let colours = { ...tokens.dark, ...tokens.diagram }, slides = { ...tokens.dark }, code = { ...tokens.code }, workbook = { ...tokens.mkdocs }, css = ''
+  let colours = { ...tokens.dark, ...tokens.diagram }, slides = { ...tokens.dark }, code = { ...tokens.code }, workbook = { ...tokens.mkdocs }, css = '', faces = {}
   for (const l of chain) {
     const c = { ...l.colours }
     if (c.accent) {
@@ -76,7 +82,7 @@ export function loadLook(name, { dirs = [], tokens = readTokens() } = {}) {
     colours = { ...colours, ...c }
     slides = { ...slides, ...Object.fromEntries(Object.entries(c).filter(([k]) => k in tokens.dark)), ...s }
     code = { ...code, ...l.code }; workbook = { ...workbook, ...l.workbook }
-    css = l.css ?? css
+    css = l.css ?? css; faces = { ...faces, ...l.faces }
   }
   const series = ['accent', 'c2', 'c3', 'c4', 'c5', 'c6', 'warn', 'ok', 'dim', 'fg']
   for (const [i, a] of series.entries()) for (const b of series.slice(i + 1)) if (colours[a] === colours[b]) throw new Error(`look ${name}: ${a} and ${b} are both ${colours[a]}`)
@@ -84,16 +90,17 @@ export function loadLook(name, { dirs = [], tokens = readTokens() } = {}) {
   const dark = Object.fromEntries(Object.keys(tokens.dark).map((k) => [k, colours[k]]))
   return {
     name: name || '', css, about: last?.about ?? '', file: last?.file ?? path.join(PACKAGE, 'tokens.json'), files: chain.map((l) => l.file),
-    colours, slides, code, workbook, base: tokens,
+    colours, slides, code, workbook, faces, base: tokens,
     tokens: { ...tokens, dark, code, mkdocs: workbook, diagram: Object.fromEntries(Object.keys(tokens.diagram).map((k) => [k, colours[k]])) },
   }
 }
 
 /** The custom properties of a look's slides, as `--name: value` lines. */
-export function slideVars({ slides, colours, code }) {
+export function slideVars({ slides, colours, code, faces = {} }) {
   return [
     ...Object.entries(slides).map(([k, v]) => `--${k}: ${v};`),
     `--accent-rgb: ${rgb(slides.accent).join(', ')};`,
+    ...Object.entries(faces).map(([k, v]) => `--font-${k}: ${v};`),
     ...Object.entries({ ...code, accent: colours.accent, dim: colours.dim }).map(([k, v]) => `--code-${k}: ${v};`),
   ]
 }
@@ -140,3 +147,5 @@ export const FLOOR = { series: 9, warn: 11, ok: 8, dim: 8, fg: 9, code: 8 }
 
 export { contrast, distance, mix, rgb, solid }
 export { recolourer, recolourTree, strays } from './recolour.mjs'
+// the gate on typed colours; imported when called, as it reads this module
+export const paletteLint = async (...a) => (await import('../lint/palette-lint.mjs')).paletteLint(...a)

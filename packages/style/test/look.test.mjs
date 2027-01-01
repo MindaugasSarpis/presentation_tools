@@ -45,6 +45,17 @@ test('a course\'s own look is found before the package\'s; a fault in a look nam
     ['short', /colours\.accent is "#abc"/], ['twice', /accent and c2 are both #fb9584/], ['key', /unknown key "colors"/]]) assert.throws(() => loadLook(n, { dirs: [d] }), re, n)
 })
 
+test('faces: font stacks of the slides, taken over by extends; a look needs no rules of its own', () => {
+  const d = folder({ 'talk.json': { slides: { bg: '#000000', accent: '#9fd8ff' }, faces: { sans: "'Helvetica Neue', Arial, sans-serif", serif: 'Georgia, serif' } }, 'two.json': { extends: 'talk', faces: { serif: 'Times, serif' } },
+    'face.json': { faces: { sansserif: 'Arial' } }, 'inject.json': { faces: { sans: 'Arial; } body {' } } })
+  const l = loadLook('talk', { dirs: [d] })
+  assert.match(lookCss(l), /^html:root \{[\s\S]*--accent: #9fd8ff;[\s\S]*--font-sans: 'Helvetica Neue', Arial, sans-serif;\n {2}--font-serif: Georgia, serif;/)
+  assert.equal(recolourer(l).identity, true, 'colours of the slides only: no figure changes')
+  assert.deepEqual(loadLook('two', { dirs: [d] }).faces, { sans: "'Helvetica Neue', Arial, sans-serif", serif: 'Times, serif' })
+  assert.doesNotMatch(lookCss(loadLook('course-2027')), /--font-/)
+  assert.throws(() => loadLook('face', { dirs: [d] }), /faces\.sansserif is no face/); assert.throws(() => loadLook('inject', { dirs: [d] }), /not a list of font names/)
+})
+
 test('report: two colours too close to each other are named', () => {
   const d = folder({ 'b.json': { extends: 'course-2027', colours: { accent: '#4696f8' } } })
   const { near } = report(loadLook('b', { dirs: [d] }))
@@ -109,4 +120,10 @@ test('no colour of a look is typed by hand in the packages of a course', () => {
 test('the gate names file, line and the colour\'s name; a line can say why it is let through', () => {
   const d = folder({ 'a.css': 'a {}\na { color: #7DD3FC }\n', 'b.vue': 'x rgba(125,211,252,0.1)', 'c.py': 'A = "#fb9584"  # palette-ignore: a lesson about this colour', 'd.js': '0x7dd3fc', 'public/e.svg': '#7dd3fc', 'f.md': 'grey #666666' })
   assert.deepEqual(paletteLint([d]).map((f) => [path.basename(f.file), f.line, f.name]), [['a.css', 2, 'dark.accent of tokens.json'], ['b.vue', 1, 'dark.accent of tokens.json'], ['d.js', 1, 'dark.accent of tokens.json']])
+})
+
+test('typed colours: three numbers in data are numbers; `looks` limits the colours to those of a course', () => {
+  const d = folder({ 'h.json': '{"n": [5, 5, 7], "c": "rgb(125, 211, 252)"}', 'a.css': 'a{color:rgb(5, 5, 7)}', 'b.css': 'b{color:#f6f8fa}' })
+  assert.deepEqual(paletteLint([d]).map((x) => `${path.basename(x.file)} ${x.colour}`).sort(), ['a.css 5, 5, 7', 'b.css #f6f8fa', 'h.json 125, 211, 252'])
+  assert.deepEqual(paletteLint([d], { looks: [] }).map((x) => path.basename(x.file)).sort(), ['a.css', 'h.json'])
 })

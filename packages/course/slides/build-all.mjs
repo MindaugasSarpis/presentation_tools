@@ -39,6 +39,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLanding } from './build-landing.mjs';
 import { colourWorkbook, prepareWorkbook } from './workbook.mjs';
+import { findMkdocs } from './mkdocs.mjs';
 import { genLanding } from './gen-landing.mjs';
 import { pruneDeck } from './prune-figures.mjs';
 import { doubledLook } from './doubled-look.mjs';
@@ -69,11 +70,8 @@ if (EDITION) {
 
 // The workbook's builder is looked for first: in CI its absence failed the run only after every deck was built.
 const HAS_WORKBOOK = !FLAT && existsSync(join(WORKBOOK, 'mkdocs.yml'));
-const MKDOCS = process.env.MKDOCS || 'mkdocs';
-if (HAS_WORKBOOK && (process.env.CI || argv.includes('--need-workbook'))) {
-  const v = spawnSync(MKDOCS, ['--version'], { encoding: 'utf8' });
-  if (v.error || v.status !== 0) { console.error(`✗ the workbook needs mkdocs and mkdocs-material: "${MKDOCS}" does not run (put it on the PATH, or set $MKDOCS)`); process.exit(2); }
-}
+const MKDOCS = HAS_WORKBOOK ? findMkdocs() : null;
+if (MKDOCS?.error && (process.env.CI || argv.includes('--need-workbook'))) { console.error(`✗ the workbook: ${MKDOCS.error}`); process.exit(2); }
 
 // Always regenerate entries first so manifest edits propagate.
 const gen = argv.includes('--no-entries') ? { status: 0 } : spawnSync('node', [script('gen-entries.mjs')], { stdio: 'inherit', env: { ...process.env, EDITION } });
@@ -144,19 +142,14 @@ async function runJob(job) {
 const queue = [...jobs];
 await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) await runJob(j); }));
 
-// Workbook (MkDocs) → <out>/workbook/. Built when `mkdocs` is on PATH (or
-// $MKDOCS points at one); CI installs it. Skipped in flat-base/QA mode.
+// Workbook (MkDocs) → <out>/workbook/. Left out when there is no mkdocs with mkdocs-material
+// (mkdocs.mjs), except in CI or with --need-workbook. Not built in flat-base/QA mode.
 if (!FLAT && !HAS_WORKBOOK) console.log('— no workbook (no mkdocs.yml in the workbook folder)');
+else if (!FLAT && MKDOCS.error) console.log(`— workbook left out: ${MKDOCS.error}`);
 else if (!FLAT) {
   prepareWorkbook();
-  const wb = spawnSync(MKDOCS, ['build', '--strict', '-q', '-f', join(WORKBOOK, 'mkdocs.yml'), '-d', join(OUT, 'workbook')], { stdio: 'inherit' });
-  if (wb.error) console.log('— workbook skipped (mkdocs not found; set $MKDOCS or install mkdocs + mkdocs-material)');
-  else if (wb.status !== 0) {
-    // Fatal in CI (which installs mkdocs + mkdocs-material); a warning locally, so a
-    // machine with a bare `mkdocs` (no Material theme) can still build the decks.
-    if (process.env.CI) { console.error('✗ workbook (mkdocs --strict) FAILED'); failed++; }
-    else console.log('— workbook skipped (mkdocs failed — needs mkdocs-material; set $MKDOCS to a suitable mkdocs, or ignore locally)');
-  }
+  const wb = spawnSync(MKDOCS.cmd, ['build', '--strict', '-q', '-f', join(WORKBOOK, 'mkdocs.yml'), '-d', join(OUT, 'workbook')], { stdio: 'inherit' });
+  if (wb.status !== 0) { console.error('✗ workbook (mkdocs --strict) FAILED'); failed++; }
   else { colourWorkbook(join(OUT, 'workbook')); console.log(`✓ workbook → ${join(OUT, 'workbook')}`); }
 }
 

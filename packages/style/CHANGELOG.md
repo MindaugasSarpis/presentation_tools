@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Looks are one file, `looks/<name>.json`, read by the slides, the code colours, the diagrams, the 3D palette, the figures'
+  style, the workbook and the list page (README, "Looks"). Committed figures and their data are recoloured in the built copy:
+  each value of `tokens.json` and its tints. Checked on the 570 figures of the data analysis course drawn in both looks.
+  `presentation-style look list|show`, `palette` (no colour typed by hand), `figures build|compare --look`.
+
 ## 0.2.0 — 2027-01-01
 
 The theme and the figure style of the data analysis course at `blocks-2027` d270e0df, so that the course holds only its

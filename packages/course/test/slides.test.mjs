@@ -128,3 +128,25 @@ test('a deck with figure-look.css twice is named', () => {
   writeFileSync(join(d, 'assets', 'a.css'), '.ixf-tl{x:1}'); assert.equal(doubledLook(d), null)
   writeFileSync(join(d, 'assets', 'b.css'), '.a{}.ixf-tl{x:1}'); assert.match(doubledLook(d), /2 times/)
 })
+
+test('look check: a typed colour, a tint no look knows, a reason for it, and a reason that is not needed', () => {
+  const d = copy(), put = (f, s) => { mkdirSync(join(d, f, '..'), { recursive: true }); writeFileSync(join(d, f), s) }
+  const run = () => { const r = course(d, 'look', 'check'); return { code: r.status, out: r.stdout + r.stderr } }
+  assert.equal(run().code, 0, run().out)
+  put('content/components/A.vue', '<template><img src="/figures/tint_a.svg"><i style="color:#7dd3fc" /></template>\n')
+  put('content/public/figures/tint_a.svg', '<svg><path fill="#7fb8e6"/><path fill="#7dd3fc"/></svg>'); put('content/public/figures/first.svg', '<svg><path fill="#7fb8e6"/></svg>')
+  let r = run(); assert.equal(r.code, 1); assert.match(r.out, /components\/A\.vue:1 #7dd3fc is dark\.accent/); assert.match(r.out, /tint_a\.svg: #7fb8e6 \(1 ×\)/); assert.doesNotMatch(r.out, /first\.svg/, 'a picture no slide names')
+  put('content/components/A.vue', '<template><img src="/figures/tint_a.svg"><i style="color:var(--accent)" /></template>\n')
+  put('config/look-allow.json', JSON.stringify({ pictures: { 'figures/tint_a.svg': 'a colour map' } }))
+  r = run(); assert.equal(r.code, 0, r.out); assert.match(r.out, /1 file\(s\) kept as they are/)
+  put('config/look-allow.json', JSON.stringify({ pictures: { 'figures/tint_a.svg': 'a colour map', 'figures/gone.svg': 'x' } }))
+  r = run(); assert.equal(r.code, 1); assert.match(r.out, /gone\.svg" is not needed any more/)
+})
+
+test('mkdocs: one without mkdocs-material is passed over, and the site build stops before it builds anything', () => {
+  const d = copy(); writeFileSync(join(d, 'mkdocs'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+  mkdirSync(join(d, 'workbook'), { recursive: true }); writeFileSync(join(d, 'workbook', 'mkdocs.yml'), 'site_name: x\n')
+  const m = join(d, 'content', 'decks.json'); writeFileSync(m, JSON.stringify({ ...JSON.parse(readFileSync(m, 'utf8')), site: { url: 'https://example.org/x/' } }))
+  const r = spawnSync(process.execPath, [BIN, 'site', 'build'], { cwd: d, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '', MKDOCS: join(d, 'mkdocs') } })
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /no mkdocs with mkdocs-material \(\$MKDOCS is /); assert.ok(!existsSync(join(d, 'dist')))
+})

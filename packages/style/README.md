@@ -53,6 +53,7 @@ deck's headmatter, or in `course.yml`, selects it.
 | `colours` | the colours of `tokens.json` by name, everywhere: slides, demos, 3D, Mermaid, code, workbook, landing page, and the figures |
 | `slides` | the same names and `page`, `code`, `surface`, `surface-2`, `ink`, on the slides only |
 | `code` | `fg`, `comment`, `keyword`, `function`, `string`, `number` of a code block |
+| `faces` | the font stacks of the slides by name (`sans`, `serif`, `mono`, `figure`: `--font-<name>`); the font files are CSS |
 | `css` | the rules to use: the class on `<html>`, whose file is `slidev/looks/<css>.css` |
 | `extends` | another look; what is not given comes from there |
 

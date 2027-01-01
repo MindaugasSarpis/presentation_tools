@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { PKG, WORKBOOK, WORKBOOK_DOCS } from './root.mjs'
 import { courseLook, style } from './look.mjs'
+import { findMkdocs } from './mkdocs.mjs'
 
 /** Copy the packages' workbook files into docs/; returns what was written. */
 export function prepareWorkbook() {
@@ -27,10 +28,11 @@ export const colourWorkbook = (dir) => { const look = courseLook(); return look 
 
 if (process.argv[1] && process.argv[1].endsWith('workbook.mjs')) {
   if (!existsSync(join(WORKBOOK, 'mkdocs.yml'))) { console.log(`– no workbook (${join(WORKBOOK, 'mkdocs.yml')})`); process.exit(0) }
+  const mk = findMkdocs()
+  if (mk.error) { console.error(mk.error); process.exit(2) }
   prepareWorkbook()
   const out = mkdtempSync(join(tmpdir(), 'workbook-'))
-  const r = spawnSync(process.env.MKDOCS || 'mkdocs', ['build', '--strict', '-f', join(WORKBOOK, 'mkdocs.yml'), '-d', out], { stdio: 'inherit' })
+  const r = spawnSync(mk.cmd, ['build', '--strict', '-f', join(WORKBOOK, 'mkdocs.yml'), '-d', out], { stdio: 'inherit' })
   rmSync(out, { recursive: true, force: true })
-  if (r.error) { console.error(`mkdocs: ${r.error.message} (install mkdocs and mkdocs-material, or set $MKDOCS)`); process.exit(2) }
   process.exit(r.status ?? 1)
 }

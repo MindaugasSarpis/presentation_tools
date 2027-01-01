@@ -7,10 +7,10 @@
  *   --slides <list>     these slides: 07:20-25,03:4 or 07: for a whole deck (a deck by its number or a part of its slug)
  *   --plan              print the slides and stop
  *   --no-build          use the decks in .qa-dist as they are
- *   --skip a,b          leave gates out: overflow, fonts, style, timing, demos, landing
+ *   --skip a,b          leave gates out: overflow, fonts, style, look, timing, demos, landing
  *   --workers <n>       demo slides worked at the same time (default 4)
  *
- * The gates: overflow (check-slides.mjs), fonts, the style guide, the timing of the decks touched, every control of the demo
+ * The gates: overflow (check-slides.mjs), fonts, the style guide, the look (no typed colour), the timing of the decks touched, every control of the demo
  * slides among them, and the list page when its files changed. A change to what every deck shares (the theme, a look, an addon,
  * course.yml) is every slide; a change to the gates is one deck. Not here: fidelity, the overview, the workbook
  * (`course slides qa`, `course slides workbook-check`).
@@ -89,6 +89,7 @@ async function pool(n, list) { const q = [...list]; await Promise.all(Array.from
 const from = [];
 if (pick.source) from.push(gate('style, every deck (notation or terms changed)', 'style', ['check-style.mjs', '--quiet']));
 else if (count) from.push(gate('style', 'style', ['check-style.mjs', '--quiet', '--at', at]));
+if (count || pick.landing) from.push(gate('look', 'look', ['check-look.mjs']));
 if (count) from.push(gate('timing of the decks touched', 'timing', ['timing-report.mjs', '--check', '--only', slugs.join(',')]));
 if (count) {
   let built = true;

@@ -28,7 +28,8 @@ import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expected2026, added2026, hiddenFolderPage, SWITCHED, SHOW_OLD, FRONT, OLD } from './edition-switch.mjs';
-import { ROOT, script, SITE, ROOT_PART, SUB_PARTS } from './root.mjs';
+import { findMkdocs } from './mkdocs.mjs';
+import { ROOT, script, SITE, ROOT_PART, SUB_PARTS, WORKBOOK } from './root.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : d; };
@@ -55,6 +56,10 @@ const step = (title, cmd, args, env = {}) => {
   if (r.status !== 0) { console.error(`\n✗ ${title} failed`); process.exit(1); }
 };
 
+// what the last steps need is looked for before the first: a missing mkdocs used to show after all decks were built
+if (existsSync(join(WORKBOOK, 'mkdocs.yml'))) { const mk = findMkdocs(); if (mk.error) { console.error(`✗ the workbook: ${mk.error}`); process.exit(2); } }
+for (const p of SITE.frozen) if (p.sha256 && !existsSync(resolve(ROOT, p.sha256))) { console.error(`✗ ${p.name ?? p.edition}: no ${p.sha256} (course.yml site.frozen)`); process.exit(2); }
+
 // 1. the 2026 edition, unpacked once into the cache, copied into <out>
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
@@ -67,7 +72,7 @@ if (ROOT_PART) {
 
 // 2. the 2027 edition under /2027/ (build-all empties its own --out only)
 step(`${EDITION}: decks, list, workbook`, process.execPath,
-  [script('build-all.mjs'), '--edition', EDITION, '--out', join(OUT, EDITION), '--base', `${BASE}/${EDITION}`,
+  [script('build-all.mjs'), '--edition', EDITION, '--out', join(OUT, EDITION), '--need-workbook', '--base', `${BASE}/${EDITION}`,
     ...(SWITCHED && SHOW_OLD ? ['--previous', `${BASE}/${OLD}/`] : [])]);
 if (!existsSync(join(OUT, EDITION, 'workbook', 'index.html'))) { console.error(`✗ the ${EDITION} workbook was not built (mkdocs with mkdocs-material on PATH, or $MKDOCS)`); process.exit(1); }
 // gen-entries.mjs wrote the ☰ menu of 2027; back to the tree's own list for the next build

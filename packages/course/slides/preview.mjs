@@ -19,7 +19,6 @@ import { createReadStream, existsSync } from 'node:fs';
 import { stat, rm, rename, mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve, extname, normalize, sep } from 'node:path';
-import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { ROOT, script } from './root.mjs';
 
@@ -31,12 +30,10 @@ const SITE = join(ROOT, '.preview', EDITION);
 const ONLY = opt('--only', '');
 
 const env = { ...process.env, PATH: `${dirname(process.execPath)}:${process.env.PATH}` };
-const wbEnv = join(homedir(), 'micromamba', 'envs', 'workbook', 'bin', 'mkdocs');
-if (!env.MKDOCS && existsSync(wbEnv)) env.MKDOCS = wbEnv;
 
 if (argv.includes('--build') || !existsSync(join(SITE, 'index.html'))) {
   const next = `${SITE}.next`;
-  const args = [script('build-all.mjs'), '--edition', EDITION, '--out', next, ...(ONLY ? ['--only', ONLY] : [])];
+  const args = [script('build-all.mjs'), '--edition', EDITION, '--out', next, '--need-workbook', ...(ONLY ? ['--only', ONLY] : [])];
   const r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit', env });
   // the ☰ menu's list back to the course's own decks, for the next ordinary build
   spawnSync(process.execPath, [script('gen-entries.mjs')], { cwd: ROOT, stdio: 'ignore', env: { ...env, EDITION: '' } });

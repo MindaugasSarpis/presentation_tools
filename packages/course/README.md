@@ -219,9 +219,9 @@ slides:
   content: lectures/content        # decks.json, slides/, components/, public/, glossary/; the generated entries go here
   workbook: lectures/workbook      # mkdocs.yml and docs/ (seminar pages in docs/seminars)
   landing: landing                 # the list page's own scene: vite.config.mjs, og.png (optional)
-  config: config                   # the gates' data: fidelity-allow.json
+  config: config                   # the gates' data: fidelity-allow.json, look-allow.json
   theme: ./node_modules/presentation-style/slidev
-  look: course-2027                # the theme's look, written as `look:` into each deck of the 2027 edition
+  look: course-2027                # the colours and rules of decks, figures, list page and workbook (below, "Looks")
   addons: [slidev-addon-course, slidev-addon-python-runner, slidev-addon-explain3d, slidev-addon-videos]
   titleTemplate: '%s · Best Research and Data Analysis Practices from CERN'
   favicon: /favicon.svg
@@ -268,9 +268,13 @@ opened in Chromium by `pnpm course:smoke`.
 
 | Command | What it does |
 |--|--|
+| `course check --changed [<ref>]` | the gates on the slides changed since `<ref>` (default: what is not committed): overflow, fonts, style, look, timing, every control of the demos among them. `--plan` only lists them |
+| `course check --slides 07:20-25,03:4` | the same gates on these slides |
+| `course look preview [--look a,b] [--slides cover,demo,07:22,landing]` | a few slides in one or more looks: one sheet a look and one side by side, in `.qa-look/`, with the contrast of the accent |
+| `course look check` | no colour of the look typed by hand, no shown picture with a colour a look would not change |
 | `course slides entries` | writes `deck.<slug>.md` for each deck (all deck-level settings live there), `public/lectures.json` (the ☰ menu), the glossary slides and the workbook's A–Z page |
 | `course slides dev <n>` | dev-serves one deck: a number, a slug or a part of its title |
-| `course slides build [--flat-base] [--edition 2027] [--only a,b] [--all <dir>]` | the decks, the list page and the workbook into `dist/`; prunes each deck's figures to those it names |
+| `course slides build [--flat-base] [--edition 2027] [--only a,b] [--all <dir>] [--jobs n]` | the decks, the list page and the workbook into `dist/`; prunes each deck's figures to those it names; up to four decks at a time |
 | `course slides qa [--only a,b] [--changed-since <ref>] [--shots]` | every gate: overflow of the rendered slides, figure fidelity, slide style, fonts, overview cost, list page |
 | `course slides review <n> [--since prev\|<dir>\|<ref>]` | one deck: build, overflow, screenshots, contact sheets, timing, what changed |
 | `course slides style`, `words <n> --max 25`, `fidelity`, `fonts`, `demos`, `runners`, `overflow`, `overview` | one gate alone |
@@ -281,6 +285,29 @@ opened in Chromium by `pnpm course:smoke`.
 | `course site build [--out dist] [--base /name]` | the deploy build: the frozen parts from their release assets, the edition built here under `/<edition>/`, the front-page switch, then `site check` |
 | `course site check <dist>\|<url>` | every address of the frozen edition with its title and anchors, every frozen file's bytes, nothing new outside the edition and the frozen folders, each deck and workbook page of the edition, the size |
 | `course site archive [--part <name>] pack\|fetch\|verify` | makes, fetches or checks a frozen part |
+
+### Looks
+
+`slides.look` in `course.yml` names one file, `<content>/looks/<name>.json` or one of `presentation-style`
+(its README, "Looks", has the keys). All colours come from it: slides, code, diagrams, demos, 3D scenes, figures, the list
+page and the workbook. Nothing else is edited and no figure is drawn again. A deck's `look:` in `decks.json` (or
+in its `head` file) gives one deck another. To try one:
+
+```sh
+echo '{ "extends": "course-2027", "colours": { "accent": "#3786f6", "c4": "#7dd3fc" } }' > lectures/content/looks/mine.json
+course look preview --look course-2027,mine      # .qa-look/compare.png
+course slides dev 7 --look mine                  # any command, in another look for this run
+```
+
+`course look check` keeps it so. What stays in its own colours on purpose (a colour map, a photograph's frame) stands in
+`config/look-allow.json` with the reason: `{ "typed": { "<path>": "…" }, "pictures": { "figures/x.svg": "…" } }`.
+
+### Which slides a change touches
+
+`course check --changed` and `course slides qa --changed-since` read the change line by line: an edited slide is that
+slide; a component, a figure or a data file is the slides that use it, through the components in between; the theme, a
+look, an addon or `course.yml` is every slide; the gates themselves (`scripts/`, `config/`, a new version of this package)
+are tried on one deck. A changed file that no slide names is listed. Decks left out by `editions` are not checked.
 
 The `package.json` of the course keeps its own script names and calls these (`"qa": "course slides qa"`).
 

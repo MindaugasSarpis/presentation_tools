@@ -19,7 +19,7 @@ const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const WB = esc(relative(ROOT, WORKBOOK).split(sep).join('/'));
 /** Paths that reach no slide. */
 export const IGNORE = [
-  new RegExp(`^${WB}/`), /^videos\//, /^misc\//, /^figures\//, /^\.(agents|claude|vscode|gitignore)/, /^LICENSE/, /^[^/]+\.(md|ya?ml\.example)$/, /^env\.ya?ml$/, /^skills-lock\.json$/,
+  new RegExp(`^${WB}/`), /^videos\//, /^misc\//, /^figures\//, /^\.(?!github\/|npmrc)/, /^LICENSE/, /^[^/]+\.(md|ya?ml\.example)$/, /^env\.ya?ml$/, /^skills-lock\.json$/,
   // the course's docs/, unless the slides live under it
   ...(/^docs(\/|$)/.test(relative(ROOT, CONTENT).split(sep).join('/')) ? [] : [/^docs\//]),
 ];

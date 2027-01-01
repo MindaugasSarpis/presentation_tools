@@ -15,6 +15,7 @@ export const VERBS = {
   'slides review': ['review.mjs', 'one deck: build, overflow gate, screenshots, contact sheets, timing (--since, --from, --to)'],
   'slides changed': ['changed-decks.mjs', 'which slides and decks a change since <ref> touches'],
   'look preview': ['look-preview.mjs', 'a few slides in one or more looks, side by side (--look a,b --slides cover,demo,07:22,landing)'],
+  'look check': ['check-look.mjs', 'no colour typed by hand, and no picture with a colour a look would not change'],
   'check --changed': ['check-fast.mjs', 'the gates on the slides changed since [<ref>] (default: not committed yet)'],
   'check --slides': ['check-fast.mjs', 'the gates on these slides: 07:20-25,03:4'],
   'slides style': ['check-style.mjs', 'the slide-convention gate (--only, --quiet)'],

@@ -2,6 +2,26 @@
 
 This package has its own version and tag (`course-vX.Y.Z`).
 
+## Unreleased
+
+- `course check --changed [<ref>]` and `course check --slides 07:20-25`: the gates on the slides a change touches, followed
+  from component to slide to deck (README, "Which slides a change touches"). A demo slide edited in the data analysis
+  course: 17 s, where the demo gate alone took 103 s on its deck and all decks had to be built for a change to one component.
+- `course look preview`: a few slides in one or more looks, side by side; two looks of six slides in 21 s on the
+  workstation. `course look check`: no colour typed by hand, no picture with a colour a look would not change. Both with the
+  looks of presentation-style: one file for all colours, `--look <name>` on any command, `look` per deck.
+- `course slides demos` works four demo slides at the same time (`--workers`), takes `--at 07:20-25`, and waits for the fonts
+  before it measures, as `course slides runners` does now. Deck 08 of the course: 28 s instead of 103 s, the same 103 states.
+  `course slides fonts` and `style` take `--at`, `course timing` takes `--only`.
+- `course slides build` builds up to four decks at a time (`--jobs`), `--quiet` prints a deck's output only when it fails.
+- The workbook's mkdocs is looked for before anything is built, with mkdocs-material: `$MKDOCS`, the PATH, the micromamba
+  environment `workbook`. `course site build` stops at once without it. A workbook that does not build fails the build
+  outside CI too.
+- `course slides qa --changed-since` picks the decks from the changed slides; a change to the gates is one deck, not all.
+- A deck that carries the demos' stylesheet twice fails the build. `gen-entries`: an addon listed in a deck's head and in
+  `course.yml` loads once, and a head key wins over the generated one. The local servers answer 400 to a malformed address.
+- A slide that is only its heading is a slide: the splitter read it as the next slide's settings.
+
 ## 0.3.0 — 2027-01-01
 
 - **A course of decks** (`slides/`, README "A course of decks"): the build, gates and deploy of the data analysis

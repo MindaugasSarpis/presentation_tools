@@ -4,7 +4,7 @@
 // the addon's components render, the workbook has the step view and the look, and no page throws
 // or asks another host. The commands run from the packed package (pnpm pack, unpacked into
 // example-course/.packed/), so a file the package does not ship fails here and not only in a course.
-// The workbook needs MkDocs with mkdocs-material ($MKDOCS or mkdocs on PATH): required on CI, else left out.
+// The workbook needs MkDocs with mkdocs-material (slides/mkdocs.mjs): required on CI, else left out.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -13,18 +13,19 @@ import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-chromium'
+import { findMkdocs } from '../slides/mkdocs.mjs'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..'), course = join(pkg, 'example-course')
 const out = mkdtempSync(join(tmpdir(), 'course-example-')), BASE = '/example-course'
-const packed = join(course, '.packed'), MKDOCS = process.env.MKDOCS || 'mkdocs'
+const packed = join(course, '.packed'), mk = findMkdocs()
 rmSync(packed, { recursive: true, force: true })
 const tgz = mkdtempSync(join(tmpdir(), 'course-pack-'))
 assert.equal(spawnSync('pnpm', ['pack', '--pack-destination', tgz], { cwd: pkg, stdio: 'ignore' }).status, 0, 'pnpm pack failed')
 mkdirSync(packed)
 assert.equal(spawnSync('sh', ['-c', `tar -xzf "${tgz}"/*.tgz -C "${packed}"`]).status, 0, 'unpacking the package failed')
-const hasMkdocs = !spawnSync(MKDOCS, ['--version'], { stdio: 'ignore' }).error
-if (!hasMkdocs && process.env.CI) throw new Error(`no MkDocs (${MKDOCS}) on CI: the workbook would be left out`)
-if (!hasMkdocs) console.log(`— no MkDocs (${MKDOCS}): the workbook is left out of this run`)
+const hasMkdocs = !mk.error
+if (!hasMkdocs && process.env.CI) throw new Error(`on CI: ${mk.error}`)
+if (!hasMkdocs) console.log(`— ${mk.error}: the workbook is left out of this run`)
 const cli = (...args) => {
   const r = spawnSync('node', [join(packed, 'package', 'bin', 'course.mjs'), ...args], { cwd: course, stdio: 'inherit', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '', CI: process.env.CI ?? '' } })
   assert.equal(r.status, 0, `course ${args.join(' ')} failed`)
@@ -58,6 +59,19 @@ cli('slides', 'build', '--edition', '2027', '--out', out, '--base', BASE)
 // the fonts gate finds the look's faces in the installed package, and the decks draw with them (review M4)
 cli('slides', 'build', '--flat-base', '--out', '.qa-dist')
 cli('slides', 'fonts')
+// the short ways: the gates on two slides, the look gate, and the preview of a second look with the course's files untouched
+cli('check', '--slides', '01:1-2')
+cli('look', 'check')
+{
+  const looks = join(course, 'content', 'looks'), had = existsSync(looks)
+  mkdirSync(looks, { recursive: true })
+  try {
+    writeFileSync(join(looks, 'smoke.json'), readFileSync(join(pkg, '..', 'style', 'example', 'looks', 'deep.json'), 'utf8'))
+    cli('look', 'preview', '--look', 'course-2027,smoke', '--slides', 'cover,landing', '--out', join(out, '.look'))
+    for (const f of ['course-2027.png', 'smoke.png', 'compare.png']) assert.ok(existsSync(join(out, '.look', f)), `look preview wrote no ${f}`)
+    assert.notDeepEqual(readFileSync(join(out, '.look', 'course-2027.png')), readFileSync(join(out, '.look', 'smoke.png')))
+  } finally { rmSync(join(looks, 'smoke.json'), { force: true }); if (!had) rmSync(looks, { recursive: true, force: true }); rmSync(join(out, '.look'), { recursive: true, force: true }) }
+}
 // the package's plain list page (no landing/ app here) passes the landing check: its sound passes are skipped (review S4)
 cli('landing', 'build', '--out', join(out, '.landing-check'))
 cli('landing', 'check', join(out, '.landing-check'))
