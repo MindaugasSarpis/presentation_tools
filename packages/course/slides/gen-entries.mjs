@@ -36,6 +36,7 @@ import { readFile, writeFile, readdir, unlink, mkdir } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { join, dirname, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 import { genGlossary } from './gen-glossary.mjs';
 import { estimateDeck } from './timing-model.mjs';
 import { ROOT, CONTENT, WORKBOOK_DOCS, SEMINARS, THEME, ADDONS, LOOK, TITLE_TEMPLATE, FAVICON, HEADMATTER } from './root.mjs';
@@ -67,6 +68,7 @@ function headmatter(title, firstSrc, minutes, extra = [], deckAddons = [], headA
   const addons = [...new Set([...ADDONS, ...(deckAddons ?? []), ...headAddons])];
   return [
     '---',
+    ...without([
     `theme: ${THEME_PATH}`,
     // Hash router: GitHub Pages has no SPA rewrites, so history-mode slide
     // URLs (/<slug>/5) 404 on reload. Hash routes (/<slug>/#/5) always hit
@@ -102,6 +104,7 @@ function headmatter(title, firstSrc, minutes, extra = [], deckAddons = [], headA
     ...extra,
     // course.yml slides.headmatter: the same keys in every deck (JSON is YAML)
     ...Object.entries(HEADMATTER).map(([k, v]) => `${k}: ${JSON.stringify(v)}`),
+    ], head),
     ...head,
     `src: ./slides/${firstSrc}`,
     '---',
@@ -132,16 +135,21 @@ function headLines(deck) {
   return readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => l.trim() && !/^\s*#/.test(l));
 }
 
-// A head's `addons:` block (`addons: [a, b]` or a list of `  - a` lines): its names, and the other lines.
+// A head's `addons:` block, read as YAML (a list on one line, indented or not, with comments): its names, and the other lines.
 function splitAddons(lines) {
-  const head = [], addons = [];
-  for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].match(/^addons:\s*(.*)$/);
-    if (!m) { head.push(lines[i]); continue; }
-    if (m[1].trim()) addons.push(...m[1].replace(/^\[|\]\s*$/g, '').split(',').map((a) => a.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
-    while (i + 1 < lines.length && /^\s+-\s/.test(lines[i + 1])) addons.push(lines[++i].replace(/^\s+-\s+/, '').trim().replace(/^['"]|['"]$/g, ''));
-  }
-  return { head, addons };
+  const at = lines.findIndex((l) => /^addons\s*:/.test(l));
+  if (at < 0) return { head: lines, addons: [] };
+  let end = at + 1;
+  while (end < lines.length && /^(\s|-(\s|$))/.test(lines[end])) end++;
+  const list = parse(lines.slice(at, end).join('\n')).addons ?? [];
+  return { head: [...lines.slice(0, at), ...lines.slice(end)], addons: (Array.isArray(list) ? list : [list]).map(String) };
+}
+
+// The lines without the keys that `over` has too (with the lines below such a key): YAML takes a key once, and the deck's own wins.
+function without(lines, over) {
+  const own = new Set(over.map((l) => l.match(/^([A-Za-z_][\w-]*)\s*:/)?.[1]).filter(Boolean));
+  let drop = false;
+  return lines.filter((l) => { const k = l.match(/^([A-Za-z_][\w-]*)\s*:/)?.[1]; if (k) drop = own.has(k); return !drop; });
 }
 
 // The 2027 cover's term and week (see the header).

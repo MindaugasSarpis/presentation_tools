@@ -26,3 +26,4 @@ packages/course/example-course/workbook/docs/javascripts/
 packages/course/example-course/workbook/docs/stylesheets/
 packages/course/example-course/.packed/
 packages/course/example-course/workbook/docs/glossary.md
+packages/course/example-course/.qa-dist/

@@ -20,7 +20,12 @@ pnpm add "github:MindaugasSarpis/presentation_tools#style-v0.2.0&path:/packages/
 
 ## Slides
 
-In the deck's headmatter: `theme: ./node_modules/presentation-style/slidev`. The theme has the layouts `cover`
+In the deck's headmatter: `theme:` and the theme's real folder, as a path from the deck. `course slides entries` (package
+`presentation-course`) writes it. By hand: `realpath --relative-to=. node_modules/presentation-style/slidev`, after every
+install that changes the version. Under pnpm `./node_modules/presentation-style/slidev` is a link, and `slidev build` then
+drops the scoped CSS of the layouts cover, quote and section, while `slidev dev` shows it; only on a look with rules of its
+own for these three (`course-2027`) the page is the same. Check a build with
+`grep -rl 'cover-root\[data-v-' dist/assets`. The theme has the layouts `cover`
 (on the first slide drawn from `title`, `speaker`, `course`, `aims`, `status`, `sectionLabel`), `section`, `quote`, `fact`,
 `statement`, `intro` and `center-bkg`. `slidev/equation-slides.css` adds the form of a slide with one statement and
 its equation. Set `titleTemplate` and `favicon` in the deck. Do not use `presenter` for a name: it is Slidev's setting for

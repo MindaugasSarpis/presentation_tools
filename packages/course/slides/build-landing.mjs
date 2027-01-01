@@ -4,7 +4,7 @@
  * landing page: <out>/assets/* + <out>/index.html + <out>/404.html.
  * Used by build-all.mjs (normal builds) and qa-all.mjs (landing smoke test).
  *
- * Standalone: node scripts/build-landing.mjs [--out dist] [--base <prefix>]
+ * Standalone: node scripts/build-landing.mjs [--out dist] [--base <prefix>] [--edition 2027]
  */
 import { readFile, mkdir, cp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -38,6 +38,12 @@ export async function buildLanding(outDir, prefix = '') {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
   const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : d; };
-  const p = await buildLanding(resolve(ROOT, opt('--out', 'dist')), opt('--base', ''));
+  const out = resolve(ROOT, opt('--out', 'dist')), base = opt('--base', ''), edition = opt('--edition', '');
+  let p = await buildLanding(out, base);
+  // the list of one edition, as build-all.mjs --edition writes it
+  if (edition) {
+    const m = JSON.parse(await readFile(MANIFEST, 'utf8'));
+    p = await genLanding({ ...m, decks: m.decks.filter((d) => String(d.edition) === edition).map((d) => ({ ...d, draft: false, allOnly: false })) }, out, base, { edition });
+  }
   console.log(`Landing → ${p}`);
 }

@@ -19,8 +19,14 @@ const MIME = {
   '.vtt': 'text/vtt', '.txt': 'text/plain',
 };
 
+// an address that is no address (/%zz) is answered 400: the lecture-day server stays up
+const pathOf = (url) => { try { return decodeURIComponent(new URL(url, 'http://x').pathname); } catch { return null; } };
+const send = (res, stream) => stream.on('error', () => res.destroy()).pipe(res);
+
 createServer((req, res) => {
-  let f = join(dir, normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, ''));
+  const path = pathOf(req.url);
+  if (path == null || path.includes('\0')) { res.writeHead(400); return res.end('bad address'); }
+  let f = join(dir, normalize(path).replace(/^(\.\.[/\\])+/, ''));
   if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
   if (!existsSync(f) || !statSync(f).isFile()) { res.writeHead(404); return res.end('not found'); }
   const size = statSync(f).size, type = MIME[extname(f).toLowerCase()] || 'application/octet-stream';
@@ -30,9 +36,9 @@ createServer((req, res) => {
     const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
     if (start > end || start >= size) { res.writeHead(416, { 'content-range': `bytes */${size}` }); return res.end(); }
     res.writeHead(206, { 'content-type': type, 'content-length': end - start + 1, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes', 'cache-control': 'no-cache' });
-    return createReadStream(f, { start, end }).pipe(res);
+    return send(res, createReadStream(f, { start, end }));
   }
   res.writeHead(200, { 'content-type': type, 'content-length': size, 'accept-ranges': 'bytes', 'cache-control': 'no-cache' });
   if (req.method === 'HEAD') return res.end();
-  createReadStream(f).pipe(res);
+  send(res, createReadStream(f));
 }).listen(port, () => console.log(`serving ${dir} on http://localhost:${port}/`));

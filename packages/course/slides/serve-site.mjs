@@ -27,7 +27,8 @@ const MIME = {
 };
 
 createServer((req, res) => {
-  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let path;
+  try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end('bad address'); }
   let file = null;
   if (path === BASE) { res.writeHead(301, { location: BASE + '/' }); return res.end(); }
   if (path.startsWith(BASE + '/')) {

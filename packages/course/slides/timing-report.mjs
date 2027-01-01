@@ -53,6 +53,8 @@ const SEMINAR_MIN = 120;
 const args = process.argv.slice(2);
 const CHECK = args.includes('--check');
 const AS_JSON = args.includes('--json');
+// --only <slug,…>: these decks and their seminars
+const ONLY = args.includes('--only') ? (args[args.indexOf('--only') + 1] ?? '').split(',') : null;
 
 const SLOT = 120;
 
@@ -69,6 +71,7 @@ function bandFlag(minutes, band = BAND) {
 
 // Seminar number → the minutes its week gives it (default SEMINAR_MIN).
 const seminarMinutes = new Map();
+const onlySeminars = new Set();
 
 async function reportLectures() {
   // Drive from the deck manifest, not the directory: a slide file that was
@@ -82,6 +85,8 @@ async function reportLectures() {
   }
   const rows = [];
   for (const d of manifest.decks) {
+    if (ONLY && !ONLY.includes(d.slug)) continue;
+    onlySeminars.add(d.seminar ?? Number(d.slug.slice(0, 2)));
     if (d.gallery) continue; // the kit gallery is a test deck, not a lecture
     const band = bandOf(d.split);
     if (d.split) seminarMinutes.set(d.seminar ?? Number(d.slug.slice(0, 2)), d.split.seminar);
@@ -98,6 +103,7 @@ async function reportSeminars() {
   const files = (await readdir(SEMINARS_DIR)).filter((f) => /^seminar_\d\d\.md$/.test(f)).sort();
   const rows = [];
   for (const f of files) {
+    if (ONLY && !onlySeminars.has(Number(f.match(/\d+/)[0]))) continue;
     const src = await readFile(join(SEMINARS_DIR, f), 'utf8');
     // The length is an HTML comment near the top (`<!-- ~120 min ... -->`), kept
     // out of the rendered page since 18 Oct 2026; the older bold form still counts.

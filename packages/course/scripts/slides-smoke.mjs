@@ -7,7 +7,7 @@
 // The workbook needs MkDocs with mkdocs-material ($MKDOCS or mkdocs on PATH): required on CI, else left out.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize } from 'node:path'
@@ -29,6 +29,17 @@ const cli = (...args) => {
   const r = spawnSync('node', [join(packed, 'package', 'bin', 'course.mjs'), ...args], { cwd: course, stdio: 'inherit', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '', CI: process.env.CI ?? '' } })
   assert.equal(r.status, 0, `course ${args.join(' ')} failed`)
 }
+// a course's own copy of figure-look.css beside the theme's fails the build (review M6)
+{
+  const at = join(course, 'content', 'components'), had = existsSync(at), vue = join(at, 'Doubled.vue'), css = join(at, 'doubled.css')
+  mkdirSync(at, { recursive: true })
+  try {
+    writeFileSync(css, readFileSync(join(pkg, '..', 'style', 'slidev', 'figure-look', 'figure-look.css'), 'utf8').replace(/url\([^)]*\)/g, 'local("x")'))
+    writeFileSync(vue, '<template><i /></template>\n<script setup>\nimport "./doubled.css"\n</script>\n')
+    const r = spawnSync('node', [join(packed, 'package', 'bin', 'course.mjs'), 'slides', 'build', '--flat-base', '--only', '01-numbers', '--out', join(out, '.doubled')], { cwd: course, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
+    assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stdout, /figure-look\.css is in the deck 2 times/)
+  } finally { rmSync(vue, { force: true }); rmSync(css, { force: true }); if (!had) rmSync(at, { recursive: true, force: true }); rmSync(join(out, '.doubled'), { recursive: true, force: true }) }
+}
 cli('slides', 'entries')
 for (const slug of ['01-numbers', '02-files']) {
   const entry = readFileSync(join(course, 'content', `deck.${slug}.md`), 'utf8')
@@ -44,6 +55,9 @@ cli('slides', 'build', '--edition', '2027', '--out', out, '--base', BASE)
   const css = readdirSync(join(out, '02-files'), { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(out, '02-files', f), 'utf8')).join('\n')  // deck 02 has all three layouts
   for (const cls of ['cover-root', 'quote-hero', 'section-hero']) assert.match(css, new RegExp(`\\.${cls}\\[data-v-[0-9a-f]+\\]`), `the scoped CSS of .${cls} is in the build`)
 }
+// the fonts gate finds the look's faces in the installed package, and the decks draw with them (review M4)
+cli('slides', 'build', '--flat-base', '--out', '.qa-dist')
+cli('slides', 'fonts')
 // the package's plain list page (no landing/ app here) passes the landing check: its sound passes are skipped (review S4)
 cli('landing', 'build', '--out', join(out, '.landing-check'))
 cli('landing', 'check', join(out, '.landing-check'))

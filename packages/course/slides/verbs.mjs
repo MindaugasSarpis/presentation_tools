@@ -13,7 +13,10 @@ export const VERBS = {
   'slides preview': ['preview.mjs', 'one edition on this machine, as it would be deployed (--build)'],
   'slides qa': ['qa-all.mjs', 'the gates: every deck at base / , overflow, fidelity, style, fonts, landing (--only, --changed-since, --shots)'],
   'slides review': ['review.mjs', 'one deck: build, overflow gate, screenshots, contact sheets, timing (--since, --from, --to)'],
-  'slides changed': ['changed-decks.mjs', 'which decks a change since <ref> touches'],
+  'slides changed': ['changed-decks.mjs', 'which slides and decks a change since <ref> touches'],
+  'look preview': ['look-preview.mjs', 'a few slides in one or more looks, side by side (--look a,b --slides cover,demo,07:22,landing)'],
+  'check --changed': ['check-fast.mjs', 'the gates on the slides changed since [<ref>] (default: not committed yet)'],
+  'check --slides': ['check-fast.mjs', 'the gates on these slides: 07:20-25,03:4'],
   'slides style': ['check-style.mjs', 'the slide-convention gate (--only, --quiet)'],
   'slides words': ['slide-words.mjs', 'words of prose per slide of a deck (--max 25)'],
   'slides runners': ['check-runners.mjs', 'press ▶ on every Python runner block (needs the Pyodide CDN)'],
@@ -42,15 +45,16 @@ export const VERBS = {
 export const HELP = `\nA course of Slidev decks (course.yml \`slides:\`; README, "A course of decks"); options go to the script:\n` +
   Object.entries(VERBS).map(([v, [, what]]) => `course ${v.padEnd(18)} ${what}`).join('\n') + '\n'
 
-/** The verb that argv starts with, or null. */
+/** The verb that argv starts with, or null. `course check <topic>` is another command (bin/course.mjs). */
 export function verbOf(argv) {
+  if (argv[0] === 'check') return argv.includes('--slides') ? 'check --slides' : argv.includes('--changed') ? 'check --changed' : null
   const two = argv.slice(0, 2).join(' ')
   return Object.hasOwn(VERBS, two) ? two : Object.hasOwn(VERBS, argv[0]) ? argv[0] : null
 }
 
 /** Run it; resolves to the script's exit code. */
 export function run(verb, argv) {
-  const rest = argv.slice(verb.split(' ').length)
+  const rest = argv.slice(verb.startsWith('check ') ? 1 : verb.split(' ').length)
   const file = join(PKG, VERBS[verb][0])
   const py = file.endsWith('.py')
   if (!existsSync(file)) { console.error(`${file}: missing`); return 2 }

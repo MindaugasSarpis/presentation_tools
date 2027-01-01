@@ -33,6 +33,7 @@ import { join, extname, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-chromium';
 import { ROOT, CONTENT, script, builtManifest } from './root.mjs';
+import { fontsSettled, FONTS_FRESH_MS, FONTS_MS } from './fonts-wait.mjs';
 
 const QA_DIST = join(ROOT, '.qa-dist');
 
@@ -131,6 +132,8 @@ for (const deck of decks) {
     await page.waitForSelector(`${sel} .slidev-layout`, { timeout: 8000 }).catch(() => {});
     const count = await page.locator(`${sel} .slidev-monaco-container`).count();
     if (!count) continue;
+    const fonts = await page.evaluate(fontsSettled, { slide: n, cap: blocks ? FONTS_MS : FONTS_FRESH_MS });
+    if (fonts !== 'loaded') console.log(`  ⚠ slide ${n}: ${fonts === 'loading' ? 'fonts still loading' : 'a font could not be fetched'}; measured as it is`);
 
     for (let b = 0; b < count; b++) {
       blocks++;

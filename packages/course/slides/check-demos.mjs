@@ -31,10 +31,12 @@
  * .qa-demos/<slug>/slide-NNN-KK-<state>.png.
  *
  * Usage (a heavy render: run it under the lock, one at a time):
- *   render-slot node scripts/check-demos.mjs [--only <slug>[,<slug>]] [--no-build] [--slides 3,7]
+ *   render-slot node scripts/check-demos.mjs [--only <slug>[,<slug>]] [--no-build] [--slides 3,7] [--at 07:20-25,03:4] [--workers 4]
  *     --only      these decks (default: every style-2027 and gallery deck)
  *     --no-build  reuse .qa-dist/<slug> (otherwise built with --flat-base)
- *     --slides    only these slide numbers
+ *     --slides    only these slide numbers, in every deck
+ *     --at        only these slides of these decks
+ *     --workers   slides worked at the same time, each in a pair of windows of its own (default 4)
  *
  * Exit 0 = every state passes; 1 = a failure; 2 = nothing to check or a setup error.
  * Requires playwright-chromium (a devDependency).
@@ -47,6 +49,8 @@ import { dirname, join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-chromium';
 import { ROOT, MANIFEST, script, builtManifest } from './root.mjs';
+import { atOf } from './changed-slides.mjs';
+import { fontsSettled, FONTS_FRESH_MS } from './fonts-wait.mjs';
 
 const QA_DIST = join(ROOT, '.qa-dist');
 const OUT = join(ROOT, '.qa-demos');
@@ -54,13 +58,16 @@ const argv = process.argv.slice(2);
 const opt = (name) => { const i = argv.indexOf(name); return i > -1 ? argv[i + 1] : null; };
 const ONLY = opt('--only')?.split(',').map((s) => s.trim()).filter(Boolean) ?? null;
 const SLIDES = opt('--slides')?.split(',').map(Number) ?? null;
+const AT = opt('--at');
+const WORKERS = Math.max(1, Number(opt('--workers') ?? 4) || 4);
 const NO_BUILD = argv.includes('--no-build');
 const TOL = 2;                 // px
 const SETTLE_MS = 6500;        // a "play" button runs for 4 s
 const MAX_BUTTONS = 40;
 
 const manifest = builtManifest(readFileSync(MANIFEST, 'utf8'));
-const decks = manifest.decks.filter((d) => (d.style === 2027 || d.gallery === true) && (!ONLY || ONLY.includes(d.slug)));
+const at = atOf(AT, manifest.decks);
+const decks = manifest.decks.filter((d) => (d.style === 2027 || d.gallery === true) && (!ONLY || ONLY.includes(d.slug)) && at(d.slug) !== undefined);
 if (!decks.length) {
   console.error(ONLY ? `No style-2027 or gallery deck among: ${ONLY.join(', ')}` : 'No style-2027 or gallery deck in decks.json.');
   process.exit(2);
@@ -168,14 +175,36 @@ function readState({ scope, tol }) {
 const slug = (s) => String(s).replace(/\u2212/g, 'm').replace(/[^\w.]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'state';
 const pad = (n, w) => String(n).padStart(w, '0');
 
-async function checkDeck(deck, browser) {
+// A deck: its server and its demo slides (read once: every slide's layout class).
+async function openDeck(deck, browser) {
   const distDir = join(QA_DIST, deck.slug);
-  if (!existsSync(join(distDir, 'index.html'))) { console.error(`❌ ${deck.slug}: no build at .qa-dist/${deck.slug} (run without --no-build)`); return { fail: 1, states: 0, slides: 0 }; }
+  if (!existsSync(join(distDir, 'index.html'))) { console.error(`❌ ${deck.slug}: no build at .qa-dist/${deck.slug} (run without --no-build)`); return null; }
   const { server, base } = await serve(distDir);
   const outDir = join(OUT, deck.slug);
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
+  const page = await browser.newPage({ viewport: { width: 980, height: 552 } });
+  await page.goto(`${base}/#/1`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.slidev-layout', { timeout: 30000 });
+  const count = () => page.evaluate(() => window.__slidev__?.nav?.total ?? Number(document.body.innerText.match(/\b\d+\s*\/\s*(\d+)\b/)?.[1]) ?? 0);
+  let total = await count();
+  for (let i = 0; !total && i < 20; i++) { await page.waitForTimeout(250); total = await count(); }
+  if (!total) { console.error(`❌ ${deck.slug}: could not read the slide count`); await page.close(); server.close(); return null; }
+  const demoSlides = [];
+  const wanted = at(deck.slug);
+  for (let n = 1; n <= total; n++) {
+    if ((SLIDES && !SLIDES.includes(n)) || (wanted && !wanted.includes(n))) continue;
+    await page.evaluate((n) => { location.hash = `#/${n}`; }, n);
+    const ok = await page.waitForSelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`, { timeout: 8000 }).then(() => true).catch(() => false);
+    if (ok && await page.evaluate((n) => document.querySelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`).classList.contains('demo'), n)) demoSlides.push(n);
+  }
+  await page.close();
+  console.log(`▶ ${deck.slug}: ${demoSlides.length} demo slide(s) of ${total}: ${demoSlides.join(', ') || '–'}`);
+  return { deck, server, base, outDir, demoSlides };
+}
 
+// The audience's and the presenter's window, in a context of their own: two pairs do not see each other.
+async function openPair(browser) {
   const context = await browser.newContext({ viewport: { width: 980, height: 552 }, deviceScaleFactor: 2 });
   const errors = [];
   const watch = (page, who) => page.on('pageerror', (e) => { if (!/Wake Lock/i.test(String(e))) errors.push(`${who}: ${String(e).split('\n')[0]}`); });
@@ -184,136 +213,138 @@ async function checkDeck(deck, browser) {
   await presenter.setViewportSize({ width: 1600, height: 900 });
   watch(audience, 'audience');
   watch(presenter, 'presenter');
+  return { audience, presenter, errors, context };
+}
 
-  // which slides are demo slides: read every slide's layout class once
-  await audience.goto(`${base}/#/1`, { waitUntil: 'networkidle' });
-  await audience.waitForSelector('.slidev-layout', { timeout: 30000 });
-  const total = await audience.evaluate(() => window.__slidev__?.nav?.total ?? null)
-    ?? await audience.evaluate(() => { const m = document.body.innerText.match(/\b\d+\s*\/\s*(\d+)\b/); return m ? Number(m[1]) : null; });
-  if (!total) { console.error(`❌ ${deck.slug}: could not read the slide count`); await context.close(); server.close(); return { fail: 1, states: 0, slides: 0 }; }
-  const demoSlides = [];
-  for (let n = 1; n <= total; n++) {
-    if (SLIDES && !SLIDES.includes(n)) continue;
-    await audience.evaluate((n) => { location.hash = `#/${n}`; }, n);
-    const ok = await audience.waitForSelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`, { timeout: 8000 }).then(() => true).catch(() => false);
-    if (ok && await audience.evaluate((n) => document.querySelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`).classList.contains('demo'), n)) demoSlides.push(n);
-  }
-  console.log(`▶ ${deck.slug}: ${demoSlides.length} demo slide(s) of ${total}: ${demoSlides.join(', ') || '–'}`);
-
+/** One demo slide in one pair of windows: { fail, states }. */
+async function checkSlide({ base, outDir, deck }, n, { audience, presenter, errors }) {
   let fail = 0;
   let states = 0;
-  for (const n of demoSlides) {
-    const aScope = `.slidev-page[data-slidev-no="${n}"]`;
-    const pScope = `.grid-section.main .slidev-page[data-slidev-no="${n}"]`;
-    await presenter.goto(`${base}/#/presenter/${n}`, { waitUntil: 'networkidle' });
-    await presenter.reload({ waitUntil: 'networkidle' });
-    await audience.goto(`${base}/#/${n}`, { waitUntil: 'networkidle' });
-    await audience.reload({ waitUntil: 'networkidle' });
-    const title = await audience.evaluate((s) => document.querySelector(`${s} h1`)?.innerText.replace(/\s+/g, ' ').trim() ?? '', aScope);
-    const loaded = async (page, scope) => page.waitForSelector(`${scope} .demo-frame[data-ready="yes"]`, { timeout: 15000 }).then(() => true).catch(() => false);
-    if (!(await loaded(presenter, pScope)) || !(await loaded(audience, aScope))) {
-      console.log(`  ✗ slide ${n} "${title}": the demo did not load in ${await loaded(presenter, pScope) ? 'the audience' : 'the presenter'} window`);
-      fail++;
-      continue;
-    }
-    await presenter.waitForTimeout(500);
-    const slideFails = [];
-    let k = 0;
-    let opening = null;
-
-    // read both windows until they agree (or the time is up), then judge the state
-    async function state(label) {
-      const t0 = Date.now();
-      let a, p;
-      for (;;) {
-        await presenter.waitForTimeout(350);
-        p = await presenter.evaluate(readState, { scope: pScope, tol: TOL });
-        a = await audience.evaluate(readState, { scope: aScope, tol: TOL });
-        if (!p.missing && !a.missing && p.sig === a.sig) {
-          await presenter.waitForTimeout(250);                       // and still the same a moment later
-          const p2 = await presenter.evaluate(readState, { scope: pScope, tol: TOL });
-          if (p2.sig === p.sig) break;
-        }
-        if (Date.now() - t0 > SETTLE_MS) break;
-      }
-      states++;
-      const problems = [];
-      if (p.missing || a.missing) problems.push(`the slide is not shown in ${p.missing ? 'the presenter' : 'the audience'} window`);
-      else {
-        for (const x of p.problems) problems.push(`presenter: ${x}`);
-        for (const x of a.problems) if (!p.problems.includes(x)) problems.push(`audience: ${x}`);
-        if (p.sig !== a.sig) {
-          const P = JSON.parse(p.sig);
-          const A = JSON.parse(a.sig);
-          const what = ['text', 'ranges', 'on', 'marks'].filter((key) => JSON.stringify(P[key]) !== JSON.stringify(A[key]));
-          problems.push(`the audience window differs from the presenter's (${what.join(', ')})${what.includes('text') ? `: presenter "${P.text.join(' / ').slice(0, 110)}" audience "${A.text.join(' / ').slice(0, 110)}"` : ''}`);
-        }
-      }
-      while (errors.length) problems.push(`error on the page, ${errors.shift()}`);
-      const file = `slide-${pad(n, 3)}-${pad(k++, 2)}-${slug(label)}.png`;
-      await audience.screenshot({ path: join(outDir, file) });
-      if (problems.length) slideFails.push({ label, problems, file });
-      return p;
-    }
-
-    opening = await state('opening');
-    // every slider at its minimum, middle and maximum
-    const sliders = opening.sliders ?? [];
-    for (let i = 0; i < sliders.length; i++) {
-      const now = (await presenter.evaluate(readState, { scope: pScope, tol: TOL })).sliders?.[i];
-      if (!now || now.disabled) continue;
-      const mid = now.min + Math.round((now.max - now.min) / 2 / now.step) * now.step;
-      for (const [name, v] of [['min', now.min], ['mid', Number(mid.toPrecision(12))], ['max', now.max]]) {
-        await presenter.locator(`${pScope} .demo-frame input[type=range]`).nth(i).evaluate((el, v) => {
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, String(v));
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-        }, v);
-        await state(`slider${i + 1}-${name}-${v}`);
-      }
-    }
-    const hasReset = (await presenter.evaluate(readState, { scope: pScope, tol: TOL })).buttons?.includes('reset');
-    if (hasReset && sliders.length) {
-      await presenter.locator(`${pScope} .demo-frame [data-demo-button="reset"]`).first().click();
-      await presenter.waitForTimeout(200);
-    }
-    // every button once; a button that appears after a press is pressed too
-    const pressed = new Set(['reset']);
-    for (let guard = 0; guard < MAX_BUTTONS; guard++) {
-      const here = await presenter.evaluate(readState, { scope: pScope, tol: TOL });
-      const next = (here.buttons ?? []).find((id) => !pressed.has(id));
-      if (next === undefined) break;
-      pressed.add(next);
-      await presenter.locator(`${pScope} .demo-frame [data-demo-button="${next}"]`).first().click();
-      await state(`button-${next}`);
-    }
-    if (hasReset) {
-      await presenter.locator(`${pScope} .demo-frame [data-demo-button="reset"]`).first().click();
-      const back = await state('button-reset');
-      if (!back.missing && back.bare !== opening.bare) slideFails.push({ label: 'button-reset', problems: ['"reset" does not give the opening state back'], file: '' });
-    } else slideFails.push({ label: 'controls', problems: ['no "reset" button'], file: '' });
-
-    if (slideFails.length) {
-      fail += slideFails.length;
-      console.log(`  ✗ slide ${n} "${title}": ${k} states, ${slideFails.length} failed`);
-      for (const f of slideFails) for (const p of f.problems) console.log(`      ${f.label}: ${p}${f.file ? `  (${f.file})` : ''}`);
-    } else console.log(`  ✓ slide ${n} "${title}": ${k} states (${sliders.length} slider${sliders.length === 1 ? '' : 's'}, ${pressed.size} button${pressed.size === 1 ? '' : 's'})`);
+  errors.length = 0;
+  const aScope = `.slidev-page[data-slidev-no="${n}"]`;
+  const pScope = `.grid-section.main .slidev-page[data-slidev-no="${n}"]`;
+  // an address that differs in its hash alone loads nothing, so the page is loaded again
+  await Promise.all([[presenter, `${base}/#/presenter/${n}`], [audience, `${base}/#/${n}`]].map(async ([page, url]) => {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`, { timeout: 30000 }).catch(() => {});
+  }));
+  const title = await audience.evaluate((s) => document.querySelector(`${s} h1`)?.innerText.replace(/\s+/g, ' ').trim() ?? '', aScope);
+  const loaded = async (page, scope) => page.waitForSelector(`${scope} .demo-frame[data-ready="yes"]`, { timeout: 15000 }).then(() => true).catch(() => false);
+  if (!(await loaded(presenter, pScope)) || !(await loaded(audience, aScope))) {
+    console.log(`  ✗ ${deck.slug} slide ${n} "${title}": the demo did not load in ${await loaded(presenter, pScope) ? 'the audience' : 'the presenter'} window`);
+    return { fail: 1, states };
   }
-  await context.close();
-  server.close();
-  return { fail, states, slides: demoSlides.length };
+  // measured in its own faces, also on a busy machine (fonts-wait.mjs)
+  for (const [page, who] of [[presenter, 'presenter'], [audience, 'audience']]) {
+    const fonts = await page.evaluate(fontsSettled, { slide: n, cap: FONTS_FRESH_MS });
+    if (fonts !== 'loaded') console.log(`  ⚠ ${deck.slug} slide ${n}: ${fonts === 'loading' ? `fonts still loading after ${FONTS_FRESH_MS / 1000} s` : 'a font could not be fetched'} in the ${who} window; measured as it is`);
+  }
+  await presenter.waitForTimeout(500);
+  const slideFails = [];
+  let k = 0;
+  let opening = null;
+
+  // read both windows until they agree (or the time is up), then judge the state
+  async function state(label) {
+    const t0 = Date.now();
+    let a, p;
+    for (;;) {
+      await presenter.waitForTimeout(350);
+      p = await presenter.evaluate(readState, { scope: pScope, tol: TOL });
+      a = await audience.evaluate(readState, { scope: aScope, tol: TOL });
+      if (!p.missing && !a.missing && p.sig === a.sig) {
+        await presenter.waitForTimeout(250);                       // and still the same a moment later
+        const p2 = await presenter.evaluate(readState, { scope: pScope, tol: TOL });
+        if (p2.sig === p.sig) break;
+      }
+      if (Date.now() - t0 > SETTLE_MS) break;
+    }
+    states++;
+    const problems = [];
+    if (p.missing || a.missing) problems.push(`the slide is not shown in ${p.missing ? 'the presenter' : 'the audience'} window`);
+    else {
+      for (const x of p.problems) problems.push(`presenter: ${x}`);
+      for (const x of a.problems) if (!p.problems.includes(x)) problems.push(`audience: ${x}`);
+      if (p.sig !== a.sig) {
+        const P = JSON.parse(p.sig);
+        const A = JSON.parse(a.sig);
+        const what = ['text', 'ranges', 'on', 'marks'].filter((key) => JSON.stringify(P[key]) !== JSON.stringify(A[key]));
+        problems.push(`the audience window differs from the presenter's (${what.join(', ')})${what.includes('text') ? `: presenter "${P.text.join(' / ').slice(0, 110)}" audience "${A.text.join(' / ').slice(0, 110)}"` : ''}`);
+      }
+    }
+    while (errors.length) problems.push(`error on the page, ${errors.shift()}`);
+    const file = `slide-${pad(n, 3)}-${pad(k++, 2)}-${slug(label)}.png`;
+    await audience.screenshot({ path: join(outDir, file) });
+    if (problems.length) slideFails.push({ label, problems, file });
+    return p;
+  }
+
+  opening = await state('opening');
+  // every slider at its minimum, middle and maximum
+  const sliders = opening.sliders ?? [];
+  for (let i = 0; i < sliders.length; i++) {
+    const now = (await presenter.evaluate(readState, { scope: pScope, tol: TOL })).sliders?.[i];
+    if (!now || now.disabled) continue;
+    const mid = now.min + Math.round((now.max - now.min) / 2 / now.step) * now.step;
+    for (const [name, v] of [['min', now.min], ['mid', Number(mid.toPrecision(12))], ['max', now.max]]) {
+      await presenter.locator(`${pScope} .demo-frame input[type=range]`).nth(i).evaluate((el, v) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, String(v));
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }, v);
+      await state(`slider${i + 1}-${name}-${v}`);
+    }
+  }
+  const hasReset = (await presenter.evaluate(readState, { scope: pScope, tol: TOL })).buttons?.includes('reset');
+  if (hasReset && sliders.length) {
+    await presenter.locator(`${pScope} .demo-frame [data-demo-button="reset"]`).first().click();
+    await presenter.waitForTimeout(200);
+  }
+  // every button once; a button that appears after a press is pressed too
+  const pressed = new Set(['reset']);
+  for (let guard = 0; guard < MAX_BUTTONS; guard++) {
+    const here = await presenter.evaluate(readState, { scope: pScope, tol: TOL });
+    const next = (here.buttons ?? []).find((id) => !pressed.has(id));
+    if (next === undefined) break;
+    pressed.add(next);
+    await presenter.locator(`${pScope} .demo-frame [data-demo-button="${next}"]`).first().click();
+    await state(`button-${next}`);
+  }
+  if (hasReset) {
+    await presenter.locator(`${pScope} .demo-frame [data-demo-button="reset"]`).first().click();
+    const back = await state('button-reset');
+    if (!back.missing && back.bare !== opening.bare) slideFails.push({ label: 'button-reset', problems: ['"reset" does not give the opening state back'], file: '' });
+  } else slideFails.push({ label: 'controls', problems: ['no "reset" button'], file: '' });
+
+  if (slideFails.length) {
+    fail += slideFails.length;
+    console.log([`  ✗ ${deck.slug} slide ${n} "${title}": ${k} states, ${slideFails.length} failed`,
+      ...slideFails.flatMap((f) => f.problems.map((p) => `      ${f.label}: ${p}${f.file ? `  (${f.file})` : ''}`))].join('\n'));
+  } else console.log(`  ✓ ${deck.slug} slide ${n} "${title}": ${k} states (${sliders.length} slider${sliders.length === 1 ? '' : 's'}, ${pressed.size} button${pressed.size === 1 ? '' : 's'})`);
+  return { fail, states };
 }
 
+const t0 = Date.now();
 const browser = await chromium.launch();
-let fail = 0;
+const opened = new Array(decks.length);
+const todo = [...decks.keys()];
+await Promise.all(Array.from({ length: Math.min(WORKERS, todo.length) }, async () => { for (let i = todo.shift(); i !== undefined; i = todo.shift()) opened[i] = await openDeck(decks[i], browser); }));
+const jobs = opened.flatMap((o) => (o ? o.demoSlides.map((n) => ({ o, n })) : []));
+let fail = opened.filter((o) => !o).length;
 let states = 0;
-let slides = 0;
-for (const deck of decks) {
-  const r = await checkDeck(deck, browser);
-  fail += r.fail;
-  states += r.states;
-  slides += r.slides;
-}
+const slides = jobs.length;
+await Promise.all(Array.from({ length: Math.min(WORKERS, jobs.length) }, async () => {
+  const pair = await openPair(browser);
+  for (let j = jobs.shift(); j; j = jobs.shift()) {
+    const r = await checkSlide(j.o, j.n, pair).catch((e) => { console.log(`  ✗ ${j.o.deck.slug} slide ${j.n}: ${String(e).split('\n')[0]}`); return { fail: 1, states: 0 }; });
+    fail += r.fail;
+    states += r.states;
+  }
+  await pair.context.close();
+}));
+for (const o of opened) o?.server.close();
 await browser.close();
-if (fail) { console.log(`❌ check-demos: ${fail} failure(s) in ${states} states on ${slides} demo slide(s). Screenshots: .qa-demos/`); process.exit(1); }
+const secs = `${((Date.now() - t0) / 1000).toFixed(0)} s`;
+if (fail) { console.log(`❌ check-demos: ${fail} failure(s) in ${states} states on ${slides} demo slide(s). Screenshots: .qa-demos/ (${secs})`); process.exit(1); }
 if (!slides) { console.log('check-demos: no `class: demo` slide in the selected decks.'); process.exit(0); }
-console.log(`✅ check-demos: ${states} states on ${slides} demo slide(s) of ${decks.length} deck(s) pass. Screenshots: .qa-demos/`);
+console.log(`✅ check-demos: ${states} states on ${slides} demo slide(s) of ${decks.length} deck(s) pass in ${secs}. Screenshots: .qa-demos/`);

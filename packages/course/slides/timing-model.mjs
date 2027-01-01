@@ -13,17 +13,20 @@ const STRUCTURAL_LAYOUTS = new Set([
   'cover', 'intro', 'quote', 'section', 'statement', 'fact', 'center-bkg', 'end',
 ]);
 
-/** Split a Slidev markdown file into slides ({ frontmatter, content }). */
+/** Split a Slidev markdown file into slides ({ frontmatter, content, from, to }; `from` and `to`: its lines in the file, 1-based,
+ *  with the `---` that opens it). */
 export function splitSlides(src) {
   const lines = src.split('\n');
   // Segment the file at `---` lines that sit outside fenced code blocks.
   const segments = [];
   let cur = [];
+  const starts = [1];  // the line each segment starts on
   let inFence = false;
-  for (const line of lines) {
+  for (const [i, line] of lines.entries()) {
     if (/^(```|~~~)/.test(line.trim())) inFence = !inFence;
     if (!inFence && line.trim() === '---') {
       segments.push(cur);
+      starts.push(i + 1);
       cur = [];
     } else {
       cur.push(line);
@@ -35,7 +38,8 @@ export function splitSlides(src) {
   // entry, list item, comment, or indented continuation.
   const isYaml = (seg) => {
     const meaningful = seg.filter((l) => l.trim() !== '');
-    if (meaningful.length === 0) return false;
+    // a slide that is only its heading ("# Part") is no comment of a frontmatter
+    if (!meaningful.some((l) => /^[A-Za-z_][\w-]*\s*:/.test(l))) return false;
     return meaningful.every(
       (l) => /^[A-Za-z_][\w-]*\s*:/.test(l) || /^\s+\S/.test(l) || /^\s*(-\s|#)/.test(l),
     );
@@ -46,18 +50,27 @@ export function splitSlides(src) {
   let i = 0;
   // Leading empty segment before the first `---` (file starts with headmatter).
   if (segments.length > 0 && segments[0].every((l) => l.trim() === '')) i = 1;
+  const end = (k) => (k + 1 < starts.length ? starts[k + 1] - 1 : lines.length);
   while (i < segments.length) {
     const seg = segments[i];
     if (isYaml(seg) && i + 1 < segments.length) {
-      slides.push({ frontmatter: seg.join('\n'), content: segments[i + 1].join('\n') });
+      slides.push({ frontmatter: seg.join('\n'), content: segments[i + 1].join('\n'), from: starts[i], to: end(i + 1) });
       i += 2;
     } else {
-      slides.push({ frontmatter: '', content: seg.join('\n') });
+      slides.push({ frontmatter: '', content: seg.join('\n'), from: starts[i], to: end(i) });
       i += 1;
     }
   }
   return slides;
 }
+
+/**
+ * The slides of one markdown file as Slidev counts them: timing-model's
+ * splitSlides, less the empty "slide" it makes of an empty frontmatter
+ * (`---` directly followed by `---`, which Slidev reads as one slide).
+ */
+export const sourceSlides = (markdown) =>
+  splitSlides(markdown).filter((s) => (s.frontmatter || '').trim() || s.content.trim());
 
 function countWords(text) {
   // Strip HTML tags and markdown syntax noise; keep prose and code tokens

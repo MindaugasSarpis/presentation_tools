@@ -74,15 +74,17 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { splitSlides } from './timing-model.mjs';
+import { sourceSlides } from './timing-model.mjs';
 import { loadNotation, makeLookup, mathSources, texTokens, firstWeek, deckWeek } from './notation.mjs';
 import { CONTENT, PKG, ROOT, builtManifest } from './root.mjs';
 import { createRequire } from 'node:module';
+import { atOf } from './changed-slides.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (n) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : null; };
 const ONLY = opt('--only') ? opt('--only').split(',') : null;
 const QUIET = argv.includes('--quiet');
+const AT = opt('--at');  // only the findings on these slides: 07:20-25,03:4 (changed-slides.mjs)
 const MAX_WORDS = 25;
 
 /** The LaTeX commands FormulaSteps.vue draws, read from its tables and branches. */
@@ -312,13 +314,7 @@ export function checkDeck(slides, opts = {}) {
   return out;
 }
 
-/**
- * The slides of one markdown file as Slidev counts them: timing-model's
- * splitSlides, less the empty "slide" it makes of an empty frontmatter
- * (`---` directly followed by `---`, which Slidev reads as one slide).
- */
-export const sourceSlides = (markdown) =>
-  splitSlides(markdown).filter((s) => (s.frontmatter || '').trim() || s.content.trim());
+export { sourceSlides };
 
 /** The slides of a deck's srcs, in order. */
 export async function deckSourceSlides(deck) {
@@ -330,13 +326,14 @@ export async function deckSourceSlides(deck) {
 const isMain = resolve(process.argv[1] || '') === fileURLToPath(import.meta.url);
 if (isMain) {
   const manifest = builtManifest(await readFile(join(CONTENT, 'decks.json'), 'utf8'));
-  const decks = manifest.decks.filter((d) => !ONLY || ONLY.includes(d.slug));
+  const at = atOf(AT, manifest.decks);
+  const decks = manifest.decks.filter((d) => (!ONLY || ONLY.includes(d.slug)) && at(d.slug) !== undefined);
   const notation = loadNotation();
   const line = (f) => `    slide ${String(f.slide).padStart(3)}  ${f.rule.padEnd(16)} ${f.detail}`;
   let failing = 0;
   for (const d of decks) {
     const strict = d.style === 2027;
-    const found = checkDeck(await deckSourceSlides(d), { edition2027: strict, week: deckWeek(d), notation, form: d.form });
+    const found = checkDeck(await deckSourceSlides(d), { edition2027: strict, week: deckWeek(d), notation, form: d.form }).filter((f) => !at(d.slug) || !f.slide || at(d.slug).includes(f.slide));
     const fails = found.filter((f) => f.level === 'fail');
     const warns = found.filter((f) => f.level === 'warn');
     const byRule = {};

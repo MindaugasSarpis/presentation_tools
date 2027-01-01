@@ -24,6 +24,7 @@
  *      font of the computer. (An emoji or a rare sign may be.)
  *
  *   node scripts/check-fonts.mjs [--only slug,slug] [--dist .qa-dist] [--slides 8]
+ *     --at 07:20-25,03:4   these slides in place of the sample
  *   exit 0 = every deck draws with its own files; 1 = a failure; 2 = nothing built
  */
 import { createServer } from 'node:http';
@@ -34,6 +35,8 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-chromium';
 import { ROOT, CONTENT, builtManifest } from './root.mjs';
+import { atOf } from './changed-slides.mjs';
+import { fontsSettled, FONTS_FRESH_MS, FONTS_MS } from './fonts-wait.mjs';
 
 // The faces of the look course-2027: presentation-style's (slidev/looks/course-2027/), resolved from the course;
 // a course that still has its own theme folder (before the move to the package) is read there.
@@ -45,10 +48,12 @@ const opt = (name, def) => { const i = argv.indexOf(name); return i > -1 ? argv[
 const only = argv.includes('--only') ? opt('--only').split(',') : null;
 const DIST = join(ROOT, opt('--dist', '.qa-dist'));
 const SLIDES = Number(opt('--slides', 8));
+const AT = opt('--at');
 const FAMILIES = ['Lecture Sans', 'Lecture Mono'];
 
 const manifest = builtManifest(readFileSync(join(CONTENT, 'decks.json'), 'utf8'));
-const decks = manifest.decks.filter((d) => d.style === 2027 && (!only || only.includes(d.slug)));
+const at = atOf(AT, manifest.decks);
+const decks = manifest.decks.filter((d) => d.style === 2027 && (!only || only.includes(d.slug)) && at(d.slug) !== undefined);
 if (!decks.length) { console.log('▶ fonts: no 2027 deck in this run'); process.exit(0); }
 
 // 1) The declarations.
@@ -167,7 +172,7 @@ for (const d of decks) {
     return bm ? Number(bm[1]) : (window.__slidev__?.nav?.total ?? 1);
   });
   if (total < 2) fail(`${d.slug}: could not read the number of slides, so only slide 1 was looked at`);
-  const sample = [...new Set([1, ...Array.from({ length: SLIDES }, (_, i) => Math.max(1, Math.round(((i + 1) * total) / (SLIDES + 1))))])];
+  const sample = at(d.slug)?.filter((n) => n <= total) ?? [...new Set([1, ...Array.from({ length: SLIDES }, (_, i) => Math.max(1, Math.round(((i + 1) * total) / (SLIDES + 1))))])];
   const hashNav = await page.evaluate(() => location.hash.startsWith('#/'));
   let texts = 0;
   for (const n of sample) {
@@ -177,7 +182,7 @@ for (const d of decks) {
     }, { n, hashNav });
     await page.waitForSelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`, { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(500);
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(fontsSettled, { slide: n, cap: n === sample[0] ? FONTS_FRESH_MS : FONTS_MS });
     // Mark each element whose own text is set in one of the two families.
     const marked = await page.evaluate(({ n, FAMILIES }) => {
       const pg = document.querySelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`);

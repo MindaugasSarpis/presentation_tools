@@ -23,6 +23,9 @@
  *                     the deploy build passes `--all all`
  *     --no-prune      keep every figure in every deck (default: prune-figures.mjs leaves
  *                     in each deck only the figures its built files name)
+ *     --no-entries    the entries are there already (look-preview.mjs builds the same deck in several looks at once)
+ *     --jobs <n>      decks built side by side (default: up to 4, by the machine's cores and memory)
+ *     --quiet         with --jobs above 1: the builder's own output only for a deck that fails
  *   Decks marked `draft: true` are skipped by default (not deployed, not linked;
  *   the landing lists them greyed as "coming soon"). `--flat-base` (QA) always
  *   builds them so parked lectures keep passing the overflow gate.
@@ -30,13 +33,15 @@
  */
 import { readFile, writeFile, rm, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { cpus, totalmem } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLanding } from './build-landing.mjs';
 import { colourWorkbook, prepareWorkbook } from './workbook.mjs';
 import { genLanding } from './gen-landing.mjs';
 import { pruneDeck } from './prune-figures.mjs';
+import { doubledLook } from './doubled-look.mjs';
 import { ROOT, CONTENT, WORKBOOK, script, builtManifest } from './root.mjs';
 
 
@@ -47,6 +52,7 @@ const PREFIX = opt('--base', '').replace(/\/$/, ''); // no trailing slash
 const ONLY = argv.includes('--only') ? new Set(opt('--only').split(',')) : null;
 const KEEP_VIDEOS = argv.includes('--keep-videos');
 const PRUNE = !argv.includes('--no-prune');
+const QUIET = argv.includes('--quiet');
 const INCLUDE_DRAFTS = argv.includes('--include-drafts');
 // --flat-base: build every deck at base '/' (each served standalone at root),
 // which is what the headless overflow checker needs. No landing page in this mode.
@@ -61,8 +67,16 @@ if (EDITION) {
   manifest = { ...manifest, decks };
 }
 
+// The workbook's builder is looked for first: in CI its absence failed the run only after every deck was built.
+const HAS_WORKBOOK = !FLAT && existsSync(join(WORKBOOK, 'mkdocs.yml'));
+const MKDOCS = process.env.MKDOCS || 'mkdocs';
+if (HAS_WORKBOOK && (process.env.CI || argv.includes('--need-workbook'))) {
+  const v = spawnSync(MKDOCS, ['--version'], { encoding: 'utf8' });
+  if (v.error || v.status !== 0) { console.error(`✗ the workbook needs mkdocs and mkdocs-material: "${MKDOCS}" does not run (put it on the PATH, or set $MKDOCS)`); process.exit(2); }
+}
+
 // Always regenerate entries first so manifest edits propagate.
-const gen = spawnSync('node', [script('gen-entries.mjs')], { stdio: 'inherit', env: { ...process.env, EDITION } });
+const gen = argv.includes('--no-entries') ? { status: 0 } : spawnSync('node', [script('gen-entries.mjs')], { stdio: 'inherit', env: { ...process.env, EDITION } });
 if (gen.status !== 0) process.exit(gen.status ?? 1);
 
 await rm(OUT, { recursive: true, force: true });
@@ -90,16 +104,24 @@ const jobs = [
   ...targets.map((deck) => ({ deck, base: FLAT ? '/' : `${PREFIX}/${deck.slug}/`, outDir: join(OUT, deck.slug) })),
   ...allTargets.map((deck) => ({ deck, base: `${PREFIX}/${ALL}/${deck.slug}/`, outDir: join(OUT, ALL, deck.slug) })),
 ];
-for (const { deck, base, outDir } of jobs) {
-  process.stdout.write(`\n▶ building ${deck.slug} (base ${base}) …\n`);
-  const r = spawnSync(
-    'pnpm',
-    ['exec', 'slidev', 'build', join(CONTENT, `deck.${deck.slug}.md`),
-      '--out', outDir, '--base', base],
-    { stdio: 'inherit', env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=4096' } },
-  );
-  if (r.status !== 0) { console.error(`✗ ${deck.slug} FAILED`); failed++; }
-  else {
+// --jobs N builds N decks side by side (a deck's build takes one core and about 1.5 GB); their output is printed when each is done.
+const JOBS = Math.max(1, Number(opt('--jobs', Math.min(4, Math.floor(cpus().length / 3), Math.floor(totalmem() / 6e9)))) || 1);
+const buildDeck = ({ deck, base, outDir }) => new Promise((done) => {
+  const args = ['exec', 'slidev', 'build', join(CONTENT, `deck.${deck.slug}.md`), '--out', outDir, '--base', base];
+  const env = { ...process.env, NODE_OPTIONS: '--max-old-space-size=4096' };
+  const p = spawn('pnpm', args, { cwd: ROOT, env, stdio: JOBS > 1 ? ['ignore', 'pipe', 'pipe'] : 'inherit' });
+  let out = '';
+  p.stdout?.on('data', (d) => { out += d; }); p.stderr?.on('data', (d) => { out += d; });
+  p.on('error', (e) => done({ status: 1, out: String(e) }));
+  p.on('close', (status) => done({ status, out }));
+});
+async function runJob(job) {
+  const { deck, outDir } = job;
+  const t0 = Date.now();
+  if (JOBS === 1) process.stdout.write(`\n▶ building ${deck.slug} (base ${job.base}) …\n`);
+  const r = await buildDeck(job);
+  const notes = [];
+  if (r.status === 0) {
     // Videos are served from the GitHub-release remote fallback (they are
     // gitignored and absent in CI). Slidev copies any LOCAL videos into every
     // deck's public/ — strip them so output stays small and matches production.
@@ -110,19 +132,24 @@ for (const { deck, base, outDir } of jobs) {
     // Slidev copies all of public/figures/ into every deck: keep the ones it names
     if (PRUNE) {
       const p = await pruneDeck(outDir);
-      console.log(`  figures: kept ${p.kept} (${(p.keptBytes / 1e6).toFixed(1)} MB), deleted ${p.removed} (${(p.bytes / 1e6).toFixed(1)} MB)`);
+      notes.push(`  figures: kept ${p.kept} (${(p.keptBytes / 1e6).toFixed(1)} MB), deleted ${p.removed} (${(p.bytes / 1e6).toFixed(1)} MB)`);
     }
-    console.log(`✓ ${deck.slug}`);
-  }
+    const twice = doubledLook(outDir);
+    if (twice) { failed++; notes.push(`✗ ${deck.slug}: ${twice}`); }
+    else notes.push(`✓ ${deck.slug} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  } else { failed++; notes.push(`✗ ${deck.slug} FAILED`); }
+  if (JOBS > 1) process.stdout.write(`\n▶ ${deck.slug} (base ${job.base})\n${QUIET && r.status === 0 ? '' : r.out}`);
+  console.log(notes.join('\n'));
 }
+const queue = [...jobs];
+await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) await runJob(j); }));
 
 // Workbook (MkDocs) → <out>/workbook/. Built when `mkdocs` is on PATH (or
 // $MKDOCS points at one); CI installs it. Skipped in flat-base/QA mode.
-if (!FLAT && !existsSync(join(WORKBOOK, 'mkdocs.yml'))) console.log('— no workbook (no mkdocs.yml in the workbook folder)');
+if (!FLAT && !HAS_WORKBOOK) console.log('— no workbook (no mkdocs.yml in the workbook folder)');
 else if (!FLAT) {
   prepareWorkbook();
-  const mk = process.env.MKDOCS || 'mkdocs';
-  const wb = spawnSync(mk, ['build', '--strict', '-q', '-f', join(WORKBOOK, 'mkdocs.yml'), '-d', join(OUT, 'workbook')], { stdio: 'inherit' });
+  const wb = spawnSync(MKDOCS, ['build', '--strict', '-q', '-f', join(WORKBOOK, 'mkdocs.yml'), '-d', join(OUT, 'workbook')], { stdio: 'inherit' });
   if (wb.error) console.log('— workbook skipped (mkdocs not found; set $MKDOCS or install mkdocs + mkdocs-material)');
   else if (wb.status !== 0) {
     // Fatal in CI (which installs mkdocs + mkdocs-material); a warning locally, so a

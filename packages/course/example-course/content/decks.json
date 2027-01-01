@@ -6,7 +6,7 @@
   "aims": { "reproducibility": "reproducibility", "automation": "automation" },
   "blocks": { "A": "Basics" },
   "decks": [
-    { "slug": "01-numbers", "title": "Numbers in a Computer", "block": "A", "srcs": ["01_Numbers.md"], "edition": 2027 },
+    { "slug": "01-numbers", "title": "Numbers in a Computer", "block": "A", "srcs": ["01_Numbers.md"], "edition": 2027, "style": 2027 },
     { "slug": "02-files", "title": "Files and Folders", "block": "A", "srcs": ["02_Files.md"], "edition": 2027 }
   ]
 }

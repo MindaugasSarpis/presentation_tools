@@ -2,7 +2,7 @@
 // generated entries, and the edition filter keeps an old deck out of the gates.
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, existsSync, symlinkSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
-import { spawnSync } from 'node:child_process'; import { fix } from './util.mjs'
+import { spawn, spawnSync } from 'node:child_process'; import http from 'node:http'; import { parse } from 'yaml'; import { fix } from './util.mjs'; import { doubledLook } from '../slides/doubled-look.mjs'
 
 const BIN = join(import.meta.dirname, '..', 'bin', 'course.mjs')
 const copy = () => { const d = mkdtempSync(join(tmpdir(), 'slides-')); cpSync(fix('slides-course'), d, { recursive: true }); return d }
@@ -97,4 +97,34 @@ test('slides entries: slides.headmatter in every entry; a theme named through a 
   }
   // the head file's lines come after the course's
   assert.match(readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8'), /superscripts: true\nstage: seminar01\nsrc:/)
+})
+
+test('slides entries: an addons block in a head file in any form of YAML; a key of the head wins over the course\'s', () => {
+  const d = copy(), head = join(d, 'content', 'slides', '01_First.head.yaml'), read = () => readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
+  writeFileSync(join(d, 'course.yml'), readFileSync(join(d, 'course.yml'), 'utf8') + '  headmatter: { stage: course, courseData: data2027 }\n')
+  const ADDONS = /\naddons:\n  - slidev-addon-course\n  - slidev-addon-python-runner\n  - slidev-addon-stage\n  - slidev-addon-seminar01\ntitleTemplate/
+  for (const block of ['addons:\n- slidev-addon-seminar01\n- slidev-addon-course # again\n', 'addons: # ours\n  - "slidev-addon-seminar01"   # the scene\n', 'addons: [slidev-addon-seminar01] # one\n', 'addons: [\n  slidev-addon-seminar01,\n  ]\n']) {
+    writeFileSync(head, block + 'stage:\n  scene: own\ntitle: "Of the head"\n')
+    const r = course(d, 'slides', 'entries'); assert.equal(r.status, 0, r.stderr)
+    const block1 = read().split('---')[1], m = parse(block1)  // a key given twice is an error here
+    assert.match(read(), ADDONS, block); assert.deepEqual(m.stage, { scene: 'own' }); assert.equal(m.title, 'Of the head'); assert.equal(m.courseData, 'data2027')
+  }
+  assert.match(readFileSync(join(d, 'content', 'deck.02-second.md'), 'utf8'), /\nstage: "course"\n/)
+})
+
+test('slides serve: an address that is no address is answered 400, and the server stays up', async () => {
+  const d = copy(); mkdirSync(join(d, 'dist')); writeFileSync(join(d, 'dist', 'index.html'), 'here')
+  const port = 20000 + (process.pid % 20000), p = spawn(process.execPath, [BIN, 'slides', 'serve', String(port)], { cwd: d, env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' }, detached: true })
+  try {
+    await new Promise((ok, no) => { p.stdout.on('data', ok); p.on('exit', () => no(new Error('the server did not start'))) })
+    const get = (path) => new Promise((ok, no) => http.get({ port, path }, (r) => { let s = ''; r.on('data', (c) => { s += c }); r.on('end', () => ok([r.statusCode, s])) }).on('error', no))
+    assert.equal((await get('/%zz'))[0], 400); assert.equal((await get('/%00'))[0], 400)
+    assert.deepEqual(await get('/'), [200, 'here']); assert.equal((await get('/none'))[0], 404)
+  } finally { process.kill(-p.pid) }
+})
+
+test('a deck with figure-look.css twice is named', () => {
+  const d = mkdtempSync(join(tmpdir(), 'slides-')); mkdirSync(join(d, 'assets'))
+  writeFileSync(join(d, 'assets', 'a.css'), '.ixf-tl{x:1}'); assert.equal(doubledLook(d), null)
+  writeFileSync(join(d, 'assets', 'b.css'), '.a{}.ixf-tl{x:1}'); assert.match(doubledLook(d), /2 times/)
 })
