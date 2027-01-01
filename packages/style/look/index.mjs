@@ -70,11 +70,19 @@ export function cardCss(card, cls, own = card) {
   ].join('')
 }
 
+/** The addresses in a style sheet: url(…), and every string of an image-set() that is no type(). */
+function addresses(css) {
+  const URLS = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")]*))\s*\)?/gi, out = [...css.matchAll(URLS)].map((m) => (m[1] ?? m[2] ?? m[3]).trim())
+  const bare = css.replace(URLS, '').replace(/type\(\s*(?:"[^"]*"|'[^']*')\s*\)/gi, '')
+  for (const [, list] of bare.matchAll(/image-set\(((?:"[^"]*"|'[^']*'|[^"')])*)/gi)) for (const m of list.matchAll(/"([^"]*)"|'([^']*)'/g)) out.push(m[1] ?? m[2])
+  return out
+}
+
 /** What is wrong in the rules of a look's own, looks/<name>.css: a selector without its class (it would change every deck), a
  *  file beside it (the rules are answered from another folder, so it would not be found) and an @import. */
 export function ruleFaults(text, cls) {
   const css = text.replace(/\/\*[\s\S]*?\*\//g, ''), out = []
-  for (const [, u] of css.matchAll(/(?:url\(\s*['"]?|image-set\(\s*['"])([^'")]*)/gi)) if (!/^(data:|https?:|\/|#)/.test(u)) out.push(`url(${u}): give an address from public/ (/…) or data:`)
+  for (const u of addresses(css)) if (!/^(data:|https?:|\/|#)/.test(u)) out.push(`url(${u}): give an address from public/ (/…) or data:`)
   if (/@import\b/i.test(css)) out.push('@import: write the rules here')
   const starts = new RegExp(`^(html)?\\.${cls.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`), stack = []
   let head = '', quote = '', skip = false

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A small picture with text in it, imported by a component, follows the look too (Vite writes it as base64, which was not read).
+- The check of a look's own rules (`looks/<name>.css`) reads every address of an `image-set()`, not only the first.
+
 ## 0.3.0 — 2027-01-01
 
 - Looks are one file, `looks/<name>.json`, read by the slides, the code colours, the diagrams, the 3D palette, the figures'

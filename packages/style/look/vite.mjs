@@ -64,7 +64,12 @@ export function lookPlugin({ root, headmatter = {} }) {
         return { code: `${code}\nObject.assign(TOKENS, ${JSON.stringify({ ...c, c0: look.colours.accent })});\n`, map: null }
       }
       // a picture inside a script: a small one that a component imports (a data address), or its text (?raw)
-      if (f.endsWith('.svg')) { const t = colour.text(code); return t === code ? null : { code: t, map: null } }
+      // Vite writes a picture that holds text as base64
+      const plain = (s) => colour.text(s).replace(/(data:image\/svg\+xml;base64,)([A-Za-z0-9+/]+=*)/g, (all, head, b) => {
+        const svg = Buffer.from(b, 'base64').toString('utf8'), t = colour.text(svg)
+        return t === svg ? all : head + Buffer.from(t).toString('base64')
+      })
+      if (f.endsWith('.svg')) { const t = plain(code); return t === code ? null : { code: t, map: null } }
       if (f.endsWith('.json') && f.startsWith(root)) { const t = colour.text(code); return t === code ? null : { code: t, map: null } }
       return null
     },

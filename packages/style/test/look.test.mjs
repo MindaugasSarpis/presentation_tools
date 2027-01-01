@@ -82,9 +82,11 @@ test('rules of a look\'s own: added to those it extends, each with its class; wh
   assert.throws(() => card({ tone: '#00ff00' }), /k\.json: card\.tone is the colour of the line on the left: give its width/)
   const faults = (css) => ruleFaults(css, 'look-a')
   for (const ok of ['html.look-a { --x: 1 }', '.look-a .b, .look-a:is(.c, .d) .e { }', '@media print { .look-a p { } }', '@keyframes k { from { top: 0 } to { top: 1px } } .look-a { }', '.look-a .b { &:hover { top: 0 } .c { top: 0 } }',
-    '/* .b { } */ .look-a::before { content: "{"; background: url("/figures/x.svg") }', '@font-face { font-family: X; src: url(data:font/woff2;base64,AA) }', '.look-a::before { content: "\\"" }', '@starting-style { .look-a .b { top: 0 } }']) assert.deepEqual(faults(ok), [], ok)
+    '/* .b { } */ .look-a::before { content: "{"; background: url("/figures/x.svg") }', '@font-face { font-family: X; src: url(data:font/woff2;base64,AA) }', '.look-a::before { content: "\\"" }', '@starting-style { .look-a .b { top: 0 } }',
+    '.look-a { background: image-set("/a.png" 1x, url("/b.png") 2x, "data:image/png;base64,A)A" type("image/png") 3x) }']) assert.deepEqual(faults(ok), [], ok)
   for (const [bad, re] of [['.look-a .b, .c { }', /"\.c" does not start/], ['.look-ab .b { }', /does not start/], ['@media print { p { } }', /"p" does not/], ['.look-a { background: url(x.png) }', /url\(x\.png\)/], ['@import "x.css";', /@import/], ['.look-a {', /not closed/],
-    ['@starting-style { .card { } }', /"\.card" does not/], ['@MEDIA print { .card { } }', /"\.card" does not/], ['.look-a { background: URL(x.png) }', /url\(x\.png\)/], ['.look-a { background: image-set("x.png" 1x) }', /url\(x\.png\)/]]) assert.match(faults(bad).join('\n'), re, bad)
+    ['@starting-style { .card { } }', /"\.card" does not/], ['@MEDIA print { .card { } }', /"\.card" does not/], ['.look-a { background: URL(x.png) }', /url\(x\.png\)/], ['.look-a { background: image-set("x.png" 1x) }', /url\(x\.png\)/],
+    ['.look-a { background: image-set("/a.png" 1x, "x.png" 2x) }', /^url\(x\.png\)/], ['.look-a { background: image-set("/a.png" type("image/png"), url(x.png) 2x) }', /^url\(x\.png\)/], ["@media print { .look-a { background: -webkit-image-set(url(/a.png) 1x, 'x.png' 2x) } }", /^url\(x\.png\)/]]) assert.match(faults(bad).join('\n'), re, bad)
 })
 
 test('report: two colours too close to each other are named', () => {
@@ -124,6 +126,14 @@ test('two copies of the plugin in a deck: the second stands back', () => {
   for (const p of two) p.configResolved({ plugins: two, root: '/x', build: { outDir: 'dist' }, publicDir: '' })
   const id = '/x/node_modules/presentation-style/look/colours.js'
   assert.match(two[0].load(id), /export const css = "course-2027"[\s\S]*export const classes = \["course-2027"\]/); assert.equal(two[1].load(id), null)
+})
+
+test('a small picture in a script: as an address with %23, and in base64 when it holds text', () => {
+  const d = folder({ 'looks/own.json': { extends: 'course-2027', colours: { accent: '#3786f6' } } }), q = lookPlugin({ root: d, headmatter: { look: 'own' } })
+  q.configResolved({ plugins: [q], root: d, build: { outDir: 'dist' }, publicDir: '' })
+  const svg = (c) => `<svg><text fill="${c}">σ = 1</text></svg>`, b64 = (c) => `export default "data:image/svg+xml;base64,${Buffer.from(svg(c)).toString('base64')}"`
+  assert.equal(q.transform(b64('#7dd3fc'), '/x/a.svg').code, b64('#3786f6')); assert.equal(q.transform(b64('#123456'), '/x/a.svg'), null)
+  assert.equal(q.transform(`export default "data:image/svg+xml,%3csvg fill='%237dd3fc'/%3e"`, '/x/a.svg').code, `export default "data:image/svg+xml,%3csvg fill='%233786f6'/%3e"`)
 })
 
 test('slidev dev: the rules of a look made while it runs are taken up, and go again with their file', () => {
