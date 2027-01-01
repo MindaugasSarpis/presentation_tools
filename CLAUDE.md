@@ -35,7 +35,7 @@ branch, never build or commit in it. Work in a worktree under
 
 | What | Command |
 |---|---|
-| Python CLI | `python -m pytest tests -q` |
+| Python CLI | `PYTHONPATH=$PWD/src python -m pytest tests -q` (without it the tests run the main checkout's code) |
 | player unit | `pnpm test` |
 | player smoke | `pnpm make:clip && pnpm build:example && pnpm smoke` |
 | player, venue zip (file://) | `pnpm build:example:file && pnpm smoke:file` |
