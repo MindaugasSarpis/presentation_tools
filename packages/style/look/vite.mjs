@@ -77,13 +77,14 @@ export function lookPlugin({ root, headmatter = {} }) {
         res.setHeader('content-type', f.endsWith('.svg') ? 'image/svg+xml' : 'application/json')
         res.end(colour.text(fs.readFileSync(f, 'utf8')))
       })
-      // a look being written: each save is shown
-      server.watcher.on('change', (file) => {
-        if (!look.files.includes(file)) return
+      // a look being written: each save is shown, and its rules (looks/<name>.css) when they are made or taken away
+      const again = (file) => {
+        if (!look.files.includes(file) && !look.files.includes(file.replace(/\.css$/, '.json'))) return
         try { look = loadLook(lookName(headmatter), { dirs }); colour = recolourer(look) } catch (e) { server.config.logger.error(e.message); return }
         server.moduleGraph.invalidateAll(); server.ws.send({ type: 'full-reload' })
-      })
-      server.watcher.add(look.files)
+      }
+      for (const event of ['change', 'add', 'unlink']) server.watcher.on(event, again)
+      server.watcher.add([...look.files, ...dirs.filter((d) => fs.existsSync(d))])
     },
   }
   return self

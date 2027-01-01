@@ -64,7 +64,8 @@ deck's headmatter, or in `course.yml`, selects it.
 ```
 
 `fill` is the ground (a colour or a gradient), `line` the colour of the thin line around, `rule` the width of a line on the
-left, drawn in the card's tone (accent, warning or success) or in the colour `tone`, `radius` the corners.
+left, drawn in the card's tone (accent, warning or success) or in the colour `tone`, `radius` the corners. A look that
+extends one with a `card` gives only what differs: `"card": { "tone": "#…" }` keeps the width and the ground.
 
 For anything else a look has rules of its own in `looks/<name>.css` beside the JSON file. They are added to the rules it
 inherits and loaded after them, with no change to the theme:
@@ -78,11 +79,13 @@ rule wins over an inherited one with as many classes; `.course-2027 .slidev-layo
 extends this one takes its rules over. Files are named from `public/` (`/…`). `example/looks/glass.json` and `glass.css` show both.
 
 `c1` is always the accent. `accent-pale` is the accent mixed half with white unless given. A file with an unknown key, a
-colour that is not `#rrggbb` or two equal series colours stops the build.
+colour that is not `#rrggbb`, a `css` that is no file or two equal series colours stops the build. The name of a look is letters,
+digits, `-` and `_`.
 
 Committed figures (SVG) and figure data (JSON) are drawn in the colours of `tokens.json`. Where a look changes one, the
 built copy of the file is recoloured: each value and its tints over the ground, in one pass; the committed file stays.
-Colour maps and bitmaps do not change. To draw the figures in a look from the start: `figures build --look <name>`.
+A small picture that a component imports is recoloured inside the script.
+Colour maps and bitmaps do not change, nor a picture that a component's or the deck's CSS names by a relative path. To draw the figures in a look from the start: `figures build --look <name>`.
 `figures compare --look <name>` draws them in both and lists the figures in which the recoloured copy is not the drawn
 one: a colour typed in the source, or a map blended from the look's colours.
 

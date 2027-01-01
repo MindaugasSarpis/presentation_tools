@@ -6,11 +6,14 @@
   style, the workbook and the list page (README, "Looks"). Committed figures and their data are recoloured in the built copy:
   each value of `tokens.json` and its tints. Checked on the 570 figures of the data analysis course drawn in both looks.
   `presentation-style look list|show`, `palette` (no colour typed by hand), `figures build|compare --look`.
-- A look can restyle the cards (`card`: fill, line, rule, tone, radius) and have rules of its own, `looks/<name>.css` beside
-  its JSON file: added to the rules it inherits, after them.
+- A look can restyle the cards (`card`: fill, line, rule, tone, radius; merged with the card of the look it extends) and have
+  rules of its own, `looks/<name>.css` beside its JSON file: added to the rules it inherits, after them. `faces` holds over
+  the fonts of the inherited rules.
 - `figures build --medium print`: the same figures as PDFs in the light colours, for notes on paper.
 - The lecture's axis is gone from the foot of the slides and from the section slides (`slidev/axis.ts`, `axis: true`), as in
   the course since 1 Jan 2027. The cover keeps its row of lectures.
+- Known: an SVG keeps the base's colours where the CSS of a component or a deck names it by a relative path (`url(./a.svg)`), and in
+  `slidev dev` where a component imports it by address. In `public/` both follow the look.
 
 ## 0.2.0 — 2027-01-01
 

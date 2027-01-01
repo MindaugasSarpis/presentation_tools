@@ -126,6 +126,15 @@ test('two copies of the plugin in a deck: the second stands back', () => {
   assert.match(two[0].load(id), /export const css = "course-2027"[\s\S]*export const classes = \["course-2027"\]/); assert.equal(two[1].load(id), null)
 })
 
+test('slidev dev: the rules of a look made while it runs are taken up, and go again with their file', () => {
+  const d = folder({ 'looks/one.json': {} }), css = path.join(d, 'looks/one.css'), on = {}, sent = []
+  const p = lookPlugin({ root: d, headmatter: { look: 'one' } })
+  p.configResolved({ plugins: [p], root: d, build: { outDir: 'dist' }, publicDir: '' })
+  p.configureServer({ middlewares: { use() {} }, watcher: { on: (e, f) => { on[e] = f }, add() {} }, moduleGraph: { invalidateAll() {} }, ws: { send: (m) => sent.push(m.type) }, config: { logger: { error: assert.fail } } })
+  fs.writeFileSync(css, '.look-one p { top: 0 }'); on.add(css); assert.match(p.api.look.rules, /look-one p/)
+  fs.unlinkSync(css); on.unlink(css); assert.equal(p.api.look.rules, ''); on.change(path.join(d, 'looks/other.css')); assert.equal(sent.length, 2)
+})
+
 test('a built deck in another look: page, picture, 3D and class, with the headmatter unchanged', { timeout: 240000 }, async (t) => {
   const repo = path.join(ROOT, '../..'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'style-look-')); t.after(() => fs.rmSync(out, { recursive: true, force: true }))
   const built = {}
