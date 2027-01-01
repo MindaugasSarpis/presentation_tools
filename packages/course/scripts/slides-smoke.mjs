@@ -32,14 +32,14 @@ const cli = (...args) => {
 }
 // a course's own copy of figure-look.css beside the theme's fails the build (review M6)
 {
-  const at = join(course, 'content', 'components'), had = existsSync(at), vue = join(at, 'Doubled.vue'), css = join(at, 'doubled.css')
-  mkdirSync(at, { recursive: true })
+  const at = join(course, 'content', 'styles')
+  assert.ok(!existsSync(at), `${at} is this check's own`)
+  mkdirSync(at)
   try {
-    writeFileSync(css, readFileSync(join(pkg, '..', 'style', 'slidev', 'figure-look', 'figure-look.css'), 'utf8').replace(/url\([^)]*\)/g, 'local("x")'))
-    writeFileSync(vue, '<template><i /></template>\n<script setup>\nimport "./doubled.css"\n</script>\n')
+    writeFileSync(join(at, 'index.css'), readFileSync(join(pkg, '..', 'style', 'slidev', 'figure-look', 'figure-look.css'), 'utf8').replace(/url\([^)]*\)/g, 'local("x")').replace(/\.ixf-tl\s*\{/, '$& letter-spacing: 0.1px;'))  // an exact copy is merged by the minifier
     const r = spawnSync('node', [join(packed, 'package', 'bin', 'course.mjs'), 'slides', 'build', '--flat-base', '--only', '01-numbers', '--out', join(out, '.doubled')], { cwd: course, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
     assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stdout, /figure-look\.css is in the deck 2 times/)
-  } finally { rmSync(vue, { force: true }); rmSync(css, { force: true }); if (!had) rmSync(at, { recursive: true, force: true }); rmSync(join(out, '.doubled'), { recursive: true, force: true }) }
+  } finally { rmSync(at, { recursive: true, force: true }); rmSync(join(out, '.doubled'), { recursive: true, force: true }) }
 }
 cli('slides', 'entries')
 for (const slug of ['01-numbers', '02-files']) {
@@ -60,7 +60,7 @@ cli('slides', 'build', '--edition', '2027', '--out', out, '--base', BASE)
 cli('slides', 'build', '--flat-base', '--out', '.qa-dist')
 cli('slides', 'fonts')
 // the short ways: the gates on two slides, the look gate, and the preview of a second look with the course's files untouched
-cli('check', '--slides', '01:1-2')
+cli('check', '--slides', '01:1-2', '--skip', 'style,timing')  // a deck of three slides is no lecture to those two
 cli('look', 'check')
 {
   const looks = join(course, 'content', 'looks'), had = existsSync(looks)
@@ -111,6 +111,7 @@ try {
   await page.locator('.slidev-page-2 .fs-now').first().waitFor({ state: 'attached' })  // FormulaSteps: the first step shown
   assert.match(await page.locator('.slidev-page-2').innerText(), /0\.1\s*\+\s*0\.2/)
   await page.goto(`${at}${BASE}/01-numbers/#/3`)
+  await page.locator('.slidev-page-3 h1').first().waitFor()  // the slide before fades out first
   assert.match(await page.locator('.slidev-page-3').innerText(), /Is\s0\.1\s\+\s0\.2\sequal\sto\s0\.3/)
   await page.goto(`${at}${BASE}/02-files/#/2`)
   await page.locator('.slidev-page-2 pre.shiki').first().waitFor()  // the code block, highlighted
