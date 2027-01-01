@@ -6,6 +6,10 @@ explainers addon (`slidev-addon-explain3d`). From 1.0.0-rc.1 all four carry
 the tag's version (before it the stage and the explainers had versions of
 their own). A deck pins the addons it uses and the CLI to the same tag.
 
+## Unreleased
+
+- **slidev-addon-course**: in `DemoSym`, the bar and the hat stand clear of a capital letter (they cut through it). In a plot's label, the text after a hat drawn over a letter (b̂, X̂) is back on the line; it stayed lifted and ran into the letter.
+
 ## 1.0.0-rc.14 — 2027-01-01
 
 slidev-videos 1.0.0-rc.14 · slidev-addon-stage 1.0.0-rc.14 · slidev-addon-videos 1.0.0-rc.14 · slidev-addon-explain3d 1.0.0-rc.14

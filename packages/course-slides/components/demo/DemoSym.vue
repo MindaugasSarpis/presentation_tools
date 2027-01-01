@@ -16,12 +16,14 @@ import { h } from 'vue'
 import { sym } from '../../demo/fmt.js'
 import '../../demo/demo.css'
 
+const TALL = /[A-Z\u0391-\u03a9bdfhklt]/           // the letters a hat or a bar stands higher over
+
 function html(pieces) {
   return pieces.map((p) => {
     if (p.frac) return h('span', { class: 'dm-frac' }, [h('span', { class: 'dm-frac-top' }, html(p.frac[0])), h('span', { class: 'dm-frac-bot' }, html(p.frac[1]))])
     let node = p.i ? h('i', { class: 'dm-i' }, p.t) : p.t
-    if (p.hat) node = h('span', { class: ['dm-hat', /[bdfhklt]/.test(p.t) ? 'dm-hat-tall' : ''] }, [node])
-    if (p.bar) node = h('span', { class: ['dm-over', /[bdfhklt]/.test(p.t) ? 'dm-over-tall' : ''] }, [node])
+    if (p.hat) node = h('span', { class: ['dm-hat', TALL.test(p.t) ? 'dm-hat-tall' : ''] }, [node])
+    if (p.bar) node = h('span', { class: ['dm-over', TALL.test(p.t) ? 'dm-over-tall' : ''] }, [node])
     if (p.pos) node = h(p.pos, { class: 'dm-pos' }, [node])
     return node
   })
@@ -30,10 +32,12 @@ function html(pieces) {
 function svg(pieces, size) {
   const out = []
   let back = 0                                   // dy owed to return to the baseline
+  let gap = 0                                    // dx owed after a hat: an empty tspan has no letter to move
   const add = (t, attrs = {}) => {
     const a = { ...attrs }
     if (back || a.dy) a.dy = (a.dy || 0) + back
-    back = 0
+    if (gap) a.dx = (a.dx || 0) + gap
+    back = gap = 0
     out.push(h('tspan', a, t))
   }
   for (const p of pieces) {
@@ -44,14 +48,14 @@ function svg(pieces, size) {
       add(p.t, { ...style, 'font-size': 0.72 * size, dy: shift })
       back = -shift
     } else if (p.hat) {
-      const lift = (/[bdfhklt]/.test(p.t) ? -0.5 : -0.3) * size
+      const lift = (TALL.test(p.t) ? -0.5 : -0.3) * size
       add(p.t, style)
       add('^', { 'font-size': 0.8 * size, dx: -0.47 * size, dy: lift })
       back = -lift
-      add('', { dx: 0.07 * size })
+      gap = 0.07 * size
     } else if (p.bar) {
       // the font's own en dash, lifted over the letter
-      const lift = (/[bdfhklt]/.test(p.t) ? -0.58 : -0.33) * size
+      const lift = (TALL.test(p.t) ? -0.58 : -0.33) * size
       add(p.t, style)
       add('–', { dx: -0.47 * size, dy: lift })
       back = -lift
