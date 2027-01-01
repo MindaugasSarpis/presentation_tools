@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { ROOT } from '../gen/index.mjs'
-import { loadLook, lookCss, lookFiles, pageVars, recolourer, recolourTree, report, strays, workbookCss } from '../look/index.mjs'
+import { loadLook, lookCss, lookFiles, pageVars, ruleFaults, recolourer, recolourTree, report, strays, workbookCss } from '../look/index.mjs'
 import { scratchDir } from './tmp.mjs'
 import { lookName, lookPlugin } from '../look/vite.mjs'
 import { paletteLint } from '../lint/palette-lint.mjs'
@@ -57,6 +57,21 @@ test('faces: font stacks of the slides, taken over by extends; a look needs no r
   assert.throws(() => loadLook('face', { dirs: [d] }), /faces\.sansserif is no face/); assert.throws(() => loadLook('inject', { dirs: [d] }), /not a list of font names/)
 })
 
+test('rules of a look\'s own: added to those it extends, each with its class; what would leak or not be found stops the build', () => {
+  const g = loadLook('glass', { dirs: EXAMPLE })
+  assert.equal(g.css, 'course-2027', 'the rules of the look it extends stay'); assert.deepEqual(g.classes, ['course-2027', 'look-glass'])
+  assert.match(g.rules, /\.look-glass \.card \{/); assert.ok(g.files.some((f) => f.endsWith('glass.css')), 'watched by slidev dev')
+  assert.deepEqual(deep().classes, ['course-2027']); assert.deepEqual(loadLook().classes, [])
+  const d = folder({ 'one.json': { extends: 'course-2027' }, 'one.css': '.look-one .card { color: red }', 'two.json': { extends: 'one' }, 'two.css': '.look-two .card { color: blue }', 'leak.json': {}, 'leak.css': '.card { color: red }' })
+  const two = loadLook('two', { dirs: [d] })
+  assert.deepEqual(two.classes, ['course-2027', 'look-one', 'look-two']); assert.ok(two.rules.indexOf('red') < two.rules.indexOf('blue'), 'the look\'s own rules after those of the look it extends')
+  assert.throws(() => loadLook('leak', { dirs: [d] }), /leak\.css: "\.card" does not start with \.look-leak/)
+  const faults = (css) => ruleFaults(css, 'look-a')
+  for (const ok of ['html.look-a { --x: 1 }', '.look-a .b, .look-a:is(.c, .d) .e { }', '@media print { .look-a p { } }', '@keyframes k { from { top: 0 } to { top: 1px } } .look-a { }', '.look-a .b { &:hover { top: 0 } .c { top: 0 } }',
+    '/* .b { } */ .look-a::before { content: "{"; background: url("/figures/x.svg") }', '@font-face { font-family: X; src: url(data:font/woff2;base64,AA) }']) assert.deepEqual(faults(ok), [], ok)
+  for (const [bad, re] of [['.look-a .b, .c { }', /"\.c" does not start/], ['.look-ab .b { }', /does not start/], ['@media print { p { } }', /"p" does not/], ['.look-a { background: url(x.png) }', /url\(x\.png\)/], ['@import "x.css";', /@import/], ['.look-a {', /not closed/]]) assert.match(faults(bad).join('\n'), re, bad)
+})
+
 test('report: two colours too close to each other are named', () => {
   const d = folder({ 'b.json': { extends: 'course-2027', colours: { accent: '#4696f8' } } })
   const { near } = report(loadLook('b', { dirs: [d] }))
@@ -93,13 +108,13 @@ test('two copies of the plugin in a deck: the second stands back', () => {
   const two = [1, 2].map(() => lookPlugin({ root: '/x', headmatter: { look: 'course-2027' } }))
   for (const p of two) p.configResolved({ plugins: two, root: '/x', build: { outDir: 'dist' }, publicDir: '' })
   const id = '/x/node_modules/presentation-style/look/colours.js'
-  assert.match(two[0].load(id), /export const css = "course-2027"/); assert.equal(two[1].load(id), null)
+  assert.match(two[0].load(id), /export const css = "course-2027"[\s\S]*export const classes = \["course-2027"\]/); assert.equal(two[1].load(id), null)
 })
 
 test('a built deck in another look: page, picture, 3D and class, with the headmatter unchanged', { timeout: 240000 }, async (t) => {
   const repo = path.join(ROOT, '../..'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'style-look-')); t.after(() => fs.rmSync(out, { recursive: true, force: true }))
   const built = {}
-  for (const look of ['', 'deep']) {
+  for (const look of ['', 'deep', 'glass']) {
     const to = path.join(out, look || 'own'), b = spawnSync(path.join(repo, 'node_modules/.bin/slidev'), ['build', 'look.md', '--out', to, '--base', '/'], { cwd: `${ROOT}/example`, encoding: 'utf8', env: { ...process.env, PRESENTATION_LOOK: look } })
     assert.equal(b.status, 0, b.stdout + b.stderr)
     const css = fs.readdirSync(to, { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(to, f), 'utf8')).join('\n')
@@ -109,6 +124,9 @@ test('a built deck in another look: page, picture, 3D and class, with the headma
   assert.match(built.deep.svg, /fill: #0a121f; stroke: #3786f6/); assert.match(built.deep.svg, /fill="#7dd3fc"/)
   const rule = (css) => css.match(/html\.course-2027\s*\{[^}]*--accent:\s*(#\w+)/)?.[1]
   assert.equal(rule(built.own.css), '#7dd3fc'); assert.equal(rule(built.deep.css), '#3786f6')
+  // the look's own rules are in its deck only, after the rules they add to
+  const last = (css, re) => [...css.matchAll(re)].at(-1)?.index ?? -1, card = last(built.glass.css, /\.course-2027 \.card\s*\{/g)
+  assert.ok(card > -1 && last(built.glass.css, /\.look-glass \.card\s*\{/g) > card, 'loaded last'); assert.doesNotMatch(built.deep.css, /look-glass/)
   assert.doesNotMatch(built.deep.css, /rgba\(125, ?211, ?252/, 'no tint is typed in a rule')
 })
 

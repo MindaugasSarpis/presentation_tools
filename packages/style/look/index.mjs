@@ -9,6 +9,9 @@
 //     "workbook": { "bg": "#…" },        the workbook's own grounds
 //     "faces":    { "sans": "…" } }       font stacks of the slides, --font-<name> (the font files are CSS)
 //
+// A look may have rules of its own beside it, looks/<name>.css: they are added to the rules of `css` and loaded after them, in
+// a deck with this look or one that extends it. Each starts with the class `.look-<name>`, which is then on <html>.
+//
 // What a look leaves out is the value of tokens.json. `c1`, the first series colour, is always the accent: a figure draws
 // both with one value, so no look can give it. Tints are computed from the accent, never given.
 import fs from 'node:fs'
@@ -37,6 +40,35 @@ export function lookFiles(dirs = []) {
   return out
 }
 
+/** What is wrong in the rules of a look's own, looks/<name>.css: a selector without its class (it would change every deck), a
+ *  file beside it (the rules are answered from another folder, so it would not be found) and an @import. */
+export function ruleFaults(text, cls) {
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, ''), out = []
+  for (const [, u] of css.matchAll(/url\(\s*['"]?([^'")]*)/g)) if (!/^(data:|https?:|\/|#)/.test(u)) out.push(`url(${u}): give an address from public/ (/…) or data:`)
+  if (/@import\b/.test(css)) out.push('@import: write the rules here')
+  const starts = new RegExp(`^(html)?\\.${cls.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`), stack = []
+  let head = '', quote = ''
+  for (const ch of css) {
+    if (quote) { if (ch === quote) quote = ''; head += ch; continue }
+    if (ch === '"' || ch === "'") { quote = ch; head += ch } else if (ch === ';') head = ''
+    else if (ch === '}') { stack.pop(); head = '' } else if (ch === '{') {
+      const sel = head.trim(); head = ''
+      // inside a rule (nesting), a @keyframes or a @font-face there is nothing to check
+      if (stack.includes('rule')) stack.push('rule')
+      else if (sel.startsWith('@')) stack.push(/^@(media|supports|container|layer|scope)\b/.test(sel) ? 'group' : 'rule')
+      else {
+        let depth = 0, one = ''
+        const parts = []
+        for (const c of sel) { if (c === '(' || c === '[') depth++; if (c === ')' || c === ']') depth--; if (c === ',' && !depth) { parts.push(one); one = '' } else one += c }
+        for (const s of [...parts, one].map((x) => x.trim())) if (!starts.test(s)) out.push(`"${s}" does not start with .${cls}`)
+        stack.push('rule')
+      }
+    } else head += ch
+  }
+  if (stack.length) out.push('a { is not closed')
+  return out
+}
+
 function readLook(name, files, tokens, seen = []) {
   if (seen.includes(name)) throw new Error(`look ${seen[0]}: extends goes round (${[...seen, name].join(' → ')})`)
   const file = files[name]
@@ -59,14 +91,16 @@ function readLook(name, files, tokens, seen = []) {
     if (!FACES.includes(k)) bad(`faces.${k} is no face (${FACES.join(', ')})`)
     if (typeof v !== 'string' || !v.trim() || /[;{}<>]/.test(v)) bad(`faces.${k} is ${JSON.stringify(v)}, not a list of font names`)
   }
+  const rules = file.replace(/\.json$/, '.css'), text = fs.existsSync(rules) ? fs.readFileSync(rules, 'utf8') : null
+  for (const m of text === null ? [] : ruleFaults(text, `look-${name}`)) throw new Error(`${rules}: ${m}`)
   const lower = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v.toLowerCase()]))
-  const level = { name, file, about: d.about ?? '', css: d.css, faces: d.faces ?? {}, ...Object.fromEntries(PARTS.map((p) => [p, lower(d[p])])) }
+  const level = { name, file, own: text === null ? null : { file: rules, text }, about: d.about ?? '', css: d.css, faces: d.faces ?? {}, ...Object.fromEntries(PARTS.map((p) => [p, lower(d[p])])) }
   return [...(d.extends ? readLook(d.extends, files, tokens, [...seen, name]) : []), level]
 }
 
 /**
  * A look with every value filled in. Without a name: the base look, tokens.json as it is.
- * { name, css, about, file, colours, slides, code, workbook, faces, tokens (tokens.json with the look's colours), base (tokens.json) }
+ * { name, css, classes (on <html>: css and a look-<name> for each look with rules of its own), rules (the text of those), about, file, colours, slides, code, workbook, faces, tokens (tokens.json with the look's colours), base (tokens.json) }
  */
 export function loadLook(name, { dirs = [], tokens = readTokens() } = {}) {
   const chain = name ? readLook(name, lookFiles(dirs), tokens) : []
@@ -86,10 +120,10 @@ export function loadLook(name, { dirs = [], tokens = readTokens() } = {}) {
   }
   const series = ['accent', 'c2', 'c3', 'c4', 'c5', 'c6', 'warn', 'ok', 'dim', 'fg']
   for (const [i, a] of series.entries()) for (const b of series.slice(i + 1)) if (colours[a] === colours[b]) throw new Error(`look ${name}: ${a} and ${b} are both ${colours[a]}`)
-  const last = chain.at(-1)
+  const last = chain.at(-1), own = chain.filter((l) => l.own)
   const dark = Object.fromEntries(Object.keys(tokens.dark).map((k) => [k, colours[k]]))
   return {
-    name: name || '', css, about: last?.about ?? '', file: last?.file ?? path.join(PACKAGE, 'tokens.json'), files: chain.map((l) => l.file),
+    name: name || '', css, classes: [css, ...own.map((l) => `look-${l.name}`)].filter(Boolean), rules: own.map((l) => l.own.text).join('\n'), about: last?.about ?? '', file: last?.file ?? path.join(PACKAGE, 'tokens.json'), files: chain.flatMap((l) => (l.own ? [l.file, l.own.file] : [l.file])),
     colours, slides, code, workbook, faces, base: tokens,
     tokens: { ...tokens, dark, code, mkdocs: workbook, diagram: Object.fromEntries(Object.keys(tokens.diagram).map((k) => [k, colours[k]])) },
   }

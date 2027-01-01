@@ -4,6 +4,7 @@
 // colours static code there, so `code` is given as variables that the look sets, with the base value behind them.
 export const look = ''
 export const css = ''
+export const classes = []
 export const colours = {
   bg: "#050507",
   fg: "#f2f5f9",

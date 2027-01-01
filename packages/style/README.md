@@ -57,6 +57,17 @@ deck's headmatter, or in `course.yml`, selects it.
 | `css` | the rules to use: the class on `<html>`, whose file is `slidev/looks/<css>.css` |
 | `extends` | another look; what is not given comes from there |
 
+Rules of a look's own go into `looks/<name>.css` beside the JSON file. They are added to the rules it inherits and loaded
+after them, so a look can restyle a card or a table without a change to the theme:
+
+```css
+.look-mine .card { background: linear-gradient(to right, rgba(255, 255, 255, 0.07) 60%, transparent); border: 0; border-left: 5px solid var(--card-tone); }
+```
+
+Every selector starts with `.look-<name>` (the class is on `<html>`, beside that of the inherited rules), or the build stops. A
+rule wins over an inherited one with as many classes; `.course-2027 .slidev-layout .card ul` needs three here too. A look that
+extends this one takes its rules over. Files are named from `public/` (`/…`). `example/looks/glass.css` is an example.
+
 `c1` is always the accent. `accent-pale` is the accent mixed half with white unless given. A file with an unknown key, a
 colour that is not `#rrggbb` or two equal series colours stops the build.
 

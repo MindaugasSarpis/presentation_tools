@@ -14,3 +14,5 @@ import './signs/signs.css'
 import './scheme.css'
 // The looks (../looks/): each is scoped to the class a deck names with `look:`, so a deck without one is drawn as before.
 import '../looks/index.ts'
+// Rules of the look's own, looks/<name>.css beside its JSON file: empty here, answered by ../../look/vite.mjs.
+import './look-rules.css'

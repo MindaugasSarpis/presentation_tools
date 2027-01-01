@@ -80,7 +80,7 @@ test('a file nothing names is listed; one that reaches no slide is not', (t) => 
 
 test('shared files: every slide of every built deck; the gates: one deck, the one with a demo; the lecture list: its page', (t) => {
   const ALL = '01-one:1-4,02-two:1-4'
-  for (const [f, s] of [['c/theme/a.css', 'a{}'], ['course.yml', FILES['course.yml'] + '#'], ['package.json', JSON.stringify({ dependencies: { 'presentation-course': 'v1', vue: '4' } })], ['pnpm-lock.yaml', 'b\n']]) { const r = repo(t); r.put(f, s); assert.equal(r.pick().at, ALL, f) }
+  for (const [f, s] of [['c/theme/a.css', 'a{}'], ['c/looks/mine.json', '{}'], ['c/looks/mine.css', '.look-mine p {}'], ['course.yml', FILES['course.yml'] + '#'], ['package.json', JSON.stringify({ dependencies: { 'presentation-course': 'v1', vue: '4' } })], ['pnpm-lock.yaml', 'b\n']]) { const r = repo(t); r.put(f, s); assert.equal(r.pick().at, ALL, f) }
   const gates = repo(t); gates.put('package.json', JSON.stringify({ scripts: { qa: 'x' }, dependencies: { 'presentation-course': 'v2', vue: '3' } })); gates.put('pnpm-lock.yaml', 'packages:\n  presentation-course@2: { r: 1 }\n  vue@3: { r: 1 }\n'); gates.put('scripts/x.mjs', '1')
   assert.equal(gates.pick().at, '01-one:1-4'); assert.equal(gates.pick().tools, true)
   gates.put('pnpm-lock.yaml', 'packages:\n  presentation-course@2: { r: 1 }\n  vue@3.1: { r: 1 }\n'); assert.equal(gates.pick().at, ALL, 'another dependency moved with it')

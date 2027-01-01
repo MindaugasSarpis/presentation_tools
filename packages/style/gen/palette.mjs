@@ -26,6 +26,7 @@ export const coloursJs = ({ dark, code, diagram }) => {
 // colours static code there, so \`code\` is given as variables that the look sets, with the base value behind them.
 export const look = ''
 export const css = ''
+export const classes = []
 export const colours = ${obj({ ...dark, ...diagram })}
 export const code = ${obj(Object.fromEntries(Object.entries({ ...code, accent: dark.accent, dim: dark.dim }).map(([k, v]) => [k, ref(k, v)])))}
 `

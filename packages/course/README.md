@@ -297,7 +297,8 @@ opened in Chromium by `pnpm course:smoke`.
 `slides.look` in `course.yml` names one file, `<content>/looks/<name>.json` or one of `presentation-style`
 (its README, "Looks", has the keys). All colours come from it: slides, code, diagrams, demos, 3D scenes, figures, the list
 page and the workbook. Nothing else is edited and no figure is drawn again. A deck's `look:` in `decks.json` (or
-in its `head` file) gives one deck another. To try one:
+in its `head` file) gives one deck another. Shapes, not only colours: `<content>/looks/<name>.css` beside the JSON file has
+rules of the look's own, e.g. for the cards. To try one:
 
 ```sh
 echo '{ "extends": "course-2027", "colours": { "accent": "#b48cff" } }' > lectures/content/looks/mine.json

@@ -5,6 +5,7 @@
 // one and leaves a deck without a look alone. It is found in <deck folder>/looks/<name>.json, then in this package.
 // These files of the package are answered with the look's values, whoever imports them and by whatever path:
 //   slidev/styles/tokens.css   the custom properties, and the look's over them
+//   slidev/styles/look-rules.css   the rules of the look's own (looks/<name>.css), after all others of the theme
 //   look/colours.js            the colours for setup files and components, and the class of the look's rules
 //   palette/palette.js         the colours of 3D scenes and drawn figures
 // The explainers' own fixed colours (slidev-addon-explain3d engine/palette.js) take the look's too, and the colours written
@@ -17,7 +18,7 @@ import { loadLook, lookCss, recolourer, recolourTree } from './index.mjs'
 
 export const NAME = 'presentation-style:look'
 const OWN = (file) => new RegExp(`[\\\\/](?:presentation-style|style)[\\\\/]${file.replace(/[/.]/g, (c) => (c === '/' ? '[\\\\/]' : '\\.'))}$`)
-const TOKENS = OWN('slidev/styles/tokens.css'), COLOURS = OWN('look/colours.js'), PALETTE = OWN('palette/palette.js')
+const TOKENS = OWN('slidev/styles/tokens.css'), COLOURS = OWN('look/colours.js'), PALETTE = OWN('palette/palette.js'), RULES = OWN('slidev/styles/look-rules.css')
 const EXPLAIN = /[\\/](?:slidev-addon-)?explain3d[\\/]engine[\\/]palette\.js$/
 
 /** The name of the look of a deck: its headmatter's, replaced by $PRESENTATION_LOOK. */
@@ -27,7 +28,7 @@ export const lookName = (headmatter, env = process.env) => {
 }
 
 export const coloursModule = (l) => [
-  `export const look = ${JSON.stringify(l.name)}`, `export const css = ${JSON.stringify(l.css)}`,
+  `export const look = ${JSON.stringify(l.name)}`, `export const css = ${JSON.stringify(l.css)}`, `export const classes = ${JSON.stringify(l.classes)}`,
   `export const colours = ${JSON.stringify(l.colours)}`, `export const code = ${JSON.stringify({ ...l.code, accent: l.colours.accent, dim: l.colours.dim })}`, '',
 ].join('\n')
 
@@ -50,6 +51,7 @@ export function lookPlugin({ root, headmatter = {} }) {
       const f = clean(id)
       if (/[?&](raw|url)\b/.test(id)) return null
       if (TOKENS.test(f)) { for (const x of look.files) this.addWatchFile(x); return `${tokensCss(look.base)}${lookCss(look)}` }
+      if (RULES.test(f)) { for (const x of look.files) this.addWatchFile(x); return look.rules || null }
       if (COLOURS.test(f)) return coloursModule(look)
       if (PALETTE.test(f)) return paletteJs(look.tokens)
       return null
