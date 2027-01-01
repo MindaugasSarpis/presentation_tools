@@ -51,13 +51,13 @@
 //      ends `held` (v0.8.2 read `playing` on a back-step at Innoday); 8→9 plays
 //      the dip's black once, live, over 9's plate.
 // Every assertion polls for the state it expects, so a slow runner is only slow.
-import { mkdtemp, mkdir, rm, cp, readdir, utimes, readFile } from 'node:fs/promises'
+import { mkdir, rm, cp, readdir, utimes, readFile } from 'node:fs/promises'
 import { readFileSync, readdirSync } from 'node:fs'
 import { spawn, spawnSync } from 'node:child_process'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { serve, shoot, parseArgs, failedRequests, ARRIVAL_FRAMES } from '../bin/shots.mjs'
 import { launch } from '../bin/lib/chromium.mjs'
+import { scratchDir } from './tmp.mjs'
 
 const DIST = new URL('../example/dist', import.meta.url).pathname
 const { server, port } = await serve(DIST)
@@ -496,7 +496,7 @@ await p18.close()
 check('nothing threw on a forced page', forcedErrors.length === 0, forcedErrors.join(' | '))
 
 // 15. a back-step holds: plates on a copy of the build, every data-stage-plate value logged
-const plated = await mkdtemp(join(tmpdir(), 'stage-plates-'))
+const plated = scratchDir('stage-plates-')
 await cp(DIST, plated, { recursive: true })
 await mkdir(join(plated, 'videos'), { recursive: true })
 const PLATE_S = 2
@@ -623,7 +623,7 @@ server.close()
 // --- slidev-stage-shots ------------------------------------------------------------------
 // the two slides whose forms gather on arrival, from a cold start, on a copy
 // of the build whose times the checks below may change
-const out = await mkdtemp(join(tmpdir(), 'stage-shots-'))
+const out = scratchDir('stage-shots-')
 const dist = join(out, 'dist'), shots = join(out, 'shots')
 await cp(DIST, dist, { recursive: true })
 const res = await shoot(parseArgs([dist, shots, '--slides', '2,4', '--changed', '--no-lock']), () => {})

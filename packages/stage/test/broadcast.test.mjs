@@ -2,8 +2,7 @@
 // pure parts (the browser runs are in the README's verification).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { LOOKS, PALETTES, resolveLook, resolvePalette, liftGround, definePalette, paletteVars } from '../stage/palette.js';
 import { parseArgs as recordArgs, main as recordMain, glMode, trackClip, clipEntry, embedEntry, arrivesFrom, worldOf, worldChanged, clickPlan } from '../bin/record.mjs';
@@ -11,6 +10,7 @@ import { parseArgs as safeArgs, main as safeMain, judge, RULES } from '../bin/sa
 import { detectBase, normaliseBase, parseSlides, checkSlides, parseSize } from '../bin/lib/record-serve.mjs';
 import { findFlashes } from '../bin/lib/record-flash.mjs';
 import { ffmpegCandidates, PROFILES, pickEncoder, plateEncoder, ffmpegArgs } from '../bin/lib/record-ffmpeg.mjs';
+import { scratchDir } from '../scripts/tmp.mjs';
 
 const here = (p) => new URL(p, import.meta.url);
 
@@ -228,7 +228,7 @@ test('the recorder refuses no WebGL from the environment as well as from --gl', 
   // a value the launcher does not know: the message lists what the recorder takes, which is not none
   assert.throws(() => glMode({ gl: 'auto' }, { SLIDEV_STAGE_GL: 'vulkan' }), (e) => /got vulkan/.test(e.message) && !/\bnone\b/.test(e.message));
   // from the command line: exit 2, before any server, browser or out dir
-  const out = join(mkdtempSync(join(tmpdir(), 'stage-rec-')), 'rec');
+  const out = join(scratchDir('stage-rec-'), 'rec');
   const was = process.env.SLIDEV_STAGE_GL, quiet = console.error;
   let said = '';
   console.error = (s) => { said += s; };
@@ -266,7 +266,7 @@ test('a record or safe command line that cannot mean what it says is a usage err
 });
 
 test('a deck is served under the base it was built for', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'stage-base-'));
+  const dir = scratchDir('stage-base-');
   writeFileSync(join(dir, 'index.html'), '<script type="module" src="/talks/x/assets/index-1.js"></script>');
   assert.equal(detectBase(dir), '/talks/x/');
   assert.equal(normaliseBase('auto', dir), '/talks/x/');
@@ -280,7 +280,7 @@ test('a deck is served under the base it was built for', () => {
 });
 
 test('ffmpeg is looked for in the named dir first', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'stage-ff-'));
+  const dir = scratchDir('stage-ff-');
   writeFileSync(join(dir, 'ffmpeg'), '');
   const c = ffmpegCandidates({ SLIDEV_VIDEOS_FFMPEG_DIR: dir, PATH: '' });
   assert.equal(c[0], join(dir, 'ffmpeg'));

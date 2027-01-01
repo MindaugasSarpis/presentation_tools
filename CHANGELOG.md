@@ -9,6 +9,7 @@ their own). A deck pins the addons it uses and the CLI to the same tag.
 ## Unreleased
 
 - **CI: the stage suites are three jobs** (`stage`, `stage-venue`, `stage-fidelity`) instead of one of 49 minutes, and **a commit that is already green is not run again** (the `gate` job, `.github/ci/gate.sh`; `force` on a dispatch runs everything).
+- **Tests and smoke runs remove their temporary folders**, also when they fail (a `tmp.mjs` helper per package); `visuals` (bake, shot, check, fetch) no longer leaves its work folders behind on an error.
 
 ## 1.0.0-rc.13 — 2027-01-01
 

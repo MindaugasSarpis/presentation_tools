@@ -7,8 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { stringify } from 'yaml'
@@ -19,6 +18,7 @@ import { machine } from '../lib/engine/steps.js'
 import { ticker } from './helpers/machine.mjs'
 import { labelsOf, labelBoxes, levelOf, project, plain, scripts } from '../lib/engine/labels.js'
 import { isSpecBuilder } from '../lib/engine/checks/gate.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const url = (p) => pathToFileURL(join(ROOT, p)).href
 register(url('test/helpers/stage-hooks.mjs'), { data: { stub: url('test/helpers/stage-stub.mjs'), three: import.meta.resolve('three') } })
@@ -30,7 +30,7 @@ const { LOOKS } = await import('../lib/engine/looks.js')
 
 const UNIT = join(ROOT, 'pentaquark-channels')
 const FIXTURE = join(ROOT, 'test/fixtures/pentaquark-channels-1.0.0')
-const tmp = () => mkdtempSync(join(tmpdir(), 'channels-'))
+const tmp = () => scratchDir('channels-')
 const bytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)
 const same = (a, b, what) => { assert.equal(a.length, b.length, `${what}: length`); assert.ok(bytes(a).equals(bytes(b)), `${what}: not the same bytes`) }
 const table = JSON.parse(readFileSync(join(UNIT, 'input/channels.json'), 'utf8'))

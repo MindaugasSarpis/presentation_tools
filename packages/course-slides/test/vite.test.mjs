@@ -1,11 +1,11 @@
 // The addon's Vite config: Slidev loads it from the addon's folder; its plugins and chunk rules.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import config from '../vite.config.mjs'
 import { figureHash, manualChunks, withHashes, katexCss, resolvePlugin } from '../lib/vite/index.mjs'
+import { scratchDir } from './tmp.mjs'
 
 test('vite.config.mjs: the fixes, the figure hash, the resolve plugin and the chunk rule', () => {
   assert.deepEqual(config.plugins.map((p) => p.name), ['slidev-addon-course:fixes', 'slidev-addon-course:figure-hash', 'slidev-addon-course:resolve'])
@@ -27,7 +27,7 @@ test('figure hash: the URLs of files in public/figures, closed by a quote, a par
     '"/figures/viz_a.svg?v=1a2b3c4d" url(/x/figures/viz_a.svg?v=1a2b3c4d) `/figures/sub/p.png?v=ffffffff#z`')
   assert.equal(withHashes('"/figures/viz_a.svg?v=1" "/figures/none.svg"', h), '"/figures/viz_a.svg?v=1" "/figures/none.svg"')
   // the plugin reads the deck's publicDir
-  const dir = mkdtempSync(join(tmpdir(), 'course-pub-'))
+  const dir = scratchDir('course-pub-')
   mkdirSync(join(dir, 'figures'))
   writeFileSync(join(dir, 'figures', 'viz_b.svg'), '<svg/>')
   const p = figureHash()
@@ -42,6 +42,6 @@ test('resolve: katex-css from the deck\'s Slidev; explain3d and presentation-sty
   const here = resolvePlugin().config({ root: new URL('../example', import.meta.url).pathname })
   assert.match(here.resolve.alias['katex-css'], /katex\.min\.css$/)
   assert.deepEqual(here.resolve.dedupe, ['slidev-addon-explain3d', 'presentation-style'])
-  const bare = resolvePlugin().config({ root: mkdtempSync(join(tmpdir(), 'course-bare-')) })
+  const bare = resolvePlugin().config({ root: scratchDir('course-bare-') })
   assert.deepEqual(bare.resolve.dedupe, [])
 })

@@ -1,13 +1,13 @@
 // The deck's content for the components: the datasets registry and the data files, found in the deck folder.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { contentPaths, courseContent, dataModule, DATA_ID, DATASETS_ID } from '../lib/vite/content.mjs'
+import { scratchDir } from './tmp.mjs'
 
 const deck = () => {
-  const dir = mkdtempSync(join(tmpdir(), 'course-deck-'))
+  const dir = scratchDir('course-deck-')
   mkdirSync(join(dir, 'data2027'))
   writeFileSync(join(dir, 'data2027', 'p02_b.json'), '{"b":2}')
   writeFileSync(join(dir, 'data2027', 'p01_a.json'), '{"a":1}')

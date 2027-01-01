@@ -3,13 +3,13 @@
 // error in the console, a blank band, a box cut at the edge) and a changed page; figures with small text on the phone
 // and a background of their own in dark, a side menu that cuts a line; a deck with a line below its slide.
 import assert from 'node:assert/strict'
-import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadConfig } from '../lib/config.mjs'
 import { look } from '../lib/look.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
-const fix = (p) => new URL(`../test/fixtures/${p}`, import.meta.url).pathname, d = mkdtempSync(join(tmpdir(), 'course-look-'))
+const fix = (p) => new URL(`../test/fixtures/${p}`, import.meta.url).pathname, d = scratchDir('course-look-')
 for (const f of ['map.yaml', 'sources.yaml', 'notation.yml', 'terms.yml']) cpSync(fix(f), join(d, f))
 cpSync(fix('project'), join(d, 'project'), { recursive: true })
 const p = join(d, 'project'), c = loadConfig(p), page = join(p, 'html/g2/circles/index.html')

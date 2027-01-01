@@ -6,8 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { stringify as yaml } from 'yaml'
 import { ROOT, loadVisuals, problems } from '../lib/manifest.mjs'
@@ -18,6 +17,7 @@ import { wholeDraft, draftText, buildDraft, sciencedBudget } from '../lib/engine
 import { pyRound, dist, helix, along, entry, racetrack, shift, join as joinPaths, affine, extreme, polar } from '../lib/engine/recipes/geometry.js'
 import { gateUnit } from '../lib/engine/checks/gate.mjs'
 import { sciencedCheckout } from '../lib/scienced/checkout.mjs'
+import { scratchDir } from '../lib/tmp.mjs'
 
 const UNIT = join(ROOT, 'bubble-chamber')
 const OLD = join(ROOT, '..', '..', 'scienced', 'bubble-chamber', 'draft.json')   // make_draft.py 1.0.0's output, committed
@@ -154,7 +154,7 @@ test('gate: a Scienced-only unit is held to Scienced\'s limits, and its probe is
 
 // ---- what a whole draft refuses ---------------------------------------------------------------------------------
 
-const tmp = () => mkdtempSync(join(tmpdir(), 'scienced-draft-'))
+const tmp = () => scratchDir('scienced-draft-')
 function unit(spec) {
   const dir = join(tmp(), spec.id)
   mkdirSync(dir, { recursive: true })

@@ -1,8 +1,8 @@
 // node --test test/   — what can be held to account without a browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { mkdtemp, mkdir, writeFile, utimes, rename, rm, readFile } from 'node:fs/promises';
+import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdir, writeFile, utimes, rename, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -13,6 +13,7 @@ import { formatCount, countRun, countAt, countSpan, COUNT_DOWN_MS } from '../sta
 import { deckHasThree } from '../vite.config.js';
 import { parseSlides, parseArgs, detectBase, clicksFor, frameName, parseProcLocks, problemsOf, cacheable, split, serve, staticKey, clipName, deckUrl, forcedSettled, LIVING_FRAMES, FULL_BLEED, frameStats, ARRIVAL_FRAMES, HANG_MS } from '../bin/shots.mjs';
 import { placesDecl, placeGroupsAt } from '../stage/place-groups.js';
+import { scratchDir } from '../scripts/tmp.mjs';
 
 const here = (p) => new URL(p, import.meta.url);
 const exampleSpace = JSON.parse(readFileSync(here('../example/public/data/space.json'), 'utf8'));
@@ -319,7 +320,7 @@ test('a deck\'s own types and palettes are read from its setup files', () => {
 });
 
 test('--json reports every problem with its slide and code', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'stage-check-'));
+  const dir = scratchDir('stage-check-');
   try {
     mkdirSync(join(dir, 'public/data'), { recursive: true });
     mkdirSync(join(dir, 'setup'));
@@ -349,7 +350,7 @@ test('a <Count> tag the deck no longer registers is a warning', () => {
   assert.deepEqual(warned(null), []);   // not asked
   assert.equal(checkStage({ space, deck, components: [] }).problems.length, 0);   // it does not fail the check
   assert.deepEqual(deckComponents(["import Count from './Count.vue'\nexport default ({ app }) => {\n  app.component('Count', Count)\n  app.component(\"Grains\", Grains)\n}"]), ['Count', 'Grains']);
-  const dir = mkdtempSync(join(tmpdir(), 'stage-components-'));
+  const dir = scratchDir('stage-components-');
   try {
     mkdirSync(join(dir, 'components'));
     writeFileSync(join(dir, 'components/Count.vue'), '<template><span /></template>\n');
@@ -358,7 +359,7 @@ test('a <Count> tag the deck no longer registers is a warning', () => {
 });
 
 test('three resolves from the deck when the deck has its own', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'stage-three-'));
+  const dir = scratchDir('stage-three-');
   try {
     mkdirSync(join(dir, 'talks/a'), { recursive: true });
     assert.equal(deckHasThree(join(dir, 'talks/a')), deckHasThree(tmpdir()));   // nothing of its own: what lies above tmp decides
@@ -535,7 +536,7 @@ test('deckPages lists the md files a deck pulls in with src:', () => {
 });
 
 test('slidev-stage-check reads places from the deck and its pages', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'stage-check-places-'));
+  const dir = scratchDir('stage-check-places-');
   mkdirSync(join(dir, 'public/data'), { recursive: true });
   mkdirSync(join(dir, 'pages'));
   writeFileSync(join(dir, 'public/data/space.json'), JSON.stringify({ stations: [{ id: 'web', pos: [0, 0, 0], look: { dist: 12 } }] }));
@@ -798,7 +799,7 @@ test('a deck is served under the base it was built for', async () => {
 });
 
 test('--changed keys public files by their bytes, not their time', async () => {
-  const dist = await mkdtemp(join(tmpdir(), 'shots-key-'));
+  const dist = scratchDir('shots-key-');
   try {
     await mkdir(join(dist, 'assets')); await mkdir(join(dist, 'data'));
     await writeFile(join(dist, 'index.html'), '<script src="/assets/index-a1.js"></script>');
@@ -868,7 +869,7 @@ async function cleanUp(run, dir) {
 
 for (const [sig, code] of [['SIGTERM', 143], ['SIGINT', 130]]) {
   test(`${sig} to the run stops it: the report ends in a fatal line, slidev and the lock are let go`, { skip: !hasFlock && 'no flock(1)' }, async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'shots-sig-'));
+    const dir = scratchDir('shots-sig-');
     const lock = join(dir, 'lock');
     const run = await busyRun(dir, lock);
     try {
@@ -888,7 +889,7 @@ for (const [sig, code] of [['SIGTERM', 143], ['SIGINT', 130]]) {
 }
 
 test('a signal while waiting for the lock ends the wait and leaves nothing waiting', { skip: !hasFlock && 'no flock(1)' }, async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'shots-wait-'));
+  const dir = scratchDir('shots-wait-');
   const lock = join(dir, 'lock');
   const holder = spawn('flock', [lock, 'sleep', '60'], { stdio: 'ignore', detached: true });
   let run = null;

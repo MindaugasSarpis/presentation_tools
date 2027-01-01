@@ -111,7 +111,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readdirSync, rmSync, statSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { join, resolve, dirname, basename } from 'node:path';
 import { loadVisuals, problems, ROOT, isStage, kindOf, unitsRoot } from '../lib/manifest.mjs';
 import { cacheDir, cachedName, sha, store } from '../lib/data.mjs';
@@ -121,6 +121,7 @@ import { ensure } from '../lib/data.mjs';
 import { resolve as resolveScene } from '../lib/engine/scene.js';
 import { labelsOf, labelBoxes, hasLabels } from '../lib/engine/labels.js';
 import { lintUnitShaders, describe as describePow } from '../lib/shader-lint.mjs';
+import { scratchDir } from '../lib/tmp.mjs';
 
 const LOCK = '/tmp/slidev-stage-shots.lock';
 // --root is taken out of the arguments here and handed to every child (the gate's shots run `visuals` again)
@@ -240,7 +241,7 @@ async function fetchInputs(v) {
     const buf = Buffer.from(await r.arrayBuffer());
     if (i.unzip) {
       if (sha(buf) !== i.unzip.sha256) { say(`  FAILED  the archive's sha256 ${sha(buf).slice(0, 12)}… is not ${i.unzip.sha256.slice(0, 12)}…`); ok = false; continue; }
-      const tmp = mkdtempSync(join(tmpdir(), 'visuals-zip-'));
+      const tmp = scratchDir('visuals-zip-');
       writeFileSync(join(tmp, 'a.zip'), buf);
       const u = spawnSync('unzip', ['-o', '-q', join(tmp, 'a.zip'), i.unzip.member, '-d', tmp], { stdio: 'inherit' });
       if (u.status !== 0) { say('  FAILED  unzip'); ok = false; continue; }
@@ -262,7 +263,7 @@ export const heavyBake = (v) => !!v.bake?.heavy || /\{(blender|freecadcmd)\}/.te
 
 export function bakeOnce(v, { quiet = false } = {}) {
   if (!v.bake?.cmd?.length) throw new Error(`${v.id} is procedural: nothing to bake (${v.bake?.note || 'no bake.cmd'})`);
-  const work = mkdtempSync(join(tmpdir(), `visuals-${v.id}-`));
+  const work = scratchDir(`visuals-${v.id}-`);
   const indir = join(work, 'in'), outdir = join(work, 'out');
   mkdirSync(indir); mkdirSync(outdir);
   const missing = [];
@@ -439,7 +440,7 @@ function shoot(list, { gl, out, dev }) {
   try {
     for (const v of list) {
       const want = writePreview([v], deckDir);
-      const raw = mkdtempSync(join(tmpdir(), 'visuals-shots-'));
+      const raw = scratchDir('visuals-shots-');
       let args;
       if (dev) args = [stageBin, '--dev', join(deckDir, 'slides.md'), raw];
       else {
@@ -598,7 +599,7 @@ async function checkCore(v, gl) {
   try {
     let renderer = '';
     for (const k of [1, 2]) {
-      const dir = mkdtempSync(join(tmpdir(), `visuals-check-${v.id}-`)); dirs.push(dir);
+      const dir = scratchDir(`visuals-check-${v.id}-`); dirs.push(dir);
       const r = await shotRun([v.id], { gl, out: dir, quiet: true });
       if (r.failed) { say(`${v.id}@${v.version}: run ${k} failed`); return false; }
       renderer = r.done[0]?.renderer || '';

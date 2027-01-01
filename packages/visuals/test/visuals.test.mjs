@@ -4,16 +4,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { loadVisuals, problems, dataFiles, ROOT, isStage, kindOf } from '../lib/manifest.mjs';
 import { usedFiles, ensure, cachedName, store } from '../lib/data.mjs';
 import { decodePng, lumaDiff } from '../lib/png.mjs';
 import { previewDeck } from '../bin/visuals.mjs';
+import { scratchDir } from '../lib/tmp.mjs';
 
-const tmp = () => mkdtempSync(join(tmpdir(), 'visuals-'));
+const tmp = () => scratchDir('visuals-');
 // the stage builders; a `scienced` unit (an explainer built for Scienced) has no builder, object or station
 const all = loadVisuals(ROOT, { kind: 'all' });
 const visuals = all.filter(isStage);

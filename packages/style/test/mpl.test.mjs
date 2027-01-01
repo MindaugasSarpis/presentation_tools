@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { ROOT } from '../gen/index.mjs'
+import { scratchDir } from './tmp.mjs'
 
 const PY = process.env.PYTHON ?? 'python3'
 const has = spawnSync(PY, ['-c', 'import matplotlib']).status === 0
@@ -48,7 +49,7 @@ big = pstyle.rc("slide", size=34); assert big["font.size"] == 34 and big["axes.l
 })
 
 test('figures build: the families of a course, from its root, in the 2026 and the 2027 edition', { skip: hasFigures ? false : `${PY} has no Matplotlib, fontTools or NumPy`, timeout: 120000 }, () => {
-  const course = fs.mkdtempSync(path.join(os.tmpdir(), 'style-figures-'))
+  const course = scratchDir('style-figures-')
   try {
     const src = path.join(course, 'figures/src'), slides = path.join(course, 'lectures/content/slides')
     fs.mkdirSync(src, { recursive: true }); fs.mkdirSync(slides, { recursive: true })
@@ -101,7 +102,7 @@ FIGURES = {"viz_p03_colour": colour, "viz_p03_picture": picture}`))
 })
 
 test('figures compare: a figure drawn from the style is the recoloured one; a typed colour and a blended map are named', { skip: hasFigures ? false : `${PY} has no Matplotlib, fontTools or NumPy`, timeout: 120000 }, () => {
-  const course = fs.mkdtempSync(path.join(os.tmpdir(), 'style-compare-')), src = path.join(course, 'figures/src')
+  const course = scratchDir('style-compare-'), src = path.join(course, 'figures/src')
   try {
     fs.mkdirSync(src, { recursive: true })
     const figure = (name, draw) => `def ${name}():\n    fig, ax = style.new_fig(4, 3); ${draw}; style.save(fig, "${name}")\n\n`

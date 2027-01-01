@@ -3,11 +3,11 @@
 // No browser: a fake Playwright answers with the renderer a real one would.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { splitArgs, parseEnv, plan, machine, cachedShells, launch, ARGS, COMMON, MODES } from '../bin/lib/chromium.mjs';
+import { scratchDir } from '../scripts/tmp.mjs';
 
 const WSL = { wsl: true, dxg: true, nvidiaSmi: '/usr/lib/wsl/lib/nvidia-smi', x0: true, mesa: { prefix: '/p', ok: true } };
 const NATIVE = { wsl: false, dxg: false, nvidiaSmi: '/usr/bin/nvidia-smi', x0: false, mesa: { prefix: '/p', ok: false } };
@@ -82,7 +82,7 @@ test('the tool\'s flags come after the backend\'s, SLIDEV_STAGE_CHROMIUM_ARGS an
 });
 
 test('the Mesa prefix counts only with the d3d12 driver in it', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'mesa-'));
+  const dir = scratchDir('mesa-');
   try {
     assert.deepEqual(machine({ SLIDEV_STAGE_MESA_D3D12: dir, PATH: '' }).mesa, { prefix: dir, ok: false });
     await mkdir(join(dir, 'root', 'usr', 'lib64', 'dri'), { recursive: true });
@@ -127,7 +127,7 @@ function fakePlaywright({ swiftshader = SWIFT } = {}) {
 }
 
 async function withShells(revs, fn) {
-  const root = await mkdtemp(join(tmpdir(), 'pw-'));
+  const root = scratchDir('pw-');
   const was = process.env.PLAYWRIGHT_BROWSERS_PATH;
   process.env.PLAYWRIGHT_BROWSERS_PATH = root;
   try {
