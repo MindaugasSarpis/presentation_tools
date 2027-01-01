@@ -99,3 +99,20 @@ FIGURES = {"viz_p03_colour": colour, "viz_p03_picture": picture}`))
     assert.equal(r.status, 2); assert.match(r.stderr, /unknown families \['nope'\]/)
   } finally { fs.rmSync(course, { recursive: true, force: true }) }
 })
+
+test('figures compare: a figure drawn from the style is the recoloured one; a typed colour and a blended map are named', { skip: hasFigures ? false : `${PY} has no Matplotlib, fontTools or NumPy`, timeout: 120000 }, () => {
+  const course = fs.mkdtempSync(path.join(os.tmpdir(), 'style-compare-')), src = path.join(course, 'figures/src')
+  try {
+    fs.mkdirSync(src, { recursive: true })
+    const figure = (name, draw) => `def ${name}():\n    fig, ax = style.new_fig(4, 3); ${draw}; style.save(fig, "${name}")\n\n`
+    const write = (figures) => fs.writeFileSync(path.join(src, 'p01_figures.py'), 'import style\n\n' + Object.entries(figures).map(([n, d]) => figure(n, d)).join('') + `FIGURES = {${Object.keys(figures).map((n) => `"${n}": ${n}`).join(', ')}}\n`)
+    const run = () => spawnSync(process.execPath, [path.join(ROOT, 'bin/style.mjs'), 'figures', 'compare', '--look', 'deep', '--looks', path.join(ROOT, 'example/looks'), '--only', 'p01', '--python', PY], { cwd: course, encoding: 'utf8' })
+    const good = { good: 'ax.plot([0, 1], [0, 1], marker="o", color=style.ACCENT); ax.bar([0, 1], [1, 1], color=style._tint(style.ACCENT, 0.55))' }
+    write(good)
+    let r = run()
+    assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /1 figure\(s\), 1 with a colour the look changes, 0 not as drawn/)
+    write({ ...good, typed: 'ax.plot([0, 1], [0, 1], color="#7dd3fc")', blend: 'ax.plot([0, 1], [0, 1], color=[(int(style.C1[i:i+2], 16) + int(style.C2[i:i+2], 16)) / 510 for i in (1, 3, 5)])' })
+    r = run()
+    assert.equal(r.status, 1); assert.match(r.stdout, /^blend\.svg: blended: /m); assert.match(r.stdout, /^typed\.svg: typed in its source: #7dd3fc → #3786f6, drawn #7dd3fc$/m); assert.doesNotMatch(r.stdout, /^good/m)
+  } finally { fs.rmSync(course, { recursive: true, force: true }) }
+})

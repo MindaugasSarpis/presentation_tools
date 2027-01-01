@@ -57,6 +57,8 @@ colour that is not `#rrggbb` or two equal series colours stops the build.
 Committed figures (SVG) and figure data (JSON) are drawn in the colours of `tokens.json`. Where a look changes one, the
 built copy of the file is recoloured: each value and its tints over the ground, in one pass; the committed file stays.
 Colour maps and bitmaps do not change. To draw the figures in a look from the start: `figures build --look <name>`.
+`figures compare --look <name>` draws them in both and lists the figures in which the recoloured copy is not the drawn
+one: a colour typed in the source, or a map blended from the look's colours.
 
 `$PRESENTATION_LOOK=<name>` replaces the look of every deck that has one, for a preview.
 

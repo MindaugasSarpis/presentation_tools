@@ -9,7 +9,9 @@ import path from 'node:path'
 import { hex as toHex, hueOf, rgb, solid } from './colour.mjs'
 
 const COLOUR = /(#|%23)([0-9a-f]{6})(?:([0-9a-f]{2})(?![0-9a-f])|(?![0-9a-f]))|rgb(a?)\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?=\s*[,)])/gi
-// Python rounds a half to the even number, JavaScript up: both count as the same tint
+// as Python's round(): a half goes to the even number, so that a tint has the value style.py gives it
+const round = (v) => { const f = Math.floor(v); return v - f === 0.5 ? f + (f % 2) : Math.round(v) }
+// a picture may hold a tint rounded either way
 const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 0.5 + 1e-9)
 const over = (c, bg, t) => c.map((v, i) => t * v + (1 - t) * bg[i])
 
@@ -26,7 +28,7 @@ export function recolourer(look) {
   const identity = [...exact].every(([a, b]) => a === b)
   const tints = (h, list) => {
     const c = rgb(h)
-    for (const [a, b] of list) for (let p = 1; p < 100; p++) if (close(c, over(a, bg, p / 100))) return toHex(over(b, newBg, p / 100).map(Math.round))
+    for (const [a, b] of list) for (let p = 1; p < 100; p++) if (close(c, over(a, bg, p / 100))) return toHex(over(b, newBg, p / 100).map(round))
     return null
   }
   const seen = new Map()

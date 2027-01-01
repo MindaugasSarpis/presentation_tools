@@ -5,6 +5,7 @@ import os from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { files, ROOT } from '../gen/index.mjs'
 import { lint } from '../lint/style-lint.mjs'
+import { compareFigures } from '../look/compare.mjs'
 import { lookFiles, loadLook, report } from '../look/index.mjs'
 import { paletteLint } from '../lint/palette-lint.mjs'
 
@@ -19,7 +20,11 @@ presentation-style look list | show <name> [--looks <dir>]
                                                  the contrast of its text and accent, colours too close to each other
 presentation-style figures build [--look <name>] [--looks <dir>] [--only a,b] [--src figures/src] [--out <dir>] [--root .] [--slides <dir>] [--python <path>]
                                                  the figure families of a course, from its root (mpl/build.py);
-                                                 Python: --python, else $PYTHON, else python3`
+                                                 Python: --python, else $PYTHON, else python3
+presentation-style figures compare --look <name> [the options of build but --out]
+                                                 draw the families in the base colours and in the look, recolour the first as a
+                                                 deck's build does and compare the two; exit 1 when a figure differs: a colour
+                                                 typed in its source, or a colour map blended from the look's colours`
 const [cmd, ...args] = process.argv.slice(2)
 const fail = (m, code = 2) => { console.error(m); process.exit(code) }
 
@@ -46,20 +51,32 @@ if (cmd === 'build') {
   if (check && old.length) process.exit(1)
 } else if (cmd === 'figures') {
   const [verb, ...rest] = args
-  if (verb !== 'build') fail(HELP)
+  if (verb !== 'build' && verb !== 'compare') fail(HELP)
   let python = process.env.PYTHON || 'python3'
   const i = rest.indexOf('--python')
   if (i > -1) { python = rest[i + 1]; if (!python || python.startsWith('--')) fail(HELP); rest.splice(i, 2) }
-  const look = take(rest, '--look'), dirs = looksDir(rest)
-  let env = process.env
-  if (look) {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'look-')), 'tokens.json')
-    fs.writeFileSync(file, JSON.stringify(named(look, dirs).tokens))
-    env = { ...env, PRESENTATION_TOKENS: file }
+  const name = take(rest, '--look'), dirs = looksDir(rest)
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'look-')), tokens = path.join(tmp, 'tokens.json')
+  process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }))
+  const look = name ? named(name, dirs) : null
+  if (look) fs.writeFileSync(tokens, JSON.stringify(look.tokens))
+  const draw = (own, more = [], stdio = 'inherit') => {
+    const r = spawnSync(python, [path.join(ROOT, 'mpl', 'build.py'), ...rest, ...more], { stdio, encoding: 'utf8', env: own ? { ...process.env, PRESENTATION_TOKENS: tokens } : process.env })
+    if (r.error) fail(`${python}: ${r.error.message}`)
+    return r
   }
-  const r = spawnSync(python, [path.join(ROOT, 'mpl', 'build.py'), ...rest], { stdio: 'inherit', env })
-  if (r.error) fail(`${python}: ${r.error.message}`)
-  process.exit(r.status ?? 1)
+  if (verb === 'build') process.exit(draw(look).status ?? 1)
+  if (!look || rest.includes('--out')) fail(`figures compare needs --look, and takes no --out\n${HELP}`)
+  const [base, drawn] = ['base', 'look'].map((n) => path.join(tmp, n))
+  for (const [dir, own] of [[base, false], [drawn, true]]) {
+    fs.mkdirSync(dir)
+    const r = draw(own, ['--out', dir], ['ignore', 'ignore', 'pipe'])
+    if (!fs.readdirSync(dir).length) fail(`no figure was drawn\n${r.stderr}`)
+  }
+  const { figures, changed, differ } = compareFigures(base, drawn, look)
+  for (const d of differ) console.log(`${d.file}: ${d.why}: ${d.values.slice(0, 4).map((v) => `${v.was} → ${v.recoloured}, drawn ${v.drawn}`).join('; ') || 'not the same elements'}${d.values.length > 4 ? ` (+${d.values.length - 4})` : ''}`)
+  console.log(`${figures} figure(s), ${changed} with a colour the look changes, ${differ.length} not as drawn in the look`)
+  process.exit(differ.length ? 1 : 0)
 } else if (cmd === 'look') {
   const dirs = looksDir(args), [verb, name] = args
   if (verb === 'list') for (const [n, f] of Object.entries(lookFiles(dirs))) console.log(`${n.padEnd(24)} ${JSON.parse(fs.readFileSync(f, 'utf8')).about ?? ''}  (${f})`)

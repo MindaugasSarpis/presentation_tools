@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { ROOT } from '../gen/index.mjs'
-import { loadLook, lookCss, lookFiles, mix, pageVars, recolourer, recolourTree, report, strays, workbookCss } from '../look/index.mjs'
+import { loadLook, lookCss, lookFiles, pageVars, recolourer, recolourTree, report, strays, workbookCss } from '../look/index.mjs'
 import { lookName, lookPlugin } from '../look/vite.mjs'
 import { paletteLint } from '../lint/palette-lint.mjs'
 
@@ -57,7 +57,8 @@ test('recolouring: exact values, tints over the ground, every way of writing a c
   assert.equal(t('a #7dd3fc b'), 'a #3786f6 b'); assert.equal(t('#7DD3FC'), '#3786f6'); assert.equal(t("fill='%237dd3fc'"), "fill='%233786f6'")
   assert.equal(t('#7dd3fc33'), '#3786f633'); assert.equal(t('rgba(125,211,252,0.5) rgb(125, 211, 252)'), 'rgba(55, 134, 246,0.5) rgb(55, 134, 246)')
   assert.equal(t('#8a8cfe #7dd3fc'), '#7dd3fc #3786f6', 'the new c4 is the old accent: it is not replaced again')
-  for (const [p, old] of [[10, '#111a20'], [16, '#18262e'], [18, '#1b2a33'], [55, '#47768e']]) assert.equal(t(old), mix('#050507', '#3786f6', p / 100), `${p} %`)
+  // as style.py draws them: a half to the even number (55 %: 32.5 → 32)
+  for (const [p, old, now] of [[10, '#111a20', '#0a121f'], [16, '#18262e', '#0d1a2d'], [18, '#1b2a33', '#0e1c32'], [55, '#47768e', '#204c8a']]) assert.equal(t(old), now, `${p} %`)
   for (const s of ['#fb9584', '#2d708e', '#45beee', '#f2f5f9', 'url(#p7dd3fca1)', '#7dd3fc1', 'rgb(125, 211, 25)']) assert.equal(t(s), s)
 })
 
