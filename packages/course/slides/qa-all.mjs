@@ -23,7 +23,7 @@ import { cpus } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decideFor } from './changed-decks.mjs';
-import { ROOT, CONTENT, script, builtManifest } from './root.mjs';
+import { ROOT, CONTENT, script, builtManifest, needDecks } from './root.mjs';
 
 const QA_DIST = join(ROOT, '.qa-dist');
 
@@ -39,6 +39,7 @@ const manifest = builtManifest(await readFile(join(CONTENT, 'decks.json'), 'utf8
 
 // Which slugs to QA: all (default), --only's list, or the decks --changed-since touches.
 let only = ONLY ? ONLY.split(',') : null;
+needDecks(only, manifest.decks);
 let everySource = false;   // the gates that read only the sources go over every deck
 if (SINCE) {
   const pick = decideFor(SINCE, ROOT);

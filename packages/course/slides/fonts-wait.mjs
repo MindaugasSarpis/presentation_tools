@@ -28,6 +28,21 @@ export async function fontsSettled({ slide, cap }) {
   return Promise.race([loaded, new Promise((r) => setTimeout(r, cap, 'loading'))])
 }
 
+/** The fonts that drew the own text of the elements an XPath finds (default: those marked data-font-check), a list for each piece
+ *  of text in the order of the page: [[{ familyName, glyphCount, isCustomFont }]]. A piece of spaces only is no node to DevTools
+ *  and is left out; `isPiece` counts alike. Asked of an element, DevTools counts the text of the elements inside it too. */
+export const isPiece = (text) => /[^ \t\r\n]/.test(text)   // XPath's normalize-space()
+export async function textFonts(cdp, elements = '//*[@data-font-check]') {
+  await cdp.send('DOM.getDocument', { depth: 0 })
+  const { searchId, resultCount } = await cdp.send('DOM.performSearch', { query: `${elements}/text()[normalize-space()]` })
+  try {
+    if (!resultCount) return []
+    const { nodeIds } = await cdp.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: resultCount }), out = []
+    for (const nodeId of nodeIds) out.push((await cdp.send('CSS.getPlatformFontsForNode', { nodeId })).fonts)
+    return out
+  } finally { await cdp.send('DOM.discardSearchResults', { searchId }) }
+}
+
 /**
  * Marks elements, then reads them by DevTools, and does both again when a slide that draws itself once more (the fit pass, a
  * demo) has thrown some of them away in between: "Could not find node with given id", or fewer read than marked. `read` is
@@ -38,7 +53,7 @@ export async function readMarked({ mark, read, pause = async () => {}, tries = 5
   for (let t = 0; t < tries; t++) {
     if (t) await pause()
     marked = await mark()
-    const got = await read().catch((e) => { if (/Could not find node|No node with given id/i.test(e.message)) return null; throw e })
+    const got = await read(marked).catch((e) => { if (/Could not find node|No node with given id/i.test(e.message)) return null; throw e })
     if (got?.length === marked.length) return { marked, read: got }
   }
   return { marked, read: null }

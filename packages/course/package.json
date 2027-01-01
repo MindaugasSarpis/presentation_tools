@@ -51,7 +51,7 @@
   },
   "peerDependencies": {
     "playwright-chromium": ">=1.59",
-    "presentation-style": ">=0.2.0"
+    "presentation-style": ">=0.3.0"
   },
   "peerDependenciesMeta": {
     "presentation-style": {

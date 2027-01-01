@@ -2,8 +2,8 @@
 /**
  * check-demos.mjs — press every control of every demo and look at the result.
  *
- * On every `class: demo` slide of a deck with `"style": 2027` or
- * `"gallery": true` in lectures/content/decks.json (kit contract
+ * On every `class: demo` slide of the built decks in
+ * lectures/content/decks.json (kit contract
  * docs/superpowers/specs/2026-12-21-course-2027-kit-contract.md, section 3):
  *
  *   the opening state, every slider at its minimum, middle and maximum, and
@@ -25,18 +25,20 @@
  *   - an audience window that differs from the presenter's (text, slider
  *     values, chosen buttons, and the marks of the 2D plots)
  *   - "reset" not giving the opening state back
- *   - an error on the page
+ *   - an error on the page, also one Vue catches in a component (a hook, a
+ *     watcher, a render) and writes to the console
  *
  * One screenshot of the audience window per state goes to
  * .qa-demos/<slug>/slide-NNN-KK-<state>.png.
  *
  * Usage (a heavy render: run it under the lock, one at a time):
- *   render-slot node scripts/check-demos.mjs [--only <slug>[,<slug>]] [--no-build] [--slides 3,7] [--at 07:20-25,03:4] [--workers 4]
- *     --only      these decks (default: every style-2027 and gallery deck)
+ *   render-slot node scripts/check-demos.mjs [--only <slug>[,<slug>]] [--no-build] [--slides 3,7] [--at 07:20,03:4] [--workers 4]
+ *     --only      these decks (default: every deck with a demo slide)
  *     --no-build  reuse .qa-dist/<slug> (otherwise built with --flat-base)
  *     --slides    only these slide numbers, in every deck
- *     --at        only these slides of these decks
- *     --workers   slides worked at the same time, each in a pair of windows of its own (default 4)
+ *     --at        these demo slides of these decks; one that is no demo is a failure
+ *     --workers   slides worked at the same time, each in a pair of windows of its own (default 4); a demo that does
+ *                 not load in time beside the others is tried once more on its own
  *
  * Exit 0 = every state passes; 1 = a failure; 2 = nothing to check or a setup error.
  * Requires playwright-chromium (a devDependency).
@@ -48,9 +50,10 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-chromium';
-import { ROOT, MANIFEST, script, builtManifest } from './root.mjs';
-import { atOf } from './changed-slides.mjs';
+import { ROOT, CONTENT, MANIFEST, script, builtManifest, needDecks } from './root.mjs';
+import { atOf, deckSlides, isDemo } from './changed-slides.mjs';
 import { fontsSettled, FONTS_FRESH_MS } from './fonts-wait.mjs';
+import { onPageError } from './page-errors.mjs';
 
 const QA_DIST = join(ROOT, '.qa-dist');
 const OUT = join(ROOT, '.qa-demos');
@@ -67,11 +70,10 @@ const MAX_BUTTONS = 40;
 
 const manifest = builtManifest(readFileSync(MANIFEST, 'utf8'));
 const at = atOf(AT, manifest.decks);
-const decks = manifest.decks.filter((d) => (d.style === 2027 || d.gallery === true) && (!ONLY || ONLY.includes(d.slug)) && at(d.slug) !== undefined);
-if (!decks.length) {
-  console.error(ONLY ? `No style-2027 or gallery deck among: ${ONLY.join(', ')}` : 'No style-2027 or gallery deck in decks.json.');
-  process.exit(2);
-}
+needDecks(ONLY, manifest.decks);
+// the decks with a demo slide (the same rule as check-fast.mjs), and those --only or --at names
+const decks = manifest.decks.filter((d) => (!ONLY || ONLY.includes(d.slug)) && at(d.slug) !== undefined && (ONLY || AT || deckSlides(d, CONTENT).some(isDemo)));
+if (!decks.length) { console.log('check-demos: no `class: demo` slide in the built decks.'); process.exit(0); }
 
 if (!NO_BUILD) {
   const build = spawnSync('node', [script('build-all.mjs'), '--flat-base', '--out', '.qa-dist', '--only', decks.map((d) => d.slug).join(',')], { cwd: ROOT, stdio: 'inherit' });
@@ -211,7 +213,7 @@ async function openDeck(deck, browser) {
 async function openPair(browser) {
   const context = await browser.newContext({ viewport: { width: 980, height: 552 }, deviceScaleFactor: 2 });
   const errors = [];
-  const watch = (page, who) => page.on('pageerror', (e) => { if (!/Wake Lock/i.test(String(e))) errors.push(`${who}: ${String(e).split('\n')[0]}`); });
+  const watch = (page, who) => onPageError(page, (text) => errors.push(`${who}: ${text}`));
   const audience = await context.newPage();
   const presenter = await context.newPage();
   await presenter.setViewportSize({ width: 1600, height: 900 });
@@ -236,8 +238,8 @@ async function checkSlide({ base, outDir, deck }, n, { audience, presenter, erro
   const title = await audience.evaluate((s) => document.querySelector(`${s} h1`)?.innerText.replace(/\s+/g, ' ').trim() ?? '', aScope);
   const loaded = async (page, scope) => page.waitForSelector(`${scope} .demo-frame[data-ready="yes"]`, { timeout: 15000 }).then(() => true).catch(() => false);
   if (!(await loaded(presenter, pScope)) || !(await loaded(audience, aScope))) {
-    console.log(`  ✗ ${deck.slug} slide ${n} "${title}": the demo did not load in ${await loaded(presenter, pScope) ? 'the audience' : 'the presenter'} window`);
-    return { fail: 1, states };
+    const why = `"${title}": the demo did not load in ${await loaded(presenter, pScope) ? 'the audience' : 'the presenter'} window`;
+    return { late: why, fail: 1, states };
   }
   // measured in its own faces, also on a busy machine (fonts-wait.mjs)
   for (const [page, who] of [[presenter, 'presenter'], [audience, 'audience']]) {
@@ -337,15 +339,25 @@ const jobs = opened.flatMap((o) => (o ? o.demoSlides.map((n) => ({ o, n })) : []
 let fail = opened.filter((o) => !o).length;
 let states = 0;
 const slides = jobs.length;
-await Promise.all(Array.from({ length: Math.min(WORKERS, jobs.length) }, async () => {
+// A demo that did not load in time is tried once more, with nothing beside it: several pairs of a deck with a live 3D scene are
+// too much for a busy machine. Only the loading is tried again; a state that fails is a failure at once.
+const late = [];
+async function work(list, last) {
   const pair = await openPair(browser);
-  for (let j = jobs.shift(); j; j = jobs.shift()) {
-    const r = await checkSlide(j.o, j.n, pair).catch((e) => { console.log(`  ✗ ${j.o.deck.slug} slide ${j.n}: ${String(e).split('\n')[0]}`); return { fail: 1, states: 0 }; });
+  for (let j = list.shift(); j; j = list.shift()) {
+    const r = await checkSlide(j.o, j.n, pair).catch((e) => { const why = String(e).split('\n')[0]; return { [/page\.(goto|reload): Timeout/.test(why) ? 'late' : 'broke']: why, fail: 1, states: 0 }; });
+    if (r.late && !last) { late.push(j); continue; }
+    if (r.late || r.broke) console.log(`  ✗ ${j.o.deck.slug} slide ${j.n} ${r.late ?? r.broke}`);
     fail += r.fail;
     states += r.states;
   }
   await pair.context.close();
-}));
+}
+await Promise.all(Array.from({ length: Math.min(WORKERS, jobs.length) }, () => work(jobs, false)));
+if (late.length) {
+  console.log(`  ↺ ${late.length} demo(s) did not load in time beside the others; once more, one at a time`);
+  await work(late, true);
+}
 for (const o of opened) o?.server.close();
 await browser.close();
 const secs = `${((Date.now() - t0) / 1000).toFixed(0)} s`;

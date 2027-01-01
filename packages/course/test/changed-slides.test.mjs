@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'; import { BIN } from './util.mjs'
-import { atOf, atText, deckOf, deckSlides, gitChanges, isDemo, parseAt, selectSlides } from '../slides/changed-slides.mjs'
+import { atOf, atText, deckOf, deckSlides, gitChanges, isDemo, parseAt, selectSlides, slidesAt } from '../slides/changed-slides.mjs'
 
 const ONE = `---
 layout: cover
@@ -72,6 +72,13 @@ test('a component, its module, its data and a figure are followed to the slides 
   }
 })
 
+test('what a layout, a setup file or a global layer uses is on every slide', (t) => {
+  for (const [user, text] of [['c/layouts/two.vue', '<template><Axis /></template>'], ['c/global-bottom.vue', '<template><Axis /></template>'], ['c/setup/main.ts', "import '../components/Axis.vue'"]]) {
+    const r = repo(t); r.put(user, text); r.commit(); r.put('c/components/Axis.vue', '<template><svg></svg></template>')
+    const p = r.pick(); assert.equal(p.at, '01-one:1-4,02-two:1-4', user); assert.match(p.why.join('\n'), new RegExp(`every slide, as ${user.slice(2)} uses it`))
+  }
+})
+
 test('a file nothing names is listed; one that reaches no slide is not', (t) => {
   const r = repo(t); r.put('c/public/figures/viz_ab.svg', '<svg />'); r.put('c/components/Unused.vue', '<template></template>'); r.put('docs/a.md', 'x')
   const p = r.pick(); assert.equal(p.at, ''); assert.deepEqual(p.unused, ['c/components/Unused.vue', 'c/public/figures/viz_ab.svg'])
@@ -90,7 +97,7 @@ test('shared files: every slide of every built deck; the gates: one deck, the on
 })
 
 test('decks.json: the deck whose entry changed', (t) => {
-  const r = repo(t); r.change('c/decks.json', '"02-two",', '"02-two", "title": "x",'); assert.equal(r.pick().at, '02-two:1-4')
+  const r = repo(t); r.change('c/decks.json', '"02-two",', '"02-two", "title": "x",'); assert.equal(r.pick().at, '02-two:1-4'); assert.equal(r.pick().landing, true, 'its title is on the list page')
   const k = repo(t); k.change('c/decks.json', '"term": "A"', '"term": "B"'); const p = k.pick(); assert.equal(p.sample, true); assert.equal(p.landing, true); assert.equal(p.at, '01-one:1-4')
 })
 
@@ -106,11 +113,25 @@ test('slides are numbered as Slidev does: a hidden slide, a --- in a comment, an
   r.commit(); r.change('c/slides/02.md', '# C', '# C2'); assert.equal(r.pick().at, '02-two:7')
 })
 
+test('a part of a file (`src: ./part.md#2-3`): its numbers count hidden slides; the settings of the slide that imports it hold', (t) => {
+  const r = repo(t), at = (src) => { r.put('c/slides/02.md', `# A\n\n---\nclass: demo\nsrc: ${src}\n---\n\n---\n\n# Z\n`); return deckSlides({ slug: '02-x', srcs: ['02.md'] }, join(r.d, 'c')).map((s) => s.title).join(' ') }
+  r.put('c/slides/part.md', '# P1\n\n---\nhide: true\n---\n\n# P2\n\n---\n\n# P3\n\n---\n\n# P4\n')
+  // as @slidev/parser's parseRangeString
+  for (const [range, want] of [['', 'P1 P3 P4'], ['#2-3', 'P3'], ['#3-', 'P3 P4'], ['#1,4', 'P1 P4'], ['#all', 'P1 P3 P4'], ['#9', '']]) assert.equal(at(`./part.md${range}`), ['A', want, 'Z'].filter(Boolean).join(' '), range)
+  at('./part.md#3'); const s = deckSlides({ slug: '02-x', srcs: ['02.md'] }, join(r.d, 'c')); assert.deepEqual(s.map(isDemo), [false, true, false])
+  r.commit(); r.change('c/slides/02.md', '#3', '#4'); assert.equal(r.pick().at, '02-two:2', 'the line that names the part')
+  // the style gate and the word count number them alike
+  const two = spawnSync(process.execPath, [BIN, 'slides', 'words', '02-two', '--all'], { cwd: r.d, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } }).stdout
+  assert.match(two, /^ +2 +\d+ +P4$/m); assert.match(two, /^ +3 +\d+ +Z$/m)
+})
+
 test('slide lists: 07:20-25,31 and back; a deck by number, the newest edition first', () => {
   const decks = [{ slug: '07-old' }, { slug: '07-new', edition: 2027 }, { slug: '08-x', edition: 2027 }]
   assert.deepEqual([...parseAt('07:20-22,31,08:')], [['07', [20, 21, 22, 31]], ['08', null]])
   assert.equal(deckOf('7', decks).slug, '07-new'); assert.equal(deckOf('old', decks).slug, '07-old'); assert.throws(() => deckOf('9', decks), /no deck "9"/)
   const at = atOf('07:1,3', decks); assert.deepEqual(at('07-new'), [1, 3]); assert.equal(at('08-x'), undefined); assert.equal(atOf(null, decks)('08-x'), null)
+  const lists = (s) => [...slidesAt(s, [...decks, { slug: '12-c', edition: 2027 }])]
+  assert.deepEqual(lists('07:20,07:'), [['07-new', null]], 'the whole deck wins'); assert.deepEqual(lists('7:1,07:3,7:2'), [['07-new', [1, 2, 3]]], 'one deck under two names'); assert.throws(() => lists('2:1'), /no deck "2"/, '2 is not 12')
   for (const bad of ['x', '07:5-3', '07:a']) assert.throws(() => parseAt(bad), /is no slide/)
   assert.equal(atText(new Map([['a', [1, 2, 3, 7]], ['b', [2]]])), 'a:1-3,7,b:2')
 })

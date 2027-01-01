@@ -49,7 +49,7 @@
   },
   "peerDependencies": {
     "@slidev/cli": ">=53",
-    "presentation-style": ">=0.2.0",
+    "presentation-style": ">=0.3.0",
     "slidev-addon-explain3d": ">=0.1.1 || >=1.0.0-rc.0"
   },
   "peerDependenciesMeta": {

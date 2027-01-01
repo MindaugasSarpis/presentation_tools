@@ -21,7 +21,7 @@
 import { readFile } from 'node:fs/promises';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { splitSlides } from './timing-model.mjs';
+import { loadSlides } from './slidev-split.mjs';
 import { CONTENT, findDeck } from './root.mjs';
 
 const args = process.argv.slice(2);
@@ -91,7 +91,7 @@ const CURIOUS = /^#\s+(For\s+the\s+\*\*Curious\*\*|Check\s+\*\*Yourself\*\*)\s*$
 let n = 0, over = 0, offPath = false;
 const main = [];
 for (const f of files) {
-  for (const s of splitSlides(await readFile(f, 'utf8'))) {
+  for (const s of loadSlides(f, CONTENT)) {
     n += 1;
     if (CURIOUS.test(s.content)) offPath = true;
     const words = PROSE ? proseWords(s.content) : visibleWords(s.content);

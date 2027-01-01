@@ -9,7 +9,8 @@ const which = (c) => (c.includes('/') ? (existsSync(c) ? c : null) : (process.en
 
 function usable(file) {
   // mkdocs is a Python script: its own Python says whether the theme is there
-  const python = readFileSync(file).subarray(0, 300).toString('latin1').match(/^#!\s*(\/\S*python[\d.]*)\s*$/m)?.[1]
+  const [, path, name] = readFileSync(file).subarray(0, 300).toString('latin1').match(/^#!\s*(?:(\/\S*python[\d.]*)|\/\S*env\s+(?:-S\s+)?(python[\d.]*))(?:\s.*)?$/m) ?? []
+  const python = path ?? (name && which(name))
   const r = python ? spawnSync(python, ['-c', 'import mkdocs, material'], { stdio: 'ignore' }) : spawnSync(file, ['--version'], { stdio: 'ignore' })
   return !r.error && r.status === 0
 }

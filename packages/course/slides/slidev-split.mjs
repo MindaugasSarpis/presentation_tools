@@ -71,24 +71,30 @@ function frontmatterOf(raw) {
 export const fmValue = (fm, key) => fm.match(new RegExp(`^${key}[ \\t]*:[ \\t]*(.*?)\\s*$`, 'm'))?.[1];
 const truthy = (v) => v != null && !/^(false|null|~|0|''|""|)$/i.test(v);
 
+const allSlides = (markdown) => split(markdown).map(({ raw, from, to }) => {
+  const { fm, content } = frontmatterOf(raw);
+  return { frontmatter: fm, content, from, to, src: fmValue(fm, 'src')?.replace(/^(["'])(.*)\1$/, '$2') || null, hidden: truthy(fmValue(fm, 'disabled')) || truthy(fmValue(fm, 'hide')) };
+});
 /** The slides of one file that are shown: { frontmatter, content, from, to, src } (`src`: the file it imports instead). */
-export function sourceSlides(markdown) {
-  const out = [];
-  for (const { raw, from, to } of split(markdown)) {
-    const { fm, content } = frontmatterOf(raw);
-    if (truthy(fmValue(fm, 'disabled')) || truthy(fmValue(fm, 'hide'))) continue;
-    out.push({ frontmatter: fm, content, from, to, src: fmValue(fm, 'src')?.replace(/^(["'])(.*)\1$/, '$2') || null });
-  }
-  return out;
+export const sourceSlides = (markdown) => allSlides(markdown).filter((s) => !s.hidden).map(({ hidden, ...s }) => s);
+
+// The range of `src: ./part.md#2-3,5-` (parseRangeString of @slidev/parser): numbers in the file, its hidden slides counted.
+function inRange(n, range) {
+  if (!range || range === 'all' || range === '*') return true;
+  if (range === 'none') return false;
+  return range.split(/[,;]/).some((p) => { const [a, b] = p.split('-'); return p.includes('-') ? n >= +a && (!b || n <= +b) : n === +p; });
 }
 
-/** The slides of `file` and of the files it imports, in order, each with its `file`. `content`: the folder of an absolute `src:`. */
-export function loadSlides(file, content, chain = [file]) {
+/** The slides of `file` and of the files it imports, in order, each with its `file`. `content`: the folder of an absolute `src:`.
+ *  An imported slide takes the settings of the slide that imports it, as in Slidev; `via`: those slides ({ file, from, to }). */
+export function loadSlides(file, content, { range, chain = [file], settings = '', via = [] } = {}) {
   const out = [];
-  for (const s of sourceSlides(readFileSync(file, 'utf8'))) {
-    if (!s.src) { out.push({ ...s, file }); continue; }
-    const path = s.src.split('#')[0], target = path.startsWith('/') ? join(content, path.slice(1)) : resolve(dirname(file), path);
-    if (!chain.includes(target) && existsSync(target)) out.push(...loadSlides(target, content, [...chain, target]));
+  for (const [i, { hidden, ...s }] of allSlides(readFileSync(file, 'utf8')).entries()) {
+    if (hidden || !inRange(i + 1, range)) continue;
+    if (!s.src) { out.push({ ...s, frontmatter: settings + s.frontmatter, file, via }); continue; }
+    const [path, part] = s.src.split('#'), target = path.startsWith('/') ? join(content, path.slice(1)) : resolve(dirname(file), path);
+    if (!chain.includes(target) && existsSync(target)) out.push(...loadSlides(target, content, { range: part, chain: [...chain, target],
+      settings: settings + s.frontmatter.replace(/^src[ \t]*:.*(\r?\n|$)/m, ''), via: [...via, { file, from: s.from, to: s.to }] }));
   }
   return out;
 }

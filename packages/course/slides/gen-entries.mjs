@@ -39,7 +39,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { genGlossary } from './gen-glossary.mjs';
 import { estimateDeck } from './timing-model.mjs';
-import { ROOT, CONTENT, WORKBOOK_DOCS, SEMINARS, THEME, ADDONS, LOOK, TITLE_TEMPLATE, FAVICON, HEADMATTER } from './root.mjs';
+import { ROOT, CONTENT, WORKBOOK_DOCS, SEMINARS, THEME, ADDONS, LOOK, isBuilt, TITLE_TEMPLATE, FAVICON, HEADMATTER } from './root.mjs';
 
 
 const manifest = JSON.parse(await readFile(join(CONTENT, 'decks.json'), 'utf8'));
@@ -160,9 +160,12 @@ const AIMS = AIM_WORDS ? Object.keys(AIM_WORDS) : manifest.aims ?? [];
 // With a look (course.yml slides.look), the theme's cover draws the course from the headmatter: its name, the
 // presenter, the number of lectures of the edition and the aims' words (presentation-style, layouts/cover.vue).
 const lectureCount = (edition) => manifest.decks.filter((d) => d.edition === edition).length;
+// The course's look is for the decks it builds and its newer editions; a deck of an older one keeps its own rules unless it names a look.
+const lookOf = (deck) => deck.look ?? (isBuilt(deck) || Number(deck.edition) >= 2027 ? LOOK : null);
 function lookConfig(deck) {
-  if (!(deck.look ?? LOOK)) return [];
+  if (!lookOf(deck)) return [];
   return [
+    `look: ${lookOf(deck)}`,
     ...(manifest.course ? [`course: ${JSON.stringify(manifest.course)}`] : []),
     ...(manifest.presenter ? [`speaker: ${JSON.stringify(manifest.presenter)}`] : []),
     `courseLectures: ${lectureCount(deck.edition)}`,
@@ -174,7 +177,7 @@ function edition2027Config(deck) {
   const term = deck.term ?? manifest.term;
   const week = deck.week ?? Number(deck.slug.slice(0, 2));
   if (!term) console.warn(`⚠ decks.json: no "term" for the 2027 deck ${deck.slug}`);
-  return [`courseTerm: ${JSON.stringify(term ?? '')}`, `courseWeek: ${week}`, ...(deck.look ?? LOOK ? [`look: ${deck.look ?? LOOK}`] : []), ...lookConfig(deck)];
+  return [`courseTerm: ${JSON.stringify(term ?? '')}`, `courseWeek: ${week}`];
 }
 
 function entryContent(deck, minutes) {
@@ -183,7 +186,7 @@ function entryContent(deck, minutes) {
   const more = [...rest.map((s) => `./slides/${s}`), ...(glossary ? [`./${glossary}`] : [])]
     .map((p) => `\n---\nsrc: ${p}\n---\n`)
     .join('');
-  return `${headmatter(deck.title, first, minutes, edition2027Config(deck), deck.addons, headLines(deck))}\n${more}`;
+  return `${headmatter(deck.title, first, minutes, [...edition2027Config(deck), ...lookConfig(deck)], deck.addons, headLines(deck))}\n${more}`;
 }
 
 // Clean out stale generated entries (only deck.*.md — never the hand-authored ones).

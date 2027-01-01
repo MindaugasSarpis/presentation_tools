@@ -9,6 +9,7 @@ export const LOOK_DIRS = [join(CONTENT, 'looks')]
 const at = (() => { for (const from of [join(ROOT, 'package.json'), import.meta.url]) try { return createRequire(from).resolve('presentation-style/look') } catch {} return null })()
 /** presentation-style's look module, or null when the course does not have the package. */
 export const style = at ? await import(at) : null
+if (LOOK && !style) throw new Error(`course.yml names the look "${LOOK}", and ${ROOT} has no presentation-style with looks (0.3.0 or later): install it`)
 export const styleRequire = at ? createRequire(at) : null
 /** The course's look with its values, or null without presentation-style. `name`: another look. */
 export const courseLook = (name = (LOOK && process.env.PRESENTATION_LOOK) || LOOK) => style?.loadLook(name, { dirs: LOOK_DIRS }) ?? null

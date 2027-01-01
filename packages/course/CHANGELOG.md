@@ -25,6 +25,17 @@ This package has its own version and tag (`course-vX.Y.Z`).
   on a slide number the deck does not have, and the demo gate on a demo slide that did not load (both were passed over).
 - The font gate marks and reads a slide's text again when the slide draws itself once more in between ("Could not find node
   with given id", once on the course's CI). `course landing check` checks the list of the edition that is built.
+- The font gate asks for the fonts of an element's own text: a sign in an element inside it was held against the outer one. It
+  fails on a slide that did not load, and `--at 07:` is every slide of the deck.
+- The demo gate fails on an error Vue catches in a component and writes to the console (a hook, a watcher, a render): before,
+  such a demo passed. It works every built deck with a demo slide, not only those with `style: 2027` or `gallery`.
+  A demo that does not load in time beside the others is tried once more on its own.
+- `--only` with a deck that is not built stops `qa`, `build` and `demos` (exit 2): nothing was checked, and that passed.
+- `slides.look` goes to every built deck, not only to those of edition 2027. With a look and no presentation-style 0.3.0 the
+  commands stop; the list page was written without its colours before. The peer range says 0.3.0 too.
+- The style gate and the word count follow `src:` imports as the other gates do, with their range (`src: ./part.md#2-3`).
+- Slide lists: `7:1,07:3` is one deck, `07:20,07:` the whole deck, and "2" no longer finds deck 12.
+- Decks with `download` or `ogImage: auto` are built one after another: Slidev exports them through one port and one file.
 - A deck's number means the deck that is built, then the newest edition (`course slides dev|review|words 7`).
 - A deck that carries the demos' stylesheet twice fails the build. `gen-entries`: an addon listed in a deck's head and in
   `course.yml` loads once, and a head key wins over the generated one. The local servers answer 400 to a malformed address.

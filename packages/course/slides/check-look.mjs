@@ -21,6 +21,7 @@ import { builtManifest, CONF, CONTENT, FIGURE_SIZES, LANDING, LOOK, MANIFEST, RO
 const { decks } = builtManifest(readFileSync(MANIFEST, 'utf8'))
 // the course's look and those of single decks; the colours to find are the base's and theirs
 const looks = style ? [...new Set([LOOK, ...decks.map((d) => d.look)].filter(Boolean))].map((n) => courseLook(n)) : []
+if (!style && decks.some((d) => d.look)) { console.error('✗ a deck has a look, and there is no presentation-style with looks (0.3.0 or later): install it'); process.exit(2) }
 if (!looks.length) { console.log('– no look (slides.look in course.yml, or `look` of a deck): nothing to check'); process.exit(0) }
 const rel = (f) => relative(ROOT, f).split(sep).join('/')
 const allowFile = join(CONF, 'look-allow.json')

@@ -70,8 +70,13 @@ export const ONE_EDITION = EDITIONS?.size === 1 ? [...EDITIONS][0] : ''
  *  newest edition: "7" is this year's Lecture 7, not the frozen one. */
 export function findDeck(name, decks) {
   const s = String(name).toLowerCase(), by = [...decks].sort((a, b) => Number(isBuilt(b)) - Number(isBuilt(a)) || Number(b.edition ?? 0) - Number(a.edition ?? 0))
-  return by.find((d) => d.slug === s) ?? (/^\d{1,2}$/.test(s) ? by.find((d) => d.slug.startsWith(`${s.padStart(2, '0')}-`)) : undefined) ??
-    by.find((d) => d.slug.includes(s)) ?? by.find((d) => String(d.title ?? '').toLowerCase().includes(s)) ?? null
+  if (/^\d{1,2}$/.test(s)) return by.find((d) => d.slug === s) ?? by.find((d) => d.slug.startsWith(`${s.padStart(2, '0')}-`)) ?? null
+  return by.find((d) => d.slug === s) ?? by.find((d) => d.slug.includes(s)) ?? by.find((d) => String(d.title ?? '').toLowerCase().includes(s)) ?? null
+}
+/** Stops a run whose --only names a deck that is not among `decks`: nothing would be checked, and that would pass. */
+export function needDecks(names, decks) {
+  const none = (names ?? []).filter((n) => !decks.some((d) => d.slug === n))
+  if (none.length) { console.error(`no deck ${none.map((n) => `"${n}"`).join(', ')} among those built: ${decks.map((d) => d.slug).join(', ')}`); process.exit(2) }
 }
 /** decks.json with only the decks of the built editions. */
 export function builtManifest(text) {

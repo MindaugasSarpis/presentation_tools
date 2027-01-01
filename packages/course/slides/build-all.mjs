@@ -32,7 +32,7 @@
  *   Exit non-zero if any deck build fails.
  */
 import { readFile, writeFile, rm, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpus, totalmem } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
@@ -43,7 +43,7 @@ import { findMkdocs } from './mkdocs.mjs';
 import { genLanding } from './gen-landing.mjs';
 import { pruneDeck } from './prune-figures.mjs';
 import { doubledLook } from './doubled-look.mjs';
-import { ROOT, CONTENT, ONE_EDITION, WORKBOOK, script, builtManifest } from './root.mjs';
+import { ROOT, CONTENT, ONE_EDITION, WORKBOOK, script, builtManifest, needDecks } from './root.mjs';
 
 
 const argv = process.argv.slice(2);
@@ -67,6 +67,7 @@ if (EDITION) {
   if (!decks.length) { console.error(`no deck with "edition": ${EDITION} in decks.json`); process.exit(2); }
   manifest = { ...manifest, decks };
 }
+needDecks(ONLY && [...ONLY], manifest.decks);
 
 // The workbook's builder is looked for first: in CI its absence failed the run only after every deck was built.
 const HAS_WORKBOOK = !FLAT && existsSync(join(WORKBOOK, 'mkdocs.yml'));
@@ -113,6 +114,8 @@ const buildDeck = ({ deck, base, outDir }) => new Promise((done) => {
   p.on('error', (e) => done({ status: 1, out: String(e) }));
   p.on('close', (status) => done({ status, out }));
 });
+// A PDF (`download`) or a cover picture (`ogImage: auto`) is made by Slidev through one port and one file: such decks one after another.
+const exports = ({ deck }) => /^(download\s*:\s*(?!false)\S|\s*ogImage\s*:\s*(auto|true)\b)/m.test(readFileSync(join(CONTENT, `deck.${deck.slug}.md`), 'utf8').split(/^src:/m)[0]);
 async function runJob(job) {
   const { deck, outDir } = job;
   const t0 = Date.now();
@@ -139,8 +142,9 @@ async function runJob(job) {
   if (JOBS > 1) process.stdout.write(`\n▶ ${deck.slug} (base ${job.base})\n${QUIET && r.status === 0 ? '' : r.out}`);
   console.log(notes.join('\n'));
 }
-const queue = [...jobs];
+const queue = jobs.filter((j) => !exports(j)), alone = jobs.filter(exports);
 await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) await runJob(j); }));
+for (const j of alone) await runJob(j);
 
 // Workbook (MkDocs) → <out>/workbook/. Left out when there is no mkdocs with mkdocs-material
 // (mkdocs.mjs), except in CI or with --need-workbook. Not built in flat-base/QA mode.

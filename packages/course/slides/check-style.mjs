@@ -74,7 +74,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sourceSlides } from './slidev-split.mjs';
+import { loadSlides, sourceSlides } from './slidev-split.mjs';
 import { loadNotation, makeLookup, mathSources, texTokens, firstWeek, deckWeek } from './notation.mjs';
 import { CONTENT, PKG, ROOT, builtManifest } from './root.mjs';
 import { createRequire } from 'node:module';
@@ -164,7 +164,7 @@ function recapRows(c) {
 
 /**
  * The findings of one deck.
- * @param slides  [{frontmatter, content}] in the deck's order (timing-model's splitSlides)
+ * @param slides  [{frontmatter, content}] in the deck's order (slidev-split.mjs)
  * @param opts    { edition2027, week, notation, form } — the 2027 rules run when edition2027;
  *                form 'seminar' leaves out the rules of a lecture's structure (see the header)
  */
@@ -316,12 +316,8 @@ export function checkDeck(slides, opts = {}) {
 
 export { sourceSlides };
 
-/** The slides of a deck's srcs, in order. */
-export async function deckSourceSlides(deck) {
-  const slides = [];
-  for (const src of deck.srcs) slides.push(...sourceSlides(await readFile(join(CONTENT, 'slides', src), 'utf8')));
-  return slides;
-}
+/** The slides of a deck's srcs, in order, with those they import. */
+export const deckSourceSlides = (deck) => deck.srcs.flatMap((src) => loadSlides(join(CONTENT, 'slides', src), CONTENT));
 
 const isMain = resolve(process.argv[1] || '') === fileURLToPath(import.meta.url);
 if (isMain) {
@@ -333,7 +329,7 @@ if (isMain) {
   let failing = 0;
   for (const d of decks) {
     const strict = d.style === 2027;
-    const found = checkDeck(await deckSourceSlides(d), { edition2027: strict, week: deckWeek(d), notation, form: d.form }).filter((f) => !at(d.slug) || !f.slide || at(d.slug).includes(f.slide));
+    const found = checkDeck(deckSourceSlides(d), { edition2027: strict, week: deckWeek(d), notation, form: d.form }).filter((f) => !at(d.slug) || !f.slide || at(d.slug).includes(f.slide));
     const fails = found.filter((f) => f.level === 'fail');
     const warns = found.filter((f) => f.level === 'warn');
     const byRule = {};

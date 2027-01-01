@@ -297,7 +297,8 @@ opened in Chromium by `pnpm course:smoke`.
 `slides.look` in `course.yml` names one file, `<content>/looks/<name>.json` or one of `presentation-style`
 (its README, "Looks", has the keys). All colours come from it: slides, code, diagrams, demos, 3D scenes, figures, the list
 page and the workbook. Nothing else is edited and no figure is drawn again. A deck's `look:` in `decks.json` (or
-in its `head` file) gives one deck another. Not only colours: `card` in the look file changes the
+in its `head` file) gives one deck another. The course's look goes to every deck it builds (`editions`) and to those of 2027 and
+later; an older deck needs a `look:` of its own. It needs `presentation-style` 0.3.0 or later. Not only colours: `card` in the look file changes the
 cards, and `<content>/looks/<name>.css` beside it has rules of the look's own. To try one:
 
 ```sh
@@ -312,8 +313,8 @@ course slides dev 7 --look mine                  # any command, in another look 
 ### Which slides a change touches
 
 `course check --changed` and `course slides qa --changed-since` read the change line by line: an edited slide is that
-slide; a component, a figure or a data file is the slides that use it, through the components in between; the theme, a
-look, an addon or `course.yml` is every slide; the gates themselves (`scripts/`, `config/`, a new version of this package)
+slide; a component, a figure or a data file is the slides that use it, through the components in between, or every slide when a
+layout, a setup file or a `global-*.vue` uses it; the theme, a look, an addon or `course.yml` is every slide; the gates themselves (`scripts/`, `config/`, a new version of this package)
 are tried on one deck. A changed file that no slide names is listed. Decks left out by `editions` are not checked.
 
 The `package.json` of the course keeps its own script names and calls these (`"qa": "course slides qa"`).

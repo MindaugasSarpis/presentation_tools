@@ -1,7 +1,7 @@
 // `course slides …` on a small course (test/fixtures/slides-course): the paths and settings of course.yml reach the
 // generated entries, and the edition filter keeps an old deck out of the gates.
 import test from 'node:test'; import assert from 'node:assert/strict'
-import { cpSync, mkdirSync, readFileSync, existsSync, symlinkSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'
+import { chmodSync, cpSync, mkdirSync, readFileSync, existsSync, symlinkSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'; import http from 'node:http'; import { parse } from 'yaml'; import { fix } from './util.mjs'; import { doubledLook } from '../slides/doubled-look.mjs'
 import { scratchDir } from '../lib/tmp.mjs'
 
@@ -40,6 +40,35 @@ test('slides entries: aims as a map give the cover their words', () => {
   const e1 = readFileSync(join(d, 'content', 'deck.01-first.md'), 'utf8')
   assert.match(e1, /speaker: "A\. Lecturer"\ncourseLectures: 2\naimNames: \{"reproducibility":"reproducibility","automation":"automation of the work"\}/)
   assert.match(r.stderr + r.stdout, /aim "wishful-thinking" is not one of reproducibility, automation/)
+})
+
+test('slides entries: every deck that is built has the look, whatever its edition; an old one only if it names one', () => {
+  const d = copy(), f = join(d, 'content', 'decks.json'), m = JSON.parse(readFileSync(f, 'utf8')), look = () => m.decks.map((x) => readFileSync(join(d, 'content', `deck.${x.slug}.md`), 'utf8').match(/^look: (.*)$/m)?.[1])
+  assert.equal(m.decks[2].slug, 'old-one'); m.decks[1].edition = 2028; writeFileSync(f, JSON.stringify(m))
+  assert.equal(course(d, 'slides', 'entries').status, 0); assert.deepEqual(look(), ['course-2027', 'course-2027', undefined])
+  m.decks[2].look = 'own'; delete m.decks[1].edition; writeFileSync(f, JSON.stringify(m)); writeFileSync(join(d, 'course.yml'), readFileSync(join(d, 'course.yml'), 'utf8').replace(/^ *editions:.*\n/m, ''))
+  assert.equal(course(d, 'slides', 'entries').status, 0); assert.deepEqual(look(), ['course-2027', 'course-2027', 'own'])
+})
+
+test('a deck that is not built stops qa, build and demos: nothing was checked, and that passed', () => {
+  const d = copy()
+  for (const verb of ['qa', 'build', 'demos']) { const r = course(d, 'slides', verb, '--only', 'old-one'); assert.equal(r.status, 2, verb + r.stdout + r.stderr); assert.match(r.stderr, /no deck "old-one" among those built: 01-first, 02-second/) }
+})
+
+test('a look without presentation-style is an error, not the base look', () => {
+  const d = copy(), pkg = scratchDir('pkg-'), at = join(import.meta.dirname, '..')
+  for (const f of ['slides', 'lib', 'package.json']) cpSync(join(at, f), join(pkg, f), { recursive: true })
+  mkdirSync(join(pkg, 'node_modules')); symlinkSync(join(at, 'node_modules', 'yaml'), join(pkg, 'node_modules', 'yaml'))
+  const r = spawnSync(process.execPath, [join(pkg, 'slides', 'check-look.mjs')], { cwd: d, encoding: 'utf8', env: { ...process.env, COURSE_CONFIG: '', COURSE_ROOT: '' } })
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /names the look "course-2027", and .* has no presentation-style with looks/)
+})
+
+test('the workbook\'s mkdocs: `env python3` in its first line is asked for the theme too', () => {
+  const bin = scratchDir('mk-'), at = JSON.stringify(join(import.meta.dirname, '..', 'slides', 'mkdocs.mjs'))
+  const put = (f, s) => { writeFileSync(join(bin, f), s); chmodSync(join(bin, f), 0o755) }
+  put('mkdocs', '#!/usr/bin/env python3\n')
+  const ask = (python) => { put('python3', `#!/bin/sh\nexit ${python}\n`); return JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', `const { findMkdocs } = await import(${at}); console.log(JSON.stringify(findMkdocs()))`], { encoding: 'utf8', env: { PATH: `${bin}:/usr/bin:/bin`, HOME: bin, MKDOCS: '' } }).stdout) }
+  assert.equal(ask(0).cmd, join(bin, 'mkdocs')); assert.match(ask(1).error, /no mkdocs with mkdocs-material/)
 })
 
 test('slides entries: a head file that is missing stops the run', () => {

@@ -10,7 +10,7 @@
 //   an addon folder in the content   the decks that load it
 //   the gates themselves     one deck as a sample (the course's scripts/, a new version of presentation-course; the gates have
 //                            their own tests in the package); config/ also the gates that read the sources, on every deck
-//   the theme, a look, the addons, package.json, the lockfile, course.yml, and a file there is no rule for: every slide of
+//   a layout, a setup file, the theme, a look, the addons, package.json, the lockfile, course.yml, and a file there is no rule for: every slide of
 //                            every built deck
 //   the workbook, docs, videos, the figures' sources: no slide
 //
@@ -31,11 +31,11 @@ export function deckSlides(deck, content) {
   const files = deck.srcs.map((s) => join('slides', s))
   const glossary = `glossary.${deck.slug}.md`
   if (existsSync(join(content, glossary))) files.push(glossary)
-  const out = []
+  const out = [], rel = (f) => relative(content, f).split(sep).join('/')
   for (const file of files) {
     for (const s of loadSlides(join(content, file), content)) {
       const key = (k) => s.frontmatter.match(new RegExp(`^${k}:[ \\t]*(.*)$`, 'm'))?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') ?? ''
-      out.push({ n: out.length + 1, file: relative(content, s.file).split(sep).join('/'), from: s.from, to: s.to, text: `${s.frontmatter}\n${s.content}`, content: s.content, cls: key('class').split(/\s+/).filter(Boolean), layout: key('layout') || 'default',
+      out.push({ n: out.length + 1, file: rel(s.file), from: s.from, to: s.to, via: s.via.map((v) => ({ ...v, file: rel(v.file) })), text: `${s.frontmatter}\n${s.content}`, content: s.content, cls: key('class').split(/\s+/).filter(Boolean), layout: key('layout') || 'default',
         title: (s.content.match(/^#\s+(.+)$/m)?.[1] ?? key('title')).replace(/\*\*|`/g, '').replace(/<[^>]+>/g, ' ').trim() })
     }
   }
@@ -43,7 +43,10 @@ export function deckSlides(deck, content) {
 }
 export const isDemo = (s) => s.cls.includes('demo')
 
-/** The files of the content folder that slides are made of, beside the slides: path → text (code and JSON of up to 200 kB). */
+/** What every deck shares, by its path in the content folder. */
+const isShared = (p) => /^(theme|setup|layouts|styles|looks|snippets)\/|^global-|^vite\.config|^index\.html$|^uno\.config/.test(p) || !p.includes('/')
+
+/** The code files of the content folder, beside the slides: path → text. */
 function parts(content) {
   const out = new Map()
   const walk = (dir) => {
@@ -54,7 +57,10 @@ function parts(content) {
       else if (isCode(p)) out.set(p, readFileSync(join(content, p), 'utf8'))
     }
   }
-  for (const e of readdirSync(content, { withFileTypes: true })) if (e.isDirectory() && !['slides', 'public', 'parked', 'glossary', 'looks'].includes(e.name)) walk(e.name)
+  for (const e of readdirSync(content, { withFileTypes: true })) {
+    if (e.isDirectory()) { if (!['slides', 'public', 'parked', 'glossary', 'looks', 'node_modules', 'dist'].includes(e.name)) walk(e.name) }
+    else if (isCode(e.name)) out.set(e.name, readFileSync(join(content, e.name), 'utf8'))
+  }
   return out
 }
 
@@ -93,7 +99,7 @@ export function selectSlides({ changes, decks, root, content, old = () => null, 
   const add = (slug, list) => { for (const n of list) hit.get(slug).add(n); return list.length }
   const whole = (d) => add(d.slug, all.get(d.slug).map((s) => s.n))
   const slidesNaming = (to) => decks.reduce((n, d) => n + add(d.slug, all.get(d.slug).filter((s) => names(s.text, s.file, to)).map((s) => s.n)), 0)
-  // the file, then the components that name it, then those that name them
+  // the file, then the components that name it, then those that name them; a layout or a setup file among them is in every deck
   const follow = (path) => {
     code ??= parts(content)
     const seen = new Set([path]), todo = [path]
@@ -102,7 +108,9 @@ export function selectSlides({ changes, decks, root, content, old = () => null, 
       n += slidesNaming(p)
       for (const [f, text] of code) if (!seen.has(f) && names(text, f, p)) { seen.add(f); todo.push(f) }
     }
-    return { n, through: seen.size - 1 }
+    const shared = [...seen].find((f) => f !== path && isShared(f))
+    if (shared) n = decks.reduce((sum, d) => sum + whole(d), 0)
+    return { n, through: seen.size - 1, shared }
   }
   for (const { path, lines, gone } of changes) {
     if (ignore.some((re) => re.test(path))) continue
@@ -116,8 +124,8 @@ export function selectSlides({ changes, decks, root, content, old = () => null, 
     else if (/^slides\/[^/]+\.md$/.test(p)) {
       let n = 0
       for (const d of decks) {
-        const own = all.get(d.slug).filter((s) => s.file === p)
-        n += add(d.slug, (lines ? own.filter((s) => lines.some(([a, b]) => s.from <= b && a <= s.to)) : own).map((s) => s.n))
+        const own = all.get(d.slug).filter((s) => s.file === p || s.via.some((v) => v.file === p))
+        n += add(d.slug, (lines ? own.filter((s) => [s, ...s.via].some((v) => v.file === p && lines.some(([a, b]) => v.from <= b && a <= v.to))) : own).map((s) => s.n))
       }
       if (n) why.push(`${path}: ${n} slide(s)`)
       continue
@@ -131,6 +139,8 @@ export function selectSlides({ changes, decks, root, content, old = () => null, 
       const own = decks.filter((d) => before.get(d.slug) !== JSON.stringify(now?.decks?.find((x) => x.slug === d.slug)))
       for (const d of own) { whole(d); why.push(`${path}: the entry of ${d.slug}`) }
       const rest = (m) => JSON.stringify({ ...m, decks: 0 })
+      // the list page shows the titles
+      if (JSON.stringify(was?.decks) !== JSON.stringify(now?.decks)) landing = true
       if (!was || rest(was) !== rest(now)) { sample = landing = true; why.push(`${path}: keys of the course`) }
       continue
     } else if (p === 'datasets.json') {
@@ -142,15 +152,15 @@ export function selectSlides({ changes, decks, root, content, old = () => null, 
       continue
     }
     else if (/^parked\/|^deck\.|^public\/lectures\.json$|^glossary\./.test(p)) continue
-    else if (/^(theme|setup|layouts|styles|looks|snippets)\/|^global-|^vite\.config|^index\.html$|^uno\.config/.test(p)) what = SHARED
-    else if (p.includes('/') && statOr(join(content, p.split('/')[0])) && !p.startsWith('slides/')) {
+    else if (isShared(p)) what = SHARED
+    else if (statOr(join(content, p.split('/')[0])) && !p.startsWith('slides/')) {
       const addon = parse(read(content, `${p.split('/')[0]}/package.json`))?.name
       if (addon && named((t) => t.includes(addon), path)) continue
       // a folder a deck's settings name (the stills of a scene)
       const dir = dirname(p).replace(/^public\/?/, '')
       if (dir.includes('/') && named((t) => t.includes(dir) || t.includes(p.replace(/^public\//, '')), path)) continue
-      const { n, through } = follow(p)
-      if (n) why.push(`${path}: ${n} slide(s)${through ? `, through ${through} component(s)` : ''}`)
+      const { n, through, shared } = follow(p)
+      if (n) why.push(`${path}: ${shared ? `every slide, as ${shared} uses it` : `${n} slide(s)`}${through && !shared ? `, through ${through} component(s)` : ''}`)
       else if (!gone) unused.push(path)
       continue
     } else what = SHARED
@@ -226,8 +236,9 @@ export function parseAt(text) {
     const m = part.match(/^(?:([^:]+):)?(?:(\d+)(?:-(\d+))?)?$/)
     if (!m || (!m[1] && !m[2]) || (m[3] && Number(m[3]) < Number(m[2]))) throw new Error(`"${part}" is no slide: write 07:20, 07:20-25 or 07:`)
     if (m[1]) deck = m[1]
-    if (!out.has(deck)) out.set(deck, m[2] ? [] : null)
-    if (m[2] && out.get(deck)) out.get(deck).push(...range(Number(m[2]), Number(m[3] ?? m[2])))
+    if (!out.has(deck)) out.set(deck, [])
+    if (!m[2]) out.set(deck, null)            // the whole deck, whatever else is named of it
+    else if (out.get(deck)) out.get(deck).push(...range(Number(m[2]), Number(m[3] ?? m[2])))
   }
   return out
 }
@@ -237,11 +248,20 @@ export function deckOf(name, decks) {
   if (!d) throw new Error(`no deck "${name}"`)
   return d
 }
+/** parseAt with each deck by its slug ("7:3" and "07:5" are one deck); "*" for a part without a deck. */
+export function slidesAt(text, decks) {
+  const out = new Map()
+  for (const [name, numbers] of parseAt(text)) {
+    const slug = name === '*' ? '*' : deckOf(name, decks).slug, had = out.get(slug)
+    out.set(slug, had === null || numbers === null ? null : [...(had ?? []), ...numbers])
+  }
+  return out
+}
 /** `--at` of a gate: a function (slug) → numbers, or null for all of its slides; undefined for a deck that is not named. */
 export function atOf(text, decks) {
   if (!text) return () => null
-  const map = parseAt(text), by = new Map([...map].filter(([k]) => k !== '*').map(([k, v]) => [deckOf(k, decks).slug, v]))
-  return (slug) => (by.has(slug) ? by.get(slug) : map.has('*') ? map.get('*') : undefined)
+  const map = slidesAt(text, decks)
+  return (slug) => (map.has(slug) ? map.get(slug) : map.get('*'))
 }
 /** Map(slug → numbers) as `--at` text, runs of numbers joined: "07-x:20-25,31". */
 export function atText(slides) {

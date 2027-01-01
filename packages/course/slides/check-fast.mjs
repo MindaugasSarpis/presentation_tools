@@ -21,7 +21,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { slidesSince, writeEntries } from './changed-decks.mjs';
-import { atText, deckOf, deckSlides, isDemo, parseAt } from './changed-slides.mjs';
+import { atText, deckOf, deckSlides, isDemo, slidesAt } from './changed-slides.mjs';
 import { builtManifest, CONTENT, MANIFEST, ROOT, script } from './root.mjs';
 
 const argv = process.argv.slice(2);
@@ -40,7 +40,7 @@ if (argv.includes('--slides')) {
   writeEntries();
   pick = { slides: new Map(), all: new Map(), why: [], unused: [] };
   try {
-    for (const [name, numbers] of parseAt(value('--slides'))) {
+    for (const [name, numbers] of slidesAt(value('--slides'), decks)) {
       if (name === '*') fail('--slides: name the deck, 07:20-25');
       const deck = deckOf(name, decks), all = deckSlides(deck, CONTENT);
       const wrong = (numbers ?? []).filter((n) => n < 1 || n > all.length);

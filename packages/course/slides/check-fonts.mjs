@@ -36,7 +36,7 @@ import { createRequire } from 'node:module';
 import { chromium } from 'playwright-chromium';
 import { ROOT, CONTENT, builtManifest } from './root.mjs';
 import { atOf } from './changed-slides.mjs';
-import { fontsSettled, readMarked, FONTS_FRESH_MS, FONTS_MS } from './fonts-wait.mjs';
+import { fontsSettled, readMarked, textFonts, FONTS_FRESH_MS, FONTS_MS } from './fonts-wait.mjs';
 
 // The faces of the look course-2027: presentation-style's (slidev/looks/course-2027/), resolved from the course;
 // a course that still has its own theme folder (before the move to the package) is read there.
@@ -174,7 +174,7 @@ for (const d of decks) {
   if (total < 2) fail(`${d.slug}: could not read the number of slides, so only slide 1 was looked at`);
   const outside = at(d.slug)?.filter((n) => n > total) ?? [];
   if (outside.length) fail(`${d.slug} has ${total} slides: no slide ${outside.join(', ')}`);
-  const sample = at(d.slug) ?? [...new Set([1, ...Array.from({ length: SLIDES }, (_, i) => Math.max(1, Math.round(((i + 1) * total) / (SLIDES + 1))))])];
+  const sample = at(d.slug) ?? (AT ? Array.from({ length: total }, (_, i) => i + 1) : null) ?? [...new Set([1, ...Array.from({ length: SLIDES }, (_, i) => Math.max(1, Math.round(((i + 1) * total) / (SLIDES + 1))))])];
   const hashNav = await page.evaluate(() => location.hash.startsWith('#/'));
   let texts = 0;
   for (const n of sample) {
@@ -182,7 +182,8 @@ for (const d of decks) {
       if (hashNav) location.hash = '#/' + n;
       else { history.pushState({}, '', '/' + n); window.dispatchEvent(new PopStateEvent('popstate')); }
     }, { n, hashNav });
-    await page.waitForSelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`, { timeout: 8000 }).catch(() => {});
+    const there = await page.waitForSelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`, { timeout: 8000 }).then(() => true).catch(() => false);
+    if (!there) { fail(`${d.slug} slide ${n} did not load`); continue; }
     await page.waitForTimeout(500);
     await page.evaluate(fontsSettled, { slide: n, cap: n === sample[0] ? FONTS_FRESH_MS : FONTS_MS });
     // Mark each element whose own text is set in one of the two families.
@@ -192,21 +193,27 @@ for (const d of decks) {
       document.querySelectorAll('[data-font-check]').forEach((e) => e.removeAttribute('data-font-check'));
       const out = [];
       for (const el of pg.querySelectorAll('*')) {
-        const own = [...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join('');
+        const parts = [...el.childNodes].filter((c) => c.nodeType === 3), own = parts.map((c) => c.textContent).join('');
         if (!/[A-Za-z0-9]/.test(own)) continue;
         const cs = getComputedStyle(el);
         const first = cs.fontFamily.split(',')[0].trim().replace(/['"]/g, '');
         if (!FAMILIES.includes(first) || cs.display === 'none' || cs.visibility === 'hidden' || !el.getClientRects().length) continue;
         el.setAttribute('data-font-check', String(out.length));
         // signs outside U+0020–U+017F may come from a font of the computer (an emoji, a rare sign)
-        out.push({ tag: el.tagName.toLowerCase(), text: own.trim().slice(0, 40), other: [...own].filter((ch) => ch.codePointAt(0) > 0x17f).length });
+        out.push({ tag: el.tagName.toLowerCase(), text: own.trim().slice(0, 40), parts: parts.filter((c) => /[^ \t\r\n]/.test(c.textContent)).length, other: [...own].filter((ch) => ch.codePointAt(0) > 0x17f).length });
         if (out.length >= 40) break;
       }
       return out;
     }, { n, FAMILIES });
     // A slide that draws itself again between the two steps (a demo, a running clip) loses the marked elements: once more.
     const { marked, read: fonts } = await readMarked({ mark, pause: () => page.waitForTimeout(300),
-      read: () => fontsOf(`.slidev-page[data-slidev-no="${n}"] .slidev-layout [data-font-check]`) });
+      read: async (marked) => {
+        // the element's own pieces of text: what stands in an element inside it has a face of its own
+        const all = await textFonts(cdp), out = [];
+        if (all.length !== marked.reduce((sum, m) => sum + m.parts, 0)) return null;   // drawn again in between
+        for (const m of marked) out.push(all.splice(0, m.parts).flat());
+        return out;
+      } });
     if (!fonts) { fail(`${d.slug} slide ${n}: its text is drawn again each time it is read, so its fonts are not known`); continue; }
     marked.forEach((m, i) => {
       texts++;

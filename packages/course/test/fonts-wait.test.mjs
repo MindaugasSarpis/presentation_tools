@@ -3,7 +3,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'; import http from 'node:http'; import { createRequire } from 'node:module'
 import { chromium } from 'playwright-chromium'
-import { fontsSettled, readMarked, FONTS_FRESH_MS, FONTS_MS } from '../slides/fonts-wait.mjs'
+import { fontsSettled, readMarked, textFonts, isPiece, FONTS_FRESH_MS, FONTS_MS } from '../slides/fonts-wait.mjs'
+import { onPageError } from '../slides/page-errors.mjs'
 
 const font = readFileSync(createRequire(import.meta.url).resolve('katex/dist/fonts/KaTeX_Main-Regular.woff2'))
 const face = (name, url, range = '') => `@font-face { font-family: ${name}; src: url(${url}) format('woff2'); ${range} }`
@@ -73,4 +74,37 @@ test('an element drawn again between the mark and the DevTools call is marked an
   // fewer elements read than marked counts as gone; another error is not swallowed
   assert.equal((await readMarked({ mark: async () => [1, 2], read: async () => [1] })).read, null)
   await assert.rejects(readMarked({ mark: async () => [1], read: async () => { throw new Error('Target closed') } }), /Target closed/)
+})
+
+test('the fonts of an element\'s own text, without those of the elements inside it', async () => {
+  const browser = await chromium.launch()
+  try {
+    const p = await browser.newPage()
+    // as slide 07:20 of the course: the outer text in the deck's font, a sign inside it in another
+    await p.setContent(`<style>@font-face { font-family: Own; src: url(data:font/woff2;base64,${font.toString('base64')}) }</style><p data-font-check style="font-family: Own">x − <b style="font-family: monospace">abc</b> y</p>`)
+    await p.evaluate(() => document.fonts.ready); await p.screenshot()
+    const cdp = await p.context().newCDPSession(p)
+    await cdp.send('DOM.enable'); await cdp.send('CSS.enable')
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 }), { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'p' })
+    assert.ok((await cdp.send('CSS.getPlatformFontsForNode', { nodeId })).fonts.some((f) => !f.isCustomFont), 'asked of the element: the inner font too')
+    const own = await textFonts(cdp)
+    assert.deepEqual(own.map((fs) => fs.map((f) => f.isCustomFont)), [[true], [true]], 'its two pieces of text')
+    assert.deepEqual(await textFonts(cdp, '//*[@data-none]'), [])
+    // the empty and blank pieces a component leaves are no nodes to DevTools; two pieces side by side are two
+    for (const [pieces, n] of [[['a', ''], 1], [[' ', 'a', '\n '], 1], [['a', 'b'], 2], [['\u00a0'], 1]]) {
+      await p.evaluate((l) => { const e = document.querySelector('p'); e.textContent = ''; for (const s of l) e.appendChild(document.createTextNode(s)) }, pieces); await p.screenshot()
+      assert.equal(pieces.filter(isPiece).length, n); assert.equal((await textFonts(cdp)).length, n, JSON.stringify(pieces))
+    }
+  } finally { await browser.close() }
+})
+
+test('an error a component throws is an error of the page, though Vue catches it and writes it to the console', async () => {
+  const browser = await chromium.launch()
+  try {
+    const p = await browser.newPage(), seen = []
+    onPageError(p, (t) => seen.push(t))
+    await p.setContent("<script>try { throw new Error('in a hook') } catch (e) { console.error(e) }; console.error('Wake Lock refused'); console.warn('a warning'); setTimeout(() => { throw new Error('not caught') })</script><img src='http://localhost:9/none.png'>")
+    await p.waitForTimeout(300)
+    assert.deepEqual(seen, ['Error: in a hook', 'Error: not caught'])
+  } finally { await browser.close() }
 })
