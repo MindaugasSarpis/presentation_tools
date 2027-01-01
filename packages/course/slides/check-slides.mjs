@@ -306,6 +306,12 @@ let spacesSeen = 0, spacesHalf = 0;
 let measured = 0;
 const t0 = Date.now();
 
+/** A slide measured before its fonts were in is said, not passed over (fonts-wait.mjs). */
+function sayFonts(n, cap, state) {
+  if (state === 'loading') console.log(`  ⚠ slide ${n}: fonts still loading after ${cap / 1000} s; measured as they are`);
+  if (state === 'failed') console.log(`  ⚠ slide ${n}: a font of its text could not be fetched; measured as it is`);
+}
+
 async function runShard(shard, { shots = SHOTS, collect = { offenders, skipped } } = {}) {
   const page = await newQAPage();
   await page.goto(`${base}/${shard[0]}`, { waitUntil: 'domcontentloaded' });
@@ -353,8 +359,7 @@ async function runShard(shard, { shots = SHOTS, collect = { offenders, skipped }
     // The first formula of a page is laid out in the fallback serif, which is
     // wider, until KaTeX's font has arrived; a fresh page waits longer (fonts-wait.mjs).
     const cap = n === shard[0] ? FONTS_FRESH_MS : FONTS_MS;
-    const fonts = await page.evaluate(fontsSettled, cap).catch(() => null);
-    if (fonts === 'loading') console.log(`  ⚠ slide ${n}: fonts still loading after ${cap / 1000} s; measured as they are`);
+    sayFonts(n, cap, await page.evaluate(fontsSettled, { slide: n, cap }).catch(() => null));
     const m = await page.evaluate((n) => {
       const pg = document.querySelector(`.slidev-page[data-slidev-no="${n}"]`);
       const el = pg ? pg.querySelector('.slidev-layout') : document.querySelector('.slidev-layout');
@@ -525,7 +530,7 @@ async function runSteps(n) {
   try {
     await page.goto(`${base}/#/${n}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector(`.slidev-page[data-slidev-no="${n}"] .slidev-layout`, { timeout: 30000 });
-    if (await page.evaluate(fontsSettled, FONTS_FRESH_MS) === 'loading') console.log(`  ⚠ slide ${n}: fonts still loading after ${FONTS_FRESH_MS / 1000} s`);  // a fresh page (fonts-wait.mjs)
+    sayFonts(n, FONTS_FRESH_MS, await page.evaluate(fontsSettled, { slide: n, cap: FONTS_FRESH_MS }));  // a fresh page (fonts-wait.mjs)
     await page.waitForTimeout(1500);
     for (let k = 1; k <= 40; k++) {
       await page.keyboard.press('ArrowRight');

@@ -45,10 +45,10 @@ This package has its own version and tag (`course-vX.Y.Z`).
   `contact-sheets` runs from the course's root; the 404 page has no report-folder line without `reportDir`.
 - The smoke builds the example course from the packed package (`pnpm pack`), with its workbook (MkDocs; required on CI),
   and checks that the layouts' scoped CSS is in the build, the block names and the plain landing.
-- The slide gate (`course slides overflow`, check-slides) waits up to 30 s for the fonts on the first slide of a page, 4 s
-  on the later ones (`slides/fonts-wait.mjs`, with a test): a fresh page of a stage deck keeps its fonts loading for
-  13–18 s, so with 4 s the first slide of each shard (23, 45, 67, 89, 111 of deck 01) was measured in one face and
-  photographed in another and failed until the retry.
+- The slide gate (`course slides overflow`, check-slides) asks for the faces of each slide's own text and waits for them,
+  up to 30 s on the first slide of a page and 4 s on the later ones (`slides/fonts-wait.mjs`, with a test; the course's
+  e8374656). `document.fonts.ready` alone resolves at once on a fresh page, before any face is asked for, so a slide could
+  be measured in one face and photographed in another. The same wait stands before the steps of a block of code.
 - Not ported: the 2026 report page (`gen-review`), the student projects build (`build-ff2026.py`, now a frozen part),
   `week` (2026 only), the video scripts (the `slidev-videos` CLI does that).
 

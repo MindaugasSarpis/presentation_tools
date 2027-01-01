@@ -1,12 +1,29 @@
-// How long a gate waits for the page's fonts before it measures or photographs a slide.
-// A fresh page of a stage deck keeps document.fonts "loading" for 13–18 s while the stage starts
-// (course deck 01, L01d, 31 Dec 2026): with 4 s, the first slide of each page was measured in
-// one face and photographed in another. The first slide of a page waits up to FONTS_FRESH_MS;
-// a later slide of the same page, whose fonts are mostly in, up to FONTS_MS.
+// How long a gate waits for a slide's fonts before it measures or photographs it.
+// document.fonts.ready alone is no wait on a fresh page: no face has been asked for yet, so it resolves at once (course
+// deck 01, 1 Jan 2027: at 0 ms with 0 of 74 faces loaded; the stage's page asks about 1 s later, and they take 14–23 s).
+// The slide was then measured in one face and photographed in another. So the faces of the slide's own text are asked
+// for (document.fonts.load), then waited for: up to FONTS_FRESH_MS on the first slide of a page, FONTS_MS on a later one.
+// The course's scripts/check-slides.mjs has the same wait since its e8374656.
 export const FONTS_FRESH_MS = 30000
 export const FONTS_MS = 4000
 
-/** In the page (page.evaluate(fontsSettled, cap)): wait for document.fonts.ready, at most cap ms; its status then. */
-export function fontsSettled(cap) {
-  return Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, cap))]).then(() => document.fonts.status)
+/**
+ * In the page: page.evaluate(fontsSettled, { slide, cap }). Asks for every face the text of slide no. `slide` uses (the
+ * whole page if that slide is not there) and waits for them at most `cap` ms.
+ * Returns 'loaded', 'loading' (the cap ended the wait) or 'failed' (a face could not be fetched).
+ */
+export async function fontsSettled({ slide, cap }) {
+  const root = document.querySelector(`.slidev-page[data-slidev-no="${slide}"]`) || document.body
+  const faces = new Map()  // font shorthand → the characters set in it (a face can be split by unicode-range)
+  for (const e of [root, ...root.querySelectorAll('*')]) {
+    const text = [...e.childNodes].filter((c) => c.nodeType === 3).map((c) => c.nodeValue).join('').trim()
+    if (!text || e.tagName === 'STYLE' || e.tagName === 'SCRIPT') continue
+    const cs = getComputedStyle(e), font = `${cs.fontStyle} ${cs.fontWeight} 16px ${cs.fontFamily}`
+    if (!faces.has(font)) faces.set(font, new Set())
+    for (const ch of text) faces.get(font).add(ch)
+  }
+  let failed = false
+  const asked = [...faces].map(([font, chars]) => document.fonts.load(font, [...chars].join('')).catch(() => { failed = true }))
+  const loaded = Promise.all(asked).then(() => document.fonts.ready).then(() => (failed ? 'failed' : 'loaded'))
+  return Promise.race([loaded, new Promise((r) => setTimeout(r, cap, 'loading'))])
 }
